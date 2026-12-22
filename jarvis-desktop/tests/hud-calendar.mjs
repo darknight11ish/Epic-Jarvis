@@ -885,7 +885,8 @@ await check("the read is on the proxy's fixed list, with one bounded query", () 
   // purpose: a wrong one is a compile error, not a route that quietly stops
   // being read.
   // 17 since "/api/manner" joined for "pick up where we left off" (2026-12-12).
-  assert.match(PROXY, /pub const HUD_GET_PATHS: \[&str; 17\]/);
+  // 18 with "/api/browser/live" (watching a website job).
+  assert.match(PROXY, /pub const HUD_GET_PATHS: \[&str; 18\]/);
   assert.match(PROXY, /"\/api\/calendar",/);
   assert.match(PROXY, /const CALENDAR_PATH: &str = "\/api\/calendar";/);
   assert.match(PROXY, /let value = query\?\.strip_prefix\("days="\)\?;/);

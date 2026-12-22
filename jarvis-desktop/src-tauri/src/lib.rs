@@ -27,6 +27,7 @@ pub mod appearance;
 pub mod asks_first;
 pub mod attention;
 pub mod autostart;
+pub mod mic_press;
 pub mod read_aloud;
 // The typed answer's layout (2026-11-25; jarvis_answer_style.py, GET/POST
 // /api/answer-style): bullet points when an answer has several parts, always
@@ -40,6 +41,9 @@ pub mod smart_memory;
 // /api/coaching): how hard Atlas nudges about habits and goals (off, gentle,
 // firm) and a pause for all coaching. Settings window only; cardless.
 pub mod coaching;
+// Atlas's self-review (2026-12-21; jarvis_review_runner.py, GET/POST
+// /api/self_review): suggestions only.
+pub mod self_review;
 // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py, GET/POST
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
@@ -371,6 +375,10 @@ pub mod events {
     /// still playing, this is the moment to stop it, before the finished
     /// utterance (`VOICE_HEARD`, above) is anywhere close to ready.
     pub const VOICE_SPEECH_STARTED: &str = "voice-speech-started";
+    /// Payload: none. A spoken "stop" for which the PC also ended running
+    /// work (2026-12-15, `stopped_work`): the quickbar cancels the answer it
+    /// is still receiving, as the Stop button does.
+    pub const VOICE_STOPPED_WORK: &str = "voice-stopped-work";
     /// Payload: none. The talk button is about to open the microphone
     /// ([`crate::voice::start_voice_capture`]). Sent to every window: an
     /// animal's "Try it" playing in Settings stops at once, so the owner's
@@ -1717,6 +1725,8 @@ pub fn run() {
             // Settings window only.
             antislop::get_antislop,
             antislop::set_antislop,
+            mic_press::get_mic_press,
+            mic_press::set_mic_press,
             read_aloud::get_read_aloud,
             read_aloud::set_read_aloud,
             answer_style::get_answer_style,
@@ -1725,6 +1735,8 @@ pub fn run() {
             smart_memory::set_smart_memory,
             coaching::get_coaching,
             coaching::set_coaching,
+            self_review::get_self_review,
+            self_review::self_review_do,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
             answer_buttons_settings::get_answer_buttons,

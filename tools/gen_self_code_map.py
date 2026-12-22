@@ -201,6 +201,7 @@ SUBSYSTEMS = (
             "jarvis_people_crm", "jarvis_brain_reads", "jarvis_show_where", "jarvis_search_everywhere", "jarvis_routines",
             "jarvis_chat_fullness",
             "jarvis_tidy", "jarvis_smart_memory",
+            "jarvis_review_runner", "jarvis_review_steps", "jarvis_review_modes", "jarvis_test_with_me",
             "jarvis_history_import", "jarvis_history_purge", "jarvis_chat_log",
             "jarvis_chat_tidy",
             "jarvis_decks", "jarvis_study_record", "import_history",
@@ -228,7 +229,7 @@ SUBSYSTEMS = (
             "jarvis_model_knowledge", "jarvis_model_lanes",
             "jarvis_model_recommendations", "jarvis_model_resources",
             "jarvis_model_disk",
-            "jarvis_presets", "jarvis_download_retry", "jarvis_reversible_ui", "jarvis_second_card",
+            "jarvis_presets", "jarvis_download_retry", "jarvis_ollama_update", "jarvis_reversible_ui", "jarvis_second_card",
             "jarvis_big_model", "jarvis_big_coder", "jarvis_bench", "jarvis_bakeoff",
             "jarvis_model_recommender", "jarvis_preset_advisor", "jarvis_model_pick",
             "jarvis_speed", "jarvis_energy", "jarvis_hardware", "jarvis_profiles",
@@ -345,7 +346,7 @@ SUBSYSTEMS = (
             "jarvis_home",
             "jarvis_support", "jarvis_support_widget", "jarvis_tool_updates",
             "jarvis_repomap", "jarvis_handoff", "jarvis_handoff_front",
-            "jarvis_handoff_mode", "jarvis_rea", "jarvis_form_review",
+            "jarvis_handoff_mode", "jarvis_rea", "jarvis_form_review", "jarvis_web_tasks",
             "jarvis_companion", "jarvis_obfuscation", "jarvis_hands_off",
         ),
         "paths": (),
@@ -561,7 +562,7 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_outside_log", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code", "jarvis_photo_search", "jarvis_audio_episode", "jarvis_wake_pc", "jarvis_payments", "jarvis_prep_facts", "jarvis_screen_history", "jarvis_checkin_list",
+            "jarvis_identity", "jarvis_confidence", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_outside_log", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code", "jarvis_photo_search", "jarvis_audio_episode", "jarvis_wake_pc", "jarvis_payments", "jarvis_prep_facts", "jarvis_screen_history", "jarvis_checkin_list",
             "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_homework",
             "jarvis_self_catalogue", "jarvis_self_catalogue_data",
@@ -614,13 +615,16 @@ SUBSYSTEMS = (
             # The automatic read-aloud switch (Wave-9, 2026-11-07): the PC/phone
             # setting the HUD/quickbar obey, with one GET/POST route.
             "jarvis_read_aloud",
+            # What the mic button does while Atlas is busy (2026-12-21).
+            "jarvis_mic_press",
         ),
         "paths": ("backend/rebuilt/jarvis_voice.py",),
         "key_modules": ("jarvis_speech", "jarvis_wakeword", "jarvis_live",
                         "jarvis_voices"),
         "tests": ("backend/test_speech.py", "backend/test_wakeword.py",
                   "backend/test_live.py", "backend/test_voice_flow.py", "backend/test_polish.py",
-                  "backend/test_voices.py", "backend/test_read_aloud.py"),
+                  "backend/test_voices.py", "backend/test_read_aloud.py",
+                  "backend/test_mic_press.py"),
         "docs": ("docs/DESIGN-VOICE-BARGE-IN.md", "docs/VOICESTUDIO.md", "docs/ARCHITECTURE.md"),
     },
     {

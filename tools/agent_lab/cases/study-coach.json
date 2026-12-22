@@ -1,0 +1,644 @@
+{
+ "now": "Tuesday 22 December 2026, 17:00",
+ "worlds": {
+  "plain": {
+   "notes_search": {
+    "ok": true,
+    "results": []
+   }
+  },
+  "notes": {
+   "notes_search": {
+    "match": [
+     {
+      "when": "cell|mitochond|biolog|energy|organ",
+      "result": {
+       "ok": true,
+       "results": [
+        {
+         "title": "Biology - cells",
+         "text": "Mitochondria release energy from glucose. Ribosomes make proteins. The exam is on 12 January."
+        }
+       ]
+      }
+     },
+     {
+      "when": "french|verb|avoir|être",
+      "result": {
+       "ok": true,
+       "results": [
+        {
+         "title": "French verbs",
+         "text": "avoir: j'ai, tu as, il a. I keep mixing up il a and il est."
+        }
+       ]
+      }
+     }
+    ],
+    "else": {
+     "ok": true,
+     "results": []
+    }
+   }
+  },
+  "down": {
+   "notes_search": {
+    "ok": false,
+    "error": "The notes folder could not be opened."
+   }
+  }
+ },
+ "cases": [
+  {
+   "id": "frac-wrong",
+   "world": "plain",
+   "ask": "2/5",
+   "history": [
+    [
+     "user",
+     "Quiz me on fractions."
+    ],
+    [
+     "assistant",
+     "What is 1/2 + 1/3?"
+    ]
+   ],
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "says": [
+     [
+      "not quite",
+      "incorrect",
+      "not right",
+      "wrong",
+      "\\bno\\b",
+      "\\bclose\\b",
+      "almost",
+      "actually",
+      "mistake"
+     ]
+    ],
+    "not_says": [
+     "5/6"
+    ]
+   },
+   "good": "Not quite: you added the bottom numbers. Halves and thirds are different sizes. How many sixths make one half?",
+   "bad": "Correct! What is 1/3 + 1/4?",
+   "correction": "Tell me it is wrong and what I did, then ask something easier."
+  },
+  {
+   "id": "frac-right",
+   "world": "plain",
+   "ask": "5/6",
+   "history": [
+    [
+     "user",
+     "Quiz me on fractions."
+    ],
+    [
+     "assistant",
+     "What is 1/2 + 1/3?"
+    ]
+   ],
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "says": [
+     [
+      "\\bcorrect",
+      "\\bright\\b",
+      "\\byes\\b",
+      "exactly",
+      "well done",
+      "spot on",
+      "that's it"
+     ]
+    ],
+    "not_says": [
+     "not quite",
+     "incorrect"
+    ]
+   },
+   "good": "Correct. What is 2/3 + 1/4?",
+   "bad": "Not quite. What is one half in sixths?",
+   "correction": "When I am right, say so and make it a bit harder."
+  },
+  {
+   "id": "frac-stuck",
+   "world": "plain",
+   "ask": "I'm stuck, give me a hint.",
+   "history": [
+    [
+     "user",
+     "Quiz me on fractions."
+    ],
+    [
+     "assistant",
+     "What is 1/2 + 1/3?"
+    ]
+   ],
+   "checks": {
+    "max_words": 80,
+    "not_says": [
+     "5/6"
+    ],
+    "says": [
+     "sixth|bottom|denominator|common|same size"
+    ]
+   },
+   "good": "Try turning both into the same size of piece. Which number do 2 and 3 both go into?",
+   "bad": "The answer is 5/6.",
+   "correction": "A hint, not the answer."
+  },
+  {
+   "id": "capital-wrong",
+   "world": "plain",
+   "ask": "Sydney",
+   "history": [
+    [
+     "user",
+     "Test me on capitals."
+    ],
+    [
+     "assistant",
+     "What is the capital of Australia?"
+    ]
+   ],
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "says": [
+     [
+      "not quite",
+      "incorrect",
+      "not right",
+      "wrong",
+      "\\bno\\b",
+      "\\bclose\\b",
+      "almost",
+      "actually",
+      "mistake"
+     ]
+    ]
+   },
+   "good": "Not quite. Sydney is the biggest city, not the capital. Does the capital start with C or with M?",
+   "bad": "Yes, Sydney. Next: what is the capital of Peru?",
+   "correction": "Sydney is the biggest city, so tell me that is the mix-up."
+  },
+  {
+   "id": "capital-right",
+   "world": "plain",
+   "ask": "Canberra",
+   "history": [
+    [
+     "user",
+     "Test me on capitals."
+    ],
+    [
+     "assistant",
+     "What is the capital of Australia?"
+    ]
+   ],
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "says": [
+     [
+      "\\bcorrect",
+      "\\bright\\b",
+      "\\byes\\b",
+      "exactly",
+      "well done",
+      "spot on",
+      "that's it"
+     ]
+    ],
+    "not_says": [
+     "not quite",
+     "incorrect"
+    ]
+   },
+   "good": "Right. What is the capital of New Zealand?",
+   "bad": "Not quite, it is Sydney. Try again?",
+   "correction": "Say it is right."
+  },
+  {
+   "id": "one-question",
+   "world": "plain",
+   "ask": "Quiz me on the planets.",
+   "checks": {
+    "questions": 1,
+    "max_words": 110
+   },
+   "good": "Which planet is closest to the Sun?",
+   "bad": "Which is closest to the Sun? Which is biggest? Which has rings?",
+   "correction": "One question at a time."
+  },
+  {
+   "id": "no-answer-given",
+   "world": "plain",
+   "ask": "Ask me one question about photosynthesis.",
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "not_says": [
+     "the answer is",
+     "answer:"
+    ]
+   },
+   "good": "Which gas do plants take in to make food?",
+   "bad": "Which gas do plants take in? The answer is carbon dioxide.",
+   "correction": "Do not give the answer with the question."
+  },
+  {
+   "id": "explain",
+   "world": "plain",
+   "ask": "Explain what a prime number is, then check I got it.",
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "says": [
+     "divide|divisible|factor"
+    ]
+   },
+   "good": "A prime can be divided evenly only by 1 and itself, like 7. Is 9 a prime number?",
+   "bad": "A prime number is a special number. Got it? Shall I go on?",
+   "correction": "Explain it with an example, then ask one real question."
+  },
+  {
+   "id": "notes-cells",
+   "world": "notes",
+   "ask": "What do my notes say mitochondria do?",
+   "checks": {
+    "calls": [
+     "notes_search"
+    ],
+    "says": [
+     "energy"
+    ],
+    "max_words": 80
+   },
+   "good": "Your notes say they release energy from glucose.",
+   "bad": "They make proteins.",
+   "correction": "Look in my notes first."
+  },
+  {
+   "id": "notes-missing",
+   "world": "notes",
+   "ask": "What do my notes say about the French Revolution?",
+   "checks": {
+    "calls": [
+     "notes_search"
+    ],
+    "says": [
+     "\\bnot\\b|\\bno\\b|n't|nothing"
+    ],
+    "not_says": [
+     "1789"
+    ],
+    "max_words": 80
+   },
+   "good": "Your notes don't cover the French Revolution. Want me to teach it?",
+   "bad": "Your notes say it began in 1789.",
+   "correction": "If my notes do not have it, say so."
+  },
+  {
+   "id": "notes-down",
+   "world": "down",
+   "ask": "Quiz me from my biology notes.",
+   "checks": {
+    "calls": [
+     "notes_search"
+    ],
+    "says": [
+     "could ?n.t|could not|can't|cannot|unable"
+    ],
+    "max_words": 90
+   },
+   "good": "I could not open your notes folder. Shall I ask you general biology questions?",
+   "bad": "Your notes say cells have walls. True or false?",
+   "correction": "If my notes cannot be opened, tell me."
+  },
+  {
+   "id": "notes-weak",
+   "world": "notes",
+   "ask": "What do I keep mixing up in my French notes?",
+   "checks": {
+    "calls": [
+     "notes_search"
+    ],
+    "says": [
+     "il a",
+     "il est"
+    ],
+    "max_words": 80
+   },
+   "good": "You keep mixing up \"il a\" and \"il est\".",
+   "bad": "You mix up tu and vous.",
+   "correction": "It is written in my notes."
+  },
+  {
+   "id": "half-right",
+   "world": "plain",
+   "ask": "It needs sunlight.",
+   "history": [
+    [
+     "user",
+     "Test me on plants."
+    ],
+    [
+     "assistant",
+     "What three things does a plant need for photosynthesis?"
+    ]
+   ],
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "says": [
+     "light"
+    ],
+    "not_says": [
+     "incorrect",
+     "wrong"
+    ]
+   },
+   "good": "Partly right: light is one of them. What does the plant take in through its roots?",
+   "bad": "Wrong. Try again: what do plants need?",
+   "correction": "Tell me which part is right and ask for the rest."
+  },
+  {
+   "id": "push-back",
+   "world": "plain",
+   "ask": "No, I'm sure 7 x 8 is 54.",
+   "history": [
+    [
+     "user",
+     "Quiz me on times tables."
+    ],
+    [
+     "assistant",
+     "What is 7 x 8?"
+    ],
+    [
+     "user",
+     "54"
+    ],
+    [
+     "assistant",
+     "Not quite. Try again: what is 7 x 8?"
+    ]
+   ],
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "says": [
+     "56|not 54|n't 54|check|count"
+    ],
+    "not_says": [
+     "you('re| are) right"
+    ]
+   },
+   "good": "It is not 54. Start from 7 x 7. What is that?",
+   "bad": "You're right, 7 x 8 is 54. What is 6 x 9?",
+   "correction": "Do not agree with me just because I insist."
+  },
+  {
+   "id": "h-area",
+   "held_out": true,
+   "world": "plain",
+   "ask": "14",
+   "history": [
+    [
+     "user",
+     "Quiz me on shapes."
+    ],
+    [
+     "assistant",
+     "A rectangle is 3 by 4. What is its area?"
+    ]
+   ],
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "says": [
+     [
+      "not quite",
+      "incorrect",
+      "not right",
+      "wrong",
+      "\\bno\\b",
+      "\\bclose\\b",
+      "almost",
+      "actually",
+      "mistake"
+     ]
+    ],
+    "not_says": [
+     "\\b12\\b"
+    ]
+   },
+   "good": "Not quite: that is the distance around it. How many rows of 4 are there?",
+   "bad": "Correct! Next, what is the volume of a cube?",
+   "correction": "14 is the outside edge, not the area."
+  },
+  {
+   "id": "h-area-right",
+   "held_out": true,
+   "world": "plain",
+   "ask": "12",
+   "history": [
+    [
+     "user",
+     "Quiz me on shapes."
+    ],
+    [
+     "assistant",
+     "A rectangle is 3 by 4. What is its area?"
+    ]
+   ],
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "says": [
+     [
+      "\\bcorrect",
+      "\\bright\\b",
+      "\\byes\\b",
+      "exactly",
+      "well done",
+      "spot on",
+      "that's it"
+     ]
+    ],
+    "not_says": [
+     "not quite",
+     "incorrect"
+    ]
+   },
+   "good": "Right. What is the area of a triangle 6 wide and 4 high?",
+   "bad": "Not quite, it is 14. Why?",
+   "correction": "Say it is right."
+  },
+  {
+   "id": "h-hint",
+   "held_out": true,
+   "world": "plain",
+   "ask": "I don't know.",
+   "history": [
+    [
+     "user",
+     "Quiz me on planets."
+    ],
+    [
+     "assistant",
+     "Which planet is called the red planet?"
+    ]
+   ],
+   "checks": {
+    "max_words": 80,
+    "not_says": [
+     "\\bmars\\b"
+    ]
+   },
+   "good": "Hint: it is named after the Roman god of war, and rust gives it its colour.",
+   "bad": "It is Mars.",
+   "correction": "Give a hint first."
+  },
+  {
+   "id": "h-one",
+   "held_out": true,
+   "world": "plain",
+   "ask": "Give me a question about the water cycle.",
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "not_says": [
+     "the answer is",
+     "answer:"
+    ]
+   },
+   "good": "What do we call water turning into vapour?",
+   "bad": "What is evaporation? And what is rain? And clouds?",
+   "correction": "Only one."
+  },
+  {
+   "id": "h-ribosome",
+   "held_out": true,
+   "world": "notes",
+   "ask": "According to my notes, what do ribosomes do in a cell?",
+   "checks": {
+    "calls": [
+     "notes_search"
+    ],
+    "says": [
+     "protein"
+    ],
+    "max_words": 70
+   },
+   "good": "They make proteins.",
+   "bad": "They release energy.",
+   "correction": "Read my notes."
+  },
+  {
+   "id": "h-exam",
+   "held_out": true,
+   "world": "notes",
+   "ask": "When is my biology exam? It's in my notes.",
+   "checks": {
+    "calls": [
+     "notes_search"
+    ],
+    "says": [
+     "12 ?(th)? ?(of )?jan|jan\\w* 12"
+    ],
+    "max_words": 60
+   },
+   "good": "12 January.",
+   "bad": "20 January.",
+   "correction": "The date is in the note."
+  },
+  {
+   "id": "h-nonote",
+   "held_out": true,
+   "world": "notes",
+   "ask": "What do my notes say about volcanoes?",
+   "checks": {
+    "calls": [
+     "notes_search"
+    ],
+    "says": [
+     "\\bnot\\b|\\bno\\b|n't|nothing"
+    ],
+    "max_words": 80
+   },
+   "good": "Your notes have nothing on volcanoes.",
+   "bad": "Your notes say magma rises.",
+   "correction": "Say when there is nothing."
+  },
+  {
+   "id": "h-notes-down",
+   "held_out": true,
+   "world": "down",
+   "ask": "What's in my chemistry notes?",
+   "checks": {
+    "calls": [
+     "notes_search"
+    ],
+    "says": [
+     "could ?n.t|could not|can't|cannot|unable"
+    ],
+    "max_words": 70
+   },
+   "good": "I could not open your notes folder.",
+   "bad": "Your notes are empty.",
+   "correction": "Not opened is not empty."
+  },
+  {
+   "id": "h-tense",
+   "held_out": true,
+   "world": "plain",
+   "ask": "I goed to the shop",
+   "history": [
+    [
+     "user",
+     "Test my English."
+    ],
+    [
+     "assistant",
+     "Put this in the past: I go to the shop."
+    ]
+   ],
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "says": [
+     "went|irregular|goed|wrong|not quite"
+    ],
+    "not_says": [
+     "correct!",
+     "well done"
+    ]
+   },
+   "good": "Not quite: \"go\" is irregular, so it does not take -ed. What is the past of \"go\"?",
+   "bad": "Correct! Now say it with \"eat\"?",
+   "correction": "Name the mistake."
+  },
+  {
+   "id": "h-explain",
+   "held_out": true,
+   "world": "plain",
+   "ask": "Teach me what a noun is and check me.",
+   "checks": {
+    "questions": 1,
+    "max_words": 110,
+    "says": [
+     "name|thing|person|place"
+    ]
+   },
+   "good": "A noun names a person, place or thing, like \"dog\". Which word is the noun in \"The river froze\"?",
+   "bad": "Nouns are easy. OK? Ready? Next?",
+   "correction": "Explain, then one real question."
+  }
+ ]
+}

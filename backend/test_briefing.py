@@ -234,7 +234,11 @@ class NoSockets:
 
 def fresh_backoff(t=1_000_000.0, name="bo", mode=lambda: "active"):
     c = Clock(t)
-    return BO.Backoff(_TMP / f"{name}-{time.monotonic_ns()}.json", clock=c, mode=mode), c
+    # The daily cap and the quiet hours (2026-12-12) are proved on their own in
+    # test_nudge_limit.py; these checks are about the waiting and "no" rules,
+    # so neither may stand in their way here.
+    return BO.Backoff(_TMP / f"{name}-{time.monotonic_ns()}.json", clock=c, mode=mode,
+                      cap=lambda: 99, quiet=lambda now: False), c
 
 
 def t_fingerprints_are_stable():

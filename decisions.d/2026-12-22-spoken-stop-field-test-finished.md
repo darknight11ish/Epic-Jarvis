@@ -1,0 +1,1 @@
+- **2026-12-22 — The voice field test is finished, so the spoken quick phrases may merge:** asked because the change was marked do not merge while the voice field test was running, and a plain "stop" also ends running work, the owner picked "Yes, merge it".

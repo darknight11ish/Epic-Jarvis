@@ -156,6 +156,8 @@ TITLES = {
     "skill_market_fetch": "download one skill from an outside market to check it",
     # jarvis_model_disk.py (2026-12-21): ONE card naming every model it deletes.
     "remove_model": "remove a model from this PC",
+    # jarvis_ollama_update.py (2026-12-21): ONE card per update.
+    "update_ollama": "update Ollama, the program that runs your local models",
     "stop_asking_before_every_web_search": "stop asking before every web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -409,6 +411,12 @@ TITLES = {
     # file written - pictures into one PDF, or one picture into another format.
     "convert_images": "make a PDF from pictures, or change a picture's format",
     # --- helpers and anything else a tool asks for
+    # A saved website login, the first time it is used on its site
+    # (jarvis_web_tasks.py part 2, 2026-12-20). ONE card per site, ever.
+    "use_site_login": "type the login you saved for a website",
+    # Paying with a card the website saved (jarvis_web_tasks.py part 5,
+    # 2026-12-20). ONE card per payment, showing the total.
+    "browser_pay_saved_card": "pay on a website with the card it saved",
     "agent_spawn": "start a helper task",
     "agent_kill": "stop a helper task",
     "execute_pending_actions": "run actions it has lined up",
@@ -464,6 +472,12 @@ TITLES = {
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
+    # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
+    "transcript_speaker_names": "give names to the speakers in a transcript",
+    # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
+    "transcript_clean_write": "make a clean copy of a transcript",
+    # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
+    "family_book_write": "make a Word draft of a book from transcripts",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -542,6 +556,7 @@ SUMMARY = {
     "cloud_review": "review a change with DeepSeek",
     "skill_market_fetch": "download a skill to check it",
     "remove_model": "remove a model",
+    "update_ollama": "update the Ollama program",
     "stop_asking_before_every_web_search": "stop asking before each web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -718,6 +733,8 @@ SUMMARY = {
     # jarvis_history_purge.py (2026-11-04): the same act for a whole range.
     "history_purge": "delete old chats by date",
     # --- helpers and anything else a tool asks for
+    "use_site_login": "type your saved login, only on that website",
+    "browser_pay_saved_card": "pay with the website's saved card",
     "agent_spawn": "start a helper task",
     "agent_kill": "stop a helper task",
     "execute_pending_actions": "run actions it has lined up",
@@ -762,6 +779,12 @@ SUMMARY = {
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
+    # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
+    "transcript_speaker_names": "give names to the speakers in a transcript",
+    # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
+    "transcript_clean_write": "make a clean copy of a transcript",
+    # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
+    "family_book_write": "make a Word draft of a book from transcripts",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above

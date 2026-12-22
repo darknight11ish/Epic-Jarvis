@@ -1404,13 +1404,22 @@ HARD_LIMITS = frozenset({
     # text; a looser line would hide the only consent for a file write, so never loosened.
     "office_create_file",
     # Turning a recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12): ONE card
-    # per recording; the module refuses any other tier, so the page never offers to loosen it.
+    # per recording or per folder; the module refuses any other tier, so the page never offers to loosen it.
     "recording_transcript_write",
     # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in it for good (ONE card
     # listing every item) and a shorter keep time (ONE card naming what goes sooner). The module
     # refuses either at any tier but "ask", so the page never offers to loosen them.
     "trash_delete_for_good",
     "trash_keep_shorter",
+    # Naming the speakers in a transcript (jarvis_transcripts.py step 3, 2026-12-12): ONE card per
+    # transcript; the module refuses any other tier, so the page never offers to loosen it.
+    "transcript_speaker_names",
+    # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12): ONE card each;
+    # the module refuses any other tier, so the page never offers to loosen it.
+    "transcript_clean_write",
+    # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12): ONE card each;
+    # the module refuses any other tier, so the page never offers to loosen it.
+    "family_book_write",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
@@ -1427,6 +1436,13 @@ HARD_LIMITS = frozenset({
     # must never become a standing rule (jarvis_gate._NO_RULE_FROM_DENIAL).
     "app_build_android", "app_install_android",
     "run_plan", "phone_notifications_read", "browser_form_submit", "topic_loosen", "referee_tick",
+    # A saved website login's first use (jarvis_web_tasks.py, 2026-12-20): ONE
+    # card per site, ever; a looser line would type a login nobody was asked
+    # about, so it must stay "ask" and is never loosened from an app.
+    "use_site_login",
+    # The PAY card (jarvis_web_tasks.py part 5, 2026-12-20): one card per
+    # payment, never a standing yes.
+    "browser_pay_saved_card",
     "chat_tags_suggest_on", "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
@@ -1446,6 +1462,8 @@ HARD_LIMITS = frozenset({
     # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
     # module refuses any tier but "ask", so a card for it is always ONE card.
     "skill_market_fetch",
+    # Replacing Ollama (jarvis_ollama_update.py, 2026-12-21): one card each time.
+    "update_ollama",
     # The owner's uncensored opt-ins (jarvis_optin_models.py, the owner's OWN
     # decision of 2026-10-10, Decision 5): both modules refuse any tier but
     # "ask", so turning either one on is always ONE card and this page has to
@@ -1494,7 +1512,9 @@ MUST_ASK = frozenset({
     "change_approval_policy",
     "restore_backup", "check_tool_updates", "desktop_update", "run_plan",
     "phone_notifications_read",
-    "browser_form_submit", "topic_loosen", "referee_tick", "chat_tags_suggest_on", "chat_tag_suggest",
+    "browser_form_submit", "use_site_login", "browser_pay_saved_card", "topic_loosen",
+    "referee_tick", "chat_tags_suggest_on",
+    "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
     "storage_cleanup", "pair_device", "unretire_shared_key",
@@ -1509,6 +1529,7 @@ MUST_ASK = frozenset({
     # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
     # module refuses any tier but "ask", so a card for it is always ONE card.
     "skill_market_fetch",
+    "update_ollama",
     # The owner's uncensored opt-ins (2026-10-10, Decision 5): each module's
     # request() refuses a tier other than "ask" outright (503, no card), the
     # same shape phone_notifications_read already has.
@@ -1700,11 +1721,19 @@ GROUPS = (
                       "office_create_file",
                       # A recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12).
                       "recording_transcript_write",
+                      # Naming a transcript's speakers (jarvis_transcripts.py step 3, 2026-12-12).
+                      "transcript_speaker_names",
+                      # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
+                      "transcript_clean_write",
+                      # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
+                      "family_book_write",
                       # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11).
                       "lock_private_file",
                       # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13).
                       "tool_update_undo",
-                      "control_browser", "browser_form_submit", "obscura_enable",
+                      "control_browser", "browser_form_submit", "use_site_login",
+                      "browser_pay_saved_card",
+                      "obscura_enable",
                       "post_to_external_service",
                       "open_public_tunnel",
                       "news_read", "page_read", "read_web_page", "read_web_pages", "job_page_read",
@@ -1773,6 +1802,8 @@ GROUPS = (
                       # One outside skill download (jarvis_skill_import.py,
                       # 2026-12-19): a card names it, so this page lists it.
                       "skill_market_fetch",
+                      # Replacing Ollama (jarvis_ollama_update.py, 2026-12-21).
+                      "update_ollama",
                       # The hand-off's own setting (jarvis_handoff_mode.py, the owner's
                       # decision of 2026-10-08): keeping the live picture of one of the
                       # owner's own browser windows on offer for 15 minutes instead of
@@ -4428,6 +4459,8 @@ LOCKDOWN_ACTIONS = frozenset({
     # an outside skill market (jarvis_skill_import.py, 2026-12-19): a download
     # reaches clawhub.ai or GitHub, so Lockdown stops it
     "skill_market_fetch",
+    # the official Ollama installer from GitHub (2026-12-21)
+    "update_ollama",
     # your own GitHub, on demand (2026-11-03): all four leave this PC through
     # api.github.com with the owner's token. They ship as "ask", so Lockdown
     # changes nothing today - they are here so that a line loosened to

@@ -11017,6 +11017,12 @@ function scheduleEditorField(job, name, value) {
       : [["todo", MOVE_TO_TODO_LABEL]].concat(
         (upL.view && upL.view.lists ? upL.view.lists : [])
           .map((l) => [l.name, l.title || l.name]));
+    // A rule the three choices cannot say (every month, every 6 months, every
+    // year, every few hours) keeps its own choice, "As it is now", so opening
+    // the editor never quietly turns a yearly reminder into a daily one.
+    if (name === "Repeat" && value && !options.some(([v]) => v === value)) {
+      options.push([String(value), "As it is now"]);
+    }
     for (const [valueOf, words] of options) {
       const option = el("option", "", words);
       option.value = valueOf;
@@ -11085,8 +11091,19 @@ function changeFromEditor(job, form) {
       rule = { every: "week", at, days };
     } else if (every === "weekday") {
       rule = { every: "weekday", at };
-    } else {
+    } else if (every === "day") {
       rule = { every: "day", at };
+    } else {
+      // "As it is now": the same rule, only the time may change. A rule with
+      // several times a day is changed by asking in chat, not here.
+      const old = job.rule && typeof job.rule === "object" ? job.rule : {};
+      if (at === (old.at || "")) return out;
+      if (Array.isArray(old.times) && old.times.length > 1) {
+        toast("This one has several times a day. Ask Atlas in chat to change it.", "bad");
+        return null;
+      }
+      rule = Object.assign({}, old, { at });
+      delete rule.times;
     }
     // ONLY a rule that changed is sent: an unchanged repeat would raise the ONE
     // card for nothing (review 737 #2).
