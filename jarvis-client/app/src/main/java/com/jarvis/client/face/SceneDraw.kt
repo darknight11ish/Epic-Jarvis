@@ -109,6 +109,7 @@ internal class CanvasScene(private val g: Canvas) : SceneCanvas {
             "globalCompositeOperation" -> pens.add = when (value) {
                 "screen" -> PorterDuff.Mode.SCREEN
                 "lighter" -> PorterDuff.Mode.ADD
+                "multiply" -> PorterDuff.Mode.MULTIPLY
                 else -> null
             }
             "filter" -> pens.blur = value.toString().substringAfter("blur(", "0").substringBefore("px").toDoubleOrNull() ?: 0.0

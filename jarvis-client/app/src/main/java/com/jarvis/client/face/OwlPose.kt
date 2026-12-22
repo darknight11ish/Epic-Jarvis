@@ -123,7 +123,7 @@ object OwlPose {
     private const val N_TILT = 20
     private const val N_FOLLOW = 21
     /** How long each cute moment lasts: turning its head right round, a hop. */
-    private val CUTE_LEN = floatArrayOf(8.2f, 3.0f)
+    internal val CUTE_LEN = floatArrayOf(8.2f, 3.0f)
 
     // Its idle happenings, and how often each comes up (the desktop's EVENTS):
     // ruffle, wing left, wing right, tilt left, tilt right, slow blink.

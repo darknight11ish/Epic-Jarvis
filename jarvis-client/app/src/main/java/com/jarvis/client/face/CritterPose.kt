@@ -818,7 +818,7 @@ object CritterPose {
     private const val N_ROLL = 9
     private const val N_BREATH = 10
     /** How long each cute moment lasts: hugging its tail, playing with its orb. */
-    private val CUTE_LEN = floatArrayOf(7.0f, 5.0f)
+    internal val CUTE_LEN = floatArrayOf(7.0f, 5.0f)
 
     // Its idle happenings, and how often each comes up (the desktop's EVENTS):
     // stretch, tail flick, scratch, hears left, hears right.

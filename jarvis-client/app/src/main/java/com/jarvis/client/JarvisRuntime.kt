@@ -1971,8 +1971,28 @@ object JarvisRuntime {
                 val values = (shared ?: com.jarvis.client.net.AnimalOptions.Shared()).values
                 com.jarvis.client.face.AnimalNow.apply(values, stored = shared != null)
                 com.jarvis.client.face.SeasonNow.on = values["seasonal"] == true
+                com.jarvis.client.face.ExtrasNow.apply(com.jarvis.client.face.FaceExtras.of(shared?.extras))
             }
         }
+
+        // "Watch with me" on the face too (FaceExtras.kt): the PC's or this
+        // phone's own. The plain sign is what says it; this is only extra.
+        scope.launch {
+            kotlinx.coroutines.flow.combine(_screenWatch, com.jarvis.client.net.ScreenWatch.state) { pc, phone -> pc to phone }
+                .collectLatest { (pc, phone) ->
+                    fun has(k: String) = (pc?.get(k) as? JsonPrimitive)?.content == "true"
+                    do {
+                        com.jarvis.client.face.ExtrasNow.watching(
+                            pcOn = has("on"), pcPaused = (pc?.get("state") as? JsonPrimitive)?.content == "paused",
+                            pcEnding = has("ending_soon"),
+                            phoneLeftMs = if (phone.on) phone.endsAt - com.jarvis.client.net.ScreenWatch.clock() else null,
+                        )
+                        if (phone.on) delay(5_000L)
+                    } while (phone.on)
+                }
+        }
+        // The places, holidays and clothes, read once in the background.
+        com.jarvis.client.face.SceneStage.load(app)
 
         // Inbox tidy (docs/JARVIS-API.md section 95): the newest tidy still
         // open to Undo, read every POLL_MS while connected - a tiny read of

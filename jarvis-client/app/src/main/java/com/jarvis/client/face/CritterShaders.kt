@@ -4961,8 +4961,13 @@ float2 animalSpan(float3 ro, float3 rd) {
 float map(float3 p) {
     float3 b = toBody(p);
     float d = partBody(b);
-    d = smin(d, partArms(p), 0.06);
-    d = smin(d, partTail(p), 0.05);
+    // (Each part into a name of its own first. Android 15's shader compiler
+    // got smin(d, partTail(p), k) wrong where partTail is itself one smin():
+    // it lost d, and the dragon was drawn with no body. The desktop's did not.)
+    float part = partArms(p);
+    d = smin(d, part, 0.06);
+    part = partTail(p);
+    d = smin(d, part, 0.05);
     d = min(d, partWings(b));
     float3 h = toHead(p);
     float hd = (length(h - float3(0.0, 0.40, 0.0)) - HEAD_R) * HEAD_S;
@@ -5774,8 +5779,13 @@ float2 animalSpan(float3 ro, float3 rd) {
 float map(float3 p) {
     float3 b = toBody(p);
     float d = partBody(b);
-    d = smin(d, partArms(p), 0.06);
-    d = smin(d, partTail(p), 0.05);
+    // (Each part into a name of its own first. Android 15's shader compiler
+    // got smin(d, partTail(p), k) wrong where partTail is itself one smin():
+    // it lost d, and the dragon was drawn with no body. The desktop's did not.)
+    float part = partArms(p);
+    d = smin(d, part, 0.06);
+    part = partTail(p);
+    d = smin(d, part, 0.05);
     d = min(d, partWings(b));
     float3 h = toHead(p);
     float hd = (length(h - float3(0.0, 0.40, 0.0)) - HEAD_R) * HEAD_S;
@@ -6601,8 +6611,13 @@ float2 animalSpan(float3 ro, float3 rd) {
 float map(float3 p) {
     float3 b = toBody(p);
     float d = partBody(b);
-    d = smin(d, partArms(p), 0.06);
-    d = smin(d, partTail(p), 0.05);
+    // (Each part into a name of its own first. Android 15's shader compiler
+    // got smin(d, partTail(p), k) wrong where partTail is itself one smin():
+    // it lost d, and the dragon was drawn with no body. The desktop's did not.)
+    float part = partArms(p);
+    d = smin(d, part, 0.06);
+    part = partTail(p);
+    d = smin(d, part, 0.05);
     d = min(d, partWings(b));
     float3 h = toHead(p);
     float hd = (length(h - float3(0.0, 0.40, 0.0)) - HEAD_R) * HEAD_S;
@@ -7426,8 +7441,13 @@ float2 animalSpan(float3 ro, float3 rd) {
 float map(float3 p) {
     float3 b = toBody(p);
     float d = partBody(b);
-    d = smin(d, partArms(p), 0.06);
-    d = smin(d, partTail(p), 0.05);
+    // (Each part into a name of its own first. Android 15's shader compiler
+    // got smin(d, partTail(p), k) wrong where partTail is itself one smin():
+    // it lost d, and the dragon was drawn with no body. The desktop's did not.)
+    float part = partArms(p);
+    d = smin(d, part, 0.06);
+    part = partTail(p);
+    d = smin(d, part, 0.05);
     d = min(d, partWings(b));
     float3 h = toHead(p);
     float hd = (length(h - float3(0.0, 0.40, 0.0)) - HEAD_R) * HEAD_S;

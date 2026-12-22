@@ -180,9 +180,13 @@ abstract class CubPose internal constructor(
     }
 
     /** Where its sleeping Zs rise from - see [CritterPose.overlay]. */
-    fun overlay(p: FloatArray, yaw: Float = 0f, pitch: Float = 0f, zoom: Float = 1f): FloatArray {
+    fun overlay(p: FloatArray, yaw: Float = 0f, pitch: Float = 0f, zoom: Float = 1f): FloatArray =
+        point(p, 0.3f, 0.92f, 0f, yaw, pitch, zoom)
+
+    /** Where a point of its head is on screen (head units), as [overlay]'s x and y. */
+    fun point(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float, zoom: Float = 1f): FloatArray {
         val bm = mul(rz(-p[BODY_ROLL]), rx(-p[LEAN]))
-        val h = CritterPose.onHead(p, 0.3f, 0.92f, 0f)
+        val h = CritterPose.onHead(p, x, y, z)
         val v = apply(bm, h[0], h[1], h[2])
         val w = at(p, turned(p), floatArrayOf(v[0], SEAT_Y + p[BOB] + v[1], v[2]))
         return CritterPose.overlayAt(p[ASLEEP], w, cam, yaw, pitch, zoom)

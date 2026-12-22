@@ -126,7 +126,7 @@ object OtterPose {
     private const val N_ROLL = 25
     private const val N_BREATH = 26
     /** How long each cute moment lasts: rolling over in the water, juggling its pebble from paw to paw. */
-    private val CUTE_LEN = floatArrayOf(6.8f, 6.5f)
+    internal val CUTE_LEN = floatArrayOf(6.8f, 6.5f)
 
     /** Whether one of its idle happenings is playing at clock [t] - the desktop's busy(state, t). */
     fun busy(state: FaceState, t: Float, since: Float? = null, opts: Opts? = null): Boolean =

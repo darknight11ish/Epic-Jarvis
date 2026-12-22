@@ -3302,8 +3302,12 @@ private fun HandlePill() {
  * long press pets it (awake and connected; see the caller) - a long press
  * there is petting, so it does not open the Brain
  * (AnimalNow.pressOpensBrain says when a press still opens it).
+ *
+ * [trick]: whether one tap is a trick just now (ExtrasNow.tapIsTrick: an idle
+ * animal, with "Tricks when tapped" on). Then a second tap straight after it
+ * opens the Brain. TalkBack's own action always opens it at once.
  */
-private fun Modifier.tapThrough(label: String, character: Boolean, onTap: () -> Unit): Modifier = this
+private fun Modifier.tapThrough(label: String, character: Boolean, trick: () -> Boolean = { false }, onTap: () -> Unit): Modifier = this
     // Merged so TalkBack reads the face's own live description ("Jarvis is
     // idle") on the same node that offers the action.
     .semantics(mergeDescendants = true) {
@@ -3323,7 +3327,16 @@ private fun Modifier.tapThrough(label: String, character: Boolean, onTap: () -> 
             // than the petting hold, the same threshold FaceView pets at.
             // With Petting off, or on any other face, every tap opens it, as
             // before. The switch is read as the finger lifts.
-            if (up != null && AnimalNow.pressOpensBrain(up.uptimeMillis - down.uptimeMillis, character)) onTap()
+            if (up == null || !AnimalNow.pressOpensBrain(up.uptimeMillis - down.uptimeMillis, character)) return@awaitEachGesture
+            if (trick()) {
+                // FaceView plays the trick; only a second tap opens the Brain.
+                val again = withTimeoutOrNull(viewConfiguration.doubleTapTimeoutMillis) {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                } ?: return@awaitEachGesture
+                val lift = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
+                if (!AnimalNow.pressOpensBrain(lift.uptimeMillis - again.uptimeMillis, character)) return@awaitEachGesture
+            }
+            onTap()
         }
     }
 
@@ -3408,6 +3421,7 @@ private fun FaceBlock(
                                     character = state.face is CritterFace &&
                                         !state.faceOffline &&
                                         com.jarvis.client.face.CritterPose.awake(state.faceState),
+                                    trick = { com.jarvis.client.face.ExtrasNow.tapIsTrick(state.face is CritterFace, state.faceState) },
                                     onTap = actions.onOpenBrain,
                                 )
                             } else {

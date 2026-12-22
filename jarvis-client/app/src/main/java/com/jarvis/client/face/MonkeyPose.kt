@@ -179,7 +179,7 @@ object MonkeyPose {
     private const val N_ROLL = 33
     private const val N_BREATH = 34
     /** How long each cute moment lasts: sniffing its banana, twirling it. */
-    private val CUTE_LEN = floatArrayOf(5.5f, 4.4f)
+    internal val CUTE_LEN = floatArrayOf(5.5f, 4.4f)
 
     /** Whether one of its idle happenings is playing at clock [t] - the desktop's busy(state, t). */
     fun busy(state: FaceState, t: Float, since: Float? = null, opts: Opts? = null): Boolean =

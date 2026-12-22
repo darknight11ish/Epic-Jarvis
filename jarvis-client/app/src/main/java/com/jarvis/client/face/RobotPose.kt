@@ -138,7 +138,7 @@ object RobotPose {
     private const val N_ROLL = 41
     private const val N_BREATH = 42
     /** How long each cute moment lasts: the wave, polishing its visor. */
-    private val CUTE_LEN = floatArrayOf(3.3f, 3.2f)
+    internal val CUTE_LEN = floatArrayOf(3.3f, 3.2f)
 
     // Idle: 16-second slots, sixteen to a 256-second window (the desktop's notes).
     private const val SLOT = 16f
