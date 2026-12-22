@@ -25,7 +25,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.launch
 
 /**
- * "Jarvis Calendar" on the phone's Settings screen (2026-10-29): the ONE switch
+ * "Atlas Calendar" on the phone's Settings screen (2026-10-29): the ONE switch
  * that turns the whole feature on or off, drawn from the PC's own answer.
  *
  * ON BY DEFAULT. The PC's store answers `"on": true` when it has never been

@@ -342,6 +342,14 @@ PHONE_LACKS = {
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
         "must_contain": '"wifi-reconnect",',
     },
+    "settings.show-where": {
+        "name": "Show me where to click",
+        "why": ("The outline is drawn on the PC's own screen, round a button in a program on "
+                "that PC, so the switch's card is the PC's only. The phone turns it on or off "
+                "by asking (2026-12-13, jarvis_show_where.py)."),
+        "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
+        "must_contain": '"show-where",',
+    },
 }
 
 #: The menu ids the audit found on the phone while the registry called them

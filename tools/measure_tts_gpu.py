@@ -10,15 +10,22 @@ see https://k2-fsa.github.io/sherpa/onnx/python/install.html for the version
 that matches this PC. With the ordinary library it still times the processor
 and says why the graphics card was skipped.
 
-    py tools/measure_tts_gpu.py [--models FOLDER] [--card UUID-or-number]
+    py tools/measure_tts_gpu.py [--models FOLDER] [--card UUID-or-number] [--save]
 
 FOLDER holds model.onnx, voices.bin, tokens.txt and espeak-ng-data
 (default: .openjarvis/voice-models/tts in your user folder).
+
+--save (2026-12-14) writes the two times, and nothing else, to
+FOLDER/gpu-timing.json. That file is what the voice's "Auto" setting reads:
+with Auto on, Atlas makes its voice on a graphics card only when this file says
+the card was really used AND was faster. Without --save nothing is written.
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
+import json
 import os
 import subprocess
 import sys
@@ -71,6 +78,31 @@ def time_provider(sherpa, folder: Path, provider: str, clock=time.perf_counter) 
     return {"load": load, "rows": rows}
 
 
+#: The file the voice's "Auto" setting reads (jarvis_speech.TTS_TIMING_FILE).
+TIMING_FILE = "gpu-timing.json"
+
+
+def total(got: dict) -> float:
+    """The time to make all the sentences once warm: the number compared."""
+    return round(sum(r["again"] for r in got["rows"]), 3)
+
+
+def timing(cpu: dict, cuda, version: str, card_used: bool, today=None) -> dict:
+    """What --save writes: two totals, whether a card was really used, the
+    library and the day. No sentence, no audio and nothing about this PC."""
+    return {"cpu_s": total(cpu), "cuda_s": total(cuda) if cuda else None,
+            "card_used": bool(card_used and cuda),
+            "faster_on_card": bool(card_used and cuda and total(cuda) < total(cpu)),
+            "library": version,
+            "measured_on": str(today or datetime.date.today())}
+
+
+def save(folder: Path, doc: dict) -> Path:
+    path = folder / TIMING_FILE
+    path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
 def report(name: str, got: dict) -> list:
     lines = [f"{name}: loaded in {got['load']:.2f} s"]
     for r in got["rows"]:
@@ -83,6 +115,8 @@ def main(argv=None, sherpa=None, out=print) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--models", default=str(Path.home() / ".openjarvis" / "voice-models" / "tts"))
     ap.add_argument("--card", default="", help="graphics card to use (CUDA_VISIBLE_DEVICES)")
+    ap.add_argument("--save", action="store_true",
+                    help="write the two times to FOLDER/gpu-timing.json for the voice's Auto setting")
     args = ap.parse_args(argv)
     folder = Path(args.models)
     if not (folder / "model.onnx").is_file():
@@ -99,10 +133,14 @@ def main(argv=None, sherpa=None, out=print) -> int:
             return 2
     version = str(getattr(sherpa, "__version__", "?"))
     out(f"sherpa-onnx {version}, voice file {(folder / 'model.onnx').stat().st_size / 1e6:.0f} MB")
-    for line in report("Processor", time_provider(sherpa, folder, "cpu")):
+    cpu = time_provider(sherpa, folder, "cpu")
+    for line in report("Processor", cpu):
         out(line)
     if "+cuda" not in version:
         out("Graphics card: skipped, because this speech library has no graphics card support.")
+        if args.save:
+            out(f"Saved to {save(folder, timing(cpu, None, version, False))}: "
+                "no card time, so Auto keeps the voice on the processor.")
         return 0
     got = time_provider(sherpa, folder, "cuda")
     used = card_memory(os.getpid())
@@ -113,6 +151,11 @@ def main(argv=None, sherpa=None, out=print) -> int:
     else:
         out("Warning: no graphics card memory is held by this program, so the library "
             "probably fell back to the processor. Do not read the second table as a card time.")
+    if args.save:
+        doc = timing(cpu, got, version, bool(used))
+        verdict = ("the card was faster, so Auto will use it" if doc["faster_on_card"]
+                   else "the card was not faster, so Auto keeps the processor")
+        out(f"Saved to {save(folder, doc)}: {verdict}.")
     return 0
 
 

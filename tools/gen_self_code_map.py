@@ -198,7 +198,9 @@ SUBSYSTEMS = (
         "modules": (
             "jarvis_intake", "jarvis_auto_learn", "jarvis_entities", "jarvis_past",
             "jarvis_topics", "jarvis_forget_range", "jarvis_learning_switch",
-            "jarvis_people_crm", "jarvis_brain_reads", "jarvis_search_everywhere", "jarvis_tidy", "jarvis_smart_memory",
+            "jarvis_people_crm", "jarvis_brain_reads", "jarvis_show_where", "jarvis_search_everywhere", "jarvis_routines",
+            "jarvis_chat_fullness",
+            "jarvis_tidy", "jarvis_smart_memory",
             "jarvis_history_import", "jarvis_history_purge", "jarvis_chat_log",
             "jarvis_chat_tidy",
             "jarvis_decks", "jarvis_study_record", "import_history",
@@ -307,7 +309,7 @@ SUBSYSTEMS = (
             "jarvis_agent", "jarvis_compaction", "jarvis_structured",
             "jarvis_tool_schema", "jarvis_tool_profiles", "jarvis_arbiter",
             "jarvis_prompt_coach", "jarvis_manner", "jarvis_antislop",
-            "jarvis_answer_style", "jarvis_about_card", "jarvis_self_check", "jarvis_cloud_check", "jarvis_cloud_kinds", "jarvis_job_check", "jarvis_repo_rating",
+            "jarvis_answer_style", "jarvis_coaching", "jarvis_about_card", "jarvis_self_check", "jarvis_cloud_check", "jarvis_cloud_kinds", "jarvis_job_check", "jarvis_repo_rating",
             "jarvis_capability_card",
             "jarvis_tool_router", "jarvis_vault_tools",
             "jarvis_personality_creator", "jarvis_plan", "jarvis_task_control",
@@ -553,7 +555,7 @@ SUBSYSTEMS = (
                    "own code this file's neighbour reads.",
         "modules": (
             "jarvis_self_portrait", "jarvis_self_improve", "jarvis_creator",
-            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code",
+            "jarvis_identity", "jarvis_feedback", "jarvis_corrections", "jarvis_playbook", "jarvis_learn_mistakes", "jarvis_tutor", "jarvis_tutor_prefs", "jarvis_job_hunt", "jarvis_job_shortlist", "jarvis_job_read", "jarvis_job_files", "jarvis_phone_updates", "jarvis_deep_research", "jarvis_helpers", "jarvis_overnight", "jarvis_answer_buttons", "jarvis_model_compare", "jarvis_model_quiz", "jarvis_model_talk", "jarvis_model_test", "jarvis_messaging", "jarvis_office", "jarvis_transcripts", "jarvis_trash", "jarvis_sealed_db", "jarvis_lock_card", "jarvis_promise", "selftest", "jarvis_self_code", "jarvis_photo_search", "jarvis_audio_episode", "jarvis_wake_pc", "jarvis_payments", "jarvis_prep_facts", "jarvis_screen_history", "jarvis_checkin_list",
             "jarvis_job_prefill",
             "jarvis_recent_changes", "jarvis_homework",
         ),

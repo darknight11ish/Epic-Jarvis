@@ -268,7 +268,7 @@ export const MENUS = [
   },
   {
     "id": "settings.calendar",
-    "title": "Jarvis Calendar",
+    "title": "Atlas Calendar",
     "about": "Your own events, kept on your PC: the month view, the day list and the home-screen widget.",
     "apps": [
       "phone"
@@ -282,6 +282,8 @@ export const MENUS = [
     "collapse": false,
     "why": "Never hideable: it is the feature's own ON/OFF switch, and hiding the row that turns the feature back on would leave a switched-off calendar with no way to switch it on.",
     "names": [
+      "atlas calendar",
+      "the atlas calendar",
       "jarvis calendar",
       "the jarvis calendar"
     ]
@@ -480,6 +482,27 @@ export const MENUS = [
       "a new conversation starts after",
       "new conversation timing",
       "the idle timeout"
+    ]
+  },
+  {
+    "id": "settings.chat-fullness",
+    "title": "How full is this chat",
+    "about": "The line under the chat that says how full it is.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": false,
+    "collapse": false,
+    "why": "It is drawn inside A new conversation starts after; that menu is how it is hidden.",
+    "names": [
+      "the chat fullness settings",
+      "the how full is this chat settings"
     ]
   },
   {
@@ -695,6 +718,47 @@ export const MENUS = [
     "names": [
       "hands off menu",
       "show the hands off settings"
+    ]
+  },
+  {
+    "id": "settings.routines",
+    "title": "Routines",
+    "about": "Names that run a few of your own sentences, one after another.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "routines menu",
+      "show routines settings"
+    ]
+  },
+  {
+    "id": "settings.show-where",
+    "title": "Show me where to click",
+    "about": "Outlines a button in another program so you can press it yourself.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "show me where to click menu",
+      "show the show me where to click settings"
     ]
   },
   {
@@ -3101,6 +3165,7 @@ export const NEVER_HIDE = [
   "settings.protection",
   "settings.files",
   "settings.animal-options",
+  "settings.chat-fullness",
   "settings.security",
   "settings.focus-presets",
   "settings.updates",
@@ -3154,6 +3219,7 @@ export const ALIASES = {
   "approvals": "safety.approvals",
   "as of a date": "brain.memory.as-of",
   "asks first": "settings.asks-first",
+  "atlas calendar": "settings.calendar",
   "attention budget": "brain.now.budget",
   "audit chain": "brain.trust.ledger",
   "auto wi-fi reconnect": "settings.wifi-reconnect",
@@ -3180,6 +3246,7 @@ export const ALIASES = {
   "captcha hand-off": "settings.handoff",
   "captcha window": "settings.handoff-front",
   "chat card": "settings.second-card.chat-card",
+  "chat fullness settings": "settings.chat-fullness",
   "chat history": "brain.tab.history",
   "chat history and conversations": "brain.history.conversations",
   "chat tags": "brain.history.tags",
@@ -3270,6 +3337,8 @@ export const ALIASES = {
   "history entry in brain": "entry.history",
   "history import": "brain.memory.history-import",
   "hotkeys": "settings.shortcuts",
+  "how full is this chat": "settings.chat-fullness",
+  "how full is this chat settings": "settings.chat-fullness",
   "how jarvis talks": "settings.manner",
   "how long the hand-off stays on offer": "settings.handoff",
   "how much of a card is shown": "settings.approval-cards",
@@ -3363,6 +3432,7 @@ export const ALIASES = {
   "retirement what-if": "brain.work.retirement",
   "review decks": "brain.work.decks",
   "right now": "brain.now.right-now",
+  "routines": "settings.routines",
   "rush latch banner": "brain.trust.rush-latch",
   "saved automatically": "brain.memory.auto",
   "screen refresh rate": "settings.screen-rate",
@@ -3387,10 +3457,13 @@ export const ALIASES = {
   "setup questionnaire": "settings.setup-questionnaire",
   "setup questions": "settings.setup-questionnaire",
   "shortcuts": "settings.shortcuts",
+  "show me where to click": "settings.show-where",
   "show or hide": "settings.menu-visibility",
+  "show routines settings": "settings.routines",
   "show search everywhere": "settings.search-everywhere",
   "show the hands off settings": "settings.hands-off",
   "show the prompt coach": "settings.prompt-coach",
+  "show the show me where to click settings": "settings.show-where",
   "skills": "settings.skills-menu",
   "small window": "settings.pip-mode",
   "smartwatch notifications": "settings.watch-notify",

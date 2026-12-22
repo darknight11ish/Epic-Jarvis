@@ -432,6 +432,9 @@ permissions = [
   # it goes back to naming keys that do not do what it says. `set_hotkeys` and
   # `reset_hotkeys` stay with the settings window.
   "allow-get-hotkeys",
+  # READ-ONLY. "How full is this chat" (2026-12-13): whether to draw the line
+  # under the chat. `set_chat_fullness` stays with the settings window.
+  "allow-get-chat-fullness",
   "allow-stream-chat",
   "allow-cancel-chat",
   # Before a screen capture is sent: does the local model see pictures?
@@ -881,6 +884,24 @@ permissions = [
   # and never held on a stale link: ON only adds a way to stop Atlas.
   "allow-get-hands-off",
   "allow-set-hands-off",
+
+  # "Routines" (2026-12-13; backend jarvis_routines.py): the routines the owner
+  # saved by chat or Atlas Live, the "Run routines by name" switch, and ONE
+  # delete. No card either way and never held on a stale link: each step of a
+  # routine still raises its own card when it runs, and nothing here saves one.
+  "allow-get-routines",
+  "allow-set-routines",
+
+  # "How full is this chat" (2026-12-13; backend jarvis_chat_fullness.py): the
+  # switch for the line under the chat, read and changed. At once, no card
+  # either way and never held on a stale link: it only shows or hides a line.
+  "allow-get-chat-fullness",
+  "allow-set-chat-fullness",
+  # "Show me where to click" (2026-12-13; backend jarvis_show_where.py): the
+  # switch, read and changed. No card either way and never held on a stale link:
+  # it only reads one window when the owner asks, and it never clicks.
+  "allow-get-show-where",
+  "allow-set-show-where",
   # "Sending email": whether it is set up, from which address and through
   # which server (GET /api/email/sending). A read: it sends nothing and
   # never carries the password. Each email is its own approval card.
@@ -1012,6 +1033,13 @@ permissions = [
   # removes a fact by itself. Settings window only.
   "allow-get-smart-memory",
   "allow-set-smart-memory",
+  # "Coaching" (2026-12-12): how hard Atlas nudges about the owner's own habits
+  # and goals (off, gentle or firm) and a pause for all of them, on GET/POST
+  # /api/coaching. Cardless both ways; it only quiets or keeps coaching nudges,
+  # never an alarm, timer or reminder. Settings window here; the phone has the
+  # same control in its own Settings.
+  "allow-get-coaching",
+  "allow-set-coaching",
   # "Teaching" (2026-12-09): piece size, hints before the answer and depth for
   # "teach me", on GET/POST /api/tutor-settings. Cardless; paces a lesson only,
   # marking is as strict at every setting. Settings window only.
@@ -1038,6 +1066,11 @@ permissions = [
   # shorter keep time raise one approval card on the PC. Settings window only.
   "allow-get-trash",
   "allow-trash-change",
+  # "Check-ins you write yourself" (2026-12-12): the Settings card on GET/POST
+  # /api/checkin-list. Turning it ON only asks; the PC raises one approval card.
+  # Settings window only.
+  "allow-get-checkin-list",
+  "allow-change-checkin-list",
   # "Hands-free mode" (2026-11-04; JARVIS-API section 191): the one switch, on
   # GET/POST /api/handsfree. Turning it ON raises ONE approval card through the
   # backend - the ordinary `handsfree_enable` card, answered by `/api/approve`
@@ -2154,7 +2187,7 @@ permissions = [
 ]
 
 # ---------------------------------------------------------------------------
-# The Jarvis Calendar's switch for Settings (2026-10-30; JARVIS-API section 168;
+# The Atlas Calendar's switch for Settings (2026-10-30; JARVIS-API section 168;
 # `calendar_settings.rs`, `backend/jarvis_local_calendar.py`'s
 # POST /api/calendar/settings). The phone has drawn this switch since its own
 # slice; the desktop's calendar lives in the HUD, which has no Settings page, so
@@ -2167,7 +2200,7 @@ permissions = [
 # ---------------------------------------------------------------------------
 [[set]]
 identifier = "calendar-settings"
-description = "Read the Jarvis Calendar's one switch and turn it on or off. Settings only; returns no event, title or count, and turning it off never deletes one."
+description = "Read the Atlas Calendar's one switch and turn it on or off. Settings only; returns no event, title or count, and turning it off never deletes one."
 permissions = [
   "allow-calendar-settings",
 ]

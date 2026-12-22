@@ -189,11 +189,14 @@
             <a href="#idle-new">A new conversation starts after</a>
             <a href="#prompt-coach">Prompt coach</a>
             <a href="#hands-off">Hands off, you take over</a>
+            <a href="#show-where">Show me where to click</a>
+            <a href="#routines">Routines</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Schedules</span>
+            <a href="#coaching">Coaching</a>
             <a href="#briefing-settings">Morning briefing</a>
-            <a href="#calendar">Jarvis Calendar</a>
+            <a href="#calendar">Atlas Calendar</a>
             <a href="#notifications">Notifications</a>
             <a href="#todo-carryover">To-do list carry-over</a>
           </div>
@@ -1295,6 +1298,12 @@
               <div class="choices" id="vt-wakeconfirm" role="group" aria-label="Second hey Atlas check: one detector, or two that must agree"></div>
               <p class="note" id="vt-wakeconfirm-note"></p>
             </div>
+            <!-- How easily "Hey Atlas" wakes (2026-12-12): both apps. -->
+            <div id="vt-wakesens-box" hidden>
+              <h3 class="subhead" id="vt-wakesens-title">How easily "Hey Atlas" wakes</h3>
+              <div class="choices" id="vt-wakesens" role="group" aria-label="How easily hey Atlas wakes: fewer false wakes, normal, or more sensitive"></div>
+              <p class="note" id="vt-wakesens-note"></p>
+            </div>
             <div id="vt-voiceid-box" hidden>
               <h3 class="subhead">Voice-ID model</h3>
               <div class="choices" id="vt-voiceid" role="group" aria-label="Voice-ID model: which model tells your voice from other people's"></div>
@@ -1468,6 +1477,58 @@
             <span>
               Occasional light humour in answers
               <span class="toggle-detail" id="mn-humor-detail"></span>
+            </span>
+          </label>
+          <!-- "Match my style" (the owner's "All of the above", 2026-12-12): a
+               personal touch, on to start. Same route, no card either way;
+               wording only (jarvis_manner.py's TOUCHES). The detail line is
+               the PC's own words from GET /api/manner. -->
+          <label class="toggle">
+            <input id="mn-match-style" type="checkbox" data-live="true" />
+            <span>
+              Match my style
+              <span class="toggle-detail" id="mn-match-style-detail"></span>
+            </span>
+          </label>
+          <!-- "Read the moment" (2026-12-12): a personal touch, on to start -
+               calmer late at night, quicker in the morning, shorter by voice.
+               Wording only; the detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-read-moment" type="checkbox" data-live="true" />
+            <span>
+              Read the moment
+              <span class="toggle-detail" id="mn-read-moment-detail"></span>
+            </span>
+          </label>
+          <!-- "Offer to pick up where we left off" (2026-12-12): a personal
+               touch, on to start - a new chat offers the last one in one line.
+               The detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-pick-up" type="checkbox" data-live="true" />
+            <span>
+              Offer to pick up where we left off
+              <span class="toggle-detail" id="mn-pick-up-detail"></span>
+            </span>
+          </label>
+          <!-- "Adjust my wording when I correct it" (2026-12-12): a personal touch, on to
+               start - "too long" or "too formal" moves a wording dial one step
+               and says so once. The detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-learn-corrections" type="checkbox" data-live="true" />
+            <span>
+              Adjust my wording when I correct it
+              <span class="toggle-detail" id="mn-learn-corrections-detail"></span>
+            </span>
+          </label>
+          <!-- "Ask how things went" (2026-12-12): a personal touch, on to start -
+               after something the owner mentioned ("my interview is Thursday")
+               Atlas asks once how it went. Never health, money or private
+               matters. The detail line is the PC's own words. -->
+          <label class="toggle">
+            <input id="mn-follow-through" type="checkbox" data-live="true" />
+            <span>
+              Ask how things went
+              <span class="toggle-detail" id="mn-follow-through-detail"></span>
             </span>
           </label>
           <!-- Personality presets (2026-10-23, Personality Presets SLICE 2a):
@@ -1704,6 +1765,18 @@
         <div class="row">
           <span class="status" id="in-status" role="status"></span>
         </div>
+        <!-- "How full is this chat" (2026-12-13; chat-fullness-settings.js,
+             src-tauri/src/chat_fullness.rs, backend jarvis_chat_fullness.py):
+             the switch for the line under the chat, drawn from the PC's own
+             answer. At once, no card either way. -->
+        <div id="chat-fullness" aria-label="How full is this chat">
+        <h3 class="label" id="cf-heading">How full is this chat</h3>
+        <p class="note" id="cf-detail">A short line under the chat once it is half full. Atlas re-reads only as many earlier questions as Earlier questions Atlas re-reads says, so near the end it offers to start fresh and carry a summary.</p>
+        <div class="row" id="cf-switch"></div>
+        <div class="row">
+          <span class="status" id="cf-status" role="status"></span>
+        </div>
+        </div>
       </section>
 
       <!-- ── Prompt coach ──────────────────────────────────────────────────
@@ -1781,6 +1854,87 @@
         </div>
       </section>
 
+      <!-- ── Show me where to click ────────────────────────────────────────
+           (2026-12-13; show-where-settings.js, src-tauri/src/show_where.rs
+           get_show_where / set_show_where; backend jarvis_show_where.py,
+           GET/POST /api/show-where). The switch only: finding a button is
+           asked in chat or Atlas Live, and Atlas draws a frame round it in the
+           program the owner was just using. It never clicks. The switch moves
+           AT ONCE with no card and is never held on a stale link. It is drawn
+           by the JS from the PC's own answer. -->
+      <section class="card" id="show-where" aria-label="Show me where to click settings">
+        <h2>Show me where to click</h2>
+        <p class="note">Say "show me where to click to save" or "highlight the print button" in chat or Atlas Live, and Atlas outlines that button in the program you were just using so you can press it yourself. It never clicks for you, and it skips the same windows Look at this does. "Hide the outline" takes it away.</p>
+        <p class="state" id="sw-state" role="status">Asking Atlas…</p>
+        <div id="sw-body" hidden>
+          <div id="sw-switch"></div>
+          <div class="row">
+            <span class="status" id="sw-status" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Routines ───────────────────────────────────────────────────────
+           (2026-12-13; routines-settings.js, src-tauri/src/routines.rs
+           get_routines / set_routines; backend jarvis_routines.py,
+           GET/POST /api/routines). The routines the owner saved by saying
+           "when I say movie night, ..." in chat or Atlas Live, each with a
+           Delete, and the "Run routines by name" switch. Nothing here SAVES a
+           routine: every step is a sentence the owner said. The switch and a
+           delete move AT ONCE with no card and are never held on a stale link:
+           each step still raises its own card when it runs, and off keeps
+           every routine. The list is drawn by the JS from the PC's own answer. -->
+      <section class="card" id="routines" aria-label="Routines settings">
+        <h2>Routines</h2>
+        <p class="note">Say "when I say movie night, turn on quiet hours, then set a timer for 2 hours" in chat or Atlas Live to save a routine. Saying "movie night" later does each step in order, as if you typed it, and a step that needs your approval still asks.</p>
+        <p class="state" id="rt-state" role="status">Asking Atlas…</p>
+        <div id="rt-body" hidden>
+          <div id="rt-switch"></div>
+          <div id="rt-rows"></div>
+          <div class="row">
+            <span class="status" id="rt-status" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Coaching (2026-12-12; coaching-settings.js,
+           src-tauri/src/coaching.rs get_coaching/set_coaching; backend
+           jarvis_coaching.py, GET/POST /api/coaching). How hard Atlas nudges
+           about the owner's own habits and goals - Off, Gentle (what Atlas
+           always did) or Firm - and a pause for every coaching nudge. Cardless
+           both ways: it only quiets or keeps habit check-ins, goal check-ins,
+           the week in review and the briefing's "no movement" note, and it
+           never touches an alarm, timer or reminder. The labels and reasons
+           are the PC's own (jarvis_coaching.LABEL / WHY), so the phone and a
+           chat sentence ("pause coaching for a week") read the same words. -->
+      <section class="card" id="coaching">
+        <h2 id="co-title">Coaching</h2>
+        <p class="note" id="co-detail">How hard Atlas nudges you about your habits and goals. Alarms, timers and reminders are never affected.</p>
+        <fieldset class="theme-list" id="co-list">
+          <legend class="label">Push</legend>
+          <div id="co-choices"></div>
+        </fieldset>
+        <!-- The pause is two buttons and a length, not a generated toggle row:
+             a pause has a length, and "Turn coaching back on" says what it does
+             (the same choice the phone's plate offers). -->
+        <h3 class="subhead" id="co-pause-title">Pause all coaching</h3>
+        <p class="note" id="co-pause-detail">No habit or goal nudges until the pause ends or you turn coaching back on. Nothing is deleted.</p>
+        <p class="sc-line" id="co-pause-state" role="status"></p>
+        <div class="row">
+          <label for="co-days">Pause for</label>
+          <select id="co-days">
+            <option value="1">Today</option>
+            <option value="3">3 days</option>
+            <option value="7" selected>A week</option>
+            <option value="14">Two weeks</option>
+            <option value="">Until I turn it back on</option>
+          </select>
+          <button class="btn small" id="co-pause" type="button">Pause</button>
+          <button class="btn ghost small" id="co-resume" type="button" hidden>Turn coaching back on</button>
+        </div>
+        <p class="status" id="co-status" role="status"></p>
+      </section>
+
       <!-- ── Morning briefing ─────────────────────────────────────────────
            When the briefing arrives, and what it includes (briefing-settings.js;
            brain/briefing.rs get_briefing_setup, set_briefing, stop_briefing).
@@ -1829,7 +1983,7 @@
         </div>
       </section>
 
-      <!-- ── The Jarvis Calendar (2026-10-30; JARVIS-API section 168) ────────
+      <!-- ── The Atlas Calendar (2026-10-30; JARVIS-API section 168) ────────
            The phone has drawn this switch since its own slice
            (`CalendarSettingsPlate.kt`); the desktop's calendar is the HUD's own
            card, and the HUD is a different window with no Settings page - so
@@ -1847,7 +2001,7 @@
            calendar's events, titles, places and counts in Rust, so this page
            draws one switch and can never read the owner's day. -->
       <section class="card" id="calendar">
-        <h2>Jarvis Calendar</h2>
+        <h2>Atlas Calendar</h2>
         <p class="note">
           Atlas's own calendar, kept on this PC: the events you add in the HUD are never
           sent to Google or iCal, and asking "what is on today?" reads them. Turning it off
@@ -1855,7 +2009,7 @@
         </p>
         <p class="state" id="cal-set-state" role="status">Asking Atlas…</p>
         <div id="cal-set-body" hidden>
-          <button class="btn" id="cal-set-switch" type="button" role="switch" aria-checked="false">Turn the Jarvis Calendar off</button>
+          <button class="btn" id="cal-set-switch" type="button" role="switch" aria-checked="false">Turn the Atlas Calendar off</button>
           <p class="note" id="cal-set-on">On. The Calendar card is drawn in the HUD, and the phone's Calendar screen works.</p>
           <p class="note" id="cal-set-off" hidden>Off. Nothing was deleted - every event is still on this PC - and no app draws it until you turn it back on.</p>
           <p class="note" id="cal-set-line"></p>
@@ -1950,6 +2104,35 @@
           <input id="notif-quiet-start" type="time" value="22:00" step="60" />
           <label for="notif-quiet-end">to</label>
           <input id="notif-quiet-end" type="time" value="07:00" step="60" />
+        </div>
+
+        <!-- Check-ins you write yourself (2026-12-12; checkin-list-settings.js,
+             src-tauri/src/checkin_list.rs get_checkin_list/change_checkin_list;
+             backend jarvis_checkin_list.py, GET/POST /api/checkin-list). Off by
+             default: turning it ON raises ONE approval card on the PC, OFF is at
+             once. It sits here because it obeys the quiet hours just above.
+             Every sentence about the list's state is painted from the PC. -->
+        <div class="block" id="checkin-list">
+          <h3 class="subhead">Check-ins you write yourself</h3>
+          <p class="note">Write a few things for Atlas to keep an eye on, like "email from Sam", "my habits" or "approval cards waiting". Every few hours Atlas looks, and leaves a note in its inbox if one comes up. Nothing leaves this PC and nothing goes to the AI model.</p>
+          <!-- A button, not a toggle row: turning it on only ASKS (one card), so
+               the page never shows a ticked box over a card nobody answered. -->
+          <div class="row" id="cl-switch-row">
+            <span class="label">Look at my check-in list</span>
+            <button class="btn" id="cl-switch" type="button">Turn on…</button>
+          </div>
+          <p class="note" id="cl-detail"></p>
+          <div class="row">
+            <label for="cl-every">How often</label>
+            <select id="cl-every"></select>
+          </div>
+          <div id="cl-rows"></div>
+          <div class="row">
+            <input id="cl-add-text" type="text" maxlength="80" placeholder="email from Sam" aria-label="Something for Atlas to check" />
+            <button class="btn" id="cl-add" type="button">Add</button>
+            <button class="btn" id="cl-run" type="button">Check now</button>
+          </div>
+          <p class="status" id="cl-status" role="status"></p>
         </div>
 
         <h3 class="subhead">Test notifications</h3>
@@ -4716,19 +4899,26 @@
     <script type="module" src="tool-updates-settings.js"></script>
     <script type="module" src="manner-settings.js"></script>
     <script type="module" src="answer-style-settings.js"></script>
+    <script type="module" src="coaching-settings.js"></script>
     <script type="module" src="tutor-settings.js"></script>
     <script type="module" src="answer-buttons-settings.js"></script>
     <script type="module" src="lock-settings.js"></script>
     <script type="module" src="quotes-settings.js"></script>
     <script type="module" src="trash-settings.js"></script>
+    <script type="module" src="checkin-list-settings.js"></script>
     <script type="module" src="antislop-settings.js"></script>
     <script type="module" src="calendar-settings.js"></script>
     <script type="module" src="voiceprint-settings.js"></script>
     <script type="module" src="idle-new-settings.js"></script>
+    <script type="module" src="chat-fullness-settings.js"></script>
 <script type="module" src="todo-carryover-settings.js"></script>
     <script type="module" src="prompt-coach-settings.js"></script>
-    <script type="module" src="search-everywhere-settings.js"></script>
     <script type="module" src="hands-off-settings.js"></script>
+
+    <script type="module" src="search-everywhere-settings.js"></script>
+
+    <script type="module" src="routines-settings.js"></script>
+    <script type="module" src="show-where-settings.js"></script>
     <script type="module" src="thinking-settings.js"></script>
     <script type="module" src="handsfree-settings.js"></script>
     <script type="module" src="menu-visibility-settings.js"></script>

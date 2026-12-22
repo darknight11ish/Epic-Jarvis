@@ -381,6 +381,11 @@
           "detail": ""
         },
         {
+          "id": "sleepy",
+          "label": "Doze in quiet hours",
+          "detail": ""
+        },
+        {
           "id": "seasonal",
           "label": "Seasonal touches",
           "detail": ""

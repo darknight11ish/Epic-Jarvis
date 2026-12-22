@@ -1096,6 +1096,40 @@ check("a chat deleted elsewhere is noticed only when it is the one on screen", (
   assert.equal(H.chatWasDeleted("jarvis.chat.gone", "not json", "b2"), false);
 });
 
+check("pick up where we left off: only the switch the PC sends turns it on", () => {
+  assert.equal(H.touchOn({ touches: [{ id: "pick_up", on: true }] }, "pick_up"), true);
+  assert.equal(H.touchOn({ touches: [{ id: "pick_up", on: false }] }, "pick_up"), false);
+  assert.equal(H.touchOn({ touches: [{ id: "match_style", on: true }] }, "pick_up"), false);
+  assert.equal(H.touchOn({}, "pick_up"), false, "an older PC sends no touches: no offer");
+  assert.equal(H.touchOn(null, "pick_up"), false);
+});
+
+check("pick up where we left off: the LAST chat only, never an old or archived one", () => {
+  const now = 1_800_000_000;
+  const rows = [
+    { id: "here", title: "This one", updated: now },
+    { id: "last", title: "Planning the trip", updated: now - 3600 },
+    { id: "older", title: "Older chat", updated: now - 7200 },
+  ];
+  assert.deepEqual(H.pickUpRow(rows, "here", now), { id: "last", title: "Planning the trip" });
+  // The chat on screen is skipped, then the newest one decides alone.
+  assert.equal(H.pickUpRow([{ id: "a", updated: now - 9 * 86400 }, { id: "b", updated: now }], "", now), null);
+  assert.equal(H.pickUpRow([{ id: "a", archived: true, updated: now }, { id: "b", updated: now }], "", now), null);
+  assert.equal(H.pickUpRow([{ id: "a", continuable: false, updated: now }], "", now), null);
+  assert.equal(H.pickUpRow([], "", now), null);
+  assert.equal(H.pickUpRow([{ id: "a", kind: "support", updated: now }], "", now), null);
+  assert.equal(H.pickUpRow([{ id: "a", kind: "live", title: "Live", updated: now }], "", now).id, "a");
+  assert.equal(H.pickUpRow(null, "", now), null);
+  assert.equal(H.pickUpRow([{ id: "a", title: "  ", updated: now }], "", now).title, "(no title)");
+  assert.ok(H.pickUpRow([{ id: "a", title: "x".repeat(200), updated: now }], "", now).title.length <= 60);
+});
+
+check("pick up where we left off: one plain line, drawn as text", () => {
+  assert.equal(H.pickUpWords("Planning the trip"), "Pick up where we left off: \u201cPlanning the trip\u201d?");
+  assert.match(MODULE, /readJson\("\/api\/manner"\)/);
+  assert.match(MODULE, /readJson\("\/api\/history\?limit=3"\)/);
+});
+
 console.log(`\n${passed} passed, 0 skipped, ${failed.length} failed`);
 if (failed.length) {
   console.log("failed: " + failed.join(", "));

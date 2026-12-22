@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status bar icons are drawn as a single-colour mask, so this is a solid
-     silhouette. The platform tints it; the fillColor here is only a placeholder. -->
+<!-- The app icon's A as a single-colour status-bar mask. The platform tints it.
+     Written by tools/make_app_icons.py. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -10,8 +10,5 @@
     <path
         android:fillColor="#FFFFFFFF"
         android:fillType="evenOdd"
-        android:pathData="M4,12 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z M6.5,12 a5.5,5.5 0 1,0 11,0 a5.5,5.5 0 1,0 -11,0 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M10,12 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+        android:pathData="M3.70,19.37 L9.56,4.62 L14.51,4.62 L17.54,12.33 L19.35,12.33 L20.21,13.19 L20.21,16.18 L19.44,17.18 L20.30,19.37 L16.37,19.37 L14.89,15.60 L9.17,15.60 L7.67,19.37 Z M10.50,12.33 L12.02,8.50 L13.53,12.33 Z" />
 </vector>

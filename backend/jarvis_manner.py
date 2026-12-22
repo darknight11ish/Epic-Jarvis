@@ -106,6 +106,495 @@ HUMOR_NOTE = (
     "serious or sensitive topic (health, money, safety, grief, crisis, or anything that "
     "sounds upsetting), never inside an approval card or an error message, and never forced.")
 
+# Personal touches (the owner's "All of the above", 2026-12-12). Each is ONE
+# switch, kept in the same manner.json as humour and set through the same
+# POST /api/manner (handle_set reads-merges-writes, so a touch never resets
+# another setting). Wording only: a touch changes how Atlas words a reply,
+# never what it does, what it asks or what it remembers. The table is the one
+# list both apps, chat ("turn off matching my style") and Atlas Live read.
+TOUCHES = {
+    "match_style": {
+        "default": True,
+        "title": "Match my style",
+        "detail": ("Short messages get short answers, and casual ones get casual "
+                   "replies. Wording only. On by default."),
+        "said": {True: "Atlas will match your style: short gets short, casual gets casual.",
+                 False: "Atlas will stop matching your style."},
+    },
+    "read_moment": {
+        "default": True,
+        "title": "Read the moment",
+        "detail": ("Gentler and shorter late at night, quicker in the morning, and "
+                   "extra short when you talk. Wording only. On by default."),
+        "said": {True: "Atlas will read the moment: calmer at night, quicker in the morning, "
+                       "shorter by voice.",
+                 False: "Atlas will stop adjusting to the time of day and to voice."},
+    },
+    # "Picks up where you left off" (2026-12-12): when a new chat starts, both
+    # apps offer the LAST chat only, in one line the owner can tap or dismiss.
+    # Nothing is said to the model and nothing is sent: the apps read the same
+    # history list they already show, so a hidden or locked history offers
+    # nothing.
+    "pick_up": {
+        "default": True,
+        "title": "Offer to pick up where we left off",
+        "detail": ("When you start a new chat, one line offers to reopen your last "
+                   "chat. Nothing else changes. On by default."),
+        "said": {True: "When you start a new chat, I'll offer to pick up your last one.",
+                 False: "I won't offer to pick up your last chat any more."},
+    },
+    # "Learns from corrections quietly" (2026-12-12): when the owner says an
+    # answer was too long, too short, too formal, too casual or too jokey, the
+    # matching dial moves one step, Atlas says so ONCE under that answer, and
+    # "undo" puts it back. Wording only: never a rule, a card or a memory.
+    "learn_corrections": {
+        "default": True,
+        "title": "Adjust my wording when I correct it",
+        "detail": ("Say an answer was too long, too short, too formal or too jokey, "
+                   "and Atlas adjusts its wording from then on and tells you once. "
+                   "Say \"undo\" to put it back. On by default."),
+        "said": {True: "When you correct how I word things, I'll adjust and tell you once.",
+                 False: "I won't change how I word things when you correct me."},
+    },
+    # "Follow-through" (2026-12-12): the owner mentions something coming up -
+    # "my interview is Thursday" - and after that day Atlas asks once, at the
+    # end of its next answer, how it went. Gentle (one line, once), never a
+    # sensitive topic (health, money, legal or private matters are never
+    # noted), only from the owner's own words, and switching it off forgets
+    # whatever was waiting.
+    "follow_through": {
+        "default": True,
+        "title": "Ask how things went",
+        "detail": ("Mention something coming up, like an interview on Thursday, and "
+                   "afterwards Atlas asks once how it went. Never health, money or "
+                   "private matters. On by default."),
+        "said": {True: "When you mention something coming up, I'll ask once how it went.",
+                 False: "I won't ask how things went, and I've forgotten what I was waiting to ask."},
+    },
+}
+TOUCH_KEYS = tuple(TOUCHES)
+
+
+def touch_enabled(name: str) -> bool:
+    """Whether the personal touch `name` is on: the saved answer, else its
+    default (also for a missing or damaged manner.json). Unknown names are
+    off. Never raises."""
+    spec = TOUCHES.get(name)
+    if spec is None:
+        return False
+    v = _read_settings().get(name)
+    return v if isinstance(v, bool) else bool(spec["default"])
+
+
+def touches_view() -> list:
+    """Every touch as {id, title, detail, on, default}, in table order - the
+    rows both apps draw under "How Atlas talks"."""
+    return [{"id": k, "title": v["title"], "detail": v["detail"],
+             "on": touch_enabled(k), "default": bool(v["default"])}
+            for k, v in TOUCHES.items()]
+
+
+# ---- "Match my style": the per-turn note ----
+#
+# Built from the NEWEST typed message only, never stored, never from anything
+# Atlas read (a pasted email is not the owner's style). Two signals, each
+# deliberately crude and deliberately cheap: a SHORT message (a few words, one
+# line) and a CASUAL one (chat shorthand, all lower case with no full stop, or
+# an emoji). A long or formal message adds nothing at all - 0 tokens - because
+# matching never pushes an answer LONGER; length still follows the question.
+
+#: Chat shorthand that marks a casual message. Whole words only.
+_CASUAL_WORDS = frozenset({
+    "lol", "lmao", "haha", "hahaha", "hey", "heya", "yo", "sup", "thx", "ty",
+    "pls", "plz", "gonna", "wanna", "gotta", "u", "ur", "ya", "yeah", "yep",
+    "yup", "nah", "nope", "k", "kk", "ok", "okay", "btw", "idk", "tbh", "imo",
+    "omg", "dude", "bro", "cool", "np", "rn", "cuz", "tho", "ngl",
+})
+_SHORT_WORDS = 6
+STYLE_SHORT = "The owner wrote briefly: keep this reply short too, unless the question needs steps or detail."
+STYLE_CASUAL = "Their tone is casual: answer in the same relaxed way, within your personality."
+STYLE_PREFIX = "Match the owner's style, wording only."
+
+
+# ---- "Read the moment": the per-turn note ----
+#
+# Built from this PC's own clock (the owner's PC is in the owner's time zone)
+# and from whether the turn is spoken. Daytime typed turns add nothing at all.
+# The hours are fixed and said here so they can be checked, not guessed:
+# late night is 22:00 to 04:59, morning 05:00 to 09:59.
+LATE_FROM, LATE_UNTIL = 22, 5
+MORNING_UNTIL = 10
+# ---- "Learns from corrections quietly": what counts as a correction ----
+#
+# ONLY a short message that IS a correction of the answer just given, in the
+# owner's own words: "too long", "that's too formal", "no more jokes". A
+# sentence that only contains such words ("is this paragraph too long?") is
+# not one, so the whole message has to match. Each correction moves one dial
+# ONE step, never further, and a dial already at its end is left alone.
+
+_CORR_LEAD = r"(?:(?:that(?:'s|\s+is|\s+was)|it(?:'s|\s+is|\s+was)|this\s+is|you(?:'re|\s+are))\s+)?"
+_CORR_INTENS = r"(?:(?:way|much|far|a\s+bit|a\s+little|kind\s+of|kinda|still|really)\s+)?"
+_CORR_TAIL = r"(?:\s+(?:please|pls|again))?[\s.!]*"
+_CORRECTIONS = (
+    ("brevity", -1, re.compile(
+        _CORR_LEAD + _CORR_INTENS + r"too\s+(?:long|wordy|verbose|much(?:\s+text)?)"
+        r"|shorter|(?:make\s+it\s+|be\s+)?(?:shorter|briefer)|less\s+(?:text|words|detail)"
+        r"|tl\s*;?\s*dr")),
+    ("brevity", +1, re.compile(
+        _CORR_LEAD + _CORR_INTENS + r"too\s+(?:short|brief)"
+        r"|(?:more|not\s+enough)\s+detail(?:s)?|longer|(?:go\s+)?(?:into\s+)?more\s+depth")),
+    ("formality", -1, re.compile(
+        _CORR_LEAD + _CORR_INTENS + r"too\s+(?:formal|stiff|stuffy|robotic)"
+        r"|less\s+formal|(?:more\s+)?relaxed")),
+    ("formality", +1, re.compile(
+        _CORR_LEAD + _CORR_INTENS + r"too\s+(?:casual|informal|chatty)"
+        r"|less\s+(?:casual|chatty)|more\s+formal")),
+    ("humor", -9, re.compile(
+        r"(?:no|stop\s+(?:the|with\s+the|making)?\s*|enough(?:\s+with\s+the)?\s+|no\s+more\s+)"
+        r"\s*jokes|stop\s+joking|(?:that's\s+|that\s+is\s+)?not\s+funny"
+        r"|less\s+(?:jokes?|joking|humou?r)|fewer\s+jokes|" + _CORR_LEAD + _CORR_INTENS
+        + r"too\s+(?:jokey|joky|silly|goofy)")),
+)
+#: The order the formality dial steps through: most casual first. Tactical is
+#: terse and formal, so "too formal" from it steps down to warm.
+_FORMALITY_STEPS = ("casual", "warm_peer", "formal_butler")
+#: Longest message read as a correction - a correction is a few words.
+CORRECTION_MAX_CHARS = 48
+#: What Atlas says once, under the answer, for each change.
+CORRECTION_SAID = {
+    ("brevity", "concise"): "shorter",
+    ("brevity", "balanced"): ("shorter", "a bit more detailed"),
+    ("brevity", "thorough"): "more detailed",
+    ("formality", "casual"): "more casual",
+    ("formality", "warm_peer"): ("more relaxed", "a little more formal"),
+    ("formality", "formal_butler"): "more formal",
+    ("humor", 0): "joke-free",
+}
+CORRECTION_UNDO = "Say \"undo\" to put it back."
+CORRECTION_NOTE = ("The owner's newest message corrects how your last answer was worded. "
+                   "Give that same answer again, {how}, and do not apologise at length.")
+
+
+def _corr_step(name: str, current, direction: int):
+    """The dial value one step from `current`, or None at the end."""
+    if name == "brevity":
+        values = list(_DIAL_SPECS["brevity"]["values"])
+        if current not in values:
+            return None
+        at = values.index(current) + direction
+        return values[at] if 0 <= at < len(values) else None
+    if name == "formality":
+        if current == "tactical":
+            return "warm_peer" if direction < 0 else None
+        if current not in _FORMALITY_STEPS:
+            return None
+        at = _FORMALITY_STEPS.index(current) + direction
+        return _FORMALITY_STEPS[at] if 0 <= at < len(_FORMALITY_STEPS) else None
+    if name == "humor":
+        return 0 if isinstance(current, int) and current > 0 else None
+    return None
+
+
+def correction_of(text, current: dict) -> dict | None:
+    """What a correction asks for, or None. Pure: `current` is the four dials
+    as they are now (`dials()`), and nothing is read or written here.
+
+    Returns {"dial", "value", "before", "how", "said"}: the dial to move, its
+    new and old value, the words for the model's redo note, and the one line
+    Atlas adds under the answer."""
+    if not isinstance(text, str) or not isinstance(current, dict):
+        return None
+    t = re.sub(r"\s+", " ", text.strip().lower().replace("\u2019", "'"))
+    t = re.sub(r"^(?:(?:(?:hmm+|ugh|nah|ok(?:ay)?|honestly|atlas|hey atlas)[,.!]?|no[,.!])\s+)+", "", t)
+    if not t or len(t) > CORRECTION_MAX_CHARS:
+        return None
+    for name, direction, pattern in _CORRECTIONS:
+        if not re.fullmatch(r"(?:" + pattern.pattern + r")" + _CORR_TAIL, t):
+            continue
+        before = current.get(name)
+        value = _corr_step(name, before, direction)
+        if value is None:
+            return None
+        said = CORRECTION_SAID.get((name, value), "")
+        if isinstance(said, tuple):
+            said = said[0] if direction < 0 else said[1]
+        if not said:
+            return None
+        return {"dial": name, "value": value, "before": before, "how": said,
+                "said": f"I'll keep my answers {said} from now on. {CORRECTION_UNDO}"}
+    return None
+
+
+def learn_correction(text) -> dict | None:
+    """Apply a correction: move its one dial and return what correction_of()
+    said, plus "undo" - a callable that puts the saved dials back exactly as
+    they were. None when the switch is off, the words are not a correction,
+    the dial is already at its end, or the write failed. Never raises."""
+    try:
+        if not touch_enabled("learn_corrections"):
+            return None
+        got = correction_of(text, dials())
+        if got is None:
+            return None
+        saved = _read_settings().get("dials")
+        saved_before = dict(saved) if isinstance(saved, dict) else {}
+        ok, _why = set_dial(got["dial"], got["value"])
+        if not ok:
+            return None
+    except Exception:
+        return None
+
+    def undo() -> None:
+        _merge_setting({"dials": saved_before})
+
+    got["undo"] = undo
+    got["saved_before"] = saved_before
+    return got
+
+
+# ---------------------------------------------------------------------------
+#   Follow-through (the owner's "All of the above", 2026-12-12)
+# ---------------------------------------------------------------------------
+#
+# "You mention 'interview Thursday', and on Friday it asks how it went." The
+# owner's OWN typed or spoken words are read for one plain, upcoming event and
+# a day ("my interview is Thursday", "I have an exam tomorrow"). It is kept in
+# follow_through.json beside manner.json - a short list, never memory, never
+# sent anywhere - and after that day ONE line is added under Atlas's next
+# answer ("By the way, how did your interview go?"). The item is then gone.
+#
+# Gentle by construction: one line, once, at most one per answer, and an item
+# that is a week past its day is dropped unasked. Never a sensitive topic: a
+# message that touches health, money, legal or private matters notes nothing,
+# because the owner did not ask to be asked about those. Never in a temporary
+# chat or a crisis turn (the caller checks). Switching it off forgets the list.
+
+#: The plain events worth asking about. Deliberately short: a word missing
+#: here only means Atlas does not ask, which is the safe way to be wrong.
+FOLLOW_EVENTS = ("interview", "exam", "test", "presentation", "demo", "pitch",
+                 "recital", "audition", "speech", "game", "match", "race",
+                 "tournament", "launch", "trip", "concert")
+
+#: A message with any of these notes nothing - health, money, legal and
+#: private matters are never raised unprompted.
+_FOLLOW_SENSITIVE = re.compile(
+    r"\b(?:doctor|dentist|hospital|surgery|operation|clinic|therap\w*|medical|"
+    r"scan|biopsy|blood|results?|diagnos\w*|pregnan\w*|appointment|health|"
+    r"vet|loan|debt|mortgage|bank|tax(?:es)?|bankrupt\w*|salary|pay ?rise|raise|"
+    r"court|lawyer|attorney|hearing|custody|divorce|police|trial|"
+    r"funeral|breakup|break-up|date|dating|counsel\w*|rehab)\b", re.I)
+
+_FOLLOW_DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday",
+                "saturday", "sunday")
+_FOLLOW_DAY = r"(today|tonight|tomorrow|(?:on |this |next )?(?:%s))" % "|".join(_FOLLOW_DAYS)
+_FOLLOW_EVENT = r"(%s)" % "|".join(FOLLOW_EVENTS)
+#: "my interview is (on) Thursday", "I have an interview Thursday", "the
+#: presentation's on Friday", "Thursday's interview". A bare "test tomorrow"
+#: is NOT enough: "I'll test it tomorrow" is a verb, not an event.
+_FOLLOW_PATTERNS = (
+    re.compile(r"\b(?:my|our|an?|the)\s+(?:\w+\s+)?" + _FOLLOW_EVENT +
+               r"s?(?:'s|\s+is|\s+'s)?\s+(?:on\s+|at\s+\S+\s+)?" + _FOLLOW_DAY + r"\b", re.I),
+    re.compile(r"\b" + _FOLLOW_DAY + r"(?:'s)\s+(?:\w+\s+)?" + _FOLLOW_EVENT + r"\b", re.I),
+)
+#: The message must be about the owner: "I", "my", "we", "our".
+_FOLLOW_OWNER = re.compile(r"\b(?:i|i'm|i've|i'll|my|we|we're|our)\b", re.I)
+
+FOLLOW_MAX_ITEMS = 5
+FOLLOW_STALE_DAYS = 7
+FOLLOW_ASK = "By the way, how did your {what} go?"
+
+
+def follow_path() -> Path:
+    return _config_dir() / "follow_through.json"
+
+
+def _follow_day(word: str, today) -> "object | None":
+    import datetime as _dt
+    w = word.lower().strip()
+    for lead in ("on ", "this ", "next "):
+        if w.startswith(lead):
+            nxt = lead == "next "
+            w = w[len(lead):]
+            break
+    else:
+        nxt = False
+    if w in ("today", "tonight"):
+        return today
+    if w == "tomorrow":
+        return today + _dt.timedelta(days=1)
+    if w in _FOLLOW_DAYS:
+        ahead = (_FOLLOW_DAYS.index(w) - today.weekday()) % 7
+        if nxt and ahead == 0:
+            ahead = 7
+        return today + _dt.timedelta(days=ahead)
+    return None
+
+
+def follow_up_of(text, today=None) -> dict | None:
+    """{"what": "interview", "due": "YYYY-MM-DD"} for one upcoming plain event
+    in the owner's own words, or None (no event, no day, not about the owner,
+    a sensitive topic, or a question). Pure: reads and writes nothing."""
+    import datetime as _dt
+    if not isinstance(text, str):
+        return None
+    t = " ".join(text.split())
+    if not t or len(t) > 400 or t.rstrip().endswith("?"):
+        return None
+    if _FOLLOW_SENSITIVE.search(t) or not _FOLLOW_OWNER.search(t):
+        return None
+    today = today or _dt.date.today()
+    for pat in _FOLLOW_PATTERNS:
+        m = pat.search(t)
+        if not m:
+            continue
+        groups = [g for g in m.groups() if g]
+        what = next((g.lower() for g in groups if g.lower() in FOLLOW_EVENTS), None)
+        day = next((g for g in groups if g.lower() not in FOLLOW_EVENTS), None)
+        if not what or not day:
+            continue
+        due = _follow_day(day, today)
+        if due is None:
+            continue
+        return {"what": what, "due": due.isoformat()}
+    return None
+
+
+def _read_follow() -> list:
+    try:
+        data = json.loads(follow_path().read_text(encoding="utf-8"))
+        items = data.get("items") if isinstance(data, dict) else None
+    except Exception:
+        return []
+    out = []
+    for it in items if isinstance(items, list) else []:
+        if (isinstance(it, dict) and it.get("what") in FOLLOW_EVENTS
+                and isinstance(it.get("due"), str)
+                and re.fullmatch(r"\d{4}-\d{2}-\d{2}", it["due"])):
+            out.append({"what": it["what"], "due": it["due"]})
+    return out[-FOLLOW_MAX_ITEMS:]
+
+
+def _write_follow(items: list) -> bool:
+    try:
+        p = follow_path()
+        if not items:
+            if p.exists():
+                p.unlink()
+            return True
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"items": items[-FOLLOW_MAX_ITEMS:]}), encoding="utf-8")
+        os.replace(tmp, p)
+        return True
+    except Exception:
+        return False
+
+
+def note_follow_up(text, today=None) -> dict | None:
+    """Keep the event the owner's own words mention, if any; the item kept, or
+    None (switch off, nothing to note, already kept, or the write failed).
+    The caller passes ONLY the owner's own words and never a temporary chat's
+    or a crisis turn's. Never raises."""
+    try:
+        if not touch_enabled("follow_through"):
+            return None
+        got = follow_up_of(text, today)
+        if got is None:
+            return None
+        items = [i for i in _read_follow() if i["what"] != got["what"]]
+        items.append(got)
+        return got if _write_follow(items) else None
+    except Exception:
+        return None
+
+
+def due_follow_up(today=None, *, take: bool = True) -> str | None:
+    """The one line to add under this answer - "By the way, how did your
+    interview go?" - for the oldest item whose day has passed, or None. With
+    `take` (the default) that item is removed, so it is asked ONCE; items a
+    week past their day are dropped unasked. Switch off: None. Never raises."""
+    import datetime as _dt
+    try:
+        if not touch_enabled("follow_through"):
+            return None
+        today = today or _dt.date.today()
+        items = _read_follow()
+        keep, line = [], None
+        for it in items:
+            due = _dt.date.fromisoformat(it["due"])
+            if (today - due).days > FOLLOW_STALE_DAYS:
+                continue
+            if line is None and due < today:
+                line = FOLLOW_ASK.format(what=it["what"])
+                continue
+            keep.append(it)
+        if take and (line is not None or len(keep) != len(items)):
+            _write_follow(keep)
+        return line
+    except Exception:
+        return None
+
+
+def forget_follow_ups() -> bool:
+    """Forget every waiting follow-up (the switch turned off)."""
+    return _write_follow([])
+
+
+MOMENT_PREFIX = "Read the moment, wording only."
+MOMENT_LATE = "It is late at night for the owner: keep this reply gentle, calm and short."
+MOMENT_MORNING = "It is morning for the owner: be quick and to the point."
+MOMENT_SPOKEN = ("This reply is spoken aloud: keep it extra short, a sentence or two, "
+                 "unless the owner asked for more.")
+
+
+def moment_note(hour, spoken: bool = False) -> str:
+    """The one-line "read the moment" note for a local `hour` (0-23) and a
+    spoken or typed turn, or "" (daytime and typed, or a bad hour). Pure:
+    reads no setting, so the caller checks touch_enabled("read_moment")."""
+    parts = []
+    if isinstance(hour, int) and not isinstance(hour, bool) and 0 <= hour <= 23:
+        if hour >= LATE_FROM or hour < LATE_UNTIL:
+            parts.append(MOMENT_LATE)
+        elif hour < MORNING_UNTIL:
+            parts.append(MOMENT_MORNING)
+    if spoken:
+        parts.append(MOMENT_SPOKEN)
+    if not parts:
+        return ""
+    return MOMENT_PREFIX + " " + " ".join(parts)
+
+
+def _looks_casual(text: str) -> bool:
+    words = re.findall(r"[a-z']+", text.lower())
+    if any(w in _CASUAL_WORDS for w in words):
+        return True
+    if re.search(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", text):
+        return True
+    letters = [c for c in text if c.isalpha()]
+    # all lower case, several words, and no closing punctuation: texting style.
+    return (len(words) >= 3 and letters and all(c.islower() for c in letters)
+            and not text.rstrip().endswith((".", "!", "?", ":")))
+
+
+def style_match_note(text) -> str:
+    """The one-line "match my style" note for the newest typed message, or ""
+    (nothing to match, or not a string). Pure: reads no setting, so the caller
+    checks touch_enabled("match_style") first."""
+    if not isinstance(text, str):
+        return ""
+    t = text.strip()
+    if not t or len(t) > 400:
+        return ""
+    parts = []
+    if "\n" not in t and len(re.findall(r"\S+", t)) <= _SHORT_WORDS:
+        parts.append(STYLE_SHORT)
+    if _looks_casual(t):
+        parts.append(STYLE_CASUAL)
+    if not parts:
+        return ""
+    return STYLE_PREFIX + " " + " ".join(parts)
+
+
 # The line the local model gets. Wording only; each ends by saying every
 # rule still applies (test_manner.py holds both to that).
 NOTE = {
@@ -842,6 +1331,9 @@ def view() -> dict:
         "humor_default": HUMOR_DEFAULT,
         "humor_title": HUMOR_TITLE,
         "humor_detail": HUMOR_DETAIL,
+        # Personal touches (2026-12-12): one switch each, drawn by both apps
+        # from this list, so a new touch needs no new app code to show.
+        "touches": touches_view(),
         # Personality presets (2026-10-22): the ten built-ins, the four
         # dials, the custom "My Personalities" list and the voice-sync switch,
         # on the same screen and the same route as manner/humour.
@@ -858,7 +1350,7 @@ _SET_KEYS = frozenset({
     "manner", "humor", "personality", "dial", "dials",
     "sync_voice_with_personality", "voice_sync", "custom_personality",
     "custom", "delete_personality", "confirm",
-})
+}) | frozenset(TOUCH_KEYS)
 
 
 def handle_set(body) -> tuple:
@@ -883,7 +1375,7 @@ def handle_set(body) -> tuple:
         return 400, {"ok": False,
                      "error": "send a personality, a dial, the voice-sync switch, "
                               "a custom personality, a delete request, the manner, "
-                              "or the humour switch - and nothing else"}
+                              "the humour switch, or a personal touch - and nothing else"}
     if not (set(body) - {"confirm"}):
         return 400, {"ok": False, "error": "say what to change"}
     # ---- legacy manner / humour, unchanged ----
@@ -909,6 +1401,19 @@ def handle_set(body) -> tuple:
         if not ok:
             return 500, {"ok": False, "error": why}
         said.append(HUMOR_SAID[h])
+    # ---- personal touches (2026-12-12): each one switch, at once, no card ----
+    for name in TOUCH_KEYS:
+        if name not in body:
+            continue
+        value = body.get(name)
+        if not isinstance(value, bool):
+            return 400, {"ok": False, "error": f"{name} must be true or false"}
+        ok, why = _merge_setting({name: value})
+        if not ok:
+            return 500, {"ok": False, "error": why}
+        if name == "follow_through" and not value:
+            forget_follow_ups()
+        said.append(TOUCHES[name]["said"][value])
     # ---- personality switch ----
     if "personality" in body:
         ok, message = set_personality(body.get("personality"))
@@ -1167,6 +1672,7 @@ def _publish() -> None:
             "humor": humor_enabled(),
             "voice_sync": sync_voice_enabled(),
             "dials": dials(),
+            "touches": {k: touch_enabled(k) for k in TOUCH_KEYS},
         })
     except Exception:
         pass

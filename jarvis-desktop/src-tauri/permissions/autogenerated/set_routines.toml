@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-routines"
+description = "Enables the set_routines command without any pre-configured scope."
+commands.allow = ["set_routines"]
+
+[[permission]]
+identifier = "deny-set-routines"
+description = "Denies the set_routines command without any pre-configured scope."
+commands.deny = ["set_routines"]

@@ -167,6 +167,11 @@ for key in B.KEYS:
     row = next((c for c in SR.CHOICE_SETTINGS if c.key == "answer_buttons_" + key), None)
     check(f"the {key} choice has its own chat row, saying the module's own labels",
           row is not None and set(row.options().values()) == set(B.CHOICES[key]), row)
+# A setting changed by asking now shows a card first (the owner's decision,
+# decisions.d/2026-12-15-setting-change-cards.md). This suite checks what
+# happens once that card is approved, so the card answers yes here;
+# test_chat_change_card.py proves the card itself.
+SR.CHAT_CARD_GATE = lambda action, detail, prompt: None
 for sentence, key, value in (
         ("turn off the answer buttons", "show", "off"),
         ("turn the answer buttons back on", "show", "on"),

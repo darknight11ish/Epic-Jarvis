@@ -835,6 +835,7 @@ function paintSettings() {
   const better = [
     ["vt-wakeconfirm", VT.wakeConfirmChoices(phrase), view.wakeConfirm, "wake_confirm"],
     ["vt-voiceid", VT.VOICE_ID_MODEL, view.voiceIdModel, "voice_id_model"],
+    ["vt-wakesens", VT.wakeSensitivityChoices(phrase), view.wakeSensitivity, "wake_sensitivity"],
   ];
   for (const [id, list, chosen, setting] of better) {
     const box = $(`${id}-box`);
@@ -845,6 +846,11 @@ function paintSettings() {
       say($("vt-wakeconfirm-title"), `Second "${phrase}" check`);
       $("vt-wakeconfirm").setAttribute("aria-label",
         `Second ${phrase} check: one detector, or two that must agree`);
+    }
+    if (id === "vt-wakesens") {
+      say($("vt-wakesens-title"), `How easily "${phrase}" wakes`);
+      $("vt-wakesens").setAttribute("aria-label",
+        `How easily ${phrase} wakes: fewer false wakes, normal, or more sensitive`);
     }
     group($(id), list, chosen, setting, (c) => Boolean(VT.blockedWhy(status, setting, c.id)));
     const blocked = list.map((c) => VT.blockedWhy(status, setting, c.id)).find(Boolean);

@@ -960,10 +960,26 @@ KINDS: dict = {}
 #: (not listed in Coming up, tells nobody) that deletes what the owner's keep
 #: time says is due, and the one-off `trash_notice` that carries the day-before
 #: heads-up as a count, never a name.
+#: jarvis_screen_history (2026-12-12): registers no kind; imported here only so its
+#: once-a-minute look starts with the PC when the owner has turned it on (off by
+#: default). Not listed in Coming up, tells nobody.
 KIND_MODULES = ("jarvis_standby_schedule", "jarvis_briefing", "jarvis_tellme", "jarvis_focus",
                 "jarvis_next_time", "jarvis_tidy", "jarvis_today", "jarvis_decks",
                 "jarvis_topics", "jarvis_referee", "jarvis_tag_suggest", "jarvis_quotes",
-                "jarvis_watch", "jarvis_trash", "jarvis_ai_jobs")
+                "jarvis_watch", "jarvis_trash", "jarvis_ai_jobs", "jarvis_screen_history")
+
+
+def _coaching_hushed(kind: str) -> bool:
+    """Whether the owner's coaching dial quiets this firing (jarvis_coaching.py).
+
+    False whenever the module is missing or a read fails: a broken settings
+    file must never silence a nudge the owner set up, and must never take the
+    loop down."""
+    try:
+        import jarvis_coaching
+        return bool(jarvis_coaching.hushes(kind))
+    except Exception:  # noqa: BLE001 - never stops a firing
+        return False
 
 
 def register_kind(name: str, noun: str, lock_screen: str, *, has_text: bool = False,
@@ -4523,7 +4539,14 @@ class Scheduler:
                     # though it changes the shape of the event. A kind that
                     # tells nobody (the standby schedule) still says `false`
                     # and is still silent in both apps.
-                    data["notify"] = bool(k.notify)
+                    #
+                    # THE COACHING DIAL (2026-12-12, jarvis_coaching.py): a
+                    # habit check-in, a goal check-in or the week in review
+                    # fires as usual but goes out with `notify` false while the
+                    # owner has coaching Off or paused. Only those three kinds
+                    # can ever be hushed (jarvis_coaching.HUSHED_KINDS); an
+                    # alarm, a timer or a reminder is never touched.
+                    data["notify"] = bool(k.notify) and not _coaching_hushed(kind)
                 if k is not None and k.say is not None:
                     # The words THIS firing says (the quote of the day,
                     # 2026-11-05). Additive, like step/parts above: an older
@@ -6739,6 +6762,25 @@ def timeline_phrase_run(kind: str, fields: dict) -> str:
     fn = getattr(tl, "run_phrase", None) if tl is not None else None
     if not callable(fn):
         return "The timeline is not set up on this PC yet."
+    return fn(kind, fields)
+
+
+def checkin_list_phrase_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence is a check-in list command ("add
+    email from Sam to my check-in list", "check my check-in list now", "check in
+    every 6 hours"), else None. Reached here rather than by name, like the habit
+    and mood phrases, so the fast path that can learn facts never names it."""
+    cl = _optional_module("jarvis_checkin_list")
+    fn = getattr(cl, "parse_phrase", None) if cl is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def checkin_list_phrase_run(kind: str, fields: dict) -> str:
+    """Do what a parsed check-in list sentence says and answer in plain words."""
+    cl = _optional_module("jarvis_checkin_list")
+    fn = getattr(cl, "run_phrase", None) if cl is not None else None
+    if not callable(fn):
+        return "The check-in list is not set up on this PC yet."
     return fn(kind, fields)
 
 

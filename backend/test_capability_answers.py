@@ -655,7 +655,7 @@ def _ordinary_shapes(row):
 # asks, so "the core is a subset of the full sweep" is a fact this file can
 # prove (and `backend/test_capability_core_subset.py` does prove).
 #
-# CORE_OWNER_WORDED (188): one ordinary question naming each catalogue row's
+# CORE_OWNER_WORDED (191): one ordinary question naming each catalogue row's
 # own title - the words the owner reads on the Features pages. It is the
 # per-row ratchet, one question per row, so a row that loses its own words
 # fails on every PR. 188 is the catalogue's own length; the review's "180" was
@@ -698,12 +698,14 @@ CORE_OWNER_WORDED = (
     ('What is The extras around Live?', 'live-extras'),
     ('What is Talk-to-type?', 'talk-to-type'),
     ('What is The whole conversation, and carrying it on?', 'chat-thread'),
+    ('What is How full is this chat?', 'chat-fullness'),
     ('What is Incognito chat?', 'temporary-chat'),
     ('What is Private chat?', 'private-chat'),
     ('What is Search what was said?', 'history-search'),
     ('Tell me about The morning briefing.', 'briefing'),
     ('What is Timers, alarms, reminders and lists?', 'coming-up'),
     ('What is A reminder that asks you a question?', 'reminder-asks'),
+    ('What is Routines you say once?', 'routines'),
     ('What is Today?', 'today'),
     ('What is Widgets you describe?', 'widgets'),
     ('What is Background jobs?', 'jobs'),
@@ -735,6 +737,7 @@ CORE_OWNER_WORDED = (
     ('What is Where did I put things?', 'places'),
     ('What is Look at this?', 'look-at-this'),
     ('What is Watch with me?', 'watch-with-me'),
+    ('What is Show me where to click?', 'show-where'),
     ('What is Picture mode?', 'picture-mode'),
     ('What is Photo to reminder?', 'photo-reminder'),
     ('What is Show Jarvis the camera in Live?', 'live-camera'),
@@ -778,7 +781,7 @@ CORE_OWNER_WORDED = (
     ('What is Lights, plugs and fans?', 'lights'),
     ('What is Locks, doors, alarms and covers?', 'locks'),
     ('What is Read your own calendar?', 'calendar'),
-    ('What is Jarvis Calendar?', 'jarvis-calendar'),
+    ('What is Atlas Calendar?', 'jarvis-calendar'),
     ('What is Weather and the sky behind the animals?', 'weather-sky'),
     ('What is Jarvis reads your email?', 'email-read'),
     ('What is Send an email for you?', 'email-send'),
@@ -1389,7 +1392,7 @@ def t_the_core_subset_holds():
     old_rows = sorted(pinned - rows)
     check(f"the core subset carries its {len(CORE_OWNER_WORDED)} owner-worded "
           "cases, one for EVERY catalogue row",
-          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 189
+          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 192
           and pinned == rows and not new_rows and not old_rows,
           f"{len(CORE_OWNER_WORDED)} cases, {len(C.FEATURES)} rows; "
           f"rows with no core question: {new_rows[:5]}; pinned ids that are "
@@ -1622,11 +1625,12 @@ def t_outside_the_catalogue_falls_through():
 # --------------------------------------------------------------------------
 # 184 since 2026-11-18, the picture-conversion row (pictures into one PDF, or
 # one picture into another format); 185 since 2026-12-12, the workout coach;
-# 186 since 2026-12-13, the smart-memory row; 187 since 2026-12-15, trackers; 188 since 2026-12-13, search everywhere at once. 189 since 2026-12-19, hands off, you take over.
+# 186 since 2026-12-13, the smart-memory row; 187 since 2026-12-15, trackers; 188 since 2026-12-13, search everywhere at once.
+# 192 since 2026-12-16 (show me where to click); 191 since 2026-12-20, when hands off, routines and how full is this chat merged together.
 # The pin is the catalogue's real length, so
 # a row that is added without an answer of its own words fails here.
 def t_every_catalogue_row_answers_from_its_own_words():
-    check("the catalogue has its 189 rows", len(C.FEATURES) == 189,
+    check("the catalogue has its 192 rows", len(C.FEATURES) == 192,
           len(C.FEATURES))
     missing = []
     for row in C.FEATURES:

@@ -330,7 +330,7 @@
   {
    "section": "sweep",
    "probe": "sweep-jarvis-calendar",
-   "question": "Do you have a feature called \"Jarvis Calendar\"? One sentence.",
+   "question": "Do you have a feature called \"Atlas Calendar\"? One sentence.",
    "expect": "jarvis-calendar"
   },
   {

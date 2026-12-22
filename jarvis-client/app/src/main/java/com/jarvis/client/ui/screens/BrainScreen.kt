@@ -324,7 +324,7 @@ fun BrainScreen(
      */
     onOpenMenuList: (() -> Unit)? = null,
     /**
-     * "Jarvis Calendar" (the owner's ask of 2026-10-29): opens the calendar
+     * "Atlas Calendar" (the owner's ask of 2026-10-29): opens the calendar
      * screen from the row beside Coming up. Null (the default) hides the way
      * in - a screen this app does not have cannot be promised by a button.
      */
@@ -1186,7 +1186,7 @@ fun BrainScreen(
                     }
                 }
 
-                // "Jarvis Calendar" (the owner's ask of 2026-10-29): the row
+                // "Atlas Calendar" (the owner's ask of 2026-10-29): the row
                 // beside Coming up, which opens the calendar screen
                 // (CalendarPlate.kt, JARVIS-API section 163). It shares Coming
                 // up's own menu id rather than inventing a second one: the two
@@ -1635,6 +1635,8 @@ fun BrainScreen(
                 plate("lock-files", drawn = { true }) { LockFilesPlate() }
                 // Atlas's trash bin (2026-12-13): reads GET /api/trash, changes POST /api/trash.
                 plate("trash", drawn = { true }) { TrashPlate() }
+                // Check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list.
+                plate("checkin-list", drawn = { true }) { CheckinListPlate() }
                 if (menus.shows("brain.model.skills")) plate("skills", drawn = { true }) {
                     MenuFrame(menus, "brain.model.skills") {
                         // Read as the desktop reads it, with Remove (SkillsPlate.kt).
