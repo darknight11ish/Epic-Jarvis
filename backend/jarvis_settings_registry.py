@@ -422,6 +422,10 @@ SECTIONS: tuple = (
                           "you take over settings"),
             app="desktop"),
 
+    # Show me where to click (2026-12-13, jarvis_show_where.py): the outline is
+    # drawn on the PC's own screen, so its card is the PC's alone.
+    Section("show-where", ("show me where to click settings", "the show me where to click page"),
+            app="desktop"),
     # Search everywhere (2026-12-13, jarvis_search_everywhere.py): its four
     # switches, one card on each app.
     Section("search-everywhere", ("search everywhere", "search everywhere settings",
@@ -430,10 +434,6 @@ SECTIONS: tuple = (
     # Routines you say once (2026-12-13, jarvis_routines.py): the saved
     # routines and the switch that runs them, one card on each app.
     Section("routines", ("routines settings", "the routines page", "my routines page")),
-    # Show me where to click (2026-12-13, jarvis_show_where.py): the outline is
-    # drawn on the PC's own screen, so its card is the PC's alone.
-    Section("show-where", ("show me where to click settings", "the show me where to click page"),
-            app="desktop"),
     # Hands-free mode (2026-11-04, the owner's own request; jarvis_handsfree.py,
     # JARVIS-API section 191): the PC's own Settings card. `app="desktop"` until
     # the phone lane's own Settings row lands, so "open hands-free" opens the

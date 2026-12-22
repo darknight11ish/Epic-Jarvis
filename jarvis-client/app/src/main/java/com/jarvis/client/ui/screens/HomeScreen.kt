@@ -576,6 +576,7 @@ data class HomeState(
      */
     val chatFullness: String? = null,
     val freshSummary: Boolean = false,
+    /**
      * "Pick up where we left off" (a personal touch, 2026-12-12): the last
      * chat, offered in ONE line while this chat is still empty, or null. Only
      * a tap reopens it ([com.jarvis.client.net.PickUp]).
