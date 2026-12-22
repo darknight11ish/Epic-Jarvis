@@ -1,0 +1,1 @@
+- **Plug-in tools are easier for Atlas to find:** the words it listens for are now taken from the tool's name and the start of its description, not the first few in the alphabet.
