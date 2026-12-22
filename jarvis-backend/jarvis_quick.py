@@ -7341,7 +7341,7 @@ def _focus(s: str) -> Optional[Intent]:
     if re.fullmatch(r"(?:stop|end|cancel|finish|abort|quit|exit)\s+" + _FOCUS_REF
                     + r"|i'?m\s+done\s+focusing|(?:i'?m\s+)?done\s+with\s+" + _FOCUS_REF, s):
         return Intent("focus_stop")
-    if re.fullmatch(r"how'?s\s+" + _FOCUS_REF + r"\s+going|" + _FOCUS_REF + r"\s+status"
+    if re.fullmatch(r"how(?:'?s|\s+is)\s+" + _FOCUS_REF + r"\s+going|" + _FOCUS_REF + r"\s+status"
                     r"|how\s+(?:long|much\s+time)\s+(?:is\s+)?left\s+(?:on|in|of)\s+"
                     + _FOCUS_REF + r"|how\s+much\s+focus\s+(?:time\s+)?is\s+left", s):
         return Intent("focus_status")

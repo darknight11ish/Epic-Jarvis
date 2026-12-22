@@ -22165,6 +22165,38 @@ _DATE_WORDS = re.compile(
     re.I)
 
 
+#: Chats whose last file has been read, so the next question can be told the
+#: file is gone. Names only, in memory, newest 50.
+_FILE_GONE: dict = {}
+_FILE_GONE_NOTE = ("The file the owner attached earlier in this chat (%s) is NOT attached to "
+                   "this message and you cannot read it any more. If the question needs what "
+                   "was in it, say so and ask them to attach it again. Never guess or make up "
+                   "what it said.")
+
+
+def note_file_read(conversation_id, name: str) -> None:
+    if conversation_id:
+        _FILE_GONE.pop(conversation_id, None)
+        _FILE_GONE[conversation_id] = str(name or "a file")[:80]
+        while len(_FILE_GONE) > 50:
+            _FILE_GONE.pop(next(iter(_FILE_GONE)))
+
+
+def with_file_gone_note(msgs: list, conversation_id) -> list:
+    """A copy with that note before the newest user message, in a chat that had
+    a file (field test of 2026-12-21: a follow-up was told "the file says to
+    water the beans every two days"; it said once a week)."""
+    name = _FILE_GONE.get(conversation_id) if conversation_id else None
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not name or not users:
+        return list(msgs)
+    at = users[-1]
+    msg = {"role": "system", "content": _FILE_GONE_NOTE % name}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
 def with_date_note(msgs: list, now: Optional[float] = None) -> list:
     """A copy with one line saying what day and time it is, before a question
     that needs it (field test of 2026-12-21: "how many weeks until March 1st"
@@ -24595,6 +24627,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 read=(None if not gate_why else
                       (lambda att, limit, why=gate_why: {"ok": False, "why": why})))
             if file_text.get("read"):
+                note_file_read(_seen_id, file_text.get("name"))
                 say_step("tool_started", FILE_TEXT_TOOL)
                 # Exactly as a reading tool's result: counted, flagged (the
                 # injection advisory reads it), and what a card's arguments are
@@ -24611,6 +24644,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 tell_owner(file_text["said"])
                 said["gap"] = True
                 say_step("tool_finished", FILE_TEXT_TOOL, ok=False)
+        else:
+            convo = with_file_gone_note(convo, _seen_id)
         # Is the model still to be loaded (after standby, or the first
         # question of the day)? Asked once, after the refusal check, so
         # nothing is asked of a machine that is not this PC.

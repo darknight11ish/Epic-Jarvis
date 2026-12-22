@@ -1,0 +1,1 @@
+- **Fewer made-up answers about your focus timer and your files.** "How is my focus session going" reads the real timer, and a follow-up about a file you attached earlier now says to attach it again instead of guessing what it said.

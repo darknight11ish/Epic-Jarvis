@@ -193,6 +193,21 @@ def t_a_switched_off_tool_says_so():
         Q._tools_on_now = real
 
 
+def t_focus_progress_is_not_guessed():
+    got = Q.match("how is my focus session going", NOW)
+    check("'how is my focus session going' reads the real timer",
+          got is not None and got.name == "focus_status", got and got.name)
+
+
+def t_a_follow_up_is_told_the_file_is_gone():
+    A.note_file_read("chat-1", "garden.txt")
+    msgs = [{"role": "user", "content": "and when do I water the beans"}]
+    said = str(A.with_file_gone_note(msgs, "chat-1"))
+    check("the model is told the file is no longer there",
+          "garden.txt" in said and "attach it again" in said, said)
+    check("... and another chat is unchanged", A.with_file_gone_note(msgs, "chat-2") == msgs)
+
+
 def main() -> int:
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):
