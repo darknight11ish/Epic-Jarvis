@@ -201,6 +201,7 @@ SUBSYSTEMS = (
             "jarvis_people_crm", "jarvis_brain_reads", "jarvis_show_where", "jarvis_search_everywhere", "jarvis_routines",
             "jarvis_chat_fullness",
             "jarvis_tidy", "jarvis_smart_memory",
+            "jarvis_review_runner", "jarvis_review_steps", "jarvis_review_modes", "jarvis_test_with_me",
             "jarvis_history_import", "jarvis_history_purge", "jarvis_chat_log",
             "jarvis_chat_tidy",
             "jarvis_decks", "jarvis_study_record", "import_history",

@@ -3758,6 +3758,25 @@ class JarvisApi(
     /** `GET /api/memory/smart` - the five switches, in the PC's own words. */
     suspend fun smartMemory(): ApiResult<JsonObject> = probe(SmartMemory.PATH)
 
+    /** `GET /api/self_review` - the suggestions and the ways to start it. */
+    suspend fun selfReview(): ApiResult<JsonObject> = probe(SelfReview.PATH)
+
+    /** `POST /api/self_review` with ONE action made by a [SelfReview] body. */
+    suspend fun selfReviewPost(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(SelfReview.PATH) ?: return@withContext ApiResult.Failed(noAddress())
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
     /** `POST /api/memory/smart` with ONE change made by [SmartMemory.body]. */
     suspend fun smartMemoryPost(json: String): ApiResult<JsonObject> =
         withContext(Dispatchers.IO) {

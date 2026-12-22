@@ -41,6 +41,9 @@ pub mod smart_memory;
 // /api/coaching): how hard Atlas nudges about habits and goals (off, gentle,
 // firm) and a pause for all coaching. Settings window only; cardless.
 pub mod coaching;
+// Atlas's self-review (2026-12-21; jarvis_review_runner.py, GET/POST
+// /api/self_review): suggestions only.
+pub mod self_review;
 // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py, GET/POST
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
@@ -1728,6 +1731,8 @@ pub fn run() {
             smart_memory::set_smart_memory,
             coaching::get_coaching,
             coaching::set_coaching,
+            self_review::get_self_review,
+            self_review::self_review_do,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
             answer_buttons_settings::get_answer_buttons,

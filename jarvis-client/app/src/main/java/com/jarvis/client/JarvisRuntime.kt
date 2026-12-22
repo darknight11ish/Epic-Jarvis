@@ -5410,6 +5410,18 @@ object JarvisRuntime {
     /** Goes up by one on every `smart_memory` event; read by the plate. */
     val smartMemoryTick: StateFlow<Int> = _smartMemoryTick.asStateFlow()
 
+    /** `GET /api/self_review`. A read: never held. */
+    suspend fun selfReview(): ApiResult<JsonObject> = api.selfReview()
+
+    /**
+     * ONE self-review action (run, stop, mark, mode). Held on a stale link
+     * ([actionBlocker]). @return the sentence to show under the plate.
+     */
+    suspend fun selfReviewDo(json: String, done: String): String {
+        actionBlocker()?.let { return it }
+        return com.jarvis.client.net.SelfReview.replyLine(api.selfReviewPost(json), done)
+    }
+
     /**
      * ONE smart memory switch, on or off. Held on a stale link
      * ([actionBlocker]). @return the sentence to show under the switches.

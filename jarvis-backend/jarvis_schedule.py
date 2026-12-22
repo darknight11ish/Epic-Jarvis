@@ -966,7 +966,8 @@ KINDS: dict = {}
 KIND_MODULES = ("jarvis_standby_schedule", "jarvis_briefing", "jarvis_tellme", "jarvis_focus",
                 "jarvis_next_time", "jarvis_tidy", "jarvis_today", "jarvis_decks",
                 "jarvis_topics", "jarvis_referee", "jarvis_tag_suggest", "jarvis_quotes",
-                "jarvis_watch", "jarvis_trash", "jarvis_ai_jobs", "jarvis_screen_history")
+                "jarvis_watch", "jarvis_trash", "jarvis_ai_jobs", "jarvis_screen_history",
+                "jarvis_review_modes")
 
 
 def _coaching_hushed(kind: str) -> bool:

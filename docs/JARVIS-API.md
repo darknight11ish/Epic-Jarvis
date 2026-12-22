@@ -46026,3 +46026,74 @@ The `: jarvis-buttons {json}` line (and `jarvis_buttons` on a `stream: false` bo
 **By chat or voice** ("set the mic button while Atlas is busy to do nothing"), a change raises ONE approval card (`change_own_config`, tier ask) in either direction, and nothing changes until it is approved. A tier that is not ask never counts as a yes. No model tool writes it.
 
 - **Tests:** `backend/test_mic_press.py`, `MicPressTest`, `jarvis-desktop/tests/mic-queue.mjs` and a queue case in `voice-capture.mjs`. **Not tried with a real microphone.**
+
+## 259. The self-review: suggestions only
+
+`jarvis_review_runner.py` (plugins/ready/self-review) and `jarvis_review_steps.py`.
+Atlas looks over itself one step at a time and lists suggestions. **There is no
+apply**: nothing it suggests is changed by it, so no route needs a card.
+
+- `GET /api/self_review` -> `{"ok", "running", "last": {"ran", "skipped", "new",
+  "stopped", "trigger", "at"}, "steps": [{"id","title"}], "findings": [{"id",
+  "step","title","detail","suggestion","mark": "new"|"want","first"}]}`.
+  Turned-down findings are not listed.
+- `POST /api/self_review` `{"do": "run"}` (202 when it started), `{"do": "stop"}`,
+  `{"do": "mark", "id": "...", "mark": "want"|"no"|"new"}`.
+- Chat: "run a self-review", "what did the self-review find", "stop the self
+  review", "I want suggestion 2", "dismiss suggestion 2".
+- Step `gap` (no model): the feature guide's example phrases that have no instant
+  answer and no tool word, tools with no words that pick them, and tools and
+  features new since the last review.
+- A step that needs the model is skipped on standby. The list is in
+  `self-review.json` in the settings folder.
+
+### 259.1 When the self-review may start by itself
+
+`jarvis_review_modes.py`. Three ways, combinable: **only when asked** (always
+on, the default), **in quiet hours when the PC is idle**, **whenever the PC is
+idle**. `POST /api/self_review {"do": "mode", "mode": "quiet_idle"|"any_idle",
+"on": bool}` or `{"do": "mode", "mode": "asked"}` (both off). The view carries
+`auto: {modes, words, switches: [{id,title,detail,on}], keyboard_seen,
+quiet_window, would_start_now, why_not}` and `line` (the last run in one
+sentence). Chat: "turn on the self-review in quiet hours", "turn on the
+self-review whenever the PC is idle", "only run the self-review when I ask",
+"when does the self-review run?". Both apps draw it under Settings -> Learning.
+
+- It starts only when Atlas is Active, nobody is chatting or running a task, and
+  Windows says the keyboard and mouse have been still for 5 minutes
+  (GetLastInputInfo - never `jarvis_power.idle_seconds`, which only counts chats).
+  If Windows cannot say, it does not start. The quiet-hours times are
+  `[notifications] quiet_start/quiet_end` whether or not that switch is on
+  (`[power] schedule_enabled` is off by default). A run stops the moment input,
+  a chat, or standby arrives and the next look carries on. One hourly look, a
+  scheduler job of kind `self_review` that exists only while a mode is on.
+
+### 259.2 Step `chats`: recent chats and failures
+
+No model, counts only. Reads the last 7 days of saved chats (never one titled "A
+difficult moment") and counts replies where Atlas said it could not do
+something, that something is not set up, that something failed, or that it did
+not know, and the owner's replies that start "no", "actually" or "I meant". A
+kind seen twice or more becomes a suggestion such as "Atlas said it could not do
+something 3 times this week". A finding never quotes or names a chat, because
+both apps hide chat history while locked and the suggestions list is not hidden
+by that. With history off or locked the step finds nothing. The deep look at one
+chat is still the owner's own ask, "review this conversation".
+
+### 259.3 Step `tidy`, and the memory tidy's idle gates
+
+`jarvis_tidy.run_night` gained `asked=True` (the owner pressed Run now: look
+again today, skip the back-off and idle gates, still needs the owner's
+"Overnight memory tidying" switch and the five-card budget) and two lists,
+`HOLDS` and `STOPS`: `fn() -> reason | ""`, only ever making the tidy wait. A
+hold keeps the night for the next hourly try, a stop ends it between its parts
+without counting the day. `jarvis_review_modes` registers one of each: held when
+Windows reports input in the last 5 minutes, stopped on input in the last 10
+seconds; if Windows cannot say, the tidy is NOT held (it ran before this, and it
+only raises cards). The review's `tidy` step runs it, is skipped on standby (it
+needs the model) and reports the number of questions raised; a switched-off tidy
+shows once as a suggestion to turn it on. Still cards only, and no fact changes.
+
+### 259.4 Test with me
+
+`POST /api/self_review` with `{"do": "test", "act": "start"|"works"|"broken"|"confusing"|"skipped"|"want"|"stop"}` (`want` also takes `"want": "<text>"`). `act: "start"` returns the next untested feature's written test step. The answer carries `view` (current feature, counts, results). `GET /api/self_review` now has a `test` key with the same. Records only; nothing is applied. Chat: "test a feature with me", "it works", "it doesn't work", "it is confusing", "I want it to ...", "next feature", "stop testing".

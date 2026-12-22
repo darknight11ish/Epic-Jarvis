@@ -1040,6 +1040,10 @@ permissions = [
   # same control in its own Settings.
   "allow-get-coaching",
   "allow-set-coaching",
+  # Atlas's self-review (2026-12-21): suggestions only, on GET/POST
+  # /api/self_review. Cardless. Settings window only.
+  "allow-get-self-review",
+  "allow-self-review-do",
   # "Teaching" (2026-12-09): piece size, hints before the answer and depth for
   # "teach me", on GET/POST /api/tutor-settings. Cardless; paces a lesson only,
   # marking is as strict at every setting. Settings window only.

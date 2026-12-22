@@ -115,6 +115,9 @@ NO_PATCH = {
     # comes from jarvis_smart_memory.install(), called by the drop-in loader,
     # so the folder is the whole of its wiring and no patch is added.
     "smart-memory",
+    # Atlas's self-review (2026-12-21): GET/POST /api/self_review from
+    # jarvis_review_runner.install(), called by the drop-in loader.
+    "self-review",
     "vault",
     "vault-organizer",
     "voiceprint",
