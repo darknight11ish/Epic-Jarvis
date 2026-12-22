@@ -283,7 +283,7 @@
     "group": "Talking",
     "title": "The extras around Live",
     "what": "A phone tile, a headset button, and a \"Live ended - Resume\" note.",
-    "where": "Phone: the Quick Settings tile, or a headset button - press stops Jarvis talking, a long press mutes the microphone.",
+    "where": "Phone: the Quick Settings tile, or a headset button - press stops Jarvis talking, a long press mutes the microphone. Holding the headset's voice button opens Live; Settings, Security can let it start Live with no tap (off by default).",
     "asks": "The headset button never approves anything.",
     "limit": "Live pauses itself during a phone or video call, where the phone can tell one is happening.",
     "surface": "both",

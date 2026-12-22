@@ -16434,6 +16434,15 @@ each uses the ones above.
   button to the app that played sound last, and some phones open their
   assistant on a hold; the screen no longer explains this (removed
   2026-10-26 at the owner's request).
+- **A headset's voice-command press** (Android `VOICE_COMMAND`, 2026-12-22):
+  opens the Live screen, where the owner taps Start. With the phone's own
+  switch "Start Atlas Live from my headphone button" (Settings, Security; off
+  by default, turning it on asks for the fingerprint or PIN) the press starts
+  Live with no tap, only while the phone is unlocked, a Bluetooth headset with
+  a microphone is connected and App lock is not asking
+  (`voice/HeadsetStart.kt`). Any app can send that signal, so another app
+  could start it too while the switch is on. It starts through the same route
+  and voice check as the Start button; no route changed.
 - **"Live ended - Resume"** (phone): after Live ended here and the PC says
   `resumable`, a notification kept on the phone offers Resume Live for the
   rest of `limits.resume_s`; Resume opens the app and starts Live in the
