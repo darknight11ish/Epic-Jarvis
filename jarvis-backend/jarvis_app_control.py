@@ -931,7 +931,7 @@ def stage_run(doc, *, gate: Optional[Callable] = None, spawn: Optional[Callable]
 #: looks at the named local lanes (the Agentic + Vision preset's main lane
 #: first).
 FAST_LANE_PORT = 11434
-PLAN_PRESET_ID = "agentic_vision"
+PLAN_PRESET_ID = "tasks_documents"
 PLAN_LANE = "main"
 
 

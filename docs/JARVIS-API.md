@@ -28718,6 +28718,14 @@ The design and measurements are in `docs/MEDIA-READ-DESIGN.md`.
 
 ## 145. Focus presets: the one read route both apps render (added 2026-10-19)
 
+**Lineup since 2026-12-21** (the dated text below is history): General, General
+Uncensored, Coding, **Tasks & Documents** (`tasks_documents`, `qwen3.5:9b` on the
+everyday lane, 196,608), Pictures & Screens and Medical Expert. Fast was removed,
+and Agentic + Vision and Documents & Notes were merged; a saved `fast`,
+`agentic_vision`, `documents` or `browser` choice means `tasks_documents`
+(`jarvis_presets.RETIRED_IDS`). Each row also carries `why_model`, two or three
+plain sentences on why that model, shown under the row's explain-more fold.
+
 Owner decision, 2026-10-18: replace the five work setups with **focus presets -
 General, General Uncensored, Coding, Agentic + Vision and Fast** - one
 selector in both apps' chat bars and a Settings page. The contract is the file
