@@ -10273,6 +10273,19 @@ def _picture_look_call(args: dict, call: dict, convo: list, steps: list, say_ste
                   "content": _tool_content(result)})
 
 
+#: The owner's words for "more than once" (field test 2026-12-22: the typo
+#: "remind me times at 9" became a silent weekday reminder).
+_SAID_REPEAT = re.compile(
+    r"\b(?:every|each|daily|nightly|hourly|weekly|monthly|fortnightly|repeat\w*|"
+    r"recurring|weekdays|weekends|workdays|work days|(?:mon|tues|wednes|thurs|fri|"
+    r"satur|sun)days|mornings|afternoons|evenings|of (?:the|each) month|(?:once|twice) (?:a|an|per) \w+)\b", re.I)
+
+#: What the model is told when it adds a repeat nobody asked for.
+REPEAT_NOT_ASKED = (
+    "the owner did not say this repeats, so nothing was set. Ask them: just once, "
+    "or how often?")
+
+
 def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, say_step,
                    watch) -> None:
     """A scheduler tool: straight to jarvis_schedule, no gate (SCHEDULE_TOOLS)."""
@@ -10285,6 +10298,11 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
         say_step("tool_refused", name)
         step["outcome"] = "refused"
         result = {"ok": False, "error": SCHEDULE_AFTER_OUTSIDE}
+    elif (name == "set_reminder" and isinstance(args.get("repeat"), dict)
+          and not any(_SAID_REPEAT.search(t) for t in _newest_user_texts(convo, 3))):
+        say_step("tool_refused", name)
+        step["outcome"] = "refused"
+        result = {"ok": False, "error": REPEAT_NOT_ASKED}
     else:
         say_step("tool_started", name)
         step["ran"] = True
