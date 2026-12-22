@@ -2259,7 +2259,7 @@ SHIPPED = (
     "jarvis_outside_log.py",   # What left this PC: a socket hook that lists every outside connection - when, which feature, which service, how big; never content, kept on this PC (2026-12-21)
     "jarvis_trackers.py",    # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
     "jarvis_defender.py",  # asks Windows Defender to check a file that arrived (2026-12-21)
-    "jarvis_conversation_review.py",  # "review this conversation": local model, one card, one report pull request (2026-12-21)
+    "jarvis_conversation_review.py",  # review this conversation: local model, one card, one report pull request (2026-12-21)
     "jarvis_pr_worker.py",  # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
     "jarvis_ai_jobs.py",     # scheduled AI jobs (for example: every Monday at 8, summarize my week), read-only, local model, one card for a repeat (2026-12-12)
     "jarvis_model_quiz.py",  # the quiz the Test this model flow scores, with strict answer reading (2026-12-21) - no patch

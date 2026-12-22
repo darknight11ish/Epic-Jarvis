@@ -22,7 +22,7 @@ drop-in), the same way that drop-in also serves the answer-button routes.
 ## Door A - the backend's own connections (watched by the hook)
 
 Any module that opens a connection from the backend process is covered, including one
-added tomorrow, because the hook is on the socket and not on the module. These 76
+added tomorrow, because the hook is on the socket and not on the module. These 81
 modules import a network library today; `backend/test_outside_exits.py` fails if a new
 one appears that is not named here, so a new door cannot arrive unnoticed. Many of them
 only talk to services on this PC (Ollama, Joplin, the second card) - the hook ignores
@@ -30,6 +30,7 @@ those. The rest are what appears in the list.
 
 - `jarvis_agent.py`
 - `jarvis_ai_jobs.py`
+- `jarvis_ai_news.py`
 - `jarvis_app_control.py`
 - `jarvis_bakeoff.py`
 - `jarvis_bench.py`
@@ -40,8 +41,10 @@ those. The rest are what appears in the list.
 - `jarvis_chatbot_api.py`
 - `jarvis_chatbot_local.py`
 - `jarvis_connect_account.py`
+- `jarvis_conversation_review.py`
 - `jarvis_decision_lab.py`
 - `jarvis_deep_research.py`
+- `jarvis_download_retry.py`
 - `jarvis_email.py`
 - `jarvis_email_draft.py`
 - `jarvis_email_send.py`
@@ -61,6 +64,7 @@ those. The rest are what appears in the list.
 - `jarvis_local_http.py`
 - `jarvis_messaging.py`
 - `jarvis_model_compare.py`
+- `jarvis_model_disk.py`
 - `jarvis_model_lab.py`
 - `jarvis_model_lanes.py`
 - `jarvis_model_resources.py`
@@ -75,6 +79,7 @@ those. The rest are what appears in the list.
 - `jarvis_personality_creator.py`
 - `jarvis_phone_updates.py`
 - `jarvis_picture_card.py`
+- `jarvis_picture_look.py`
 - `jarvis_pictures.py`
 - `jarvis_polish.py`
 - `jarvis_power_switch.py`

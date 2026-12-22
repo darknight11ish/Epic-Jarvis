@@ -887,9 +887,11 @@ fun SettingsScreen(
 
             settingsHeading(SettingsJump.SAFETY)
 
-            // "What left this PC" (2026-12-21, net/OutsideLog.kt): a read of the PC's list.
-            item(key = "outside-log") { OutsideLogSection() }
             if (drawn("security")) item(key = "security") {
+                // "What left this PC" (2026-12-21, net/OutsideLog.kt): a read of the PC's
+                // list, drawn with the Security row so it needs no row key of its own.
+                OutsideLogSection()
+                Gap(12)
                 Section("Security") {
                     Plate {
                         Text(securitySummary, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)

@@ -3523,9 +3523,10 @@ $SHIPPED = @(
     'jarvis_task_limits.py'      # what Atlas expects of a coding task, and what a check really proved
     'jarvis_code_box.py'         # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14); Android app builds use it when it is ready
     'jarvis_answer_buttons.py'   # buttons inside answers: choices, a number slider or a Do it button, read from the answer's end; a button only types words (2026-12-12)
+    'jarvis_outside_log.py'      # What left this PC: the list of outside connections, kept on this PC (2026-12-21)
     'jarvis_trackers.py'         # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
     'jarvis_defender.py'         # asks Windows Defender to check a file that arrived (2026-12-21)
-    'jarvis_conversation_review.py'  # "review this conversation": local model, one card, one report pull request (2026-12-21)
+    'jarvis_conversation_review.py'  # review this conversation: local model, one card, one report pull request (2026-12-21)
     'jarvis_pr_worker.py'        # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
     'jarvis_ai_jobs.py'          # scheduled AI jobs: read-only, the local model, one card for a repeat (2026-12-12)
     'jarvis_model_quiz.py'       # the quiz "test this model" scores, with strict answer reading (2026-12-21)

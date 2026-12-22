@@ -1535,6 +1535,7 @@ def cloud_preset_view() -> dict:
                   "tainted, a picture or your screen never goes - those gates run first and "
                   "answer here. The answer is capped, so a thinking model may return its "
                   "working-out instead of an answer."),
+        "why_model": "",
         "model": "",
         "lane": {"key": CLOUD_PRESET_ID, "card": "", "port": 0,
                  "words": "the cloud"},

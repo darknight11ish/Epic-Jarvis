@@ -7467,11 +7467,11 @@
       "control": {
         "type": "adjust",
         "setting_keys": [],
-        "turn_on": "set the focus preset to fast",
+        "turn_on": "set the focus preset to coding",
         "turn_off": null,
         "adjust": [
           {
-            "phrase": "set the focus preset to fast",
+            "phrase": "set the focus preset to coding",
             "intent": "control_set",
             "place": "focus-presets",
             "kind": "choice"
@@ -7502,7 +7502,7 @@
       "reason": "typed control works; no phone Settings location",
       "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "set the focus preset to fast",
+        "example_phrase": "set the focus preset to coding",
         "screen_path": "desktop Settings: focus-presets; phone: All features and abilities"
       },
       "command": {
@@ -15818,10 +15818,8 @@
         "general uncensored preset": "general_uncensored",
         "coding": "coding",
         "coding preset": "coding",
-        "agentic vision": "agentic_vision",
-        "agentic vision preset": "agentic_vision",
-        "fast": "fast",
-        "fast preset": "fast"
+        "tasks and documents": "tasks_documents",
+        "tasks and documents preset": "tasks_documents"
       },
       "desktop_found": true,
       "phone_found": false,
