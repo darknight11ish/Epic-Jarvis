@@ -45221,3 +45221,7 @@ seconds; if Windows cannot say, the tidy is NOT held (it ran before this, and it
 only raises cards). The review's `tidy` step runs it, is skipped on standby (it
 needs the model) and reports the number of questions raised; a switched-off tidy
 shows once as a suggestion to turn it on. Still cards only, and no fact changes.
+
+### 200.4 Test with me
+
+`POST /api/self_review` with `{"do": "test", "act": "start"|"works"|"broken"|"confusing"|"skipped"|"want"|"stop"}` (`want` also takes `"want": "<text>"`). `act: "start"` returns the next untested feature's written test step. The answer carries `view` (current feature, counts, results). `GET /api/self_review` now has a `test` key with the same. Records only; nothing is applied. Chat: "test a feature with me", "it works", "it doesn't work", "it is confusing", "I want it to ...", "next feature", "stop testing".

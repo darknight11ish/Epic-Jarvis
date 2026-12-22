@@ -54,7 +54,7 @@ def load() -> dict:
         doc = {}
     if not isinstance(doc.get("done"), dict):
         doc["done"] = {}
-    if not isinstance(doc.get("current"), (str, type(None))):
+    if not isinstance(doc.get("current"), str):
         doc["current"] = None
     return doc
 
