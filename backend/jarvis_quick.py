@@ -7162,6 +7162,12 @@ _CLOCK_BOTH = re.compile(
 _PERCENT_OF = re.compile(
     r"(?:what(?:'s|s|\s+is)\s+)?(?P<p>\d+(?:\.\d+)?)\s*(?:%|percent|per\s+cent)\s+of\s+"
     r"(?P<n>\d+(?:\.\d+)?)")
+#: Two whole numbers and one plain operator, asked as a sum (field test of
+#: 2026-12-22: "add 45 times 19 and ..." went to the model, which then had to
+#: be corrected for saying it had calculated it).
+_PLAIN_SUM = re.compile(
+    r"(?:(?:what(?:'s|s|\s+is)|calculate|compute|work\s+out|add|multiply)\s+)"
+    r"(?P<a>\d{1,9})\s*(?P<op>times|multiplied\s+by|x|\*|plus|\+|minus)\s*(?P<b>\d{1,9})")
 _HOLIDAYS = {"christmas": (12, 25, "Christmas Day"), "christmas day": (12, 25, "Christmas Day"),
              "christmas eve": (12, 24, "Christmas Eve"), "boxing day": (12, 26, "Boxing Day"),
              "new year's day": (1, 1, "New Year's Day"), "new years day": (1, 1, "New Year's Day"),
@@ -7170,9 +7176,10 @@ _HOLIDAYS = {"christmas": (12, 25, "Christmas Day"), "christmas day": (12, 25, "
              "valentine's day": (2, 14, "Valentine's Day"),
              "valentines day": (2, 14, "Valentine's Day")}
 _HOLIDAY_DAY = re.compile(
-    r"(?:what|which)\s+(?:day(?:\s+of\s+the\s+week)?|weekday)\s+(?:is|does|will)\s+"
+    r"(?:tell\s+me\s+)?(?:what|which)\s+(?:day(?:\s+of\s+the\s+week)?|weekday)\s+"
+    r"(?:(?:is|does|will)\s+)?"
     r"(?P<h>" + "|".join(sorted(map(re.escape, _HOLIDAYS), key=len, reverse=True)) + r")"
-    r"(?:\s+(?:fall(?:\s+on)?|be(?:\s+on)?|on))?(?:\s+(?P<y>this\s+year|next\s+year|\d{4}))?")
+    r"(?:\s+(?:falls?(?:\s+on)?|is|be(?:\s+on)?|on))?(?:\s+(?P<y>this\s+year|next\s+year|\d{4}))?")
 
 
 def _clock(s: str) -> Optional[Intent]:
@@ -7187,6 +7194,10 @@ def _clock(s: str) -> Optional[Intent]:
     m = _PERCENT_OF.fullmatch(s)
     if m:
         return Intent("percent_of", {"p": float(m.group("p")), "n": float(m.group("n"))})
+    m = _PLAIN_SUM.fullmatch(s)
+    if m:
+        return Intent("plain_sum", {"a": int(m.group("a")), "b": int(m.group("b")),
+                                    "op": m.group("op")})
     m = _HOLIDAY_DAY.fullmatch(s)
     if m:
         return Intent("holiday_day", {"holiday": m.group("h"), "year": m.group("y") or ""})
@@ -7205,6 +7216,15 @@ def _run_clock(intent: Intent, now: float) -> Result:
         p, of = intent.f["p"], intent.f["n"]
         num = lambda v: ("%.4f" % v).rstrip("0").rstrip(".")
         return Result(f"{num(p)}% of {num(of)} is {num(p * of / 100)}.", n)
+    if n == "plain_sum":
+        a, b, op = intent.f["a"], intent.f["b"], intent.f["op"]
+        if op in ("plus", "+"):
+            sign, out = "+", a + b
+        elif op == "minus":
+            sign, out = "-", a - b
+        else:
+            sign, out = "\u00d7", a * b
+        return Result(f"{a} {sign} {b} = {out}.", n)
     if n == "holiday_day":
         mon, dom, title = _HOLIDAYS[intent.f["holiday"]]
         said = intent.f["year"]
@@ -49997,7 +50017,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_next_up(intent, sched)
     if n.startswith("today_"):
         return _run_today(intent, sched)
-    if n in ("time_now", "date_today", "clock_both", "percent_of", "holiday_day"):
+    if n in ("time_now", "date_today", "clock_both", "percent_of", "holiday_day",
+             "plain_sum"):
         return _run_clock(intent, now)
     if n in ("wellbeing_now", "wellbeing_me"):
         return _run_wellbeing(intent)
@@ -51145,7 +51166,7 @@ READ_ONLY_INTENTS = frozenset({
     "settings_antislop_state", "settings_antislop_bad",
     "settings_open", "settings_unknown", "unknown_self_name", "tellme_help",
     "thinking_status", "thinking_when",
-    "time_now", "percent_of", "holiday_day", "timer_status", "today_list", "todo_list", "weather_now", "wellbeing_me",
+    "time_now", "percent_of", "holiday_day", "plain_sum", "timer_status", "today_list", "todo_list", "weather_now", "wellbeing_me",
     "wellbeing_now", "where_put",
     # Updates in chat (2026-10-26): these three only read - two read the public
     # release manifest, and `update_state` reads this PC's own VERSION,

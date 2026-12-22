@@ -25873,6 +25873,15 @@ CALC_CLAIM_CORRECTION = (
     "(Correction - that figure was not worked out by the calculator: no calculation "
     "tool ran in this answer. Ask me to calculate it and I will use the calculator.)")
 
+#: An answer that says it looked at the calendar (field test of 2026-12-22:
+#: "I calculated the sum and checked the calendar" after a date from memory).
+#: "I ... checked" only, and never across a "not".
+_CALENDAR_CLAIM = re.compile(
+    r"\bi(?:'ve|\s+have|\s+just|\s+also)?\s+(?:(?!not\b|never\b)[^.!?\n]){0,40}?"
+    r"(?<!n't )\bchecked\s+(?:the|your|my)\s+calendar\b", re.I)
+CALENDAR_CLAIM_CORRECTION = (
+    "(Correction - I did not check a calendar in this answer: no calendar was read.)")
+
 #: An answer that says a web-search approval is in force. THE FIELD TEST OF
 #: 2026-11-02 is the reason this exists: asked in two natural ways, the model
 #: answered "Understood. Search is approved for this conversation" with NO card
@@ -25961,6 +25970,12 @@ def _guide_claim_line(text: str, steps: list) -> str:
     with no feature_guide step behind it, or "". D1c."""
     if _GUIDE_CLAIM.search(text or "") and not _ran_any(steps, (FEATURE_GUIDE_TOOL,)):
         return GUIDE_CLAIM_CORRECTION
+    return ""
+
+
+def _calendar_claim_line(text: str, steps: list) -> str:
+    if _CALENDAR_CLAIM.search(text or "") and not _ran_any(steps, ("calendar_read",)):
+        return CALENDAR_CLAIM_CORRECTION
     return ""
 
 
@@ -26502,7 +26517,8 @@ def _claim_corrections(text: str, steps: list, watch, enabled=None) -> list:
     phone-switch and switched-off checks need. Never raises.
     """
     out: list = []
-    for fn in (_search_claim_line, _guide_claim_line, _calc_claim_line):
+    for fn in (_search_claim_line, _guide_claim_line, _calc_claim_line,
+               _calendar_claim_line):
         try:
             line = fn(text, steps)
         except Exception:

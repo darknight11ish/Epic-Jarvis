@@ -1,0 +1,1 @@
+- **A sum and a holiday's weekday are worked out, not guessed:** "add 45 times 19 and tell me what day Christmas falls on" is answered by the PC itself, with the right year. An answer that claims it checked your calendar when it did not is now corrected.

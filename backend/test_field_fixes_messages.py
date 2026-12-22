@@ -277,6 +277,21 @@ def t_a_past_page_and_tool_steps_in_other_words():
           r is not None and r.f.get("key") == "answer_steps" and r.f.get("value") is True, r)
 
 
+def t_a_sum_and_a_holiday_in_one_message():
+    c = Q._multi_clauses("add 45 times 19 and tell me what day christmas falls on")
+    names = [getattr(Q.match(p), "name", None) for p in c]
+    check("a sum and a holiday day are both answered in code",
+          names == ["plain_sum", "holiday_day"], (c, names))
+    said = "I calculated the sum and checked the calendar."
+    check("'checked the calendar' with no calendar read is corrected",
+          A._calendar_claim_line(said, []) == A.CALENDAR_CLAIM_CORRECTION)
+    check("... not when the calendar was read",
+          A._calendar_claim_line(said, [{"tool": "calendar_read", "ran": True}]) == "")
+    check("... and not an honest 'I have not checked your calendar'",
+          A._calendar_claim_line("I have not checked your calendar.", []) == ""
+          and A._calendar_claim_line("I haven't checked your calendar.", []) == "")
+
+
 def main() -> int:
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):
