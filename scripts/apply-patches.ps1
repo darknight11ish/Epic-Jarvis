@@ -3191,6 +3191,10 @@ $SHIPPED = @(
     # patch, which is what the loader is for. The same entry, in the same
     # position, is in backend/_where.py's SHIPPED list.
     'jarvis_self_portrait.py'
+    # What the two apps have (faces, voices, themes, screens) for "do you have a
+    # monkey face?" and "quiz yourself" (2026-12-21) - no patch.
+    'jarvis_self_catalogue.py'
+    'jarvis_self_catalogue_data.py'
 'jarvis_phone_apps.py'
     # The storage self-scan and the safe temporary-file cleanup
     # (jarvis_storage_health.py, 2026-11-03; the owner's own request: "take

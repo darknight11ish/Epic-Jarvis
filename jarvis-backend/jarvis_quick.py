@@ -3725,6 +3725,14 @@ def match(text, now: Optional[float] = None,
         flex = flex_normalise(text)
         if flex and flex != text:
             got = _match(flex, now, conversation, said)
+    # "Do you have a monkey face?", "what themes are there?", "quiz yourself"
+    # (jarvis_self_catalogue.py, 2026-12-21). LAST on purpose: it only takes a
+    # sentence every other reader left (or could only call unknown), and only
+    # when the catalogue can answer.
+    if got is None or got.name == "feature_unknown":
+        listed = _self_catalogue(_catalogue_words(text))
+        if listed is not None:
+            return listed
     # THE ONE FAMILY-WIDE GATE (2026-11-22, the external review's ruling): a
     # capability explanation may answer only a QUESTION that names no concrete
     # target. A command - "merge #1472 ...", "comment on pull request 1471",
@@ -23342,6 +23350,41 @@ def _feature_light(raw) -> str:
     text = re.sub(r"[\s,]+(?:please|thanks|thank\s+you)\s*$", "", text)
     text = re.sub(r"\s+", " ", text)
     return text.strip(" ,;:.!?")
+
+
+def _catalogue_words(text) -> str:
+    """The sentence without a leading "Atlas," / "hey Jarvis"."""
+    return re.sub(r"^\s*(?:hey\s+|ok\s+|okay\s+)?(?:atlas|jarvis)\b[\s,:]*", "",
+                  str(text or ""), flags=re.IGNORECASE)
+
+
+def _self_catalogue(s: str) -> Optional[Intent]:
+    try:
+        import jarvis_self_catalogue as SC
+        got = SC.match(s)
+    except Exception:                       # noqa: BLE001 - an older PC
+        return None
+    return Intent("self_catalogue", got) if got else None
+
+
+def _run_self_catalogue(f: dict) -> Result:
+    import jarvis_self_catalogue as SC
+    if f.get("ask") != "quiz":
+        return Result(SC.answer(f), "self_catalogue")
+    return Result(SC.report(SC.run_quiz(_quiz_answer)), "self_catalogue")
+
+
+def _quiz_answer(question: str) -> Optional[str]:
+    """One quiz question through the same matcher a chat uses. Only the reads
+    that change nothing are run; anything else counts as the model's."""
+    intent = match(question)
+    if intent is None:
+        return None
+    if intent.name == "self_catalogue" and intent.f.get("ask") != "quiz":
+        return _run_self_catalogue(intent.f).reply
+    if intent.name in ("capability_answer", "tools_inventory", "tools_list_all"):
+        return run(intent, None, time.time()).reply
+    return None
 
 
 def _feature_guide(s: str, raw: str = "") -> Optional[Intent]:
@@ -48342,6 +48385,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_settings_help()
     if n == "settings_explain_all":
         return _run_settings_explain_all()
+    if n == "self_catalogue":
+        return _run_self_catalogue(f)
     if n == "self_knowledge":
         return _run_self_knowledge(f)
     if n == "chat_history_storage":
@@ -50046,6 +50091,8 @@ READ_ONLY_INTENTS = frozenset({
     # changing or restarting anything - so none may take back what "cancel
     # that" would undo.
     "tools_inventory", "tools_asking", "connected_list", "self_refresh",
+    # The self-catalogue (2026-12-21): lists, yes/no and the quiz only read.
+    "self_catalogue",
     # "List all of your tools" (2026-11-25): the complete inventory, read from
     # the same registry and settings file as the count answer. It writes
     # nothing, raises no card and calls no model, so it may not take back what
