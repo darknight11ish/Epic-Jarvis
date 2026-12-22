@@ -1157,6 +1157,12 @@ cloud_review             = "ask"
 # The module refuses any other tier. "never" switches imports off.
 skill_market_fetch       = "ask"
 
+# Removing a local model to free disk space (jarvis_model_disk.py, 2026-12-21).
+# ONE card naming every model, the space freed and the presets that lose their
+# model; it can only be undone by downloading again. The module refuses any
+# other tier. "never" switches removal off.
+remove_model             = "ask"
+
 # Talking to Jarvis changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
 # jarvis_approval_policy.py; the owner's ask). "What asks first" is still

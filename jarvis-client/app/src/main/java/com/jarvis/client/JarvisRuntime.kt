@@ -2956,14 +2956,15 @@ object JarvisRuntime {
             // The brief covers these; the Watches plate on Mind reads its
             // lists again, as the desktop's Brain does.
             "finding" -> _watchTick.update { it + 1 }
-            // A model download publishes progress here. The phone CAN start
-            // one - Install, by typed name, raises a card (the owner's
-            // 2026-09-20 amendment; see installModel) - but it cannot cancel
-            // or retry one, so no progress bar is drawn: it would invite a tap
-            // on a control that has to be on the desktop. The LIST is re-read,
-            // though: an install finishing, or a switch or rollback made on
-            // the desktop, should change what the phone's own picker shows.
-            "model" -> refreshModels()
+            // A model download publishes progress here: one line (percent,
+            // reconnecting, stopped) with Continue after it stopped, which is
+            // the same carded Install (net/ModelDownload.kt). The LIST is
+            // re-read too: an install finishing, or a switch or rollback made
+            // on the desktop, should change what the phone's own picker shows.
+            "model" -> {
+                _modelDownload.update { com.jarvis.client.net.ModelDownload.next(it, event.data) }
+                refreshModels()
+            }
             "voice" -> Unit
             // Announced as Signal.Open, and EventStream then falls through and
             // emits it as a generic event too - so this arrives on every
@@ -5339,6 +5340,11 @@ object JarvisRuntime {
      * a doorbell like every other kind ([onEvent]'s own rule): the plate owns
      * its read, so this re-runs the SAME [manner] GET it opens with.
      */
+    private val _modelDownload = MutableStateFlow<com.jarvis.client.net.ModelDownload.Line?>(null)
+
+    /** The line about a model download, or null when there is none. */
+    val modelDownload: StateFlow<com.jarvis.client.net.ModelDownload.Line?> = _modelDownload.asStateFlow()
+
     private val _mannerTick = MutableStateFlow(0)
 
     /** Read by `MannerSection`'s `LaunchedEffect` beside its own re-reads. */
@@ -7592,6 +7598,26 @@ object JarvisRuntime {
     /** `GET /api/models/resources` - what is loaded on the PC, in its own words. */
     suspend fun modelResources(): ApiResult<JsonObject> = api.modelResources()
 
+    /** `GET /api/models/disk` - what each installed model takes on the PC. */
+    suspend fun modelDisk(): ApiResult<JsonObject> = api.modelDisk()
+
+    /**
+     * Asks the PC to remove one installed model. A success means an approval
+     * card was raised. Held on a stale link, like switch and install.
+     */
+    suspend fun removeModel(ref: String): ApiResult<Unit> {
+        actionBlocker()?.let {
+            _notice.value = it
+            return ApiResult.Failed(ApiError.Unreachable(it))
+        }
+        val result = api.removeModel(ref)
+        when (result) {
+            is ApiResult.Ok -> refreshPending()
+            is ApiResult.Failed -> _notice.value = describeDraft(result.error)
+        }
+        return result
+    }
+
     /** `GET /api/models/measured` - what benchmarks already measured on the PC. */
     suspend fun modelMeasured(): ApiResult<JsonObject> = api.modelMeasured()
 
@@ -8234,6 +8260,12 @@ object JarvisRuntime {
 
     /** `GET /api/answer-buttons`: the answer button choices ([com.jarvis.client.net.AnswerButtonsSettings]). */
     suspend fun answerButtonsSettings(): ApiResult<JsonObject> = api.answerButtonsSettings()
+
+    /** `GET /api/needs-input`: the chats Atlas is waiting on ([com.jarvis.client.net.NeedsInput]). */
+    suspend fun needsInput(): ApiResult<JsonObject> = api.needsInput()
+
+    /** `GET /api/outside-log`: what left the PC ([com.jarvis.client.net.OutsideLog]). */
+    suspend fun outsideLog(): ApiResult<JsonObject> = api.outsideLog()
 
     /**
      * ONE answer button choice. No approval card (a button only types an answer), but held on a
@@ -11256,6 +11288,10 @@ object JarvisRuntime {
     @Volatile private var liveNoticeJob: Job? = null
     @Volatile private var liveMoveJob: Job? = null
     @Volatile private var liveWatch: Job? = null
+
+    /** The Live watcher has called the link down ([com.jarvis.client.voice.LiveRules.linkDown]). */
+    @Volatile var liveLinkDown: Boolean = false
+        private set
     @Volatile private var liveWarnJob: Job? = null
     @Volatile private var liveStopRetry: Job? = null
     @Volatile private var liveCallAsked: Boolean? = null
@@ -12888,6 +12924,7 @@ object JarvisRuntime {
         liveCallOverridden = false
         liveWarnJob?.cancel()
         if (cancelWatch) liveWatch?.cancel()
+        liveLinkDown = false
         if (was) {
             voice.speaker.playTone(
                 com.jarvis.client.voice.HeardSound.samples(com.jarvis.client.voice.LiveRules.END_TONE),
@@ -12922,11 +12959,15 @@ object JarvisRuntime {
                 }
                 val now = _liveStatus.value
                 val here = com.jarvis.client.voice.LiveRules.onHere(now)
-                val down = failures > 0 || _stale.value || _link.value != LinkState.CONNECTED
+                val down = com.jarvis.client.voice.LiveRules.linkDown(
+                    failures, _stale.value, _link.value == LinkState.CONNECTED,
+                )
+                // The Live microphone reads this: closed while the link is down.
+                liveLinkDown = down
                 if (down && !wasDown && here) {
-                    runCatching { voice.speaker.speakOnDevice(com.jarvis.client.voice.LiveRules.LINK_LOST_SAID) }
+                    runCatching { voice.sayOnDevice(com.jarvis.client.voice.LiveRules.LINK_LOST_SAID) }
                 }
-                if (!down && wasDown && here) {
+                if (!down && failures == 0 && wasDown && here) {
                     // Back: listening again (the service may have stopped).
                     appContext?.let { com.jarvis.client.service.LiveService.start(it) }
                     // The PC's quiet clock kept running through the drop, so
@@ -12936,7 +12977,8 @@ object JarvisRuntime {
                     runCatching { api.liveWrite(com.jarvis.client.voice.LiveRules.ACTIVE_BODY) }
                     voice.sayLine(com.jarvis.client.voice.LiveRules.LINK_BACK_SAID)
                 }
-                wasDown = down
+                // Down stays down until a check is answered, not merely "not three yet".
+                wasDown = down || (wasDown && failures > 0)
                 if (failures >= LIVE_WATCH_FAILURES) {
                     // Nothing is heard meanwhile; the watcher keeps looking,
                     // more slowly, for a while.

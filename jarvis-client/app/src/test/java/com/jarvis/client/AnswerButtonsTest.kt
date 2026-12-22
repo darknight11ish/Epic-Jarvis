@@ -75,4 +75,36 @@ class AnswerButtonsTest {
         assertTrue((r as ChatChunkParser.Result.Buttons).buttons is AnswerButtons.Buttons.Confirm)
         assertEquals(ChatChunkParser.Result.Ignored, ChatChunkParser.consume(": keepalive"))
     }
+
+    @Test
+    fun `a question card carries its heading, descriptions and pick-several`() {
+        val b = AnswerButtons.fromLine(
+            """: jarvis-buttons {"kind":"choices","question":"Toppings (pick any)?","multi":true,"options":["Cheese","Ham"],"descriptions":["melted",""],"other":"Type your answer"}""",
+        ) as AnswerButtons.Buttons.Choices
+        assertEquals("Toppings (pick any)?", b.question)
+        assertEquals(listOf("melted", ""), b.descriptions)
+        assertTrue(b.multi)
+        assertEquals("Type your answer", b.other)
+        assertEquals("Skip that question.", AnswerButtons.SKIP_WORDS)
+    }
+
+    @Test
+    fun `an old PC's line still reads, with no heading and nothing under the choices`() {
+        val b = AnswerButtons.fromLine(""": jarvis-buttons {"kind":"choices","options":["a","b"]}""") as AnswerButtons.Buttons.Choices
+        assertNull(b.question)
+        assertTrue(b.descriptions.isEmpty())
+        assertEquals(false, b.multi)
+        val n = AnswerButtons.fromLine(""": jarvis-buttons {"kind":"number","min":0,"max":10,"step":1,"value":5,"question":"How loud?"}""")
+        assertEquals("How loud?", n?.question)
+    }
+
+    @Test
+    fun `needs input lists only chats with a card the phone can draw`() {
+        val obj = com.jarvis.client.net.JarvisJson.parseToJsonElement(
+            """{"ok":true,"items":[{"id":"c1","title":"Plan","buttons":{"kind":"confirm","question":"Send it?"}},{"id":"c2","buttons":{"kind":"nope"}},{"title":"x"}]}""",
+        ) as kotlinx.serialization.json.JsonObject
+        val v = com.jarvis.client.net.NeedsInput.view(obj)
+        assertEquals(listOf("c1"), v.items.map { it.id })
+        assertEquals("Send it?", v.items[0].buttons.question)
+    }
 }

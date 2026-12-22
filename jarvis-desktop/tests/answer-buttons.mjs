@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   STREAM_MARK, normalizeButtons, buttonsFromLine, buttonsFromBody, drawButtons,
-  sideBySide, PICK_MARK, MAX_OPTIONS,
+  sideBySide, PICK_MARK, MAX_OPTIONS, SKIP_WORDS,
 } from "../src/answer-buttons.js";
 
 // ---- a tiny fake document -------------------------------------------------
@@ -55,37 +55,72 @@ assert.equal(normalizeButtons({ kind: "launch_rockets" }), null, "an unknown kin
 assert.equal(STREAM_MARK, ": jarvis-buttons ");
 console.log("ok    the line and the body are read, and anything odd is dropped");
 
-// ---- the quick bar's drawing --------------------------------------------------
+// ---- the quick bar's question card (2026-12-21) -----------------------------
+const named = (box, cls) => box.all().filter((c) => new RegExp("\\b" + cls + "\\b").test(c.className));
+const textOf = (e) => e.textContent + e.children.map(textOf).join("");
+const byText = (box, t) => buttonsOf(box).find((b) => textOf(b).includes(t));
 let sent = [];
 let box = new El("div");
-assert.equal(drawButtons(box, { kind: "choices", options: ["Rome", "Paris"] }, (w) => sent.push(w), doc), 2);
-assert.deepEqual(buttonsOf(box).map((b) => b.textContent), ["Rome", "Paris"]);
-buttonsOf(box)[1].click();
-assert.deepEqual(sent, ["Paris"]);
-console.log("ok    a choice button sends its own words");
+drawButtons(box, { kind: "choices", question: "Which day?", options: ["Tuesday", "Thursday"],
+  descriptions: ["the quiet one", ""], other: "Type your answer" }, (w) => sent.push(w), doc);
+assert.equal(named(box, "qc-question")[0].textContent, "Which day?");
+assert.equal(named(box, "qc-desc")[0].textContent, "the quiet one", "the description sits under its choice");
+const tick = () => named(box, "qc-send")[0];
+assert.equal(tick().disabled, true, "nothing to send until something is picked");
+byText(box, "Thursday").click();
+assert.deepEqual(sent, [], "picking only selects - nothing is sent");
+assert.equal(tick().disabled, false);
+tick().click();
+assert.deepEqual(sent, ["Thursday"], "the tick sends the picked words");
+console.log("ok    a choice is selected, then the tick sends its words");
 
 sent = []; box = new El("div");
-drawButtons(box, { kind: "confirm" }, (w) => sent.push(w), doc);
-assert.deepEqual(buttonsOf(box).map((b) => b.textContent), ["Do it", "Not now"]);
-buttonsOf(box)[0].click(); buttonsOf(box)[1].click();
-assert.deepEqual(sent, ["Yes, go ahead.", "No, not now."]);
-assert.match(buttonsOf(box)[0].title, /still asks first/);
-console.log("ok    Do it and Not now send plain words, and say a card still asks");
+drawButtons(box, { kind: "choices", options: ["Rome", "Paris"], other: "Type your answer" }, (w) => sent.push(w), doc);
+named(box, "qc-skip")[0].click();
+assert.deepEqual(sent, ["Skip that question."], "Skip sends plain words");
+assert.equal(SKIP_WORDS, "Skip that question.");
+console.log("ok    Skip sends plain words");
+
+sent = []; box = new El("div");
+drawButtons(box, { kind: "choices", question: "Toppings?", multi: true, options: ["Cheese", "Ham", "Olives"], other: "Type your answer" }, (w) => sent.push(w), doc);
+byText(box, "Cheese").click(); byText(box, "Olives").click();
+const own = named(box, "qc-type")[0];
+own.value = "extra basil"; own.fire("input");
+tick().click();
+assert.deepEqual(sent, ["Cheese, Olives, extra basil"], "several picks and a typed line go as one answer");
+console.log("ok    pick several, and the typed line, go together");
+
+sent = []; box = new El("div");
+drawButtons(box, { kind: "choices", options: ["Rome", "Paris"], other: "Type your answer" }, (w) => sent.push(w), doc);
+byText(box, "Rome").click();
+const own1 = named(box, "qc-type")[0];
+own1.value = "Lisbon"; own1.fire("input");
+tick().click();
+assert.deepEqual(sent, ["Lisbon"], "typing your own answer replaces the pick when only one is allowed");
+console.log("ok    typing your own answer replaces the pick");
+
+sent = []; box = new El("div");
+drawButtons(box, { kind: "confirm", question: "Send it?" }, (w) => sent.push(w), doc);
+byText(box, "Do it").click(); tick().click();
+assert.deepEqual(sent, ["Yes, go ahead."]);
+assert.match(box.all().map((c) => c.textContent).join(" "), /still asks first/);
+console.log("ok    Do it / Not now are choices to tick, in plain words, and say a card still asks");
 
 sent = []; box = new El("div");
 drawButtons(box, { kind: "number", min: 0, max: 100, step: 1, value: 50 }, (w) => sent.push(w), doc);
 const slider = box.querySelector("input");
 assert.equal(slider.type, "range");
-assert.equal(slider.value, "50");
 slider.value = "72"; slider.fire("input");
 assert.equal(box.querySelector("output").textContent, "72");
-buttonsOf(box)[0].click();
+tick().click();
 assert.deepEqual(sent, ["72"]);
-console.log("ok    the slider's Send sends the number on it");
+console.log("ok    the slider's tick sends the number on it");
 
 assert.equal(drawButtons(box, null, () => {}, doc), 0);
 assert.equal(box.children.length, 0, "nothing to draw empties the box");
-console.log("ok    no buttons empties the box");
+assert.deepEqual(normalizeButtons({ kind: "choices", options: ["a", "b"], multi: true, descriptions: ["x", ""], question: "Q?" }),
+  { kind: "choices", options: ["a", "b"], descriptions: ["x", ""], multi: true, question: "Q?" });
+console.log("ok    no buttons empties the box; description, multi and question are read");
 
 // ---- the quick bar's wiring -----------------------------------------------------
 const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
@@ -122,61 +157,46 @@ function runHud(buttons) {
   offer(body, buttons);
   return { msg, input, calls };
 }
-let r = runHud({ kind: "choices", options: ["Tuesday", "Thursday"] });
-let row = r.msg.children.find((c) => /answer-buttons/.test(c.className));
-assert.deepEqual(buttonsOf(row).map((b) => b.textContent), ["Tuesday", "Thursday"]);
-buttonsOf(row)[0].click();
+const rowOf = (r) => r.msg.children.find((c) => /answer-buttons/.test(c.className));
+let r = runHud({ kind: "choices", question: "Which day?", options: ["Tuesday", "Thursday"], descriptions: ["quiet", "busy"], other: "Type your answer" });
+let row = rowOf(r);
+assert.equal(named(row, "qc-desc").length, 2);
+byText(row, "Tuesday").click();
+assert.deepEqual(r.calls, [], "the main window only selects on a tap");
+named(row, "qc-send")[0].click();
 assert.deepEqual(r.calls, [["Tuesday", "typed"]]);
 assert.equal(r.input.value, "half written", "a half written message is kept");
-assert.ok(!r.msg.children.includes(row), "the row goes once tapped");
-console.log("ok    the main window's choice sends its words and keeps the draft");
+assert.ok(!r.msg.children.includes(row), "the card goes once answered");
+r = runHud({ kind: "choices", options: ["a", "b"] });
+named(rowOf(r), "qc-skip")[0].click();
+assert.deepEqual(r.calls, [["Skip that question.", "typed"]]);
+console.log("ok    the main window's card selects, then sends words, and Skip sends words");
 
+r = runHud({ kind: "choices", multi: true, options: ["Cheese", "Ham"], other: "Type your answer" });
+row = rowOf(r);
+byText(row, "Cheese").click(); byText(row, "Ham").click();
+named(row, "qc-send")[0].click();
+assert.deepEqual(r.calls, [["Cheese, Ham", "typed"]]);
 r = runHud({ kind: "confirm", yes: "Do it", no: "Not now", send_yes: "Yes, go ahead.", send_no: "No, not now." });
-row = r.msg.children.find((c) => /answer-buttons/.test(c.className));
-buttonsOf(row)[0].click();
-assert.deepEqual(r.calls, [["Yes, go ahead.", "typed"]]);
+row = rowOf(r);
+byText(row, "Not now").click(); named(row, "qc-send")[0].click();
+assert.deepEqual(r.calls, [["No, not now.", "typed"]]);
 r = runHud({ kind: "number", min: 1, max: 5, step: 1, value: 3 });
-row = r.msg.children.find((c) => /answer-buttons/.test(c.className));
+row = rowOf(r);
 row.querySelector("input").value = "4";
-buttonsOf(row)[0].click();
+named(row, "qc-send")[0].click();
 assert.deepEqual(r.calls, [["4", "typed"]]);
 r = runHud({ kind: "nope" });
 assert.equal(r.msg.children.length, 1, "an unknown kind draws nothing in the main window");
-console.log("ok    the main window's Do it and slider send plain words; an unknown kind draws nothing");
+console.log("ok    the main window sends several picks, Not now, and the slider as plain words");
 
-// ---- the owner's choices (2026-12-15): pick, "Something else", layout -------------
-assert.deepEqual(normalizeButtons({ kind: "choices", options: ["a", "b"], pick: 1, other: "Something else", layout: "row" }),
-  { kind: "choices", options: ["a", "b"], pick: 1, other: "Something else", layout: "row" });
+assert.deepEqual(normalizeButtons({ kind: "choices", options: ["a", "b"], pick: 1, other: "Type your answer", layout: "row" }),
+  { kind: "choices", options: ["a", "b"], pick: 1, other: "Type your answer", layout: "row" });
 assert.equal(normalizeButtons({ kind: "choices", options: ["a", "b"], pick: 5 }).pick, undefined, "a pick out of range is dropped");
 assert.equal(normalizeButtons({ kind: "choices", options: ["a", "b"], layout: "grid" }).layout, undefined, "an unknown layout is dropped");
-assert.equal(sideBySide({ kind: "choices", options: ["a", "b"] }), false);
-assert.equal(sideBySide({ kind: "choices", options: ["a", "b"], layout: "row" }), true);
-assert.equal(sideBySide({ kind: "confirm", layout: "list" }), false);
-assert.equal(sideBySide({ kind: "confirm" }), true);
 sent = []; box = new El("div");
-let typedOwn = 0;
-assert.equal(drawButtons(box, { kind: "choices", options: ["Rome", "Paris"], pick: 0, other: "Something else" },
-  (w) => sent.push(w), doc, () => { typedOwn += 1; }), 3);
-assert.deepEqual(buttonsOf(box).map((b) => b.textContent), [PICK_MARK + "Rome", "Paris", "Something else"]);
-buttonsOf(box)[0].click();
+drawButtons(box, { kind: "choices", options: ["Rome", "Paris"], pick: 0 }, (w) => sent.push(w), doc);
+assert.ok(byText(box, PICK_MARK + "Rome"), "the starred pick is marked");
+byText(box, "Rome").click(); tick().click();
 assert.deepEqual(sent, ["Rome"], "the starred pick sends only its own words");
-buttonsOf(box)[2].click();
-assert.deepEqual(sent, ["Rome"], "Something else sends nothing");
-assert.equal(typedOwn, 1, "Something else hands over to the message box");
-box = new El("div");
-assert.equal(drawButtons(box, { kind: "choices", options: ["Rome", "Paris"], other: "Something else" }, () => {}, doc), 2,
-  "without a way to type, no Something else button");
-console.log("ok    the starred pick, Something else and the layout are read and drawn");
-
-r = runHud({ kind: "choices", options: ["Tuesday", "Thursday"], pick: 1, other: "Something else", layout: "row" });
-row = r.msg.children.find((c) => /answer-buttons/.test(c.className));
-assert.deepEqual(buttonsOf(row).map((b) => b.textContent), ["Tuesday", "\u2605 Thursday", "Something else"]);
-assert.match(row.className, /answer-buttons-row/);
-buttonsOf(row)[2].click();
-assert.deepEqual(r.calls, [], "the main window's Something else sends nothing");
-assert.ok(r.input.focused, "...and puts the cursor in the message box");
-assert.ok(!r.msg.children.includes(row), "...and the row goes");
-r = runHud({ kind: "confirm", layout: "list" });
-row = r.msg.children.find((c) => /answer-buttons/.test(c.className));
-assert.doesNotMatch(row.className, /answer-buttons-row/, "list stacks even Do it / Not now");
-console.log("ok    the main window draws the pick, Something else and the layout too");
+console.log("ok    the starred pick and the layout are read and drawn");

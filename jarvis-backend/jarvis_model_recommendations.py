@@ -1785,6 +1785,15 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
     do_POST._jarvis_model_recommendations = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
+    # Model disk space and removal (jarvis_model_disk.py, 2026-12-21) is served
+    # by chaining it here, so no new patch is needed. A PC without that module
+    # keeps every route above.
+    try:
+        import jarvis_model_disk
+        print(jarvis_model_disk.install(handler_cls, origin_ok=origin_ok,
+                                        token_ok=token_ok, read_body=read_body))
+    except Exception as exc:                                # noqa: BLE001
+        print(f"  models     disk view unavailable ({type(exc).__name__})")
     return ("  models     recommendations ready at /api/models/recommendations, "
             "/api/models/resources and /api/models/measured (the last two, "
             "the preset suggestions and a benchmark usable from a paired phone)")

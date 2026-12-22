@@ -131,6 +131,11 @@ pub(crate) const NOT_CONTINUABLE: &str = "That conversation can't be continued: 
 /// The event the Jarvis bar hears "Continue this chat" by: the id alone.
 pub(crate) const CONTINUE_EVENT: &str = "continue-chat";
 
+/// "Continue this chat" with the owner's answer to Atlas's last question
+/// (2026-12-21): a JSON string `{"id", "reply"}`.
+pub(crate) const CONTINUE_REPLY_EVENT: &str = "continue-chat-reply";
+const REPLY_MAX_CHARS: usize = 400;
+
 /// A page of the list: 30 unless asked, never more than the server's 100.
 const DEFAULT_LIMIT: u32 = 30;
 const MAX_LIMIT: u32 = 100;
@@ -1326,13 +1331,27 @@ pub async fn brain_history_open(app: AppHandle, id: String) -> Result<serde_json
 /// like opening one. Not held on a stale link: it changes nothing on the
 /// PC; the next question is held there as any question is.
 #[tauri::command]
-pub async fn brain_continue_chat(app: AppHandle, id: String) -> Result<(), String> {
+pub async fn brain_continue_chat(
+    app: AppHandle,
+    id: String,
+    reply: Option<String>,
+) -> Result<(), String> {
     let id = checked_id(&id)?.to_string();
     if crate::lock::private_hidden(&app) {
         return Err(HISTORY_STILL_HIDDEN.to_string());
     }
     crate::windows::show_quickbar(&app)?;
-    crate::emit_quickbar(&app, CONTINUE_EVENT, Some(id));
+    // "Needs input" (2026-12-21): the owner answered Atlas's question from the
+    // list. The words are plain typed words, at most a short line; the bar
+    // carries the chat on and sends them as if typed. Nothing is approved.
+    match reply.map(|r| r.trim().chars().take(REPLY_MAX_CHARS).collect::<String>()) {
+        Some(words) if !words.is_empty() => crate::emit_quickbar(
+            &app,
+            CONTINUE_REPLY_EVENT,
+            Some(serde_json::json!({ "id": id, "reply": words }).to_string()),
+        ),
+        _ => crate::emit_quickbar(&app, CONTINUE_EVENT, Some(id)),
+    }
     Ok(())
 }
 

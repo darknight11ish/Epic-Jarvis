@@ -1557,6 +1557,17 @@
        "windows_hello": false
       },
       {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -4996,6 +5007,17 @@
        "windows_hello": false
       },
       {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -8428,6 +8450,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clean up duplicate or inactive devices",
+       "windows_hello": false
+      },
+      {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
        "windows_hello": false
       },
       {
@@ -11875,6 +11908,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clean up duplicate or inactive devices",
+       "windows_hello": false
+      },
+      {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
        "windows_hello": false
       },
       {
@@ -15326,6 +15370,17 @@
        "windows_hello": false
       },
       {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -18770,6 +18825,17 @@
        "windows_hello": false
       },
       {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -22205,6 +22271,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clean up duplicate or inactive devices",
+       "windows_hello": false
+      },
+      {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
        "windows_hello": false
       },
       {
@@ -25648,6 +25725,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clean up duplicate or inactive devices",
+       "windows_hello": false
+      },
+      {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
        "windows_hello": false
       },
       {
@@ -29105,6 +29193,17 @@
        "windows_hello": false
       },
       {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -32546,6 +32645,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clean up duplicate or inactive devices",
+       "windows_hello": false
+      },
+      {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
        "windows_hello": false
       },
       {
@@ -36000,6 +36110,17 @@
        "windows_hello": false
       },
       {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
+       "windows_hello": false
+      },
+      {
        "action": "app_build_android",
        "confirmations": 1,
        "fixed": false,
@@ -39441,6 +39562,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Clean up duplicate or inactive devices",
+       "windows_hello": false
+      },
+      {
+       "action": "remove_model",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "remove_model",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Remove a model from this PC",
        "windows_hello": false
       },
       {

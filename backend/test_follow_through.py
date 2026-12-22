@@ -257,6 +257,12 @@ def turn(text, live):
 
 
 def t_chat_and_live():
+    # A chat or Live change shows a card both ways (the owner, 2026-12-15;
+    # test_chat_change_card.py proves the card). This checks the wiring only, so
+    # the card is approved: the stub answers None, "go on".
+    import jarvis_settings_registry as SR
+    real_gate = SR.CHAT_CARD_GATE
+    SR.CHAT_CARD_GATE = lambda action, detail, prompt: None
     M.handle_set({"follow_through": True})
     typed = turn("turn off asking how things went", False)
     check("typed: 'turn off asking how things went' is understood",
@@ -273,6 +279,7 @@ def t_chat_and_live():
     check("'turn on follow-through' turns it back on",
           on is not None and M.touch_enabled("follow_through") is True,
           None if on is None else on.reply)
+    SR.CHAT_CARD_GATE = real_gate
 
 
 def main() -> int:

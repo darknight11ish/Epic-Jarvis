@@ -425,7 +425,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             import jarvis_answer_buttons as JAB
         except Exception:                         # noqa: BLE001 - an older backend
             return None
-        return JAB if route == JAB.STATE_PATH else None
+        return JAB if route in (JAB.STATE_PATH, getattr(JAB, "NEEDS_PATH", None)) else None
 
     def _allowed(self) -> bool:
         try:
@@ -476,5 +476,14 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     do_POST._jarvis_answer_style = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
+    # "What left this PC" (jarvis_outside_log.py, 2026-12-21) rides on this same
+    # drop-in: its socket hook starts here, so it watches from the first
+    # connection this process makes, and it adds one read-only route.
+    try:
+        import jarvis_outside_log
+        jarvis_outside_log.install(handler_cls, origin_ok=origin_ok, token_ok=token_ok,
+                                   read_body=read_body)
+    except Exception:                             # noqa: BLE001 - never costs the drop-in
+        pass
     return ("answer-style   the typed answer layout (GET/POST /api/answer-style) and the "
             "answer-button choices (GET/POST /api/answer-buttons)")

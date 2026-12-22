@@ -1,0 +1,1 @@
+- **Atlas listens better in chat.** "Never mind" or "ignore this" now drops it instead of repeating the last answer. "Allow screenshots in the app" turns on the app's own setting. "Are the PRs ready?" (even heard as "poll requests") lists every open pull request with its age and checks, and "fix failing tests" asks the pull request worker to look now.

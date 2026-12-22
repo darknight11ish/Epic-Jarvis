@@ -354,7 +354,7 @@ import {
 // and writes the sentence; this draws it, with the one press that tells an
 // automatic restart apart from a deliberate stop.
 import { paintAutoNotice } from "./lane-auto.js";
-import { buttonsFromLine, buttonsFromBody, drawButtons, sideBySide } from "./answer-buttons.js";
+import { buttonsFromLine, buttonsFromBody, drawButtons } from "./answer-buttons.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -4993,20 +4993,12 @@ function paintChoices() {
       state.answerButtons = null;
       paintChoices();
       send(String(words), "typed");
-    }, document, () => {
-      // "Something else": nothing is sent; the cursor goes to the box.
-      state.answerButtons = null;
-      paintChoices();
-      if (dom.prompt) dom.prompt.focus();
-    });
+    }, document);
     box.hidden = drawn === 0;
-    box.classList.toggle("answer-buttons-row", sideBySide(state.answerButtons));
-    if (drawn) {
-      choiceTimer = setTimeout(() => {
-        state.answerButtons = null;
-        paintChoices();
-      }, CHOICE_TTL_MS);
-    }
+    // The question card stays until the owner answers, skips or asks something
+    // else (2026-12-21): it is the question Atlas is waiting on, so it has no
+    // timer. The chats it belongs to are also listed under "Needs input".
+    box.classList.remove("answer-buttons-row");
     return;
   }
   box.classList.remove("answer-buttons-row");
@@ -5367,6 +5359,16 @@ function newConversation() {
    Delete, "Erase the words" with its chat, or "Forget a time frame" - is
    left under CHAT_GONE_KEY: if it is the one this bar is in, its old turns
    must stop being sent, so a new conversation starts and the bar says so. */
+listen("continue-chat-reply", async (event) => {
+  // "Needs input" (2026-12-21): carry the chat on, then send the owner's
+  // answer as typed words. It approves nothing.
+  let got = null;
+  try { got = JSON.parse(event && event.payload); } catch { got = null; }
+  if (!got || typeof got.id !== "string" || typeof got.reply !== "string" || !got.reply.trim()) return;
+  await continueChat(got.id);
+  if (state.conversationId === got.id) send(got.reply.trim(), "typed");
+});
+
 listen("continue-chat", (event) => {
   const id = event && typeof event.payload === "string" ? event.payload : "";
   if (id) continueChat(id);

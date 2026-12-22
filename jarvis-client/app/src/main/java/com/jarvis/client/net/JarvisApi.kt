@@ -613,6 +613,16 @@ class JarvisApi(
     suspend fun switchModel(ref: String): ApiResult<Unit> =
         postCard("/api/models/switch", """{"ref":${quote(ref)}}""")
 
+    /** `GET /api/models/disk` - each installed model's size on the PC. */
+    suspend fun modelDisk(): ApiResult<JsonObject> = probe(ModelDisk.DISK_PATH)
+
+    /**
+     * `POST /api/models/remove {"refs": [...]}` - raises ONE `remove_model`
+     * card; a success means the card is up, not that anything was removed.
+     */
+    suspend fun removeModel(ref: String): ApiResult<Unit> =
+        postCard(ModelDisk.REMOVE_PATH, """{"refs":[${quote(ref)}]}""")
+
     /** `POST /api/models/rollback {}` - tier `auto`, never waits. */
     suspend fun rollbackModel(): ApiResult<Unit> = postJson("/api/models/rollback", "{}")
 
@@ -3572,6 +3582,12 @@ class JarvisApi(
 
     /** `GET /api/answer-buttons` (the answer button choices). A read. */
     suspend fun answerButtonsSettings(): ApiResult<JsonObject> = probe(AnswerButtonsSettings.PATH)
+
+    /** `GET /api/needs-input`: the chats Atlas is waiting on ([NeedsInput]). A read. */
+    suspend fun needsInput(): ApiResult<JsonObject> = probe(NeedsInput.PATH)
+
+    /** `GET /api/outside-log?days=7`: what left the PC ([OutsideLog]). A read. */
+    suspend fun outsideLog(): ApiResult<JsonObject> = probe(OutsideLog.PATH + "?days=7")
 
     /** ONE answer button choice: a body [AnswerButtonsSettings.body] made, never anything else. */
     suspend fun setAnswerButtonsSettings(body: String): ApiResult<DesktopWrite.Outcome> =

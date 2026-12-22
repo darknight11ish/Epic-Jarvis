@@ -222,8 +222,7 @@ object PcWaitWords {
             "for your tap."
 
     fun saved(auto: Boolean): String =
-        "Your PC can't be reached, so this is kept on this phone. " +
-            if (auto) "It goes to your PC by itself when your PC is back." else "Tap Send on it when your PC is back."
+        if (auto) "Kept for your PC. It goes by itself when your PC is back." else "Kept for your PC. Tap Send when it is back."
 
     const val FULL =
         "Your PC can't be reached, and 20 messages are already waiting for it, so this one was " +
@@ -233,7 +232,7 @@ object PcWaitWords {
             "again when your PC is back."
 
     const val STALE = "Kept over a day ago, so it waits for your tap."
-    const val KEPT_NOTE = "Kept on this phone until it is sent or you remove it."
+    const val KEPT_NOTE = "Kept on this phone until sent or removed."
 
     fun holdLine(hold: PcWaitList.Hold): String? = when (hold) {
         PcWaitList.Hold.NONE -> null

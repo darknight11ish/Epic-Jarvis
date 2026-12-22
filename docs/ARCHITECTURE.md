@@ -7429,6 +7429,14 @@ second source for any fact:
   plugins from `jarvis_plugins`; store counts from the stores themselves. If a
   registry changes, the portrait changes with it; `backend/test_self_portrait.py`
   fails if a real section or menu is missing.
+- **What the two apps have** (`jarvis_self_catalogue.py`, 2026-12-21): faces,
+  animals, themes, motion choices, screens - generated from the apps' own source
+  by `tools/gen_self_catalogue.py` into `jarvis_self_catalogue_data.py`
+  (`backend/test_self_catalogue.py` fails when the code has something the list
+  does not) - plus tools, settings, voices and typed examples read at answer
+  time. "Do you have a monkey face?" is answered with no model; "quiz yourself"
+  checks those answers. Both apps get it, because the PC answers. Nothing rides
+  in an ordinary chat's prompt.
 - **It describes; it never decides.** A caller that ignores the portrait loses
   nothing. "How do I use feature X" stays `jarvis_feature_guide.py`'s job and
   "change setting X" stays `jarvis_settings_registry.py`'s - the module's own

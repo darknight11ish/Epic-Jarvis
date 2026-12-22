@@ -1,0 +1,1 @@
+- **Safer files and new tools.** A file sent from your phone is checked by Windows Defender and Atlas says the result ("scan my latest download" works too). Cards for adding a skill or plug-in now say what it can read, change and send, and Atlas notices more hidden instructions in web pages, files and emails.

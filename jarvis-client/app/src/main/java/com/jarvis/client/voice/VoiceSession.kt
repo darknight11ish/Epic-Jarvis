@@ -905,6 +905,21 @@ class VoiceSession(
     }
 
     /**
+     * A fixed line in this phone's own voice (the PC is out of reach). Marked as
+     * a line being said, like [sayLine], so the Live microphone never sends
+     * Atlas's own words back as the owner's (field test 2026-12-21: "Lost the
+     * link." arrived in chat as a question).
+     */
+    suspend fun sayOnDevice(text: String) {
+        lineSpeaking = true
+        try {
+            speaker.speakOnDevice(text)
+        } finally {
+            lineSpeaking = false
+        }
+    }
+
+    /**
      * [sayLine], but the PC starts making the sound straight away while
      * [ready] runs (Jarvis Live starting its microphone), so the line plays
      * as soon as Live is listening instead of one more PC round trip later.

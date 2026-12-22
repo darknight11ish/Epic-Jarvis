@@ -376,12 +376,12 @@ def t_route_applies_local_preset_with_no_card():
     with SaveModules(jarvis_models=models, jarvis_gate=gate,
                      jarvis_tripwire=FakeTripwire()):
         before = len(receipts_now())
-        code, out, calls, owner_switches = drive_route({"preset": "fast"})
+        code, out, calls, owner_switches = drive_route({"preset": "tasks_documents"})
         after = receipts_now()
     check("the app's own route applies a local preset and reports it changed",
           code == 200 and out.get("changed") is True, (code, out))
     check("... through the uncarded owner switch, not the carded one",
-          owner_switches == ["qwen3.5:4b"] and ("switch", "qwen3.5:4b") not in calls,
+          owner_switches == ["qwen3.5:9b"] and ("switch", "qwen3.5:9b") not in calls,
           (owner_switches, calls))
     check("... and asks the approval gate NOTHING at all",
           gate.calls == [], gate.calls)
@@ -393,12 +393,12 @@ def t_route_applies_local_preset_with_no_card():
           and after[0].get("tool_name") == P.OWNER_RECEIPT_TOOL, after[:1])
     receipt = after[0] if after else {}
     check("... the receipt names what changed and what it replaced",
-          "Fast" in receipt.get("summary", "")
+          "Tasks & Documents" in receipt.get("summary", "")
           and "No preset was chosen before" in receipt.get("summary", ""),
           receipt.get("summary"))
     check("... its before snapshot is restorable and its after names the new preset",
           (receipt.get("before") or {}).get("preset") is None
-          and (receipt.get("after") or {}).get("preset") == "fast", receipt)
+          and (receipt.get("after") or {}).get("preset") == "tasks_documents", receipt)
     check("... the answer carries the same receipt id",
           bool(out.get("receipt_id")) and out.get("receipt_id") == receipt.get("receipt_id"),
           (out.get("receipt_id"), receipt.get("receipt_id")))
@@ -421,7 +421,7 @@ def t_a_failed_switch_removes_its_receipt():
                      jarvis_tripwire=FakeTripwire()):
         before = len(receipts_now())
         code, out, _calls, _sw = drive_route(
-            {"preset": "fast"}, owner_switch=real_owner_switch)
+            {"preset": "tasks_documents"}, owner_switch=real_owner_switch)
         after = receipts_now()
     check("a switch that cannot write the model state refuses in words",
           code == 409 and out.get("changed") is False
@@ -476,13 +476,13 @@ def t_undo_puts_the_previous_preset_back():
     P._set_active_url("http://127.0.0.1:11436")
     with SaveModules(jarvis_models=models, jarvis_gate=gate,
                      jarvis_tripwire=FakeTripwire()):
-        code, out, _calls, owner_switches = drive_route({"preset": "fast"})
+        code, out, _calls, owner_switches = drive_route({"preset": "tasks_documents"})
         receipt = R.get(out.get("receipt_id", "")) or {}
         undone = restore_with_lane_stubs(out.get("receipt_id", ""))
         twice = restore_with_lane_stubs(out.get("receipt_id", ""))
     check("a second click from General replaces it and applies at once",
           code == 200 and out.get("previous_preset") == "general"
-          and owner_switches == ["qwen3.5:4b"], (code, out, owner_switches))
+          and owner_switches == ["qwen3.5:9b"], (code, out, owner_switches))
     check("... its receipt records General as the preset before",
           (receipt.get("before") or {}).get("preset") == "general", receipt)
     check("... Undo runs with no card and re-applies General as a HEAVY preset "
@@ -515,7 +515,7 @@ def t_undo_of_a_first_preset_forgets_the_choice():
         pass
     with SaveModules(jarvis_models=models, jarvis_gate=gate,
                      jarvis_tripwire=FakeTripwire()):
-        code, out, _calls, _sw = drive_route({"preset": "fast"})
+        code, out, _calls, _sw = drive_route({"preset": "tasks_documents"})
         undone = restore_with_lane_stubs(out.get("receipt_id", ""))
     check("the first preset ever applied can be undone to 'no preset chosen'",
           code == 200 and undone.get("ok") is True and P.choice() is None,
@@ -536,10 +536,10 @@ def t_reclicking_the_same_preset_leaves_no_undo_row():
         pass
     with SaveModules(jarvis_models=models, jarvis_gate=gate,
                      jarvis_tripwire=FakeTripwire()):
-        code1, _out1, _c, _s = drive_route({"preset": "fast"},
+        code1, _out1, _c, _s = drive_route({"preset": "tasks_documents"},
                                            owner_switch=real_owner_switch)
         before = len(receipts_now())
-        code2, out2, _c, _s = drive_route({"preset": "fast"},
+        code2, out2, _c, _s = drive_route({"preset": "tasks_documents"},
                                           owner_switch=real_owner_switch)
         after = receipts_now()
     check("clicking the preset already in force still answers applied",
@@ -556,7 +556,7 @@ def t_model_path_still_raises_one_ask_card():
     with SaveModules(jarvis_models=models, jarvis_gate=gate,
                      jarvis_tripwire=FakeTripwire()):
         before = len(receipts_now())
-        code, out = direct({"preset": "fast"})
+        code, out = direct({"preset": "tasks_documents"})
         after = receipts_now()
     check("the model/chat apply still succeeds through the carded switch",
           code == 200 and out.get("changed") is True, (code, out))
@@ -829,12 +829,11 @@ def t_a_pooled_lane_that_will_not_start_changes_nothing():
 def t_every_named_lane_preset_click_is_still_uncarded():
     """The presets on a named lane: unchanged - no card, a receipt, its lane."""
     named = [p for p in P.PRESETS if not p.heavy_mode]
-    check("there are THREE presets on a named lane today (Pictures & Screens "
+    check("there is ONE preset on a named lane today (Pictures & Screens "
           "moved to the pooled lane on 2026-11-18, General followed it on the "
           "review's ruling, General Uncensored moved there with its measured 27B "
           "the same day, and Browser & Forms was retired on 2026-11-30)",
-          [p.id for p in named] == ["agentic_vision",
-                                    "fast", "documents"],
+          [p.id for p in named] == ["tasks_documents"],
           [p.id for p in named])
     for p in named:
         gate = Gate()
@@ -934,7 +933,7 @@ def t_every_preset_on_the_contract_is_covered():
           [p.id for p in P.PRESETS if p.heavy_mode]
           == ["general", "general_uncensored", "coding", "pictures",
               "medical"]
-          and len(P.PRESETS) == 8,
+          and len(P.PRESETS) == 6,
           [p.id for p in P.PRESETS if p.heavy_mode])
 
 

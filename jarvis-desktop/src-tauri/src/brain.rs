@@ -990,6 +990,9 @@ pub async fn brain_model(
         "install" => "/api/models/install",
         "switch" => "/api/models/switch",
         "rollback" => "/api/models/rollback",
+        // Removing a model (2026-12-21): raises one card; the PC refuses a
+        // loaded or in-use model before the card exists.
+        "remove" => "/api/models/remove",
         other => return Err(format!("`{other}` is not a model action")),
     };
     let body = match (&action[..], reference) {

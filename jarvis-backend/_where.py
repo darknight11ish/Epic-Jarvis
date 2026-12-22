@@ -1650,6 +1650,10 @@ SHIPPED = (
     # and never written (docs/JARVIS-API.md section 160.2). The same entry
     # follows the recommendations one in the script's $SHIPPED.
     "jarvis_model_resources.py",
+    # Model disk space and removal (2026-12-21): the list of installed models
+    # with their size, and ONE card to delete some. Served by chaining from the
+    # recommendation module's install(), so no new patch.
+    "jarvis_model_disk.py",
     # A real two-way Google Calendar (2026-10-28, the owner chose "both at
     # once"): the private iCal link (read-only) or a Google sign-in over a
     # LOOPBACK redirect with PKCE and a checked `state` (read/write), one
@@ -1822,6 +1826,11 @@ SHIPPED = (
     # patch, which is what the loader is for. The same entry, in the same
     # position, is in $SHIPPED in scripts/apply-patches.ps1.
     "jarvis_self_portrait.py",
+    # What the two apps have - faces, voices, themes, screens - for "do you
+    # have a monkey face?" and "quiz yourself" (2026-12-21). Read by
+    # jarvis_quick.py and jarvis_feature_guide.py; no patch.
+    "jarvis_self_catalogue.py",
+    "jarvis_self_catalogue_data.py",
     # The phone's app allow-list, managed (jarvis_phone_apps.py, 2026-11-02;
     # JARVIS-API section 176): reads and writes ONE table of the owner's
     # settings file, [phone_apps], one line at a time - card first, through
@@ -2249,11 +2258,17 @@ SHIPPED = (
     "jarvis_task_limits.py",  # what Atlas expects of a coding task, and what a check really proved (2026-12-21)
     "jarvis_code_box.py",    # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14)
     "jarvis_answer_buttons.py",   # buttons inside answers: choices, a number slider or a Do it button, read from the answer's end; a button only types words (2026-12-12)
+    "jarvis_outside_log.py",   # What left this PC: a socket hook that lists every outside connection - when, which feature, which service, how big; never content, kept on this PC (2026-12-21)
     "jarvis_trackers.py",    # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
+    "jarvis_defender.py",  # asks Windows Defender to check a file that arrived (2026-12-21)
+    "jarvis_conversation_review.py",  # review this conversation: local model, one card, one report pull request (2026-12-21)
     "jarvis_pr_worker.py",  # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
     "jarvis_ai_jobs.py",     # scheduled AI jobs (for example: every Monday at 8, summarize my week), read-only, local model, one card for a repeat (2026-12-12)
     "jarvis_model_quiz.py",  # the quiz the Test this model flow scores, with strict answer reading (2026-12-21) - no patch
     "jarvis_model_talk.py",  # choosing what to test, asking about results, the owner's own test questions (2026-12-21) - no patch
+    # Model downloads survive a dropped connection (2026-12-21): arm() wraps
+    # jarvis_models._pull_lines; jarvis_tool_updates calls it at start-up.
+    "jarvis_download_retry.py",
     "jarvis_model_test.py",  # the Test this model flow (2026-12-21): the window sweep, chat wording, one card - no patch
     "jarvis_picture_look.py",  # pictures: zoom into one part of an attached picture, find where something is on it, compare two; secret blackout on every part (2026-12-15)
     "jarvis_bench.py"

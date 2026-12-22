@@ -28,13 +28,9 @@ WHAT IT NEVER DOES
 WHAT IT LOOKS AT (all plain words, no model, no network, deterministic):
 
     coding        code words, a code fence, a file name       -> Coding
-    long          the task will not fit the active window     -> Documents & Notes
+    long          the task will not fit the active window     -> Tasks & Documents
     pictures      a screenshot / photo / picture to read      -> Pictures & Screens
     medical       a clinical question                         -> Medical Expert
-    tools         several steps or a browser / form job       -> Agentic + Vision
-                  (only when the active preset is the small, fast one)
-    quick         "quickly", a short one-liner                -> Fast
-                  (only when the active preset is much slower)
     accuracy      "carefully", "double check", a puzzle       -> General
                   (only when the active preset is a small one)
 
@@ -61,9 +57,6 @@ SPACING_SECONDS = 10 * 60
 LONG_TASK_TOKENS = 6000
 #: How much of the active window a task may fill before it counts as "long".
 WINDOW_FILL = 0.75
-#: The active preset must be at least this many times slower than Fast for
-#: "quick" to be worth a suggestion.
-QUICK_SPEEDUP = 2.5
 
 STORE_NAME = "preset-advisor.json"
 
@@ -96,12 +89,6 @@ _PICTURE = re.compile(
 _MEDICAL = re.compile(
     r"\b(?:symptom|symptoms|diagnosis|prescription|lab result|lab results|blood test|"
     r"medication|dosage|clinical|patient|my doctor|medical)\b", re.I)
-_TOOLS = re.compile(
-    r"\b(?:fill (?:in|out)|browser|website|web page|log ?in to|automate|book (?:a|me)|"
-    r"step by step through|multi-?step)\b|"
-    r"(?:\bthen\b.+\bthen\b)|(?:\b(?:first|1[.)])\b.+\b(?:second|then|2[.)])\b.+\b(?:third|finally|3[.)])\b)",
-    re.I | re.S)
-_QUICK = re.compile(r"\b(?:quick(?:ly)?|briefly|in one word|one word|tl;?dr|real fast|asap|just tell me)\b", re.I)
 _ACCURACY = re.compile(
     r"\b(?:carefully|double[- ]check|think (?:hard|carefully|it through)|be (?:precise|accurate)|"
     r"prove|puzzle|riddle|calculate|work it out|reason through|make sure (?:it is|it's) right)\b",
@@ -110,19 +97,16 @@ _ACCURACY = re.compile(
 #: signal -> (preset id, one-line reason)
 _TARGETS = {
     "coding": ("coding", "this looks like coding work"),
-    "long": ("documents", "this is too long for the active preset's window"),
+    "long": ("tasks_documents", "this is too long for the active preset's window"),
     "pictures": ("pictures", "there is a picture or screenshot to read"),
     "medical": ("medical", "this is a clinical question"),
-    "tools": ("agentic_vision", "this is a several-step job with tools"),
-    "quick": ("fast", "this is a quick one and the active preset is slow"),
     "accuracy": ("general", "this needs careful, accurate work and the active preset is small"),
 }
 #: The order a task's signals are weighed in: the most specific first.
-_ORDER = ("medical", "pictures", "coding", "long", "tools", "accuracy", "quick")
+_ORDER = ("medical", "pictures", "coding", "long", "accuracy")
 
-#: Presets small enough that "careful work" would be better on General, and the
-#: one preset "tools" may pull a task away from.
-_SMALL = frozenset({"fast", "agentic_vision", "documents"})
+#: Presets small enough that "careful work" would be better on General.
+_SMALL = frozenset({"tasks_documents"})
 
 _SHOWN: dict = {}        # conversation -> (at, target, reason)
 _SNOOZED: dict = {}      # (conversation, target, reason) -> until
@@ -218,13 +202,8 @@ def signals(text, context_tokens: int = 0, active: Optional[dict] = None) -> lis
     need = _tokens(t) + max(0, int(context_tokens or 0))
     if _tokens(t) >= LONG_TASK_TOKENS or (window and need > window * WINDOW_FILL):
         out.add("long")
-    if _TOOLS.search(t):
-        out.add("tools")
     if _ACCURACY.search(t):
         out.add("accuracy")
-    words = len(t.split())
-    if _QUICK.search(t) and words <= 40:
-        out.add("quick")
     return [s for s in _ORDER if s in out]
 
 
@@ -277,6 +256,13 @@ def _best_unpreset_note(reason: str) -> str:
     if reason not in ("tools", "accuracy"):
         return ""
     best = max(EVIDENCE, key=lambda r: r["tools"][0] / r["tools"][1])
+    try:
+        import jarvis_presets as _P
+        running = {str(p.model).lower() for p in _P.PRESETS}
+        if running & {str(n).lower() for n in best["names"]}:
+            return ""          # a preset runs it now: nothing to add
+    except Exception:           # noqa: BLE001 - the note is extra, never required
+        return ""
     return (f" For the record, {best['label']} scored best on tool picking "
             f"({best['tools'][0]}/{best['tools'][1]}) and multi-step jobs "
             f"({best['multi_step'][0]}/{best['multi_step'][1]}) in the {best['on']} test, "
@@ -322,13 +308,8 @@ def _is_installed(model, names: Optional[set]) -> bool:
 
 def _worth_it(reason: str, active: Optional[dict], target: dict) -> bool:
     aid = (active or {}).get("id")
-    if reason == "tools":
-        return aid == "fast"
     if reason == "accuracy":
         return aid in _SMALL
-    if reason == "quick":
-        a, f = _speed(active or {}), _speed(target)
-        return bool(a and f and f >= a * QUICK_SPEEDUP)
     if reason == "long":
         return int(target.get("context") or 0) > int((active or {}).get("context") or 0)
     return True
@@ -412,8 +393,8 @@ def _advise(text, context_tokens, conversation, now, rows, active_id, installed,
 #: The presets offered when the active preset's model cannot call tools, most
 #: useful first (2026-12-12, fix 6 of the tool-chat queue). Only a preset whose
 #: model is RECORDED (or reported by Ollama) to use tools is ever offered.
-_TOOL_TARGETS = ("general", "general_uncensored", "agentic_vision", "coding",
-                 "fast", "documents", "pictures")
+_TOOL_TARGETS = ("general", "general_uncensored", "tasks_documents", "coding",
+                 "pictures")
 
 #: The offer's reason ids, kept apart from the task signals so a "don't suggest
 #: this again" on one never silences the other.
@@ -552,7 +533,7 @@ def _tools_offer(kind, conversation, now, rows, active_id, installed, can_use_to
 
 #: The presets named when the owner asks "should I switch?" with no task to read
 #: (B18, field run 2026-12-11): the everyday alternatives, most useful first.
-_OVERVIEW_ORDER = ("coding", "documents", "fast", "pictures")
+_OVERVIEW_ORDER = ("coding", "tasks_documents", "pictures")
 
 
 def overview(*, rows: Optional[list] = None, active_id: Optional[str] = None,

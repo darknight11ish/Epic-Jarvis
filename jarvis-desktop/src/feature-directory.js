@@ -2205,7 +2205,7 @@ export const FEATURE_DIRECTORY = {
       "label": "Switchable / Adjustable (Typed & Settings)",
       "status": "planned",
       "label_note": "typed control works; no phone Settings location",
-      "example": "set the focus preset to fast",
+      "example": "set the focus preset to coding",
       "example_ok": true,
       "where": "desktop Settings: focus-presets; phone: All features and abilities",
       "where_desktop": "focus-presets",

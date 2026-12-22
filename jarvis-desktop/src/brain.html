@@ -401,6 +401,12 @@
             <div class="card" id="models-card" data-menu-id="brain.model.models">
               <h2>Models</h2>
               <div id="models"></div>
+              <h3 class="subhead">Disk space</h3>
+              <p class="note">
+                How much disk each installed model takes. Removing one raises an
+                approval card first, and it can only be got back by downloading it again.
+              </p>
+              <div id="model-disk"></div>
             </div>
             <div class="card" id="resources-card" data-menu-id="brain.model.resources">
               <h2>Loaded now / Resources</h2>
@@ -658,6 +664,13 @@
             <div class="card card-wide">
               <h2>Chat history</h2>
               <div id="history-settings"></div>
+            </div>
+            <!-- "Needs input" (needs-input.js; GET /api/needs-input): the chats
+                 where Atlas asked something and is waiting, answered right here. -->
+            <div class="card card-wide" id="needs-input-card">
+              <h2>Needs input</h2>
+              <p class="note" id="needs-input-note"></p>
+              <div id="needs-input"></div>
             </div>
             <!-- Pinned messages (JARVIS-API.md section 18.8): one list of the
                  messages pinned in every chat, kept on the PC so the phone
@@ -1149,6 +1162,11 @@
                 runs.
               </p>
               <div id="content-risk"></div>
+            </div>
+            <div class="card card-wide" id="trust-outside-card">
+              <h2>What left this PC</h2>
+              <p class="note" id="outside-log-note"></p>
+              <div id="outside-log"></div>
             </div>
             <div class="card card-wide" id="trust-ledger-card" data-menu-id="brain.trust.ledger">
               <h2>Ledger</h2>
