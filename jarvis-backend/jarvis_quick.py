@@ -9626,7 +9626,12 @@ _WEB_ARCHIVE_WANT = re.compile(
     r"(?:of|at)\b|"
     r"\bwhat\s+did\s+(?:this|that|the)\s+(?:page|site|article|link)\s+(?:say|used\s+to\s+say)|"
     r"\bwhat\s+(?:this|that|the)\s+(?:page|site|article)\s+(?:used\s+to\s+say|said\s+before)|"
-    r"\b(?:wayback|web\s+archive)\b")
+    r"\b(?:wayback|web\s+archive)\b|"
+    # "what did example.com look like in 2015": an address AND a year, or it
+    # is a question about the page as it is now (field test of 2026-12-22).
+    r"\b(?:what|how)\s+(?:did|was|does)\s+(?:(?:the\s+)?(?:website|site|page)\s+)?"
+    r"\S+\.[a-z]{2,}\S*\s+(?:look(?:ing)?(?:\s+like)?|say(?:ing)?)\s+(?:back\s+)?"
+    r"(?:in|on|before|around|as\s+of)\s+(?:[a-z]+\s+)?(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?(?:19|20)\d\d\b")
 _WEB_ARCHIVE_DATE = re.compile(
     r"\b(?:from|in|on|as\s+of|before|around|back\s+in|dated)\s+"
     r"((?:\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?)?(?:[a-z]{3,9}\.?\s+(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?)?"

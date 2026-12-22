@@ -5015,7 +5015,9 @@ APP_SETTINGS: tuple = (
     AppSetting("answer_steps", "Steps under answers", (APP_PC, APP_PHONE),
                ("steps under answers", "the steps under answers", "answer steps",
                 "the answer steps", "steps on answers", "the steps on answers",
-                "the step checklist", "step checklist", "the steps checklist"),
+                "the step checklist", "step checklist", "the steps checklist",
+                "tool steps under answers", "the tool steps under answers",
+                "tool steps under the answers", "the tool steps under the answers"),
                noun="steps under answers"),
     # The task board (2026-12-19, another Duet pick): lanes with counts over
     # the background jobs - Needs you, Working, Stopped, Done. A view only.

@@ -266,6 +266,17 @@ def t_a_colon_list_is_several_to_dos():
     check("an ordinary sentence stays one", len(one.todos()) == 1, one.todos())
 
 
+def t_a_past_page_and_tool_steps_in_other_words():
+    r = Q.match("what did example.com look like in 2015")
+    check("a past page asked in plain words reads the web archive",
+          r is not None and r.name == "web_archive" and r.f.get("date") == "2015", r)
+    r = Q.match("what did example.com say about prices")
+    check("... but not a question with no year", r is None or r.name != "web_archive", r)
+    r = Q.match("show tool steps under answers")
+    check("'tool steps under answers' is the steps setting",
+          r is not None and r.f.get("key") == "answer_steps" and r.f.get("value") is True, r)
+
+
 def main() -> int:
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):
