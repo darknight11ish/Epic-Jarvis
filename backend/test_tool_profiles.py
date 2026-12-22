@@ -644,7 +644,10 @@ PHRASINGS = (
 def t_answer_about_the_expected_phrasings():
     for question, tool in PHRASINGS:
         answer = T.answer_about(question)
-        ok = isinstance(answer, str) and tool in answer and len(answer) > 200
+        # Short and plain since the field test of 2026-12-21: the tool's title,
+        # never its code name.
+        ok = (isinstance(answer, str) and T.PROFILES[tool]["title"] in answer
+              and "_" not in answer and 60 < len(answer) < 700)
         check(f"answer_about({question!r}) answers about {tool}", ok,
               repr(answer)[:200])
         block = T.context_for(question)
@@ -657,7 +660,8 @@ def t_answer_about_the_document_question():
     check("'which tools work together for a document' is answered as the files family",
           isinstance(answer, str) and T.FAMILIES["files"]["title"] in answer,
           repr(answer)[:200])
-    named = [t for t in T.FAMILIES["files"]["tools"] if t in (answer or "")]
+    named = [t for t in T.FAMILIES["files"]["tools"]
+             if T._plain(T.PROFILES[t]["title"]) in (answer or "")]
     check("... and the answer actually names the tools that work together",
           len(named) >= 2, str(named))
     check("the same question produces the same answer twice (deterministic)",

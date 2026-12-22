@@ -1,0 +1,1 @@
+- **Asking about a tool gets a short, plain answer.** What it does, whether it is switched on right now, one example and its limits, instead of a long page with code names. A feature that is switched off no longer answers "Yes".

@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _where import require_shipped  # noqa: E402
 
-require_shipped("jarvis_schedule.py", "jarvis_quick.py")
+require_shipped("jarvis_schedule.py", "jarvis_quick.py", "jarvis_agent.py")
 if str(HERE / "rebuilt") not in sys.path:
     sys.path.append(str(HERE / "rebuilt"))
 
@@ -30,6 +30,7 @@ os.environ["OPENJARVIS_HOME"] = str(_TMP)
 os.environ["JARVIS_HOME"] = str(_TMP)
 os.environ["OPENJARVIS_CONFIG_DIR"] = str(_TMP)
 
+import jarvis_agent as A  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
 import jarvis_schedule as S  # noqa: E402
 
@@ -151,6 +152,45 @@ def t_holiday_weekdays():
                        ("what day is halloween next year", "Sunday")):
         r = ask(text, world())
         check(f"{text!r} -> {want}", r is not None and want in r.reply, r and r.reply)
+
+
+def t_the_model_is_told_the_date_when_it_needs_it():
+    msgs = [{"role": "user", "content": "how many weeks until March 1st"}]
+    out = A.with_date_note(msgs, now=NOW)
+    said = " ".join(str(m.get("content")) for m in out if m.get("role") == "system")
+    check("a date question carries today's date", "Tuesday 22 December 2026" in said, said)
+    other = [{"role": "user", "content": "tell me a joke"}]
+    check("... and another question is unchanged", A.with_date_note(other, now=NOW) == other)
+    dressed = A.dress_messages(msgs, manner=None)
+    check("... and the real turn gets it",
+          any("Right now on this PC" in str(m.get("content")) for m in dressed))
+
+
+def t_tool_explanations_are_short_and_plain():
+    for text in ("how does the web search tool work and is it turned on",
+                 "tell me about your calendar tool",
+                 "how does the file sending tool work and is it turned on"):
+        r = ask(text, world())
+        said = "" if r is None else r.reply
+        check(f"{text!r}: answered, short, no code names",
+              0 < len(said) < 600 and "_" not in said and "[" not in said and "`" not in said,
+              f"{len(said)}: {said}")
+
+
+def t_a_switched_off_tool_says_so():
+    real = Q._tools_on_now
+    Q._tools_on_now = lambda: set()
+    try:
+        r = ask("how does the file sending tool work and is it turned on", world())
+        said = "" if r is None else r.reply
+        check("a tool question says it is off",
+              "switched OFF" in said and not said.startswith("Yes"), said)
+        row = next(i["row"] for i in Q._cap_index() if i["row"]["id"] == "file-from-pc")
+        said = Q._capability_words(row, ask=False, verdict="")
+        check("... and so does the feature answer", "switched OFF" in said
+              and not said.startswith("Yes"), said)
+    finally:
+        Q._tools_on_now = real
 
 
 def main() -> int:

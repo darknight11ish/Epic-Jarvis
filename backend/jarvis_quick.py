@@ -15560,6 +15560,10 @@ _CAP_OFF_BY_DEFAULT = re.compile(
     r"|\bstarts\s+switched\s+off\b")
 
 
+#: A catalogue row that is one switchable tool: its answer says on or off.
+_CAP_ROW_TOOL = {"file-from-pc": "send_file_to_phone", "web-search": "web_search"}
+
+
 def _capability_words(row: dict, *, ask: bool, verdict: str) -> str:
     """One capability answer, in the owner's own words (2026-11-06).
 
@@ -15575,12 +15579,26 @@ def _capability_words(row: dict, *, ask: bool, verdict: str) -> str:
     off = bool(_CAP_OFF_BY_DEFAULT.search(str(row.get("asks") or ""))
                or _CAP_OFF_BY_DEFAULT.search(str(row.get("limit") or "")))
     parts = []
+    # "Yes - ..." about a tool that is switched off was the field test's
+    # finding of 2026-12-21: say it is off first.
+    tool = _CAP_ROW_TOOL.get(str(row.get("id") or ""))
+    on = _tools_on_now() if tool else None
+    if on is not None and tool not in on and verdict != "No.":
+        parts.append(f"{title} is switched OFF right now. Its switch is in Settings, What "
+                     f"asks first.")
+        verdict = "off"
     if verdict == "No.":
         parts.append(f"No. {title}: {asks}")
         if where:
             parts.append(f"Where: {where}")
     elif verdict == "Yes.":
         parts.append(f"Yes. {title}: {what}")
+        if where:
+            parts.append(f"Where: {where}")
+        if asks:
+            parts.append(asks)
+    elif verdict == "off":
+        parts.append(f"When it is on: {what}")
         if where:
             parts.append(f"Where: {where}")
         if asks:
@@ -17549,10 +17567,20 @@ def _run_tool_profile(f: dict) -> Optional["Result"]:
     TP = _tool_profiles()
     if TP is None:
         return None
-    said = TP.answer_about(str(f.get("text") or ""))
+    said = TP.answer_about(str(f.get("text") or ""), _tools_on_now())
     if not said:
         return None
     return Result(said, "tool_profile")
+
+
+def _tools_on_now() -> Optional[set]:
+    """The names of the switched-on tools, or None when that cannot be read."""
+    try:
+        import jarvis_asks_first as AF
+        names = AF.tools_enabled_read().get("names")
+    except Exception:                       # noqa: BLE001 - unknown is not "off"
+        return None
+    return None if names is None else {str(n) for n in names}
 
 
 # --------------------------------------------------------------------------

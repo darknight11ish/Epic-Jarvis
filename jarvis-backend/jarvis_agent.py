@@ -22156,6 +22156,35 @@ def with_grant_note(msgs: list, note: str) -> list:
     return list(msgs[:at]) + [msg] + list(msgs[at:])
 
 
+#: A question that needs today's date or the time to answer.
+_DATE_WORDS = re.compile(
+    r"\b(?:today|tonight|tomorrow|yesterday|date|what\s+time|the\s+time|week(?:s|day|end)?|months?"
+    r"|days?|year|how\s+long\s+(?:until|till|since)|until|ago|age|birthday|christmas|easter"
+    r"|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+    r"|january|february|march|april|june|july|august|september|october|november|december)\b",
+    re.I)
+
+
+def with_date_note(msgs: list, now: Optional[float] = None) -> list:
+    """A copy with one line saying what day and time it is, before a question
+    that needs it (field test of 2026-12-21: "how many weeks until March 1st"
+    was answered "I don't know the current date"). Any other turn keeps the
+    exact bytes it had."""
+    text = _newest_user_text(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not text or not _DATE_WORDS.search(text):
+        return list(msgs)
+    lt = time.localtime(time.time() if now is None else now)
+    note = ("Right now on this PC it is "
+            f"{time.strftime('%A', lt)} {lt.tm_mday} {time.strftime('%B %Y, %H:%M', lt)} "
+            f"(UTC{time.strftime('%z', lt)}). Use this for any date or time sum.")
+    at = users[-1]
+    msg = {"role": "system", "content": note}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
 def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    next_time: str = "", spoken: bool = False, live: bool = False,
                    cut_off: str = "", crisis: bool = False,
@@ -22182,6 +22211,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # The PC-facts line is only for a question about this PC (2026-10-31): the
     # model otherwise denied it could read disk/RAM/CPU facts.
     out = with_pc_facts_note(out)
+    # Today's date and the time, only for a question that needs them.
+    out = with_date_note(out)
     # The tool dossier (2026-11-04): only for a turn about one of its own tools,
     # and "" on every other turn - so this adds nothing and the warm-up sends
     # exactly what it sent before. Reference material, not instruction, so it
