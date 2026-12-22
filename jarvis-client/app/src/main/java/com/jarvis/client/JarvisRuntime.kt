@@ -1040,7 +1040,9 @@ object JarvisRuntime {
      */
     private fun phoneToolAnswer(text: String?): String? {
         val app = appContext ?: return null
-        val action = com.jarvis.client.offline.PhoneToolsAndroid.parse(text) ?: return null
+        val action = com.jarvis.client.offline.PhoneToolsAndroid.parse(text)
+            // Dates and "can you ...?" are worked out by code, never by the model.
+            ?: return com.jarvis.client.offline.PhoneDates.answer(text, java.time.LocalDateTime.now())
         // A note is stored for later, which an Incognito chat never does.
         if (action is com.jarvis.client.offline.PhoneTools.Action.Note && chat.temporary.value) {
             return com.jarvis.client.offline.PcWaitWords.INCOGNITO_NOTE
@@ -12298,7 +12300,8 @@ object JarvisRuntime {
         } else {
             emptyList()
         }
-        return com.jarvis.client.localai.PhoneFallbackWords.system(facts)
+        return com.jarvis.client.localai.PhoneFallbackWords.system(facts) + "\n" +
+            com.jarvis.client.offline.PhoneDates.todayLine(java.time.LocalDate.now())
     }
 
     /** How long this PC usually takes to start answering (in memory only). */
@@ -12399,7 +12402,7 @@ object JarvisRuntime {
                 com.jarvis.client.localai.ConnectedHelpWords.QUICK_SYSTEM +
                     com.jarvis.client.localai.KeyFacts.block(
                         if (connectedHelp(app).keyFacts) com.jarvis.client.localai.KeyFactsStore(app).load() else emptyList(),
-                    ),
+                    ) + "\n" + com.jarvis.client.offline.PhoneDates.todayLine(java.time.LocalDate.now()),
             )
         }.getOrNull()?.takeIf { it.isNotBlank() } ?: return@launch
         // Shown only while the PC still has not answered: a quick answer that
@@ -12495,7 +12498,7 @@ object JarvisRuntime {
             // Only when the cloud was offered FIRST: otherwise the phone's
             // model already had its turn before the card went up.
             val phone = if (phoneOn && app != null && com.jarvis.client.cloud.PhoneCloudAndroid.settings(app).cloudFirst) {
-                runCatching { phoneFallback(app).answer(held.question) }.getOrNull()?.takeIf { it.isNotBlank() }
+                runCatching { phoneFallback(app).answer(held.question, phoneSystem(app)) }.getOrNull()?.takeIf { it.isNotBlank() }
             } else {
                 null
             }
