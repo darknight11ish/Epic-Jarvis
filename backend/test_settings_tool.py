@@ -1573,6 +1573,14 @@ class _Owners:
             # 2026-12-12: how often the check-in list is looked at. The row's
             # VALUE is the hour count as a string; the module stores an int.
             "checkin_every": "6",
+            # 2026-12-19: Atlas Live's cloud and speak-up options, written
+            # through jarvis_live_cloud.set_option and read through setting().
+            "live_cloud_brain": "local",
+            "live_cloud_voice": "local",
+            "live_cloud_approval": "each_time",
+            "live_speak_up": "never",
+            "live_cloud_tools": "on_pc",
+            "live_cloud_results": "private_safe",
         }
         self.calls = []
         self._saved = {}
@@ -1755,6 +1763,20 @@ class _Owners:
             return 400, {"ok": False, "error": "pick one of the real choices"}
         self.state["checkin_every"] = str(n)
         return 200, {"ok": True, "message": f"Every {n} hours now."}
+    LIVE_CLOUD = {"brain": ("live_cloud_brain", ("local", "free", "free_plus_paid")),
+                  "voice": ("live_cloud_voice", ("local", "gemini_free")),
+                  "approval": ("live_cloud_approval", ("each_time", "once_per_session", "standing")),
+                  "speak_up": ("live_speak_up", ("never", "pauses", "urgent")),
+                  "tools": ("live_cloud_tools", ("on_pc", "cloud_asks")),
+                  "results": ("live_cloud_results", ("private_safe", "any_with_card"))}
+
+    def _live_cloud_set(self, name, choice, *, gate_check=None):
+        key, allowed = self.LIVE_CLOUD.get(name, ("", ()))
+        self.calls.append((key, choice))
+        if choice not in allowed:
+            return 400, {"ok": False, "error": "unknown choice"}
+        self.state[key] = choice
+        return 200, {"ok": True, "changed": True, "said": f"{key}: {choice}."}
 
     def _set_open_apps(self, value):
         self.calls.append(("live_phone_open_apps", value))
@@ -1918,6 +1940,11 @@ class _Owners:
         ho.after = lambda: self.state["hands_off_after"]
         ho.set_after = self._hands_off_after
         out["jarvis_hands_off"] = ho
+
+        lc = types.ModuleType("jarvis_live_cloud")
+        lc.set_option = self._live_cloud_set
+        lc.setting = lambda name: self.state[self.LIVE_CLOUD[name][0]]
+        out["jarvis_live_cloud"] = lc
 
         ve = types.ModuleType("jarvis_voice_enroll")
         ve.stage = self._voice_stage
