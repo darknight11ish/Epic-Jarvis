@@ -1010,7 +1010,7 @@ function markedText(el, s, matches, current) {
  * what the bar showed, not "**" and "#". While "Find in this chat" has
  * words in it, the words are shown plain, with the matches marked.
  */
-export function renderTranscript(box, conv, { el, onCopy = null, onReadMine = null, onReadMinePaint = null, fork = null, mark = null, pin = null, pick = null }, find = null) {
+export function renderTranscript(box, conv, { el, onCopy = null, onReadMine = null, onReadMinePaint = null, fork = null, mark = null, pick = null, pin = null }, find = null) {
   box.replaceChildren();
   if (conv.tainted) {
     box.append(el("p", "history-taint-note",

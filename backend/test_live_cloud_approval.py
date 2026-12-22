@@ -7,6 +7,7 @@ Hermetic: a scratch settings folder; no socket, no model, no key.
 """
 from __future__ import annotations
 
+import ast
 import json
 import os
 import sys
@@ -87,10 +88,12 @@ def test_session_yes_ends_with_the_session():
     LC.grant_session("c-1")
     jarvis_live._forget_cloud_yes()
     check("2. jarvis_live's hook forgets it", not LC.session_yes("c-1"))
-    text = (HERE / "jarvis_live.py").read_text(encoding="utf-8")
+    tree = ast.parse((HERE / "jarvis_live.py").read_text(encoding="utf-8"))
+    calls = [sum(isinstance(c, ast.Call) and getattr(c.func, "id", "") == "_forget_cloud_yes"
+                 for c in ast.walk(f))
+             for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)]
     check("2. ... from both the start and the end of a session",
-          text.count("\n        _forget_cloud_yes()\n") == 1
-          and text.count("\n            _forget_cloud_yes()\n") == 1)
+          sorted(n for n in calls if n) == [1, 1], str(calls))
 
 
 def test_money_limit():
