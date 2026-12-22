@@ -55,6 +55,7 @@ import argparse
 import importlib
 import inspect
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -335,7 +336,17 @@ def directory_note_guard(directory, gen, c):
     return checked
 
 
+def _keep_every_pattern():
+    """The chat grammar holds more patterns than `re` remembers (512), so
+    asking it thousands of phrases rebuilt them again and again, and this
+    check went past CI's time limit (2026-12-22). Only this check's process."""
+    for name in ("_MAXCACHE", "_MAXCACHE2"):
+        if hasattr(re, name):
+            setattr(re, name, 20000)
+
+
 def main(argv=None):
+    _keep_every_pattern()
     ap = argparse.ArgumentParser(description="Check the feature-controls matrix against the real sources.")
     ap.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     ap.add_argument("--strict", action="store_true", help="print every non-enforced row and every gap")

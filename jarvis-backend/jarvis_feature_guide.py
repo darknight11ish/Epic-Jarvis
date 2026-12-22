@@ -78,6 +78,7 @@ has one exact sentence to reword and the fixed phrases have one to say as-is.
 """
 from __future__ import annotations
 
+import functools
 import re
 
 from typing import Optional
@@ -229,8 +230,13 @@ def display_title(row: dict) -> str:
 # --------------------------------------------------------------------------
 
 def _norm(text) -> str:
+    return _norm_str(str(text or ""))
+
+
+@functools.lru_cache(maxsize=65536)
+def _norm_str(text: str) -> str:
     """Lower case, punctuation to spaces, collapsed, leading articles gone."""
-    out = "".join(c if (c.isalnum() or c.isspace()) else " " for c in str(text or "").lower())
+    out = "".join(c if (c.isalnum() or c.isspace()) else " " for c in text.lower())
     words = out.split()
     while words and words[0] in _LEAD:
         words = words[1:]
