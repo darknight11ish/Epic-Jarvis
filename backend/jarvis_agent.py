@@ -7671,7 +7671,7 @@ TOOLS: dict = {
         "\"write\" or \"edit\" (exact `old_text` to `new_text`, once only) "
         "changes ONE file and commits, on its own card. \"check\" RUNS the "
         "repository's checks in the copy and reports PASS, FAIL or NOT-RUN. "
-        "\"push\" refuses until they passed for that commit. Never force-pushes or pushes "
+        "\"push\" refuses until they passed for that commit. It never force-pushes or pushes "
         "to a protected branch; writes only inside that one copy.",
         {"type": "object", "properties": {
             "stage": {"type": "string",
