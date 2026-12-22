@@ -758,6 +758,7 @@ impl HeardReply {
             awake: false,
             awake_seconds: 0.0,
             stop: false,
+            stopped_work: false,
             too_short: false,
             silent: false,
             private_aloud: false,
