@@ -3843,6 +3843,14 @@ def match(text, now: Optional[float] = None,
         got.f["text"] = _restore(text, got.f["text"])
     if got is not None and got.f.get("about"):
         got.f["about"] = _restore(text, got.f["about"])
+    # "add these to my to do list: a, b, c" is several to-dos (field test
+    # 2026-12-22). Only after "list:", so "call mom, then dad" stays one.
+    if (got is not None and got.name == "todo_add" and not got.f.get("items")
+            and not got.f.get("list") and "," in got.f.get("text", "")
+            and re.search(r"\blist\s*:", str(text), re.I)):
+        many = _items(got.f["text"])
+        if len(many) > 1:
+            got.f["items"] = many
     if got is not None and got.f.get("items"):
         got.f["items"] = [_restore(text, i) for i in got.f["items"]]
     # A list item's note (2026-12-13) is the owner's own words, shown back as
@@ -50045,6 +50053,20 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         key = f.get("list")
         if key:
             return _add_to_list(f, key, sched)
+        if f.get("items"):
+            ids, words = [], []
+            for item in f["items"]:
+                try:
+                    j = sched.add_todo(item, source="quick")
+                except (ValueError, OverflowError) as exc:
+                    return Result(S._sentence(exc), n, ids)
+                if not j.get("already"):
+                    ids.append(j["id"])
+                    words.append(item)
+            if not words:
+                return Result("Those are already on your to-do list.", n)
+            return Result(f"Added {len(words)} to your to-do list: {'; '.join(words)}.",
+                          n, ids)
         try:
             j = sched.add_todo(f["text"], source="quick")
         except (ValueError, OverflowError) as exc:

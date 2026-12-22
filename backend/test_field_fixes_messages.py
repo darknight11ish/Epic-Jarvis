@@ -220,6 +220,52 @@ def t_current_facts_are_offered_web_search():
           r["tools"][:8])
 
 
+def t_no_repeat_the_owner_did_not_ask_for():
+    def run(words):
+        convo, steps = [{"role": "user", "content": words}], []
+        A._schedule_call("set_reminder", {"text": "call the dentist",
+                                          "repeat": {"every": "weekday", "at": "09:00"}},
+                         {"id": "c1"}, convo, steps, lambda *a, **k: None, None)
+        return str(convo[-1]["content"]), steps[0]
+    said, step = run("remind me times at 9 to cal the dentst")
+    check("a repeat nobody said is not set; the model is told to ask",
+          A.REPEAT_NOT_ASKED in said and not step["ran"], said)
+    said, step = run("remind me every weekday at 9 to call the dentist")
+    check("a repeat the owner said goes ahead", A.REPEAT_NOT_ASKED not in said, said)
+
+
+def t_stop_suggesting_that_i_switch_presets():
+    import jarvis_preset_advisor as PA
+    for q in ("stop suggesting that i switch presets", "stop suggesting presets",
+              "please stop telling me to switch presets", "stop suggesting switching models"):
+        check(f"{q!r} turns preset suggestions off", PA.door(q) == "off", PA.door(q))
+    q = "stop suggesting old chats"
+    check("another 'stop suggesting' is left alone", PA.door(q) is None, PA.door(q))
+
+
+def t_a_drafted_goal_that_never_happened():
+    import jarvis_claims as C
+    said = "I've drafted the goal in your Brain. I'll raise an approval card now."
+    check("a goal 'drafted in your Brain' with no tool is a claim", C.unbacked_claim(said, []))
+    check("'I'll raise an approval card now' with no tool is a stalled promise",
+          C.promised_but_not_done("I'll raise an approval card now.", [], 0))
+    check("... not when a goal really was added", not C.unbacked_claim(
+          said, [{"tool": "goal_add", "ran": True, "ok": True}]))
+    check("a draft written in the answer is left alone",
+          not C.unbacked_claim("I've drafted a plan below. Change anything you like.", []))
+
+
+def t_a_colon_list_is_several_to_dos():
+    s = world()
+    ask("add these to my to do list: file taxes by friday, water the plants, call mom, "
+        "fix the leaking sink", s)
+    got = [i["text"] for i in s.todos()]
+    check("four to-dos, not one", len(got) == 4, got)
+    one = world()
+    ask("add call mom and dad to my to do list", one)
+    check("an ordinary sentence stays one", len(one.todos()) == 1, one.todos())
+
+
 def main() -> int:
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):
