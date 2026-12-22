@@ -704,6 +704,13 @@ fn main() {
             // bulleted), opens no way out of the PC and takes no action.
             "get_answer_style",
             "set_answer_style",
+            // Atlas Live's cloud and speak-up options (2026-12-19;
+            // jarvis_live_cloud.py, GET/POST /api/live/cloud): ONE read and ONE
+            // write of one setting for Settings. Toward more cloud the PC raises
+            // its ONE change_own_config card and writes nothing before the yes;
+            // held on a stale link.
+            "get_live_cloud",
+            "set_live_cloud",
             // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py,
             // GET/POST /api/memory/smart). ONE cardless read and ONE cardless
             // write of one yes/no value for Settings; no switch removes a fact.

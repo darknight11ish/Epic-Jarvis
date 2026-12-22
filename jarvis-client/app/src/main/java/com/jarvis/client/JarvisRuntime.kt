@@ -5462,6 +5462,24 @@ object JarvisRuntime {
     // Learning, drawn by ui/screens/SmartMemoryPlate.kt from
     // [com.jarvis.client.net.SmartMemory]. No card either way.
 
+    // Atlas Live's cloud and speak-up options (2026-12-19), drawn by
+    // ui/screens/LiveCloudPlate.kt from [com.jarvis.client.net.LiveCloud].
+
+    /** `GET /api/live/cloud`. A read: never held. */
+    suspend fun liveCloud(): ApiResult<JsonObject> = api.liveCloud()
+
+    /**
+     * ONE Live cloud setting. Held on a stale link ([actionBlocker]) when it
+     * is a step toward more cloud; toward less is never held.
+     * @return the sentence to show under the settings.
+     */
+    suspend fun setLiveCloud(setting: String, choice: String, loosens: Boolean): String {
+        if (loosens) actionBlocker()?.let { return it }
+        return com.jarvis.client.net.LiveCloud.replyLine(
+            api.liveCloudPost(com.jarvis.client.net.LiveCloud.body(setting, choice)),
+        )
+    }
+
     /** `GET /api/memory/smart`. A read: never held. */
     suspend fun smartMemory(): ApiResult<JsonObject> = api.smartMemory()
 

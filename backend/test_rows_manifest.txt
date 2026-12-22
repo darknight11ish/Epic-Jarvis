@@ -159,9 +159,15 @@ choice hands_free_live_start
 choice hands_free_screen_answers
 choice hands_free_voice_trust
 choice hands_off_after
+choice live_cloud_approval
+choice live_cloud_brain
+choice live_cloud_results
+choice live_cloud_tools
+choice live_cloud_voice
 choice live_end_rule
 choice live_finish_wait
 choice live_phone_open_apps
+choice live_speak_up
 choice live_speed
 choice memory_total_chars
 choice mic_press

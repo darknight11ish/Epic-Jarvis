@@ -23628,6 +23628,22 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         manner = _manner_now(request.get("conversation_id") if isinstance(request, dict) else None)
     checker = gate_check or _gate_check
     streamer = open_stream or (lambda url, payload: _open_stream(url, payload))
+    # "The cloud asks, this PC runs" (2026-12-19, the owner's picks): a Live
+    # turn the router kept here with gate "live_cloud_tools" is still THIS
+    # turn - every tool runs here, through the gate, exactly as always - but
+    # each round's request goes to Live's free cloud brain as a clean request
+    # (the fixed instruction, the owner's newest question, this turn's tool
+    # calls and only the results the owner's `results` setting allows), and
+    # the tools offered are the ones that setting allows. Anything that stops
+    # the cloud from being used sends the round to the local model instead.
+    if live_turn and not private:
+        try:
+            import jarvis_live_cloud_tools as _lct
+            _hook = _lct.for_turn(enabled_tools, streamer)
+            if _hook is not None:
+                streamer, enabled_tools = _hook
+        except Exception:
+            pass
     closer = abort or (lambda up: getattr(up, "close", lambda: None)())
     # I1/I2 (security audit 2026-10-18): what the model reads loses chat-control
     # markers and app-supplied system turns before the loop starts. The server's
