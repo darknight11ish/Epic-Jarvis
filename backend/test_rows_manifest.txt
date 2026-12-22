@@ -184,10 +184,12 @@ number approval_wait
 number jobs_per_tick
 number live_early_start
 number live_finish_pause_ms
+number live_goes_first
 number live_hold_seconds
 number live_hold_words
 number live_idle_seconds
 number live_say_failures
+number live_sentence_end_ms
 number live_smaller_model
 number live_think_hold_seconds
 number memory_people

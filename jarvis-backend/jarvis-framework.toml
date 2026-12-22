@@ -2694,6 +2694,11 @@ tool_limit = 8
 trust_window_s = 120
 trust_max_short_clips = 16
 max_pause_ms = 1500
+# How long a quiet moment after a sentence that SOUNDS finished must last before
+# Live sends it (MILLISECONDS, 200..1500). 500 since 2026-12-19: 200 cut
+# "eighteen times four point five, plus twelve" in two. Settings row
+# `live_sentence_end_ms`; both apps read it from Live's status.
+ask_after_ms = 500
 # How long Live keeps listening, after it last heard the owner or last spoke,
 # before it turns itself off (SECONDS). The owner can change it by asking ("make
 # Jarvis Live wait three minutes") and in Settings on the PC or the phone; the
@@ -2727,14 +2732,15 @@ start_words = ""
 # Windows-Hello-class check, the phone path on the phone with its own lock -
 # and OFF takes effect immediately from either side and closes any open stream.
 stream = false
-# "Live goes first" (2026-12-13, the Atlas Live research plan's step 2). OFF by
-# default, and a missing key is OFF. ON: while a Live session is on, the PC's
-# own background model work waits - the learning pass (it runs after 45 s of
+# "Live goes first" (2026-12-13, the Atlas Live research plan's step 2). ON by
+# default since 2026-12-19 (the owner's pick after the 2026-12-18 field test),
+# and a missing key is ON. ON: while a Live session is on, the PC's own
+# background model work waits - the learning pass (it runs after 45 s of
 # quiet, which a pause in Live is) and the background job queue's heartbeat
-# tick - so a spoken question never queues behind it. Only one model call
-# runs at a time on this PC. Nothing is dropped: both run after Live ends.
-# Not measured on the owner's PC yet, which is why it ships OFF.
-go_first = false
+# tick - so a spoken question never queues behind it. Only one model call runs
+# at a time on this PC. Nothing is dropped: both run after Live ends. Settings
+# row `live_goes_first`; false turns it off.
+go_first = true
 # "Start working early" (2026-12-14, the owner's pick 3B: ON by default). While
 # Live waits to be sure the owner has finished a sentence that sounds unfinished,
 # the phone sends the clip so far as a DRAFT; the PC turns it into words and

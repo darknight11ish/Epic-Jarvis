@@ -1045,6 +1045,34 @@ LIMITS: tuple = (
                "this long before it answers. Shorter answers sooner but may cut "
                "you off; longer gives you time to think. 1.5 seconds by default.",
           says=_finish_pause_says),
+    # LIVE SPEED (2026-12-19, the owner's "All three" after the 2026-12-18
+    # field test, where Live's delay ran 4.5 to 23 seconds and "eighteen times
+    # four point five, plus twelve" was cut into two questions).
+    # `[live].go_first` was already read by jarvis_live.background_waits() and
+    # shipped OFF with no screen; it is now a row, ON by default: while Live is
+    # on, the PC's own background model work (the learning pass, the job
+    # queue's tick) waits, because only one model call runs at a time and a
+    # spoken question must not queue behind it. Nothing is dropped - both run
+    # after Live ends - and neither direction lets Atlas do more.
+    Limit("live_goes_first", "live", "go_first",
+          "Background work waits while Atlas Live is on", "bool", True,
+          app="both",
+          note="On by default. While Live is on, Atlas's own background model "
+               "work (learning, queued jobs) waits until Live ends, so your "
+               "spoken question never waits behind it."),
+    # `[live].ask_after_ms`: how long a quiet moment after a sentence that
+    # SOUNDS finished must last before Live sends it. Both apps used a fixed
+    # 0.2 s, which cut "eighteen times four point five, plus twelve" after
+    # "four point five". 0.5 s by default; each answer starts that much later.
+    Limit("live_sentence_end_ms", "live", "ask_after_ms",
+          "How long Live waits after a sentence that sounds finished",
+          "int", 500, low=200, high=1500, step=100, app="both",
+          unit="milliseconds",
+          note="After you stop on a sentence that sounds finished, Live waits "
+               "this long before it answers. Shorter answers sooner but may cut "
+               "a sum or a list in two; longer gives you time to add \"plus "
+               "twelve\". Half a second by default.",
+          says=_finish_pause_says),
     # THE VOICE ON A GRAPHICS CARD (2026-12-12). `[voice].tts_provider` -
     # "cuda" or "cpu" - is what `jarvis_speech._tts_provider()` already reads;
     # it existed since 2026-12-05 with no screen (a line in the file only).
