@@ -139,4 +139,16 @@ class PcWaitTest {
         assertNull(PcWaitWords.holdLine(PcWaitList.Hold.NONE))
         assertTrue(PcWaitWords.holdLine(PcWaitList.Hold.UNSURE)!!.contains("not sent again"))
     }
+
+    /** The field test of 2026-12-21: answered questions were also queued for the PC. */
+    @Test
+    fun a_question_this_phone_answered_is_not_kept_for_the_pc() {
+        val source = java.io.File("src/main/java/com/jarvis/client/JarvisRuntime.kt").readText()
+        val send = source.substring(source.indexOf("private suspend fun sendTypedChatNow("))
+        val answered = send.indexOf("phoneFallbackAnswer(message, picture")
+        val kept = send.indexOf("val kept = keep()")
+        assertTrue("the phone's own answer is tried first", answered in 0 until kept)
+        val labelled = send.substring(answered, kept)
+        assertFalse("an answered question is never also kept", labelled.contains("keep()"))
+    }
 }

@@ -12680,9 +12680,9 @@ object JarvisRuntime {
                 }
             }
             // Kept for the PC (offline/PcWait.kt) when it surely did not get
-            // it. The phone's own model may still give a quick answer now; the
-            // PC answers the kept message properly when it is back.
-            val kept = keepForPc(message, provenance, picture != null, attachment != null, shared != null)
+            // it AND nothing here answered it: a question this phone answered
+            // itself is not asked again (field test of 2026-12-21).
+            fun keep() = keepForPc(message, provenance, picture != null, attachment != null, shared != null)
             // The free cloud (cloud/PhoneCloud.kt): offered only for a typed,
             // not-private question with the backup on and a key saved, and
             // sent only after the owner's tap (or their "Yes for this
@@ -12691,12 +12691,12 @@ object JarvisRuntime {
             val cloudFirst = cloudOffer != null && appContext?.let {
                 com.jarvis.client.cloud.PhoneCloudAndroid.settings(it).cloudFirst
             } == true
-            if (cloudOffer != null && cloudFirst) return cloudOfferOrAnswer(message, cloudOffer, kept)
+            if (cloudOffer != null && cloudFirst) return cloudOfferOrAnswer(message, cloudOffer, keep())
             phoneFallbackAnswer(message, picture != null, attachment != null)?.let { labelled ->
-                val shown = kept?.let { "$labelled\n\n$it" } ?: labelled
-                chat.showPhoneAnswer(message, shown)
-                return shown
+                chat.showPhoneAnswer(message, labelled)
+                return labelled
             }
+            val kept = keep()
             if (cloudOffer != null) return cloudOfferOrAnswer(message, cloudOffer, kept)
             kept?.let { line ->
                 chat.showPhoneAnswer(message, line)
