@@ -242,6 +242,46 @@ fun LocalAiScreen(
                 }
             }
 
+            // Installed models first (seen on a real phone, 2026-12-22: they sat
+            // below every option and download).
+            if (state.switchOn) {
+                item(key = "models-heading") {
+                    Kicker(LocalAiWords.MODELS)
+                }
+
+                if (state.models.isEmpty() && !(state.busy && state.importName != null)) {
+                    item(key = "no-models") {
+                        Text(
+                            LocalAiWords.NO_MODELS,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = chrome.textMid,
+                        )
+                    }
+                }
+
+                items(state.models, key = { it.name }) { model ->
+                    ModelRow(
+                        model = model,
+                        loaded = state.loadedModel == model.name,
+                        engineState = state.engine,
+                        busy = state.busy || state.generating,
+                        onLoad = { scope.launch { controller.load(model.name) } },
+                        onUnload = { scope.launch { controller.unload() } },
+                        onDelete = { pendingDelete = model.name },
+                    )
+                }
+
+                if (state.engine == EngineState.UNAVAILABLE) {
+                    item(key = "no-engine") {
+                        Text(
+                            LocalAiWords.NO_ENGINE_NOTE,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid,
+                        )
+                    }
+                }
+            }
+
             item(key = "connected-help") {
                 // The phone's model helping while the PC IS connected
                 // (2026-12-19): key facts and quick answers, both off by default.
@@ -450,8 +490,8 @@ fun LocalAiScreen(
                     }
                 }
             } else {
-                item(key = "models-heading") {
-                    Kicker(LocalAiWords.MODELS)
+                item(key = "add-heading") {
+                    Kicker(LocalAiWords.ADD_A_MODEL)
                 }
 
                 item(key = "import") {
@@ -497,38 +537,6 @@ fun LocalAiScreen(
                             LocalAiWords.progressLine(state.importCopied, state.importTotal),
                             style = MaterialTheme.typography.bodyMedium,
                             color = chrome.textHi,
-                        )
-                    }
-                }
-
-                if (state.models.isEmpty() && !(state.busy && state.importName != null)) {
-                    item(key = "no-models") {
-                        Text(
-                            LocalAiWords.NO_MODELS,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = chrome.textMid,
-                        )
-                    }
-                }
-
-                items(state.models, key = { it.name }) { model ->
-                    ModelRow(
-                        model = model,
-                        loaded = state.loadedModel == model.name,
-                        engineState = state.engine,
-                        busy = state.busy || state.generating,
-                        onLoad = { scope.launch { controller.load(model.name) } },
-                        onUnload = { scope.launch { controller.unload() } },
-                        onDelete = { pendingDelete = model.name },
-                    )
-                }
-
-                if (state.engine == EngineState.UNAVAILABLE) {
-                    item(key = "no-engine") {
-                        Text(
-                            LocalAiWords.NO_ENGINE_NOTE,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = chrome.textMid,
                         )
                     }
                 }

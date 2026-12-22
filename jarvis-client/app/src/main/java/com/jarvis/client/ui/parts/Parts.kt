@@ -804,15 +804,21 @@ fun Notice(
     /** The failure's ONE fix button ("Try again", "Check the connection settings"...). */
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    /** News, not a fault ("Motion is already set that way."): no warning colour. */
+    calm: Boolean = false,
 ) {
     val chrome = LocalChrome.current
     var open by remember(text) { mutableStateOf(false) }
-    Plate(tone = chrome.warnInk.copy(alpha = 0.10f), outline = chrome.warnInk.copy(alpha = 0.35f)) {
+    val ink = if (calm) chrome.textHi else chrome.warnInk
+    Plate(
+        tone = if (calm) chrome.surface1 else chrome.warnInk.copy(alpha = 0.10f),
+        outline = ink.copy(alpha = if (calm) 0.15f else 0.35f),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = chrome.warnInk,
+                color = ink,
                 // Spoken when it appears or changes. A refused theme change or
                 // a failed send used to appear in silence for a TalkBack user.
                 modifier = Modifier.weight(1f).liveStatus(),
