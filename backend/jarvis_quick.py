@@ -11706,7 +11706,22 @@ _RECENT_CHANGES = re.compile(
 def _recent_changes(s: str) -> Optional[Intent]:
     if _RECENT_CHANGES.fullmatch(s):
         return Intent("recent_changes")
+    # "what is new since last week" (2026-12-22): a period is named, so the
+    # dated list is the answer, built in code with no model.
+    if _RECENT_PERIOD.fullmatch(s):
+        return Intent("recent_changes", {"asked": s})
     return None
+
+
+_RECENT_PERIOD = re.compile(
+    r"(?:so )?(?:what(?:'s| is| has|s)?(?: been)? (?:new|changed|added|different)"
+    r"|(?:is there )?(?:anything|any) new features?|any new features?|anything new"
+    r"|what (?:was|got) (?:added|changed)|what did you (?:learn|get)(?: to do)?"
+    r"|what have you (?:learned|learnt|added))"
+    r"(?: (?:with|in|on) (?:you|atlas|the app|my app))?"
+    r"(?: (?:since|in|over|during) (?:the )?(?:last |past )?(?:week|month|few days|couple of days|yesterday)"
+    r"| this (?:week|month)| (?:in the )?(?:last|past) (?:week|month|few days|couple of days)"
+    r"| today| yesterday| recently| lately)")
 
 
 # --------------------------------------------------------------------------
@@ -46263,7 +46278,7 @@ def _run_settings_where(f: dict) -> Result:
     return Result(str(place.get("words") or ""), "settings_where")
 
 
-def _run_recent_changes() -> Result:
+def _run_recent_changes(asked: str = "", live: bool = False) -> Result:
     """"What changed in your last update?" from the SHIPPED record digest.
 
     `jarvis_recent_changes.py` is generated at build time from CHANGELOG.md and
@@ -46275,6 +46290,15 @@ def _run_recent_changes() -> Result:
     except Exception:                       # noqa: BLE001 - an older PC
         return Result("The newest changes are not written down beside the program on "
                       "this PC, so I will not guess.", "recent_changes")
+    if asked:
+        try:
+            import jarvis_atlas_facts
+            # Live reads the answer aloud: five, then how many more.
+            said = jarvis_atlas_facts.whats_new(asked, limit=5 if live else 12)
+        except Exception:
+            said = ""
+        if said:
+            return Result(said, "recent_changes")
     return Result(RC.answer(), "recent_changes")
 
 
@@ -49201,7 +49225,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "settings_where":
         return _run_settings_where(f)
     if n == "recent_changes":
-        return _run_recent_changes()
+        return _run_recent_changes(str(intent.f.get("asked") or ""), live=live)
     # The defect register's three questions (2026-11-18): read from
     # `docs/defect-register.tsv` with the repository's own checker as the
     # parser. Read-only and cardless - the register is opened for reading and
