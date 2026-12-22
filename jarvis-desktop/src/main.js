@@ -5768,9 +5768,17 @@ function micQueueAfterAnswer(phase, statusText) {
   setTimeout(drainMicQueue, 0);
 }
 
+// How many were waiting at the last paint: a new one is said aloud. The list
+// itself is no live region, because it is hidden while empty.
+let micQueueShown = 0;
+
 function paintMicQueue() {
   const box = dom.micQueue;
   if (!box) return;
+  if (MQ.items.length > micQueueShown) {
+    announce(`${FQ_WORDS.title} (${MQ.items.length})`);
+  }
+  micQueueShown = MQ.items.length;
   box.textContent = "";
   box.hidden = MQ.items.length === 0;
   if (box.hidden) return;
