@@ -11818,7 +11818,8 @@ _RECENT_CHANGES = re.compile(
     r"|what\s+changed\s+in\s+your\s+last\s+update(?:\s+.*)?"
     r"|what\s+(?:did|have)\s+you\s+(?:just\s+)?(?:change|update|add)(?:\s+.*)?"
     r"|what\s+are\s+your\s+(?:newest|latest|most\s+recent)\s+features?(?:\s+.*)?"
-    r"|what(?:'s|\s+is)\s+new\s+in\s+you(?:\s+.*)?")
+    r"|what(?:'s|\s+is)\s+new\s+in\s+you(?:\s+.*)?"
+    r"|what(?:'s|\s+is)\s+new\s+(?:since\s+(?:yesterday|last\s+(?:week|month))|this\s+week|lately|recently)")
 
 
 def _recent_changes(s: str) -> Optional[Intent]:
@@ -37375,7 +37376,9 @@ _K_MODEL_DISK = re.compile(
     r"(?:\s+up)?\s+(?:the\s+)?(?:most\s+)?(?:disk\s+)?(?:space|room|storage)"
     r"|how\s+much\s+(?:disk\s+)?(?:space|room|storage)\s+(?:do|does|are|is)\s+(?:my\s+|the\s+)?"
     + _MODEL_WORD + r"\s+(?:take|takes|taking|use|uses|using)(?:\s+up)?"
-    r"|how\s+big\s+are\s+(?:my\s+|the\s+)?" + _MODEL_WORD +
+    r"|how\s+big\s+(?:are|is)\s+(?:my\s+|the\s+)?" + _MODEL_WORD +
+    r"|how\s+much\s+(?:do|does)\s+(?:my\s+|the\s+)?" + _MODEL_WORD +
+    r"\s+(?:take|takes|use|uses)(?:\s+up)?(?:\s+on\s+(?:the\s+|my\s+)?(?:disk|drive|pc|computer))?" +
     r"|(?:what|which)\s+(?:is|are)\s+(?:my\s+|the\s+)?(?:biggest|largest)\s+" + _MODEL_WORD +
     r"|(?:show\s+(?:me\s+)?)?(?:the\s+|my\s+)?model\s+(?:disk\s+)?(?:space|usage|sizes?)")
 _K_MODEL_REMOVE_ALL = re.compile(
@@ -52054,6 +52057,15 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
         return None
     matched = [it for it in intents if it is not None]
     if not matched:
+        # No part is the fast path's alone, but the whole may read as ONE
+        # to-do holding the other requests (field test of 2026-12-22: "add milk
+        # to shopping, tell me what is on my to do list, and explain ..." was
+        # saved whole as a to-do). A message that also asks things goes to the
+        # model, unless it plainly ends "... to my list".
+        if (whole is not None and whole.name == "todo_add" and ":" not in str(text)
+                and not re.search(r"\blist\s*[.!]?\s*$", str(text), re.I)
+                and any(_MULTI_ASKS.match(c) for c in uniq[1:])):
+            return _MULTI_TO_MODEL
         return None
     if len(matched) != len(uniq):
         # Some part is not the fast path's. Hand the whole message to the model
@@ -52088,6 +52100,11 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
                 setattr(out, f.name, v)
     out.reply = ("That was %d requests. Here is each one:\n" % len(results)) + "\n".join(lines)
     return out
+
+
+#: A part that asks for something to be said rather than saved.
+_MULTI_ASKS = re.compile(r"(?:please\s+)?(?:tell|what|what's|whats|show|explain|how|when|where|who|why)\b",
+                         re.I)
 
 
 #: Returned by `_answer_multi` for "the model should read the whole message".

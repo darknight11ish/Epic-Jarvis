@@ -315,6 +315,20 @@ def t_presets_and_updates_in_other_words():
         check(said, got == want, got)
 
 
+def t_a_mixed_message_is_never_saved_as_one_to_do():
+    text = ("add milk to shopping, tell me what is on my to do list, and explain what record a "
+            "meeting does and what left this pc does")
+    s = world()
+    r = ask(text, s)
+    check("a mixed message goes to the model", r is None, r and r.reply)
+    check("... and nothing is saved", s.todos() == [], s.todos())
+    for said, want in (("how much does my model take on disk", "model_disk"),
+                       ("how big is my model", "model_disk"),
+                       ("what is new since last week", "recent_changes")):
+        i = Q.match(said)
+        check(said, i is not None and i.name == want, i and i.name)
+
+
 def t_a_sum_and_a_holiday_in_one_message():
     c = Q._multi_clauses("add 45 times 19 and tell me what day christmas falls on")
     names = [getattr(Q.match(p), "name", None) for p in c]

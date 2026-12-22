@@ -1,0 +1,1 @@
+- **A message with several requests is no longer saved as one to-do:** "add milk to shopping, tell me what is on my to do list, and explain ..." now goes to the model to handle. "How much does my model take on disk" and "what is new since last week" are answered by the PC.
