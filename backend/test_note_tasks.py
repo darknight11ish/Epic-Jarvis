@@ -116,6 +116,12 @@ class Sched:
         return {"id": len(self.added)}
 
 
+check("after a notes list, \"add 2 to my to-do list\" means item 2",
+      Q.match("add 2 to my to-do list").name == "notes_todo_add")
+Q._NOTE_TASKS_SHOWN["at"] = 0.0
+check("... and otherwise it is an ordinary to-do",
+      Q.match("add 2 to my to-do list").name == "todo_add")
+Q._NOTE_TASKS_SHOWN["at"] = time.time()
 sched = Sched()
 Q._run_notes_todo_add(Q.Intent("notes_todo_add", {"numbers": [2, 99]}), sched)
 check("adding by number adds that item and nothing else", sched.added == [reply.reply.split("\n2. ")[1].split(" (")[0]], sched.added)

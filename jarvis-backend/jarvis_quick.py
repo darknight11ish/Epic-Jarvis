@@ -53468,7 +53468,10 @@ def _tool_question_round2(s: str) -> Optional[Intent]:
     if _NOTE_TASKS.fullmatch(text):
         return Intent("notes_todo")
     m = _NOTE_TASKS_ADD.fullmatch(text)
-    if m is not None:
+    # "add 2 to my to-do list" is a to-do called "2" unless a notes list was
+    # just shown, or the words name the notes.
+    if m is not None and ("note" in text
+                          or time.time() - _NOTE_TASKS_SHOWN["at"] <= NOTE_TASKS_FRESH_S):
         return Intent("notes_todo_add", {"numbers": [
             int(x) for x in re.findall(r"\d+", m.group("numbers"))]})
     if _TOOLQ2_NOTES_ALOUD.fullmatch(text):
