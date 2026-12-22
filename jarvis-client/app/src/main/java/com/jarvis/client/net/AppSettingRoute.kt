@@ -62,7 +62,6 @@ object AppSettingRoute {
         "interrupt" to listOf("voice", "tap", "off"),
         "live_talk_over" to listOf("pause", "lower"),
         "haptics" to listOf("off", "light", "normal", "strong"),
-        "mic_stops_speech" to ON_OFF,
         "activity_panel" to listOf("off", "devices", "always"),
         "idle_new" to listOf("30m", "10m", "1h", "4h", "never"),
         "wake_away" to ON_OFF,

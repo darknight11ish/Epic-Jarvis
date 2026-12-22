@@ -2605,9 +2605,6 @@ class MainActivity : FragmentActivity() {
                     if (settings.hapticLevel.value == want) JarvisRuntime.setNotice(already)
                     else settings.setHapticLevel(want)
                 }
-                "mic_stops_speech" ->
-                    if (settings.micBargeIn.value == on) JarvisRuntime.setNotice(already)
-                    else settings.setMicBargeIn(on)
                 "activity_panel" -> {
                     val want = com.jarvis.client.data.ActivityPanelMode.fromWire(change.value)
                     if (settings.activityPanel.value == want) JarvisRuntime.setNotice(already)

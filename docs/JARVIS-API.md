@@ -1007,7 +1007,7 @@ Each app keeps its own: the desktop in localStorage `jarvis.needsYouCard`
 
 Since 2026-12-20 the phone also reads `interrupt` (`"voice"`, `"tap"`, `"off"`),
 `live_talk_over` (`"pause"`, `"lower"`), `haptics` (`"off"`, `"light"`, `"normal"`,
-`"strong"`), `mic_stops_speech`, `activity_panel` (`"off"`, `"devices"`, `"always"`),
+`"strong"`), `activity_panel` (`"off"`, `"devices"`, `"always"`),
 `wake_away`, `quick_stop`, `update_checks` and `live_look` (`"full"`, `"classic"`), and
 both apps read `idle_new` (`"30m"`, `"10m"`, `"1h"`, `"4h"`, `"never"`). None of these
 touches security. The model's `change_setting` tool cannot apply an app-kept setting
