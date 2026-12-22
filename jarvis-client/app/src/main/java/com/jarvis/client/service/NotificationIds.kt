@@ -76,7 +76,7 @@ object NotificationIds {
 
     // A call from an unknown number that Atlas silenced (2026-12-12,
     // AtlasCallScreener): one notice, replaced by the next silenced call.
-    const val UNKNOWN_CALLER = 0x3208
+    const val UNKNOWN_CALLER = 0x320A
 
     // A day counter's milestone (2026-12-12, jarvis_day_counters.py), tagged
     // `counter:<id>` so each counter keeps its own notice.

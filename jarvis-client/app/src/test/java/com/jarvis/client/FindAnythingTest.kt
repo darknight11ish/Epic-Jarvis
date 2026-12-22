@@ -310,8 +310,11 @@ class FindAnythingTest {
             // 139 -> 140 (2026-12-13): `settings.search-everywhere`, a new settings place.
             // 140 -> 141 (2026-12-13): `settings.routines`, a new settings place.
             // 141 -> 142 (2026-12-13): `settings.chat-fullness`, a new settings place.
+            // 142 -> 143: three new places met in one merge (`settings.routines`,
+            // `settings.chat-fullness`, `settings.show-where`); each branch had
+            // counted only its own.
             "the catalogue must still carry the names at all",
-            142,
+            143,
             MenuCatalog.MENUS.size,
         )
         assertTrue(
