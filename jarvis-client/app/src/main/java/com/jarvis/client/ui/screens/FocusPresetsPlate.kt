@@ -356,12 +356,15 @@ private fun FocusPresetList(
             ) { show = !show }
         }
         if (show) {
+            if (p.what.isNotBlank()) {
+                Text(FocusPresets.WHY, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            }
             Text(p.what, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
             helper?.let {
                 Text(FocusPresets.HELPER + " " + it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
             }
-            if (p.what.isNotBlank()) {
-                Text(FocusPresets.WHY, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+            if (p.cost.isNotBlank()) {
+                Text(FocusPresets.COST, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
             }
             Text(p.cost, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
             Text(FocusPresets.WORSE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)

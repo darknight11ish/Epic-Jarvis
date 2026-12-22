@@ -1122,6 +1122,21 @@ object JarvisRuntime {
     private val _steps = MutableStateFlow<List<com.jarvis.client.net.Steps.Line>>(emptyList())
     val steps: StateFlow<List<com.jarvis.client.net.Steps.Line>> = _steps.asStateFlow()
 
+    /**
+     * Steps under answers (2026-12-19, [com.jarvis.client.net.AnswerSteps]):
+     * the tool rows of THIS phone's current answer, kept while its own answer
+     * streams (a step carries no turn id), cleared when the next question
+     * starts. In memory only; tool names only.
+     */
+    private val _answerSteps = MutableStateFlow<List<com.jarvis.client.net.AnswerSteps.Row>>(emptyList())
+    val answerSteps: StateFlow<List<com.jarvis.client.net.AnswerSteps.Row>> = _answerSteps.asStateFlow()
+    private var answerStepsJob: Job? = null
+
+    /** The job card under this phone's answer (net/JobCard.kt), and whether the answer ended. */
+    data class JobShown(val card: com.jarvis.client.net.JobCard.Card, val done: Boolean)
+    private val _jobCard = MutableStateFlow<JobShown?>(null)
+    val jobCard: StateFlow<JobShown?> = _jobCard.asStateFlow()
+
     /** Mind's Clear on the steps list. Only this phone's copy; nothing is sent. */
     fun clearSteps() {
         _steps.value = emptyList()
@@ -1350,6 +1365,11 @@ object JarvisRuntime {
         _taskProgress.value = body?.let { com.jarvis.client.net.TaskProgress.parse(it) }
             ?: com.jarvis.client.net.TaskProgress.Reading.EMPTY
         _taskNow.value = com.jarvis.client.net.ActivityPanel.parseNow(body)
+        // The job card (net/JobCard.kt): kept only while this phone's own
+        // answer streams; the last one seen closes to "Done" when it ends.
+        if (::chat.isInitialized && chat.streaming.value) {
+            com.jarvis.client.net.JobCard.cardFor(_taskNow.value)?.let { _jobCard.value = JobShown(it, done = false) }
+        }
     }
 
     /**
@@ -2261,6 +2281,20 @@ object JarvisRuntime {
         // it draws, and nothing else redraws them when it changes, so a change
         // of the look - or of the theme, since High Contrast keeps them solid -
         // redraws all of them once. The first value is what they already show.
+        // Steps under answers: a new question of this phone's starts its
+        // own list; the end of its answer shows anything still running as done.
+        answerStepsJob?.cancel()
+        answerStepsJob = scope.launch {
+            chat.streaming.drop(1).collect { on ->
+                if (on) {
+                    _answerSteps.value = emptyList()
+                    _jobCard.value = null
+                } else {
+                    _answerSteps.update { com.jarvis.client.net.AnswerSteps.finish(it) }
+                    _jobCard.update { it?.copy(done = true) }
+                }
+            }
+        }
         glassWidgetJob?.cancel()
         glassWidgetJob = scope.launch {
             combine(appearance.look, appearance.chrome) { look, theme -> look.glass to theme.id }
@@ -3076,6 +3110,9 @@ object JarvisRuntime {
                     com.jarvis.client.net.Steps.text(event.data),
                 )
                 _steps.update { com.jarvis.client.net.Steps.append(it, line) }
+                if (::chat.isInitialized && chat.streaming.value) {
+                    _answerSteps.update { com.jarvis.client.net.AnswerSteps.add(it, event.data) }
+                }
                 notePanel(com.jarvis.client.net.ActivityPanel.fromStep(event.data, System.currentTimeMillis()))
             }
             // A serious moment starts or ends (section 38.1): one boolean,
@@ -4563,6 +4600,26 @@ object JarvisRuntime {
             is ApiResult.Failed ->
                 if (com.jarvis.client.net.AsksFirst.missing(r.error)) {
                     com.jarvis.client.net.AsksFirst.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
+    /**
+     * "Allow, ask or block" (2026-12-19, [com.jarvis.client.net.ActionRules]):
+     * one press - "allow", "ask" or "block" - for ONE action. The screen holds
+     * the presses that show a card while the link is stale; "block" and a plain
+     * "ask" only make Atlas do less, so they are never held.
+     * @return the sentence to show.
+     */
+    suspend fun setActionRule(action: String, choice: String): String {
+        val r = api.setActionRule(action, choice)
+        return when (r) {
+            is ApiResult.Ok -> com.jarvis.client.net.AsksFirst.said(r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.AsksFirst.missing(r.error)) {
+                    com.jarvis.client.net.ActionRules.MISSING
                 } else {
                     "Not changed. " + describe(r.error)
                 }
@@ -7257,6 +7314,7 @@ object JarvisRuntime {
             "read_logseq_page",
             "read_web_page",
             "read_web_pages",
+            "web_archive",
             "research_authenticated",
             "search_the_web",
             "web_research",

@@ -232,13 +232,14 @@ def t_fallback_rows_are_the_known_eleven():
     JavaScript, so it is pinned here and explained."""
     want = ["sky-show", "voice-one-moment", "voice-heard-sound", "mn-humor",
             "mn-match-style", "mn-read-moment", "mn-pick-up", "mn-learn-corrections", "mn-follow-through", "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch",
-            "ws-enabled", "ws-ask", "hf-enabled"]
+            "ws-enabled", "ws-archive", "ws-ask", "hf-enabled"]
     got = sorted(r.dom_id for r in R.DESKTOP_ROWS if r.fallback)
     # TWELVE since 2026-12-12: mn-match-style's detail is the PC's own words.
     # THIRTEEN the same day: mn-read-moment's too. FOURTEEN with mn-pick-up.
     # FIFTEEN with mn-learn-corrections.
     # SIXTEEN with mn-follow-through.
-    check("sixteen rows are marked as PC-worded, and they are the right sixteen",
+    # SEVENTEEN with ws-archive (2026-12-21).
+    check("seventeen rows are marked as PC-worded, and they are the right seventeen",
           got == sorted(want), f"{got}\nexpected {sorted(want)}")
     check("spd-accept is NOT one of them (its words are a local constant)",
           not R.setting_row("spd-accept").fallback)

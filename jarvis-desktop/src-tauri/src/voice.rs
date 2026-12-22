@@ -1699,6 +1699,34 @@ fn live_turn_max_pause() -> Duration {
     Duration::from_millis(LIVE_PAUSE_MS.load(Ordering::SeqCst))
 }
 
+/// The PC's bounds on Live's end-of-sentence wait (`jarvis_live.live_limits()`).
+const LIVE_ASK_AFTER_LOW_MS: u64 = 200;
+const LIVE_ASK_AFTER_HIGH_MS: u64 = 1500;
+
+/// How long a quiet moment after a sentence that sounds finished lasts before
+/// Live asks Smart Turn about it, in milliseconds: the PC's "How long Live
+/// waits after a sentence that sounds finished" (Settings, 2026-12-19; 0.2 s
+/// cut "eighteen times four point five, plus twelve" in two on the phone).
+/// [`TURN_ASK_AFTER`] until the PC has said otherwise.
+static LIVE_ASK_AFTER_MS: AtomicU64 = AtomicU64::new(200);
+
+/// The wait the PC's Live status asks for (`limits.ask_after_ms`), inside the
+/// PC's own bounds, or [`TURN_ASK_AFTER`] when it says nothing (an older PC).
+/// Pure, so it is tested without a server.
+pub(crate) fn live_ask_after_from(status: &serde_json::Value) -> Duration {
+    status
+        .get("limits")
+        .and_then(|limits| limits.get("ask_after_ms"))
+        .and_then(serde_json::Value::as_u64)
+        .map(|ms| Duration::from_millis(ms.clamp(LIVE_ASK_AFTER_LOW_MS, LIVE_ASK_AFTER_HIGH_MS)))
+        .unwrap_or(TURN_ASK_AFTER)
+}
+
+/// The end-of-sentence wait in force for Live now.
+fn live_turn_ask_after() -> Duration {
+    Duration::from_millis(LIVE_ASK_AFTER_MS.load(Ordering::SeqCst))
+}
+
 /// Reads the PC's Live status once and keeps its pause. Anything that goes
 /// wrong keeps the pause already in force: a slow answer must never stop Live
 /// from opening the microphone.
@@ -1721,6 +1749,8 @@ async fn refresh_live_pause(app: &AppHandle) {
     if let Ok(status) = response.json::<serde_json::Value>().await {
         let pause = live_max_pause_from(&status);
         LIVE_PAUSE_MS.store(pause.as_millis() as u64, Ordering::SeqCst);
+        let ask_after = live_ask_after_from(&status);
+        LIVE_ASK_AFTER_MS.store(ask_after.as_millis() as u64, Ordering::SeqCst);
     }
 }
 
@@ -1754,7 +1784,12 @@ pub(crate) fn live_pause_step(
     if use_model && voiced >= VAD_MIN_SPEECH && silence >= live_turn_max_pause() {
         return PauseStep::Cut;
     }
-    pause_step(silence, voiced, elapsed, asked, use_model)
+    let step = pause_step(silence, voiced, elapsed, asked, use_model);
+    // Live waits the PC's own end-of-sentence time before asking (2026-12-19).
+    if step == PauseStep::Ask && silence < live_turn_ask_after() {
+        return PauseStep::Listen;
+    }
+    step
 }
 
 /// Why Live's audio may NOT go to `base` - the same rule as "hey Atlas":
@@ -3466,6 +3501,20 @@ mod wake_tests {
         assert_eq!(
             with(serde_json::json!({ "max_pause_ms": "soon" })),
             LIVE_TURN_MAX_PAUSE
+        );
+    }
+
+    #[test]
+    fn live_takes_its_end_of_sentence_wait_from_the_pc() {
+        let ms = Duration::from_millis;
+        let with = |v: serde_json::Value| live_ask_after_from(&serde_json::json!({ "limits": v }));
+        assert_eq!(live_ask_after_from(&serde_json::json!({})), TURN_ASK_AFTER);
+        assert_eq!(with(serde_json::json!({ "ask_after_ms": 500 })), ms(500));
+        assert_eq!(with(serde_json::json!({ "ask_after_ms": 10 })), ms(200));
+        assert_eq!(with(serde_json::json!({ "ask_after_ms": 99999 })), ms(1500));
+        assert_eq!(
+            with(serde_json::json!({ "ask_after_ms": "soon" })),
+            TURN_ASK_AFTER
         );
     }
 

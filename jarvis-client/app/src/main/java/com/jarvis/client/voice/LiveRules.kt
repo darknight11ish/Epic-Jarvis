@@ -355,6 +355,25 @@ object LiveRules {
         ((status?.get("limits") as? JsonObject)?.get("early_start") as? JsonPrimitive)
             ?.takeIf { !it.isString }?.booleanOrNull == true
 
+    /** The PC's bounds on the end-of-sentence wait (`jarvis_live.live_limits()`). */
+    const val TURN_ASK_AFTER_LOW_MS = 200L
+    const val TURN_ASK_AFTER_HIGH_MS = 1500L
+
+    /**
+     * How long a quiet moment after a sentence that sounds finished lasts
+     * before Live sends it, in milliseconds: the PC's `limits.ask_after_ms`
+     * from Live's status ("How long Live waits after a sentence that sounds
+     * finished" in Settings, 0.5 s by default since 2026-12-19 - 0.2 s cut
+     * "eighteen times four point five, plus twelve" in two), held inside the
+     * PC's own bounds, or [TURN_ASK_AFTER_MS] when the PC says nothing (an
+     * older PC, or no status yet).
+     */
+    fun turnAskAfterMs(status: JsonObject?): Long {
+        val ms = limit(status, "ask_after_ms", -1)
+        if (ms < 0) return TURN_ASK_AFTER_MS
+        return ms.toLong().coerceIn(TURN_ASK_AFTER_LOW_MS, TURN_ASK_AFTER_HIGH_MS)
+    }
+
     /** How far Jarvis's voice drops while another voice is being checked. */
     const val DUCK_VOLUME = 0.3f
     const val MAX_CHIPS = 3

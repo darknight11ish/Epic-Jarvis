@@ -128,8 +128,10 @@ await check("every generated switch row that is showing is found by its own labe
   // read the moment, pick up where we left off, adjust my wording, ask how
   // things went) joined Humour inside the Manner card, which this page only
   // shows once get_manner answers - and the test server mocks no get_manner.
-  // They are not new hiding places, so the count moves; a twelfth still fails.
-  assert.ok(hiddenByLoad.length <= 11,
+  // They are not new hiding places, so the count moves. 12 since 2026-12-21:
+  // the web archive switch sits in the Web search card beside the two that were
+  // already hidden until the PC answers. A thirteenth still fails.
+  assert.ok(hiddenByLoad.length <= 12,
     `${hiddenByLoad.length} switches are hidden before any search: ${hiddenByLoad.join(",")}`);
 });
 

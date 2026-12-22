@@ -4662,6 +4662,21 @@ _RISK.update({
     "skill_market_fetch": ("no", "outbound", "makes this PC download ONE skill named on the card from ClawHub or the official Hermes skills, sending only that skill's name and version; the download is kept in a staging folder and scanned, nothing is installed, turned on or run, and the request cannot be taken back"),
 })
 
+
+# An old or deleted page from the Internet Archive (jarvis_webarchive.py). At
+# the END of the file and through tools/repair_live_backend_gaps.py to the
+# owner's install, never a patch (the owner's ruling of 2026-11-14). The tool's
+# own name IS the action name; a denied card answers that one card.
+_RISK.update({
+    "web_archive": ("no", "outbound", "makes this PC tell the Internet Archive (archive.org) the address on the card and fetch its saved copy; archive.org will see the address and this PC's address, which cannot be taken back, and the words are outside text - never learned, never acted on"),
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "web_archive",  # jarvis_webarchive.py acts only on tier "ask": ONE card per old copy; a denial answers that one card and must not become a standing rule
+}
+_TOOL_ACTIONS.update({
+    "web_archive": "web_archive",
+})
+
 # --------------------------------------------------------------------------
 #   Removing a local model (jarvis_model_disk.py, 2026-12-21)
 # --------------------------------------------------------------------------

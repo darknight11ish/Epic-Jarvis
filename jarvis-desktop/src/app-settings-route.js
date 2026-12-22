@@ -18,6 +18,10 @@ import { saveGlass } from "./glass-look.js";
 import { saveMotionArea, saveMotionStyle } from "./motion.js";
 import { saveSwitchStyle } from "./switch-style.js";
 import { CARD_KEY, saveCardSetting } from "./needs-you-card.js";
+import { saveThumbs } from "./answer-thumbs.js";
+import { saveSteps } from "./answer-steps.js";
+import { BOARD_KEY, saveBoard } from "./task-board.js";
+import { saveJob } from "./job-card.js";
 
 /** The PC app's own keys, and what each may be set to. */
 export const PC_KEYS = Object.freeze({
@@ -46,6 +50,11 @@ export const PC_KEYS = Object.freeze({
   idle_new: ["30m", "10m", "1h", "4h", "never"],
   // Text size (2026-12-22): a percent of normal, or one step from here.
   text_size: ["90", "100", "120", "130", "150", "bigger", "smaller"],
+  // Thumbs under answers (2026-12-19): answer-thumbs.js.
+  answer_thumbs: ["on", "off"],
+  answer_steps: ["on", "off"],
+  task_board: ["on", "off"],
+  job_card: ["on", "off"],
 });
 
 /** Settings' own Text size buttons, smallest first (settings.js TEXT_SIZES). */
@@ -209,6 +218,27 @@ export async function applyAppSetting(change, deps) {
           globalThis.dispatchEvent(new StorageEvent("storage", { key: CARD_KEY }));
         }
         return "";
+      }
+      case "answer_thumbs": {
+        const save = typeof deps.saveThumbs === "function" ? deps.saveThumbs : saveThumbs;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "task_board": {
+        const save = typeof deps.saveBoard === "function" ? deps.saveBoard : saveBoard;
+        if (!save(change.value)) return failedLine(new Error("this computer would not save it"));
+        // Brain's own window repaints its jobs from this.
+        if (typeof globalThis.dispatchEvent === "function" && typeof StorageEvent === "function") {
+          globalThis.dispatchEvent(new StorageEvent("storage", { key: BOARD_KEY }));
+        }
+        return "";
+      }
+      case "job_card": {
+        const save = typeof deps.saveJob === "function" ? deps.saveJob : saveJob;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "answer_steps": {
+        const save = typeof deps.saveSteps === "function" ? deps.saveSteps : saveSteps;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "glass": {
         const save = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;

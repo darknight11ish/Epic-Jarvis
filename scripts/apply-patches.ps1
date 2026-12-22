@@ -2642,6 +2642,7 @@ $SHIPPED = @(
     'jarvis_readpage.py'         # readpage.patch: the model's read_web_page tool - ONE card per address (read_web_page, tier ask, risky: the PC contacts that one site), then ONE plain GET and the words a reader would see, handed back as outside text; never a link on the page, never a second page, no new dependency
     'jarvis_shared_chat.py'      # shared AI chats: a Gemini, ChatGPT or Claude share link read once through the page reader's own card and GET, its turns shown so Atlas carries on from it (2026-12-15)
     'jarvis_readpages.py'        # the model's read_web_pages tool - up to three addresses behind ONE card (read_web_pages, tier ask, risky), the same guarded fetch as read_web_page; never a link on a page, never a fourth page, no new dependency
+    'jarvis_webarchive.py'       # the model's web_archive tool: an old or deleted page from the Wayback Machine, ONE card per lookup (web_archive, tier ask), archive.org only, no new dependency
     # --- "Show or hide menus" (2026-09-30, no patch) ---
     'jarvis_menus.py'            # the menus both apps may hide or fold, the feature groups, the never-hideable list and the words; jarvis_quick.py (already SHIPPED) calls it for "hide the finance menu" - no patch, no route, no card
     # --- "open Notion", "open settings", "open Jarvis settings" (2026-10-10, the owner's request; no patch) ---
@@ -3035,6 +3036,10 @@ $SHIPPED = @(
 # Model disk space and removal (2026-12-21): the installed models' sizes, and
 # ONE card to delete some. Same position as its entry in backend/_where.py.
 'jarvis_model_disk.py'
+# Keep the next model ready in memory (2026-12-14): reads the next likely
+# model's file into the OS file cache and never loads it. Same position as
+# its entry in backend/_where.py's SHIPPED.
+'jarvis_swap_warm.py'
 # A real two-way Google Calendar (2026-10-28, the owner chose "both at once"):
 # the private iCal link (read-only) or a Google sign-in over a LOOPBACK redirect
 # with PKCE and a checked state (read/write), one active at a time. Its routes

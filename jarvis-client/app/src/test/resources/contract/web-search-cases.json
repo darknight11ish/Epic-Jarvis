@@ -1,6 +1,9 @@
 {
  "cases": {
   "brave_no_key": {
+   "archive": true,
+   "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+   "archive_label": "Look up old pages in the web archive",
    "ask_every_time": false,
    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
@@ -115,6 +118,9 @@
    "why": ""
   },
   "damaged": {
+   "archive": false,
+   "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+   "archive_label": "Look up old pages in the web archive",
    "ask_every_time": true,
    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
@@ -229,6 +235,9 @@
    "why": "the web search settings file is damaged, so Jarvis does not know which search you chose and searches nothing. Choose a search again in Settings, Web search, to rewrite it"
   },
   "default": {
+   "archive": true,
+   "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+   "archive_label": "Look up old pages in the web archive",
    "ask_every_time": false,
    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
@@ -343,6 +352,9 @@
    "why": ""
   },
   "duckduckgo_not_installed": {
+   "archive": true,
+   "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+   "archive_label": "Look up old pages in the web archive",
    "ask_every_time": false,
    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
@@ -457,6 +469,9 @@
    "why": ""
   },
   "exa_no_key_ask_every_time": {
+   "archive": true,
+   "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+   "archive_label": "Look up old pages in the web archive",
    "ask_every_time": true,
    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
@@ -572,6 +587,9 @@
   },
   "post_address": {
    "body": {
+    "archive": true,
+    "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+    "archive_label": "Look up old pages in the web archive",
     "ask_every_time": false,
     "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
     "ask_every_time_label": "Ask before every web search",
@@ -699,6 +717,9 @@
   },
   "post_ask_on": {
    "body": {
+    "archive": true,
+    "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+    "archive_label": "Look up old pages in the web archive",
     "ask_every_time": true,
     "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
     "ask_every_time_label": "Ask before every web search",
@@ -825,6 +846,9 @@
   },
   "post_enabled_off": {
    "body": {
+    "archive": true,
+    "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+    "archive_label": "Look up old pages in the web archive",
     "ask_every_time": false,
     "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
     "ask_every_time_label": "Ask before every web search",
@@ -952,6 +976,9 @@
   },
   "post_provider": {
    "body": {
+    "archive": true,
+    "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+    "archive_label": "Look up old pages in the web archive",
     "ask_every_time": false,
     "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
     "ask_every_time_label": "Ask before every web search",
@@ -1070,6 +1097,9 @@
    "status": 200
   },
   "switched_off": {
+   "archive": true,
+   "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+   "archive_label": "Look up old pages in the web archive",
    "ask_every_time": false,
    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
@@ -1184,6 +1214,9 @@
    "why": ""
   },
   "switched_off_card_waiting": {
+   "archive": true,
+   "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+   "archive_label": "Look up old pages in the web archive",
    "ask_every_time": false,
    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
@@ -1298,6 +1331,9 @@
    "why": ""
   },
   "tavily_key_saved": {
+   "archive": true,
+   "archive_detail": "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page is gone. Every lookup asks you first, because it tells archive.org the address.",
+   "archive_label": "Look up old pages in the web archive",
    "ask_every_time": false,
    "ask_every_time_detail": "Off (the default): Jarvis asks first only when private things could slip into a search - after it has read your email, files, notes or other outside text, when the search words repeat something you told it, or when it used a sensitive saved fact - and shows you the exact search words. On: it asks before every search. Turning this on is immediate; turning it off asks you with an approval card.",
    "ask_every_time_label": "Ask before every web search",
