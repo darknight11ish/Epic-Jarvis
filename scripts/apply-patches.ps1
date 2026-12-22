@@ -2605,6 +2605,7 @@ $SHIPPED = @(
     'jarvis_quiz_tool.py'        # "quiz me" in chat and Live: starts, marks and finishes a quiz on notes, a video or a text through jarvis_quiz; engine only until its tool is wired; no file written, nothing learned
     'jarvis_vault_graph.py'      # reads an Obsidian vault as plain files and knows how its notes link (backlinks, orphans, broken links); read-only, no network, no model call, no file written
     'jarvis_vault_find.py'       # finds notes in an Obsidian vault by meaning as well as words, using the existing local meaning model (words alone when it is missing); read-only, no network, keeps derived numbers in vault-meaning.db
+    'jarvis_note_tasks.py'       # the to-dos in your Obsidian notes (unticked boxes, and suggested ones read by the model on this PC); read-only
     'eval_quiz_grader.py'        # run by hand on the PC: checks the quiz's marking against the real local model and writes quiz_grader_results.json beside jarvis_quiz.py (quiz_grader_cases.json is copied in step 3b)
     # --- "Review decks" (2026-09-30, decks.patch) ---
     'jarvis_decks.py'            # decks.patch: kept quiz questions studied again on a spaced schedule (py-fsrs), sealed in study.db under their own key; the owner rates each card, no model is called; the one quiet `review` scheduler kind

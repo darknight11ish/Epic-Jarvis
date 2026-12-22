@@ -60,7 +60,7 @@ MAX_DUPES = 25
 #: the tool refuses with a sentence before the card.
 MAX_DELETE = 20
 
-READ_OPS = ("list", "read", "duplicates", "find", "links", "tags")
+READ_OPS = ("list", "read", "duplicates", "find", "links", "tags", "tasks")
 WRITE_OPS = ("create", "append", "edit", "tag", "rename", "move", "copy")
 DELETE_OPS = ("delete", "merge", "empty")
 
@@ -341,6 +341,29 @@ def _tags(args: dict) -> dict:
     return result
 
 
+def _tasks(args: dict) -> dict:
+    """`tasks`: the open boxes in the vault, most pressing first
+    (jarvis_note_tasks). The words are the notes' own, so the turn is marked as
+    having read notes exactly as find is."""
+    try:
+        import jarvis_note_tasks as NT
+    except Exception:  # noqa: BLE001 - a half-deployed install
+        return _refused("finding to-dos in notes is not available on this install.", 503)
+    try:
+        limit = max(1, min(int(args.get("limit") or NT.NEAR_TERM), 30))
+    except (TypeError, ValueError):
+        limit = NT.NEAR_TERM
+    out = NT.near_term_now(limit=limit)
+    if not out.get("ok"):
+        return _refused("No to-dos to read: " + str(out.get("why")) + ".", 503)
+    tasks = [{"text": t["text"], "note": t["path"], "why": t["why"],
+              "from_outside_text": t["outside"]} for t in out["tasks"]]
+    if any(t["from_outside_text"] for t in tasks):
+        _latch_taint()
+    return {"ok": True, "kind": "tasks", "open": out["open"], "shown": len(tasks),
+            "tasks": tasks}
+
+
 def read(args: dict) -> dict:
     """A bounded read of the vault: `list`, one note, or a duplicates scan.
 
@@ -352,9 +375,11 @@ def read(args: dict) -> dict:
         return _refused("The vault tool needs the action to take.")
     op = str(args.get("op") or "list").strip().lower()
     if op not in READ_OPS:
-        return _refused("The vault action must be list, read, duplicates, find, links or tags.")
+        return _refused("The vault action must be list, read, duplicates, find, links, tags or tasks.")
     if op == "find":
         return _find(args)
+    if op == "tasks":
+        return _tasks(args)
     if op == "links":
         return _links(args)
     if op == "tags":
