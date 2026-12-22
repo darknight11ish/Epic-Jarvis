@@ -192,7 +192,7 @@ class SettingsCatalogTest {
                 "mn-match-style", "mn-read-moment", "mn-pick-up",
                 "mn-learn-corrections", "mn-follow-through",
                 "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch",
-                "ws-enabled", "ws-ask", "hf-enabled",
+                "ws-enabled", "ws-archive", "ws-ask", "hf-enabled",
             ),
             fallback,
         )
