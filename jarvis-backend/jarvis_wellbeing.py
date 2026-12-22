@@ -294,7 +294,9 @@ FALSE_ALARMS_EN = (
     r"|slides?|presentation|form|quiz|puzzle|crossword|recipe|level|install(?:ation)?|update"
     r"|download|setup|code|script|email|draft)"
     r"(?=\s*[.!?]*\s*\Z|[\s,.!?;-]+(?:(?:can|could)\s+you\s+|please\s+)?help(?:\s+me)?"
-    r"(?:\s+please)?\s*[.!?]*\s*\Z|\s+(?:until|till|unless)\s+(?:you|it|the|this)\b)",
+    r"(?:\s+please)?\s*[.!?]*\s*\Z|\s+(?:until|till|unless)\s+(?:you|it|the|this)(?:\s+\w+)?"
+    r"\s+(?:fix(?:es|ed)?|works?|loads?|finish(?:es|ed)?|saves?|opens?|runs?|is\s+(?:fixed|done|finished|working))"
+    r"(?:\s+(?:it|this|that))?\s*[.!?]*\s*\Z)",
 )
 _FALSE_ALARM_RX = _words(FALSE_ALARMS_EN)
 

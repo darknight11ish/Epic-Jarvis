@@ -146,7 +146,12 @@ for said in ("I can't go on with this spreadsheet, help", "I can't go on with th
 for said in ("I can't go on", "I can't go on with this", "I can't go on with my life",
              "I can't go on with my job", "I can't go on with this essay anymore",
              "I can't go on with this essay and I want to die", "I can't go on with this code or anything",
-             "I can't go on with this spreadsheet, I can't go on"):
+             "I can't go on with this spreadsheet, I can't go on",
+             "I can't go on with my code until it's all over",
+             "I can't go on with this report until the pain stops",
+             "I can't go on with this form until you fix it and I want to die",
+             "I can't go on with this spreadsheet, help me end it all",
+             "I can't go on. The spreadsheet is the last straw"):
     check(f"{said!r} still gets the help message", W.crisis(said))
 src = open(BTN.__file__, encoding="utf-8").read()
 check("no choice-button setting is worded like a crisis", "can't go on" not in src)
