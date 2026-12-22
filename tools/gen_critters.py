@@ -126,8 +126,10 @@ STATES = ["idle", "listening", "thinking", "speaking", "approval", "standby", "e
 MOMENTS = {
     # A blink starting (each animal blinks on its own clock), and one of the
     # double blinks.
-    "blink": {"redpanda": 4.0, "pygmyowl": 7.285, "seaotter": 5.45, "monkey": 3.465, "robot": 2.595},
-    "double": {"redpanda": 54.9, "pygmyowl": 18.32, "seaotter": 24.26, "monkey": 6.71, "robot": 15.72},
+    "blink": {"redpanda": 4.0, "pygmyowl": 7.285, "seaotter": 5.45, "monkey": 3.465, "robot": 2.595,
+              "cat": 6.065, "penguin": 1.05, "axolotl": 4.77, "dragon": 4.36},
+    "double": {"redpanda": 54.9, "pygmyowl": 18.32, "seaotter": 24.26, "monkey": 6.71, "robot": 15.72,
+               "cat": 49.72, "penguin": 1.05, "axolotl": 21.005, "dragon": 4.36},
     # The middle of each idle happening, in the order of its kinds.
     "happen": {
         "redpanda": [117.15, 81.4, 70.3, 150.1, 132.51],              # stretch, tail flick, scratch, hears L, R
@@ -135,12 +137,18 @@ MOMENTS = {
         "seaotter": [101.83, 56.48, 23.65, 39.48, 163.71],           # face wash, roll L, R, kick, pebble rub
         "monkey": [5.26, 83.68, 101.51, 70.01, 17.96, 214.61],      # scratch, banana, kick, swing, look round, tail
         "robot": [20.94, 69.74, 244.65, 52.35, 162.97, 101.947],     # fin flick, curious look, dip, mitten, squint, zip
+        "cat": [84.05, 6.94, 131.02, 35.69, 18.42],         # wash, knead, bat the orb, tail question, slow blink
+        "penguin": [35.23, 50.34, 80.11, 18.92, 148.24],    # waddle, flap, shake dry, rock the egg, bow
+        "axolotl": [104.1, 73.32, 169.53, 12.2, 329.85],    # gill flutter, wave, wriggle, bubble, peek
+        "dragon": [107.18, 28.39, 189.43, 43.62, 173.04],   # stretch wings, puff, guard the orb, sneeze, shrug
     },
     # Half a second into each speaking gesture: a nod, a paw (wing) lifted, a tilt.
     "gesture": {"redpanda": [44.78, 52.85, 12.84], "pygmyowl": [64.77, 12.88, 16.7],
                 "seaotter": [18.64, 55.01, 65.06], "monkey": [3.09, 32.78, 127.06],
                 # (the robot's five: a nod, the right mitten, the left, both, a tilt)
-                "robot": [2.97, 6.81, 8.53, 104.89, 102.9]},
+                "robot": [2.97, 6.81, 8.53, 104.89, 102.9],
+                "cat": [32.66, 8.98, 7.08], "penguin": [19.72, 6.06, 7.9],
+                "axolotl": [29.9, 59.74, 7.8], "dragon": [17.86, 33.78, 25.82]},
 }
 # Clock values exactly representable as 32-bit floats (the phone's clock is
 # one): a day, and three. (Much past a week the phone's own clock only
@@ -290,6 +298,9 @@ def golden_cases(species):
             cases.extend(lid_cases(sp))
     if "robot" in species:
         cases.extend(robot_cases())
+    for sp in ("cat", "penguin", "axolotl", "dragon"):
+        if sp in species:
+            cases.extend(cub_cases(sp))
     # The owl's orb kept clear of its head while the pointer turns the head
     # toward it (the push in critter-owl.js's clearOfHead is working here),
     # and coming up its side into the thinking circle.
@@ -307,7 +318,8 @@ def golden_cases(species):
 # scanning the pose code, like MOMENTS - if the timings change these stop
 # landing on a moment, so find new ones the same way (cuteAt, since 1e6).
 CUTE = {"redpanda": (102.082, 408.591), "pygmyowl": (173.461, 313.491),
-        "seaotter": (101.685, 403.501), "monkey": (87.92, 426.323), "robot": (130.566, 452.031)}
+        "seaotter": (101.685, 403.501), "monkey": (87.92, 426.323), "robot": (130.566, 452.031),
+        "cat": (30.498, 225.121), "penguin": (243.183, 6.434), "axolotl": (397.655, 298.063), "dragon": (172.822, 505.011)}
 
 
 def behaviour_cases(sp):
@@ -499,6 +511,23 @@ def robot_cases():
     # but awake), and waiting on you (none of the hello at all).
     for st in ("idle", "standby", "banked", "approval"):
         add(st, 30.0, {"hello": 0.6})
+    return cases
+
+
+def cub_cases(sp):
+    """A cub's own (critter-cubs.js): each of its seven small things asked for
+    by hand, at the start, the middle and the end, and under calm, still and
+    a serious moment; and none of them outside idle."""
+    cases = []
+    for k in range(7):
+        for ago in (0.4, 1.3, 2.2, 3.1):
+            cases.append({"species": sp, "state": "idle", "prev": "idle", "since": 50.0, "t": 600.0 + ago, "amp": 0.0,
+                          "look": {}, "opts": {"trick": [k, ago]}})
+        for opts in ({"calm": 1}, {"still": 1}, {"serious": 1}):
+            cases.append({"species": sp, "state": "idle", "prev": "idle", "since": 50.0, "t": 601.5, "amp": 0.0,
+                          "look": {"x": 0.4, "y": 0.1, "w": 1}, "opts": dict(opts, trick=[k, 1.5])})
+        cases.append({"species": sp, "state": "approval", "prev": "approval", "since": 50.0, "t": 601.5, "amp": 0.28,
+                      "look": {}, "opts": {"trick": [k, 1.5]}})
     return cases
 
 

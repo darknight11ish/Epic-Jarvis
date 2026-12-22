@@ -188,7 +188,8 @@
     kinds: [26, 18, 20, 20, 16], lens: [3.2, 3.6, 4.0, 4.6, 3.8, 4.2, 6.4],
     rest(P, state, t, m) {
       // It hangs in water: a slow rise and fall, a slow drift, feet trailing.
-      const sw = m[2], a = state === "standby" ? 0.5 : 1;
+      // Waiting on you, or something wrong: all but still.
+      const sw = m[2] * (state === "approval" || state === "error" ? 0.35 : 1), a = state === "standby" ? 0.5 : 1;
       P.posY += (state === "standby" ? 0.02 : 0.10) + 0.035 * a * sw * wave(t, 171, 0); P.posX += 0.022 * a * sw * wave(t, 98, 1.0);
       P.bodyRoll += 0.035 * a * sw * wave(t, 128, 0.5); P.tip += 0.05 + 0.03 * a * sw * wave(t, 171, 1.3);
       P.hang += 0.055 + 0.02 * sw * wave(t, 171, 2.0); P.footL += 0.018 * sw * wave(t, 256, 0); P.footR += 0.018 * sw * wave(t, 256, 2.6);
@@ -251,7 +252,7 @@
         // It warms the orb with its breath: a slow glow at its nose, and the
         // orb answers a moment later.
         const b = 0.5 + 0.5 * wave(t, 205, 0), b2 = 0.5 + 0.5 * wave(t - 0.5, 205, 0);
-        P.glow += 0.9 * sw * b * b; P.orbGlow += 0.45 * sw * b2 * b2; P.orbY -= 0.05; P.orbZ -= 0.03;
+        P.glow += 0.9 * sw * b * b; P.orbGlow += 0.25 * sw * b2 * b2; P.orbY -= 0.05; P.orbZ -= 0.03;
       }
     },
     act(P, k, x, w, t) {
@@ -262,7 +263,7 @@
       } else if (k === 1) {
         // A breath in, chin up, and out through the nose: a ring of light
         // (the host draws the ring - see fx()).
-        const i = w * envAHR(x, 0.8, 0.2, 0.3), o = w * envAHR(x - 1.1, 0.2, 0.9, 1.0);
+        const i = w * envAHR(x, 0.8, 0.2, 0.3), o = w * envAHR(x - 0.9, 0.5, 0.8, 1.0);
         P.breath += 0.035 * i - 0.015 * o; P.headPitch += 0.16 * i + 0.10 * o; P.lean -= 0.04 * i - 0.03 * o; P.glow += 1.3 * o; P.eyeL *= 1 - 0.4 * o; P.eyeR *= 1 - 0.4 * o; P.lookY += 0.7 * o; P.fanL += 0.15 * i; P.fanR += 0.15 * i;
       } else if (k === 2) {
         // Mine: hugs its orb, tail round it, and looks both ways.
@@ -312,10 +313,12 @@
         const cu = cuteAt(t, since, S_CUTE, [K.lens[5], K.lens[6]]), cw = cu[0] >= 0 ? cuteOf(o) : 0;
         const ev = happeningV(t, SLOT, 0.5, 5.5, S_EVENT, 0.7, K.kinds, o.attention);
         const w = m[0] * (1 - focusOf(o)) * (1 - focusEndOf(t, o)) * (1 - petOf(o));
+        // One asked for by hand: whatever was playing gives way to it.
+        const own = by ? 1 - cuteQuiet(by[1], K.lens[by[0]]) : 1;
         if (by) K.act(P, by[0], by[1], w, t);
-        else {
-          if (cw > 0) K.act(P, 5 + cu[0], cu[1], cw, t);
-          const q = w * ev[3] * (1 - cw * (cu[0] >= 0 ? cuteQuiet(cu[1], K.lens[5 + cu[0]]) : 0));
+        {
+          if (cw * own > 0) K.act(P, 5 + cu[0], cu[1], cw * own, t);
+          const q = own * w * ev[3] * (1 - cw * (cu[0] >= 0 ? cuteQuiet(cu[1], K.lens[5 + cu[0]]) : 0));
           if (ev[0] >= 0 && ev[1] >= 0 && q > 0 && ev[1] < K.lens[ev[0]]) K.act(P, ev[0], ev[1], q, t);
         }
       }
