@@ -243,7 +243,7 @@ def t_the_routes_are_wired_through_install():
         fresh = FakeHandler.build()
         banner = install(fresh)
         check("install says the calendar is on and names its routes",
-              "Jarvis Calendar" in banner and "/api/calendar" in banner, banner)
+              "Atlas Calendar" in banner and "/api/calendar" in banner, banner)
         check("install twice is harmless", "already on" in install(fresh))
 
         h = wrapped()
@@ -554,7 +554,7 @@ def t_a_multi_day_event_overlaps_the_window_and_is_shown_once():
 # ══════════════════════════════════════════════════════════════════════════
 
 def t_the_owners_own_phrase_turns_it_off():
-    """The third door: "turn off the Jarvis calendar", typed or spoken.
+    """The third door: "turn off the Atlas calendar", typed or spoken.
 
     The design brief asks for the typed switch as well as the route, and the
     project's rule is that both call the SAME function
@@ -587,13 +587,13 @@ def t_the_owners_own_phrase_turns_it_off():
         check("... it really turns this module's switch off",
               C.is_on() is False)
         check("... and answers in this module's own words, not a bare 'Done'",
-              result is not None and "Jarvis calendar is off" in result.reply,
+              result is not None and "Atlas calendar is off" in result.reply,
               None if result is None else result.reply)
         back = Q.match("turn on the jarvis calendar")
         result = Q.run(back, None, 0.0) if back is not None else None
         check("... and the other way round turns it back on",
               C.is_on() is True
-              and result is not None and "Jarvis calendar is on" in result.reply,
+              and result is not None and "Atlas calendar is on" in result.reply,
               None if result is None else result.reply)
         check("a phrase about Google's calendar does not flip this switch",
               Q.match("turn off google calendar") is None and C.is_on() is True)

@@ -1,6 +1,7 @@
 package com.jarvis.client.widget
 
 import com.jarvis.client.widget.WidgetGlass.widgetGround
+import androidx.glance.LocalContext
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.runtime.Composable
@@ -62,6 +63,34 @@ class HabitsWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val ready = WidgetRuntime.start(context) && JarvisRuntime.isInitialized
+        val startKey = widgetKeyNow(ready)
+        val first = load(ready)
+
+        // Read INSIDE the composition (WidgetRedraw.kt says why).
+        provideContent {
+            val key = widgetKey(ready)
+            val data = redrawn(startKey, key, first) { load(ready) }
+            val paired = ready && JarvisRuntime.isPaired()
+            val live = ready && !key.stale && key.link == LinkState.CONNECTED
+            // Hidden is judged on the switches as they are NOW, not as they were read.
+            val security = key.security
+            val hidden = security == null || security.appLock || security.privateLists
+            val plan = HabitsWidgetRules.plan(
+                ready = ready, paired = paired, hidden = hidden, live = live && data.asked,
+                read = data.read, missing = data.missing, view = data.view, today = LocalDate.now().toString(),
+            )
+            Card(plan)
+        }
+    }
+
+    private class Data(
+        val asked: Boolean,
+        val read: WidgetStates.Read,
+        val missing: Boolean,
+        val view: LifeLog.HabitsView?,
+    )
+
+    private suspend fun load(ready: Boolean): Data {
         val paired = ready && JarvisRuntime.isPaired()
         val live = ready && !JarvisRuntime.stale.value && JarvisRuntime.link.value == LinkState.CONNECTED
         val security = if (ready) JarvisRuntime.settings.security.value else null
@@ -71,7 +100,8 @@ class HabitsWidget : GlanceAppWidget() {
         var missing = false
         var view: LifeLog.HabitsView? = null
         // A hidden widget does not even ask the PC: there is nothing it may draw.
-        if (ready && paired && !hidden && live) {
+        val asked = ready && paired && !hidden && live
+        if (asked) {
             when (val answer = WidgetRuntime.readHabits()) {
                 null -> read = WidgetStates.Read.TIMED_OUT
                 is ApiResult.Ok -> {
@@ -81,89 +111,85 @@ class HabitsWidget : GlanceAppWidget() {
                 is ApiResult.Failed -> if (LifeLog.missing(answer.error)) missing = true else read = WidgetStates.Read.FAILED
             }
         }
-        val plan = HabitsWidgetRules.plan(
-            ready = ready, paired = paired, hidden = hidden, live = live,
-            read = read, missing = missing, view = view, today = LocalDate.now().toString(),
-        )
+        return Data(asked, read, missing, view)
+    }
 
-        // The glass look (WidgetGlass), read when the card is drawn.
-        val glass = WidgetGlass.on()
-        provideContent {
-            Column(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .widgetGround(HabitsPalette.Background, glass, 16.dp)
-                    .padding(12.dp)
-                    .clickable(actionStartActivity<MainActivity>()),
-            ) {
-                Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        HabitsWidgetRules.TITLE,
-                        maxLines = 1,
-                        style = TextStyle(color = HabitsPalette.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                    )
-                    Spacer(GlanceModifier.defaultWeight())
-                    if (plan.state == HabitsWidgetRules.State.CONTENT) {
-                        Text(
-                            HabitsWidgetRules.countLine(plan.done, plan.total),
-                            maxLines = 1,
-                            style = TextStyle(color = HabitsPalette.Accent, fontSize = 11.sp),
-                        )
-                    }
-                }
-                Spacer(GlanceModifier.height(6.dp))
+    @Composable
+    private fun Card(plan: HabitsWidgetRules.Plan) {
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .widgetGround(HabitsPalette.Background, widgetGlass(), 16.dp)
+                .padding(12.dp)
+                .clickable(openHabits(LocalContext.current)),
+        ) {
+            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    HabitsWidgetRules.TITLE,
+                    maxLines = 1,
+                    style = TextStyle(color = HabitsPalette.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                )
+                Spacer(GlanceModifier.defaultWeight())
                 if (plan.state == HabitsWidgetRules.State.CONTENT) {
-                    if (plan.rows.isEmpty()) {
-                        Text(
-                            HabitsWidgetRules.ALL_DONE,
-                            style = TextStyle(color = HabitsPalette.TextHi, fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                        )
-                    }
-                    for (row in plan.rows) {
-                        Row(
-                            modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                row.text,
-                                maxLines = 1,
-                                modifier = GlanceModifier.defaultWeight(),
-                                style = TextStyle(color = HabitsPalette.TextHi, fontSize = 12.sp),
-                            )
-                            Spacer(GlanceModifier.width(8.dp))
-                            Box(
-                                modifier = GlanceModifier
-                                    .background(HabitsPalette.Surface1)
-                                    .cornerRadius(10.dp)
-                                    .clickable(
-                                        actionRunCallback<TickHabitCallback>(
-                                            actionParametersOf(TickHabitCallback.PARAM_ID to row.id),
-                                        ),
-                                    )
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    "Done",
-                                    style = TextStyle(color = HabitsPalette.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    val words = HabitsWidgetRules.words(plan.state)
                     Text(
-                        words.first,
-                        maxLines = 2,
+                        HabitsWidgetRules.countLine(plan.done, plan.total),
+                        maxLines = 1,
+                        style = TextStyle(color = HabitsPalette.Accent, fontSize = 11.sp),
+                    )
+                }
+            }
+            Spacer(GlanceModifier.height(6.dp))
+            if (plan.state == HabitsWidgetRules.State.CONTENT) {
+                if (plan.rows.isEmpty()) {
+                    Text(
+                        HabitsWidgetRules.ALL_DONE,
                         style = TextStyle(color = HabitsPalette.TextHi, fontSize = 12.sp, fontWeight = FontWeight.Bold),
                     )
-                    Spacer(GlanceModifier.height(2.dp))
-                    Text(
-                        words.second,
-                        maxLines = 1,
-                        style = TextStyle(color = HabitsPalette.TextMuted, fontSize = 11.sp),
-                    )
                 }
+                for (row in plan.rows) {
+                    Row(
+                        modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            row.text,
+                            maxLines = 1,
+                            modifier = GlanceModifier.defaultWeight(),
+                            style = TextStyle(color = HabitsPalette.TextHi, fontSize = 12.sp),
+                        )
+                        Spacer(GlanceModifier.width(8.dp))
+                        Box(
+                            modifier = GlanceModifier
+                                .background(HabitsPalette.Surface1)
+                                .cornerRadius(10.dp)
+                                .clickable(
+                                    actionRunCallback<TickHabitCallback>(
+                                        actionParametersOf(TickHabitCallback.PARAM_ID to row.id),
+                                    ),
+                                )
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "Done",
+                                style = TextStyle(color = HabitsPalette.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                            )
+                        }
+                    }
+                }
+            } else {
+                val words = HabitsWidgetRules.words(plan.state)
+                Text(
+                    words.first,
+                    maxLines = 2,
+                    style = TextStyle(color = HabitsPalette.TextHi, fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                )
+                Spacer(GlanceModifier.height(2.dp))
+                Text(
+                    words.second,
+                    maxLines = 1,
+                    style = TextStyle(color = HabitsPalette.TextMuted, fontSize = 11.sp),
+                )
             }
         }
     }
@@ -189,6 +215,7 @@ class TickHabitCallback : ActionCallback {
             "Could not start Atlas. Open the app to tick it."
         }
         if (said != null) runCatching { Toast.makeText(context, said, Toast.LENGTH_LONG).show() }
+        WidgetRedraw.bump()
         HabitsWidget().updateAll(context)
     }
 

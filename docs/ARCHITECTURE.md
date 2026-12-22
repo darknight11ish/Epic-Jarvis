@@ -2702,10 +2702,17 @@ are architectural rather than configuration:
 
 **Both apps read ONE "Coming up" grouping** (2026-11-30, PR-S2; the owner's 2026-11-29 21:45 PT ruling): `GET /api/schedule/upcoming` is the only place the today / tomorrow / this week / overdue arithmetic lives, so the Android app reads it instead of re-implementing the scheduler in Kotlin, and the phone keeps the last answer as a small cache for an offline read. Its own nudge is a periodic WorkManager job, never an exact alarm. This replaces nothing: `GET /api/schedule` stays the edit read both apps already use.
 
-**Both apps draw Search everywhere's switches from the PC's own list** (2026-12-13): `GET /api/search-everywhere` sends one row per place (id, label, on), and each app draws exactly those rows, so neither names a place itself. The search's results are a private chat answer, not a screen of either app.
 **Hands off, you take over is the PC's alone** (2026-12-19): `jarvis_hands_off.py` puts two low-level Windows hooks in only while an approved `control_computer` job runs (`jarvis_agent._run_control_computer`), ignores every event Windows marks as injected (Atlas's own clicks and keys), and answers `jarvis_ui_control.run`'s existing before-each-step `checkpoint` with `pause` (the owner touched the mouse or a key) or `stop` (Esc twice). It keeps the time of the last real event and nothing else. The phone has no Settings row: it listens to the PC's own mouse and keyboard while Atlas works on the PC's own screen, so the phone changes the switch by asking. The phone's own app control (`jarvis_app_control`, Android's AccessibilityService) is a different job and is not covered.
 
 **Apple Watch readings are the phone's alone** (2026-12-22, `APPLE-WATCH-BRIDGE`): the phone receives them from the owner's iPhone and writes them into Android's Health Connect, which exists only on the phone. No route, nothing sent to the PC or a model, off by default. Full page: `docs/APPLE-WATCH-BRIDGE.md`.
+
+**Both apps draw Search everywhere's switches from the PC's own list** (2026-12-13): `GET /api/search-everywhere` sends one row per place (id, label, on), and each app draws exactly those rows, so neither names a place itself. The search's results are a private chat answer, not a screen of either app.
+
+**A routine is the owner's own sentences, run through the typed door** (2026-12-13): `jarvis_routines.py` only stores a name and a list of sentences; `jarvis_quick` runs each one through `_answer_one`, so a routine has no approval, undo or refusal of its own. Both apps' Routines cards read and delete; only chat and Atlas Live make one.
+
+**"How full is this chat" counts what the apps re-send** (2026-12-13): `jarvis_chat_fullness.py`, `chat-fullness.js` and `ChatFullness.kt` measure the history each app sends back with a question (10 pairs or 18,000 characters), not the model's window, and the carried summary is sent with no provenance tag so the PC records it as "unknown", never as the owner's words.
+
+**Show me where to click reads one window and draws, never clicks** (2026-12-13): `jarvis_show_where.py` asks `jarvis_screen.pause_reason` and the desktop hard denylist about the top window behind Atlas, reads its control names and rectangles, and publishes a `show_where` event of numbers only; `show_where.rs` draws a click-through frame. It is a separate module from `jarvis_ui_control.py`'s plan/run path on purpose: nothing here can reach `deliver` or `run`.
 
 **One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.
 
@@ -3251,6 +3258,84 @@ backend routes, in both directions; the rest are listed here only.
   on or a chat is private, and nothing is written to disk. The phone and the desktop reach it the
   same way, by the chat phrase, and both apps already show every approval card, so there is
   nothing one-sided. On unless `[helpers] enabled` is "off".
+- **Photo search is a chat phrase, and has no screen in either app yet** (2026-12-12). "Find
+  photos of <words>", "index my photos", "how is the photo index going?" and "forget the photo
+  index" reach `jarvis_photo_search.py` the same way from the phone and the desktop. It is off
+  until `[photo_search] enabled` is "on" and `folder` names one folder on this PC. Indexing
+  shrinks each photo, sends it through `jarvis_screen.clean_picture` (the screen-safety door, so
+  a picture model never sees an unchecked photo), and asks only the Pictures graphics-card lane
+  on this PC for a description of at most 60 words that names nobody. The descriptions live in
+  `photo-search-index.json` in the settings folder, which the memory lock does not cover yet;
+  the photos are never moved, copied or changed. Answers list file names and dates, so seeing
+  the photo itself in either app is the next step, for both apps together.
+- **Audio episodes are a chat phrase, and are listened to on the PC for now** (2026-12-12).
+  "Make an audio episode about <topic>", "make an episode from my research report", "how is my
+  episode going?", "list my episodes" and "stop making my episode" reach
+  `jarvis_audio_episode.py` the same way from the phone and the desktop. The everyday model on
+  this PC writes the script and Atlas's own voice (`jarvis_speech._synthesise`) reads it into one
+  .wav, saved with its .txt script in the settings folder's `episodes` folder. Neither app plays
+  the file yet: there is no route that hands a saved sound file to an app, and adding one is the
+  next step, for both apps together. Until then the answer names the file and the owner opens it
+  in any music player on the PC.
+- **Wake my PC is on the phone only** (2026-12-12). A sleeping PC cannot run Atlas, so the
+  button that wakes it can only live on the phone (Brain, PC help, Wake my PC; `WakePc.kt`).
+  The desktop app runs ON the PC it would wake, so it has no such button, on purpose. The PC's
+  half is a chat answer both apps reach the same way: "what is my PC's wake address?" and "how do
+  I set up waking my PC?" (`jarvis_wake_pc.py`). The wake-up signal is the network card's address
+  repeated, sent only to the home Wi-Fi's "everyone" address; it carries no words or token, it is
+  not a way of talking to Atlas, and the phone still reaches Atlas only over Tailscale or Meshnet.
+- **House speakers are spare phones, and the PC only says how** (2026-12-12). A room that should
+  hear "Hey Atlas" gets a spare Android phone running the same app, paired like any phone, with
+  its wake phrase on; nothing new was built for it. Asked by chat ("speakers around the house",
+  "use an old phone as a speaker"), the PC gives the fixed steps (`HOUSE_SPEAKER_WORDS` in
+  `jarvis_quick.py`) and changes nothing. Speakers that are not phones (a voice kit on the Wi-Fi)
+  would need a new listening path into the PC and are not built.
+- **Screen history is a chat phrase on the PC for now, and has no Settings screen in either app
+  yet** (2026-12-12). It keeps the words of the PC's window in front once a minute, only while
+  turned on (`jarvis_screen_history.py`; off by default, ON is one `screen_history_on` card).
+  Both apps reach it the same way, by chat: "turn on screen history", "pause screen history for
+  an hour", "search my screen history for ...", "delete my screen history". The phone's own
+  screen is not kept: Android's rules make that a separate feature, not built.
+- **Unknown callers are on the phone only** (2026-12-12). The calls ring on the phone, and only
+  Android can hand an app the calls from numbers outside the contacts, so the PC has nothing to
+  show (Settings, under Call recording; `UnknownCallersPlate.kt`, `AtlasCallScreener.kt`). Off by
+  default. Choosing "Just list them" or "Silence them" asks for Android's "Caller ID and spam"
+  role on Android's own screen. Atlas never answers, rejects, records or transcribes a call, so
+  Washington's all-party consent rule is not touched, and the list of numbers stays on the phone.
+- **The meeting prep facts are in both apps, through the morning brief** (2026-12-12). The
+  brief's "2-minute prep" cards now carry saved facts about the people and topics a meeting
+  names (`jarvis_prep_facts.py`, wired in `jarvis_briefing.live_deps()`), and both apps already
+  show the brief, so neither app needed a change. Facts marked sensitive are never shown, and
+  App lock or hidden lists withhold the cards whole, as before. Nothing is learned or sent.
+- **"Rewrite with Atlas" is in the phone's text menu only** (2026-12-12). Android lets an app add
+  an entry to every other app's text-selection menu (`PROCESS_TEXT`); the phone's alias
+  `.RewriteWithAtlas` holds the selected words as a Shared text chip, with a suggested question
+  in the box, and sends nothing until the owner taps Send (`RewriteText.kt`). The words are
+  outside text, tagged "shared" and never learned from, exactly like the Share sheet. Windows
+  has no shared text-selection menu an app can join, so the desktop has no such entry, on
+  purpose: there, the owner pastes the words into the chat. The new words come back in the
+  chat with its Copy button; they are not written into the other app by themselves.
+
+- **Place reminders are on the phone only** (2026-12-12). "Remind me to buy milk when I get to
+  the store" needs to know where the owner is, and only the phone knows that. The phone keeps
+  and watches them itself (Reminders, Place reminders; `PlaceAlerts.kt`), with Android's own
+  proximity alert, which needs no Google service, so it works on GrapheneOS. Nothing about
+  where the owner is goes to the PC or anywhere else: not a spot, and not an "arrived" ping.
+  The desktop app has no such plate, on purpose, because a PC does not move. Said to either
+  app's chat, the sentence gets fixed words saying where to set one, and nothing is set.
+  Location is asked for only from the owner's tap on Save, and "Allow all the time" only from
+  its own button, with the reason beside it.
+
+- **Booking and buying is a chat phrase for now, and has no Settings screen in either app yet**
+  (2026-12-12). Both apps reach it the same way, through the chat door (`jarvis_payments.py`):
+  "how can Atlas pay?", "turn on one-time cards", "set my purchase cap to $50", "get this ready
+  to buy: <link>". Live reaches it the same way, because Live's words go through the same chat.
+  The Settings plates in both apps are the next step, built together. Four ways to pay are
+  switches; only "Atlas gets it ready, you pay on the shop's own page" is on at first, and
+  turning any of the other three on raises a card. Part 1 never pays: every purchase ends with
+  the shop's own page handed back for the owner to pay. Filling a checkout with a one-time or
+  saved card, and checking the phone for Google Pay, are not built yet; the answers say so.
+
 - **Deep research is a chat phrase with two approval cards, and has no screen in either app
   yet** (2026-12-12). "Deep research: <question>" (or "research <question> in depth") has the
   local model plan up to four sets of search words, raises ONE `deep_research_search` card that
@@ -3298,6 +3383,14 @@ backend routes, in both directions; the rest are listed here only.
   written to `lock-pending.json` and made the next time Atlas starts, because nothing else has
   the file open then. The phone holds no key and sends no file. The phone's own plain cache of
   upcoming reminders (`UpcomingCache`) is a separate item in the 2026-12-10 plan.
+
+- **Check-ins you write yourself are on both apps** (2026-12-12). The list lives on
+  the PC (`jarvis_checkin_list.py`, `GET/POST /api/checkin-list`); desktop Settings,
+  Notifications and phone Brain draw it from the PC's answer and keep no copy. It
+  starts off; turning it on raises ONE `change_own_config` card, turning it off is at
+  once. The heartbeat's `checkin-list` tick pauses in quiet hours and Lockdown, files
+  findings in the shared inbox and sends the phone one fixed line. What each item
+  checks is decided in code; nothing goes to the model.
 
 - **The "Teaching" picker is on both apps** (desktop 2026-12-09, phone 2026-12-11).
   Piece size, hints before the answer, depth and "How much to cover" (Quick, Normal
@@ -3526,6 +3619,15 @@ backend routes, in both directions; the rest are listed here only.
   (`jarvis_owner_check.from_this_pc`). `tools/check_parity.py` carries the three
   POSTs as `phone-only` in the phone's own pull request and the GET as
   `BACKEND_ONLY` here, so no undecided drift is hidden while both land.
+  **Its three switches are on both apps by speech (2026-12-12).** "Turn on
+  call recording", "turn off keeping call audio" and "turn on I get consent
+  myself" are spoken settings, so they work in chat and Atlas Live on the PC
+  and the phone alike (ONE `change_own_config` card to turn on, off at once).
+  Neither app draws a Settings card for them yet; the feature contract records
+  that gap with owner setup-ui. The phone's own recording notification still
+  reminds the owner to tell the other person even when "I get consent myself"
+  is on; it errs toward reminding, and reading the start answer's
+  `consent_handled` on the phone is the next step (docs/CALL-RECORDING.md §9).
 - **A document can be sent from the phone; the phone's screen is the next lane,
   and the desktop deliberately gets none** (2026-11-05; `backend/jarvis_upload.py`,
   `plugins/ready/upload/`, JARVIS-API §196). This slice is the **backend half**
@@ -4970,7 +5072,7 @@ are deliberate and recorded rather than left to be discovered:
 | Signing in to a chatbot's account for "Talk to a chatbot for me" (the spare Google account Jarvis uses for Gemini; `docs/CHATBOT-DRIVER-DESIGN.md`, JARVIS-API §87) | Written with the feature's screens, 2026-09-28. The chatbot is driven in a visible browser window ON THE PC, in a browser profile used only for this, so the sign-in happens there, by the owner's own hands - and when Gemini asks to sign in again mid-conversation, the conversation pauses and asks the owner to do it in that window, then press Resume. Neither app ever carries the account's password; there is no route for one. Everything else about a conversation - starting one (one approval card), watching it, Pause, Resume, Stop, new limits, the summary - is on both apps (`/api/chatbot/*`, `ported` in `tools/check_parity.py`). The words both apps show come from the PC's `jarvis_chatbot_routes.WORDS`, through one contract file. |
 | Starting and stopping the backend (`sidecar.rs`) | The backend runs on the PC, next to the desktop app. The phone cannot run it, and stopping it from the phone is the `/api/shutdown` problem above. |
 | The VoiceStudio sidecar (`backend/jarvis_voicestudio.py`, `tools/voicestudio_sidecar.ps1`; 2026-11-04) | **The program is the PC's alone, and that is one-sided on purpose.** VoiceStudio is a separate AGPL-3.0 program the owner installs and runs on this PC, outside this repository; Jarvis only has a socket to it at `127.0.0.1:11439`, and none of its code, binary or weights is in this tree (docs/VOICESTUDIO.md section 1). There is no phone version and no phone switch: a phone that could start a program on the PC would be a new power, and the measured verdict is CONTENTION - about 1.95 GB of the 8 GB card, 382 MiB free at the peak beside Jarvis's own models, ~1.9 GB paged to system RAM - so it is demand-only, serialised and never resident beside them. Nothing is wired to the speaking voice yet and this slice adds no route; **the switch itself is typed since 2026-11-13** - "turn on voicestudio" is ONE `change_own_config` card plus Windows Hello, "turn off voicestudio" is instant, and Settings, The PC itself has its own card - and the voice wiring is still the next slice. |
-| The phone's "On-device AI model" plate and Settings row (`jarvis-client/.../OnDeviceModelPlate.kt`; 2026-11-12, #1227) | **The plate is the phone's alone, and that is one-sided on purpose.** It has NO controls at all: the earlier version offered a model import, Vulkan/threads/context switches, an auto-sync switch, an offline-memory switch and a battery guard, and none of them changed any behaviour, so "a switch that promises something and does nothing is worse than no switch at all" (the plate's own words). **The engine does ship in the APK** - a small GGUF engine with llama.cpp under it (`libjarvis_llama.so`, 2026-11-13), reached from Home's More menu at Local AI, and **the switch is off by default** - but it is a separate chat with **no network path and no link to this PC**: it cannot see the owner's memory, files or tools, and nothing it says comes from this PC. **Amended 2026-12-09:** when the PC cannot be reached and the switch is already on, a typed plain-text question is answered by this phone's model (`localai/PhoneFallback.kt`), marked as answered on the phone with no memory, files or tools, and never added to the history the PC sees; with the switch off nothing is ever loaded. **The ordinary Jarvis chat still uses the model on this PC whenever it can be reached**. **Amended 2026-12-09 (speed test):** the Local AI screen also has a "Run speed test" plate that times one fixed question on the loaded model and keeps a phone-only history (`localai/LocalAiBenchmark.kt`); it is part of the same one-sided screen and adds no route and no network path. **Amended 2026-12-12 (chat and Live):** the same switch can be turned on, turned off or asked about in either chat box or in Atlas Live on the phone ("turn on the phone's model", "turn off local AI", "is the phone's model on?"; `localai/LocalAiCommand.kt`). The phone answers those sentences itself and sends nothing to the PC, because the switch is the phone's own; one of them can be typed even while the PC cannot be reached. It still ships off. So the desktop still has nothing to match: it has no on-device row, no setting and no route, and the offline-sync design (`docs/MOBILE HARNESS WORK/ON-DEVICE-AI-OFFLINE-SYNC-DESIGN.md`) is older than the engine and is not what shipped. The chat answer is `backend/jarvis_quick.py`'s `ONDEVICE_MODEL_ANSWER`, which says all of that in one answer. **Amended 2026-12-14 (phone tools while the PC is off):** with the PC unreachable, a plain typed request for a timer, alarm, reminder or note is done on the phone by fixed rules with no model (`offline/PhoneTools.kt`): timers and alarms go to the phone's Clock app, notes stay in a private file on the phone. Its own switch, on by default, sits on the Local AI screen. With the PC reachable the words still go to the PC. The desktop has nothing to match, because it is the PC and is never away from it; no route is added. **Amended 2026-12-14 (hearing you on the phone while the PC is off):** with the PC unreachable, the talk button on an unlocked phone turns the clip into words on the phone (`offline/speech`: Android's on-device recognizer now, Atlas's own small speech model next), answers with the phone's tools or model and reads the answer in the phone's offline voice. Phone only on purpose for the same reason: the desktop is the PC, which does its own speech-to-text. **Amended 2026-12-19 (Atlas's own speech model):** the default engine for that is Moonshine Tiny (Useful Sensors, MIT, English only), run by the same ONNX Runtime 1.22.0 as the wake word (`offline/speech/MoonshineSpeech.kt`). Its two model files (about 28 MB) are NOT in the APK: the phone downloads them only when the owner taps Download on the Local AI screen (or turns that engine on while they are missing), from one pinned commit of Useful Sensors' Hugging Face repository, through the same client and Wi-Fi rule as the other model downloads, and keeps each only if its size and SHA-256 match the values written in `modeldl/SpeechModelFiles.kt`. The engine itself never fetches anything; it loads on first use and is let go 90 seconds after the last clip. Still phone only, for the same reason. **Amended 2026-12-14 (messages kept for the PC):** a typed or pasted message the PC surely did not get is kept in a private file on the phone, listed on Home as "Waiting for your PC", and sent when the link is back, one at a time (`offline/PcWait.kt`); a message whose connection broke mid-send, a photo, a file and words heard by voice are never kept. It adds no route: the kept message goes through the same chat send as any typed message. Phone only on purpose: the desktop is the PC and never waits for itself. **Amended 2026-12-14 (a model from a link):** the Local AI screen can fetch one `.gguf` file from an `https` link the owner pastes, only on his tap, after a size and fit check, through the same model store as an import (`modeldl/`). It sends nothing about the owner and never talks to the PC. Phone only on purpose: the desktop's models come from Ollama, which already pulls a model by name. |
+| The phone's "On-device AI model" plate and Settings row (`jarvis-client/.../OnDeviceModelPlate.kt`; 2026-11-12, #1227) | **The plate is the phone's alone, and that is one-sided on purpose.** It has NO controls at all: the earlier version offered a model import, Vulkan/threads/context switches, an auto-sync switch, an offline-memory switch and a battery guard, and none of them changed any behaviour, so "a switch that promises something and does nothing is worse than no switch at all" (the plate's own words). **The engine does ship in the APK** - a small GGUF engine with llama.cpp under it (`libjarvis_llama.so`, 2026-11-13), reached from Home's More menu at Local AI, and **the switch is off by default** - but it is a separate chat with **no network path and no link to this PC**: it cannot see the owner's memory, files or tools, and nothing it says comes from this PC. **Amended 2026-12-09:** when the PC cannot be reached and the switch is already on, a typed plain-text question is answered by this phone's model (`localai/PhoneFallback.kt`), marked as answered on the phone with no memory, files or tools, and never added to the history the PC sees; with the switch off nothing is ever loaded. **The ordinary Jarvis chat still uses the model on this PC whenever it can be reached**. **Amended 2026-12-09 (speed test):** the Local AI screen also has a "Run speed test" plate that times one fixed question on the loaded model and keeps a phone-only history (`localai/LocalAiBenchmark.kt`); it is part of the same one-sided screen and adds no route and no network path. **Amended 2026-12-12 (chat and Live):** the same switch can be turned on, turned off or asked about in either chat box or in Atlas Live on the phone ("turn on the phone's model", "turn off local AI", "is the phone's model on?"; `localai/LocalAiCommand.kt`). The phone answers those sentences itself and sends nothing to the PC, because the switch is the phone's own; one of them can be typed even while the PC cannot be reached. It still ships off. **Amended 2026-12-12 (personality):** the phone's model now speaks in the personality the owner picked on the PC. The phone keeps the PC's active preset title and description (the PC's own words, from `GET /api/manner`, re-read on each `manner` event) in its private preferences (`localai/LocalPersona.kt`), and adds one short sentence to the model's system line; with no preset heard, the line is exactly as before. It adds no route, sends nothing, and carries no memory. So the desktop still has nothing to match: it has no on-device row, no setting and no route, and the offline-sync design (`docs/MOBILE HARNESS WORK/ON-DEVICE-AI-OFFLINE-SYNC-DESIGN.md`) is older than the engine and is not what shipped. The chat answer is `backend/jarvis_quick.py`'s `ONDEVICE_MODEL_ANSWER`, which says all of that in one answer. **Amended 2026-12-14 (phone tools while the PC is off):** with the PC unreachable, a plain typed request for a timer, alarm, reminder or note is done on the phone by fixed rules with no model (`offline/PhoneTools.kt`): timers and alarms go to the phone's Clock app, notes stay in a private file on the phone. Its own switch, on by default, sits on the Local AI screen. With the PC reachable the words still go to the PC. The desktop has nothing to match, because it is the PC and is never away from it; no route is added. **Amended 2026-12-14 (hearing you on the phone while the PC is off):** with the PC unreachable, the talk button on an unlocked phone turns the clip into words on the phone (`offline/speech`: Android's on-device recognizer now, Atlas's own small speech model next), answers with the phone's tools or model and reads the answer in the phone's offline voice. Phone only on purpose for the same reason: the desktop is the PC, which does its own speech-to-text. **Amended 2026-12-19 (Atlas's own speech model):** the default engine for that is Moonshine Tiny (Useful Sensors, MIT, English only), run by the same ONNX Runtime 1.22.0 as the wake word (`offline/speech/MoonshineSpeech.kt`). Its two model files (about 28 MB) are NOT in the APK: the phone downloads them only when the owner taps Download on the Local AI screen (or turns that engine on while they are missing), from one pinned commit of Useful Sensors' Hugging Face repository, through the same client and Wi-Fi rule as the other model downloads, and keeps each only if its size and SHA-256 match the values written in `modeldl/SpeechModelFiles.kt`. The engine itself never fetches anything; it loads on first use and is let go 90 seconds after the last clip. Still phone only, for the same reason. **Amended 2026-12-14 (messages kept for the PC):** a typed or pasted message the PC surely did not get is kept in a private file on the phone, listed on Home as "Waiting for your PC", and sent when the link is back, one at a time (`offline/PcWait.kt`); a message whose connection broke mid-send, a photo, a file and words heard by voice are never kept. It adds no route: the kept message goes through the same chat send as any typed message. Phone only on purpose: the desktop is the PC and never waits for itself. **Amended 2026-12-14 (a model from a link):** the Local AI screen can fetch one `.gguf` file from an `https` link the owner pastes, only on his tap, after a size and fit check, through the same model store as an import (`modeldl/`). It sends nothing about the owner and never talks to the PC. Phone only on purpose: the desktop's models come from Ollama, which already pulls a model by name. |
 | The code-protection tool check (`backend/jarvis_obfuscation.py`, `backend/jarvis_quick.py`; 2026-11-12, #1228) | **PC-only, and it only ever says what is installed.** Nothing in it obfuscates, hardens or changes a file: it reads the tool list on this PC and starts a tool's own `--version`, and every request to obfuscate gets ONE fixed sentence - "Jarvis cannot obfuscate or harden code in this build, so nothing was run and no approval card was raised." There is no `project_obfuscate` action, no card, no tier line and no route, so there is nothing a phone could show or change; the feature-list row is deliberately absent (a row would read as an ability). JARVIS-API section 220 is the section. |
 | The desktop companion's four switches and three preferences (`backend/jarvis_companion.py`; 2026-11-12, #1229) | **Desktop-only, and the drawing half is not built on either app.** The module does not draw anything, open a window, read another program's controls, recognise text in a picture, or click, type or take a screenshot (`jarvis_companion.py`'s own docstring). The four switches and three preferences save a preference to `~/.openjarvis/companion_settings.json` and every answer says "this build does not draw the companion yet, so nothing changes on screen"; they ship off, so no screen reads ON for nothing. The phone could not draw them even if they worked - a companion window over other apps is the PC's own surface - so it shows the seven honest answers and no switch (JARVIS-API section 219). No feature-list row: the ability does not exist, and the preferences are not abilities. |
 | On the Hardware screen: the memory bars, the "Details" arithmetic, Copy for the one PowerShell line, and the "exactly what is made" Modelfile (desktop Settings, Hardware and models) | The phone shows the cards (names and memory), what runs now, the three setups in the PC's words, their steps, Measure, and the line itself to read (the phone's Brain, Hardware - the design's section 4.6 asks for that much and no more). The line runs on the PC, so Copy belongs there; the bars and the arithmetic are the design's "Details", which a phone screen does not need to choose a setup. Every route is on both apps (JARVIS-API §20). |

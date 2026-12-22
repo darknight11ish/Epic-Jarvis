@@ -68,7 +68,7 @@ object Calendar {
     const val EVENT = "calendar"
 
     /** The section's own name, on both apps and in the widget's picker entry. */
-    const val TITLE = "Jarvis Calendar"
+    const val TITLE = "Atlas Calendar"
 
     /**
      * What the calendar is, under its heading. Says "on your PC" rather than
@@ -81,7 +81,7 @@ object Calendar {
             "widget shows today."
 
     /** The PC's own switch is off: the screen still opens and says so. */
-    const val OFF = "The Jarvis calendar is off."
+    const val OFF = "The Atlas calendar is off."
     const val OFF_DETAIL = "Nothing is deleted. Turning it back on shows everything again."
     const val TURN_ON = "Turn it on"
 
@@ -136,7 +136,7 @@ object Calendar {
     const val STALE_SUB = "Tap to open Atlas and reconnect"
 
     /** The widget while the feature is off (design decision D5). */
-    const val OFF_WIDGET = "Jarvis Calendar is off"
+    const val OFF_WIDGET = "Atlas Calendar is off"
     const val OFF_WIDGET_SUB = "tap to turn it on"
 
     /** The buttons on the screen. */
@@ -837,9 +837,9 @@ object Calendar {
     private fun defaultSaid(b: JsonObject?): String = when {
         b?.get("event") is JsonObject -> "Saved."
         b != null && (b.flag("on") != null) -> if (b.flag("on") == true) {
-            "The Jarvis calendar is on."
+            "The Atlas calendar is on."
         } else {
-            "The Jarvis calendar is off. Nothing was deleted."
+            "The Atlas calendar is off. Nothing was deleted."
         }
         else -> "Done."
     }

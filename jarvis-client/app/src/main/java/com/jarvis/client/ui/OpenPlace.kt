@@ -71,6 +71,9 @@ object OpenPlace {
         // "Animal options" is a card of its own on the desktop; on the phone it
         // is inside Appearance, so the same row is where it opens.
         "animal-options" to Where.Go(Screen.SETTINGS, "appearance-card"),
+        // "How full is this chat" (2026-12-13): a switch inside the "A new
+        // conversation starts after" item, so that row is where it opens.
+        "chat-fullness" to Where.Go(Screen.SETTINGS, "idle-new"),
         // "Approval cards" (the owner's request of 2026-10-09): its own row on
         // Settings, right under Appearance, and the setting itself is the PC's
         // (GET/POST /api/card-prefs) - so "open approval cards" lands on the
@@ -170,6 +173,13 @@ object OpenPlace {
         // `todo-carryover` item key of its own, and none is owed: the control is
         // drawn one tap inside it, from the same PC route.
         "todo-carryover" to Where.Go(Screen.SETTINGS, "limits"),
+        // "Coaching" (2026-12-12, jarvis_coaching.py): the push dial and the
+        // pause. A card of its own on the desktop; on the phone the same control
+        // is drawn INSIDE "How Atlas talks" (SettingsScreen.kt's CoachingSection,
+        // in the "manner" row; CoachingPlate.kt), from the same PC route - so
+        // "open coaching settings" lands on that row. No `coaching` item key of
+        // its own, the same shape as the to-do carry-over above.
+        "coaching" to Where.Go(Screen.SETTINGS, "manner"),
         // "A new conversation starts after" (the audit of 2026-10-08): a
         // CLIENT-SIDE choice with its own Settings row on the phone
         // (SettingsScreen.kt, item "idle-new"; IdleNewPlate.kt), so "open a new
@@ -192,6 +202,10 @@ object OpenPlace {
         // "Search everywhere" (2026-12-13): its own Settings row
         // (SettingsScreen.kt, item "search-everywhere").
         "search-everywhere" to Where.Go(Screen.SETTINGS, "search-everywhere"),
+
+        // "Routines" (2026-12-13): its own Settings row (SettingsScreen.kt,
+        // item "routines").
+        "routines" to Where.Go(Screen.SETTINGS, "routines"),
         // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
         // JARVIS-API section 147): the PC's twenty-five questions in seven
         // sections, its read-only plan and one progress line. An ordinary
@@ -207,7 +221,7 @@ object OpenPlace {
         // read-only index, not a settings section), so there is no desktop row
         // for this id to name. It changes nothing - the screen only lists.
         "all-features" to Where.Go(Screen.SETTINGS, "all-features"),
-        // "Jarvis Calendar" (2026-10-29; the owner's ask: a full calendar of
+        // "Atlas Calendar" (2026-10-29; the owner's ask: a full calendar of
         // Jarvis's own, ON by default and disableable): its one Settings row is
         // the feature's own ON/OFF switch (SettingsScreen.kt, item "calendar",
         // always drawn; CalendarSettingsPlate.kt), so "open the calendar" - and
@@ -337,6 +351,12 @@ object OpenPlace {
         // app="desktop" and its menu row is desktop-only). The phone changes it
         // by asking, and "open hands off" answers with the honest PC-only sentence.
         "hands-off",
+        // "Show me where to click" (2026-12-13, jarvis_show_where.py): the
+        // outline is drawn on the PC's own screen, so the switch's card is the
+        // PC's only (its registry Section says app="desktop" and its menu row
+        // is desktop-only). The phone turns it on or off by asking, and "open
+        // show me where to click" answers with the honest PC-only sentence.
+        "show-where",
         // The second voice program, VoiceStudio (2026-11-13, the awareness
         // audit's GAP-9; its card is settings.html's, and the registry's own
         // Section for it says app="desktop"). The switch is typed on the PC -

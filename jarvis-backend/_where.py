@@ -417,6 +417,23 @@ SHIPPED = (
     # Helpers (2026-12-19): Atlas splits one long job into a few pieces behind ONE approval card;
     # each helper only reads, runs one after another on the loaded model; reached by the chat door - no patch
     "jarvis_helpers.py",
+    # Photo search (2026-12-12): descriptions of the owner's own photos folder, written by the Pictures
+    # lane after the screen-safety door, searched on this PC; off by default; chat door - no patch
+    "jarvis_photo_search.py",
+    # Audio episodes (2026-12-12): a script written by the everyday model and read by Atlas's own
+    # voice, saved as a new .wav and .txt on this PC; chat door - no patch
+    "jarvis_audio_episode.py",
+    # Wake my PC (2026-12-12): reads this PC's own network card address for the phone's wake-up
+    # signal and says the setup steps; changes nothing; chat door - no patch
+    "jarvis_wake_pc.py",
+    # Booking and buying (2026-12-12): four ways of paying, each with its own switch; one card per
+    # purchase; Atlas hands over the shop's link and pays nothing itself yet; chat door - no patch
+    "jarvis_payments.py",
+    # The right fact at the right moment (2026-12-12): saved facts on the morning brief's 2-minute
+    # prep cards; reads saved facts only, no model, no write; jarvis_briefing.live_deps - no patch
+    "jarvis_prep_facts.py",
+    # Screen history (2026-12-12): off by default, words only, encrypted on this PC.
+    "jarvis_screen_history.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",
@@ -433,6 +450,10 @@ SHIPPED = (
     # Memory lock (2026-12-11, DEF-055): memory.db can be locked as a whole file (SQLCipher); off unless
     # `[memory] encrypt` is on; jarvis_memory.py opens through it - no patch
     "jarvis_sealed_db.py",
+    # Check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list from its own install(), called by
+    # plugins/ready/checkin-list - no patch. Off by default; one "ask" card to turn it on, off at once.
+    "jarvis_checkin_list.py",
+
     # Promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer
     # - no patch. OFFERS a reminder when the owner promises something on a day in chat; only the owner's tap sets one.
     "jarvis_promise.py",
@@ -555,6 +576,12 @@ SHIPPED = (
     # the ready plug-in plugins/ready/answer-style - no patch of its own, the
     # same shape the read-aloud switch took. A cardless preference either way.
     "jarvis_answer_style.py",
+    # The coaching dial and pause (2026-12-12): off / gentle / firm, and a
+    # pause, for the owner's own habit and goal nudges - one file beside
+    # manner.json. GET/POST /api/coaching come from its own install(), called
+    # by the ready plug-in plugins/ready/coaching - no patch of its own.
+    # jarvis_schedule.py and jarvis_goals.py read it lazily. Cardless.
+    "jarvis_coaching.py",
     # The "About you" card and the style card (2026-12-06, design: the project
     # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
     # from facts the owner approved, kept in about-card.json, off until the
@@ -2197,8 +2224,13 @@ SHIPPED = (
     # and jarvis_quick calls its handle(). It sits BEFORE jarvis_bench.py,
     # which stays LAST.
     "jarvis_hands_off.py",    # hands off: the owner's own mouse or key pauses a job Atlas is doing in another program; Esc twice ends it (2026-12-19)
+
+    "jarvis_chat_fullness.py",   # how full is this chat: the line under the chat, its switch and the question (2026-12-13)
+    "jarvis_show_where.py",   # show me where to click: outline one control in another program, never click it (2026-12-13)
     "jarvis_ui_layout.py",
     "jarvis_search_everywhere.py",  # search everywhere: one question asked of the chats, facts, files and notes searches that already exist; names only, private (2026-12-13)
+
+    "jarvis_routines.py",   # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
     "jarvis_modes.py",      # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     "jarvis_learn_mistakes.py",  # learning from mistakes: no, I meant counts, the playbook check runs overnight by itself (2026-12-14)

@@ -481,6 +481,9 @@ internal fun RemindersScreen(
                         }
                     }
                 }
+                // Place reminders (2026-12-12): kept and watched on this phone only.
+                Gap(14)
+                PlaceRemindersSection()
             }
 
             Gap(8)

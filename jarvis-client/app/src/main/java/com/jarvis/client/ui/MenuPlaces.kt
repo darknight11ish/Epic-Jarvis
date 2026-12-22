@@ -119,6 +119,11 @@ object MenuPlaces {
         // item "search-everywhere") and hideable menu
         // (`settings.search-everywhere`, backend/jarvis_menus.py).
         "search-everywhere" to "settings.search-everywhere",
+
+        // "Routines" (2026-12-13): its own row (SettingsScreen.kt, item
+        // "routines") and hideable menu (`settings.routines`,
+        // backend/jarvis_menus.py).
+        "routines" to "settings.routines",
         // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
         // JARVIS-API section 147): the PC's twenty-five questions in seven
         // sections, its read-only plan and one progress line. Its own Settings
@@ -139,7 +144,7 @@ object MenuPlaces {
         // the screen's rows, and a row here is what makes it findable in
         // FindAnything (which lists every phone menu that has a place).
         "all-features" to "settings.all-features",
-        // "Jarvis Calendar" (2026-10-29): the phone's own calendar row
+        // "Atlas Calendar" (2026-10-29): the phone's own calendar row
         // (SettingsScreen.kt, `item(key = "calendar")`, CalendarSettingsPlate.kt)
         // and the registry's phone-only Section `calendar`, which
         // test_menu_visibility now requires to be a menu as well
@@ -283,6 +288,7 @@ object MenuPlaces {
         // another as if it were a map entry is read as a menu id of its own and
         // fails that check. Naming ids in backticks, as above, is safe.
         "settings.animal-options" to "SettingsScreen: the animal options inside the Appearance item, which SETTINGS_ALIAS already opens for it",
+        "settings.chat-fullness" to "SettingsScreen: the Show how full the chat is switch inside the A new conversation starts after item, which SETTINGS_ALIAS already opens for it",
         "settings.updates" to "ReadinessScreen: the Check for new versions row inside the This app card on Platform checks",
         "settings.about" to "FaqScreen: the About card at the end of Help",
         "brain.history.tags" to "HistoryScreen: the tag chips and the tag editor, which take that screen over",
@@ -320,9 +326,11 @@ object MenuPlaces {
         }
     }
 
-    /** OpenPlace sends the registry's ids; two of them are drawn under another item key. */
+    /** OpenPlace sends the registry's ids; three of them are drawn under another item key. */
     val SETTINGS_ALIAS: Map<String, String> = mapOf(
         "appearance-card" to "appearance",
         "animal-options" to "appearance",
+        // "How full is this chat" (2026-12-13) is drawn inside the idle-new item.
+        "chat-fullness" to "idle-new",
     )
 }

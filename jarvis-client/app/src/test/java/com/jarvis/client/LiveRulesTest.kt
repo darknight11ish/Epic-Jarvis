@@ -50,6 +50,16 @@ class LiveRulesTest {
     private fun strings(o: JsonObject): Map<String, String> = o.mapValues { it.value.jsonPrimitive.content }
 
     @Test
+    fun `early start is sent only when the PC plainly says it is on`() {
+        fun status(text: String) = JarvisJson.parseToJsonElement(text) as JsonObject
+        assertTrue(LiveRules.earlyStart(status("""{"limits":{"early_start":true}}""")))
+        assertFalse(LiveRules.earlyStart(status("""{"limits":{"early_start":false}}""")))
+        assertFalse("a string is not a yes", LiveRules.earlyStart(status("""{"limits":{"early_start":"true"}}""")))
+        assertFalse("an older PC never gets a draft", LiveRules.earlyStart(status("""{"limits":{}}""")))
+        assertFalse(LiveRules.earlyStart(null))
+    }
+
+    @Test
     fun `the fixed words are the PC's`() {
         assertEquals(table.s("title"), LiveRules.TITLE)
         assertEquals(table.s("dot"), LiveRules.DOT)

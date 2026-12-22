@@ -570,6 +570,19 @@ data class HomeState(
      */
     val chatNote: String? = null,
     /**
+     * "How full is this chat" (2026-12-13, [com.jarvis.client.net.ChatFullness]):
+     * one line once the chat is half full, or null; [freshSummary] once it is
+     * nearly full, for "Start fresh with a summary".
+     */
+    val chatFullness: String? = null,
+    val freshSummary: Boolean = false,
+    /**
+     * "Pick up where we left off" (a personal touch, 2026-12-12): the last
+     * chat, offered in ONE line while this chat is still empty, or null. Only
+     * a tap reopens it ([com.jarvis.client.net.PickUp]).
+     */
+    val pickUp: com.jarvis.client.net.PickUp.Offer? = null,
+    /**
      * This conversation read outside text (a chat carried on that did, or one
      * that read a page or an email since): a line under the reply says so for
      * as long as the conversation lasts, not only until the next question
@@ -1167,6 +1180,12 @@ data class HomeActions(
     val onEarlierChats: () -> Unit = {},
     /** The line about the chat itself, dismissed. */
     val onDismissChatNote: () -> Unit = {},
+    /** "Start fresh with a summary" ([com.jarvis.client.net.ChatSession.startFreshWithSummary]). */
+    val onFreshSummary: () -> Unit = {},
+    /** "Pick up": reopen the offered chat here, the same as History's "Continue this chat". */
+    val onPickUp: (String) -> Unit = {},
+    /** "Not now": hide the offer for that chat. */
+    val onDismissPickUp: () -> Unit = {},
     /**
      * File the owner's own words in Logseq ("logseq"), Joplin ("joplin") or
      * Obsidian ("obsidian") through the desktop -
@@ -5598,6 +5617,39 @@ private fun AnswerMenuLine(line: String, onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * "Pick up where we left off" (2026-12-12): one line and two quiet taps.
+ * "Pick up" reopens the last chat; "Not now" hides the line for that chat.
+ * Nothing happens unless one is tapped.
+ */
+@Composable
+private fun PickUpLine(offer: com.jarvis.client.net.PickUp.Offer, actions: HomeActions) {
+    val chrome = LocalChrome.current
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            offer.words,
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textMid,
+            modifier = Modifier.weight(1f).liveStatus(),
+        )
+        Quiet(
+            com.jarvis.client.net.PickUp.OPEN,
+            color = chrome.textMid,
+            modifier = Modifier.semantics { contentDescription = "Pick up your last chat" },
+            onClick = { actions.onPickUp(offer.id) },
+        )
+        Quiet(
+            com.jarvis.client.net.PickUp.NOT_NOW,
+            color = chrome.textLo,
+            modifier = Modifier.semantics { contentDescription = "Not now: hide the offer to pick up your last chat" },
+            onClick = actions.onDismissPickUp,
+        )
+    }
+}
+
 @Composable
 private fun Composer(
     state: HomeState,
@@ -5755,6 +5807,22 @@ private fun Composer(
             )
         }
     }
+    // "How full is this chat" (2026-12-13, net/ChatFullness.kt): one quiet
+    // line, counted from this phone's own history, and near the end a way to
+    // start fresh carrying a short summary.
+    state.chatFullness?.let { line ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                line,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+                modifier = Modifier.weight(1f),
+            )
+            if (state.freshSummary) {
+                Quiet(com.jarvis.client.net.ChatFullness.BUTTON, color = chrome.textMid, onClick = actions.onFreshSummary)
+            }
+        }
+    }
     // A temporary chat still says so while it is on - the marker for the
     // whole chat (the owner's decision, 2026-09-28). Starting or ending it
     // moved into the More menu on 2026-10-25, and one tap deeper behind the
@@ -5902,6 +5970,7 @@ private fun Composer(
             color = chrome.textLo,
             modifier = Modifier.padding(bottom = 6.dp),
         )
+        state.pickUp?.let { offer -> PickUpLine(offer, actions) }
     }
     // "Was this answer right?" with no finished answer on screen to open a
     // menu for: said here, right above the box the words are in, rather than

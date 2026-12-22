@@ -1712,6 +1712,8 @@ GROUPS = (
                       "overnight_research",
                       # Helpers (jarvis_helpers.py, 2026-12-19): ONE card per job.
                       "helpers_start",
+                      # Booking and buying (jarvis_payments.py, 2026-12-12): one card each, always.
+                      "payments_enable", "purchase_page_read", "purchase_approve",
                       # The product check (jarvis_product_check.py, 2026-11-04):
                       # ONE PC-only card per Amazon product page, read once in
                       # the owner's own signed-in browser. A card can name it, so
@@ -1861,7 +1863,11 @@ GROUPS = (
                                       "second_card_enable", "second_card_browser_enable",
                                       "second_card_combined_enable", "second_card_third_assign",
                                       "chat_card_pin",
-                                      "screen_picture_enable", "big_model_enable"]),
+                                      "screen_picture_enable", "big_model_enable",
+                                      # Screen history (jarvis_screen_history.py, 2026-12-12):
+                                      # OFF by default; ON is ONE card, the module refuses any
+                                      # tier but "ask"; off, pause and delete need no card.
+                                      "screen_history_on"]),
     # Jarvis Live (the owner's decision of 2026-09-28; jarvis_live.py): the
     # page promises every action, and starting Live is one (the review of
     # 2026-09-28). Decided in the code: no card, ever.

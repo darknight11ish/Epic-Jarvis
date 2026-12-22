@@ -48,6 +48,7 @@ const ALLOWED_INLINE = {
   "live-badge.html": 1,
   "onboarding.html": 2,
   "progress-box.html": 0,
+  "show-where.html": 0,
   "settings.html": 1,
   "watch-badge.html": 1,
   "widget.html": 1,

@@ -30,7 +30,7 @@ no connection, no card - and this suite holds it to the truth:
   2. near misses keep their own answer - a reminder is still a reminder, "open
      my calendar" still opens it, and one more condition still falls through.
      **Since 2026-10-31 (pass 11) a plain "what's on my calendar today" is the
-     LOCAL Jarvis Calendar's read** (`local_calendar_read`, the chat-honesty
+     LOCAL Atlas Calendar's read** (`local_calendar_read`, the chat-honesty
      lane), not this suite's and not the model's: this file now checks that the
      Google answer still owns the CONNECT shapes and the event changes, and
      reads its own disconnected sentence through the module itself;
@@ -279,7 +279,7 @@ def t_one_owner_per_sentence():
         ("sync my calendar with jarvis", "calendar_setup", None, None),
         # -- the Google answer: reads and event changes, asked only last --
         # Since 2026-10-31 (pass 11) a calendar READ is answered by the LOCAL
-        # Jarvis Calendar (`local_calendar_read`) before this fall-through, so
+        # Atlas Calendar (`local_calendar_read`) before this fall-through, so
         # only the CONNECT shapes are this suite's read-owner rows now; the
         # Google answer still owns the event changes and its connect sentence.
         ("what's on my calendar today", "local_calendar_read", None, None),

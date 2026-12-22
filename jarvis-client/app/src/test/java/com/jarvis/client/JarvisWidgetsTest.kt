@@ -481,7 +481,7 @@ class JarvisWidgetsTest {
             )
             assertTrue(
                 "slot ${index + 1} points at the board's provider info",
-                block.contains("android:resource=\"@xml/widget_board_info\""),
+                block.contains("android:resource=\"@xml/widget_board_info" + (if (index == 0) "" else "_${index + 1}") + "\""),
             )
             assertTrue(
                 "$name exists as a GlanceAppWidgetReceiver",

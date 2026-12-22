@@ -795,8 +795,14 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
     nothing - a server with no body reader cannot have asked a person."""
     widgets = _install_widgets(handler_cls, origin_ok, token_ok, read_body)
     styles = _install_styles(handler_cls, origin_ok, token_ok, read_body)
-    styles += _install_search_everywhere(handler_cls, origin_ok, token_ok, read_body)
     styles += _install_hands_off(handler_cls, origin_ok, token_ok, read_body)
+
+    styles += _install_search_everywhere(handler_cls, origin_ok, token_ok, read_body)
+
+    styles += _install_routines(handler_cls, origin_ok, token_ok, read_body)
+
+    styles += _install_chat_fullness(handler_cls, origin_ok, token_ok, read_body)
+    styles += _install_show_where(handler_cls, origin_ok, token_ok, read_body)
     if (getattr(handler_cls.do_GET, "_jarvis_brain_reads", False)
             or handler_cls.__dict__.get("_jarvis_brain_reads_on")):
         return ("  brain      Search old chats, fact history, a chat's facts, PC help, "
@@ -922,7 +928,6 @@ def _install_search_everywhere(handler_cls, origin_ok, token_ok, read_body) -> s
                 "settings are off until jarvis_search_everywhere.py is back: run "
                 "apply-patches.ps1 again")
 
-
 def _install_hands_off(handler_cls, origin_ok, token_ok, read_body) -> str:
     """Hands off, you take over (jarvis_hands_off.py, 2026-12-19): GET and POST
     /api/hands-off (the switch and the after-takeover choice only), wrapped
@@ -934,6 +939,43 @@ def _install_hands_off(handler_cls, origin_ok, token_ok, read_body) -> str:
     except Exception as exc:
         return (f"\n  handsoff   NOT ON ({type(exc).__name__}) - Hands off is off until "
                 "jarvis_hands_off.py is back: run apply-patches.ps1 again")
+
+
+def _install_routines(handler_cls, origin_ok, token_ok, read_body) -> str:
+    """Routines you say once (jarvis_routines.py, 2026-12-13): GET and POST
+    /api/routines, wrapped round the same Handler, exactly as the widget
+    routes are. Never raises."""
+    try:
+        import jarvis_routines
+        return "\n" + jarvis_routines.install(handler_cls, origin_ok=origin_ok,
+                                               token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        return (f"\n  routines   NOT ON ({type(exc).__name__}) - Routines are off until "
+                "jarvis_routines.py is back: run apply-patches.ps1 again")
+
+def _install_chat_fullness(handler_cls, origin_ok, token_ok, read_body) -> str:
+    """How full is this chat (jarvis_chat_fullness.py, 2026-12-13): GET and POST
+    /api/chat-fullness (the switch only), wrapped round the same Handler, exactly
+    as the widget routes are. Never raises."""
+    try:
+        import jarvis_chat_fullness
+        return "\n" + jarvis_chat_fullness.install(handler_cls, origin_ok=origin_ok,
+                                                    token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        return (f"\n  chatfull   NOT ON ({type(exc).__name__}) - the chat fullness line is off "
+                "until jarvis_chat_fullness.py is back: run apply-patches.ps1 again")
+
+def _install_show_where(handler_cls, origin_ok, token_ok, read_body) -> str:
+    """Show me where to click (jarvis_show_where.py, 2026-12-13): GET and POST
+    /api/show-where (the switch only), wrapped round the same Handler, exactly
+    as the widget routes are. Never raises."""
+    try:
+        import jarvis_show_where
+        return "\n" + jarvis_show_where.install(handler_cls, origin_ok=origin_ok,
+                                                 token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        return (f"\n  showwhere  NOT ON ({type(exc).__name__}) - Show me where to click is off "
+                "until jarvis_show_where.py is back: run apply-patches.ps1 again")
 
 
 def _install_styles(handler_cls, origin_ok, token_ok, read_body) -> str:

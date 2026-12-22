@@ -8,7 +8,8 @@
      picker shows the same sentence rather than the launcher's fallback. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_initial"
-    android:previewLayout="@layout/widget_initial"
+    android:previewLayout="@layout/widget_preview_quicklink"
+    android:previewImage="@drawable/widget_preview_quicklink"
     android:description="@string/widget_quicklink_desc"
     android:minWidth="180dp"
     android:minHeight="60dp"

@@ -186,6 +186,14 @@ NO_PATCH = {
     # The owner's trackers (2026-12-15, jarvis_trackers.py): GET/POST
     # /api/trackers from its own install(), no patch, the same shape.
     "trackers",
+    # The coaching dial and pause (2026-12-12, jarvis_coaching.py): GET/POST
+    # /api/coaching from its own install(), no patch, the same shape.
+    "coaching",
+
+    # Check-ins you write yourself (2026-12-12, jarvis_checkin_list.py): GET/POST
+    # /api/checkin-list from its own install(), no patch, the same shape.
+    "checkin-list",
+
     # Promise reminders (2026-12-13, jarvis_promise.py): GET/POST
     # /api/promise from its own install(), no patch, the same shape.
     "promise-offer",

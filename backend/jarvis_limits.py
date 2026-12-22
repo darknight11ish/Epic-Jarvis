@@ -126,6 +126,39 @@ def _time_checked(value) -> str:
 
 
 # ---------------------------------------------------------------------------
+#   A line of words - the owner's own phrases (2026-12-13)
+# ---------------------------------------------------------------------------
+#: The kind a row of WORDS carries: one line of text the owner reads and edits
+#: as it is, the first being the owner's own words that start Atlas Live
+#: (`[live] start_words`, phrases separated by ";"). Like a clock time it is
+#: never a number, and like a clock time the CHECK belongs to the module that
+#: owns the value (`jarvis_live.check_start_words`), never a copy here. Neither
+#: direction loosens anything, so a words row asks no card.
+KIND_WORDS = "words"
+
+
+def _words_checked(limit, value) -> str:
+    """`value` as the owning module would store it, or a SettingsFileError."""
+    if limit.key != LIVE_START_WORDS:
+        raise SettingsFileError("That setting does not take words.")
+    try:
+        import jarvis_live as JL                           # noqa: PLC0415
+    except Exception:
+        raise SettingsFileError("The PC's Atlas does not have Atlas Live installed, "
+                                "so nothing was changed")
+    if not isinstance(value, str):
+        raise SettingsFileError("Send the words as text.")
+    try:
+        return JL.check_start_words(value)
+    except JL.StartWordsError as exc:
+        raise SettingsFileError(str(exc))
+
+
+#: The one words row so far.
+LIVE_START_WORDS = "live_start_words"
+
+
+# ---------------------------------------------------------------------------
 #   The one value that lives outside the settings file
 # ---------------------------------------------------------------------------
 #: The voice check passes a clip when its similarity to the owner's enrolled
@@ -313,10 +346,59 @@ class _VoiceBar:
                                     f"({exc}), so nothing was changed")
 
 
+#: "Live speed" (the owner's pick 5A, 2026-12-14): one choice that sets the
+#: Live rows below it at once. The number is the choice's id; 0 is "Custom" -
+#: the rows hold something no choice sets, because the owner changed one of
+#: them on its own, which he asked to stay possible.
+LIVE_SPEED_SOURCE = "live_speed"
+LIVE_SPEED_CUSTOM = 0
+#: id -> (name, {row key: value}). The voice on a graphics card is NOT in any of
+#: them: turning it on asks a card, and it is not timed on the owner's cards
+#: yet, so it stays its own switch (and its own Auto).
+LIVE_SPEEDS: dict = {
+    1: ("Fastest", {"live_finish_wait": 900, "live_smaller_model": True,
+                    "live_early_start": True}),
+    2: ("Balanced", {"live_finish_wait": 1500, "live_smaller_model": False,
+                     "live_early_start": True}),
+    3: ("Best answers", {"live_finish_wait": 2500, "live_smaller_model": False,
+                         "live_early_start": True}),
+}
+
+
+class _LiveSpeed:
+    """The "Live speed" row's value, made from the rows it sets.
+
+    Nothing is stored for this row itself: `read` looks at the three rows and
+    names the choice they match (or Custom), and `write` changes those rows
+    through `set_limit`, each the way its own Settings row would. So the
+    choice can never disagree with the rows, and a row changed on its own
+    simply makes this one read "Custom"."""
+
+    name = LIVE_SPEED_SOURCE
+    module = "jarvis_live"
+    owner = "jarvis_live.py"
+
+    def read(self) -> int:
+        now = {key: value_of(find(key)) for key in LIVE_SPEEDS[2][1]}
+        for sid, (_name, rows) in LIVE_SPEEDS.items():
+            if all(now.get(k) == v for k, v in rows.items()):
+                return sid
+        return LIVE_SPEED_CUSTOM
+
+    def check(self, value) -> None:
+        if value not in LIVE_SPEEDS:
+            raise SettingsFileError("Choose Fastest, Balanced or Best answers.")
+
+    def write(self, value) -> None:
+        self.check(value)
+        for key, want in LIVE_SPEEDS[value][1].items():
+            set_limit(key, want)
+
+
 #: The non-toml homes a row may name, by the name the row uses. A source is the
 #: ONLY thing that reads or writes that row's value, and a row naming one
 #: carries no `[table].key` at all.
-SOURCES: dict = {VOICE_BAR_SOURCE: _VoiceBar()}
+SOURCES: dict = {VOICE_BAR_SOURCE: _VoiceBar(), LIVE_SPEED_SOURCE: _LiveSpeed()}
 
 
 # ---------------------------------------------------------------------------
@@ -386,6 +468,13 @@ class Limit:
     #: or stay quiet). None on every other row.
     loosens_at: object = None
 
+    #: A NAME for each of `choices`, in the same order (2026-12-14, the owner's
+    #: "Quick, Balanced and Patient" and "Fastest, Balanced, Best answers").
+    #: Sent to both apps as the view's additive `labels`; an app that does not
+    #: know the field draws the numbers, as it always has. Empty on every older
+    #: row.
+    labels: tuple = ()
+
     @property
     def loosen_up(self) -> bool:
         """Kept for the wire: the view's own `loosen_up` says "a BIGGER value is
@@ -405,6 +494,8 @@ class Limit:
             # A clock time reads as itself. It is never turned into a number of
             # minutes: "1320" with no explanation is worse than no row at all.
             return f"{value}"
+        if self.kind == KIND_WORDS:
+            return f"{value}" if str(value or "").strip() else "none yet"
         return f"{_words(value)}{(' ' + self.unit) if self.unit else ''}"
 
 
@@ -481,6 +572,23 @@ def _reload_voice() -> None:
         jarvis_speech.reload_tts()
     except Exception:
         pass
+
+
+def _finish_wait_says(v) -> str:
+    """Quick / Balanced / Patient, with the length; any other length is the
+    precise row's own words (it was set there, or by asking)."""
+    name = {900: "Quick", 1500: "Balanced", 2500: "Patient"}.get(int(v))
+    return f"{name} ({_finish_pause_says(v)})" if name else f"Custom ({_finish_pause_says(v)})"
+
+
+def _live_speed_says(v) -> str:
+    row = LIVE_SPEEDS.get(int(v))
+    return row[0] if row else "Custom (you changed one of its settings on its own)"
+
+
+def _voice_auto_says(v) -> str:
+    return ("let Atlas use the graphics card for its voice when it was timed faster" if v
+            else "do not pick the graphics card for the voice by itself")
 
 
 def _live_idle_says(v) -> str:
@@ -808,6 +916,34 @@ LIMITS: tuple = (
           app="both", on_text="on", off_text="off",
           note="Off by default. When on, Live says a short fixed sentence if it "
                "could not get an answer, instead of staying silent."),
+    # A PLAIN "HEY ATLAS" STARTS LIVE (the owner's choice of 2026-12-13, with a
+    # way back "in settings and through chat"). `[live].wake_alone_starts` is the
+    # key `jarvis_live.wake_alone_starts()` reads. ON by default; OFF is the
+    # older behaviour (a plain "Hey Atlas" listens for one sentence and goes
+    # back to waiting). Neither direction loosens anything, so no card: it only
+    # changes which words start Live. Live still starts only from a clip that
+    # passed the owner check and was long enough for a full check - the same
+    # bar "Hey Atlas, let's talk" already has - and the hands-free Live setting
+    # (button start only) still refuses it.
+    Limit("live_wake_alone_starts", "live", "wake_alone_starts",
+          "A plain \"Hey Atlas\" starts Atlas Live", "bool", True,
+          app="both", on_text="on", off_text="off",
+          note="On by default. When off, a plain \"Hey Atlas\" listens for one "
+               "sentence instead, and \"Hey Atlas, let's talk\" still starts "
+               "Live."),
+    # THE OWNER'S OWN WORDS THAT START LIVE (2026-12-13, the owner's "the
+    # ability to change it to other terms in settings and through chat"). A
+    # line of phrases separated by ";", said after "Hey Atlas" (or in the
+    # window after it, or with the talk button) - each one starts Live exactly
+    # as "let's talk" does, after the same owner check. The built-in phrases
+    # always work too. No card either way: a phrase only adds a sentence that
+    # starts Live on the owner's own checked voice; it lets nothing else in.
+    Limit(LIVE_START_WORDS, "live", "start_words",
+          "Your own words that start Atlas Live", KIND_WORDS, "",
+          app="both",
+          note="Say them after \"Hey Atlas\". Separate phrases with ; - for "
+               "example: let's chat; we need to talk. \"Let's talk\" always "
+               "works too. Up to 10 phrases, 2 to 8 words each."),
     # HOW LONG LIVE WAITS FOR YOU TO FINISH TALKING (2026-12-12, the owner's
     # "everything adjustable in settings"). `[live].max_pause_ms` was already
     # read by `jarvis_live.live_limits()` (500..4000, 1500 by default) and sent
@@ -848,6 +984,65 @@ LIMITS: tuple = (
           card_more="The voice then uses some of a graphics card's memory, which "
                     "the chat model may need.",
           says=_voice_card_says, after=_reload_voice),
+    # THE VOICE'S "AUTO" (the owner's pick 1A, 2026-12-14: "Auto, On or Off").
+    # `[voice] tts_auto`: with it on, `jarvis_speech._tts_provider()` uses a
+    # graphics card for the voice only when `tools/measure_tts_gpu.py --save`
+    # timed the card on THIS PC, saw it really used, and saw it faster. On
+    # (the row above) still means always and wins; both off is the processor.
+    # OFF by default until the owner's own timing exists; ON asks the same card
+    # the row above asks, for the same reason (a card's memory).
+    Limit("voice_graphics_card_auto", "voice", "tts_auto",
+          "Let Atlas pick the graphics card for its voice when it's faster",
+          "bool", False, loosening="up", app="both",
+          on_text="on", off_text="off",
+          note="Auto. Off by default. When on, the voice uses a graphics card only "
+               "after it has been timed on this PC and the card was faster; until "
+               "then it stays on the processor. \"Make Atlas's voice on a graphics "
+               "card\" above means always, and wins.",
+          card_more="The voice may then use some of a graphics card's memory, which "
+                    "the chat model may need.",
+          says=_voice_auto_says, after=_reload_voice),
+    # LIVE SPEED (the owner's picks 2A, 3B and 5A, 2026-12-14). Four rows:
+    #  - `live_finish_wait`: Quick, Balanced (today's 1.5 s) or Patient. The
+    #    SAME `[live].max_pause_ms` the precise row above writes; this row is the
+    #    three named choices, that one the exact length. A length set there that
+    #    is none of the three reads "Custom" here.
+    #  - `live_early_start`: start turning the owner's words into text while
+    #    Live waits to be sure he has finished (jarvis_speech._Draft). ON by
+    #    default - the owner's own choice, made knowing it was not yet measured
+    #    on his phone; the field-test page measures it.
+    #  - `live_smaller_model`: `[live] own_model`, the smaller, faster model in
+    #    Live (`[live] model`, qwen3:8b by default) instead of the chat's own.
+    #    OFF by default: the big model is the owner's default (2026-12-13).
+    #  - `live_speed`: the one choice that sets the three above (LIVE_SPEEDS).
+    # None of them loosens anything: Live must already be running, and none
+    # opens a microphone, reads or sends anything new.
+    Limit("live_speed", "", "", "Live speed", "int", 2,
+          choices=(1, 2, 3), labels=("Fastest", "Balanced", "Best answers"),
+          app="both", source=LIVE_SPEED_SOURCE,
+          note="Sets the three Live settings below at once. Fastest: quick pause and "
+               "the smaller model. Balanced: today's pause and the big model. Best "
+               "answers: a patient pause and the big model. Each can still be "
+               "changed on its own, and this then reads Custom.",
+          says=_live_speed_says),
+    Limit("live_finish_wait", "live", "max_pause_ms",
+          "How quickly Live answers after you pause",
+          "int", 1500, choices=(900, 1500, 2500),
+          labels=("Quick", "Balanced", "Patient"), app="both", unit="milliseconds",
+          note="Quick answers sooner but may cut you off when you stop to think. "
+               "Patient gives you more time. Balanced is today's 1.5 seconds.",
+          says=_finish_wait_says),
+    Limit("live_early_start", "live", "early_start",
+          "Start on your words before you've fully finished", "bool", True,
+          app="both",
+          note="On by default. While Live waits to be sure you've finished, it "
+               "starts turning your words into text, and throws that away if you "
+               "keep talking. It never answers or speaks early."),
+    Limit("live_smaller_model", "live", "own_model",
+          "Use the smaller, faster model in Live", "bool", False, app="both",
+          note="Off by default, so Live uses the same big model as chat. On answers "
+               "sooner with a smaller model, which can mean simpler answers, and "
+               "it loads a second model on a graphics card."),
 
     # `[initiative].gap_watch` - the checks between briefings (2026-12-13,
     # Boss's pick from the noticing-gaps review). ON by default because it is
@@ -1081,6 +1276,11 @@ def value_of(limit: Limit):
                 # shallower of the two and the one that frees no card.
                 return str(raw).strip().lower() == limit.on_text.strip().lower()
             return raw is True or str(raw).strip().lower() in ("true", "1", "on", "yes")
+        if limit.kind == KIND_WORDS:
+            # Through the owning module's own check: a hand-edited line it
+            # would refuse reads as the default (no phrases), which is also
+            # what jarvis_live.own_start_phrases() then uses.
+            return _words_checked(limit, "" if raw is None else str(raw))
         if limit.kind == KIND_TIME:
             # Read through the owning module's own check, so a hand-edited
             # "quiet_start = maybe" shows the owner the default rather than a
@@ -1112,6 +1312,8 @@ def _coerced(limit: Limit, value):
         # No low/high and no choices: a clock time is checked by SHAPE, by the
         # module that owns the value. See KIND_TIME.
         return _time_checked(value)
+    if limit.kind == KIND_WORDS:
+        return _words_checked(limit, value)
     try:
         number = int(float(str(value).strip())) if limit.kind == "int" else float(str(value).strip())
     except (TypeError, ValueError):
@@ -1140,7 +1342,7 @@ def _is_loosening(limit: Limit, now, want) -> bool:
         return False
     if limit.loosens_at is not None:
         return want == limit.loosens_at and now != limit.loosens_at
-    if limit.kind == KIND_TIME:
+    if limit.kind in (KIND_TIME, KIND_WORDS):
         # Neither direction loosens anything: which hours the PC is quiet in
         # does not let Jarvis do more, spend more or reach further. `none`
         # above is the only setting this row may carry, and this is the second
@@ -1158,10 +1360,12 @@ def _literal(limit: Limit, value) -> str:
         if limit.on_text:
             return '"{}"'.format(limit.on_text if value else (limit.off_text or "quiet"))
         return "true" if value else "false"
-    if limit.kind == KIND_TIME:
+    if limit.kind in (KIND_TIME, KIND_WORDS):
         # A QUOTED string, so what the file holds is what the owner reads and
         # what the owning module parses - never a bare 22:00 TOML would read as
-        # something else.
+        # something else. A words value never holds a quote, a backslash or a
+        # "#" (jarvis_live.check_start_words refuses them), so it needs no
+        # escaping and cannot end the line early.
         return '"{}"'.format(value)
     return _words(value)
 
@@ -1187,6 +1391,8 @@ def _change_words(limit: Limit, value) -> str:
         return "on" if value else "off"
     if limit.kind == KIND_TIME:
         return str(value)
+    if limit.kind == KIND_WORDS:
+        return f"\"{value}\"" if str(value or "").strip() else "none"
     return _words(value)
 
 
@@ -1366,6 +1572,8 @@ def _done_words(limit: Limit, value) -> str:
     sentence needs the state after the title ("... is now on"), not repeated."""
     if limit.kind == "bool":
         return f"{limit.title}: {'on' if value else 'off'}."
+    if limit.kind == KIND_WORDS:
+        return f"{limit.title}: {limit.words(value)}."
     return f"{limit.title} is now {limit.words(value)}."
 
 
@@ -1444,7 +1652,10 @@ def view(*, app: Optional[str] = None) -> dict:
                      # one tap of the apps' -/+ moves this row. A screen that
                      # ignores it steps by one, which is what every row but the
                      # Live idle window wants anyway.
-                     "step": limit.step})
+                     "step": limit.step,
+                     # ADDITIVE, 2026-12-14: a name for each choice, in the
+                     # order of `choices`, or [] when the numbers are the names.
+                     "labels": list(limit.labels)})
     return {"ok": True, "available": True, "limits": rows}
 
 

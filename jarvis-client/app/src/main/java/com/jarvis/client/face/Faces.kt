@@ -135,6 +135,28 @@ object Faces {
     )
     val default: Face = Arc
     fun byId(id: String): Face = all.firstOrNull { it.id == id } ?: default
+
+    /**
+     * The faces the picker SHOWS (the owner's pick of 2026-12-12, "fewer
+     * look-alike faces"): a face the spec puts away ([Face.archived] -
+     * Geodesic and Kirkwood) waits behind "More faces". [more] shows every
+     * face, and [currentId], the face in use, is shown whatever [more] says,
+     * so nobody's own face can vanish. The desktop's Faces window and HUD
+     * faces panel hide the same faces (`hud-presets.js` `shownFaceRows`).
+     */
+    fun shown(currentId: String, more: Boolean): List<Face> =
+        if (more) all else all.filter { !it.archived || it.id == currentId }
+
+    /** How many faces "More faces" would add (the face in use never counts). */
+    fun extraCount(currentId: String): Int = all.count { it.archived && it.id != currentId }
+
+    /** The toggle's words, the same as the desktop's (`moreFacesWords`). */
+    fun moreFacesWords(count: Int, more: Boolean): String = when {
+        more && count == 1 -> "Hide the extra face"
+        more -> "Hide the $count extra faces"
+        count == 1 -> "Show 1 more face"
+        else -> "Show $count more faces"
+    }
 }
 
 /**
@@ -1992,6 +2014,10 @@ object Geodesic : Face {
     override val id = "geodesic"
     override val name = "Geodesic"
 
+    // Put away behind "More faces" (the owner's pick of 2026-12-12): the set
+    // audit's look-alike pair. Still drawn, still pickable, never removed.
+    override val archived = true
+
     private val vx: FloatArray
     private val vy: FloatArray
     private val vz: FloatArray
@@ -2206,6 +2232,10 @@ object Geodesic : Face {
 object Kirkwood : Face {
     override val id = "kirkwood"
     override val name = "Kirkwood"
+
+    // Put away behind "More faces" (the owner's pick of 2026-12-12): the set
+    // audit's look-alike pair. Still drawn, still pickable, never removed.
+    override val archived = true
 
     // faces[].render.fit for kirkwood is 0.9 in the spec. This face never set
     // it, so it drew at 1.0 - larger than the kit, with Jupiter's orbit

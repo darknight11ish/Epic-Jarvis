@@ -1513,6 +1513,9 @@ class _Owners:
             # 2026-11-25: the typed answer's layout joined the named-choice
             # rows; its stand-in keeps the module's own three values.
             "answer_style": "auto",
+            # 2026-12-12: the coaching push dial; the stand-in keeps the
+            # module's own three positions.
+            "coaching_push": "gentle",
             # 2026-12-02: the ten voice-check rows. Keyed by the REGISTRY key;
             # the stand-in stores them under jarvis_voice's own mode names.
             "voice_strictness": "very_strict",
@@ -1543,15 +1546,29 @@ class _Owners:
             # 2026-12-13: where "open Spotify" opens from Live on the phone
             # (the owner's pick 5A). Stored by jarvis_live's own one writer.
             "live_phone_open_apps": "phone",
+            # 2026-12-12: how easily "Hey Atlas" wakes. Read from the wake
+            # module, not jarvis_voice, but staged through the same route.
+            "wake_sensitivity": "normal",
+
             # 2026-12-13: model auto-pick's pin and return time, two
             # jarvis_limits rows. The stand-in keeps the row's own VALUE.
             "model_pick_mode": 2,
             "model_pick_pin": 0,
             "model_pick_idle": 10,
             "model_pick_move_up": 2,
+
+            # 2026-12-14: two rows of the limits table with named choices
+            # (Live speed, and Quick/Balanced/Patient). Their stand-in is a
+            # jarvis_limits that keeps the number each one stores.
+            "live_speed": 2,
+            "live_finish_wait": 1500,
+
             # 2026-12-19: what happens after the owner takes over a job Atlas
             # is doing in another program (jarvis_hands_off's own two words).
             "hands_off_after": "ask",
+            # 2026-12-12: how often the check-in list is looked at. The row's
+            # VALUE is the hour count as a string; the module stores an int.
+            "checkin_every": "6",
         }
         self.calls = []
         self._saved = {}
@@ -1638,6 +1655,18 @@ class _Owners:
         self.state["answer_style"] = value
         return True, value, f"Answer layout: {value}."
 
+    def _coaching(self, value):
+        """`jarvis_coaching.handle_set`'s own contract: (ok, now, said). A
+        made-up position is refused, so a display word cannot pass for the
+        value here either."""
+        value = str(value or "")
+        self.calls.append(("coaching_push", value))
+        if value not in ("off", "gentle", "firm"):
+            return False, self.state["coaching_push"], (
+                "Coaching can be off, gentle or firm.")
+        self.state["coaching_push"] = value
+        return True, value, f"Coaching is {value} now."
+
     VOICE_MODES = {
         "strictness": ("voice_strictness", ("very_strict", "balanced")),
         "privacy": ("voice_private_answers", ("private_on_screen", "voice_is_enough")),
@@ -1655,6 +1684,10 @@ class _Owners:
         "voice_id_model": ("voice_id_model_choice", ("titanet", "resnet221")),
     }
 
+    #: Staged through the same route, but stored by the wake module.
+    WAKE_MODES = {"wake_sensitivity": ("wake_sensitivity",
+                                       ("more_sensitive", "normal", "fewer_false_wakes"))}
+
     def _voice_settings(self):
         return {mode: self.state[key] for mode, (key, _v) in self.VOICE_MODES.items()}
 
@@ -1663,9 +1696,10 @@ class _Owners:
         import json as _json
         doc = _json.loads(body.decode("utf-8"))
         mode, value = doc.get("mode"), doc.get("value")
-        if mode not in self.VOICE_MODES or value not in self.VOICE_MODES[mode][1]:
+        modes = {**self.VOICE_MODES, **self.WAKE_MODES}
+        if mode not in modes or value not in modes[mode][1]:
             return 400, {"error": "send one of the real values"}
-        key = self.VOICE_MODES[mode][0]
+        key = modes[mode][0]
         self.calls.append((key, value))
         self.state[key] = value
         return 200, {"ok": True, "changed": True, "pending": False,
@@ -1694,6 +1728,17 @@ class _Owners:
             raise ValueError("The to-do list mode is rollover or day.")
         self.state["todo_carryover"] = str(mode)
         return str(mode)
+
+    def _checkin_set_every(self, hours):
+        self.calls.append(("checkin_every", hours))
+        try:
+            n = int(hours)
+        except (TypeError, ValueError):
+            n = -1
+        if isinstance(hours, bool) or n not in (1, 2, 3, 4, 6, 8, 12, 24):
+            return 400, {"ok": False, "error": "pick one of the real choices"}
+        self.state["checkin_every"] = str(n)
+        return 200, {"ok": True, "message": f"Every {n} hours now."}
 
     def _set_open_apps(self, value):
         self.calls.append(("live_phone_open_apps", value))
@@ -1803,6 +1848,16 @@ class _Owners:
                                for k in _real_jab.CHOICES}
         jab.handle_set = self._answer_buttons
         out["jarvis_answer_buttons"] = jab
+        # The coaching push dial (2026-12-12): read through the module's own
+        # `push()` and written through its own `handle_set`, the two functions
+        # the registry's row and its setter call.
+        co = types.ModuleType("jarvis_coaching")
+        co.OFF, co.GENTLE, co.FIRM = "off", "gentle", "firm"
+        co.PUSHES = ("off", "gentle", "firm")
+        co.LABEL = {"off": "Off - no coaching nudges", "gentle": "Gentle (default)", "firm": "Firm"}
+        co.push = lambda: self.state["coaching_push"]
+        co.handle_set = self._coaching
+        out["jarvis_coaching"] = co
 
         oc = types.ModuleType("jarvis_owner_check")
         oc.MODE_SMALL, oc.MODE_RISKY, oc.MODE_EVERY = "small", "risky", "every"
@@ -1832,6 +1887,9 @@ class _Owners:
         lv.open_apps_on = lambda: self.state["live_phone_open_apps"]
         lv.set_open_apps_on = self._set_open_apps
         out["jarvis_live"] = lv
+        ww = types.ModuleType("jarvis_wakeword")
+        ww.sensitivity = lambda: self.state["wake_sensitivity"]
+        out["jarvis_wakeword"] = ww
 
         # Hands off (2026-12-19): read through `after()` and written through
         # `set_after()`, the two functions the registry's row and setter call.
@@ -1844,15 +1902,34 @@ class _Owners:
         ve.stage = self._voice_stage
         out["jarvis_voice_enroll"] = ve
 
-        # The chat-history row (2026-12-13): read through `find` + `value_of`
-        # and written through `change`, the three functions the registry's
-        # row and its setter call. It accepts the row's own choices only.
-        jl = types.ModuleType("jarvis_limits")
-        jl.find = lambda key: (types.SimpleNamespace(key=key)
-                               if key in self._LIMIT_ROWS else None)
-        jl.value_of = lambda row: self.state[row.key]
-        jl.change = self._history_limit
-        out["jarvis_limits"] = jl
+        # The limits rows (2026-12-13/14): chat history and the memory cap
+        # (`_LIMIT_ROWS`), and Live speed with how quickly Live answers - read
+        # through `find` + `value_of` and written through `change`, the three
+        # functions the registry's rows and setters call. Only one
+        # `jarvis_limits` stand-in can be installed, so it answers all four.
+        lim = types.ModuleType("jarvis_limits")
+        lim_rows = {
+            "live_speed": types.SimpleNamespace(key="live_speed", choices=(1, 2, 3),
+                                                labels=("Fastest", "Balanced", "Best answers")),
+            "live_finish_wait": types.SimpleNamespace(key="live_finish_wait",
+                                                      choices=(900, 1500, 2500),
+                                                      labels=("Quick", "Balanced", "Patient")),
+        }
+        lim.find = lambda key: (lim_rows.get(key) or
+                                (types.SimpleNamespace(key=key) if key in self._LIMIT_ROWS else None))
+        lim.value_of = lambda row: self.state.get(row.key)
+
+        def _change(body, *, peer=None, local=None):
+            if (body or {}).get("key") in self._LIMIT_ROWS:
+                return self._history_limit(body, peer=peer, local=local)
+            return self._limit_change(body, peer=peer, local=local)
+        lim.change = _change
+        out["jarvis_limits"] = lim
+
+        cl = types.ModuleType("jarvis_checkin_list")
+        cl.load = lambda: {"every_hours": int(self.state["checkin_every"])}
+        cl.set_every = self._checkin_set_every
+        out["jarvis_checkin_list"] = cl
 
         hud = types.ModuleType("jarvis_hud")
         hud._appearance_faces = lambda: [{"id": fid, "name": name}
@@ -1875,8 +1952,15 @@ class _Owners:
                 "model_pick_idle_minutes": "model_pick_idle",
                 "model_pick_move_up": "model_pick_move_up"}
 
+        # 2026-12-14: Live speed and how quickly Live answers are folded in
+        # too (their stand-in keeps the number each one stores), for the same
+        # one-stand-in reason (the merge of 2026-12-20).
+        live_rows = ("live_speed", "live_finish_wait")
+
         def _value_of(row):
             if getattr(row, "key", None) in self._LIMIT_ROWS:
+                return self.state[row.key]
+            if getattr(row, "key", None) in live_rows:
                 return self.state[row.key]
             if getattr(row, "key", None) in mine:
                 return self.state[mine[row.key]]
@@ -1886,6 +1970,8 @@ class _Owners:
             key = (body or {}).get("key")
             if key in self._LIMIT_ROWS:
                 return self._history_limit(body, peer=peer, local=local)
+            if key in live_rows:
+                return self._limit_change(body, peer=peer, local=local)
             if key not in mine:
                 return real_lim.change(body, peer=peer, local=local)
             row = real_lim.find(key)
@@ -1902,6 +1988,14 @@ class _Owners:
         lim.LIMITS = real_lim.LIMITS
         out["jarvis_limits"] = lim
         return out
+
+    def _limit_change(self, body, *, peer=None, local=None):
+        key, value = body.get("key"), body.get("value")
+        if key not in ("live_speed", "live_finish_wait") or not isinstance(value, int):
+            return 400, {"ok": False, "error": "not a value this row takes"}
+        self.state[key] = value
+        self.calls.append((key, value))
+        return 200, {"ok": True, "said": f"{key} is now {value}."}
 
     def install(self):
         mods = self.modules()
