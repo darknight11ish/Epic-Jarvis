@@ -1,0 +1,1 @@
+- **Two fixes from a security and old-findings review.** A Social Security number typed with spaces, or said as "my social is ...", now stays on this PC like one typed with dashes; so does a UK National Insurance number. And when an update only half finishes, Atlas tells you to press "Update everything", instead of a button that does not exist.
