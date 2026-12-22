@@ -24652,6 +24652,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # is the general second look, off unless `[verify] post_answer` says
         # "shadow" or "on". It only ever ADDS words, asks the local model only,
         # and fails open: any trouble in it leaves the answer exactly as sent.
+        _conf_verdict = None
         try:
             import jarvis_verify as _JV
             _vmode = _JV.mode()
@@ -24676,11 +24677,28 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     convo.append({"role": "system", "content": _JV.retry_note(_verdict)})
                     _retried = True
                     one_round(offer_tools=False)
+                _conf_verdict = _verdict
                 verify_receipt = _JV.receipt(_verdict, mode_used=_vmode, retried=_retried)
         except ClientGone:
             raise
         except Exception:                                  # noqa: BLE001
             pass       # a failed check or retry costs the check, never the answer
+        # How sure Atlas is (jarvis_confidence.py, 2026-12-21): built from what
+        # can be checked - looked up or not, tools, the check above, saved facts,
+        # past marks - never the model's own feeling. Says nothing for an ordinary
+        # confident answer; one plain line when unsure or when it matters.
+        if not private and not watch.crisis and not out.gone and not claimed_undone:
+            try:
+                import jarvis_confidence as _JC
+                _jc_line = _JC.after_answer(
+                    _newest_user_text(messages), "".join(model_words), steps,
+                    getattr(watch, "facts", ()), _conf_verdict)
+                if _jc_line:
+                    tell_owner(_jc_line)
+            except ClientGone:
+                raise
+            except Exception:                              # noqa: BLE001
+                pass
         finish = (last.finish if last else None) or ("stop" if last and last.ended else None)
         if finish == "tool_calls":
             # The last round asked for a tool anyway, after tools were taken

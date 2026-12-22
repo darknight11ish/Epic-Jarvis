@@ -2274,6 +2274,7 @@ SHIPPED = (
     # Model downloads survive a dropped connection (2026-12-21): arm() wraps
     # jarvis_models._pull_lines; jarvis_tool_updates calls it at start-up.
     "jarvis_download_retry.py",
+    "jarvis_confidence.py",  # how sure Atlas is, from evidence: shown when unsure or when it matters; the owner shapes it (2026-12-21) - no patch
     "jarvis_model_test.py",  # the Test this model flow (2026-12-21): the window sweep, chat wording, one card - no patch
     "jarvis_picture_look.py",  # pictures: zoom into one part of an attached picture, find where something is on it, compare two; secret blackout on every part (2026-12-15)
     # Noticing and updating Ollama itself on one card (2026-12-21); started by
