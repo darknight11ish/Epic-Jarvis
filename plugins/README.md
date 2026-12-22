@@ -9,10 +9,10 @@ adds one line to `jarvis_hud.py` calling that module. The loader in
 [`loader/`](loader/) makes that call itself, so the module becomes something
 you drop in and take out.
 
-- **75 drop-in modules**, in [`ready/`](ready/) -
+- **76 drop-in modules**, in [`ready/`](ready/) -
   one folder each, no core change:
   - **29** replace a patch, and are generated from it;
-  - **46** replace no patch: they were born as folders, and
+  - **47** replace no patch: they were born as folders, and
     their own `plugin.json` is the whole of their wiring.
 - **151 core patches**, which still go on through
   `scripts/apply-patches.ps1` in its own order.
@@ -57,7 +57,7 @@ the catalogue cannot account for is refused, never silently left out.
 
 ## Drop-in modules with no patch of their own
 
-These 46 were never patches. There is nothing in the core
+These 47 were never patches. There is nothing in the core
 to take out: the folder **is** that feature's wiring, and the module it names
 is shipped by `scripts/apply-patches.ps1` like every other one. They are listed
 here so the count above has one home; `tools/check_plugins.py` checks each one
@@ -111,6 +111,7 @@ it is one `apply-patches.ps1` copies in.
 | 200 | `day-counters` | day counters: count up from a day ("no soda: 12 days") or down to one ("trip: 30 days to go"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone. |
 | 201 | `coaching` | the push dial and the pause for habit and goal nudges: GET/POST /api/coaching, so both apps' Settings, chat and Atlas Live read and change one value - off, gentle or firm, and a pause for a few days or until resumed. Alarms, timers and reminders are never touched, and no card either way. |
 | 201 | `self-review` | Atlas reviews itself and only suggests: new tools and features against what chat understands, one step at a time, on this PC with no model. GET/POST /api/self_review and "run a self-review" in chat. It changes nothing by itself. |
+| 201 | `transcripts` | recording transcripts carry on after a restart: a minute after Atlas starts, the recordings that were waiting to be turned into transcript files (one card each, or one per folder) carry on by themselves; adds no route. |
 | 202 | `checkin-list` | check-ins you write yourself: GET/POST /api/checkin-list, so both apps' Settings can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once). |
 
 ## What stays in the core

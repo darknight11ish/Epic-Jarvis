@@ -839,6 +839,39 @@
        "windows_hello": false
       },
       {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -4300,6 +4333,39 @@
        "windows_hello": false
       },
       {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -7754,6 +7820,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
        "windows_hello": false
       },
       {
@@ -11222,6 +11321,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
        "windows_hello": false
       },
       {
@@ -14695,6 +14827,39 @@
        "windows_hello": false
       },
       {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -18162,6 +18327,39 @@
        "windows_hello": false
       },
       {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -21619,6 +21817,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
        "windows_hello": false
       },
       {
@@ -25084,6 +25315,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
        "windows_hello": false
       },
       {
@@ -28563,6 +28827,39 @@
        "windows_hello": false
       },
       {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -32026,6 +32323,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
        "windows_hello": false
       },
       {
@@ -35501,6 +35831,39 @@
        "windows_hello": false
       },
       {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -38965,6 +39328,39 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Turn a recording into a transcript file",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_speaker_names",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_speaker_names",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Give names to the speakers in a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "transcript_clean_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "transcript_clean_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a clean copy of a transcript",
+       "windows_hello": false
+      },
+      {
+       "action": "family_book_write",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "family_book_write",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Make a Word draft of a book from transcripts",
        "windows_hello": false
       },
       {

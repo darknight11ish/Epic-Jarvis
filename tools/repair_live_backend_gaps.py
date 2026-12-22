@@ -2263,7 +2263,7 @@ TRANSCRIPT_RISK = Repair(
         "_RISK: dict[str, tuple[str, str, str]] = {\n"
         "    # tools/repair_live_backend_gaps.py (2026-12-12): a recording's transcript.\n"
         "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
-        '    "recording_transcript_write": ("yes", "local", "turns the speech in one recording into words on this PC and saves them as ONE new transcript file beside it; the recording is not changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),\n'
+        '    "recording_transcript_write": ("yes", "local", "turns the speech in one recording - or in each recording directly inside one folder, one at a time - into words on this PC and saves each as a NEW transcript file beside it; no recording is changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new files can be deleted again, which is the whole change"),\n'
     ),
     why="without this row a local, reversible file write is classified as an "
         "unclassified action that leaves the PC, so its card demands Windows Hello",
@@ -2519,6 +2519,100 @@ MODEL_REMOVE_NO_RULE = Repair(
 )
 
 
+#: Naming the speakers in a transcript (jarvis_transcripts.py step 3, 2026-12-12):
+#: the `my_files` tool's `name_speakers` is asked under `transcript_speaker_names`.
+#: Three rows copied from the published base's end-of-file block.
+NAMES_TOOL_ACTION = Repair(
+    name="transcript-names-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"transcript_speaker_names": "transcript_speaker_names"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): naming a transcript's\n"
+        "    # speakers maps to itself. Copied from jarvis-backend/jarvis_gate.py.\n"
+        '    "transcript_speaker_names": "transcript_speaker_names",\n'
+    ),
+    why="without the mapping the name_speakers action resolves to unclassified_tool",
+)
+
+NAMES_RISK = Repair(
+    name="transcript-names-risk",
+    filename="jarvis_gate.py",
+    probes=('"transcript_speaker_names": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a transcript's speaker names.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "transcript_speaker_names": ("yes", "local", "changes only the speaker names in ONE transcript file Atlas made (for example Speaker 1 becomes Grandma) - never the words people said; the version before is saved by the File Guardian first, so it can be put back; nothing is sent anywhere"),\n'
+    ),
+    why="without this row a local, reversible rename is classified as an "
+        "unclassified action that leaves the PC, so its card demands Windows Hello",
+)
+
+NAMES_NO_RULE = Repair(
+    name="transcript-names-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"transcript_speaker_names",  # jarvis_transcripts.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a denied speaker-names card\n"
+        "    # answers that one transcript, never a standing rule.\n"
+        '    "transcript_speaker_names",  # jarvis_transcripts.py acts only on tier "ask": ONE card per transcript; a denial answers that transcript, never a standing rule (2026-12-12)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering to name speakers again",
+)
+
+
+#: Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12): asked under `transcript_clean_write`.
+#: Three rows copied from the published base's end-of-file block.
+CLEAN_TOOL_ACTION = Repair(
+    name="transcript-clean-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"transcript_clean_write": "transcript_clean_write"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a clean copy of a transcript\n"
+        "    # maps to itself. Copied from jarvis-backend/jarvis_gate.py.\n"
+        '    "transcript_clean_write": "transcript_clean_write",\n'
+    ),
+    why="without the mapping the action resolves to unclassified_tool",
+)
+
+CLEAN_RISK = Repair(
+    name="transcript-clean-risk",
+    filename="jarvis_gate.py",
+    probes=('"transcript_clean_write": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a clean copy of a transcript.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "transcript_clean_write": ("yes", "local", "writes a NEW clean copy beside one transcript Atlas made - or beside each one directly inside one folder - with um, uh and words said three or more times in a row taken out by fixed rules; nothing is added or reworded, the original transcript is not changed, no existing file is overwritten, nothing is sent anywhere, and the new files can be deleted again, which is the whole change"),\n'
+    ),
+    why="without this row a local, reversible new file is classified as an "
+        "unclassified action that leaves the PC, so its card demands Windows Hello",
+)
+
+CLEAN_NO_RULE = Repair(
+    name="transcript-clean-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"transcript_clean_write",  # jarvis_transcripts.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a denied card for\n"
+        "    # a clean copy of a transcript answers that one request, never a standing rule.\n"
+        '    "transcript_clean_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card each; a denial answers that transcript, never a standing rule (2026-12-12)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
 #: Updating Ollama (jarvis_ollama_update.py, 2026-12-21): the base carries the
 #: rows at the end of jarvis_gate.py; a live install predates them.
 OLLAMA_UPDATE_RISK = Repair(
@@ -2548,6 +2642,52 @@ OLLAMA_UPDATE_NO_RULE = Repair(
 )
 
 
+#: Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12): asked under `family_book_write`.
+#: Three rows copied from the published base's end-of-file block.
+BOOK_TOOL_ACTION = Repair(
+    name="family-book-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"family_book_write": "family_book_write"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a book draft\n"
+        "    # maps to itself. Copied from jarvis-backend/jarvis_gate.py.\n"
+        '    "family_book_write": "family_book_write",\n'
+    ),
+    why="without the mapping the action resolves to unclassified_tool",
+)
+
+BOOK_RISK = Repair(
+    name="family-book-risk",
+    filename="jarvis_gate.py",
+    probes=('"family_book_write": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a book draft.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "family_book_write": ("yes", "local", "writes ONE NEW Word document beside the transcripts in one folder, with one chapter per transcript Atlas made, built from their own words by fixed rules (no model writes or rewrites anything); the transcripts are not changed, no existing file is overwritten, nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),\n'
+    ),
+    why="without this row a local, reversible new file is classified as an "
+        "unclassified action that leaves the PC, so its card demands Windows Hello",
+)
+
+BOOK_NO_RULE = Repair(
+    name="family-book-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"family_book_write",  # jarvis_transcripts.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a denied card for\n"
+        "    # a book draft answers that one request, never a standing rule.\n"
+        '    "family_book_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card each; a denial answers that book, never a standing rule (2026-12-12)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
 REPAIRS = {r.name: r for r in (OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
@@ -2562,6 +2702,9 @@ REPAIRS = {r.name: r for r in (OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_
                               PRODUCT_CHECK_ENABLE_RISK, PRODUCT_CHECK_ENABLE_NO_RULE,
                               OFFICE_FILE_TOOL_ACTION, OFFICE_FILE_RISK, OFFICE_FILE_NO_RULE,
                               TRANSCRIPT_TOOL_ACTION, TRANSCRIPT_RISK, TRANSCRIPT_NO_RULE,
+                              NAMES_TOOL_ACTION, NAMES_RISK, NAMES_NO_RULE,
+                              CLEAN_TOOL_ACTION, CLEAN_RISK, CLEAN_NO_RULE,
+                              BOOK_TOOL_ACTION, BOOK_RISK, BOOK_NO_RULE,
                               LOCK_FILE_RISK, LOCK_FILE_NO_RULE,
                               TOOL_UPDATE_UNDO_RISK, TOOL_UPDATE_UNDO_NO_RULE,
                               TRASH_DELETE_RISK, TRASH_DELETE_NO_RULE,

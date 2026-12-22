@@ -205,6 +205,10 @@ NO_PATCH = {
     # Day counters (2026-12-12, jarvis_day_counters.py): GET/POST /api/counters
     # from its own install(), no patch, the same shape.
     "day-counters",
+    # Recording transcripts carry on after a restart (2026-12-12,
+    # jarvis_transcripts.py step 2): its install() adds no route at all, it only
+    # picks the transcript list back up, so no patch is added.
+    "transcripts",
 }
 
 
