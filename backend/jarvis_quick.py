@@ -350,6 +350,10 @@ try:
     import jarvis_rules  # noqa: F401
 except Exception:                           # noqa: BLE001 - absent or broken: its lane stays quiet
     pass
+try:
+    import jarvis_memory_fix  # noqa: F401
+except Exception:                           # noqa: BLE001 - the same
+    pass
 
 # Python remembers only 512 compiled patterns, and this file's grammar uses about 2,900.
 # So the first "turn on <ability>" after a start compiled the same ones over and over,
