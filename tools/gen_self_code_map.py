@@ -281,7 +281,7 @@ SUBSYSTEMS = (
             "jarvis_settings_registry", "jarvis_menus", "jarvis_notification_styles",
             "jarvis_notify_prefs", "jarvis_surface", "jarvis_widgets", "jarvis_visuals",
             "jarvis_quotes", "jarvis_setup", "jarvis_ui_layout", "jarvis_modes",
-            "jarvis_standing_rules",
+            "jarvis_standing_rules", "jarvis_rules",
             "jarvis_habit_offers",
             "jarvis_first_use",
             "jarvis_big_ask",

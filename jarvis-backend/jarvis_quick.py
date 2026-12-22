@@ -4844,6 +4844,15 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- Atlas's OWN rules (jarvis_rules.py, 2026-12-22) -------------------------
+    # "what are your rules?", "where did the rule about old chats come from?",
+    # "why do corrections need my yes?". After the owner's own standing rules, so
+    # "show my rules" keeps its meaning. Read from the RAW text: the normaliser
+    # drops "can you", which would turn a question into an order.
+    got = _own_rules(text)
+    if got is not None:
+        return got
+
     # --- habit offers (jarvis_habit_offers.py, 2026-12-14) -----------------------
     # "any habit offers?", "yes to the habit offer", "no to habit offer 2".
     got = _habit_offers(s)
@@ -24162,6 +24171,26 @@ def _run_standing_rules(intent: Intent, temporary: bool) -> Result:
         said = None
     return Result(said or "I could not change your standing rules just now. Nothing was "
                   "changed.", intent.name)
+def _own_rules(text: str) -> Optional[Intent]:
+    """A question about a rule Atlas itself follows (jarvis_rules.py)."""
+    try:
+        import jarvis_rules as RULES
+        got = RULES.parse(text)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None if got is None else Intent("own_rules", dict(got))
+
+
+def _run_own_rules(intent: Intent, conversation: Optional[str]) -> Result:
+    """Fixed words and live switches. No model, no card, nothing changed."""
+    try:
+        import jarvis_rules as RULES
+        said = RULES.answer(intent.f, conversation or "")
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = "I could not read my rules just now."
+    return Result(said, intent.name)
+
+
 def _habit_offers(s: str) -> Optional[Intent]:
     """A sentence about a HABIT OFFER (jarvis_habit_offers.py). Whole sentences only."""
     try:
@@ -48591,6 +48620,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_modes(intent)
     if n == "standing_rules":
         return _run_standing_rules(intent, temporary)
+    if n == "own_rules":
+        return _run_own_rules(intent, conversation)
     if n == "habit_offers":
         return _run_habit_offers(f, sched, now, conversation, temporary)
     if n == "chat_tidy":
@@ -49933,6 +49964,8 @@ READ_ONLY_INTENTS = frozenset({
     # two-setting warning are read-only for the same reason: the warning CHANGES
     # NOTHING, it only says the interaction and asks for one setting at a time.
     "how_running", "how_context", "how_fast", "how_memory", "how_jobs",
+    # A question about one of Atlas's own rules (jarvis_rules.py): fixed words.
+    "own_rules",
     # "how many tokens did this chat use" (2026-12-06): counted from the speed
     # record's numbers, changes nothing.
     "token_report",

@@ -2906,7 +2906,7 @@
   "type": "function",
   "function": {
    "name": "feature_guide",
-   "description": "Answer questions about one of Atlas's own features from this tool's exact facts, never general knowledge. Use when: the owner asks what a feature is or does, where to switch it on, whether it asks first, its limit, which apps have it, or whether it is on now. Do NOT use it for anything that is not an Atlas feature. Leave \"feature\" out (or empty) to list the groups; otherwise it is a feature's or a group's name. If a feature is not in the list, say so and offer the groups; never invent one. Reword the facts freely but add none. It only reads: nothing changes and no approval is needed.",
+   "description": "Answer questions about one of Atlas's own features from this tool's exact facts, never general knowledge. Use when: the owner asks what a feature is or does, where to switch it on, whether it asks first, its limit, which apps have it, or whether it is on now. Do NOT use it for anything that is not an Atlas feature. Leave \"feature\" out (or empty) to list the groups; otherwise it is a feature's or a group's name, or \"rule: \" and a subject for Atlas's rules. If a feature is not in the list, offer the groups; never invent one. Reword the facts; add none. It only reads: nothing changes and no approval is needed.",
    "parameters": {
     "type": "object",
     "properties": {

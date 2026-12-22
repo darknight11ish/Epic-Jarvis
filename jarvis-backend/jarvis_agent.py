@@ -5343,9 +5343,10 @@ def _feature_guide_tool_text() -> str:
             "asks first, its limit, which apps have it, or whether it is on "
             "now. Do NOT use it for anything that is not an Atlas feature. "
             "Leave \"feature\" out (or empty) to list the groups; otherwise it "
-            "is a feature's or a group's name. If a feature is not in the "
-            "list, say so and offer the groups; never invent one. Reword the "
-            "facts freely but add none. It only reads: nothing changes and no "
+            "is a feature's or a group's name, or \"rule: \" and a subject for "
+            "Atlas's rules. If a feature is not in the "
+            "list, offer the groups; never invent one. Reword the "
+            "facts; add none. It only reads: nothing changes and no "
             "approval is needed.")
 
 
@@ -5356,8 +5357,16 @@ def _run_feature_guide(args: dict) -> dict:
     except Exception as exc:                       # noqa: BLE001
         return {"ok": False,
                 "error": f"the feature list is not installed here ({type(exc).__name__})"}
+    asked = str((args or {}).get("feature") or "")
+    try:                                           # "rule: old chats" (2026-12-22)
+        import jarvis_rules as RULES
+        got = RULES.tool_result(asked)
+        if got is not None:
+            return got
+    except Exception:                              # noqa: BLE001 - absent: the guide answers
+        pass
     try:
-        return FG.tool_result(str((args or {}).get("feature") or ""))
+        return FG.tool_result(asked)
     except Exception as exc:                       # noqa: BLE001
         return {"ok": False,
                 "error": f"the feature guide could not read the list ({type(exc).__name__})"}

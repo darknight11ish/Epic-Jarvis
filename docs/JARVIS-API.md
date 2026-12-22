@@ -45886,3 +45886,12 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 - **Never holds the note back:** when the model does not answer, the note says "(No summary: ...)" in one line and is written as before.
 - **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
 - **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
+
+## Asking Atlas about its own rules (added 2026-12-22)
+
+The owner's ask of 2026-12-22. `jarvis_rules.py` answers, in chat on both apps and without the model, what a built-in rule does, why, where it came from and whether it can be changed: "what are your rules?", "where did the rule about old chats come from?", "why do corrections need my yes?", "which rules can I change?", and "where did that rule come from?" for the last rule explained in the same chat (15 minutes, its id only, in memory).
+
+- **Not** the owner's own standing rules ("show my rules") or mode rules ("what rules do I have"); both keep their sentences.
+- **No route, no card, nothing changed.** The intent is `own_rules`. The model reaches the same words through `feature_guide` with `"rule: <subject>"`.
+- **Origins are checked.** Each rule names a file and words that must stand in it. When the record gives no reason, the answer says the reason is the likely one; when a session wrote the rule as a safety check, it says it was not the owner's own request.
+- **Tests:** `backend/test_rules.py`. **Not field-tested on a real PC or phone.**

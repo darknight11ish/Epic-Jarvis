@@ -1,6 +1,7 @@
 # Memory that fits what you are doing: the plan
 
-Written 2026-12-22. **This is a plan. None of it is built yet.** It follows the
+Written 2026-12-22. **This is a plan. The memory changes are not built yet;** only the answers about
+Atlas's own rules are. It follows the
 memory review of the same day and the owner's answers to short clickable questions.
 
 ## What the owner chose
@@ -56,13 +57,13 @@ focus*, and choosing the Projects focus never changes where words are sent.
    now"), which already updates without a card. The change will replace the old fact at once only when every other
    automatic-learning check passes, the old fact is certain, and neither fact is
    sensitive or pinned. Anything less is still a card.
-3. **Recall needs its own yes. NOT DECIDED.** On 2026-09-27 the owner allowed
+3. **Recall: only when the owner asks about the past. DECIDED 2026-12-22.** On 2026-09-27 the owner allowed
    searching old chats "shown on screen only; nothing saved, nothing handed to
    the AI". The Recall focus hands passages to the AI on the PC, which reverses the
    last part. That answer was the recommended option in a list (question 4 of
    `docs/EASE-OF-USE-AUDIT-2026-09-27.md`), and on 2026-12-22 the owner said they did
-   not remember it and are open to changing it. **Do not build step 3 until they
-   say so.**
+   not remember it, and then chose "When I ask about the past": the AI on the PC may
+   read old chats for questions like "what did we decide last week?", never by itself.
 
 ## Where today's rules came from
 
@@ -78,12 +79,15 @@ listed with its source. "Picked" means chosen from options a Claude session wrot
 | Everyday facts about other people save by themselves | Decided 2026-09-25 | Keep |
 | A correction waits for a yes | Written as a safety check with automatic learning, 2026-09-24. Kept on 2026-11-09, when the owner said they do not want to approve every memory card | Loosen, with Undo |
 | Facts must use the owner's own words | Safety check, 2026-09-24. A switch to allow rewording was picked on 2026-11-02, off by default | Offer the switch once |
-| Old chats are never handed to the AI | Postponed 2026-09-26; screen-only search picked 2026-09-27 | Not decided |
+| Old chats are never handed to the AI | Postponed 2026-09-26; screen-only search picked 2026-09-27 | Change: only when asked about the past |
 | Habit and mood entries are never learned | Picked 2026-11-02 | Keep |
 | The overnight tidy only asks, five cards a night at most | Decided 2026-09-26 | Keep for now |
 | Nothing approves cards in bulk | Standing rule in `CLAUDE.md` | Keep |
 | Recall improvements stay off until measured on the PC | Decided 2026-09-26, after memory research | Keep, but do the measuring |
 | Modes hold wording and look only | Owner asked for modes 2026-12-08; the limit was set while building | Add `memory_focus` |
+
+`jarvis_rules.py` answers questions about these rules in chat. **A step that changes a
+rule updates that rule's words there in the same pull request.**
 
 ## Build order
 
@@ -115,8 +119,9 @@ Each step is its own pull request, for both apps, and is useful alone.
 - A fact learned in a project's chat is labelled with that project. This is the
   missing half of step 4 in `docs/PROJECTS-DESIGN.md`.
 
-### Step 3: Recall (waits for the owner's yes)
+### Step 3: Recall
 
+- Used only when the question is clearly about a past conversation.
 - Passages go to the model on this PC only, and each has a link to its chat.
 - Chat history stays encrypted with no search index, because an index would be a
   readable copy of the chats. Search opens them in memory, as it does now, so its
