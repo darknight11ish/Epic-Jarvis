@@ -4688,7 +4688,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
 
     # --- "what did I miss?", snooze and "cancel that" (2026-09-25) -------------
-    got = _missed(s) or _snooze(s) or _undo(s)
+    got = _missed(s) or _snooze(s) or _conv_review(s, conversation) or _undo(s)
     if got is not None:
         return got
 
@@ -6747,6 +6747,93 @@ _DISMISS = re.compile(r"(?:(?:no|oh|actually|sorry|wait|oops|hmm|ah|ok|okay)\b[\
                       + _DISMISS_ATOM + r"(?:[\s,.;!-]+" + _DISMISS_ATOM + r")*"
                       r"(?:[\s,]+(?:please|thanks|sorry))?[.!]*")
 DISMISSED = "Okay, never mind. I did nothing."
+
+
+# --- "review this conversation" (jarvis_conversation_review.py, 2026-12-21) ---
+_REVIEW_START = re.compile(
+    r"(?:(?:can|could|will|would)\s+you\s+)?(?:please\s+)?review\s+"
+    r"(?:(?P<this>this|that|our)|(?:the|my)|(?P<day>today(?:'?s)?|yesterday(?:'?s)?))?\s*"
+    r"(?:conversation|chat)"
+    r"(?:\s+(?:from|on)\s+(?P<on>today|yesterday|\d{4}-\d{2}-\d{2}|"
+    r"(?:\d{1,2}(?:st|nd|rd|th)?\s+)?[a-z]+(?:\s+\d{1,2}(?:st|nd|rd|th)?)?))?"
+    r"(?:\s+about\s+(?P<about>.+?))?(?:\s+with\s+me)?(?:\s+please)?\??")
+_REVIEW_DRAFT = re.compile(r"(?:(?:ok(?:ay)?|yes)[\s,]+)?(?:please\s+)?(?:draft|make|write)\s+"
+                           r"(?:the\s+|a\s+)?(?:fix|report|pull\s*request|pr)(?:\s+please)?")
+_REVIEW_DROP = re.compile(r"(?:cancel|drop|stop|forget)\s+the\s+review")
+_REVIEW_CORRECT = re.compile(r"(?:correction\b\s*[:,-]?|actually\b,?|that'?s\s+(?:wrong|not\s+it)\b,?|"
+                             r"no,|it\s+should\s+have\b)\s*(?P<words>.+)")
+_REVIEW_STATUS = re.compile(r"what\s+happened\s+(?:with|to)\s+the\s+review\??")
+
+
+def _conv_review(s: str, conversation) -> Optional[Intent]:
+    m = _REVIEW_START.fullmatch(s)
+    if m:
+        day = m.group("on") or m.group("day") or ""
+        about = m.group("about") or ""
+        this = not day and not about and m.group("this") is not None
+        if not (this or day or about):
+            return None              # "review the chat" alone: not clear enough
+        return Intent("conv_review", {"act": "start", "this": this, "day": day.replace("'s", ""),
+                                      "about": about})
+    if _REVIEW_STATUS.fullmatch(s):
+        return Intent("conv_review", {"act": "status"})
+    try:
+        import jarvis_conversation_review as CR
+        if not CR.pending(conversation):
+            return None              # the rest only means something mid-review
+    except Exception:                        # noqa: BLE001 - not on this PC
+        return None
+    if _REVIEW_DRAFT.fullmatch(s):
+        return Intent("conv_review", {"act": "draft"})
+    if _REVIEW_DROP.fullmatch(s):
+        return Intent("conv_review", {"act": "drop"})
+    m = _REVIEW_CORRECT.fullmatch(s)
+    if m:
+        return Intent("conv_review", {"act": "correct", "text": m.group("words")})
+    return None
+
+
+def _run_conv_review(f: dict, conversation, temporary: bool) -> Result:
+    n = "conv_review"
+    try:
+        import jarvis_conversation_review as CR
+    except Exception:                        # noqa: BLE001 - older backend
+        return Result("Reviewing a chat is not on this PC yet.", n)
+    act = f.get("act")
+
+    def shown(state):
+        got = state["findings"]
+        return (f"Review of \"{state['title']}\" (done on this PC).\n"
+                f"What went wrong: {got['went_wrong']}\n"
+                f"What should have happened: {got['should_have']}\n"
+                "Say \"correction: ...\" to fix my view, \"draft the fix\" to prepare "
+                "a pull request, or \"cancel the review\".")
+    try:
+        if act == "status":
+            return Result(CR.last_words(), n, private=True)
+        if temporary:
+            return Result("This is a temporary chat, so I will not open saved ones here.", n)
+        if not conversation:
+            return Result("This app did not send a chat id, so I cannot keep a review open.", n)
+        if act == "drop":
+            CR.drop(conversation)
+            return Result("Dropped the review.", n)
+        if act == "start":
+            cid = CR.find({"this": f.get("this"), "day": f.get("day"),
+                           "about": f.get("about")}, conversation)
+            return Result(shown(CR.start(cid, conversation, f.get("about") or "")), n,
+                          private=True)
+        if act == "correct":
+            return Result(shown(CR.correct(conversation, f.get("text") or "")), n, private=True)
+        state = CR.pending(conversation)
+        report = CR.draft(state)
+        words = CR.request_pr(report)
+        CR.drop(conversation)
+        return Result(words, n, private=True)
+    except CR.ReviewError as exc:
+        return Result(str(exc), n)
+    except Exception as exc:                 # noqa: BLE001 - said, not guessed
+        return Result(f"The review did not work ({type(exc).__name__}). Nothing was sent.", n)
 
 
 def _undo(s: str) -> Optional[Intent]:
@@ -48647,6 +48734,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_github_own_read(f)
     if n == "pr_fix":
         return _run_pr_fix()
+    if n == "conv_review":
+        return _run_conv_review(f, conversation, temporary)
     # The turn after a connect-card save (2026-11-08, the owner's GitHub-token
     # honesty report): answered ONLY from the host's recorded test receipt and
     # the feature guide's own capability words - no model, no network, no card.

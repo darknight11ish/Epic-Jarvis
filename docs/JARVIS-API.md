@@ -45914,3 +45914,22 @@ Deterministic chat answers (no model) on the fast path, both apps:
 - **"fix failing tests"**: with the pull request worker on, starts one look now;
   with it off, says so (turning it on keeps its own approval card).
 - **"which repo is yours", "where is your code"**: answered from the code map.
+
+## Chat: "review this conversation" (added 2026-12-21)
+
+Chat only, so both apps have it with no screen of their own; the card appears
+in both. Module `jarvis_conversation_review.py`, local model only.
+
+- **Start:** "review this conversation", "review today's chat", "review the
+  conversation from 2026-12-21", "review the chat about the boiler". Atlas says
+  what went wrong and what should have happened.
+- **While the review is open** (one hour, this chat): "correction: ...",
+  "actually ...", "it should have ..."; "draft the fix"; "cancel the review".
+- **"draft the fix"** writes a report (`reviews/<date>-<name>.md`) with a
+  made-up example and raises ONE card showing the whole file, tier `ask`
+  (action `github_open_pr`). Approved, it makes a branch, adds that one file
+  and opens a pull request. It does not change code.
+- **Privacy:** the report is refused if it repeats six words in a row from the
+  chat, a capitalised name, or anything that looks like a number, email, path or
+  key. Temporary chats cannot review.
+- "what happened with the review?" says how the card went.
