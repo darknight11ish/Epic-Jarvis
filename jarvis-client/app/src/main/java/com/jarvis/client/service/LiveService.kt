@@ -597,7 +597,9 @@ class LiveService : Service() {
         }
         val end = TurnEnd(
             graceSeconds = WINDOW_GRACE_SECONDS,
-            askAfterSeconds = LiveRules.TURN_ASK_AFTER_MS / 1000f,
+            // The PC's "How long Live waits after a sentence that sounds
+            // finished" (2026-12-19), read when this stretch starts.
+            askAfterSeconds = LiveRules.turnAskAfterMs(JarvisRuntime.liveStatus.value) / 1000f,
             // The PC's "How long Live waits for you to finish talking", read
             // when this stretch of listening starts (2026-12-12).
             maxPauseSeconds = if (turn != null) {

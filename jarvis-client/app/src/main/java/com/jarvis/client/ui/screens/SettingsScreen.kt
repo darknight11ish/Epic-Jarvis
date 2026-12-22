@@ -801,7 +801,9 @@ fun SettingsScreen(
 
             settingsHeading(SettingsJump.ALLOWED)
 
-            if (drawn("asks-first")) item(key = "asks-first") { AsksFirstSection(canAct = canAct) }
+            // "Allow, ask or block" (2026-12-19) is drawn first, in the same row: it reads the same
+            // answer as "What asks first" and is found by the same search words.
+            if (drawn("asks-first")) item(key = "asks-first") { Column { ActionRulesSection(canAct = canAct); AsksFirstSection(canAct = canAct) } }
 
             if (menus.shows("settings.reach")) if (drawn("reach")) if (menus.shows("settings.reach")) item(key = "reach") { MenuFrame(menus, "settings.reach") { ReachSection() } }
 

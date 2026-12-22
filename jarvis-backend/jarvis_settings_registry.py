@@ -415,6 +415,11 @@ SECTIONS: tuple = (
                               "starting atlas for you", "start atlas automatically"),
             app="desktop"),
     Section("asks-first", ("what asks first", "asks first settings")),
+    # "Allow, ask or block" (2026-12-19, jarvis_asks_first.rule_for): its own
+    # card on the desktop; on the phone it is drawn inside the "asks-first"
+    # row, so OpenPlace.kt sends it there.
+    Section("action-rules", ("allow ask or block", "allow, ask or block",
+                             "run freely or block", "block an action")),
     Section("prompt-coach", ("prompt coach settings", "the prompt coach page")),
     # Hands off, you take over (2026-12-19, jarvis_hands_off.py): it listens to
     # the PC's own mouse and keyboard, so its card is the PC's alone.
@@ -1033,6 +1038,18 @@ def set_web_search(on: bool, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+def set_web_archive(on: bool, *, peer=None, local=None) -> Outcome:
+    """The web-archive switch: immediate both ways, the same
+    jarvis_search.set_archive the Settings switch calls. No card: every single
+    lookup raises its own."""
+    try:
+        import jarvis_search as WS
+    except Exception:
+        return _missing("web search")
+    code, out = WS.set_archive(bool(on))
+    return _say(code, out)
+
+
 # --- smartwatch notifications (jarvis_watch_notify.py) ---------------------
 
 def set_watch_notify(on: bool, *, peer=None, local=None) -> Outcome:
@@ -1601,6 +1618,14 @@ def set_pay_saved_card(on: bool, *, peer=None, local=None) -> Outcome:
                                   "for you."))
 
 
+def set_keep_next_model_ready(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Keep the next model ready in memory" (jarvis_swap_warm, 2026-12-14): a
+    `[swap_warm]` Limits row. It never loads a model and nothing leaves the PC,
+    so no card either way."""
+    return _set_model_pick("swap_warm", bool(on), "keep-the-next-model-ready setting",
+                           peer=peer, local=local)
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -2111,6 +2136,7 @@ _TOOL_TARGETS = {
     'browser_control': ('the browser control tool', 'browser control tool', 'the browser control', 'browser control'),
     'read_web_page': ('the read web page tool', 'read web page tool', 'the read web page', 'read web page', 'one web page', 'web page'),
     'read_web_pages': ('the read web pages tool', 'read web pages tool', 'the read web pages', 'read web pages', 'web pages', 'three web pages'),
+    'web_archive': ('the web archive tool', 'web archive tool', 'the web archive', 'web archive', 'an old web page'),
     'connect_account': ('the connect account tool', 'connect account tool', 'the connect account', 'connect account'),
     'rea_investigate': ('the rea investigate tool', 'rea investigate tool', 'the rea investigate', 'rea investigate'),
     'android_app': ('the android app tool', 'android app tool', 'the android app', 'android app'),
@@ -3051,6 +3077,20 @@ SETTINGS_ROWS: tuple = (
         has_detail=True,
         fallback=True),
     SettingRow(
+        "ws-archive",
+        "web_archive",
+        "",
+        "ws-archive-label",
+        "ws-archive-detail",
+        'Look up old pages in the web archive',
+        '',
+        35,
+        "web-search",
+        "desktop",
+        indent=10,
+        has_detail=True,
+        fallback=True),
+    SettingRow(
         "ws-ask",
         "ask_before_every_search",
         "",
@@ -3058,7 +3098,7 @@ SETTINGS_ROWS: tuple = (
         "ws-ask-detail",
         'Ask before every web search',
         '',
-        35,
+        36,
         "web-search",
         "desktop",
         indent=10,
@@ -3072,7 +3112,7 @@ SETTINGS_ROWS: tuple = (
         "",
         '',
         "",
-        36,
+        37,
         "spending",
         "desktop",
         indent=12,
@@ -3089,7 +3129,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on Picture mode (slow)',
         "",
-        37,
+        38,
         "screen-look",
         "desktop",
         indent=10,
@@ -3102,7 +3142,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas use the windowless browser (Obscura)',
         "",
-        38,
+        39,
         "browser-engine",
         "desktop",
         indent=10,
@@ -3131,7 +3171,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Making pictures',
         "",
-        39,
+        40,
         "pictures",
         "desktop",
         indent=10,
@@ -3144,7 +3184,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas Desktop start and stop Atlas',
         "",
-        40,
+        41,
         "start-jarvis",
         "desktop",
         indent=10),
@@ -3156,7 +3196,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Start Atlas Desktop when Windows starts',
         "",
-        41,
+        42,
         "more-options",
         "desktop",
         indent=10),
@@ -3172,7 +3212,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas run small Python scripts for sums and averages',
         "",
-        42,
+        43,
         "sandbox",
         "desktop",
         indent=10,
@@ -3185,7 +3225,7 @@ SETTINGS_ROWS: tuple = (
         "hf-enabled-detail",
         'Hands-free mode',
         '',
-        43,
+        44,
         "handsfree",
         "desktop",
         indent=10,
@@ -3826,6 +3866,10 @@ BOOL_SETTINGS: tuple = (
                ("web search", "searching the web", "the web search", "web searching",
                 "searching the internet"),
                "web-search", set_web_search),
+    BoolSetting("web_archive",
+               ("the web archive", "web archive", "web archive lookups",
+                "looking up old pages", "the wayback machine", "wayback machine"),
+               "web-search", set_web_archive),
     BoolSetting("smartwatch_notifications",
                ("smartwatch notifications", "watch notifications",
                 "notifications on my watch"),
@@ -3988,6 +4032,17 @@ BOOL_SETTINGS: tuple = (
                 "paying with the website's saved card", "paying on websites",
                 "website payments", "saved card payments"),
                None, set_pay_saved_card),
+    # "Keep the next model ready in memory" (2026-12-14): a Limits row in both
+    # apps ([swap_warm] enabled), not a generated Settings toggle row.
+    BoolSetting("keep_next_model_ready",
+               ("keeping the next model ready",
+                "keep the next model ready",
+                "the next model ready in memory",
+                "keeping the next model in memory",
+                "faster model swaps",
+                "fast model swaps",
+                "the model swap speed-up"),
+               None, set_keep_next_model_ready),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",
@@ -4941,6 +4996,41 @@ APP_SETTINGS: tuple = (
                 "the preview card", "preview card", "the mini preview", "mini preview",
                 "the mini preview card", "mini preview card"),
                noun="the floating needs-you card"),
+    # Two of the Claude Duet ideas the owner chose (2026-12-19, "All of the
+    # above"). Dots on the phone's tabs row (TabDots.kt) - the PC app has no
+    # tabs row. Thumbs under answers: the existing Right/Wrong marks drawn as
+    # thumbs (phone: under every answer; PC app: the bar's marks as thumbs).
+    AppSetting("tab_dots", "Dots on tabs", (APP_PHONE,),
+               ("tab dots", "the tab dots", "dots on tabs", "dots on the tabs",
+                "the dots on the tabs", "tab badges", "the tab badges"),
+               noun="dots on the tabs"),
+    AppSetting("answer_thumbs", "Thumbs under answers", (APP_PC, APP_PHONE),
+               ("thumbs under answers", "the thumbs under answers", "answer thumbs",
+                "the answer thumbs", "thumbs on answers", "the thumbs on answers",
+                "thumbs up and down", "the thumbs"),
+               noun="thumbs under answers"),
+    # Steps under answers (2026-12-19, another of the owner's Duet picks): a
+    # short checklist of the tools an answer used, by name, folded from the
+    # same `step` events both apps already show one at a time.
+    AppSetting("answer_steps", "Steps under answers", (APP_PC, APP_PHONE),
+               ("steps under answers", "the steps under answers", "answer steps",
+                "the answer steps", "steps on answers", "the steps on answers",
+                "the step checklist", "step checklist", "the steps checklist"),
+               noun="steps under answers"),
+    # The task board (2026-12-19, another Duet pick): lanes with counts over
+    # the background jobs - Needs you, Working, Stopped, Done. A view only.
+    AppSetting("task_board", "Task board", (APP_PC, APP_PHONE),
+               ("the task board", "task board", "the job board", "job board",
+                "the jobs board", "jobs board", "the board view", "board view",
+                "the kanban board", "kanban board", "kanban"),
+               noun="the task board"),
+    # Job cards under answers (2026-12-19, another Duet pick): what the PC is
+    # doing for a long answer, from `GET /api/task`'s own `answer` item.
+    AppSetting("job_card", "Job cards under answers", (APP_PC, APP_PHONE),
+               ("job cards", "the job cards", "job cards under answers",
+                "the job cards under answers", "job card", "the job card",
+                "progress cards", "the progress cards", "work cards", "the work cards"),
+               noun="job cards under answers"),
     AppSetting("floating_bubble", "Floating Atlas bubble", (APP_PHONE,),
                ("the floating bubble", "floating bubble", "the atlas bubble",
                 "atlas bubble", "the floating atlas bubble", "floating atlas"),
@@ -6141,6 +6231,28 @@ NUMBER_SETTINGS: tuple = (
         "live_finish_pause_ms",
         _limit_row_setter("live_finish_pause_ms",
                           "how long Live waits for you to finish talking")),
+    # Live speed (2026-12-19): the two rows the owner picked after the
+    # 2026-12-18 field test. "live" stays in every name, as above.
+    NumberSetting(
+        "live_goes_first",
+        ("live goes first",
+         "the live goes first switch",
+         "background work waiting while live is on",
+         "background work waiting during live",
+         "letting live go first"),
+        "live_goes_first",
+        _limit_row_setter("live_goes_first",
+                          "background work waiting while Atlas Live is on")),
+    NumberSetting(
+        "live_sentence_end_ms",
+        ("how long live waits after a finished sentence",
+         "how long live waits after a sentence that sounds finished",
+         "the live end of sentence wait",
+         "the live sentence end wait",
+         "the live sentence wait"),
+        "live_sentence_end_ms",
+        _limit_row_setter("live_sentence_end_ms",
+                          "how long Live waits after a sentence that sounds finished")),
     NumberSetting(
         "live_hold_seconds",
         ("how long hold on waits in live",
@@ -9152,7 +9264,7 @@ def explain_setting_words(found: dict) -> str:
 #: On/off rows whose own setter raises an approval card on the way ON (each
 #: setter's docstring says so: "OFF at once, ON is ONE approval card").
 _CARDS_ITSELF_ON = frozenset({
-    "handsfree", "web_search", "sandbox_exec", "media_index", "big_coder",
+    "handsfree", "web_search", "web_archive", "sandbox_exec", "media_index", "big_coder",
     "better_voice", "talk_to_type", "voice_check_locked", "chat_history",
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
 })

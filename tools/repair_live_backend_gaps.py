@@ -1822,6 +1822,44 @@ READ_WEB_PAGES_GATE_ROWS = Repair(
         "action and the tool would lose the tier and words its action carries",
 )
 
+#: An old copy of a page from the web archive (jarvis_webarchive.py). The same
+#: three pieces as the three-page card above, in one write.
+WEB_ARCHIVE_GATE_ROWS = Repair(
+    name="web-archive-gate-rows",
+    filename="jarvis_gate.py",
+    probes=('"web_archive": ("no", "outbound",',
+            '"web_archive",  # jarvis_webarchive.py acts only on tier "ask"',
+            '"web_archive": "web_archive"'),
+    pieces=(
+        Piece(
+            anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+            replace_with=(
+                "_RISK: dict[str, tuple[str, str, str]] = {\n"
+                "    # tools/repair_live_backend_gaps.py: an old copy from the web archive.\n"
+                "    \"web_archive\": (\"no\", \"outbound\", \"makes this PC tell the Internet Archive (archive.org) the address on the card and fetch its saved copy; archive.org will see the address and this PC's address, which cannot be taken back, and the words are outside text - never learned, never acted on\"),\n"
+            ),
+        ),
+        Piece(
+            anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+            replace_with=(
+                "_NO_RULE_FROM_DENIAL = frozenset({\n"
+                "    # tools/repair_live_backend_gaps.py: a denial answers that ONE card.\n"
+                "    \"web_archive\",  # jarvis_webarchive.py acts only on tier \"ask\": ONE card per old copy; a denial answers that one card and must not become a standing rule\n"
+            ),
+        ),
+        Piece(
+            anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+            replace_with=(
+                "_TOOL_ACTIONS: dict[str, str] = {\n"
+                "    # tools/repair_live_backend_gaps.py: the tool's name IS its action.\n"
+                "    \"web_archive\": \"web_archive\",\n"
+            ),
+        ),
+    ),
+    why="without these rows the web-archive card would read as an unclassified "
+        "action",
+)
+
 #: "Quiz me" (jarvis_quiz_tool.py, 2026-12-02): one `_TOOL_ACTIONS` row, decided
 #: under the notes read's own card-free action. The published base carries it in
 #: an end-of-file `_TOOL_ACTIONS.update` block; a live install predates it, and
@@ -2713,7 +2751,7 @@ REPAIRS = {r.name: r for r in (OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_
                               TRUST_LEVEL_RISK,
                               UPLOAD_CARD_ROWS,
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
-                              READ_WEB_PAGES_GATE_ROWS, QUIZ_ME_TOOL_ACTION,
+                              READ_WEB_PAGES_GATE_ROWS, WEB_ARCHIVE_GATE_ROWS, QUIZ_ME_TOOL_ACTION,
                               SKILL_IMPORT_RISK, SKILL_IMPORT_NO_RULE,
                               HISTORY_ROUTES, CARD_TIMER,
                               UNKNOWN_RISK)}

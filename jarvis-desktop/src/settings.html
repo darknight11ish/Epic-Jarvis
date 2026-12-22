@@ -262,6 +262,7 @@
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">What Atlas may do</span>
             <a href="#asks-first">What asks first</a>
+            <a href="#action-rules">Allow, ask or block</a>
             <a href="#reach">What Jarvis can reach</a>
             <a href="#skills-menu">Skills</a>
             <a href="#limits">Limits and frequency</a>
@@ -557,18 +558,13 @@
                  placeholder="leave blank to keep this on this machine only" />
         </label>
         <p class="note">
-          Only fill this in if you use Tailscale or NordVPN Meshnet and want
-          your phone to talk to Atlas too. Type this computer's own address
-          on that private network here — it looks like
-          <code>100.x.x.x</code>, and the Tailscale or NordVPN app shows it.
-          Leave it blank and nothing changes: Atlas stays reachable from
-          this computer alone, which is the default and the safe choice. This
-          never opens Atlas to the whole internet, or even to your home
-          Wi-Fi — only to your own devices on that private network.
+          Only for using Atlas from your phone over Tailscale or NordVPN Meshnet.
+          Type this computer's address on that network
+          (<code>100.x.x.x</code>). Blank keeps Atlas private to this PC, and
+          it is never opened to the internet or your home Wi-Fi.
           <strong>It works only when this app starts Atlas for you</strong>
           (Settings, More options, "Let Atlas Desktop start and stop
-          Atlas"): that is how the address reaches Atlas. An Atlas you start
-          yourself in PowerShell does not read it.
+          Atlas").
         </p>
         <p class="note" id="phone-address-note">
           <strong>On the phone, type this computer's name, not the number.</strong>
@@ -954,6 +950,52 @@
             cards wait: a preview you can scroll and step through, and Answer to
             open one. It never approves anything. Off to start. Or ask Atlas:
             "turn on the floating card".
+          </p>
+        </div>
+
+        <!-- Thumbs under answers (2026-12-19, answer-thumbs.js). -->
+        <div class="field">
+          <span class="label" id="thumbs-label">Thumbs under answers</span>
+          <div class="choices" id="thumbs-choice" role="group" aria-labelledby="thumbs-label"></div>
+          <p class="note" id="thumbs-note">
+            Shows Right and Wrong under an answer in the Atlas bar as a thumbs up
+            and a thumbs down. Off keeps the words. Or ask Atlas: "turn on thumbs
+            under answers".
+          </p>
+        </div>
+
+        <!-- Job cards under answers (2026-12-19, job-card.js). -->
+        <div class="field">
+          <span class="label" id="job-card-label">Job cards under answers</span>
+          <div class="choices" id="job-card-choice" role="group" aria-labelledby="job-card-label"></div>
+          <p class="note" id="job-card-note">
+            While a long answer is being worked on, a small card under it in the Atlas
+            bar shows what your PC is doing for it, step by step, then "Done" with
+            how long it took. Stop stays the bar's own button. Or ask Atlas: "turn on
+            job cards".
+          </p>
+        </div>
+
+        <!-- The task board (2026-12-19, task-board.js). -->
+        <div class="field">
+          <span class="label" id="board-label">Task board</span>
+          <div class="choices" id="board-choice" role="group" aria-labelledby="board-label"></div>
+          <p class="note" id="board-note">
+            Puts four lanes over Brain, Work, Background jobs: Needs you, Working,
+            Stopped and Done, each with its count. Choose one to see only its jobs.
+            Or ask Atlas: "turn on the task board".
+          </p>
+        </div>
+
+        <!-- Steps under answers (2026-12-19, answer-steps.js). -->
+        <div class="field">
+          <span class="label" id="steps-label">Steps under answers</span>
+          <div class="choices" id="steps-choice" role="group" aria-labelledby="steps-label"></div>
+          <p class="note" id="steps-note">
+            Shows a short checklist of the tools Atlas used under an answer in the
+            Atlas bar, by name only, when it used any. If another window asks
+            Atlas something at the same moment, its steps can show here too. Or
+            ask Atlas: "turn on steps under answers".
           </p>
         </div>
 
@@ -2710,8 +2752,7 @@
           <input id="wifi-reconnect-switch" type="checkbox" />
           <span>Reconnect Wi-Fi automatically
             <span class="toggle-detail" id="wifi-reconnect-detail">
-              On by default, as you asked; the switch shows whether it is on
-              right now. On: every 2 hours, only while this PC has no internet
+              On by default. On: every 2 hours, only while this PC has no internet
               and only with Lockdown off and the Wi-Fi radio left on, Atlas
               tries the saved password-protected networks that are in range - at
               most 3, verified for 10 seconds each - and says what happened.
@@ -2977,6 +3018,14 @@
             </span>
           </label>
           <p class="sc-line" id="ws-enabled-status" role="status"></p>
+
+          <label class="toggle">
+            <input id="ws-archive" type="checkbox" />
+            <span>
+              <span id="ws-archive-label">Look up old pages in the web archive</span>
+              <span class="toggle-detail" id="ws-archive-detail"></span>
+            </span>
+          </label>
 
           <fieldset class="theme-list" id="ws-provider-list">
             <legend class="label">Search with</legend>
@@ -3309,18 +3358,10 @@
       <section class="card" id="second-card">
         <h2>Second graphics card</h2>
         <p class="note">
-          With a second graphics card in this computer, Atlas can use it for
-          longer conversations, pictures and more. Which card everyday chat
-          runs on is Ollama's own choice unless you pin one - see "Everyday
-          chat runs on" below, which reads where the model really is.
-          Everything here is off until you turn it
-          on. Turning something on shows you an approval card first;
-          turning something off happens at once. Nothing here sends anything
-          off this computer. A smaller card can take some of these
-          (learning, the wiki, and pictures when no monitor is plugged into
-          it) but not longer conversations or browser control: it holds no
-          more conversation than your main card, so they would not help.
-          These sizes are worked out on paper, not measured yet.
+          An extra graphics card can take on longer conversations, pictures and
+          more. Everything here is off until you turn it on. Turning something
+          on asks first; turning it off is instant. Nothing leaves this
+          computer. These sizes are worked out on paper, not measured yet.
         </p>
 
         <p class="state" id="sc-state" role="status">Checking your graphics cards…</p>
@@ -4515,6 +4556,25 @@
         </div>
       </section>
 
+      <!-- ── Allow, ask or block ──────────────────────────────────────────
+           The owner's "Start all 5" of 2026-12-19, item 5 (action-rules.js,
+           action-rules-settings.js; asks_first.rs get_asks_first and
+           set_asks_first with a choice; backend jarvis_asks_first.py
+           rule_for and request_choice). One choice per action: Run freely,
+           Ask first or Never. Never and Ask first are at once and never
+           held; Run freely and unblocking show one approval card, held on a
+           stale link. A locked choice shows the PC's reason. The phone's Mind
+           shows the same screen. -->
+      <section class="card" id="action-rules">
+        <h2>Allow, ask or block</h2>
+        <p class="note">For each kind of action, choose whether Atlas runs it freely, asks you first, or never does it. Asking first and blocking happen at once. Running freely, or unblocking something, shows one approval card first. A greyed-out choice is not open here, and the line under it says why.</p>
+        <p class="state" id="ar-state" role="status">Asking Atlas…</p>
+        <div id="ar-body" hidden>
+          <span class="status" id="ar-status" role="status"></span>
+          <div id="ar-groups"></div>
+        </div>
+      </section>
+
       <!-- ── What Jarvis can reach ─────────────────────────────────────────
            The Muse audit, 2026-09-25 (reach-settings.js; reach.rs get_reach;
            backend jarvis_reach.py). Every way Jarvis can reach something
@@ -4909,6 +4969,7 @@
     <script type="module" src="reach-settings.js"></script>
 <script type="module" src="limits-settings.js"></script>
     <script type="module" src="asks-first-settings.js"></script>
+    <script type="module" src="action-rules-settings.js"></script>
     <script type="module" src="sky-settings.js"></script>
     <script type="module" src="animal-settings.js"></script>
     <script type="module" src="email-sending-settings.js"></script>

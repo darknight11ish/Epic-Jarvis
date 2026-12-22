@@ -1879,9 +1879,9 @@ def t_every_setting_reads_back_and_never_guesses():
         # timeout (three lengths and three on/off rows), 1 -> 7.
         # 2026-12-15: the last fourteen Limits rows joined, so every row of the
         # Limits table can be changed by asking, 7 -> 21.
-        check("twenty-four number settings (every Limits row by asking, 2026-12-15; three "
-              "more when the twelve settings pull requests merged together, 2026-12-20)",
-              len(R.NUMBER_SETTINGS) == 24,
+        check("twenty-six number settings (every Limits row by asking, 2026-12-15; three "
+              "more when the twelve settings pull requests merged together, 2026-12-20; two Live speed rows)",
+              len(R.NUMBER_SETTINGS) == 26,
               len(R.NUMBER_SETTINGS))
         unreadable = []
         for choice in R.CHOICE_SETTINGS:

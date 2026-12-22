@@ -763,6 +763,10 @@
       "title": "Atlas wants to let your notifications show on a smartwatch too"
     },
     {
+      "action": "web_archive",
+      "title": "Atlas wants to look up an old web page copy"
+    },
+    {
       "action": "web_research",
       "title": "Atlas wants to search GitHub"
     },
@@ -3024,6 +3028,18 @@
         "full": "lets your phone's own notification bridging copy Jarvis's notifications to a paired smartwatch too, instead of keeping them on the phone only; nothing about this reaches this PC, and turning it off again is instant. nothing has happened yet.",
         "body": "lets your phone's own notification bridging copy Jarvis's notifications to a paired smartwatch too, instead of keeping them on the phone only; nothing about this reaches this PC, and turning it off again is instant. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "web_archive",
+      "notice": {
+        "title": "Atlas wants to look up an old web page copy",
+        "summary": "Atlas wants to look up an old web page copy.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }
