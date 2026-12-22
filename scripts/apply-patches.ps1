@@ -3514,6 +3514,8 @@ $SHIPPED = @(
     'jarvis_trackers.py'         # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
     'jarvis_pr_worker.py'        # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
     'jarvis_ai_jobs.py'          # scheduled AI jobs: read-only, the local model, one card for a repeat (2026-12-12)
+    'jarvis_model_quiz.py'       # the quiz "test this model" scores, with strict answer reading (2026-12-21)
+    'jarvis_model_talk.py'       # choosing what to test, asking about results, the owner's own test questions (2026-12-21)
     'jarvis_model_test.py'       # "test this model" (2026-12-21): one model at bigger and bigger windows; one ask card
     'jarvis_bench.py'
 )
@@ -4898,6 +4900,9 @@ try {
             }
             $out = [ordered]@{}
             $out['schema']    = 'jarvis-updater-manifest/1'
+            # Where the repository is, so "test this model" can run the tool
+            # test that ships with it (jarvis_model_test.tool_test_folder).
+            $out['repo']      = [string]$RepoRoot
             $out['written']   = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss')
             $out['backend']   = (Resolve-Path -LiteralPath $BackendPath).Path
             $out['run']       = $State

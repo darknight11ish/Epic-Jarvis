@@ -82,6 +82,10 @@ object NotificationIds {
     // `counter:<id>` so each counter keeps its own notice.
     const val COUNTER = 0x3207
 
+    // "Update my phone" asked on the PC: the one notification whose tap starts
+    // this phone's own updater (net/PhoneAppUpdate.kt).
+    const val PHONE_UPDATE = 0x3208
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -95,6 +99,7 @@ object NotificationIds {
         "WAKE_WORD" to WAKE_WORD,
         "AVATAR_OVERLAY" to AVATAR_OVERLAY,
         "SCREEN_WATCH" to SCREEN_WATCH,
+        "PHONE_UPDATE" to PHONE_UPDATE,
         "READ_ALOUD" to READ_ALOUD,
         "CALL_RECORD" to CALL_RECORD,
         "HANDSFREE" to HANDSFREE,

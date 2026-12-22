@@ -5414,6 +5414,12 @@ wipe memory, the taint table is in memory only (a backend restart clears it),
 the card has 180 seconds, and no real UIA window or Playwright page has been
 driven in this container - the wiring is unit-proven only.
 
+**"Update my phone" is the phone's own** (2026-12-21; JARVIS-API section 158):
+the words typed or spoken on the phone run its own updater there, and nothing
+reaches the PC. Asked on the PC, the PC only sends the phone one word-free
+`phone_update_offer` for the owner to tap. The desktop has no phone to update
+from this side and ignores the event.
+
 **Updates in chat are desktop-only for starting, and the phone keeps its own
 update card** (2026-10-26; JARVIS-API section 158). "Is there an update?" and
 "what changed?" are answered to any client from the public release manifest,
