@@ -12025,6 +12025,25 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work (jarvis_settings_registry); both apps draw it on the Limits screen as a [swap_warm] row, not as a generated Settings toggle row"
+    },
+    {
+      "key": "web_archive",
+      "names": [
+        "the web archive",
+        "web archive",
+        "web archive lookups",
+        "looking up old pages",
+        "the wayback machine",
+        "wayback machine"
+      ],
+      "section": "web-search",
+      "desktop_row": "ws-archive",
+      "turn_on": "turn on the web archive",
+      "turn_off": "turn off the web archive",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
     }
   ],
   "setting_rows": [
@@ -12361,6 +12380,16 @@
     {
       "id": "ws-enabled",
       "label": "Web search",
+      "section": "web-search",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "ws-archive",
+      "label": "Look up old pages in the web archive",
       "section": "web-search",
       "owner": "desktop",
       "phone_key": null,
