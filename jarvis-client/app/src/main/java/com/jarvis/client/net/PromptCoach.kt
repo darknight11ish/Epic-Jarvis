@@ -55,16 +55,9 @@ object PromptCoach {
     const val LABEL = "Prompt coach"
     const val HEADING = "Prompt coach"
     const val DETAIL =
-        "Off (the default): nothing is read and there is no Coach this button. " +
-            "On: a Coach this button appears beside the box where you type. Pressing it " +
-            "asks the model on your own PC what is missing from your question - a score, " +
-            "up to four gaps, and a rewritten version you can send instead of yours. It " +
-            "never sends anything by itself, it never changes your words unless you pick " +
-            "the rewritten one, and it is only ever advice: a low score does not stop you " +
-            "sending what you wrote. The model on this PC is small, so its advice is " +
-            "sometimes wrong and it misses things a bigger model would catch. Turning " +
-            "this on or off happens at once - no approval card, because nothing here " +
-            "leaves the PC and nothing is acted on."
+        "Off by default. Adds a \"Coach this\" button that suggests a better version of " +
+        "your question. It never sends or changes anything by itself. It runs on your " +
+        "PC, and its advice can be wrong."
     const val BUTTON = "Coach this"
     const val SEND_MINE = "Send mine"
     const val SEND_SUGGESTION = "Send the suggestion"

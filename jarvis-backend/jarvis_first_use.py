@@ -133,6 +133,7 @@ TOOL_FIRST_USE: dict = {
     "read_web": ("read", ""),
     "read_web_page": ("read", ""),
     "read_web_pages": ("read", ""),
+    "web_archive": ("read", ""),
     "retirement_whatif": ("read", ""),
     "review_changes": ("read", ""),
     "self_portrait": ("read", ""),

@@ -3125,6 +3125,18 @@ class JarvisApi(
     }
 
     /**
+     * `POST /api/asks_first/tier {"action", "choice"}` - "Allow, ask or block"
+     * ([ActionRules], 2026-12-19). "block" and a plain "ask" are done at once;
+     * "allow" and unblocking are 202 while ONE approval card waits, which this
+     * phone approves with its own fingerprint or PIN.
+     */
+    suspend fun setActionRule(action: String, choice: String): ApiResult<DesktopWrite.Outcome> {
+        val body = ActionRules.body(action, choice)
+            ?: return ApiResult.Failed(ApiError.Unreachable("That cannot be changed from the phone."))
+        return postWrite(AsksFirst.TIER_PATH, body)
+    }
+
+    /**
      * `POST /api/asks_first/lights {"enabled"}` - "Lights, plugs and fans
      * without a card". OFF is done at once; ON is 202 while ONE approval card
      * waits on the PC.

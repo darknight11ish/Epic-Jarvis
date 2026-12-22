@@ -1013,6 +1013,38 @@ both apps read `idle_new` (`"30m"`, `"10m"`, `"1h"`, `"4h"`, `"never"`). None of
 touches security. The model's `change_setting` tool cannot apply an app-kept setting
 (the route is sent before a model turn runs); it answers with the sentence that does.
 
+**`tab_dots`** (2026-12-19, phone only) and **`answer_thumbs`** (2026-12-19, both
+apps): `"on"` or `"off"`. Dots on the phone's tabs row (Jobs while a card or digest
+item waits, Live while Live is on), and the Right/Wrong marks drawn as thumbs (phone:
+under every answer too; desktop: in the bar). The marks still go to
+`POST /api/feedback/mark` unchanged. Each app keeps its own (`Look.tabDots`,
+`Look.answerThumbs`; desktop localStorage `jarvis.answerThumbs`).
+
+**`answer_steps`** (2026-12-19, both apps): `"on"` or `"off"`. A short checklist of
+the tools an answer used ("✓ Used web_search", "✗ shell not allowed"), folded from
+the `step` events already on the event bus - tool names only, never an argument or a
+result. Shown only when a tool was used. A `step` carries no turn id, so each app
+keeps the steps that arrive while its own answer streams; another app's turn at the
+same moment can mix in. Each app keeps its own (`Look.answerSteps`; desktop
+localStorage `jarvis.answerSteps`); `answer-steps.js` and `net/AnswerSteps.kt` word
+the rows the same.
+
+**`task_board`** (2026-12-19, both apps): `"on"` or `"off"`. Four lanes over the
+background jobs (phone: Jobs; desktop: Brain → Work → Background jobs), Needs you
+(`waiting_approval`, plus the approval cards that wait), Working (`queued`,
+`running`), Stopped (`failed`, `cancelled`) and Done, each with its count; one tapped
+shows only its jobs. A view over `GET /api/jobs` and the pending list, no new route;
+every job's own buttons are unchanged. Each app keeps its own (`Look.taskBoard`;
+desktop localStorage `jarvis.taskBoard`).
+
+**`job_card`** (2026-12-19, both apps): `"on"` or `"off"`. While an answer of this
+app's streams and has run 5 s or more, a small card under it shows the `answer` item
+of `GET /api/task`'s `now` list (title, step of, percent, seconds, stuck note), then
+"Done · took N s". The desktop gets the item from `progress_box.rs` as the quickbar
+event `answer-work` (never one marked `device: "phone"`); the phone from its own
+poll (only `device` phone or unmarked). No buttons. `Look.jobCard`; desktop
+localStorage `jarvis.jobCard`.
+
 **`screenshots` in `X-Jarvis-Route`** (2026-12-11): `"allow"` or `"block"` on a
 fast-path answer (`"quick": "screenshot_set"`) to "allow screenshots" or "block
 screenshots again". The phone applies it to its own Security setting "Allow
@@ -1031,6 +1063,8 @@ quickbar used to guess from each chunk's `model` name and the HUD page tested
 was painted as cloud.
 
 **`show_words` and `gate: "checked"` in `X-Jarvis-Route`** (2026-12-11, the owner's two cloud choices). `show_words: true` appears ONLY on a turn that was held as an offer because the owner has not yet seen the exact words that would leave: they asked for the cloud (the standing switch, "send this to the cloud", or GitHub mode) and the PC answered locally instead. The app shows its "what leaves" card (the newest question word for word, plus what is never sent), and on the owner's "Send it" resends with `cloud_yes: true`. It is absent on every other turn. A plain `gate: "offer"` (no `show_words`) is shown only if the app's own copy of the answer check says the local answer failed. `[routing] show_words_first = false` in `jarvis-framework.toml` turns the hold off. `gate: "checked"` is returned only to a caller that passes the local answer to `choose()`; the live chat relay passes it only on the quiet offer's tap (below).
+
+**Asking for the cloud in the message** (2026-12-22). "send this to the cloud: <question>", "send that to the cloud" and "ask DeepSeek to ..." ask for the cloud for that one turn. When such a turn stays on the PC, the answer is one sentence written by code, not by the model: it says nothing was sent, and either to tap "Try the cloud model" (a held offer) or why it cannot go (a chat that has read outside text, a private topic, Lockdown and so on). An ask with no question in it ("send this to the cloud" on its own) is `gate: "needs_question"`: nothing is offered and the reply asks for the question in the same message. A `cloud_yes: true` resend of a held ask sends; it is not held a second time.
 
 **`gate: "cloud_model"` in `X-Jarvis-Route`** (security audit H1, 2026-09-25):
 the everyday model is one of Ollama's cloud models (`-cloud` / `:cloud`,
@@ -9174,7 +9208,7 @@ Every route needs the pairing token and passes the origin check.
 | Route | Body | Answers | Notes |
 |---|---|---|---|
 | `GET /api/search` | - | 200 view (below); 503 `{"available": false, "error": <exception name>}` without `jarvis_search.py` | A read. |
-| `POST /api/search/settings` | exactly ONE of `{"provider": id}`, `{"searxng_url": address}` (`""` = the default), `{"ask_every_time": bool}`, `{"enabled": bool}` (the on/off switch, 23.6) | 200 `{"ok": true, "said", ...view}`; **202** `{"ok": true, "waiting": true, "said"}` for `ask_every_time: false` (ONE card, `stop_asking_before_every_web_search`) and for `enabled: true` after it was switched off (ONE card, `web_search_enable`); 400 `{"ok": false, "error"}` (two fields, an unknown provider, an address outside the owner's networks); 503 when `stop_asking_before_every_web_search` is not tier `ask` | Held on a stale link in both apps. There is **no field and no route for a key**. `{"provider": id}` is tested first with one real search for `wikipedia`, and on failure nothing changes: 200 `{"ok": false, "state", "said", "offer", ...view}` with `provider` still the old one. Only a provider that could work at all is tested - a missing key is not a test. |
+| `POST /api/search/settings` | exactly ONE of `{"provider": id}`, `{"searxng_url": address}` (`""` = the default), `{"ask_every_time": bool}`, `{"enabled": bool}` (the on/off switch, 23.6), `{"archive": bool}` (the web-archive switch: at once both ways, no card; the view carries `archive`, `archive_label`, `archive_detail`) | 200 `{"ok": true, "said", ...view}`; **202** `{"ok": true, "waiting": true, "said"}` for `ask_every_time: false` (ONE card, `stop_asking_before_every_web_search`) and for `enabled: true` after it was switched off (ONE card, `web_search_enable`); 400 `{"ok": false, "error"}` (two fields, an unknown provider, an address outside the owner's networks); 503 when `stop_asking_before_every_web_search` is not tier `ask` | Held on a stale link in both apps. There is **no field and no route for a key**. `{"provider": id}` is tested first with one real search for `wikipedia`, and on failure nothing changes: 200 `{"ok": false, "state", "said", "offer", ...view}` with `provider` still the old one. Only a provider that could work at all is tested - a missing key is not a test. |
 | `POST /api/search/test` | `{}` | 200 `{"ok", "state", "said", "provider", "offer"?, "results"?: n}` | ONE search for the fixed word `wikipedia` through the chosen provider; no card (fixed words, the owner pressed the button). A real search: one Tavily credit, a little of Exa's free credit, or one billed DeepSeek search ($0.75 per 1,000). Held on a stale link in both apps. |
 
 The view:
@@ -11229,6 +11263,56 @@ bank logins, passwords and payments are not on this list and keep asking
   my phone screen" name the two phone rows, and "reading a window I name" the
   PC row. The settings-file choice is only
   chosen in Settings.
+
+### 32.7 Allow, ask or block (added 2026-12-19)
+
+The owner's "Start all 5" of 2026-12-19, item 5: **one simple screen to set
+each kind of action to run freely, ask first, or never, on top of the
+existing approval cards.** It is a screen, not a new permission model: every
+choice is the same one `[autonomy.tiers]` line this page already writes, and
+the gate reads that line on every action. No new route, no new gate action,
+no new card action, no new patch.
+
+Desktop: Settings, "Allow, ask or block" (`action-rules.js`,
+`action-rules-settings.js`; `asks_first.rs` `set_asks_first` takes an
+optional `choice`, built by `choice_body`). Phone: Settings, the same row as
+"What asks first", drawn above it (`ActionRulesPlate.kt`,
+`net/ActionRules.kt`). Both read the same fixture as 32.
+
+**The read.** `GET /api/asks_first` (32.2) gains, on every row,
+
+```
+"rule": {"now": "allow"|"ask"|"block", "off": {<choice>: <reason key>}, "card": [<choice>]}
+        or {"now": null, "fixed": "fixed"|"lights"}       a row Atlas's own code decides
+```
+
+and, on the page, `"rules": {"title", "detail", "choices": ["allow", "ask",
+"block"], "labels": {...}, "why": {<reason key>: <sentence>}, "card":
+{"allow", "ask"}}`. `off` lists only the locked choices; `card` lists the
+open ones that show ONE approval card first. The reason keys: `money`,
+`out` (it leaves this PC), `device`, `always` (MUST_ASK), `hard` (a hard
+limit), `file` (only the settings file can loosen it), `not_classified`,
+`no_block`, `shipped_never`, `lockdown`, `fixed`, `lights`.
+
+**The press.** `POST /api/asks_first/tier {"action", "choice"}`:
+
+| Choice | When | Answers |
+|---|---|---|
+| `"block"` | any row except `NEVER_BLOCK` (the actions that undo, stop, narrow or approve: `loosen_what_asks_first`, `enable_reading_tool`, `change_approval_policy`, `register_approval_key`, `undo_action`, `rollback_model`, `tool_update_undo`, `agent_kill`, `docker_service_stop`, `lower_api_limit`, `revoke_web_search_grant`) | 200 at once, never a card, never held: the line becomes `"never"`; also withdraws a waiting card for the same action; **403** for a `NEVER_BLOCK` action. Works during Lockdown. |
+| `"ask"` | the row is not blocked | 200 at once, never a card, for ANY row (it only asks more) - the short safe list goes through 32.1's stricter path unchanged. |
+| `"ask"` | the row is blocked (`never`) | **202** ONE card, action `loosen_what_asks_first`, its own words ("Let Atlas ... again?", "You blocked this"); only a person's "approved" writes `"ask"`. **403** `shipped_never` for the four lines the repository ships as `never` (`post_to_external_service`, `open_public_tunnel`, `delete_joplin_note`, `delete_logseq_page`): only a hand edit changes those. **409** during Lockdown. |
+| `"allow"` | the short safe list only | exactly 32.1's loosening (the same card and words); from `never`, the unblocking card above, writing the shipped tier. **403** with `why` for everything else - money, a way off this PC, a device, a hard limit, MUST_ASK, an unclassified action, or anything only the settings file can loosen. |
+
+**403 for anything that is not a row** of the page (Lockdown has its own
+switch; fixed rows have no line). The phone may press all three: blocking
+and asking need no card, and a card from the phone is approved with its own
+fingerprint or PIN (32.1, 2026-12-13).
+
+**Known gap, said plainly.** The gate's own refusal for a `never` action
+still says "changing it means editing that file, not asking here"
+(`jarvis_gate.py`); this screen can now unblock a line the owner blocked here,
+with one card. The gate file was left alone (CLAUDE.md, gate rows go through
+the base and the repair tool), so that sentence is now only half the story.
 
 ## 33. Lights, plugs and fans without a card (added 2026-09-26)
 
@@ -25396,11 +25480,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Forty-four of them (`jarvis_limits.LIMITS` holds these
-forty-four written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Forty-seven of them (`jarvis_limits.LIMITS` holds these
+forty-seven written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-fifty-two rows long. Only the forty-four are listed here; the eight are built from
+fifty-five rows long. Only the forty-seven are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -25423,6 +25507,8 @@ no-second-copy reason as the numbers below):
 | `live_wake_alone_starts` | whether a plain "Hey Atlas" starts Atlas Live (`[live].wake_alone_starts`, on by default; off is the older behaviour: a plain "Hey Atlas" listens for one sentence, and "Hey Atlas, let's talk" still starts Live). Live still starts only from a clip that passed the owner check | neither direction asks - it only changes which words start Live | both |
 | `live_start_words` | the owner's own phrases that start Atlas Live when said after "Hey Atlas", separated by `;` (`[live].start_words`, empty by default; up to 10 phrases of 2 to 8 words; "let's talk" always works too) | neither direction asks - a phrase only adds a sentence that starts Live on the owner's own checked voice | both |
 | `live_finish_pause_ms` | how long Live waits, in a pause inside a sentence Smart Turn calls unfinished, before it answers - 500 to 4000 ms, 1500 by default (`[live].max_pause_ms`, sent to both apps in Live's status as `limits.max_pause_ms`; both apps' Live listeners use it since 2026-12-12) | neither direction asks - Live is already running | both |
+| `live_goes_first` | whether the PC's own background model work (the learning pass, the job queue's heartbeat tick) waits while a Live session is on, so a spoken question never queues behind it (`[live].go_first`, ON by default since 2026-12-19; a missing key is on) | neither direction asks - nothing is dropped, both run after Live ends | both |
+| `live_sentence_end_ms` | how long a quiet moment after a sentence that sounds finished lasts before Live sends it - 200 to 1500 ms, 500 by default since 2026-12-19, when 200 cut a spoken sum in two (`[live].ask_after_ms`, sent to both apps in Live's status as `limits.ask_after_ms`; an older PC's apps keep 200) | neither direction asks - Live is already running | both |
 | `voice_on_graphics_card` | whether the built-in voice (Kokoro) is made on a graphics card instead of the processor (`[voice].tts_provider`, a word - `cuda` or `cpu`; off by default and not timed on the owner's cards yet). A change drops the built voice, so the next spoken answer uses it | turning it ON (the voice then uses some graphics card memory the chat model may need) | both |
 | `voice_graphics_card_auto` | Auto for the graphics-card voice (`[voice].tts_auto`, off by default, 2026-12-14): when on, the voice uses the card only if `tools/measure_tts_gpu.py --save` found on this PC that the card was really used and faster, and the `+cuda` speech library is installed | turning it ON (the same card as the On row) | both |
 | `live_speed` | one choice that sets three Live rows at once: Fastest, Balanced (default) or Best answers, sent with `labels`; it reads Custom (0) once one of its rows is changed alone. Not a key in the file: it is read from `live_finish_wait`, `live_early_start` and `live_smaller_model` | neither direction asks | both |
@@ -25435,6 +25521,7 @@ no-second-copy reason as the numbers below):
 | `model_pick_pin` | auto-pick's override: 0 lets Atlas choose, 9 always the quick model (Everyday's, the 9B today), 26 always the big model (General's, the 26B today) (`[model_pick].pin`) | neither direction asks - auto-pick's own card already approved the switches | both |
 | `model_pick_idle_minutes` | how long the 26B stays after the last request before a quick request goes back to the 9B: 0, 5, 10, 30 or 60 minutes, 10 by default; 0 goes back on the very next quick request (`[model_pick].idle_minutes`) | neither direction asks | both |
 | `model_pick_move_up` | what auto-pick (and suggest-only) treats as hard enough for the big model: 1 only tasks that are plainly several steps, 2 the usual (two or more asks, a plan, research or a comparison, or over 60 words; the default), 3 more often (also longer writing, summaries and reviews, or over 30 words) (`[model_pick].move_up`) | neither direction asks - auto-pick's own card already approved the switches | both |
+| `swap_warm` | whether, after a preset loads, the next likely model's file (the preset just left, or auto-pick's other model) is read into the PC's file cache without being loaded, so that swap reads memory instead of the disk (`[swap_warm].enabled`, on by default; section 123.6) | neither direction asks - it never loads a model and nothing leaves the PC | both |
 | `jobs_per_tick` | how much Jarvis gets on with at once | neither direction asks | desktop, and the route itself refuses another device |
 | `watch_star_jump` | what counts as news from a watched project | neither direction asks | desktop |
 | `watch_star_floor` | ...but never below this many stars | neither direction asks | desktop |
@@ -25734,6 +25821,23 @@ time to 30 minutes", "turn on switching every time"), with Undo. Both modes ship
   long as the answer comes within five minutes.
 * **The Live smaller-model slider** is a separate setting for Live turns only.
   Auto-pick never moves a Live turn, so the two cannot pull against each other.
+
+### 123.6 Keeping the next model ready in memory (added 2026-12-14)
+
+The owner's pick: "keep the waiting model in normal memory so swaps take
+seconds", under his rule "Only one model should run at once. Ever".
+`jarvis_swap_warm.py`, called from `jarvis_presets._apply_body` after an apply
+that answered `ok`, waits `[swap_warm].delay_s` (20 s) and then, on one
+background thread at Windows background priority, READS the model files of
+the presets most likely next and keeps nothing: the preset that was loaded
+before, and, when the new preset is one of auto-pick's two, the other one. The
+files are found from Ollama's own manifest (`[swap_warm].models_dir`, else
+`OLLAMA_MODELS`, else `~/.ollama/models`). A model is skipped, with the reason
+in words, when its file is missing, when it is the model loaded now, or when it
+does not fit in free memory less `[swap_warm].reserve_gb` (8). It makes no
+network call, so it never asks Ollama to load anything; a newer apply stops a
+read still running. No route was added. The saving in seconds is not measured;
+`docs/field-tests/2026-12-14-small-jobs-and-swaps.md` measures it.
 
 ## 124. Which card draws the pictures, and what the chat does about it
 
@@ -46182,6 +46286,18 @@ shows once as a suggestion to turn it on. Still cards only, and no fact changes.
 ## 260. How sure Atlas is ("how sure are you?", 2026-12-21)
 
 No route yet: chat sentences through the normal chat (desktop and phone). `jarvis_confidence.py` adds ONE line after an answer when Atlas is unsure or the topic matters, e.g. "Not sure: from memory, I didn't look it up." Evidence only: lookup vs memory, tool results, the `jarvis_verify` verdict, a saved-fact conflict, the owner's past right/wrong marks for that kind. State is `confidence.json` beside the other config (settings, learned lessons, per-answer kind/score/time - never answer text). Sentences: "how sure are you?", "you should have been unsure about that", "you did not need to say that", "what have you learned about saying how sure you are", "forget confidence lesson 2", "forget all confidence lessons", "how good is your confidence?", "set confidence to auto|unsure|matters|asked|never", "confidence matters for health and money", "confidence wording long", "show confidence settings". **Calibration is approximate:** marks are paired to answers by time. **Not field-tested** with a real model. Settings screens in both apps: a follow-up (needs a route).
+
+## 261. Old and deleted pages from the web archive (added 2026-12-21)
+
+`jarvis_webarchive.py`. A model tool, `web_archive` (`url`, optional `date` as `YYYY`, `YYYY-MM` or `YYYY-MM-DD`, optional `offset`), and the chat phrases "show the old version of <address> [from <date>]", "what did this page say before", answered without the model. No route of its own.
+
+- **One card per lookup** (action `web_archive`, tier `ask`), naming the address and the date and saying archive.org is told it. Nothing is sent before a yes.
+- **Never sent:** this PC or a private or local network name or address, an address with a name and password, an unusual port, an email address, a sign-in or personal query string, or a key-shaped piece. Such an address is refused with no card. A site whose name no longer resolves is allowed if it is an ordinary public name.
+- **Requests:** `archive.org/wayback/available`, then `web.archive.org/cdx/search/cdx` if that has nothing, then the saved copy `web.archive.org/web/<time>id_/<address>`. A redirect off archive.org is refused.
+- **The answer** says it is an archived copy and its capture date. The words are outside text, like any web page.
+- **A gone page** (404, 410, or a site that cannot be reached) makes `read_web_page` add `gone: true` and an offer in words. That offer sends nothing.
+- **Switch:** Settings, Web search, "Look up old pages in the web archive" (both apps, and "turn off the web archive" in chat). On by default. Off: no tool, no offer, no lookup.
+- **Tests:** `backend/test_webarchive.py`, with every fetch replaced. **Not field-tested: archive.org has not been contacted from this code.**
 
 ## Asking Atlas about its own rules (added 2026-12-22)
 

@@ -185,6 +185,8 @@ TITLES = {
     # "page_read" above: that one is the watch's per-look fetch.
     "read_web_page": "read a web page out loud",
     "job_page_read": "read one job page to check it",
+    # jarvis_webarchive.py: ONE card per old copy looked up.
+    "web_archive": "look up an old web page copy",
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
     "overnight_research": "search the web tonight for one question",
@@ -589,6 +591,7 @@ SUMMARY = {
     "purchase_page_read": "read a shop page to get a purchase ready",
     "purchase_approve": "approve one purchase",
     "read_web_pages": "read up to three web pages",
+    "web_archive": "look up an old web page copy",
     # The product check (2026-11-04) - its own short summary, the same words
     # as its title: one Amazon product page, read-only, in the owner's browser.
     "product_check": "read a product page in your own browser",

@@ -516,6 +516,7 @@ private fun AboutCard() {
         )
         Spacer(Modifier.height(12.dp))
         AboutFact("Version", BuildConfig.VERSION_NAME)
+        AboutFact("Status", "Beta")
         AboutFact("Made by", "darknight11ish")
         AboutFact("Licence", "MIT, with third-party parts under their own licences")
         // Release safety (2026-10-18): the certificate digest of the copy in

@@ -5427,6 +5427,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # when this page changes" is a WATCH on a page, so the watcher must have
     # first refusal. `_read_link_intent` refuses a watch-shaped sentence itself
     # too, so the two orders agree rather than merely happening to work.
+    got = _web_archive_intent(text, s, conversation)
+    if got is not None:
+        return got
     got = _read_link_intent(text, s, conversation)
     if got is not None:
         return got
@@ -9565,6 +9568,45 @@ def _read_link_kept(conversation, now: Optional[float] = None) -> Optional[dict]
             _READ_LINK_KEPT.pop(str(conversation), None)
             return None
         return dict(kept)
+
+
+#: "show the old version of <address> [from <date>]", "what did this page say
+#: before" - jarvis_webarchive.py. Read BEFORE read_link, or "show ..." would
+#: read the page as it is now.
+_WEB_ARCHIVE_WANT = re.compile(
+    r"\b(?:old|older|earlier|previous|archived|cached|saved)\s+(?:version|copy|copies)\s+"
+    r"(?:of|at)\b|"
+    r"\bwhat\s+did\s+(?:this|that|the)\s+(?:page|site|article|link)\s+(?:say|used\s+to\s+say)|"
+    r"\bwhat\s+(?:this|that|the)\s+(?:page|site|article)\s+(?:used\s+to\s+say|said\s+before)|"
+    r"\b(?:wayback|web\s+archive)\b")
+_WEB_ARCHIVE_DATE = re.compile(
+    r"\b(?:from|in|on|as\s+of|before|around|back\s+in|dated)\s+"
+    r"((?:\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?)?(?:[a-z]{3,9}\.?\s+(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?)?"
+    r"(?:19|20)\d\d(?:-\d\d(?:-\d\d)?)?)\b", re.I)
+
+
+def _web_archive_intent(text, s: str, conversation: Optional[str] = None) -> Optional[Intent]:
+    raw = str(text or "")
+    low = str(s or "").lower()
+    if not _WEB_ARCHIVE_WANT.search(low):
+        return None
+    m = _READ_LINK_URL.search(raw)
+    url = ""
+    if m is not None:
+        url = m.group(0).rstrip(".,;:!?]}'\u2019\u201d\")")
+    else:
+        url = spoken_web_address(raw) or ""
+        if not url:
+            kept = _read_link_kept(conversation)
+            if kept is None or not re.search(r"\b(?:this|that|the)\s+(?:page|site|article|link)\b", low):
+                return None
+            url = str(kept.get("url") or "")
+    # The date is read from the words outside the address.
+    rest = raw.replace(m.group(0), " ") if m is not None else raw
+    found = _WEB_ARCHIVE_DATE.search(rest)
+    if not url or len(url) > 500:
+        return None
+    return Intent("web_archive", {"url": url, "date": found.group(1) if found else ""})
 
 
 def _read_link_intent(text, s: str,
@@ -23595,6 +23637,8 @@ CHANGE_BY_ASKING = frozenset({
     # and reads back through its limits row (`_read_notify`). The one mode
     # setting (2026-12-19) is a choice setting, not a switch.
     "model_switch_every_time",
+    # 2026-12-14: keeping the next model ready in memory - instant both ways.
+    "keep_next_model_ready",
     # Everything below asks on ONE direction through its OWN module's card
     # (and is immediate on the narrowing direction). The lane does not decide
     # that - the setter does, exactly as it does for the Settings switch.
@@ -23627,7 +23671,7 @@ CHANGE_BY_ASKING = frozenset({
     # the feature guide) answers a real True/False, so the receipt below is a
     # read and not a claim.
     "wifi_auto_reconnect",
-    "web_search", "smartwatch_notifications", "phone_notifications",
+    "web_search", "web_archive", "smartwatch_notifications", "phone_notifications",
     "screen_picture", "headless_browser", "sandbox_exec", "media_index",
     "briefing_senders", "big_coder", "better_voice", "chat_history",
     "write_like_me", "big_model", "big_model_wiki",
@@ -44308,6 +44352,35 @@ def _read_link_find(text: str, needle: str, span: int = 400) -> str:
     return ""
 
 
+def _run_web_archive_link(f: dict, *, gate=None, tier_of=None) -> Result:
+    """One card built from `jarvis_webarchive.describe`, then the old copy."""
+    n = "web_archive"
+    try:
+        import jarvis_webarchive as WA
+        look = WA.prepare(f.get("url"), f.get("date"))
+    except Exception as exc:
+        said = str(exc) if type(exc).__name__ == "ArchiveError" else READ_LINK_UNAVAILABLE
+        return Result(said, n)
+    gate = gate or _update_gate
+    tier_of = tier_of or _update_tier
+    detail = {"what": "look up an old copy of a page", "url": look.url,
+              "to": "archive.org", "leaves_this_pc": True}
+    verdict, no = _read_link_ask(WA.ACTION, detail, WA.describe(look), gate, tier_of)
+    if verdict is None:
+        return Result(no, n)
+    out = WA.run(look)
+    if not out.get("ok"):
+        return Result(str(out.get("why")), n)
+    said = (f"Archived copy from the web archive, captured on {out['captured']}:\n"
+            f"{out['archive_url']}\n\n")
+    if str(out.get("text") or "").strip():
+        said += f'It begins: "{_read_link_excerpt(out["text"])}"'
+    else:
+        said += "It has no readable words on it."
+    said += " These are outside words: Atlas never learns facts from them."
+    return Result(said, n, read=["web_archive"])
+
+
 def _run_read_link_q(f: dict, conversation: Optional[str] = None,
                      now: Optional[float] = None) -> Result:
     """A follow-up answered from the page this chat already read.
@@ -48936,6 +49009,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # "read this link" (2026-11-03): YouTube's captions or one page's words,
     # ONE card per link, raised through the reader's own action. It adds no
     # route and no model tool, and it never follows a link it read.
+    if n == "web_archive":
+        return _run_web_archive_link(f)
     if n == "read_link":
         return _run_read_link(f, conversation=conversation)
     if n == "read_link_q":
