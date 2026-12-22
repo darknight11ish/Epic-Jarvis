@@ -303,6 +303,18 @@ def t_recap_sure_line_and_plain_dates():
               any(re.search(p, said, re.I) for p in A.TOOL_HINTS[name]))
 
 
+def t_presets_and_updates_in_other_words():
+    for said, want in (("switch back to the general preset", ("preset_switch", "general")),
+                       ("go back to the coding preset", ("preset_switch", "coding")),
+                       ("what preset are you on now", ("preset_current", None)),
+                       ("which preset is on", ("preset_current", None)),
+                       ("is anything out of date on my computer", ("tool_updates_run", None)),
+                       ("are my AI models up to date", ("tool_updates_models", None))):
+        i = Q.match(said)
+        got = i and (i.name, i.f.get("name"))
+        check(said, got == want, got)
+
+
 def t_a_sum_and_a_holiday_in_one_message():
     c = Q._multi_clauses("add 45 times 19 and tell me what day christmas falls on")
     names = [getattr(Q.match(p), "name", None) for p in c]

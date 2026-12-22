@@ -14524,6 +14524,7 @@ _TOOL_UPDATE_ASK = re.compile(
     r"|what\s+tool\s+updates?\s+(?:are\s+(?:there|available)|do\s+(?:you|i)\s+have)"
     r"|(?:are\s+there\s+)?any\s+(?:tool\s+)?updates?\s+(?:available\s+)?for\s+(?:your|my|the)\s+tools"
     r"|what\s+is\s+new\s+in\s+(?:the\s+)?tool\s+updates?"
+    r"|is\s+(?:anything|something)\s+out[\s-]of[\s-]date(?:\s+on\s+(?:my|this|the)\s+(?:computer|pc))?"
     r")(?:\s+please)?\??$")
 
 #: Updating Ollama, the program that runs the local models (2026-12-21,
@@ -14560,7 +14561,8 @@ _TOOL_VERSION_ASK = re.compile(
 
 _TOOL_MODELS_ASK = re.compile(
     r"^(?:(?:can|could)\s+you\s+)?(?:please\s+)?(?:are\s+(?:my|your)\s+models\s+up[\s-]to[\s-]date"
-    r"|check\s+(?:my|your)\s+models\s+for\s+updates?)(?:\s+please)?\??$")
+    r"|check\s+(?:my|your)\s+models\s+for\s+updates?"
+    r"|are\s+(?:my|your)\s+(?:ai|local)\s+models\s+up[\s-]to[\s-]date)(?:\s+please)?\??$")
 
 _TOOL_UPDATE_APPLY = re.compile(
     r"^(?:(?:can|could|would|will)\s+(?:you|jarvis|atlas)\s+)?(?:please\s+)?update\s+"
@@ -36718,7 +36720,8 @@ _K_MODEL_RECOMMEND = re.compile(
     r"which\s+model\s+should\s+i\s+(?:use|pick)\s+for\s+(.+?)\s*\??$"
     r"|which\s+(?:local\s+)?model\s+is\s+best\s+for\s+(.+?)\s*\??$")
 _K_PRESET_SWITCH = re.compile(
-    r"(?:switch|change)\s+(?:to\s+)?(?:the\s+)?(.+?)\s+preset\s*\??$"
+    r"(?:(?:switch|change)\s+(?:back\s+)?(?:over\s+)?(?:to\s+)?|go\s+back\s+to\s+)"
+    r"(?:the\s+)?(.+?)\s+preset\s*\??$"
     r"|use\s+(?:the\s+)?(.+?)\s+preset\s*\??$"
     r"|apply\s+(?:the\s+)?preset\s+(.+?)\s*\??$")
 
@@ -53388,8 +53391,8 @@ def content_type(stream: bool) -> str:
 
 _AW_PRESET_CURRENT = re.compile(
     r"(?:what|which)\s+preset\s+(?:am\s+i|are\s+you|are\s+we)\s+"
-    r"(?:on|using|running)(?:\s+right\s+now)?"
-    r"|(?:what|which)\s+preset\s+is\s+(?:chosen|active|selected|current)"
+    r"(?:on|using|running)(?:\s+(?:right\s+)?now)?"
+    r"|(?:what|which)\s+preset\s+is\s+(?:chosen|active|selected|current|on)(?:\s+(?:right\s+)?now)?"
     r"|(?:what|which)\s+preset\s+(?:am\s+i|are\s+you)\s*", re.I)
 
 _AW_BENCH_HISTORY = re.compile(
