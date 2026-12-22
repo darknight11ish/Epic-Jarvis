@@ -83,6 +83,8 @@ object LocalAiWords {
     /** The model list's heading. */
     const val MODELS = "Models on this phone"
 
+    const val ADD_A_MODEL = "Add a model"
+
     /** The Load action. */
     const val LOAD = "Load"
 

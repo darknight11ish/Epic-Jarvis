@@ -364,6 +364,8 @@ data class HomeState(
      * did not arrive.
      */
     val pcWaitKeepOn: Boolean = false,
+    /** What the phone's model offered to do, waiting for a tap (offline/PhoneSuggest.kt). */
+    val phoneOffer: com.jarvis.client.offline.PhoneSuggest.Offer? = null,
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
@@ -936,6 +938,7 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
     Notice(
         text,
         actions.onDismissNotice,
+        calm = problem == null && com.jarvis.client.net.AppSettingRoute.isAlreadyLine(text),
         details = problem?.details,
         actionLabel = problem?.button,
         onAction = noticeAction(problem, actions),
@@ -977,6 +980,8 @@ data class HomeActions(
     /** Send one message kept for the PC now, or drop it (offline/PcWait.kt). */
     val onSendKept: (Long) -> Unit = {},
     val onRemoveKept: (Long) -> Unit = {},
+    val onConfirmPhoneOffer: () -> Unit = {},
+    val onDeclinePhoneOffer: () -> Unit = {},
     val onApprove: (PendingItem) -> Unit,
     val onDeny: (PendingItem) -> Unit,
     val onApproveWithReset: ((PendingItem, onReset: () -> Unit) -> Unit)? = null,
@@ -1932,6 +1937,7 @@ fun HomeScreen(
                     onOpen = actions.onOpenHudCard,
                     onStop = { stopScope.launch { actions.onStopEverything() } },
                     onOpenCards = { cardsOpen = true },
+                    waiting = state.pending.size,
                 )
             }
             Composer(
@@ -2853,6 +2859,8 @@ private fun HomeBar(
     onOpen: (String) -> Unit,
     onStop: () -> Unit,
     onOpenCards: () -> Unit,
+    /** How many approval cards are waiting, for the approvals chip's words. */
+    waiting: Int,
     modifier: Modifier = Modifier,
 ) {
     val safety = HudLayout.homeStrip(layout, menus)
@@ -2869,6 +2877,7 @@ private fun HomeBar(
         for (id in safety) {
             SafetyChip(
                 id = id,
+                waiting = waiting,
                 onOpen = onOpen,
                 onStop = onStop,
                 modifier = Modifier.weight(1f),
@@ -2963,6 +2972,7 @@ private fun HomeCardsDialog(
 /** The words the one-box Home added (the owner's choice 1A, 2026-11-30). */
 internal object HomeBarWords {
     const val CARDS = "Cards"
+    const val APPROVALS_IDLE = "Approvals"
     const val SUBTITLE =
         "Tap a card to open it. Choose and order them in Settings, Home screen."
 }
@@ -2981,6 +2991,7 @@ internal object HomeBarWords {
 @Composable
 private fun SafetyChip(
     id: String,
+    waiting: Int,
     onOpen: (String) -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
@@ -2988,6 +2999,10 @@ private fun SafetyChip(
     val chrome = LocalChrome.current
     val card = HudLayout.card(id) ?: return
     val isStop = id == HudLayout.EMERGENCY_STOP
+    // With nothing waiting, the chip is a quiet door to the queue: it used to
+    // say "Waiting for your yes" all the time (seen on a real phone).
+    val idle = id == HudLayout.APPROVALS && waiting == 0
+    val words = if (idle) HomeBarWords.APPROVALS_IDLE else card.title
     Box(
         modifier
             .heightIn(min = HANDLE_HEIGHT)
@@ -2995,13 +3010,13 @@ private fun SafetyChip(
             .background(chrome.surface1)
             .pressable(onClick = { if (isStop) onStop() else onOpen(id) })
             .padding(horizontal = 10.dp)
-            .semantics { contentDescription = "${card.title}. ${card.about}" },
+            .semantics { contentDescription = "$words. ${card.about}" },
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
-            card.title,
+            words,
             style = MaterialTheme.typography.labelMedium,
-            color = chrome.warnInk,
+            color = if (idle) chrome.textMid else chrome.warnInk,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -6091,6 +6106,9 @@ private fun Composer(
         onSend = actions.onSendKept,
         onRemove = actions.onRemoveKept,
     )
+    state.phoneOffer?.let {
+        com.jarvis.client.ui.parts.PhoneOfferCard(it, actions.onConfirmPhoneOffer, actions.onDeclinePhoneOffer)
+    }
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)

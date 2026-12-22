@@ -60,6 +60,8 @@ import jarvis_router as R  # noqa: E402
 
 FAILED, PASSED = [], []
 LC._key_saved = lambda pid: True
+# ...and a monthly money limit, which a free service needs too.
+LC._money_why = lambda pid, company: ""
 
 
 def check(name, cond, detail=""):
@@ -73,6 +75,8 @@ def settings(**rows):
             (SCRATCH / f).unlink()
         except FileNotFoundError:
             pass
+    # "The cloud asks" also needs the standing cloud switch on.
+    (SCRATCH / "escalate-cloud.json").write_text('{"on": true}', encoding="utf-8")
     doc = dict(LC.DEFAULTS)
     doc.update(rows)
     (SCRATCH / LC.SETTINGS_FILE).write_text(json.dumps(doc), encoding="utf-8")

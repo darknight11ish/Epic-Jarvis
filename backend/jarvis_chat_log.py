@@ -973,6 +973,84 @@ _RENAME_MESSAGES = {
 # "Undo merge" removes the copy and brings the originals back.
 MERGE_MAX = 20
 MERGE_PREFIX = "Merged: "
+
+# ------------------------------------------- Branch chats (2026-12-22)
+#
+# "Branch" copies PICKED exchanges of a kept chat into a new chat (normal), or
+# hands them to the app for an incognito or a cloud chat. "Merge back" appends
+# a branch's NEW messages to the chat it came from. JARVIS-API section 18.12.
+BRANCH_PREFIX = "Branch of "
+BRANCH_MODES = ("normal", "incognito", "cloud")
+#: Most exchanges one branch may carry, and the longest text a cloud branch
+#: may put in one message.
+BRANCH_PICK_MAX = 200
+CLOUD_BRANCH_CHARS = 12000
+#: The line between the owner's question and the copied context. Merging a
+#: cloud branch back keeps only what is above it, so nothing is doubled.
+CLOUD_BRANCH_MARK = "--- From an earlier chat ---"
+SUMMARY_QUESTION = "Summary of a side chat"
+
+_BRANCH_MESSAGES = {
+    "bad_request": "Choose the messages to branch from.",
+    "not_found": "That chat is not kept any more.",
+    "bad_question": "Type the question for the cloud first.",
+    "too_long": "That is too much to send in one message. Pick fewer messages.",
+    "read_outside": "Some of those messages read outside text (a web page, email or "
+                    "file), so nothing from them goes to the cloud. An incognito or "
+                    "normal branch still works.",
+    "private": "Some of those messages look private (or hold a password or key), so "
+               "they stay on this PC. Untick them to branch to the cloud.",
+    "money": "That chat added up bank spending, so it does not go to the cloud.",
+    "unavailable": "The PC could not check or open those messages, so nothing was done.",
+    "not_branch": "This chat is not a branch, so there is nothing to merge back.",
+    "nothing_new": "This branch has no new messages to merge back.",
+    "source_gone": "The chat this was branched from is not kept any more.",
+    "no_summary": "The AI model on this PC did not write a summary, so nothing was "
+                  "merged. You can merge the messages instead.",
+    "not_merged_back": "There is no merge-back to undo on this chat.",
+    "changed": "This chat has new messages since the merge, so it cannot be undone "
+               "without losing them.",
+    "locked": "Show your chats first.",
+}
+
+
+def _branch_fail(code: str, **more) -> dict:
+    return dict({"ok": False, "error": code,
+                 "message": _BRANCH_MESSAGES.get(code, _BRANCH_MESSAGES["unavailable"])},
+                **more)
+
+
+def _cloud_blocked(text: str) -> bool:
+    """True when this text must not leave the PC, by the router's own two
+    checks. No router to ask counts as True (fail closed)."""
+    try:
+        import jarvis_router
+        return bool(jarvis_router.is_private(text)
+                    or jarvis_router.looks_like_a_secret(text))
+    except Exception:                                    # noqa: BLE001
+        return True
+
+
+def _exchanges(rows_roles: list, picks) -> Optional[list]:
+    """The picked turn numbers, widened to whole exchanges: the owner's message
+    and the answer to it go together (a chat cannot be carried on from half of
+    one). `rows_roles`: [(idx, role)] in order. None when a pick is not a turn."""
+    have = dict(rows_roles)
+    out: set = set()
+    order = [i for i, _ in rows_roles]
+    for p in picks:
+        if p not in have:
+            return None
+        at = order.index(p)
+        if have[p] != "user":
+            out.add(p)
+            if at and have[order[at - 1]] == "user":
+                out.add(order[at - 1])
+        else:
+            out.add(p)
+            if at + 1 < len(order) and have[order[at + 1]] == "assistant":
+                out.add(order[at + 1])
+    return sorted(out)
 _MERGE_MESSAGES = {
     "bad_request": "A merge needs two to 20 different chats.",
     "bad_title": "A title is 1 to 80 characters on one line.",
@@ -1736,6 +1814,8 @@ class ChatLog:
             c.execute("DELETE FROM meta WHERE k=?", (self._hush_key(cid),))
             c.execute("DELETE FROM meta WHERE k=?", (self._money_key(cid),))
             c.execute("DELETE FROM meta WHERE k=?", (self._merge_key(cid),))
+            c.execute("DELETE FROM meta WHERE k=?", ("branch:" + cid,))
+            c.execute("DELETE FROM meta WHERE k=?", ("mergedback:" + cid,))
             self._hush_floor.pop(cid, None)
             self._money.pop(cid, None)
 
@@ -2714,7 +2794,9 @@ class ChatLog:
                 "marks": marks, "markable": markable, "mark_why": mark_why,
                 # Pinned messages (section 18.8): the turn numbers pinned in
                 # this chat, so both apps draw "Pinned" beside each one.
-                "pinned_turns": self._pinned_turns(cid)}
+                "pinned_turns": self._pinned_turns(cid),
+                # Branch chats (section 18.12).
+                **self.branch_info(cid)}
 
     def search(self, query, limit=SEARCH_DEFAULT, kind=None) -> dict:
         """Search what was said in the kept conversations (GET
@@ -3644,7 +3726,8 @@ class ChatLog:
             cols = self._shared_cols(c, dst, src)
             c.execute(f"INSERT INTO {dst} ({cols}) SELECT {cols} FROM {src} WHERE {key}=?", (cid,))
             c.execute(f"DELETE FROM {src} WHERE {key}=?", (cid,))
-        keys = (self._hush_key(cid), self._money_key(cid), self._merge_key(cid))
+        keys = (self._hush_key(cid), self._money_key(cid), self._merge_key(cid),
+                "branch:" + cid, "mergedback:" + cid)
         if to_bin:
             for k in keys:
                 row = c.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()
@@ -3847,7 +3930,7 @@ class ChatLog:
         return 200, {"ok": True, "id": cid, "title": new, "was": old,
                      "changed": old != new}
 
-    def fork(self, cid, upto) -> tuple:
+    def fork(self, cid, upto, *, only: Optional[list] = None) -> tuple:
         """POST /api/history/fork: (http code, answer). Copies turns 0..`upto`
         (an `idx` from GET /api/history/conversation, inclusive) of the kept
         chat `cid` into a NEW conversation, "Fork of <title>".
@@ -3886,9 +3969,16 @@ class ChatLog:
         * No card, and it works while recording is switched off: filing away
           words that are already kept records nothing new. Only the key
           matters - without it nothing is read or written (fail closed).
-        Never touches the source chat."""
+        Never touches the source chat.
+
+        `only` (branch(), section 18.12): copy exactly these turn numbers
+        instead of 0..upto, title it "Branch of ...", and remember where it
+        came from so it can be merged back."""
         if not (isinstance(cid, str) and _CID.fullmatch(cid)):
             return 400, _fork_fail("bad_request")
+        if only is not None:
+            upto = max(only)
+        prefix = FORK_PREFIX if only is None else BRANCH_PREFIX
         if not _is_int(upto) or upto < 0 or upto > _INT64_MAX:
             return 400, _fork_fail("bad_request")
         aead, why = self._tag_cipher()
@@ -3912,6 +4002,9 @@ class ChatLog:
                              " AND idx <= ? ORDER BY idx", (cid, int(upto))).fetchall()
             if not rows or int(rows[-1][1]) != int(upto):
                 return 400, _fork_fail("bad_request", FORK_MESSAGES["bad_upto"])
+            if only is not None:
+                wanted = set(only)
+                rows = [r for r in rows if int(r[1]) in wanted]
             cols = [x.strip() for x in self._TURN_COLS.split(",")]
             ix = {name: i for i, name in enumerate(cols)}
             # Open every copied line first: one that cannot be opened stops
@@ -3925,15 +4018,15 @@ class ChatLog:
                 return 503, _fork_fail("bad_request", "Some of this chat could not be opened, "
                                        "so it was not forked.")
             for _ in range(8):
-                new = "fork-" + secrets.token_urlsafe(12)
+                new = ("fork-" if only is None else "branch-") + secrets.token_urlsafe(12)
                 if c.execute("SELECT 1 FROM conversations WHERE id=?", (new,)).fetchone() is None:
                     break
             else:
                 return 503, _fork_fail("bad_request", "A new chat could not be made, so it "
                                        "was not forked.")
-            room = TITLE_CHARS - len(FORK_PREFIX)
+            room = TITLE_CHARS - len(prefix)
             base = title if len(title) <= room else title[:max(0, room - 1)].rstrip() + "\u2026"
-            new_title = FORK_PREFIX + base
+            new_title = prefix + base
             # The user messages at the tail whose answer is not copied.
             last_assistant = max((i for i, r in enumerate(rows)
                                   if r[ix["role"]] == "assistant"), default=-1)
@@ -3986,8 +4079,313 @@ class ChatLog:
                                json.dumps({"upto": last_user,
                                           "erased": bool(src_hush and src_hush["erased"])}
                                          ).encode("utf-8")))
+                if only is not None:
+                    self._meta_json(c, "branch:" + new, {"from": cid, "base": len(rows)})
         return 200, {"ok": True, "id": new, "title": new_title, "turns": len(rows),
                      "tag_id": _tag_id(src["tag_id"])}
+
+    # -- branch and merge back (section 18.12) ------------------------------
+    @staticmethod
+    def _meta_json(c, key: str, value: Optional[dict]) -> None:
+        if value is None:
+            c.execute("DELETE FROM meta WHERE k=?", (key,))
+        else:
+            c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                      (key, json.dumps(value).encode("utf-8")))
+
+    @staticmethod
+    def _meta_read(c, key: str) -> Optional[dict]:
+        row = c.execute("SELECT v FROM meta WHERE k=?", (key,)).fetchone()
+        try:
+            got = json.loads(bytes(row[0]).decode("utf-8")) if row else None
+        except Exception:
+            return None
+        return got if isinstance(got, dict) else None
+
+    def branch(self, cid, picks, mode="normal", question=None, *,
+               blocked: Callable[[str], bool] = _cloud_blocked) -> tuple:
+        """POST /api/conversations/branch: (http code, answer).
+
+        normal: a new kept chat of the picked exchanges (fork's own copy).
+        incognito: the picked messages, for the app to carry on in an incognito
+        chat. Nothing is written.
+        cloud: ONE message for the app to put in the box of a new chat - the
+        question, then the picked messages. It is sent by the ordinary "send
+        this to the cloud" road, which shows the exact words and runs every
+        privacy gate again; nothing is sent from here. Refused when the picked
+        messages read outside text, are about money or look private."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)) or mode not in BRANCH_MODES \
+                or not isinstance(picks, list) or not 1 <= len(picks) <= BRANCH_PICK_MAX \
+                or not all(_is_int(p) and 0 <= p <= _INT64_MAX for p in picks):
+            return 400, _branch_fail("bad_request")
+        ask = " ".join(str(question or "").split())
+        if mode == "cloud" and not ask:
+            return 400, _branch_fail("bad_question")
+        aead, _why = self._tag_cipher()
+        if aead is None:
+            return 503, _branch_fail("unavailable")
+        if not self.db_path.exists():
+            return 404, _branch_fail("not_found")
+        with self._lock, closing(self._connect()) as c:
+            got = c.execute(f"SELECT {_conv_cols(raw=True)} FROM conversations WHERE id=?",
+                            (cid,)).fetchone()
+            if got is None:
+                return 404, _branch_fail("not_found")
+            src = _conv_named(got)
+            kind = src["kind"] if src["kind"] in KINDS else "chat"
+            title = self._title(aead, cid, src["title"])
+            if kind not in CONTINUABLE:
+                return 409, _fork_fail("not_forkable", FORK_WHY_KIND)
+            if title == CRISIS_TITLE:
+                return 409, _fork_fail("not_forkable", FORK_WHY_CRISIS)
+            roles = [(int(i), r) for i, r in c.execute(
+                "SELECT idx, role FROM turns WHERE conversation_id=? ORDER BY idx", (cid,))]
+            wanted = _exchanges(roles, picks)
+            if wanted is None:
+                return 400, _branch_fail("bad_request")
+            if mode != "normal":
+                rows = [r for r in c.execute(
+                    "SELECT idx, role, provenance, read_outside, text FROM turns"
+                    " WHERE conversation_id=? ORDER BY idx", (cid,)).fetchall()
+                    if int(r[0]) in set(wanted)]
+                try:
+                    said = [(int(i), role, prov, bool(out),
+                             self._open(aead, blob, self._aad(cid, i)).decode("utf-8"))
+                            for i, role, prov, out, blob in rows]
+                except Exception:
+                    return 503, _branch_fail("unavailable")
+                money = c.execute("SELECT 1 FROM meta WHERE k=?",
+                                  (self._money_key(cid),)).fetchone() is not None
+        if mode == "normal":
+            return self.fork(cid, None, only=wanted)
+        outside = any(s[3] for s in said)
+        if mode == "incognito":
+            return 200, {"ok": True, "mode": mode, "title": title, "tainted": outside,
+                         "messages": [dict({"role": role, "content": text},
+                                           **({"provenance": prov or "unknown"}
+                                              if role == "user" else {}))
+                                      for _i, role, prov, _o, text in said]}
+        if outside:
+            return 409, _branch_fail("read_outside")
+        if money:
+            return 409, _branch_fail("money")
+        bad = [i for i, _r, _p, _o, text in said if blocked(text)]
+        if bad or blocked(ask):
+            return 409, _branch_fail("private", turns=bad)
+        lines = "\n\n".join(("Me: " if role == "user" else "Atlas: ") + text
+                            for _i, role, _p, _o, text in said)
+        whole = f"Send this to the cloud: {ask}\n\n{CLOUD_BRANCH_MARK}\n{lines}"
+        if len(whole) > CLOUD_BRANCH_CHARS:
+            return 409, _branch_fail("too_long")
+        new = "cloud-" + secrets.token_urlsafe(12)
+        with self._lock, closing(self._connect()) as c, c:
+            self._meta_json(c, "branch:" + new, {"from": cid, "base": 0, "cloud": True})
+        return 200, {"ok": True, "mode": mode, "id": new, "title": title, "text": whole}
+
+    def branch_info(self, cid) -> dict:
+        """{"branch_of": {...} or None, "merged_back": n} for one chat."""
+        out = {"branch_of": None, "merged_back": 0}
+        if not self.db_path.exists():
+            return out
+        aead = self._cipher()
+        with self._lock, closing(self._connect()) as c:
+            back = self._meta_read(c, "mergedback:" + cid)
+            if back:
+                out["merged_back"] = int(back.get("count") or 0)
+            meta = self._meta_read(c, "branch:" + cid)
+            if not meta:
+                return out
+            src = c.execute("SELECT title FROM conversations WHERE id=?",
+                            (meta.get("from"),)).fetchone()
+            if src is None:
+                return out
+            have = c.execute("SELECT COUNT(*) FROM turns WHERE conversation_id=?",
+                             (cid,)).fetchone()[0]
+            out["branch_of"] = {"id": meta["from"],
+                                "title": self._title(aead, meta["from"], src[0]),
+                                "new": max(0, int(have) - int(meta.get("base") or 0))}
+        return out
+
+    def merge_back(self, cid, summary=False, *, ask_factory=None) -> tuple:
+        """POST /api/conversations/merge_back: append the branch `cid`'s NEW
+        messages to the end of the chat it came from, under a section break.
+        `summary`: append one short summary (written by the model on this PC)
+        instead. The branch is archived, not deleted. unmerge_back() takes it
+        all back. No card: it only copies the owner's own kept words."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)) or not isinstance(summary, bool):
+            return 400, _branch_fail("bad_request")
+        aead, _why = self._tag_cipher()
+        if aead is None:
+            return 503, _branch_fail("unavailable")
+        if not self.db_path.exists():
+            return 404, _branch_fail("not_found")
+        cols = [x.strip() for x in self._TURN_COLS.split(",")]
+        ix = {name: i for i, name in enumerate(cols)}
+
+        def read():
+            with self._lock, closing(self._connect()) as c:
+                meta = self._meta_read(c, "branch:" + cid)
+                if not meta:
+                    return 409, "not_branch"
+                into = str(meta.get("from") or "")
+                if c.execute("SELECT 1 FROM conversations WHERE id=?", (into,)).fetchone() is None:
+                    return 409, "source_gone"
+                rows = c.execute(f"SELECT {self._TURN_COLS} FROM turns WHERE conversation_id=?"
+                                 " AND idx >= ? ORDER BY idx",
+                                 (cid, int(meta.get("base") or 0))).fetchall()
+                if not rows:
+                    return 409, "nothing_new"
+                try:
+                    plain = [self._open(aead, r[ix["text"]],
+                                        self._aad(cid, r[ix["idx"]])) for r in rows]
+                except Exception:
+                    return 503, "unavailable"
+                return 200, (meta, into, [list(r) for r in rows], plain)
+
+        code, got = read()
+        if code != 200:
+            return code, _branch_fail(got)
+        meta, into, rows, plain = got
+        # What was read here is all this merge covers: a message said while the
+        # summary is being written stays "new" for the next merge.
+        upto = int(meta.get("base") or 0) + len(rows)
+        if meta.get("cloud"):
+            mark = ("\n\n" + CLOUD_BRANCH_MARK).encode("utf-8")
+            plain = [t.split(mark)[0] if r[ix["role"]] == "user" else t
+                     for r, t in zip(rows, plain)]
+        if summary:
+            # Outside the lock: the model can take a while.
+            if ask_factory is None:
+                try:
+                    import jarvis_ai_jobs
+                    ask_factory = jarvis_ai_jobs.ASK_FACTORY
+                except Exception:                        # noqa: BLE001
+                    return 503, _branch_fail("no_summary")
+            ask, _why = ask_factory()
+            said = "\n".join(("Me: " if r[ix["role"]] == "user" else "Atlas: ")
+                             + t.decode("utf-8", "replace") for r, t in zip(rows, plain))
+            text = ask("Summarise this side chat in a few short plain sentences: what was "
+                       "asked, what was decided, what is still open. Only what it says.\n\n"
+                       + said[-12000:]) if ask else None
+            text = " ".join(str(text or "").split())
+            if not text:
+                return 503, _branch_fail("no_summary")
+            last = rows[-1]
+            outside = 1 if any(r[ix["read_outside"]] for r in rows) else 0
+            pair = []
+            for role, words in (("user", SUMMARY_QUESTION), ("assistant", text)):
+                row = list(last)
+                row[ix["role"]] = role
+                row[ix["at"]] = self._clock()
+                # "pasted": not the owner's own words, so nothing is learned.
+                row[ix["provenance"]] = "pasted" if role == "user" else None
+                row[ix["read_outside"]] = outside
+                row[ix["answer_kept"]] = 1 if role == "user" else 0
+                row[ix["voice_check"]] = None
+                pair.append(row)
+            rows, plain = pair, [SUMMARY_QUESTION.encode("utf-8"), text.encode("utf-8")]
+        with self._lock, closing(self._connect()) as c:
+            have = int(c.execute("SELECT COUNT(*) FROM turns WHERE conversation_id=?",
+                                 (into,)).fetchone()[0])
+            start = int(c.execute("SELECT COALESCE(MAX(idx), -1) + 1 FROM turns"
+                                  " WHERE conversation_id=?", (into,)).fetchone()[0])
+            before = c.execute("SELECT updated, archived_at FROM conversations WHERE id=?",
+                               (into,)).fetchone()
+            if before is None:
+                return 409, _branch_fail("source_gone")
+            try:
+                marks = self._marks_read(c, aead, into)
+            except Exception:
+                return 503, _branch_fail("unavailable")
+            hush = self._hush_read(c, into)
+            money_row = c.execute("SELECT 1 FROM meta WHERE k=?",
+                                  (self._money_key(into),)).fetchone()
+            now = self._clock()
+            with c:
+                q = ",".join("?" * len(cols))
+                last_user = -1
+                for n, (row, text) in enumerate(zip(rows, plain)):
+                    idx = start + n
+                    row[ix["conversation_id"]] = into
+                    row[ix["idx"]] = idx
+                    row[ix["text"]] = self._seal(aead, text, self._aad(into, idx))
+                    c.execute(f"INSERT INTO turns ({self._TURN_COLS}) VALUES ({q})", row)
+                    if row[ix["role"]] == "user":
+                        last_user = idx
+                if rows[0][ix["role"]] == "user" and start > 0:
+                    self._marks_write(c, aead, into, marks + [start])
+                if last_user >= 0:
+                    # Already read by the learner in the branch (fork's rule).
+                    c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                              (self._hush_key(into),
+                               json.dumps({"upto": last_user,
+                                           "erased": bool(hush and hush["erased"])}
+                                          ).encode("utf-8")))
+                    self._hush_floor.pop(into, None)
+                if money_row is None and c.execute(
+                        "SELECT 1 FROM meta WHERE k=?", (self._money_key(cid),)).fetchone():
+                    c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                              (self._money_key(into), b"1"))
+                    self._money[into] = True
+                c.execute("UPDATE conversations SET updated=?, archived_at=NULL WHERE id=?",
+                          (now, into))
+                c.execute("UPDATE conversations SET archived_at=COALESCE(archived_at, ?)"
+                          " WHERE id=?", (int(now), cid))
+                self._meta_json(c, "mergedback:" + into,
+                                {"branch": cid, "start": start, "count": len(rows),
+                                 "turns": have + len(rows), "was_updated": before[0],
+                                 "base": int(meta.get("base") or 0),
+                                 "added_money": money_row is None, "hush": hush})
+                self._meta_json(c, "branch:" + cid, dict(meta, base=upto))
+        if any(r[ix["read_outside"]] for r in rows):
+            self.note_outside(into)
+        return 200, {"ok": True, "id": into, "added": len(rows), "summary": summary}
+
+    def unmerge_back(self, cid) -> tuple:
+        """POST /api/conversations/unmerge_back: take the last merge-back into
+        `cid` out again. Refused when the chat has new messages since."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)):
+            return 400, _branch_fail("bad_request")
+        aead, _why = self._tag_cipher()
+        if aead is None:
+            return 503, _branch_fail("unavailable")
+        if not self.db_path.exists():
+            return 404, _branch_fail("not_found")
+        with self._lock, closing(self._connect()) as c:
+            back = self._meta_read(c, "mergedback:" + cid)
+            if not back:
+                return 409, _branch_fail("not_merged_back")
+            have = int(c.execute("SELECT COUNT(*) FROM turns WHERE conversation_id=?",
+                                 (cid,)).fetchone()[0])
+            if have != int(back.get("turns") or 0):
+                return 409, _branch_fail("changed")
+            start = int(back.get("start") or 0)
+            branch = str(back.get("branch") or "")
+            try:
+                marks = self._marks_read(c, aead, cid)
+            except Exception:
+                return 503, _branch_fail("unavailable")
+            with c:
+                c.execute("DELETE FROM turns WHERE conversation_id=? AND idx >= ?", (cid, start))
+                c.execute("DELETE FROM message_pins WHERE conversation_id=? AND idx >= ?",
+                          (cid, start))
+                self._marks_write(c, aead, cid, [m for m in marks if m < start])
+                hush = back.get("hush")
+                self._meta_json(c, self._hush_key(cid), hush if isinstance(hush, dict) else None)
+                self._hush_floor.pop(cid, None)
+                if back.get("added_money"):
+                    c.execute("DELETE FROM meta WHERE k=?", (self._money_key(cid),))
+                    self._money.pop(cid, None)
+                c.execute("UPDATE conversations SET updated=? WHERE id=?",
+                          (back.get("was_updated"), cid))
+                c.execute("UPDATE conversations SET archived_at=NULL WHERE id=?", (branch,))
+                meta = self._meta_read(c, "branch:" + branch)
+                if meta:
+                    self._meta_json(c, "branch:" + branch,
+                                    dict(meta, base=int(back.get("base") or 0)))
+                self._meta_json(c, "mergedback:" + cid, None)
+        _forget_tool_results([cid])
+        return 200, {"ok": True, "id": cid, "branch": branch}
 
     def _drop_unknown_tag(self, c, cid: str) -> None:
         """After a chat was put back: a tag deleted while it was held is
@@ -4788,6 +5186,45 @@ def merge_post(body) -> tuple:
     code, out = _log().merge(body["ids"], body.get("title"))
     if code == 200:
         _audit("history.merge", {"chats": len(out.get("merged") or [])})
+    return code, out
+
+
+def branch_post(body) -> tuple:
+    """POST /api/conversations/branch {"id", "picks", "mode", "question"?}
+    (JARVIS-API section 18.12). 423 while the lists are hidden. The audit line
+    says the kind and how many messages were picked - never a word."""
+    if _private_view()["locked"]:
+        return 423, _branch_fail("locked")
+    if not isinstance(body, dict) or not {"id", "picks", "mode"} <= set(body) \
+            or not set(body) <= {"id", "picks", "mode", "question"}:
+        return 400, _branch_fail("bad_request")
+    code, out = _log().branch(body["id"], body["picks"], body["mode"], body.get("question"))
+    if code == 200:
+        _audit("history.branch", {"mode": body["mode"], "picked": len(body["picks"])})
+    return code, out
+
+
+def merge_back_post(body) -> tuple:
+    """POST /api/conversations/merge_back {"id", "summary"?}."""
+    if _private_view()["locked"]:
+        return 423, _branch_fail("locked")
+    if not isinstance(body, dict) or "id" not in body or not set(body) <= {"id", "summary"}:
+        return 400, _branch_fail("bad_request")
+    code, out = _log().merge_back(body["id"], body.get("summary", False))
+    if code == 200:
+        _audit("history.merge_back", {"added": out["added"], "summary": out["summary"]})
+    return code, out
+
+
+def unmerge_back_post(body) -> tuple:
+    """POST /api/conversations/unmerge_back {"id"}: Undo merge back."""
+    if _private_view()["locked"]:
+        return 423, _branch_fail("locked")
+    if not isinstance(body, dict) or set(body) != {"id"}:
+        return 400, _branch_fail("bad_request")
+    code, out = _log().unmerge_back(body["id"])
+    if code == 200:
+        _audit("history.unmerge_back", {})
     return code, out
 
 

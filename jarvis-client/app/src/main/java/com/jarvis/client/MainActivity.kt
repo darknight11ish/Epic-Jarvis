@@ -2176,6 +2176,7 @@ class MainActivity : FragmentActivity() {
         val streaming by chat.streaming.collectAsState()
         val followUps by JarvisRuntime.followUps.state.collectAsState()
         val pcWait by JarvisRuntime.pcWait.state.collectAsState()
+        val phoneOffer by JarvisRuntime.phoneOffer.collectAsState()
         val voicePhase by voice.phase.collectAsState()
         // What the "hey Jarvis" listener is doing, for the picture-in-picture
         // window's one word (2026-11-02): a wake-word turn has no CAPTURING
@@ -4292,6 +4293,25 @@ class MainActivity : FragmentActivity() {
                         privateHidden = privateHidden,
                         onShowPrivate = ::showPrivateLists,
                         showPrivateBusy = ownerCheckBusy.value,
+                        // An incognito or cloud branch (section 18.12): Home takes
+                        // it over. A cloud branch only fills the box; nothing is sent.
+                        onBranch = { mode, got ->
+                            val cloud = mode == com.jarvis.client.net.ChatBranch.CLOUD
+                            val why = if (cloud && draft.isNotBlank()) {
+                                com.jarvis.client.net.ChatBranch.BOX_BUSY
+                            } else {
+                                JarvisRuntime.openBranch(mode, got)
+                            }
+                            if (why == null) {
+                                if (cloud) {
+                                    draft = got.text
+                                    // Copied words are never learned as typed ones.
+                                    draftPasted = true
+                                }
+                                nav.resetTo(Screen.HOME)
+                            }
+                            why
+                        },
                         // "Continue this chat" (the owner's decision,
                         // 2026-09-28): Home carries it on, and says so.
                         onContinue = { id ->
@@ -4954,6 +4974,7 @@ class MainActivity : FragmentActivity() {
                             streaming = streaming,
                             followUps = followUps,
                             pcWait = pcWait,
+                            phoneOffer = phoneOffer,
                             pcWaitKeepOn = run {
                                 // Read so Home redraws when the switch changes (offline/PcWait.kt).
                                 com.jarvis.client.offline.PcWaitSettings.changes.collectAsState().value
@@ -5341,6 +5362,8 @@ class MainActivity : FragmentActivity() {
                                 onSendNowQueued = { id -> JarvisRuntime.sendFollowUpNow(id) },
                                 onSendKept = { id -> JarvisRuntime.kickPcWait(id) },
                                 onRemoveKept = { id -> JarvisRuntime.pcWait.remove(id) },
+                                onConfirmPhoneOffer = { JarvisRuntime.confirmPhoneOffer() },
+                                onDeclinePhoneOffer = { JarvisRuntime.declinePhoneOffer() },
                                 onRemovePicture = { picture.value = null },
                                 // ONE row for a document OR a photo (the
                                 // owner's ask of 2026-11-01: the Photo row
