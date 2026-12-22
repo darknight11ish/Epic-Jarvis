@@ -1,0 +1,1 @@
+- **2026-12-22 — Cloud settings: a design first:** the owner said "Yes, a design first" and that this is really important to be well thought out, so no cloud settings code changes until the design in `docs/CLOUD-SETTINGS-DESIGN.md` is approved.
