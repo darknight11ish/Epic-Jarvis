@@ -1114,6 +1114,8 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "stop_automatic_listening":
             window.__voiceCalls.push("auto-stop");
             return null;
+          case "get_mic_press":
+            return { mode: window.__micPress || "queue" };
           case "speak_reply":
             window.__voiceCalls.push(["speak", args.text]);
             if (window.__speakDelayMs) {
