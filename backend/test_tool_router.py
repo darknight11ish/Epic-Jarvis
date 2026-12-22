@@ -775,6 +775,7 @@ def main():
 
 try:
     import jarvis_agent as A
+    A.BASIC_TOOLS = ()   # test_web_everyday.py covers the basic tools
     import jarvis_tool_router as R
 except Exception as exc:  # noqa: BLE001
     print(f"FAIL the module could not be imported: {type(exc).__name__}: {exc}")

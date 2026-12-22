@@ -8250,11 +8250,10 @@ TOOLS: dict = {
     "web_search": Tool(
         "web_search",
         "Search the public web. Use it whenever the answer could be out of date "
-        "or is about a shop, place, price, product, person, score, release or "
-        "news: do not guess, and never say you cannot browse. Returns up to 5 "
-        "results: title, link, snippet. Use a few plain words, fixing typos; never "
-        "put private details in them. Atlas is your own name: for its "
-        "competitors, search AI personal assistants.",
+        "or depends on the world today: do not guess or say you cannot "
+        "browse. Fix typos; "
+        "nothing private. Atlas is your own name: for its competitors, "
+        "search AI personal assistants.",
         {"type": "object", "properties": {
             "query": {"type": "string", "description": "the search words, short"}},
          "required": ["query"]},
@@ -22685,11 +22684,19 @@ def _show_picture_look(shown: list, names) -> list:
     return shown + [PICTURE_LOOK_TOOL]
 
 
-#: Tools whose everyday hint words ("find", "this week") pull them into a
-#: question that is plainly about the outside world (jarvis_search.wants_fresh).
-#: Field test of 2026-12-22: "find me a good deal on a 1tb ssd" was shown only
-#: my_files, "whats new with android this week" only the calendar.
-_LOOKALIKES_OF_WEB = ("my_files", "calendar_read", "notes_search", "conversation_find")
+#: Basic tools always (the owner's choice, 2026-12-22): these everyday tools
+#: are handed to the model on every turn, when the owner allows them, in this
+#: order. Field test of the same day: the word-matched list hid web search,
+#: reminders and the shopping list, and the model then said it could not
+#: search, or that it had added something it never did. Same order every turn,
+#: so Ollama reads them once and reuses them.
+BASIC_TOOLS = ("web_search", "set_reminder", "set_timer", "todo_add", "calendar_read",
+               "calculator", "memory_search")
+
+#: Tools whose everyday hint words ("find") pull them into a question that is
+#: plainly about the outside world (jarvis_search.wants_fresh): "find me a good
+#: deal on a 1tb ssd" was shown only my_files.
+_LOOKALIKES_OF_WEB = ("my_files", "notes_search", "conversation_find")
 
 
 def _wants_fresh(question: str) -> bool:
@@ -22700,19 +22707,37 @@ def _wants_fresh(question: str) -> bool:
         return False
 
 
-def _with_web(shown: list, allowed, question: str) -> list:
-    """`shown` with web_search in it whenever the owner allows it, and, for a
-    question that plainly needs the live web, without the look-alike tools. The
-    model decides whether to use it; this only stops the tool being hidden
-    because the question had no magic word in it."""
-    shown = list(shown or [])
-    if "web_search" not in (allowed or ()):
-        return shown
-    if _wants_fresh(question):
-        shown = [n for n in shown if n not in _LOOKALIKES_OF_WEB]
-    if "web_search" not in shown:
-        shown.insert(0, "web_search")
-    return shown
+def _with_basics(shown: list, reachable, question: str, *, small: bool = False,
+                 keep=()) -> list:
+    """The allowed basic tools first, then the rest of `shown`; for a question
+    that plainly needs the live web, without the look-alike tools. A basic tool
+    a combined tool stands in for is shown as that combined tool.
+
+    `keep` - tools this chat has already been shown: never taken away, so the
+    start of the tool list stays the same and the model need not re-read it.
+
+    A small model (4B and under) keeps its own short list and its caps: for it,
+    only a question that needs the web changes anything, and the list never
+    gets longer."""
+    reachable = set(reachable or ())
+    shown = list(shown or ())
+    fresh = "web_search" in reachable and _wants_fresh(question)
+    if small:
+        # A look-alike makes way for web_search; nothing else is lost.
+        rest = [n for n in shown if n in keep or n not in _LOOKALIKES_OF_WEB]
+        if not fresh or len(rest) == len(shown):
+            return shown
+        return (["web_search"] + [n for n in rest if n != "web_search"])[:len(shown)]
+    basics: list = []
+    for n in BASIC_TOOLS:
+        if n not in reachable:
+            n = COMBINED_MEMBER_OF.get(n)
+        if n in reachable and n not in basics:
+            basics.append(n)
+    rest = [n for n in shown if n not in basics]
+    if fresh:
+        rest = [n for n in rest if n in keep or n not in _LOOKALIKES_OF_WEB]
+    return basics + rest
 
 
 def _fill_offer(offer: dict, names: list, question: str = "",
@@ -22783,7 +22808,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     if mode == "on" and routed is not None:
         shown = with_github_fix_kit([n for n in routed["tools"] if n != MORE_TOOLS],
                                     base + extra_names)
-        shown = _with_web(shown, base, question)
+        shown = _with_basics(shown, base, question, small=bool(offer.get("small")))
         offer["shown"] = shown + ([MORE_TOOLS] if more else [])
         # The router already applied the monotonic union (Decision 5, owner
         # ruling Q2) as a STABLE PREFIX: the names this chat already showed,
@@ -22848,7 +22873,6 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         _first = [n for n in _picked if n not in CHAIN_CORE]
         _then = [n for n in _picked if n in CHAIN_CORE]
         selection = dict(selection, tools=(_first + _then)[:SMALL_MODEL_MULTI_LIMIT])
-    selection = dict(selection, tools=_with_web(selection["tools"], base, question))
     diet = _show_picture_look(selection["tools"], base)
     offer["shown"] = diet + ([MORE_TOOLS] if more else [])
     # The Live cap also used to trim the diet's full-list fallback, so an
@@ -22873,7 +22897,9 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # settings tools and changing the array's first bytes. The full-list
     # fallback (`[tools] full_list_fallback = true`) is still not carried.
     offered_for = None
+    seen: set = set()
     if (not selection["fallback"] or small_fb) and names:
+        seen = set(sticky_tool_names(conversation_id))
         # The same cap for every turn. It used to be min(MAX_STICKY_TOOLS, the
         # Live limit), so a Live conversation carried three fewer forward
         # (min(9, 6) = 6) than a typed one and could lose a tool it had already
@@ -22886,14 +22912,25 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         # `within the cap` checks in test_kv_prefix.py to 10 and 11 names).
         # Only this turn's own pick can bring it in; the tools it added are
         # then carried like any other, so "yes, go ahead" keeps them on view.
-        own = [n for n in offer["shown"] if n != MORE_TOOLS]
+        own = [n for n in offer["shown"] if n != MORE_TOOLS
+               and (small or n not in BASIC_TOOLS)]
         kit = [n for n in with_github_fix_kit(own, base + extra_names) if n not in own]
         chosen = own + kit[:max(0, cap - len(own))]
         shown = sticky_tool_union(conversation_id, chosen,
                                   base + extra_names, cap=cap)
         offer["shown"] = shown + ([MORE_TOOLS] if MORE_TOOLS in offer["shown"] else [])
-        _remember_sticky_tools(conversation_id, shown)
-        offered_for = frozen_offered(conversation_id, shown)
+        offered_for = {}
+    # The basic tools go in front, after the union, so what a chat carries from
+    # turn to turn (and its cap) is as it was.
+    offer["shown"] = _with_basics(offer["shown"], base, question, small=small,
+                                  keep=seen)
+    if offered_for is not None:
+        # The basic tools are on every turn anyway: they take no carried slot.
+        _remember_sticky_tools(conversation_id,
+                               [n for n in offer["shown"] if n != MORE_TOOLS
+                                and (small or n not in BASIC_TOOLS)])
+        offered_for = frozen_offered(conversation_id,
+                                     [n for n in offer["shown"] if n != MORE_TOOLS])
     # F4: a plug-in tool the selector did NOT name stays unshown, exactly like
     # a built-in one; on tool_diet_selection's fallback every name is shown,
     # so include_all_extra keeps the full-list fallback as before.

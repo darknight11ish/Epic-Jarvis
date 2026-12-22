@@ -828,6 +828,11 @@ _FRESH = tuple(re.compile(rx, re.I) for rx in (
 ))
 
 
+#: A sum is for the calculator, though it may open with "how much is".
+_SUM = re.compile(r"\d\s*(?:divided by|times|plus|minus|multiplied by|percent of|"
+                  r"% of|[x*/+]\s*\d)", re.I)
+
+
 def wants_fresh(text) -> bool:
     """True when the owner's words plainly need current information from the
     web. Deliberately says False about their own calendar, notes, files, mail
@@ -835,7 +840,7 @@ def wants_fresh(text) -> bool:
     of the way; web search is offered either way, so a miss costs nothing more
     than before."""
     t = " ".join(str(text or "").replace("\u2019", "'").split())
-    if not t or _OWN_THINGS.search(t):
+    if not t or _OWN_THINGS.search(t) or _SUM.search(t):
         return False
     return any(rx.search(t) for rx in _FRESH)
 

@@ -96,12 +96,24 @@ def t_every_question_is_offered_web_search():
                   shown(names, q))
 
 
+def t_basic_tools_are_always_there_in_one_order():
+    names = shipped_tools(("calendar_read",))
+    want = [n for n in AG.BASIC_TOOLS if n in AG.shown_tool_names(names)]
+    check("the fresh install has basics to show", "web_search" in want and len(want) >= 4, want)
+    for q in FRESH[:4] + OFFERED_ONLY + OWN:
+        got = shown(names, q)
+        check(f"basics first, in order: {q}", got[:len(want)] == want, got)
+    got = shown(names, "add milk and bread to the shopping list")
+    check("the shopping list tool is there", "todo_add" in got or "todo" in got, got)
+    off = [n for n in names if n != "set_reminder"]
+    check("a tool the owner switched off is not added back",
+          "set_reminder" not in shown(off, "hello"), shown(off, "hello"))
+
+
 def t_look_alikes_do_not_hide_it():
     names = shipped_tools(("calendar_read",))
     got = shown(names, "find me a good deal on a 1tb ssd")
     check("a shopping question is not shown my_files", "my_files" not in got, got)
-    got = shown(names, "whats new with android this week")
-    check("an android news question is not shown the calendar", "calendar_read" not in got, got)
     got = shown(names, "what's on my calendar this week")
     check("a calendar question still gets the calendar", "calendar_read" in got, got)
     got = shown(names, "find my tax pdf")
@@ -113,6 +125,36 @@ def t_which_questions_are_told_to_search():
         check(f"told to search: {q}", S.wants_fresh(q))
     for q in OFFERED_ONLY + OWN:
         check(f"not told to search: {q}", not S.wants_fresh(q))
+
+
+def t_a_chat_keeps_one_stable_start():
+    AG.reset_sticky_tools("web-everyday")
+    names = shipped_tools(("calendar_read",))
+    turns = []
+    for q in ("hello", "add milk to the shopping list", "find my tax pdf", "hello again"):
+        offer = AG._new_offer(names)
+        offer["short"] = False
+        AG._fill_offer(offer, names, question=q, conversation_id="web-everyday")
+        turns.append(list(offer["shown"]))
+    basics = [n for n in AG.BASIC_TOOLS if n in AG.shown_tool_names(names)]
+    check("every turn starts with the same basics",
+          all(t[:len(basics)] == basics for t in turns), turns)
+    carried = AG.sticky_tool_names("web-everyday")
+    check("basic tools take no carried slot", not set(carried) & set(basics), carried)
+    AG.reset_sticky_tools("web-everyday")
+
+
+def t_a_small_model_keeps_its_short_list():
+    names = shipped_tools()
+    allowed = list(AG.shown_tool_names(names))
+    q = "how much is a new tv"
+    got = AG._with_basics(["my_files", "calculator"], allowed, q, small=True)
+    check("small: a look-alike makes way for web_search, no longer than before",
+          got == ["web_search", "calculator"], got)
+    got = AG._with_basics(["set_reminder", "calculator"], allowed, q, small=True)
+    check("small: otherwise the list is untouched", got == ["set_reminder", "calculator"], got)
+    check("a sum is not a web question",
+          not S.wants_fresh("how much is 1299 divided by 12, roughly per month"))
 
 
 def t_web_search_off_stays_off():
@@ -135,8 +177,10 @@ def t_the_note():
 
 
 if __name__ == "__main__":
-    for fn in (t_every_question_is_offered_web_search, t_look_alikes_do_not_hide_it,
-               t_which_questions_are_told_to_search, t_web_search_off_stays_off, t_the_note):
+    for fn in (t_every_question_is_offered_web_search,
+               t_basic_tools_are_always_there_in_one_order, t_look_alikes_do_not_hide_it,
+               t_which_questions_are_told_to_search, t_a_chat_keeps_one_stable_start,
+               t_a_small_model_keeps_its_short_list, t_web_search_off_stays_off, t_the_note):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
