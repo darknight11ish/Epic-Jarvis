@@ -826,6 +826,14 @@ pub(crate) fn voice_setting(
         ("wake_confirm", "one") => Ok(("wake_confirm", "one", true)),
         ("voice_id_model", "titanet") => Ok(("voice_id_model", "titanet", false)),
         ("voice_id_model", "resnet221") => Ok(("voice_id_model", "resnet221", true)),
+        // How easily "Hey Atlas" wakes (2026-12-12). "Fewer false wakes" and
+        // "normal" only narrow (or keep) what wakes it, so they apply at once;
+        // "more sensitive" lets more sounds start a turn, so it is the card.
+        ("wake_sensitivity", "fewer_false_wakes") => {
+            Ok(("wake_sensitivity", "fewer_false_wakes", false))
+        }
+        ("wake_sensitivity", "normal") => Ok(("wake_sensitivity", "normal", false)),
+        ("wake_sensitivity", "more_sensitive") => Ok(("wake_sensitivity", "more_sensitive", true)),
         _ => Err("That is not one of the voice settings.".to_string()),
     }
 }
@@ -1208,6 +1216,34 @@ pub async fn set_voice_speaker(app: AppHandle, speaker: String) -> Result<Value,
         &app,
         "/api/voice/voices/speaker",
         &json!({ "speaker": speaker }),
+        VOICES_TIMEOUT,
+    )
+    .await?;
+    voices_answer(status, &text)
+}
+
+/// "Voice for my messages": which voice reads the owner's own messages aloud
+/// (`GET /api/voice/voices` `mine`; `POST /api/read-aloud/mine`). `same` is
+/// Atlas's own voice. Same shape as [`set_voice_speaker`]: no card either way,
+/// held on a stale link (rule 4). The PC checks the id against its list.
+#[tauri::command]
+pub async fn set_voice_mine(app: AppHandle, voice: String) -> Result<Value, String> {
+    let voice = voice.trim().to_string();
+    let shape = !voice.is_empty()
+        && voice.len() <= 64
+        && voice
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_' || c == b'-');
+    if !shape {
+        return Err("Choose one of the listed voices.".to_string());
+    }
+    if stale(&app) {
+        return Err(HELD_STALE.to_string());
+    }
+    let (status, text) = post(
+        &app,
+        "/api/read-aloud/mine",
+        &json!({ "voice": voice }),
         VOICES_TIMEOUT,
     )
     .await?;
@@ -2057,6 +2093,20 @@ mod tests {
         );
         assert!(voice_setting("voice_id_model", "resnet293").is_err());
         assert!(voice_setting("wake_confirm", "on").is_err());
+        // Wake sensitivity (2026-12-12): only "more sensitive" is the card.
+        assert_eq!(
+            voice_setting("wake_sensitivity", "more_sensitive"),
+            Ok(("wake_sensitivity", "more_sensitive", true))
+        );
+        assert_eq!(
+            voice_setting("wake_sensitivity", "normal"),
+            Ok(("wake_sensitivity", "normal", false))
+        );
+        assert_eq!(
+            voice_setting("wake_sensitivity", "fewer_false_wakes"),
+            Ok(("wake_sensitivity", "fewer_false_wakes", false))
+        );
+        assert!(voice_setting("wake_sensitivity", "custom").is_err());
     }
 
     #[test]

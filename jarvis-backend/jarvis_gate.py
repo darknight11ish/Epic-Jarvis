@@ -4506,6 +4506,16 @@ _RISK.update({
 })
 
 # --------------------------------------------------------------------------
+#   Overnight research (jarvis_overnight.py, 2026-12-15)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card per question, raised when the owner asks; its yes
+# is the one capability frozen onto that night's job.
+_RISK.update({
+    "overnight_research": ("no", "outbound", "makes this PC send the search words printed on the card to your chosen web search provider tonight, unattended, for one research question; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and it cannot be taken back; no page is opened, and the AI model on this PC writes the answer for the morning"),
+})
+
+# --------------------------------------------------------------------------
 #   Cloud review for complex changes (jarvis_cloud_review.py, 2026-12-18)
 # --------------------------------------------------------------------------
 # THE ROWS ARE HERE, AT THE END OF THE FILE, for the reason every block above
@@ -4571,6 +4581,61 @@ _RISK.update({
     "app_notes": ("yes", "local", "keeps a short note on how to use an app on your phone's app list - where its search is, which tab holds your albums; never an address, code or password, and every saved note is listed with a Forget"),
 })
 
+
+# --------------------------------------------------------------------------
+#   Helpers (jarvis_helpers.py, 2026-12-19)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card per job, raised BEFORE any helper starts, that
+# prints every piece and what each helper may read. Helpers only read: a web
+# search or a page read still raises its own card, GitHub reads and file reads
+# stay card-free as they are in chat, and anything else is refused by the
+# helper's own gate before this gate is asked.
+#
+# WHY "yes" AND "outbound". Nothing is changed, sent or deleted, so it is
+# reversible; a GitHub helper's card-free reads reach api.github.com with the
+# token this PC already saves, so it is outbound.
+#
+# WHY `_NO_RULE_FROM_DENIAL`. A denial answers the ONE job it was shown for and
+# must not become a standing rule that stops Atlas offering helpers again.
+#
+# `_TOOL_ACTIONS` has no row for it: `helpers_start` is not a model tool, it is
+# the action the module's own per-job card is raised under.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "helpers_start",  # jarvis_helpers.py: a denial answers that one job (2026-12-19)
+}
+_RISK.update({
+    "helpers_start": ("yes", "outbound", "starts the helpers listed on the card, one after another on the model already loaded on this PC; each sees only its own piece and only reads - a web search or a page read still asks on its own card, and GitHub and file reads need no card, as in chat; nothing is sent, changed, merged or deleted"),
+})
+
+# --------------------------------------------------------------------------
+#   Booking and buying (jarvis_payments.py, 2026-12-12)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card each; the module refuses any tier but "ask",
+# and a denial answers that one card, never a standing rule.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "payments_enable",   # jarvis_payments.py acts only on tier "ask": one way of paying, or one cap raise (2026-12-12)
+    "purchase_approve",  # jarvis_payments.py acts only on tier "ask": ONE card per purchase (2026-12-12)
+}
+_RISK.update({
+    "payments_enable": ("yes", "local", "turns on one way of paying named on the card (paying on the phone, one-time cards from your card service, or your card saved on this PC), or raises the purchase cap for one purchase; every purchase still raises its own card with the shop and the exact price, and you can turn it off again at once"),
+    "purchase_page_read": ("no", "outbound", "makes this PC fetch the one shop page named on the card, to find the item and its price; that website will see the address of this PC and the request cannot be taken back; nothing of yours goes with it, no link on the page is followed, and nothing is bought"),
+    "purchase_approve": ("no", "outbound", "approves the one purchase on the card - the shop, every item and the price - and hands you the shop's link to pay there yourself; Atlas pays nothing, and if anything about the purchase changes a new card is needed"),
+})
+
+# --------------------------------------------------------------------------
+#   Screen history (jarvis_screen_history.py, 2026-12-12)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card to turn it on; the module refuses any tier but
+# "ask", and a denial answers that one card, never a standing rule.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "screen_history_on",  # jarvis_screen_history.py acts only on tier "ask": ONE card to turn it on (2026-12-12)
+}
+_RISK.update({
+    "screen_history_on": ("yes", "local", "turns on screen history: once a minute this PC keeps the words of the window in front, never a picture, encrypted on this PC for the days the card names, skipping password boxes, private windows, Protected from Atlas and your Never look at list; nothing is sent anywhere or read by a model, and you can pause it, turn it off or delete it at any time"),
+})
 
 # --------------------------------------------------------------------------
 #   Importing ONE skill from an outside skill market (jarvis_skill_import.py,

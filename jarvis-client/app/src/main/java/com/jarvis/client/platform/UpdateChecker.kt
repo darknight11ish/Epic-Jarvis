@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import androidx.core.content.FileProvider
 import com.jarvis.client.BuildConfig
 import com.jarvis.client.data.ClientSettings
+import com.jarvis.client.net.ReleaseNotes
 import com.jarvis.client.net.UpdateCheck
 import com.jarvis.client.update.ApkUpdater
 import com.jarvis.client.update.ResumingDownload
@@ -159,13 +160,19 @@ class UpdateChecker(private val settings: ClientSettings) {
             val fetched = withContext(Dispatchers.IO) { fetch() }
             // Turned off while the request was out: say nothing.
             if (!settings.updateChecks.value) return
-            val next = UpdateCheck.next(
+            var next = UpdateCheck.next(
                 _state.value,
                 fetched,
                 UpdateCheck.ownSha(BuildConfig.GIT_SHA),
                 BuildConfig.GIT_COMMIT_TIME,
                 now,
             )
+            next.published?.let { p ->
+                val notes = withContext(Dispatchers.IO) { fetchNotes() }
+                val since = ReleaseNotes.since(notes, BuildConfig.GIT_COMMIT_TIME)
+                next = next.copy(published = p.copy(since = since ?: p.since))
+            }
+            if (!settings.updateChecks.value) return
             // The line and the version that cached it are stored in ONE
             // commit, so a crash between two writes cannot leave a line that
             // looks newer than it is.
@@ -199,6 +206,25 @@ class UpdateChecker(private val settings: ClientSettings) {
             UpdateCheck.Fetched.NoNetwork
         } catch (e: IllegalStateException) {
             UpdateCheck.Fetched.NoNetwork
+        }
+    }
+
+    /** `client-changes.json`, or null: a missing list is never a failed check. */
+    private fun fetchNotes(): String? {
+        val request = Request.Builder().url(ReleaseNotes.URL).get()
+            .header("Accept", "application/json")
+            .build()
+        return try {
+            files.newCall(request).execute().use { response ->
+                if (response.code != 200 || !UpdateCheck.isGithubHost(response.request.url.host)) return null
+                val source = response.body?.source() ?: return null
+                if (source.request(ReleaseNotes.MAX_BYTES + 1L)) return null
+                source.buffer.readUtf8()
+            }
+        } catch (_: IOException) {
+            null
+        } catch (_: IllegalStateException) {
+            null
         }
     }
 

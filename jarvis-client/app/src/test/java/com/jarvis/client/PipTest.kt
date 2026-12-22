@@ -468,8 +468,13 @@ class PipTest {
         // the app is left - the owner's "it should continue the read outloud" -
         // which is its own feature and its own pull request. A PiP window still
         // keeps nothing alive that was not already alive.
+        //
+        // NINE since 2026-12-22: the APPLE-WATCH-BRIDGE's `WatchReceiverService`
+        // ("specialUse") holds the receiver's port open while its own switch,
+        // off by default, is on. Not this feature either; back to eight if the
+        // bridge is removed (docs/APPLE-WATCH-BRIDGE.md).
         assertEquals("a service gained or lost a foregroundServiceType",
-            8, Regex("foregroundServiceType=").findAll(manifest).count())
+            9, Regex("foregroundServiceType=").findAll(manifest).count())
         // And the sixth really is the recorder, not a second microphone for
         // the window: it is declared with the microphone type and the window
         // is not mentioned beside it.

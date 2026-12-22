@@ -1,10 +1,12 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.parts.rememberSwitchMove
+import com.jarvis.client.ui.parts.chargeSweep
+import com.jarvis.client.ui.parts.Toggle
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -134,8 +136,9 @@ internal fun AntislopPlate(canAct: Boolean) {
             // One switch with its words: the row takes the taps and TalkBack
             // reads the title with its on/off state - the same shape as the
             // Humour row directly above it.
+            val move = rememberSwitchMove(v.enabled, big = false)
             Row(
-                Modifier
+                Modifier.chargeSweep(move)
                     .fillMaxWidth()
                     .toggleable(
                         value = v.enabled,
@@ -147,7 +150,12 @@ internal fun AntislopPlate(canAct: Boolean) {
             ) {
                 Text(Antislop.TITLE, style = MaterialTheme.typography.titleSmall,
                     color = chrome.textHi, modifier = Modifier.weight(1f))
-                Switch(checked = v.enabled, enabled = canAct && !busy, onCheckedChange = null)
+                Toggle(
+                    checked = v.enabled,
+                    onCheckedChange = null,
+                    enabled = canAct && !busy,
+                    move = move,
+                )
             }
             Gap(4)
             Text(
@@ -166,8 +174,9 @@ internal fun AntislopPlate(canAct: Boolean) {
                 // already wins - Write Like Me's own habit - so the box is
                 // never read as that rule.
                 Gap(12)
+                val move2 = rememberSwitchMove(v.allowEmDashes, big = false)
                 Row(
-                    Modifier
+                    Modifier.chargeSweep(move2)
                         .fillMaxWidth()
                         .toggleable(
                             value = v.allowEmDashes,
@@ -181,8 +190,12 @@ internal fun AntislopPlate(canAct: Boolean) {
                 ) {
                     Text(Antislop.EM_DASH_LABEL, style = MaterialTheme.typography.titleSmall,
                         color = chrome.textHi, modifier = Modifier.weight(1f))
-                    Switch(checked = v.allowEmDashes, enabled = canAct && !busy,
-                        onCheckedChange = null)
+                    Toggle(
+                        checked = v.allowEmDashes,
+                        onCheckedChange = null,
+                        enabled = canAct && !busy,
+                        move = move2,
+                    )
                 }
                 Text(Antislop.EM_DASH_DETAIL, style = MaterialTheme.typography.bodySmall,
                     color = chrome.textMid)

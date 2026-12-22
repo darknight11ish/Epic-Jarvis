@@ -839,7 +839,11 @@ def t_the_lane_does_not_swallow_its_neighbours():
             ("what do I need to do by hand", "privacy_manual_checklist"),
             ("sync the broker list", "privacy_sync_directory"),
             ("switch data removal to local", "privacy_mode_change"),
-            ("what are the official portals for data removal", "privacy_explain")):
+            ("what are the official portals for data removal", "privacy_explain"),
+            # The owner's sentence of 2026-12-22, which fell to the model and
+            # was answered "I can't directly remove your information".
+            ("can you remove my identity from data brokers online", "privacy_status"),
+            ("remove my name from data brokers", "privacy_status")):
         got = match(sentence)
         check(f"{sentence!r} keeps its own privacy lane",
               got is not None and got.name == want,

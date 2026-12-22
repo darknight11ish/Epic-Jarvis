@@ -75,7 +75,7 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun `there are 38 desktop toggles and 3 phone rows`() {
+    fun `there are 43 desktop toggles and 3 phone rows`() {
         // The number this work was briefed with was 19, which is the count of
         // rows spelled exactly `<label class="toggle">` - it misses the seven
         // that also carry a label id. Pinned here so it cannot quietly move.
@@ -91,20 +91,23 @@ class SettingsCatalogTest {
         // hands-free row is the Android lane's separate change, so the phone
         // count stays 3 here.
         // "Hide Atlas from screen capture" (2026-12-03): one more desktop toggle.
+        // The five personality touches (2026-12-13: match my style, read the
+        // moment, pick up where we left off, learn from corrections, follow
+        // through) are five more desktop toggles, 36 to 41.
         // 2026-12-14: "Keep the progress box on screen when nothing is
-        // running" and "Show the model servers' windows", two more (36 to 38).
-        assertEquals(38, rows.count { it.s("owner") == "desktop" })
+        // running" and "Show the model servers' windows", two more (41 to 43).
+        assertEquals(43, rows.count { it.s("owner") == "desktop" })
         assertEquals(3, rows.count { it.s("owner") == "phone" })
-        assertEquals(41, rows.size)
-        assertEquals(41, doc["counts"]!!.jsonObject.i("all"))
-        assertEquals(38, doc["counts"]!!.jsonObject.i("desktop"))
+        assertEquals(46, rows.size)
+        assertEquals(46, doc["counts"]!!.jsonObject.i("all"))
+        assertEquals(43, doc["counts"]!!.jsonObject.i("desktop"))
         assertEquals(3, doc["counts"]!!.jsonObject.i("phone"))
     }
 
     @Test
-    fun `every order is unique and the desktop rows run 1 to 38`() {
+    fun `every order is unique and the desktop rows run 1 to 43`() {
         val desktop = rows.filter { it.s("owner") == "desktop" }.map { it.i("order") }
-        assertEquals((1..38).toList(), desktop)
+        assertEquals((1..43).toList(), desktop)
         assertEquals(rows.size, SettingsCatalog.ROWS.map { it.id }.toSet().size)
     }
 
@@ -185,6 +188,8 @@ class SettingsCatalogTest {
         assertEquals(
             listOf(
                 "sky-show", "voice-one-moment", "voice-heard-sound", "mn-humor",
+                "mn-match-style", "mn-read-moment", "mn-pick-up",
+                "mn-learn-corrections", "mn-follow-through",
                 "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch",
                 "ws-enabled", "ws-ask", "hf-enabled",
             ),
@@ -204,8 +209,9 @@ class SettingsCatalogTest {
         // control and not a setting.
         // (It was 31 when "Making pictures" joined on 2026-10-11, at 30 rows;
         // 32 after the sandbox, 34 after Learning, 35 after Wave B.)
-        // 40 since 2026-12-14 (two more desktop rows).
-        assertEquals(40, SettingsCatalog.SETTING_ROWS.size)
+        // 43 since the five personality touches joined (2026-12-13); 45 with
+        // the two 2026-12-14 desktop rows.
+        assertEquals(45, SettingsCatalog.SETTING_ROWS.size)
         // ...and it is hidden, because it is the spending screen's accept-all
         // control rather than a preference.
         assertTrue(rows.first { it.s("id") == "spd-accept" }.b("hidden"))

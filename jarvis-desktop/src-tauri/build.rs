@@ -647,6 +647,33 @@ fn main() {
             // only.
             "get_prompt_coach",
             "set_prompt_coach",
+            // Settings' "Search everywhere" (2026-12-13; backend
+            // jarvis_search_everywhere.py): the four places (a read) and ONE
+            // on or off - at once both ways, no card, never held on a stale
+            // link. Settings window only.
+            "get_search_everywhere",
+            "set_search_everywhere",
+            // Settings' "Hands off, you take over" (2026-12-19; backend
+            // jarvis_hands_off.py): the switch and the after-takeover choice -
+            // at once, no card, never held on a stale link. Settings only.
+            "get_hands_off",
+            "set_hands_off",
+            // Settings' "Routines" (2026-12-13; backend jarvis_routines.py):
+            // the saved routines and the switch (a read), and the switch or
+            // ONE delete - at once, no card, never held on a stale link.
+            // Settings window only.
+            "get_routines",
+            "set_routines",
+            // "How full is this chat" (2026-12-13; backend
+            // jarvis_chat_fullness.py): the switch, read by the quickbar and
+            // Settings, changed in Settings only - at once, no card.
+            "get_chat_fullness",
+            "set_chat_fullness",
+            // Settings' "Show me where to click" (2026-12-13; backend
+            // jarvis_show_where.py): the switch (a read) and the switch - at
+            // once, no card, never held on a stale link. Settings window only.
+            "get_show_where",
+            "set_show_where",
             // Settings' "Anti-Slop filter" (2026-10-28; JARVIS-API section
             // 159, backend/jarvis_antislop.py): the whole state (a read) and
             // ONE change - the master switch, one scope, the During/After
@@ -678,6 +705,13 @@ fn main() {
             // write of one yes/no value for Settings; no switch removes a fact.
             "get_smart_memory",
             "set_smart_memory",
+            // The coaching dial and pause (2026-12-12; jarvis_coaching.py,
+            // GET/POST /api/coaching): off, gentle or firm for habit and goal
+            // nudges, and a pause for all of them. ONE cardless read and ONE
+            // cardless write for Settings. It never touches an alarm, timer or
+            // reminder, opens no way out of the PC and takes no action.
+            "get_coaching",
+            "set_coaching",
             // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py,
             // GET/POST /api/tutor-settings): piece size, hints before the answer
             // and depth. ONE cardless read and ONE cardless write for Settings;
@@ -706,6 +740,11 @@ fn main() {
             // keep time raise an approval card on the PC; nothing goes without a yes.
             "get_trash",
             "trash_change",
+            // Check-ins you write yourself (2026-12-12; jarvis_checkin_list.py,
+            // GET/POST /api/checkin-list): ONE read and ONE change for Settings.
+            // Turning the list ON only asks; the PC raises one approval card.
+            "get_checkin_list",
+            "change_checkin_list",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;
@@ -895,6 +934,7 @@ fn main() {
             "set_better_voice",
             "set_voice_speed",
             "set_voice_speaker",
+            "set_voice_mine",
             "set_voice_face",
             "set_voice_animal",
             "reset_voice_animal",
@@ -1384,7 +1424,7 @@ fn main() {
             "todo_carryover",
             "big_coder",
             "history_settings",
-            // The Jarvis Calendar's switch (calendar_settings.rs; 2026-10-30;
+            // The Atlas Calendar's switch (calendar_settings.rs; 2026-10-30;
             // JARVIS-API section 168): read the switch and set it, one field
             // per request, no card either way. Settings only, and it never
             // returns an event.

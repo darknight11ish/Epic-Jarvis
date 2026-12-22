@@ -1,0 +1,1 @@
+- **The lock screen says Atlas:** the phone's lock screen, and the few messages around locking, now use the name Atlas.

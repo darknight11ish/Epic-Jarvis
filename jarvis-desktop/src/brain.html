@@ -46,7 +46,11 @@
     <link rel="stylesheet" href="retirement.css" />
     <link rel="stylesheet" href="needs-you-card.css" />
     <link rel="stylesheet" href="glass.css" />
+    <link rel="stylesheet" href="switches.css" />
     <script type="module" src="glass-follow.js"></script>
+    <script type="module" src="switches-on.js"></script>
+    <link rel="stylesheet" href="motion.css" />
+    <script type="module" src="motion-on.js"></script>
   </head>
   <body>
     <div class="brain">
@@ -736,7 +740,7 @@
               <div id="chatbot-log"></div>
               <form id="chatbot-form" class="chatbot-form" autocomplete="off" novalidate hidden>
                 <label class="lbl chatbot-compare-toggle" id="chatbot-compare-toggle">
-                  <input id="chatbot-compare" type="checkbox">
+                  <input id="chatbot-compare" class="switch" type="checkbox">
                   Ask several and compare
                 </label>
                 <p class="note" id="chatbot-compare-detail" hidden>Jarvis asks two or more chatbots the same goal, one after another, each in its own conversation under the same limits. One approval card lists every chatbot it will ask. At the end, one summary shows where they agree, where they disagree, and the sources each gave.</p>
@@ -934,7 +938,7 @@
               <p class="note" id="next-time-hint">Say or type "remind me next time I talk about the dentist to ask about the bill". Atlas brings it up in the chat when your own words mention it - at most 3 times, a day apart at least - and it is gone after 90 days. No card; Delete stops it.</p>
               <h3 class="subhead">Reminders for your promises</h3>
               <label class="lbl" id="promise-toggle">
-                <input id="promise-on" type="checkbox" disabled>
+                <input id="promise-on" class="switch" type="checkbox" disabled>
                 <span id="promise-label">Offer a reminder when I promise something in chat</span>
               </label>
               <p class="note" id="promise-hint"></p>
@@ -1193,7 +1197,7 @@
                     <input class="field" id="watch-language" spellcheck="false" />
                   </label>
                   <label class="lbl check">
-                    <input type="checkbox" id="watch-notify" />
+                    <input type="checkbox" class="switch" id="watch-notify" />
                     <span>Notify</span>
                   </label>
                 </div>

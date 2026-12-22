@@ -115,6 +115,59 @@ def one_sentence(reply: str) -> bool:
     return bool(reply) and len(reply) <= 200 and "\n" not in reply and ". " not in body
 
 
+# ============================================================ 0. dozing
+
+
+def t_dozing_in_quiet_hours():
+    """The owner's pick of 2026-12-12: the face dozes when idle in quiet hours."""
+    import time as _t
+    at = lambda h, m: _t.mktime((2026, 12, 12, h, m, 0, 0, 0, -1))
+    night = {"quiet_enabled": True, "quiet_start": "22:00", "quiet_end": "07:00"}
+    day = {"quiet_enabled": True, "quiet_start": "13:00", "quiet_end": "14:30"}
+    q = AN.in_quiet_hours
+    check("a window that wraps midnight: late evening and early morning are quiet",
+          q(night, at(23, 10)) and q(night, at(2, 0)) and q(night, at(22, 0)))
+    check("... and the end minute and the daytime are not",
+          not q(night, at(7, 0)) and not q(night, at(12, 0)) and not q(night, at(21, 59)))
+    check("a daytime window is the stretch between its ends",
+          q(day, at(13, 0)) and q(day, at(14, 29)) and not q(day, at(14, 30)))
+    check("quiet hours off, a window that starts where it ends, or a broken time: never quiet",
+          not q({**night, "quiet_enabled": False}, at(23, 0))
+          and not q({**night, "quiet_end": "22:00"}, at(23, 0))
+          and not q({**night, "quiet_start": "late"}, at(23, 0)))
+    check("dozing needs the switch on as well as the window",
+          AN.dozing({"sleepy": True}, at(23, 0), night)
+          and not AN.dozing({"sleepy": False}, at(23, 0), night)
+          and not AN.dozing({"sleepy": True}, at(12, 0), night))
+    fresh()
+    check("dozing is read only: no request can set it",
+          AN.set_switch("dozing", True)[0] == 400 and AN.find_switch("dozing") == "sleepy")
+    AN.set_switch("still", True)
+    stored = json.loads(AN.settings_path().read_text(encoding="utf-8"))["switches"]
+    check("... and it is never written into the settings file", "dozing" not in stored, stored)
+    # The watcher: the first look only remembers; a flip rings the doorbell once.
+    rang = []
+    old_pub, old_doz = AN.publish, AN.dozing
+    try:
+        AN.publish = lambda kind, data: rang.append((kind, data))
+        AN._WATCH["last"] = None
+        state = {"on": False}
+        AN.dozing = lambda *a, **k: state["on"]
+        first = AN.doze_tick()
+        same = AN.doze_tick()
+        state["on"] = True
+        flipped = AN.doze_tick()
+        check("the watcher rings the appearance doorbell once when dozing flips",
+              not first and not same and flipped and len(rang) == 1
+              and rang[0][0] == "appearance" and rang[0][1]["animal"]["dozing"] is True, rang)
+    finally:
+        AN.publish, AN.dozing = old_pub, old_doz
+        AN._WATCH["last"] = None
+    check("install starts the watcher (a daemon thread, once)",
+          "start_doze_watch()" in Path(AN.__file__).read_text(encoding="utf-8"))
+    fresh()
+
+
 # ============================================================ 1. defaults
 
 
@@ -124,7 +177,8 @@ def t_defaults():
     check("the owner's defaults: nods, focus buddy, acks, petting, cute moments on; still, "
           "seasonal off",
           v == {"still": False, "nods": True, "focus_buddy": True, "acks": True,
-                "petting": True, "cute_moments": True, "seasonal": False}, v)
+                "petting": True, "cute_moments": True, "sleepy": True, "seasonal": False,
+                "dozing": False}, v)
     AN.settings_path().write_text("{not json", encoding="utf-8")
     check("a damaged file is the defaults", AN.values() == AN.DEFAULTS)
     AN.settings_path().write_text(json.dumps({"switches": {"still": "yes", "nods": False}}),
@@ -143,7 +197,8 @@ def t_defaults():
     built = {s.id: s.built for s in AN.SWITCHES}
     check("every behaviour is built now (2026-09-28): nothing says it is coming",
           built == {"still": True, "nods": True, "focus_buddy": True, "acks": True,
-                    "petting": True, "cute_moments": True, "seasonal": True}, built)
+                    "petting": True, "cute_moments": True, "sleepy": True, "seasonal": True},
+          built)
     check("and no switch's words promise a next update",
           not any("next update" in (s.on_said + s.off_said + s.detail) for s in AN.SWITCHES))
     v = AN.view()
@@ -240,6 +295,8 @@ def t_device_words_and_steps():
     check("an exact frame rate", s["tuning"]["frameRate"] == "120"
           and s["tuning"]["autoAdjust"] is False)
     check("every DEVICE_CHANGE has an answer", all(c in AN.DEVICE_SAID for c in AN.DEVICE_CHANGES))
+    check("every LOOK_CHANGE has an answer, on this device only",
+          all("this device only" in AN.DEVICE_SAID[c] for c in AN.LOOK_CHANGES))
     check("every answer says 'on this device only'",
           all("this device only" in AN.DEVICE_SAID[c] for c in AN.DEVICE_CHANGES))
 
@@ -340,7 +397,15 @@ def t_per_device_goes_in_the_header():
                            ("make the animal less sharp", "softer"),
                            ("set the animal's frame rate to 60", "frame_rate:60"),
                            ("set the sharpness to maximum", "sharpness:max"),
-                           ("turn on auto adjust", "auto")):
+                           ("turn on auto adjust", "auto"),
+                           # Size and speed by asking (owner, 2026-12-12).
+                           ("make the face sharper", "sharper"),
+                           ("make the face smaller", "smaller"),
+                           ("make the animal bigger", "bigger"),
+                           ("shrink the face", "smaller"),
+                           ("slow the face down", "slower"),
+                           ("make the robot move faster", "faster"),
+                           ("set the face speed back to normal", "speed:normal")):
         r = go(phrase)
         rf = Q.route_fields(r) if r else {}
         check(f"{phrase!r}: face_tuning={change!r} in X-Jarvis-Route, 'this device only'",
@@ -360,13 +425,17 @@ def t_per_device_goes_in_the_header():
         check(f"{phrase!r} still works", r and r.face_tuning == change, r and (r.intent, r.face_tuning))
     r = go("set the animal's frame rate to 45")
     check("an unknown rate is asked back", r.intent == "animal_ask" and "?" in r.reply, r.reply)
+    for phrase in ("make it bigger", "slow down", "speed up", "make my face sharper"):
+        r = go(phrase)
+        check(f"{phrase!r} names no face: not a look request",
+              r is None or r.face_tuning is None, r and (r.intent, r.face_tuning))
     rf = Q.route_fields(go("set a timer for 5 minutes"))
     check("an ordinary quick answer carries no face_tuning", "face_tuning" not in rf, rf)
 
 
 def t_unclear_is_asked_never_guessed():
     fresh()
-    for phrase in ("turn off the animal", "make the animal bigger", "change the animal"):
+    for phrase in ("turn off the animal", "make the animal happier", "change the animal"):
         r = go(phrase)
         check(f"{phrase!r} is asked back", r and r.intent == "animal_ask" and "?" in r.reply
               and AN.values() == AN.DEFAULTS, r and r.reply)
@@ -382,6 +451,26 @@ def t_only_the_owners_own_words():
     fresh()
     r = go("keep the animal still", provenance="shared")
     check("pasted or shared words change nothing", r is None and AN.values()["still"] is False)
+
+
+def t_step_look():
+    """Size and speed by asking (owner, 2026-12-12): each app's own ladder."""
+    st = AN.step_look({"size": "medium", "speed": 1}, "bigger")
+    check("bigger walks the desktop's ladder", st["look"]["size"] == "large" and st["changed"], st)
+    st = AN.step_look({"size": "large", "speed": 1}, "bigger")
+    check("the biggest says so and changes nothing", not st["changed"] and "already" in st["line"], st)
+    st = AN.step_look({"size": "medium"}, "smaller", AN.PHONE_SIZES, AN.PHONE_SIZE_DEFAULT)
+    check("the phone's smallest is Medium", not st["changed"], st)
+    st = AN.step_look({}, "smaller", AN.PHONE_SIZES, AN.PHONE_SIZE_DEFAULT)
+    check("an unknown size counts as the default", st["look"]["size"] == "large", st)
+    st = AN.step_look({"size": "medium", "speed": 1}, "faster")
+    check("never faster than 1x", not st["changed"] and "never goes faster" in st["line"], st)
+    st = AN.step_look({"size": "medium", "speed": 1}, "slower")
+    check("slower is one step", st["look"]["speed"] == 0.75 and st["changed"], st)
+    st = AN.step_look({"size": "medium", "speed": 0.25}, "speed:normal")
+    check("back to normal", st["look"]["speed"] == 1.0 and st["changed"], st)
+    st = AN.step_look({"size": "medium", "speed": "x"}, "sharper")
+    check("not a look change: nothing, no words", not st["changed"] and st["line"] == "", st)
 
 
 def t_registry_and_sections():
@@ -590,7 +679,7 @@ def t_a_cardless_change_leaves_one_receipt_and_undo_puts_it_back():
 
 
 if __name__ == "__main__":
-    for fn in (t_defaults, t_changes_at_once, t_still_has_its_own_change_time,
+    for fn in (t_step_look, t_dozing_in_quiet_hours, t_defaults, t_changes_at_once, t_still_has_its_own_change_time,
                t_device_words_and_steps,
                t_every_switch_by_every_name, t_asking_changes_the_pc,
                t_open_meteo_still_raises_its_card, t_per_device_goes_in_the_header,

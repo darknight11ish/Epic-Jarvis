@@ -206,18 +206,21 @@ object SettingsSearch {
         Row(
             key = "manner", title = "How Jarvis talks",
             label = "Manner; plain answers; humour; thinking levels; deep thinking; " +
-                "anti-slop filter; em-dashes; gentle tips; tips; hints",
+                "anti-slop filter; em-dashes; gentle tips; tips; hints; " +
+                "coaching; push dial; pause coaching; nudges",
             // Every quote must be the app's own words in a file the row names
             // (SettingsSearchTest holds this): the plate says "Anti-Slop
             // filter" and "Allow em-dashes (—)", and the label above carries
             // the lowercase spellings the search index needs.
             quotes = listOf(
                 "How Jarvis talks", "Anti-Slop filter", "Allow em-dashes", "em-dashes",
-                "Gentle tips",
+                "Gentle tips", "Pause all coaching",
             ),
             source = JUMP + listOf(
                 PLATES + "MannerPlate.kt", PLATES + "AntislopPlate.kt",
                 PLATES + "AbilityTipsPlate.kt", "net/AbilityTips.kt",
+                // Coaching (2026-12-12) is drawn inside this row.
+                "net/Coaching.kt",
             ),
         ),
         Row(
@@ -231,9 +234,11 @@ object SettingsSearch {
             // CLIENT-SIDE choice saved on this phone only, so its heading is
             // ChatHistory's own constant.
             key = "idle-new", title = "A new conversation starts after",
-            label = "How long a chat can sit idle before the next message starts a new one",
-            quotes = listOf("A new conversation starts after"),
-            source = JUMP + listOf("net/ChatHistory.kt"),
+            // "Show how full the chat is" (2026-12-13) is drawn in the same
+            // item, so its switch is found here too (ChatFullness.SWITCH).
+            label = "How long a chat can sit idle before the next message starts a new one; how full is this chat",
+            quotes = listOf("A new conversation starts after", "Show how full the chat is"),
+            source = JUMP + listOf("net/ChatHistory.kt", "net/ChatFullness.kt"),
         ),
         Row(
             // "Learning" (2026-10-28, the settings audit's G1): the two
@@ -257,6 +262,27 @@ object SettingsSearch {
                 "ui/screens/LearningSettingsPlate.kt", "ui/screens/SmartMemoryPlate.kt",
                 "net/SmartMemory.kt",
             ),
+        ),
+        Row(
+            // "Search everywhere" (2026-12-13): which of the owner's own places
+            // one search looks in. The switches are the PC's own rows (their
+            // labels come from the PC), so only the note is quoted, from
+            // SearchEverywhere's own constant.
+            key = "search-everywhere", title = "Search everywhere",
+            label = "Search everywhere; search all my stuff; search everything at once; " +
+                "leave a place out of search everywhere",
+            quotes = listOf("looks through your old chats, saved facts, files and notes on your PC "),
+            source = JUMP + listOf("net/SearchEverywhere.kt", PLATES + "SearchEverywherePlate.kt"),
+        ),
+        Row(
+            // "Routines" (2026-12-13): the routines the owner saved by chat or
+            // Atlas Live and the "Run routines by name" switch. The note is
+            // quoted from Routines' own constant.
+            key = "routines", title = "Routines",
+            label = "Routines; routines settings; routines you say once; run routines by name; my routines; " +
+                "delete a routine",
+            quotes = listOf("later does each step in order, as if you typed it, and a step that "),
+            source = JUMP + listOf("net/Routines.kt", PLATES + "RoutinesPlate.kt"),
         ),
         Row(
             // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
@@ -436,7 +462,8 @@ object SettingsSearch {
             // person would type for it ("approval key").
             label = "Paired devices; each device's own key; pair a phone; remove a device; " +
                 "signed approvals; approval key; turn on signed approvals; " +
-                "approve risky cards from this phone",
+                "approve risky cards from this phone; " +
+                "Apple Watch; iPhone health readings", // APPLE-WATCH-BRIDGE
             // The two buttons the card really draws (DevicesPlate.kt, whose
             // words are net/Devices.kt's own constants - the row names that
             // file for the same reason `browser-engine` names
@@ -673,7 +700,7 @@ object SettingsSearch {
             source = JUMP + listOf("net/Limits.kt"),
         ),
         Row(
-            // "Jarvis Calendar" (2026-10-29): the ONE switch that turns the
+            // "Atlas Calendar" (2026-10-29): the ONE switch that turns the
             // whole feature on or off for both apps and the home-screen widget.
             // Its heading and its detail line are the feature's own constants in
             // net/Calendar.kt, so the quotes are looked for there rather than in
@@ -687,7 +714,7 @@ object SettingsSearch {
             // Settings row for a plate that has none. "what is on my day" says
             // the same thing to a reader and collides with nothing.
             key = "calendar", title = Calendar.TITLE,
-            label = "Jarvis Calendar; the calendar; my calendar; events; appointments; " +
+            label = "Atlas Calendar; the calendar; my calendar; events; appointments; " +
                 "month view; the month grid; what is on my day; turn the calendar off; " +
                 "turn the calendar on; calendar widget; home-screen calendar",
             quotes = listOf(

@@ -125,7 +125,7 @@ fun SecurityScreen(
                     Plate {
                         SwitchRow(
                             title = "Lock Atlas",
-                            detail = "Opening Jarvis needs your fingerprint or phone PIN.",
+                            detail = "Opening Atlas needs your fingerprint or phone PIN.",
                             checked = security.appLock,
                             enabled = !busy,
                             onChange = { onChange(security.copy(appLock = it)) },
@@ -313,7 +313,7 @@ fun LockedScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "Jarvis is locked",
+            "Atlas is locked",
             style = MaterialTheme.typography.titleLarge,
             color = chrome.textHi,
             modifier = Modifier.semantics { heading() },

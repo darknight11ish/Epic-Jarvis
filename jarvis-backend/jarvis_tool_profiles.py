@@ -143,6 +143,8 @@ CHAT_LOG          = "backend/jarvis_chat_log.py"
 CONNECT_ACCOUNT   = "backend/jarvis_connect_account.py"
 REA               = "backend/jarvis_rea.py"
 APPROVAL_POLICY   = "backend/jarvis_approval_policy.py"
+PICTURE_LOOK      = "backend/jarvis_picture_look.py"
+OCR               = "backend/jarvis_ocr.py"
 OWNER_CHECK       = "backend/jarvis_owner_check.py"
 BASE_GATE         = "jarvis-backend/jarvis_gate.py"
 NOTES_EDIT        = "backend/jarvis_notes_edit.py"
@@ -2276,6 +2278,44 @@ PROFILES: dict = {
         "sources": [AGENT, SPENDING, MONEY_PARSE, ASKS_FIRST],
     },
 
+    "picture_look": {
+        "id": "picture_look",
+        "title": "Looking closer at a picture you attached",
+        "what": "Zooms into one part of the picture or screenshot the owner "
+                "attached (\"top right\", or around some words) and reads that "
+                "part again, says where a word or a button's label is on it in "
+                "plain words, or compares the two newest pictures.",
+        "gives": [
+            "Small print in a busy screenshot read again from an enlarged part",
+            "\"Where is the Save button?\" answered as a place - \"the bottom "
+            "right, about nine tenths of the way down\" - with its box",
+            "What changed between two screenshots: the lines of words only one "
+            "has, and roughly where the pixels changed",
+        ],
+        "touches": "none",
+        "limits": [
+            "It only reads the picture already in the chat: it changes nothing, "
+            "writes nothing to disk and raises no card",
+            "Every enlarged part goes through the same secret blackout as an "
+            "attached picture before anything reads it, and a part that cannot be "
+            "checked is not used",
+            "Finding works from the words this PC's text reader found: an icon "
+            "with no words on it cannot be found this way",
+            "The one extra look at an enlarged part is by the model already "
+            "answering, on this PC, and only when it can see pictures; a chat's "
+            "last pictures stay in memory for half an hour, never on disk and "
+            "never for a private or temporary chat",
+        ],
+        "combines": {
+            "file_read": "A file is read with file_read; a picture in the chat "
+                         "is looked at with this.",
+        },
+        "tier": "always-available",
+        "enable_hint": "Nothing to switch on: it is offered on any turn that has a "
+                       "picture to look at, when the model can use tools.",
+        "sources": [AGENT, PICTURE_LOOK, OCR],
+    },
+
     "retirement_whatif": {
         "id": "retirement_whatif",
         "title": "Retirement what-if (ranges, never one number)",
@@ -2954,7 +2994,7 @@ PROFILES: dict = {
         "id": "feature_guide",
         "title": "Explain one of Jarvis's features",
         "what": "Answers \"what is this feature?\", \"where is it?\" and \"is it "
-                "on?\" from the owner's own feature list - 187 rows in 9 groups, "
+                "on?\" from the owner's own feature list - 192 rows in 9 groups, "
                 "turned into a shipped module - rather than from a guess. The "
                 "counts in this sentence are checked against that module by the "
                 "suite, so they cannot go stale here.",
@@ -3636,7 +3676,7 @@ FAMILIES: dict = {
                 "over one, and sending one to the phone. Everything here is bounded by "
                 "the folder list the owner sets.",
         "tools": ["my_files", "file_read", "project_read", "run_data_script",
-                  "send_file_to_phone"],
+                  "send_file_to_phone", "picture_look"],
         "impact": "This is the difference between Jarvis talking about documents and "
                   "Jarvis using them: it can find the right PDF, read one part of a "
                   "long report, add up a CSV exactly, and put the finished file on "

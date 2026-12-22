@@ -1248,4 +1248,61 @@ class VoiceStrictTest {
             assertTrue(block, block.contains("setting = VoiceStrict.$name") && block.contains("choices = StrictVoice.$name"))
         }
     }
+
+    /** A real status with `wake.sensitivity` at [value] (null: a PC older than it). */
+    private fun withSensitivity(case: String, value: String?): JsonObject {
+        val wake = status(case)["wake"]?.jsonObject.orEmpty() - "sensitivity"
+        val add: Map<String, JsonPrimitive> =
+            if (value == null) emptyMap() else mapOf("sensitivity" to JsonPrimitive(value))
+        return JsonObject(status(case) + ("wake" to JsonObject(wake + add)))
+    }
+
+    @Test
+    fun `wake sensitivity - read from the PC's real status, only more sensitive asks, held on a stale link`() {
+        val real = view("trained_three_rounds")
+        assertEquals(VoiceStrict.SENS_NORMAL, real.wakeSensitivity)
+        // A bar set by hand ("custom") and an older PC: not offered.
+        assertEquals("", VoiceStrict.parse(withSensitivity("trained_three_rounds", "custom")).wakeSensitivity)
+        assertEquals("", VoiceStrict.parse(withSensitivity("trained_three_rounds", null)).wakeSensitivity)
+        assertEquals(StrictVoice.NOT_ON_THIS_PC,
+            StrictVoice.blocker(VoiceStrict.WAKE_SENSITIVITY, VoiceStrict.SENS_FEWER, real.copy(wakeSensitivity = ""), null))
+        assertTrue(VoiceStrict.isLoosening(VoiceStrict.WAKE_SENSITIVITY, VoiceStrict.SENS_MORE))
+        assertFalse(VoiceStrict.isLoosening(VoiceStrict.WAKE_SENSITIVITY, VoiceStrict.SENS_NORMAL))
+        assertFalse(VoiceStrict.isLoosening(VoiceStrict.WAKE_SENSITIVITY, VoiceStrict.SENS_FEWER))
+        assertNull(StrictVoice.blocker(VoiceStrict.WAKE_SENSITIVITY, VoiceStrict.SENS_FEWER, real, "stale"))
+        assertEquals("stale", StrictVoice.blocker(VoiceStrict.WAKE_SENSITIVITY, VoiceStrict.SENS_MORE, real, "stale"))
+        assertNull(StrictVoice.blocker(VoiceStrict.WAKE_SENSITIVITY, VoiceStrict.SENS_MORE, real, null))
+        assertEquals("{\"mode\":\"wake_sensitivity\",\"value\":\"more_sensitive\"}",
+            VoiceStrict.settingBody(VoiceStrict.WAKE_SENSITIVITY, VoiceStrict.SENS_MORE))
+        assertTrue(runCatching { VoiceStrict.settingBody(VoiceStrict.WAKE_SENSITIVITY, "custom") }.isFailure)
+        assertEquals("More sensitive", StrictVoice.label(VoiceStrict.WAKE_SENSITIVITY, VoiceStrict.SENS_MORE))
+    }
+
+    @Test
+    fun `wake sensitivity - the same words as the desktop's, and the screen shows the plate`() {
+        assertEquals("How easily \"Hey Atlas\" wakes", StrictVoice.WAKE_SENSITIVITY_TITLE)
+        var dir: java.io.File? = java.io.File(System.getProperty("user.dir") ?: ".").absoluteFile
+        var js: java.io.File? = null
+        var screen: java.io.File? = null
+        while (dir != null && (js == null || screen == null)) {
+            java.io.File(dir, "jarvis-desktop/src/voice-training.js").takeIf { it.isFile }?.let { js = it }
+            java.io.File(dir, "jarvis-client/app/src/main/java/com/jarvis/client/ui/screens/VoiceCheckScreen.kt")
+                .takeIf { it.isFile }?.let { screen = it }
+            dir = dir.parentFile
+        }
+        val text = requireNotNull(js).readText().replace("\\\"", "\"").replace("{p}", "Hey Atlas")
+        val block = requireNotNull(
+            Regex("""WAKE_SENSITIVITY_TEMPLATES\s*=\s*Object\.freeze\(\[(.*?)\]\);""", RegexOption.DOT_MATCHES_ALL).find(text),
+        ) { "WAKE_SENSITIVITY_TEMPLATES not found in voice-training.js" }.groupValues[1]
+        for (c in StrictVoice.WAKE_SENSITIVITY) {
+            assertTrue(c.detail, block.contains(c.detail))
+            assertTrue(c.label, block.contains("label: \"${c.label.removeSuffix(" (default)")}\""))
+        }
+        val src = requireNotNull(screen).readText()
+        val at = src.indexOf("if (strict.wakeSensitivity.isNotBlank()) {")
+        assertTrue(at >= 0)
+        val plate = src.substring(at, at + 400)
+        assertTrue(plate, plate.contains("setting = VoiceStrict.WAKE_SENSITIVITY") &&
+            plate.contains("choices = StrictVoice.WAKE_SENSITIVITY"))
+    }
 }

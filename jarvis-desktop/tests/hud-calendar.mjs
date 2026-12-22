@@ -332,7 +332,7 @@ const live = await settle(runCalendar({ body: READ_BODY }));
 await check("the switch being OFF is said in words, and nothing is deleted by it", async () => {
   const off = await settle(runCalendar({ body: { ...READ_BODY, on: false, events: [] } }));
   const card = off.card();
-  assert.match(card, /The Jarvis Calendar is off\./, card);
+  assert.match(card, /The Atlas Calendar is off\./, card);
   assert.match(card, /Nothing was deleted/, card);
   assert.match(card, /Turn it on in Jarvis Settings/, card);
   assert.equal(off.nodes.get("rail-calendar").hidden, false,
@@ -341,7 +341,7 @@ await check("the switch being OFF is said in words, and nothing is deleted by it
     "the off card still offers an Add button that can only fail");
   // And the sheet says the same thing if it is open.
   off.api.open();
-  assert.match(off.panel(), /The Jarvis Calendar is off/);
+  assert.match(off.panel(), /The Atlas Calendar is off/);
   assert.equal(off.nodes.get("cal-form").hidden, true, "the form opened while off");
 });
 
@@ -884,7 +884,8 @@ await check("the read is on the proxy's fixed list, with one bounded query", () 
   // "Personalize Jarvis" banner (2026-11-03). The count is part of the line on
   // purpose: a wrong one is a compile error, not a route that quietly stops
   // being read.
-  assert.match(PROXY, /pub const HUD_GET_PATHS: \[&str; 16\]/);
+  // 17 since "/api/manner" joined for "pick up where we left off" (2026-12-12).
+  assert.match(PROXY, /pub const HUD_GET_PATHS: \[&str; 17\]/);
   assert.match(PROXY, /"\/api\/calendar",/);
   assert.match(PROXY, /const CALENDAR_PATH: &str = "\/api\/calendar";/);
   assert.match(PROXY, /let value = query\?\.strip_prefix\("days="\)\?;/);

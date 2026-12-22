@@ -628,7 +628,7 @@ class HistoryContractTest {
         // The one arranging function, the Pinned header, the menu and Show N more.
         assertTrue(history.contains("HistoryView.sections("))
         assertTrue(history.contains("PinnedSectionHeader("))
-        assertTrue(history.contains("HistoryView.menu(tags, filing = false)"))
+        assertTrue(history.contains("HistoryView.menu(tags, filing = false, row = row)"))
         assertTrue(history.contains("HistoryView.showMore("))
         assertTrue(history.contains("HistoryView.rowAge("))
         assertTrue(history.contains("HistoryView.sortTitle("))

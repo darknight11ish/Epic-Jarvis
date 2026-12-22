@@ -184,6 +184,10 @@ def _blocks(rows: list[int]) -> list[list[int]]:
     return out
 
 
+#: The A's two outlines from the last a_polygon() call, for the vector icon.
+POLYGONS: list = []
+
+
 def a_polygon(letter: Image.Image) -> Image.Image:
     """The A redrawn as straight-edged polygons fitted to `letter`.
 
@@ -248,6 +252,7 @@ def a_polygon(letter: Image.Image) -> Image.Image:
         (x(left_in_up, apex_y), apex_y),
         (x(counter_r, bar_top), bar_top),
     ]
+    POLYGONS[:] = [outline, counter]
     big = Image.new("L", (a.shape[1] * SUPERSAMPLE, a.shape[0] * SUPERSAMPLE), 0)
     draw = ImageDraw.Draw(big)
     draw.polygon([(px * SUPERSAMPLE, py * SUPERSAMPLE) for px, py in outline], fill=255)
@@ -367,6 +372,37 @@ def contact_sheet(path: Path, master: Image.Image, bg: tuple[int, int, int]) -> 
     print(f"contact sheet: {path}")
 
 
+def write_notification_icon(cx: float, cy: float, radius: float) -> None:
+    """The same A as a 24dp status-bar icon (res/drawable/ic_notification.xml).
+    Android draws it in one colour, so only the shape matters. Its farthest
+    point sits 11 of 12 units from the middle."""
+    scale = 11.0 / radius
+
+    def path(points) -> str:
+        at = [f"{12 + (px - cx) * scale:.2f},{12 + (py - cy) * scale:.2f}" for px, py in points]
+        return "M" + " L".join(at) + " Z"
+
+    data = " ".join(path(points) for points in POLYGONS)
+    (RES / "drawable" / "ic_notification.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        "<!-- The app icon's A as a single-colour status-bar mask. The platform tints it.\n"
+        "     Written by tools/make_app_icons.py. -->\n"
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '    android:width="24dp"\n'
+        '    android:height="24dp"\n'
+        '    android:viewportWidth="24"\n'
+        '    android:viewportHeight="24"\n'
+        '    android:tint="#FFFFFFFF">\n'
+        "    <path\n"
+        '        android:fillColor="#FFFFFFFF"\n'
+        '        android:fillType="evenOdd"\n'
+        f'        android:pathData="{data}" />\n'
+        "</vector>\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--sheet", type=Path, help="also write an eye-check contact sheet here")
@@ -404,6 +440,7 @@ def main() -> None:
         layer(mono_art, cx, cy, radius, size).save(target / "ic_launcher_monochrome.png", optimize=True)
         print(f"  mipmap-{density}: foreground + monochrome {size}x{size}")
     write_colour(bg)
+    write_notification_icon(cx, cy, radius)
 
     if args.sheet:
         contact_sheet(args.sheet, master, bg)

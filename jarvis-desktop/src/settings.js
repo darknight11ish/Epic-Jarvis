@@ -119,6 +119,11 @@ import {
   SETTINGS_PLACE_EVENT,
 } from "./settings-place.js";
 import { withBudget } from "./invoke-budget.js";
+import { readSwitchStyle, saveSwitchStyle, isStill, STILL_NOTE, SWITCH_INFO, SWITCH_MODES } from "./switch-style.js";
+import {
+  AREA_LABELS, MOTION_AREAS, MOTION_INFO, MOTION_STYLES, SYSTEM_NOTE,
+  readMotion, saveMotionArea, saveMotionStyle, systemAsksStill,
+} from "./motion.js";
 import { GLASS_INFO, GLASS_MODES, HIGH_CONTRAST_NOTE, readGlass, saveGlass } from "./glass-look.js";
 // The pilot's ONE generated binding call (2026-11-16). It is a module of its
 // own because the page is plain JavaScript: nothing reads the generated JSDoc
@@ -1069,6 +1074,100 @@ window.addEventListener("focus", paintGlassRow);
 window.addEventListener("storage", paintGlassRow);
 paintGlassRow();
 
+/* The one Motion setting (motion.js, 2026-12-21), this computer's own. */
+const motionBox = $("motion-style");
+const motionAreas = $("motion-areas");
+const motionNote = $("motion-note");
+
+function paintMotionRows() {
+  if (!motionBox) return;
+  const now = readMotion();
+  for (const b of motionBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.motionStyle === now.style));
+  }
+  if (motionAreas) {
+    motionAreas.hidden = now.style !== "custom";
+    for (const b of motionAreas.querySelectorAll("button")) {
+      b.setAttribute("aria-pressed", String(!now.off.includes(b.dataset.motionArea)));
+    }
+  }
+  if (motionNote) motionNote.textContent = systemAsksStill() ? SYSTEM_NOTE : MOTION_INFO[now.style].line;
+}
+
+function motionButton(label, title, save, said) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "choice";
+  b.textContent = label;
+  if (title) b.title = title;
+  b.addEventListener("click", () => {
+    if (!save()) {
+      if (motionNote) motionNote.textContent = "This computer would not save that. Nothing changed.";
+      return;
+    }
+    paintMotionRows();
+    paintSwitchStyleRow();
+    announce(said());
+  });
+  return b;
+}
+
+if (motionBox) {
+  for (const style of MOTION_STYLES) {
+    const b = motionButton(MOTION_INFO[style].label, MOTION_INFO[style].line,
+      () => saveMotionStyle(style), () => `Motion ${MOTION_INFO[style].label}.`);
+    b.dataset.motionStyle = style;
+    motionBox.append(b);
+  }
+}
+if (motionAreas) {
+  for (const area of MOTION_AREAS) {
+    const b = motionButton(AREA_LABELS[area], "Pressed means this part moves.",
+      () => saveMotionArea(area, readMotion().off.includes(area)),
+      () => `${AREA_LABELS[area]} ${readMotion().off.includes(area) ? "held still" : "move"}.`);
+    b.dataset.motionArea = area;
+    motionAreas.append(b);
+  }
+}
+paintMotionRows();
+
+/* How switches move (switch-style.js, 2026-12-20), this computer's own. */
+const switchBox = $("switch-style");
+const switchNote = $("switch-style-note");
+
+function paintSwitchStyleRow() {
+  if (!switchBox) return;
+  const now = readSwitchStyle();
+  for (const b of switchBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.switchStyle === now));
+  }
+  if (switchNote) switchNote.textContent = isStill() ? STILL_NOTE : SWITCH_INFO[now].line;
+}
+
+if (switchBox) {
+  for (const mode of SWITCH_MODES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.switchStyle = mode;
+    b.textContent = SWITCH_INFO[mode].label;
+    b.title = SWITCH_INFO[mode].line;
+    b.addEventListener("click", () => {
+      if (!saveSwitchStyle(mode)) {
+        if (switchNote) switchNote.textContent = "This computer would not save that. Nothing changed.";
+        return;
+      }
+      paintSwitchStyleRow();
+      announce(`Switch animation: ${SWITCH_INFO[mode].label}.`);
+    });
+    switchBox.append(b);
+  }
+}
+window.addEventListener("focus", paintSwitchStyleRow);
+window.addEventListener("storage", paintSwitchStyleRow);
+window.addEventListener("storage", paintMotionRows);
+paintSwitchStyleRow();
+
 /* The face on THIS computer (face-tuning.js). Per computer, never sent to the
    phone. The face frames in the widget and the HUD read the same key. */
 let faceTuning = loadFaceTuning();
@@ -1497,7 +1596,9 @@ function crashNoteWhen(seconds) {
 }
 
 const CRASH_NOTE_SOURCE_WORDS = { desktop: "This app", backend: "Atlas (the backend)" };
-const CRASH_NOTE_KIND_WORDS = { panic: "panicked", crash: "crashed", hang: "stopped answering" };
+const CRASH_NOTE_KIND_WORDS = {
+  panic: "panicked", crash: "crashed", hang: "stopped answering", bad_shutdown: "had a problem",
+};
 
 /** Feasibility I99: the newest hang/crash notes, newest last (the same order
  * `crash_notes()` serves them in, which is oldest-first - see its own doc

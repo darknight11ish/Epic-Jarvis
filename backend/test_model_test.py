@@ -210,20 +210,75 @@ back = T.stored_report(store=B.ScoreLog(tmp.with_name("r.jsonl")))
 check("reading it back shows the tested model's scores",
       "m:1, tested" in back and "picked the right tool 60 of 65" in back, back)
 
-# which job: said, or the preset in use, else asked
+# what a model is for: worked out, said, corrected
+import jarvis_model_talk as K0  # noqa: E402
 import jarvis_quick as JQ  # noqa: E402
-asked_job = []
-real_start, T.chat_start = T.chat_start, lambda p, **k: asked_job.append((p["models"][0], p["job"])) or "ok"
+home = Path(tempfile.mkdtemp())
+K0.jobs_path = lambda: home / "jobs.json"
 T.current_model = lambda: ("cur:1", "general", 32768)
+shows = {"new:1": {"capabilities": ["completion", "tools"]},
+         "eye:1": {"capabilities": ["completion", "vision"]},
+         "emb:1": {"capabilities": ["embedding"]}, "cur:1": {"capabilities": ["completion"]}}
+K0.identity_of = lambda m: shows.get(m, {})
+check("a coder and a medical model are known by name",
+      K0.guess_jobs("devstral:24b")[0] == ["coding"]
+      and K0.guess_jobs("some/medgemma-x:q4")[0] == ["medical"]
+      and K0.guess_jobs("mistral-medium:1")[0] == [])
+check("the preset in use decides", K0.guess_jobs("cur:1")[0] == ["general"])
+check("else what Ollama reports, and several jobs when it can do several",
+      K0.guess_jobs("new:1")[0] == ["general"]
+      and K0.guess_jobs("eye:1")[0] == ["general", "pictures"]
+      and K0.guess_jobs("emb:1")[0] == [] and K0.guess_jobs("gone:1")[0] == [])
+asked_job = []
+real_start, T.chat_start = T.chat_start, lambda p, **k: asked_job.append(p) or "ok"
 q = lambda f: JQ._run_model_test(f).reply
-check("a model of no named job is asked about, not guessed",
-      "Which job is qwen3.5:9b for?" in q({"do": "run", "models": ["qwen3.5:9b"]}) and not asked_job)
-q({"do": "run", "models": ["qwen3.5:9b"], "job": "coding"})
-q({"do": "run", "models": ["cur:1"]})
-check("a said job, or the preset in use, decides",
-      asked_job == [("qwen3.5:9b", "coding"), ("cur:1", "general")], str(asked_job))
+q({"do": "run", "models": ["eye:1"]})
+check("each job it has is tested, and the guess is said",
+      asked_job[-1]["jobs"] == ["general", "pictures"]
+      and asked_job[-1]["tests"] == ["speed", "general", "tools", "pictures"]
+      and "I take eye:1 to be for general and pictures" in asked_job[-1]["guess"],
+      str(asked_job[-1]))
+mixed = q({"do": "run", "models": ["devstral:24b", "new:1"]})
+check("models with no job in common are not compared",
+      len(asked_job) == 1 and "different jobs" in mixed, mixed)
+q({"do": "run", "models": ["eye:1", "new:1"]})
+check("a comparison uses only the shared job",
+      asked_job[-1]["jobs"] == ["general"] and "pictures" not in asked_job[-1]["tests"]
+      and "to cover pictures" in asked_job[-1]["guess"], str(asked_job[-1]))
+q({"do": "run", "models": ["new:1"], "job": "coding"})
+check("a said job is used and nothing is guessed",
+      asked_job[-1]["jobs"] == ["coding"] and not asked_job[-1]["guess"])
 q({"do": "run", "models": ["x:1"], "tests": ["quiz"]})
-check("tests chosen by hand need no job", asked_job[-1] == ("x:1", ""), str(asked_job))
+check("tests chosen by hand need no job", asked_job[-1]["jobs"] == [], str(asked_job[-1]))
+check("an unknown model is asked about", "cannot tell what gone:1 is for"
+      in q({"do": "run", "models": ["gone:1"]}))
+from jarvis_quick import _awareness_chat as aw0  # noqa: E402
+said = lambda t: (lambda i: i.f if i else None)(aw0(t, t))
+check("correcting and asking, by chat",
+      said("new:1 is for coding and pictures")
+      == {"do": "is", "model": "new:1", "jobs": ["coding", "pictures"], "also": False}
+      and said("this model is also a medical model")
+      == {"do": "is", "model": "", "jobs": ["medical"], "also": True}
+      and said("what is new:1 for?") == {"do": "whatfor", "model": "new:1"}
+      and said("forget what new:1 is for") == {"do": "forget", "model": "new:1"}
+      and said("what is this for") is None)
+q(said("new:1 is for coding"))
+check("the correction is remembered", K0.guess_jobs("new:1") == (["coding"], "you told me"))
+q(said("new:1 is also for pictures"))
+check("and added to", K0.guess_jobs("new:1")[0] == ["coding", "pictures"])
+q(said("forget what new:1 is for"))
+check("and forgotten", K0.guess_jobs("new:1")[0] == ["general"])
+T.job_model = lambda job: (f"cur-{job}:1", job, 32768)
+got = T.run(T.make_plan(["m:1"], high=16384, jobs=["coding", "pictures"]), rest=rested.append,
+            post=f.post, get=f.get, show=lambda u, p: {"model_info": {"x.context_length": 131072}},
+            smi=smi, spawn=lambda env: Proc(),
+            store=B.ScoreLog(tmp.with_name("two-jobs.jsonl")), tools=fake_tools)
+check("each job is compared with its own preset's model",
+      "Compared with cur-coding:1" in got["words"] and "cur-pictures:1" in got["words"]
+      and "Tests used for coding and pictures" in got["words"], got["words"])
+check("the report says what the coding test does not cover",
+      "six small Python functions" in got["words"])
+T.job_model = real_job_model
 T.chat_start = real_start
 
 

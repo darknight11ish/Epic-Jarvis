@@ -65,9 +65,13 @@ object RestingFace {
     /** True when Quiet is the focus session's own. */
     fun focusQuiet(power: String, why: String?): Boolean = power == "quiet" && why == FOCUS_WHY
 
-    /** True when the resting face should be asleep. */
-    fun asleep(power: String, why: String?): Boolean =
-        (power == "standby" || power == "quiet") && !focusQuiet(power, why)
+    /**
+     * True when the resting face should be asleep. [dozing] is the PC's
+     * "Doze in quiet hours" verdict (AnimalOptions.DOZING, owner 2026-12-12):
+     * quiet hours doze the resting face too, but never over a focus session.
+     */
+    fun asleep(power: String, why: String?, dozing: Boolean = false): Boolean =
+        (power == "standby" || power == "quiet" || dozing) && !focusQuiet(power, why)
 }
 
 /**

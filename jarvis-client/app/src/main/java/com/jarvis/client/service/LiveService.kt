@@ -511,10 +511,13 @@ class LiveService : Service() {
                     JarvisRuntime.liveMicWords(applied.words)
                 }
                 val clip = window(requireNotNull(rec), ring, turnModel, overReply = speaking) ?: continue
+                // Read here, before the next window starts: the wait this
+                // clip ended on, when it is a draft's (see [window]).
+                val waited = waitedOverride
                 // Not waited for: the recorder's buffer holds well under a
                 // second, and the owner may already be saying the next thing
                 // (a second thought joins the question - LiveRules.fold).
-                scope.launch { sending.withLock { send(clip) } }
+                scope.launch { sending.withLock { send(clip, waited) } }
             }
         } finally {
             close()
@@ -615,6 +618,14 @@ class LiveService : Service() {
         var judging: Long? = null
         var heardStart = 0
         var checks = 0
+        // "Start working early" (2026-12-14): the clip as it stood when the
+        // last draft went to the PC, and how much speech had been heard then.
+        // Never over a reply: that clip is first a question of whose voice it
+        // was, and it is not a turn until the PC says it stopped the reply.
+        val early = !overReply && turn != null && LiveRules.earlyStart(JarvisRuntime.liveStatus.value)
+        var draft: ShortArray? = null
+        var draftVoiced = -1
+        waitedOverride = null
         while (running && count < maxSamples) {
             // Every few steps: may the microphone still be open?
             if (++checks % CHECK_EVERY_STEPS == 0 && !stillOpen(overReply)) return null
@@ -653,14 +664,39 @@ class LiveService : Service() {
             if (step == TurnEnd.Step.ASK && turn != null) {
                 val finished = runCatching { turn.complete(out, count) }.getOrDefault(false)
                 if (end.answer(finished) == TurnEnd.Step.END) break
+                // Sounds unfinished, so Live keeps listening up to the PC's
+                // "How long Live waits". Meanwhile the PC starts on the clip
+                // so far; not waited for, so this loop keeps reading.
+                if (early && end.heardSpeech) {
+                    val snap = out.copyOf(count)
+                    draft = snap
+                    draftVoiced = end.voicedSteps
+                    scope.launch { voice.sendLiveDraft(Wav.encode(snap)) }
+                }
             }
         }
         if (!end.heardSpeech) return null
         // Over a reply: sent only if it stopped the reply (the PC said the
         // voice was the owner's). Anyone else's words go nowhere.
         if (overReply && !voice.replyStopped()) return null
-        return out.copyOf(count)
+        val whole = out.copyOf(count)
+        val kept = draft
+        if (kept != null && end.voicedSteps == draftVoiced) {
+            // Nothing was said after the draft: the draft IS the turn. Send
+            // the very same samples, so the PC finds the words it already
+            // made; the silence after it carries no words. The real wait is
+            // still reported for the delay's numbers.
+            waitedOverride = VoiceFlow.trailingQuietMs(whole)
+            return kept
+        }
+        return whole
     }
+
+    /**
+     * How long the owner had been quiet when the turn ended, when the clip
+     * sent is a draft's and so ends sooner than the wait did. Null otherwise.
+     */
+    private var waitedOverride: Long? = null
 
     /**
      * May the microphone stay open for this window? (Rechecked while it
@@ -694,8 +730,8 @@ class LiveService : Service() {
             MicNow.mayOpen(MicOwner.Use.LIVE).allowed
     }
 
-    private suspend fun send(clip: ShortArray) {
-        val waited = VoiceFlow.trailingQuietMs(clip) ?: return
+    private suspend fun send(clip: ShortArray, waitedMs: Long? = null) {
+        val waited = waitedMs ?: VoiceFlow.trailingQuietMs(clip) ?: return
         val heard = JarvisRuntime.voice.deliverLiveClip(Wav.encode(clip), waited) ?: return
         JarvisRuntime.liveHeard(heard)
     }

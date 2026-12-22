@@ -73,6 +73,8 @@ object InternalLaunch {
         val ok = proves(presented, expected)
         return when (action) {
             MainActivity.ACTION_OPEN_LIVE -> Launch.OPEN_LIVE_SCREEN
+            // A headset's voice-command press: the screen only, never the mic.
+            Intent.ACTION_VOICE_COMMAND -> Launch.OPEN_LIVE_SCREEN
             MainActivity.ACTION_START_LIVE ->
                 if (ok && fresh) Launch.START_LIVE else Launch.OPEN_LIVE_SCREEN
             MainActivity.ACTION_RESUME_LIVE ->

@@ -570,6 +570,19 @@ data class HomeState(
      */
     val chatNote: String? = null,
     /**
+     * "How full is this chat" (2026-12-13, [com.jarvis.client.net.ChatFullness]):
+     * one line once the chat is half full, or null; [freshSummary] once it is
+     * nearly full, for "Start fresh with a summary".
+     */
+    val chatFullness: String? = null,
+    val freshSummary: Boolean = false,
+    /**
+     * "Pick up where we left off" (a personal touch, 2026-12-12): the last
+     * chat, offered in ONE line while this chat is still empty, or null. Only
+     * a tap reopens it ([com.jarvis.client.net.PickUp]).
+     */
+    val pickUp: com.jarvis.client.net.PickUp.Offer? = null,
+    /**
      * This conversation read outside text (a chat carried on that did, or one
      * that read a page or an email since): a line under the reply says so for
      * as long as the conversation lasts, not only until the next question
@@ -1167,6 +1180,12 @@ data class HomeActions(
     val onEarlierChats: () -> Unit = {},
     /** The line about the chat itself, dismissed. */
     val onDismissChatNote: () -> Unit = {},
+    /** "Start fresh with a summary" ([com.jarvis.client.net.ChatSession.startFreshWithSummary]). */
+    val onFreshSummary: () -> Unit = {},
+    /** "Pick up": reopen the offered chat here, the same as History's "Continue this chat". */
+    val onPickUp: (String) -> Unit = {},
+    /** "Not now": hide the offer for that chat. */
+    val onDismissPickUp: () -> Unit = {},
     /**
      * File the owner's own words in Logseq ("logseq"), Joplin ("joplin") or
      * Obsidian ("obsidian") through the desktop -
@@ -2009,8 +2028,6 @@ private fun ConversationList(
         // ...and the same for THIS phone's screen ("Watch this phone with me").
         if (state.phoneWatchSign != null) {
             item(key = "phone-watching") { PcWatchingPlate(state.phoneWatchSign, { actions.onStopPhoneWatch(); null }) }
-        } else if (state.phoneWatchOffered) {
-            item(key = "phone-watch-start") { PhoneWatchStartPlate(state, actions) }
         }
         // AUTONOMY-PROPOSALS.md §3d. Shown only while the server itself
         // reports a task running or paused - never while merely thinking
@@ -2129,9 +2146,9 @@ private fun ConversationList(
                     // desktop's own card-in animation uses, and it collapses
                     // to 0ms under reduced motion like every other use of it.
                     modifier = Modifier.animateItem(
-                        fadeInSpec = motion.enter(),
-                        fadeOutSpec = motion.enter(),
-                        placementSpec = motion.enter(),
+                        fadeInSpec = motion.card(),
+                        fadeOutSpec = motion.card(),
+                        placementSpec = motion.card(),
                     ),
                 )
             }
@@ -3711,71 +3728,6 @@ private fun PcWatchingPlate(
 }
 
 /**
- * "Watch this phone with me" - the start of a Watch session on THIS phone
- * (the owner's decision of 2026-09-28, docs/SCREEN-DESIGN.md section 4). Shown
- * only while the Security switch "Let Jarvis read this phone's screen" is on.
- * The owner's own tap; Android asks its own question next, every time. It needs
- * Android's Usage access (so Jarvis can tell which app is in front); without
- * it, this says so and offers the Android screen where it is turned on. No card:
- * the sign is the safeguard. The words are [com.jarvis.client.net.ScreenWatch]'s.
- */
-@Composable
-private fun PhoneWatchStartPlate(state: HomeState, actions: HomeActions) {
-    val chrome = LocalChrome.current
-    Plate {
-        Kicker(com.jarvis.client.net.ScreenWatch.START_LABEL, color = chrome.textMid)
-        Gap(6)
-        // One line on Home; the full explanation (30 minutes, one picture, nothing
-        // kept) is one tap away. The password-box caution stays in the short line.
-        var detail by remember { mutableStateOf(false) }
-        Text(
-            if (detail) com.jarvis.client.net.ScreenWatch.HOW
-            else com.jarvis.client.net.ScreenWatch.SHORT,
-            style = MaterialTheme.typography.bodySmall,
-            color = chrome.textMid,
-        )
-        Quiet(
-            if (detail) com.jarvis.client.net.ScreenWatch.HIDE_DETAIL
-            else com.jarvis.client.net.ScreenWatch.WHAT_THIS_DOES,
-            onClick = { detail = !detail },
-        )
-        if (!state.usageAccess) {
-            Gap(6)
-            Text(
-                com.jarvis.client.net.ScreenWatch.NEEDS_USAGE,
-                style = MaterialTheme.typography.bodySmall,
-                color = chrome.warnInk,
-            )
-            Quiet(com.jarvis.client.net.ScreenWatch.OPEN_USAGE, onClick = actions.onOpenUsageAccess)
-        } else {
-            Quiet(
-                com.jarvis.client.net.ScreenWatch.START_LABEL,
-                enabled = state.link == LinkState.CONNECTED,
-                onClick = actions.onStartPhoneWatch,
-            )
-            if (state.link != LinkState.CONNECTED) {
-                Text(
-                    com.jarvis.client.net.ScreenPlateText.WAITING_LINK,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = chrome.textLo,
-                    modifier = Modifier.liveStatus(),
-                )
-            }
-        }
-        // Asking about the screen goes through Android's assistant gesture, so
-        // Jarvis has to be the phone's assistant app; shown only when it is not.
-        if (!PlatformReadiness.assistantRoleHeld(LocalContext.current)) {
-            Gap(6)
-            Text(
-                com.jarvis.client.net.ScreenPlateText.ASSISTANT_HINT,
-                style = MaterialTheme.typography.bodySmall,
-                color = chrome.textLo,
-            )
-        }
-    }
-}
-
-/**
  * "Playing on your PC" (2026-09-28; [com.jarvis.client.net.PcMedia]): what is
  * playing, in the PC's own sentence, and the transport for it, ONE action per
  * tap. Greyed while the link is stale (rule 4); the runtime refuses then too.
@@ -4350,8 +4302,8 @@ private fun Reply(
     }
     AnimatedVisibility(
         visible = text.isNotBlank() || streaming || question != null || thread.isNotEmpty(),
-        enter = fadeIn(motion.enter()),
-        exit = fadeOut(motion.micro()),
+        enter = fadeIn(motion.card()),
+        exit = fadeOut(motion.card()),
     ) {
         Plate {
             // The conversation so far, above the question on screen (the
@@ -4366,14 +4318,17 @@ private fun Reply(
             if (question != null) {
                 Kicker("You")
                 Gap(4)
-                Text(
-                    question,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = chrome.textMid,
-                    // A reminder of the question, not a transcript of it.
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                com.jarvis.client.ui.parts.ReadMineHold(question) { hold ->
+                    Text(
+                        question,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = chrome.textMid,
+                        // A reminder of the question, not a transcript of it.
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = hold,
+                    )
+                }
                 if (streaming || text.isNotBlank()) Gap(12)
             }
             if (streaming || (question != null && text.isNotBlank())) {
@@ -4877,7 +4832,14 @@ private fun ThreadFold(
             }
             Kicker("You")
             Gap(2)
-            Text(pair.question, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            com.jarvis.client.ui.parts.ReadMineHold(pair.question) { hold ->
+                Text(
+                    pair.question,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = chrome.textMid,
+                    modifier = hold,
+                )
+            }
             Gap(6)
             // Each folded answer has its own chevron too (the owner's request
             // of 2026-10-27: a menu "on each chat that has this"), so a pin can
@@ -5655,6 +5617,39 @@ private fun AnswerMenuLine(line: String, onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * "Pick up where we left off" (2026-12-12): one line and two quiet taps.
+ * "Pick up" reopens the last chat; "Not now" hides the line for that chat.
+ * Nothing happens unless one is tapped.
+ */
+@Composable
+private fun PickUpLine(offer: com.jarvis.client.net.PickUp.Offer, actions: HomeActions) {
+    val chrome = LocalChrome.current
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            offer.words,
+            style = MaterialTheme.typography.labelSmall,
+            color = chrome.textMid,
+            modifier = Modifier.weight(1f).liveStatus(),
+        )
+        Quiet(
+            com.jarvis.client.net.PickUp.OPEN,
+            color = chrome.textMid,
+            modifier = Modifier.semantics { contentDescription = "Pick up your last chat" },
+            onClick = { actions.onPickUp(offer.id) },
+        )
+        Quiet(
+            com.jarvis.client.net.PickUp.NOT_NOW,
+            color = chrome.textLo,
+            modifier = Modifier.semantics { contentDescription = "Not now: hide the offer to pick up your last chat" },
+            onClick = actions.onDismissPickUp,
+        )
+    }
+}
+
 @Composable
 private fun Composer(
     state: HomeState,
@@ -5812,6 +5807,22 @@ private fun Composer(
             )
         }
     }
+    // "How full is this chat" (2026-12-13, net/ChatFullness.kt): one quiet
+    // line, counted from this phone's own history, and near the end a way to
+    // start fresh carrying a short summary.
+    state.chatFullness?.let { line ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                line,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+                modifier = Modifier.weight(1f),
+            )
+            if (state.freshSummary) {
+                Quiet(com.jarvis.client.net.ChatFullness.BUTTON, color = chrome.textMid, onClick = actions.onFreshSummary)
+            }
+        }
+    }
     // A temporary chat still says so while it is on - the marker for the
     // whole chat (the owner's decision, 2026-09-28). Starting or ending it
     // moved into the More menu on 2026-10-25, and one tap deeper behind the
@@ -5959,6 +5970,7 @@ private fun Composer(
             color = chrome.textLo,
             modifier = Modifier.padding(bottom = 6.dp),
         )
+        state.pickUp?.let { offer -> PickUpLine(offer, actions) }
     }
     // "Was this answer right?" with no finished answer on screen to open a
     // menu for: said here, right above the box the words are in, rather than
@@ -7079,6 +7091,27 @@ private fun HomeMoreMain(
         // ONE row for the chat's three modes: Think, Coach this and Incognito
         // are one tap deeper now, each behaving exactly as it did here.
         MoreRow(MoreMenuWords.MODES, detail = MoreMenuWords.MODES_DETAIL) { onOpenModes() }
+
+        // "Watch this phone with me" (docs/SCREEN-DESIGN.md section 4). A row
+        // here, not a card on Home (the owner, 2026-12-21: it was "not
+        // important enough to be sitting here all the time"). Only while the
+        // Security switch is on. The "watching" sign and Stop stay on Home.
+        // Without Android's Usage access the row opens that screen instead.
+        if (state.phoneWatchOffered && state.phoneWatchSign == null) {
+            MoreRow(
+                com.jarvis.client.net.ScreenWatch.START_LABEL,
+                detail = when {
+                    !state.usageAccess -> com.jarvis.client.net.ScreenWatch.NEEDS_USAGE
+                    !PlatformReadiness.assistantRoleHeld(LocalContext.current) ->
+                        com.jarvis.client.net.ScreenPlateText.ASSISTANT_HINT
+                    else -> com.jarvis.client.net.ScreenWatch.SHORT
+                },
+                enabled = !state.usageAccess || state.link == LinkState.CONNECTED,
+            ) {
+                onDismiss()
+                if (state.usageAccess) actions.onStartPhoneWatch() else actions.onOpenUsageAccess()
+            }
+        }
 
         // Quick note (backend/note-capture.patch): opens the plate in the
         // conversation, the same one the home-screen widget's Note opens.

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A SAMPLE for the phone's widget list only; the placed widget draws its own words. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp" android:background="#04070C">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:maxLines="1" android:text="Your widget 2" android:textColor="#E6EEF7"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:maxLines="1" android:text="Next reminders" android:textColor="#93A6BA"
+        android:textSize="12sp" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:maxLines="1" android:text="09:00  Water the plants" android:textColor="#E6EEF7"
+        android:textSize="12sp" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:maxLines="1" android:text="Choose it in Brain, Widgets" android:textColor="#63F7FF"
+        android:textSize="12sp" />
+</LinearLayout>

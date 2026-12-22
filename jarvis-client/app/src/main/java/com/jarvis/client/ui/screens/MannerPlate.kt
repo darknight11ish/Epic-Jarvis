@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.parts.rememberSwitchMove
+import com.jarvis.client.ui.parts.chargeSweep
+import com.jarvis.client.ui.parts.Toggle
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
@@ -71,6 +74,7 @@ internal fun MannerSection(canAct: Boolean) {
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
     var humorBusy by remember { mutableStateOf(false) }
+    var touchBusy by remember { mutableStateOf(false) }
     // "Write like me" (jarvis_voiceprint.py): the samples and their ON/OFF
     // switch, drawn under this same card by VoiceprintPlate.kt. A READ is
     // never held; the three writes are held on a stale link, here through the
@@ -169,6 +173,22 @@ internal fun MannerSection(canAct: Boolean) {
         }
     }
 
+    // A personal touch (2026-12-12), e.g. "Match my style": one switch each,
+    // no card either way, re-read afterwards so the switch is the PC's truth.
+    fun toggleTouch(id: String, on: Boolean) {
+        if (touchBusy) return
+        touchBusy = true
+        said = null
+        scope.launch {
+            try {
+                said = JarvisRuntime.setTouch(id, on)
+            } finally {
+                touchBusy = false
+                reads += 1
+            }
+        }
+    }
+
     // ONE tap is ONE change for "Write like me" too; the runtime holds each of
     // the three writes on a stale link and the PC holds them again. The re-read
     // after every write keeps the switch and the list the PC's truth.
@@ -257,8 +277,9 @@ internal fun MannerSection(canAct: Boolean) {
                     Gap(12)
                     // One switch with its words: the row takes the taps and TalkBack
                     // reads the title with its on/off state.
+                    val move = rememberSwitchMove(v.humor, big = false)
                     Row(
-                        Modifier
+                        Modifier.chargeSweep(move)
                             .fillMaxWidth()
                             .toggleable(
                                 value = v.humor,
@@ -270,12 +291,42 @@ internal fun MannerSection(canAct: Boolean) {
                     ) {
                         Text(v.humorTitle, style = MaterialTheme.typography.titleSmall,
                             color = chrome.textHi, modifier = Modifier.weight(1f))
-                        Switch(checked = v.humor, enabled = canAct && !humorBusy,
-                            onCheckedChange = null)
+                        Toggle(
+                            checked = v.humor,
+                            onCheckedChange = null,
+                            enabled = canAct && !humorBusy,
+                            move = move,
+                        )
                     }
                     Text(v.humorDetail, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                     Gap(12)
                 }
+                    // Personal touches (2026-12-12): the PC's own list, one
+                    // switch each, drawn the same way as humour above. An
+                    // older PC sends none and nothing is drawn.
+                    v.touches.forEach { t ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .toggleable(
+                                    value = t.on,
+                                    enabled = canAct && !touchBusy,
+                                    role = Role.Switch,
+                                    onValueChange = { toggleTouch(t.id, it) },
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(t.title, style = MaterialTheme.typography.titleSmall,
+                                color = chrome.textHi, modifier = Modifier.weight(1f))
+                            Switch(checked = t.on, enabled = canAct && !touchBusy,
+                                onCheckedChange = null)
+                        }
+                        if (t.detail.isNotBlank()) {
+                            Text(t.detail, style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                        }
+                        Gap(12)
+                    }
                     // "Write like me" (PR #665's UI): the owner's own samples
                     // and their switch, under the same "How Jarvis talks"
                     // card. An older PC says so in one line instead of drawing

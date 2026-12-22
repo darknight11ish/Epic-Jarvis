@@ -60,9 +60,22 @@ def render() -> str:
     view = AN.view()
     steps = [{"from": t, "change": c, **AN.step_device(t, c)}
              for t in TUNINGS for c in AN.DEVICE_CHANGES]
+    # Size and speed (owner, 2026-12-12): each app's own ladder of sizes.
+    ladders = {"desktop": (AN.DESKTOP_SIZES, AN.DESKTOP_SIZE_DEFAULT),
+               "phone": (AN.PHONE_SIZES, AN.PHONE_SIZE_DEFAULT)}
+    look_steps = []
+    for app, (sizes, default) in ladders.items():
+        starts = [{"size": i, "speed": sp} for i, _ in sizes for sp in (0.25, 0.5, 1.0)]
+        starts.append({"size": "unknown", "speed": 0.75})
+        look_steps += [{"app": app, "from": lk, "change": c, **AN.step_look(lk, c, sizes, default)}
+                       for lk in starts for c in AN.LOOK_CHANGES]
     doc = {"view": view, "missing": AN.MISSING, "defaults": AN.DEFAULTS,
            "device_changes": list(AN.DEVICE_CHANGES), "device_said": AN.DEVICE_SAID,
-           "steps": steps}
+           "steps": steps, "look_changes": list(AN.LOOK_CHANGES),
+           "speeds": [[sp, w] for sp, w in AN.SPEEDS],
+           "sizes": {app: {"ladder": [[i, w] for i, w in sizes], "default": default}
+                     for app, (sizes, default) in ladders.items()},
+           "look_steps": look_steps}
     return json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 

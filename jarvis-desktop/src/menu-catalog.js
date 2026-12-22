@@ -268,7 +268,7 @@ export const MENUS = [
   },
   {
     "id": "settings.calendar",
-    "title": "Jarvis Calendar",
+    "title": "Atlas Calendar",
     "about": "Your own events, kept on your PC: the month view, the day list and the home-screen widget.",
     "apps": [
       "phone"
@@ -282,6 +282,8 @@ export const MENUS = [
     "collapse": false,
     "why": "Never hideable: it is the feature's own ON/OFF switch, and hiding the row that turns the feature back on would leave a switched-off calendar with no way to switch it on.",
     "names": [
+      "atlas calendar",
+      "the atlas calendar",
       "jarvis calendar",
       "the jarvis calendar"
     ]
@@ -483,6 +485,27 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.chat-fullness",
+    "title": "How full is this chat",
+    "about": "The line under the chat that says how full it is.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": false,
+    "collapse": false,
+    "why": "It is drawn inside A new conversation starts after; that menu is how it is hidden.",
+    "names": [
+      "the chat fullness settings",
+      "the how full is this chat settings"
+    ]
+  },
+  {
     "id": "settings.briefing-settings",
     "title": "Morning briefing settings",
     "about": "What the morning briefing includes.",
@@ -572,6 +595,27 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.search-everywhere",
+    "title": "Search everywhere",
+    "about": "Which places one search looks in: old chats, facts, files, notes.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "search everywhere menu",
+      "show search everywhere"
+    ]
+  },
+  {
     "id": "settings.wifi-reconnect",
     "title": "Wi-Fi reconnect",
     "about": "Reconnect to a saved Wi-Fi network while this PC has no internet.",
@@ -654,6 +698,67 @@ export const MENUS = [
     "names": [
       "prompt coach menu",
       "show the prompt coach"
+    ]
+  },
+  {
+    "id": "settings.hands-off",
+    "title": "Hands off, you take over",
+    "about": "Your own mouse or key pauses a job Atlas is doing in another program.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "hands off menu",
+      "show the hands off settings"
+    ]
+  },
+  {
+    "id": "settings.routines",
+    "title": "Routines",
+    "about": "Names that run a few of your own sentences, one after another.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "routines menu",
+      "show routines settings"
+    ]
+  },
+  {
+    "id": "settings.show-where",
+    "title": "Show me where to click",
+    "about": "Outlines a button in another program so you can press it yourself.",
+    "apps": [
+      "desktop"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "show me where to click menu",
+      "show the show me where to click settings"
     ]
   },
   {
@@ -3060,6 +3165,7 @@ export const NEVER_HIDE = [
   "settings.protection",
   "settings.files",
   "settings.animal-options",
+  "settings.chat-fullness",
   "settings.security",
   "settings.focus-presets",
   "settings.updates",
@@ -3113,6 +3219,7 @@ export const ALIASES = {
   "approvals": "safety.approvals",
   "as of a date": "brain.memory.as-of",
   "asks first": "settings.asks-first",
+  "atlas calendar": "settings.calendar",
   "attention budget": "brain.now.budget",
   "audit chain": "brain.trust.ledger",
   "auto wi-fi reconnect": "settings.wifi-reconnect",
@@ -3139,6 +3246,7 @@ export const ALIASES = {
   "captcha hand-off": "settings.handoff",
   "captcha window": "settings.handoff-front",
   "chat card": "settings.second-card.chat-card",
+  "chat fullness settings": "settings.chat-fullness",
   "chat history": "brain.tab.history",
   "chat history and conversations": "brain.history.conversations",
   "chat tags": "brain.history.tags",
@@ -3210,6 +3318,8 @@ export const ALIASES = {
   "habit tracker": "brain.work.habits",
   "habits": "brain.work.habits",
   "hands free": "settings.handsfree",
+  "hands off": "settings.hands-off",
+  "hands off, you take over": "settings.hands-off",
   "hands-free mode": "settings.handsfree",
   "hands-free page": "settings.handsfree",
   "hands-free settings": "settings.handsfree",
@@ -3227,6 +3337,8 @@ export const ALIASES = {
   "history entry in brain": "entry.history",
   "history import": "brain.memory.history-import",
   "hotkeys": "settings.shortcuts",
+  "how full is this chat": "settings.chat-fullness",
+  "how full is this chat settings": "settings.chat-fullness",
   "how jarvis talks": "settings.manner",
   "how long the hand-off stays on offer": "settings.handoff",
   "how much of a card is shown": "settings.approval-cards",
@@ -3320,10 +3432,12 @@ export const ALIASES = {
   "retirement what-if": "brain.work.retirement",
   "review decks": "brain.work.decks",
   "right now": "brain.now.right-now",
+  "routines": "settings.routines",
   "rush latch banner": "brain.trust.rush-latch",
   "saved automatically": "brain.memory.auto",
   "screen refresh rate": "settings.screen-rate",
   "screen settings": "settings.screen-look",
+  "search everywhere": "settings.search-everywhere",
   "search provider": "settings.web-search",
   "search settings": "settings.web-search",
   "searchable recordings": "settings.media-index",
@@ -3343,8 +3457,13 @@ export const ALIASES = {
   "setup questionnaire": "settings.setup-questionnaire",
   "setup questions": "settings.setup-questionnaire",
   "shortcuts": "settings.shortcuts",
+  "show me where to click": "settings.show-where",
   "show or hide": "settings.menu-visibility",
+  "show routines settings": "settings.routines",
+  "show search everywhere": "settings.search-everywhere",
+  "show the hands off settings": "settings.hands-off",
   "show the prompt coach": "settings.prompt-coach",
+  "show the show me where to click settings": "settings.show-where",
   "skills": "settings.skills-menu",
   "small window": "settings.pip-mode",
   "smartwatch notifications": "settings.watch-notify",

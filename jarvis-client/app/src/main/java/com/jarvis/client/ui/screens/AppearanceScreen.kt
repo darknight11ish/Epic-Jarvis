@@ -1,6 +1,9 @@
 package com.jarvis.client.ui.screens
 
 import com.jarvis.client.ui.theme.glassPage
+import com.jarvis.client.ui.parts.rememberSwitchMove
+import com.jarvis.client.ui.parts.chargeSweep
+import androidx.compose.runtime.key
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,7 +67,6 @@ import com.jarvis.client.data.EdgePref
 import com.jarvis.client.data.FaceTuning
 import com.jarvis.client.data.FaceSize
 import com.jarvis.client.data.Look
-import com.jarvis.client.data.MotionPref
 import com.jarvis.client.data.calmFace
 import com.jarvis.client.face.ApprovalLook
 import com.jarvis.client.face.Binding
@@ -327,6 +329,9 @@ fun AppearanceScreen(
     var undoTuningTo by remember { mutableStateOf<FaceTuning?>(null) }
     // The face editor: closed every visit, like More options.
     var editorOpen by rememberSaveable { mutableStateOf(false) }
+    // "More faces" (the owner's pick of 2026-12-12): the put-away faces
+    // ([com.jarvis.client.face.Face.archived]) wait behind one chip.
+    var moreFaces by rememberSaveable { mutableStateOf(false) }
     // Pattern and colour picks not yet sent to the desktop. Sent once the
     // owner has stopped picking for a moment, or leaves the screen - one
     // push for a run of taps, not one per tap.
@@ -583,7 +588,8 @@ fun AppearanceScreen(
                                 // here instead of only after going back to
                                 // Home. Both can only dim and slow the face.
                                 glow = chrome.postScale * look.glow,
-                                calmMotion = look.motion.calmFace(LocalMotion.current.reduced),
+                                calmMotion = look.motion.calmFace(LocalMotion.current.reduced) ||
+                                    look.motionChoice.faceCalm(LocalMotion.current.reduced),
                                 stillMotion = stillAnimal,
                             )
                         }
@@ -633,7 +639,7 @@ fun AppearanceScreen(
                         // The still-picture picker goes here: see [faceTile].
                         // Until something passes one, the name-only chips stay.
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Faces.all.chunked(3).forEach { row ->
+                            Faces.shown(face.id, moreFaces).chunked(3).forEach { row ->
                                 Row(
                                     Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -653,6 +659,19 @@ fun AppearanceScreen(
                                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
+                            }
+                        }
+                        // The put-away faces are one press away, never gone.
+                        val extraFaces = Faces.extraCount(face.id)
+                        if (extraFaces > 0) {
+                            Gap(6)
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                MoreLooksChip(
+                                    label = Faces.moreFacesWords(extraFaces, moreFaces),
+                                    open = moreFaces,
+                                    holdsChosen = false,
+                                    onClick = { moreFaces = !moreFaces },
+                                )
                             }
                         }
                         faceVoiceOffer?.let {
@@ -887,24 +906,36 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(glow = it)) },
                                 )
                             }
-                            // Full is not offered. See MotionPref: the only thing
-                            // it could add is overriding the phone's own request
-                            // for less motion, and these settings only reduce.
-                            // A stored FULL shows as Follow phone, which is how
-                            // every reader treats it.
+                            // The one Motion setting (2026-12-21, ui/theme/MotionStyle.kt).
                             Setting(
-                                title = "Motion",
-                                caption = "Calm slows the face down. Nothing here speeds anything up.",
+                                title = com.jarvis.client.ui.theme.MotionWords.TITLE,
+                                caption = com.jarvis.client.ui.theme.MotionWords.CAPTION + " " +
+                                    look.motionChoice.style.line,
                             ) {
                                 Choices(
-                                    options = listOf(MotionPref.FOLLOW, MotionPref.CALM),
-                                    isSelected = {
-                                        it == look.motion ||
-                                            (it == MotionPref.FOLLOW && look.motion == MotionPref.FULL)
-                                    },
+                                    options = com.jarvis.client.ui.theme.MotionStyle.entries,
+                                    isSelected = { it == look.motionChoice.style },
                                     label = { it.label },
-                                    onPick = { onLookChange(look.copy(motion = it)) },
+                                    onPick = {
+                                        onLookChange(look.copy(motionChoice = look.motionChoice.copy(style = it)))
+                                    },
                                 )
+                            }
+                            if (look.motionChoice.style == com.jarvis.client.ui.theme.MotionStyle.CUSTOM) {
+                                for (area in com.jarvis.client.ui.theme.MotionArea.entries) {
+                                    Setting(title = area.label) {
+                                        Choices(
+                                            options = listOf(true, false),
+                                            isSelected = { it != (area in look.motionChoice.off) },
+                                            label = { if (it) "Moves" else "Still" },
+                                            onPick = {
+                                                onLookChange(
+                                                    look.copy(motionChoice = look.motionChoice.withArea(area, it)),
+                                                )
+                                            },
+                                        )
+                                    }
+                                }
                             }
                             // "Keep the animal still" moved to Animal options
                             // (2026-09-28): shared with the desktop now.
@@ -961,6 +992,18 @@ fun AppearanceScreen(
                                     isSelected = { it == look.glass },
                                     label = { it.label },
                                     onPick = { onLookChange(look.copy(glass = it)) },
+                                )
+                            }
+                            // How switches move (2026-12-20, SwitchStyle.kt).
+                            Setting(
+                                title = com.jarvis.client.ui.theme.SwitchStyleWords.TITLE,
+                                caption = com.jarvis.client.ui.theme.SwitchStyleWords.CAPTION,
+                            ) {
+                                Choices(
+                                    options = com.jarvis.client.data.SwitchStylePref.entries,
+                                    isSelected = { it == look.toggleStyle },
+                                    label = { it.label },
+                                    onPick = { onLookChange(look.copy(toggleStyle = it)) },
                                 )
                             }
                             // The floating "Atlas needs you" card (2026-12-19, net/NeedsYouCard.kt).
@@ -1192,10 +1235,17 @@ internal fun SwitchRow(
     onChange: (Boolean) -> Unit,
     /** False: shown as it is, but cannot be changed here (the phone is holding it). */
     enabled: Boolean = true,
+    /** A big switch: it charges up when turned on (SwitchStyle.kt). */
+    big: Boolean = false,
 ) {
     val chrome = LocalChrome.current
+    // Keyed by the name, so a list that changes never animates one row's
+    // switch because another took its place - and by whether the position is
+    // known, so the PC's first answer is drawn, not celebrated.
+    val move = key(title, checked != null) { rememberSwitchMove(checked == true, big) }
     val modifier = Modifier
         .fillMaxWidth()
+        .chargeSweep(move)
         .heightIn(min = 48.dp)
         .then(
             if (checked != null) {
@@ -1238,7 +1288,13 @@ internal fun SwitchRow(
         // and it calls the same `onChange` the row does.
         checked?.let { position ->
             Box(Modifier.clearAndSetSemantics { }) {
-                Toggle(checked = position, onCheckedChange = onChange, enabled = enabled)
+                Toggle(
+                    checked = position,
+                    onCheckedChange = onChange,
+                    enabled = enabled,
+                    big = big,
+                    move = move,
+                )
             }
         }
     }

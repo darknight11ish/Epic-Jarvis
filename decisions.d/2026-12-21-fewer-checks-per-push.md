@@ -1,0 +1,1 @@
+- **2026-12-21 — Fewer checks per push:** with 20 jobs at once as the limit and hundreds waiting, the owner chose "Trim the extras": `audit`, `python-advisories` and `backend-owner-env` run only on main, and the frontend and backend test shards skip draft pull requests (marking one ready runs them). The seven required checks are unchanged for any pull request that can merge.

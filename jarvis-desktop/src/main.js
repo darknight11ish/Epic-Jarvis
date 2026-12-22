@@ -218,6 +218,15 @@ import {
   userMessage,
 } from "./chat-history.js";
 import {
+  CARRIED as FULLNESS_CARRIED,
+  SUMMARY_ASK as FULLNESS_SUMMARY_ASK,
+  fullnessView,
+  seededWindow,
+  switchOn as fullnessSwitchOn,
+  exchangesLimit as fullnessLimit,
+  DEFAULT_EXCHANGES as FULLNESS_DEFAULT,
+} from "./chat-fullness.js";
+import {
   fileNote,
   followNoteAnswer,
   loadTargets,
@@ -227,6 +236,7 @@ import {
 } from "./note-capture.js";
 // Where a spoken answer is cut into pieces - the same rule as the phone.
 import { nextSpeechPiece } from "./speech-pieces.js";
+import { createMineReader, stopOnStopEverything, READ_MINE } from "./read-mine.js";
 // Temporary chat and "Used in this answer" (2026-09-25) - answer-memory.js.
 import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
 import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
@@ -273,7 +283,7 @@ import { mountFormReview } from "./form-review.js";
 // What a `step` event means, in words - shared with Brain's Live tab
 // (item 10, UI-AUDIT-2026-09-26.md).
 import { stepText } from "./step-words.js";
-import { DEVICE_CHANGES, stepTuning } from "./animal-shared.js";
+import { DEVICE_CHANGES, LOOK_CHANGES, stepLook, stepTuning } from "./animal-shared.js";
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
@@ -612,6 +622,10 @@ const dom = {
   // the card; and the quiet line about the chat itself.
   earlierChats: $("earlier-chats"),
   chatNote: $("chat-note"),
+  // "How full is this chat" (2026-12-13, chat-fullness.js): the line under the
+  // chat once it is half full, and near the end "Start fresh with a summary".
+  chatFullness: $("chat-fullness"),
+  freshSummary: $("fresh-summary"),
   // "Carry on the last chat": beside the note that a new conversation began
   // after the owner's own quiet wait - 30 minutes by default (the second chat
   // audit, 2026-09-28; the wait is set in Settings, chat-history.js).
@@ -703,6 +717,12 @@ const state = {
    * wherever `conversation` above is emptied (closeCard).
    */
   conversationId: newConversationId(),
+  // "How full is this chat" (2026-12-13): the PC's switch, read on start and on
+  // focus (ON unless the PC says exactly false), and whether the turn in
+  // flight is the summary that "Start fresh with a summary" asked for.
+  fullnessOn: true,
+  fullnessLimit: FULLNESS_DEFAULT,
+  carrySummary: false,
   /** When the last answer of this conversation finished (ms) - a new
    *  conversation starts after the owner's own wait (chat-history.js
    *  `storedIdleNewMs()`, 30 quiet minutes by default; the owner's decision,
@@ -1490,6 +1510,9 @@ function renderPreviousAnswer({ open = false } = {}) {
       escapeHtml(truncateForSummary(p.question, 400))}</p><div class="thread-a">${
       renderMarkdown(p.answer)}</div></section>`).join("")
     + (above > 0 && above >= pairs.length ? line : "");
+  dom.previousAnswerBody.querySelectorAll(".thread-q").forEach((p, i) => {
+    p.append(" ", mineButton(pairs[i].question, `thread:${i}`));
+  });
   if (open) scrollThreadToNewest();
 }
 
@@ -1528,6 +1551,25 @@ async function refreshThreadHidden() {
 
 /** "You: ..." above the answer: the question this answer is for. On screen
  *  only; the bar showed it only after the NEXT question (desktop audit). */
+/** "Read aloud" on the owner's own words, in the voice for their messages. A
+ *  button under the "You:" line and each earlier question (read-mine.js). */
+const mineReader = createMineReader({
+  invoke: (command, args) => invokeStrict(command, args),
+  beforeStart: () => stopSpeaking(),
+  onFail: (why) => showChatNote(why),
+});
+stopOnStopEverything(mineReader);
+
+function mineButton(question, key) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "read-mine";
+  btn.textContent = READ_MINE;
+  btn.addEventListener("click", () => mineReader.press(question, btn, key));
+  mineReader.adopt(btn, key);
+  return btn;
+}
+
 function paintYouLine(question) {
   if (!dom.youLine) return;
   const q = String(question || "").replace(/\s+/g, " ").trim();
@@ -1538,6 +1580,7 @@ function paintYouLine(question) {
   who.className = "thread-who";
   who.textContent = "You:";
   dom.youLine.append(who, document.createTextNode(` ${q.length > 240 ? `${q.slice(0, 239)}…` : q}`));
+  dom.youLine.append(" ", mineButton(String(question), "you"));
 }
 
 /** "Carry on the last chat": shown with the note that the owner's own quiet
@@ -1986,6 +2029,7 @@ function goToSettingsPlace(place) {
  */
 function applyFaceTuningFromRoute(route) {
   const change = route && typeof route.face_tuning === "string" ? route.face_tuning : "";
+  if (change && LOOK_CHANGES.includes(change)) return applyFaceLook(change);
   if (!change || !DEVICE_CHANGES.includes(change)) return "";
   const step = stepTuning(loadFaceTuning(), change);
   if (step.changed) saveFaceTuning(step.tuning);
@@ -2019,6 +2063,29 @@ function applyAppSettingFromRoute(route) {
   })
     .then((line) => { if (line) announce(line, "assertive"); })
     .catch(() => {});
+}
+
+/**
+ * "Make the face smaller", "slow the face down" (owner, 2026-12-12): the
+ * HUD's own size, kept under `jarvis.face.size` (hud-presets.js - the HUD
+ * follows the key's storage event), and this computer's "All speeds"
+ * (face-tuning.js), stepped by the PC's rule (animal-shared.js stepLook).
+ */
+function applyFaceLook(change) {
+  const tuning = loadFaceTuning();
+  let size = "medium";
+  try {
+    const stored = localStorage.getItem("jarvis.face.size");
+    if (["small", "medium", "large"].includes(stored)) size = stored;
+  } catch { /* no storage: Medium, the HUD's own default */ }
+  const step = stepLook({ size, speed: tuning.speed }, change);
+  if (step.look.size !== size) {
+    try { localStorage.setItem("jarvis.face.size", step.look.size); } catch { /* the look still answers */ }
+  }
+  if (step.look.speed !== tuning.speed) saveFaceTuning({ ...tuning, speed: step.look.speed });
+  const line = step.line.replace("{device}", "this computer");
+  if (line) announce(line);
+  return line;
 }
 
 /**
@@ -5059,6 +5126,9 @@ function finishStream(phase, statusText) {
   // said.
   const question = state.turnQuestion;
   state.turnQuestion = null;
+  // "Start fresh with a summary" (chat-fullness.js): the summary, once it has
+  // really finished, is carried into a new chat below.
+  let carried = null;
   // Read before the empty-answer placeholder below: did an answer come back?
   // A failed turn's buffer holds the problem's own words (showProblem), not
   // an answer - the phone counts it the same way (its chat returns null).
@@ -5086,12 +5156,18 @@ function finishStream(phase, statusText) {
       state.buffer,
       state.turnProvenance
     );
+    carried = state.carrySummary && question === FULLNESS_SUMMARY_ASK ? state.buffer : null;
     state.thread = addToThread(state.thread, question, state.buffer);
     state.lastTurnAt = Date.now();
     // A note change left on its approval card: follow it, so this answer says
     // what really happened instead of "Waiting…" for ever.
     const noteJob = noteJobFromRoute(state.turnRoute);
     if (noteJob) followWaitingNote(noteJob, question, state.buffer);
+  }
+
+  if (state.carrySummary) {
+    state.carrySummary = false;
+    if (carried) carryIntoNewChat(carried);
   }
 
   // Stopped at the length limit: kept (it is what Jarvis said), but the
@@ -5231,6 +5307,7 @@ async function followWaitingNote(jobId, question, waiting) {
  * while an answer is arriving (Stop is the control for that).
  */
 function syncNewConversation() {
+  syncFullness();
   if (!dom.newConversation) return;
   const n = state.conversation.length;
   dom.newConversation.hidden = n === 0 || Boolean(state.inFlight);
@@ -5238,6 +5315,48 @@ function syncNewConversation() {
     n === 1
       ? "Your next question follows on from the last one. Start afresh instead."
       : `Your next question follows on from the last ${n}. Start afresh instead.`;
+}
+
+/**
+ * "How full is this chat" (2026-12-13; chat-fullness.js): the line under the
+ * chat, from this window's own history. Not in an incognito or private chat's
+ * button, because starting fresh there would quietly end that mode.
+ */
+function syncFullness() {
+  if (!dom.chatFullness) return;
+  const view = fullnessView(state.conversation, state.fullnessOn, state.fullnessLimit);
+  dom.chatFullness.hidden = !view.line;
+  dom.chatFullness.textContent = view.line || "";
+  if (dom.freshSummary) {
+    dom.freshSummary.hidden =
+      !view.button || Boolean(state.inFlight) || temporaryChat.on || privateChat.on;
+  }
+}
+
+async function readFullnessSwitch() {
+  const answer = await invoke("get_chat_fullness");
+  state.fullnessOn = fullnessSwitchOn(answer);
+  state.fullnessLimit = fullnessLimit(answer);
+  syncFullness();
+}
+
+/** "Start fresh with a summary": asks for a short summary of this chat as an
+ *  ordinary turn (no provenance tag, so the PC never reads it as the owner's
+ *  own words), and finishStream carries the answer into a new chat. */
+function startFreshWithSummary() {
+  if (state.inFlight || state.abort || !state.conversation.length) return;
+  state.carrySummary = true;
+  send(FULLNESS_SUMMARY_ASK, null);
+}
+
+/** The summary came back: a new conversation, seeded with it as one pair. The
+ *  answer stays on screen; the old chat stays in History. */
+function carryIntoNewChat(summary) {
+  const seeded = seededWindow(summary);
+  if (!seeded.length) return;
+  startFreshQuietly(FULLNESS_CARRIED);
+  state.conversation = seeded;
+  syncNewConversation();
 }
 
 /**
@@ -5937,6 +6056,7 @@ async function playClip(dataUri, generation, text = "") {
  *  closes. The next `send()` lets Jarvis speak again. */
 function stopSpeaking() {
   stopFocusCallout();
+  mineReader.stop();
   speechMuted = true;
   speechGeneration += 1;
   interrupt.replyEnded();
@@ -6726,6 +6846,9 @@ document.addEventListener("keydown", (event) => {
 dom.stop.addEventListener("click", abortStream);
 
 if (dom.newConversation) dom.newConversation.addEventListener("click", newConversation);
+if (dom.freshSummary) dom.freshSummary.addEventListener("click", startFreshWithSummary);
+readFullnessSwitch();
+window.addEventListener("focus", readFullnessSwitch);
 if (dom.carryOnLast) {
   dom.carryOnLast.textContent = CARRY_ON_LAST;
   dom.carryOnLast.title = carryOnLastTitle(storedIdleNewMs());

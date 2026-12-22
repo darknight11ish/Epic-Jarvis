@@ -562,7 +562,15 @@ MIRROR_DIRNAME = ".mirrors"
 #: The largest file the code-authoring stage will read from (or write into) the
 #: prepared copy. A file bigger than this is not one a card can show a change
 #: against, and reading it whole would be a hang with a nicer name.
-MAX_COPY_FILE = 1_000_000
+#: 5 MB since 2026-12-21: this repository's own largest modules are 1.4 and 2.7 MB,
+#: and at 1 MB they could be neither searched, read nor edited. A card still shows
+#: only the change, bounded by MAX_WRITE_DIFF, and a ranged read is bounded to
+#: MAX_READ_LINES, so the bigger limit puts no more text on a card or in a prompt.
+MAX_COPY_FILE = 5_000_000
+
+#: The most matching lines one `search` answer shows, and the width of each.
+MAX_SEARCH_HITS = 60
+SEARCH_LINE_CHARS = 200
 
 #: The largest text the write stage will put in one file. The diff bound below
 #: is the one a person sees; this is the hard sanity cap so a runaway model
@@ -2409,12 +2417,14 @@ def _check_stage(value) -> str:
     is run). Anything else is refused in words, not guessed at.
     """
     stage = str(value or "prepare").strip().lower()
-    if stage not in ("prepare", "conflict", "read", "write", "edit", "check", "push"):
+    if stage not in ("prepare", "conflict", "read", "search", "write", "edit",
+                     "check", "push"):
         raise GitHubError('Atlas fixes a pull request in these stages: "prepare" '
                           '(the default) copies it into a scratch folder here, '
                           '"conflict" (2026-12-18) copies it and merges its base '
                           'into that local copy to expose the conflict markers, '
-                          '"read" shows one file in that copy, "write" changes '
+                          '"read" shows one file in that copy and "search" '
+                          'finds text in it, "write" changes '
                           'ONE file there on its own card, "check" runs the '
                           'repository\'s own checks inside that copy on its own '
                           'card, and "push" sends the commits you made there. '
@@ -3315,9 +3325,9 @@ def _write_arguments(args: dict) -> dict:
             raise GitHubError("That change would put a NUL character in the "
                               "file, so it is not plain text and nothing was "
                               "written.")
-        if len(after) > MAX_WRITE_CHARS:
+        if len(after) > MAX_COPY_FILE:
             raise GitHubError(f"That change would make the file longer than "
-                              f"Atlas writes ({MAX_WRITE_CHARS} characters), so "
+                              f"Atlas edits ({MAX_COPY_FILE} characters), so "
                               f"nothing was written. Split the fix into smaller "
                               f"edits.")
     if conflict and _conflict_markers_left(after):
@@ -3395,8 +3405,106 @@ def read_copy_file(args: Optional[dict] = None) -> str:
                 f'(local read only - nothing was sent anywhere):')
     if not text:
         return head + "\n\nThat file is empty."
+    first, last = _read_line_range(args.get("start_line"), args.get("end_line"))
+    lines = _lf(text).split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    total = len(lines)
+    if not first and len(text) > MAX_FILE_CHARS:
+        first, last = 1, MAX_READ_LINES          # a long file is read in pieces
+    if first:
+        if first > total:
+            return head + (f"\n\nThat file has {total} lines, so there is "
+                           f"nothing at line {first}.")
+        last = min(last or first + MAX_READ_LINES - 1, total)
+        text = "\n".join(f"{i}| {lines[i - 1]}" for i in range(first, last + 1))
+        head += (f"\nLines {first} to {last} of {total}. The number and the bar "
+                 f"before each line are not part of the file.")
+        if last < total:
+            head += (f" For more, ask again with start_line={last + 1}, or use "
+                     f'stage "search" to find the right place.')
     body = _clean_github_text(text, limit=MAX_FILE_CHARS)
     return head + "\n\n" + (body or "That file is empty.")
+
+
+def search_copy(args: Optional[dict] = None) -> str:
+    """Find a piece of text in the prepared copy - no card, no token, no network.
+
+    A plain, case-insensitive substring search (not a pattern, so no search can
+    run away) over ordinary UTF-8 files inside the copy. Hidden folders, links,
+    credential files and files over `MAX_COPY_FILE` are skipped. `path` narrows
+    it to one folder or file. Like `read`, the answer is pull request code, so it
+    is wrapped as data.
+    """
+    args = dict(args or {})
+    if not str(args.get("repo") or "").strip():
+        given = str(args.get("worktree") or "").strip()
+        if given and os.path.isabs(given):
+            note = _copy_marker(os.path.abspath(given))
+            if note.get("repo"):
+                args["repo"] = str(note["repo"])
+                if not str(args.get("number") or "").strip() and note.get("number"):
+                    args["number"] = str(note["number"])
+    worktree = _copy_worktree(args)
+    query = str(args.get("query") or "").strip()
+    if len(query) < 2:
+        raise GitHubError("Say what to search for in `query` (at least two "
+                          "characters), so nothing was searched.")
+    start = worktree
+    if str(args.get("path") or "").strip():
+        start, _rel = _copy_file(worktree, args.get("path"))
+        if not os.path.exists(start):
+            raise GitHubError("There is no such folder or file in that prepared "
+                              "copy, so nothing was searched.")
+
+    def files():
+        if os.path.isfile(start):
+            yield start
+            return
+        for root, dirs, names in os.walk(start, followlinks=False):
+            dirs[:] = sorted(
+                d for d in dirs
+                if not d.startswith(".") and d not in ("node_modules", "target",
+                                                       "__pycache__", "build")
+                and not _reparse_point(os.path.join(root, d)))
+            for name in sorted(names):
+                yield os.path.join(root, name)
+
+    wanted = query.lower()
+    hits, more, started = [], False, time.monotonic()
+    for full in files():
+        if time.monotonic() - started > 30:
+            more = True
+            break
+        rel = os.path.relpath(full, worktree).replace(os.sep, "/")
+        try:
+            if (_credential_path(rel) or _reparse_point(full)
+                    or os.path.getsize(full) > MAX_COPY_FILE):
+                continue
+            with open(full, "r", encoding="utf-8") as fh:
+                text = fh.read()
+        except (OSError, UnicodeDecodeError):
+            continue
+        if wanted not in text.lower():
+            continue
+        for number, line in enumerate(text.split("\n"), 1):
+            if wanted not in line.lower():
+                continue
+            if len(hits) >= MAX_SEARCH_HITS:
+                more = True
+                break
+            hits.append(f"{rel}:{number}: {line.strip()[:SEARCH_LINE_CHARS]}")
+        if more:
+            break
+    head = (f'Search for "{_clean_github_text(query, wrap=False, limit=120)}" in '
+            f"the scratch copy (local read only - nothing was sent anywhere):")
+    if not hits:
+        return head + "\n\nNo line in that copy contains it."
+    if more:
+        head += (f"\nOnly the first {len(hits)} matches are shown; narrow it "
+                 f"with `path` or a longer `query`.")
+    return head + "\n\n" + _clean_github_text("\n".join(hits),
+                                             limit=MAX_FILE_CHARS)
 
 
 # --------------------------------------------------------------------------
@@ -3460,7 +3568,30 @@ def _check_env() -> dict:
     return env
 
 
-def _check_commands(worktree: str, changed: list, base: str) -> list:
+def _named_tests(value) -> list:
+    """The extra suites the model asked the check stage to run, checked.
+
+    Only a `backend/test_*.py` file name is accepted - never a command, an
+    argument or a path elsewhere - and at most four.
+    """
+    if value in (None, "", []):
+        return []
+    names = [value] if isinstance(value, str) else list(value)
+    out = []
+    for name in names:
+        name = str(name).strip().replace("\\", "/")
+        if not re.fullmatch(r"backend/test_[A-Za-z0-9_]+\.py", name):
+            raise GitHubError("`tests` takes only test files named like "
+                              "backend/test_something.py, so nothing was run.")
+        if name not in out:
+            out.append(name)
+    if len(out) > 4:
+        raise GitHubError("Name at most four test files, so nothing was run.")
+    return out
+
+
+def _check_commands(worktree: str, changed: list, base: str,
+                    tests: tuple = ()) -> list:
     """The exact checks this copy would run: (name, argv, why, timeout) tuples.
 
     Chosen from the copy itself, in a fixed order, each only when the thing it
@@ -3534,6 +3665,14 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
     for rel in suites[:4]:
         add(out, rel, [sys.executable, "-B", rel],
             "the suites that own the changed file")
+    # Named suites are ADDED to the list above, never instead of it, so the push
+    # gate can only get stricter.
+    for rel in tests:
+        if rel not in suites[:4]:
+            if not present(rel):
+                raise GitHubError(f"There is no {rel} in that copy, so nothing "
+                                  f"was run.")
+            add(out, rel, [sys.executable, "-B", rel], "a test that was asked for")
     # 5. The record checks every change must keep passing.
     if present("tools/roll_changelog.py"):
         add(out, "roll_changelog --check",
@@ -4112,7 +4251,8 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
                                          err, ""))
         changed = [line.strip() for line in str(files_text or "").splitlines()
                    if line.strip()]
-    commands = _check_commands(worktree, changed, base)
+    commands = _check_commands(worktree, changed, base,
+                              _named_tests(args.get("tests")))
     return {"worktree": os.path.normpath(worktree), "head": head, "base": base,
             "changed": changed, "commands": commands, "commits": commits,
             "marker": marker, "kind": kind, "conflict": conflict,
@@ -4273,7 +4413,10 @@ def _run_fix_check(r: Request, git: Callable,
         changed = [line.strip() for line in str(files_text or "").splitlines()
                    if line.strip()]
     try:
-        commands = _check_commands(worktree, changed, base)
+        commands = _check_commands(
+            worktree, changed, base,
+            tuple(a[-1] for _n, a, w, _t in r.fix_checks
+                  if w == "a test that was asked for"))
     except GitHubError as exc:
         return no(str(exc))
     shown = [(str(n), tuple(a)) for n, a, _w, _t in r.fix_checks]
@@ -4344,7 +4487,14 @@ def _run_fix_check(r: Request, git: Callable,
     # Report which required CI checks and local tests these changed files can
     # affect (2026-12-18). This is information for the owner/worker, never a
     # verdict: the table above is still what the push stage enforces.
-    table += "\n\n" + affected_checks_text(affected_checks(changed))
+    affected = affected_checks(changed)
+    table += "\n\n" + affected_checks_text(affected)
+    try:
+        import jarvis_task_limits
+        table += "\n\n" + jarvis_task_limits.verified_report(
+            results, affected.get("affected") or [])
+    except ImportError:
+        pass
     if bad:
         return no("Atlas ran the checks, but could not record the result in "
                   "that folder, so the push would refuse. " + bad
@@ -6011,8 +6161,8 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
     args = args or {}
     stage = _check_stage(args.get("stage"))
     git = git or _default_git
-    if stage == "read":
-        raise GitHubError("Reading a file in the scratch copy raises no approval "
+    if stage in ("read", "search"):
+        raise GitHubError("Reading or searching the scratch copy raises no approval "
                           "card, because it sends nothing anywhere; ask for it "
                           "with stage \"read\" and a path.")
     if stage == "conflict":
@@ -6344,7 +6494,8 @@ def _check_open_stage(value) -> str:
     passed. Anything else is refused in words, not guessed at.
     """
     stage = str(value or "prepare").strip().lower()
-    if stage not in ("prepare", "read", "write", "edit", "check", "open"):
+    if stage not in ("prepare", "read", "search", "write", "edit", "check",
+                     "open"):
         raise GitHubError(
             'Atlas opens a pull request in six stages: "prepare" copies the '
             'repository into a scratch folder and makes the new branch there, '
@@ -8980,6 +9131,13 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
         said.append(f"Atlas could not read the failing checks: {why}")
     else:
         said.append(_evidence_words(checks, unfinished))
+    try:
+        import jarvis_task_limits
+        said.append("")
+        said.append("Before you start: " + jarvis_task_limits.expect(
+            [c["name"] for c in checks], *jarvis_task_limits.size_of(doc))["words"])
+    except ImportError:
+        pass
     said.append("")
     said.append("Next steps:")
     said.append("  1. Edit the files in that folder and commit the fix there "

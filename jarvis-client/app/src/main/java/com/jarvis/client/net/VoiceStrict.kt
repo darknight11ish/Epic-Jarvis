@@ -88,6 +88,17 @@ object VoiceStrict {
      */
     const val MODEL_TITANET = "titanet"
     const val MODEL_RESNET = "resnet221"
+    /**
+     * How easily "Hey Atlas" wakes (2026-12-12): the PC's `wake.sensitivity`.
+     * "Fewer false wakes" and "normal" apply at once; "more sensitive" asks
+     * first, because more sounds that are not the phrase would start a turn.
+     * It moves the bar for both the PC's own spotter and this phone's, which
+     * reads `wake.threshold` from the same status.
+     */
+    const val SENS_FEWER = "fewer_false_wakes"
+    const val SENS_NORMAL = "normal"
+    const val SENS_MORE = "more_sensitive"
+    val SENS_ORDER: List<String> = listOf(SENS_FEWER, SENS_NORMAL, SENS_MORE)
 
     /** The `mode`s that change a setting, and what each value is called on the wire. */
     const val STRICTNESS = "strictness"
@@ -99,6 +110,7 @@ object VoiceStrict {
     const val HANDS_FREE_LIVE = "hands_free_live"
     const val WAKE_CONFIRM = "wake_confirm"
     const val VOICE_ID_MODEL = "voice_id_model"
+    const val WAKE_SENSITIVITY = "wake_sensitivity"
 
     /** `repeat.very_strict` / `repeat.balanced` - since the PC's voice module started. */
     data class Counts(
@@ -225,6 +237,12 @@ object VoiceStrict {
         val wakeConfirm: String = "",
         /** "titanet", "resnet221", or "" (not offered). Anything else: "titanet". */
         val voiceIdModel: String = "",
+        /**
+         * How easily "Hey Atlas" wakes: one of [SENS_ORDER], or "" from a PC
+         * older than it, or for a bar set by hand in the PC's settings file
+         * ("custom") - not offered then, so a press never overwrites it.
+         */
+        val wakeSensitivity: String = "",
         /**
          * Why a "Better voice" choice cannot be made on the PC now, in its
          * own words, by setting (`gate.settings.blocked`); blank when it can.
@@ -401,6 +419,9 @@ object VoiceStrict {
         else -> MODEL_TITANET
     }
 
+    /** `wake.sensitivity` as the screen reads it: one of [SENS_ORDER], anything else "". */
+    fun wakeSensitivity(raw: String): String = if (raw in SENS_ORDER) raw else ""
+
     /** Reads the stricter check out of a whole `/api/voice/status` body. Never throws. */
     fun parse(status: JsonObject?): View {
         val gate = status?.obj("gate") ?: return View()
@@ -474,6 +495,10 @@ object VoiceStrict {
             }),
             voiceIdModel = voiceIdModel(gate.str(VOICE_ID_MODEL).ifEmpty {
                 settings?.str(VOICE_ID_MODEL).orEmpty()
+            }),
+            // A stage() answer carries it in `gate.settings`; the status in `wake`.
+            wakeSensitivity = wakeSensitivity(settings?.str(WAKE_SENSITIVITY).orEmpty().ifEmpty {
+                status?.obj("wake")?.str("sensitivity").orEmpty()
             }),
             blocked = settings?.obj("blocked")?.let { b ->
                 listOf(WAKE_CONFIRM, VOICE_ID_MODEL).associateWith { b.str(it) }.filterValues { it.isNotEmpty() }
@@ -592,12 +617,13 @@ object VoiceStrict {
         HANDS_FREE_LIVE to LIVE_ORDER.toSet(),
         WAKE_CONFIRM to setOf(WAKE_BOTH, WAKE_ONE),
         VOICE_ID_MODEL to setOf(MODEL_TITANET, MODEL_RESNET),
+        WAKE_SENSITIVITY to SENS_ORDER.toSet(),
     )
 
     /**
      * `{"mode": "strictness" | "privacy" | "memory" | "sensitive_memory" |
      * "hands_free" | "hands_free_screen" | "hands_free_live" | "wake_confirm" |
-     * "voice_id_model", "value": ...}`. Only this app's fixed words go in, and
+     * "voice_id_model" | "wake_sensitivity", "value": ...}`. Only this app's fixed words go in, and
      * only a value of that setting's own.
      */
     fun settingBody(setting: String, value: String): String {
@@ -628,7 +654,8 @@ object VoiceStrict {
             (setting == HANDS_FREE && value == SAME_AS_BUTTON) ||
             (setting == HANDS_FREE_SCREEN && value == SCREEN_ALOUD) ||
             (setting == WAKE_CONFIRM && value == WAKE_ONE) ||
-            (setting == VOICE_ID_MODEL && value == MODEL_RESNET)
+            (setting == VOICE_ID_MODEL && value == MODEL_RESNET) ||
+            (setting == WAKE_SENSITIVITY && value == SENS_MORE)
 
     // ------------------------------------------------------------ answers --
 

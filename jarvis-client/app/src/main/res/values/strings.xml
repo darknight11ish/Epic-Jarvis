@@ -94,8 +94,7 @@
     <string name="approval_review_action">Review in Atlas</string>
 
     <string name="widget_approval_name">Atlas approvals</string>
-    <string name="widget_approval_desc">The oldest pending approval, at a glance.
-        Deny answers it directly; approving always opens the app.</string>
+    <string name="widget_approval_desc">The oldest card waiting for your yes.</string>
 
     <!-- What every Atlas widget draws until its first Glance update lands
          (res/layout/widget_initial.xml). NOT a spinner on purpose: a spinner
@@ -131,8 +130,7 @@
     <string name="wake_stop">Stop listening</string>
 
     <string name="widget_quicklink_name">Atlas quick link</string>
-    <string name="widget_quicklink_desc">The link status, and a one-tap Talk button that opens the
-        app with the hold-to-talk mic ready - it does not record from the widget itself.</string>
+    <string name="widget_quicklink_desc">Connection, Note, and Talk (opens Atlas).</string>
 
     <!-- "Widgets you describe" (widget/JarvisBoardWidget.kt; JARVIS-API.md section 86). -->
     <string name="widget_board_name_1">Atlas widget 1</string>
@@ -141,24 +139,19 @@
     <string name="widget_board_name_4">Atlas widget 4</string>
     <string name="widget_board_name_5">Atlas widget 5</string>
     <string name="widget_board_name_6">Atlas widget 6</string>
-    <string name="widget_board_desc">A widget you described to Atlas - choose which under Brain,
-        Widgets. Its buttons are the small Quick Settings tile actions only.</string>
+    <string name="widget_board_desc">Shows what you pick in Brain, Widgets.</string>
 
-    <!-- "Jarvis Calendar" (widget/CalendarWidget.kt; JARVIS-API.md section 163): the
+    <!-- "Atlas Calendar" (widget/CalendarWidget.kt; JARVIS-API.md section 163): the
          sixth widget, and the only one that shows the plan for the day. Under App
          lock, or with "Hide memory lists and chat history" on, it draws one
          sentence and no title at all - the home screen is public. -->
     <string name="widget_calendar_name">Atlas Calendar</string>
-    <string name="widget_calendar_desc">Today\'s date and your next three events, from Atlas\'s own
-        calendar on your PC. Hidden while App lock or \"Hide memory lists\" is on. Tap to open the
-        calendar.</string>
+    <string name="widget_calendar_desc">Today and your next three events.</string>
 
     <!-- "Atlas Habits" (widget/HabitsWidget.kt; JARVIS-API.md section 180): the habits still to
          do today with one Done button each. Hidden under App lock or "Hide memory lists". -->
     <string name="widget_habits_name">Atlas Habits</string>
-    <string name="widget_habits_desc">The habits you have not ticked yet today, each with a Done
-        button. Buttons work while Atlas is running and connected. Hidden while App lock or \"Hide
-        memory lists\" is on.</string>
+    <string name="widget_habits_desc">Tick off today\'s habits.</string>
 
     <!-- "Floating Atlas": Overlay (data/FloatingAvatar.kt, service/AvatarOverlayService.kt). -->
     <string name="fgs_avatar_overlay_reason">Draws the small "Floating Atlas" avatar
@@ -176,6 +169,7 @@
          second Share entry (activity-alias ShareToLive). -->
     <string name="live_tile_label">Atlas Live</string>
     <string name="share_to_live_label">Talk about this in Live</string>
+    <string name="rewrite_with_atlas_label">Rewrite with Atlas</string>
 
     <!-- The link tile's own label (service/LinkTileService.kt draws
          data/QuickTiles.kt's LINK_TILE_LABEL into the shade; the manifest gives
@@ -202,4 +196,5 @@
     <string name="read_aloud_channel_why">Shown while Atlas reads an answer out loud with the app in the background.</string>
     <string name="read_aloud_reading">Atlas is reading this answer</string>
     <string name="read_aloud_notice">It keeps reading while you use another app. Tap to open, or Stop talking.</string>
+    <string name="ask_atlas_selection">Ask Atlas</string>
 </resources>

@@ -544,6 +544,9 @@ export function readHistory(answer) {
     whyNot: text(a.why_not).trim(),
     waiting: a.waiting === true,
     keepDays: num(a.keep_days) ?? 0,
+    // The undo window for deleting a chat (section 18.11): 0, 10 or 60. A PC
+    // older than it does not say, and deletes at once, so 0 then.
+    undoMinutes: [0, 10, 60].includes(num(a.undo_minutes)) ? num(a.undo_minutes) : 0,
     encrypted: a.encrypted === true,
     hidden: a.hidden === true,
     hiddenCount: num(a.hidden_count) ?? 0,
@@ -781,8 +784,8 @@ export function notRecordingLine(v) {
  * cannot use `window.confirm`, and a second copy of these words is how the two
  * windows would come to say two things.
  */
-export function deleteQuestion(c, note = "") {
-  return deleteWords(c.title, note);
+export function deleteQuestion(c, note = "", minutes = 0) {
+  return deleteWords(c.title, note, minutes);
 }
 
 /**
@@ -1002,7 +1005,7 @@ function markedText(el, s, matches, current) {
  * what the bar showed, not "**" and "#". While "Find in this chat" has
  * words in it, the words are shown plain, with the matches marked.
  */
-export function renderTranscript(box, conv, { el, onCopy = null, fork = null, mark = null, pin = null }, find = null) {
+export function renderTranscript(box, conv, { el, onCopy = null, onReadMine = null, onReadMinePaint = null, fork = null, mark = null, pin = null }, find = null) {
   box.replaceChildren();
   if (conv.tainted) {
     box.append(el("p", "history-taint-note",
@@ -1075,6 +1078,15 @@ export function renderTranscript(box, conv, { el, onCopy = null, fork = null, ma
       copy.title = COPY_TITLE;
       copy.addEventListener("click", () => onCopy(text(t.text), copy));
       head.append(copy);
+    }
+    // "Read aloud" on the owner's own messages (read-mine.js).
+    if (t.role === "user" && typeof onReadMine === "function" && text(t.text).trim()) {
+      const say = el("button", "btn ghost small history-readmine", "Read aloud");
+      say.type = "button";
+      const key = `${conv.id}:${t.idx ?? index}`;
+      say.addEventListener("click", () => onReadMine(text(t.text), say, key));
+      if (typeof onReadMinePaint === "function") onReadMinePaint(say, key);
+      head.append(say);
     }
     // "Fork from here" on the owner's messages and on Jarvis's kept answers.
     if (fork && fork.forkable && (t.role === "user" || t.role === "assistant") && t.idx !== null

@@ -645,7 +645,7 @@ SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corre
               "goals.db", "study.db", "arbiter.db", "jobs.db", "ledger.db", "watch.db",
               "tasks.db", "knowledge.db", "traces.db",
               "receipts.db", "voiceprint.db", "price-radar.db", "health.db",
-              # The Jarvis calendar's own events (2026-10-29). Backups copy a
+              # The Atlas calendar's own events (2026-10-29). Backups copy a
               # LIST of files, not the folder, so a name missing here silently
               # drops every event; the file is kept while the feature is off.
               "calendar.db",
@@ -755,6 +755,10 @@ NOT_BACKED_UP = {
     "documents-index.db": "derived word index; rebuilt from the folders on the next search",
     "vault-meaning.db": "derived meaning numbers for the notes; rebuilt from the vault over the next searches",
     "media-index.db": "kept readable speech; excluded so Delete cannot be undone from an older backup",
+    # Screen history (2026-12-12, off by default): the words read off the screen,
+    # kept for at most 30 days. Like the speech index above, a backup would
+    # let a Delete be undone from an older copy, so it is never carried.
+    "screen-history.db": "screen words kept a few days; excluded so Delete cannot be undone from an older backup",
     # The parking lookup's 24-hour cache (2026-10-30, JARVIS-API section 165):
     # public parking prices for an area, re-fetched on the next lookup. It is a
     # local file only (no lane reads it), but its geocode keys DO hold the place
@@ -848,7 +852,11 @@ NOT_BACKED_UP_PATHS = {
 #: memory_facts.jsonl joined on 2026-12-12: the older fact file the brain map
 #: still reads (jarvis_hud.py FACTS_FILE). The backup check never saw it,
 #: because it scanned backend/ and not the base-only modules.
-SETTINGS_NAMES = ("config.toml", "speed.jsonl", "bench.jsonl", "memory_facts.jsonl")
+#: task-records.jsonl joined on 2026-12-22: how each coding-fix try went
+#: (jarvis_task_limits). No code, titles or file names; it is this PC's own
+#: history, which the "likely or unlikely" words are worked out from.
+SETTINGS_NAMES = ("config.toml", "speed.jsonl", "bench.jsonl", "memory_facts.jsonl",
+                  "task-records.jsonl")
 
 #: The spending limits (2026-12-10). `chatbot/api-money.json` lives in a
 #: SUBFOLDER the settings walk never enters, so it rides under this one exact

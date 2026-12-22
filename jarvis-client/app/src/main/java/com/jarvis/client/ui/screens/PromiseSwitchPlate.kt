@@ -1,10 +1,12 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.parts.rememberSwitchMove
+import com.jarvis.client.ui.parts.chargeSweep
+import com.jarvis.client.ui.parts.Toggle
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,8 +46,9 @@ internal fun PromiseSwitchRow() {
     val s = status ?: return
 
     Gap(12)
+    val move = rememberSwitchMove(s.on, big = false)
     Row(
-        Modifier.fillMaxWidth().toggleable(
+        Modifier.chargeSweep(move).fillMaxWidth().toggleable(
             value = s.on,
             enabled = !busy,
             role = Role.Switch,
@@ -65,7 +68,12 @@ internal fun PromiseSwitchRow() {
     ) {
         Text(PromiseOffer.SWITCH, style = MaterialTheme.typography.bodyMedium,
             color = chrome.textHi, modifier = Modifier.weight(1f))
-        Switch(checked = s.on, enabled = !busy, onCheckedChange = null)
+        Toggle(
+            checked = s.on,
+            onCheckedChange = null,
+            enabled = !busy,
+            move = move,
+        )
     }
     Text(PromiseOffer.SWITCH_HINT, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
     Text(PromiseOffer.switchLine(s), style = MaterialTheme.typography.labelSmall, color = chrome.textLo)

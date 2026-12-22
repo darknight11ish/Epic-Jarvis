@@ -183,6 +183,11 @@ TITLES = {
     "job_page_read": "read one job page to check it",
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
+    "overnight_research": "search the web tonight for one question",
+    "helpers_start": "start helpers on one long job",
+    "payments_enable": "allow a way to pay, or raise the cap",
+    "purchase_page_read": "read a shop page to get a purchase ready",
+    "purchase_approve": "approve one purchase",
     # jarvis_readpages.py (2026-12-02): ONE card for up to three pages a search
     # found, then each page's words are read.
     "read_web_pages": "read up to three web pages",
@@ -251,6 +256,7 @@ TITLES = {
     # approval card to pin it, immediate to go back to leaving it to Ollama.
     "chat_card_pin": "pin everyday chat to one graphics card",
     "screen_picture_enable": "let it read pictures of your screen (slow, uses your main chip)",
+    "screen_history_on": "keep a searchable history of the words on your screen",
     "obscura_enable": "read web pages with a browser that has no window (Obscura)",
     "browser_form_submit": "send a form you were shown on a website",
     "big_model_enable": "start the big model for background jobs",
@@ -559,6 +565,11 @@ SUMMARY = {
     "job_page_read": "read one job page to check it",
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
+    "overnight_research": "search the web tonight for one question",
+    "helpers_start": "start helpers on one long job",
+    "payments_enable": "allow a way to pay, or raise the cap",
+    "purchase_page_read": "read a shop page to get a purchase ready",
+    "purchase_approve": "approve one purchase",
     "read_web_pages": "read up to three web pages",
     # The product check (2026-11-04) - its own short summary, the same words
     # as its title: one Amazon product page, read-only, in the owner's browser.
@@ -605,6 +616,7 @@ SUMMARY = {
     "second_card_third_assign": "move a second-card feature to a third card",
     "chat_card_pin": "pin everyday chat to one graphics card",
     "screen_picture_enable": "let it read pictures of your screen",
+    "screen_history_on": "keep the words on your screen, searchable",
     "obscura_enable": "read web pages with a windowless browser",
     "browser_form_submit": "send a form you were shown",
     "big_model_enable": "start the big model for background jobs",

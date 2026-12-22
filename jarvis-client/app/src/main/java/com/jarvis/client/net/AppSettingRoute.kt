@@ -33,6 +33,14 @@ object AppSettingRoute {
         "theme" to listOf("reactor", "daylight", "contrast"),
         // The glass look (2026-12-19): Look.glass, by its GlassPref id.
         "glass" to listOf("off", "full", "lite"),
+        // The one Motion setting (2026-12-21): Look.motionChoice.
+        "motion" to listOf("still", "calm", "standard", "lively", "liquid", "scifi", "custom"),
+        "motion_faces" to ON_OFF,
+        "motion_switches" to ON_OFF,
+        "motion_pages" to ON_OFF,
+        "motion_cards" to ON_OFF,
+        // How switches move (2026-12-20): Look.toggleStyle, by its id.
+        "toggle_style" to listOf("importance", "charge", "drop", "plain"),
         // The floating "Atlas needs you" card (2026-12-19): Look.needsYouCard.
         "needs_you_card" to ON_OFF,
         // Text size, and this phone's media volume (2026-12-22).
@@ -101,6 +109,8 @@ object AppSettingRoute {
         "theme" -> "That theme is already on."
         "text_size" -> "The text is already that size. Nothing changed."
         "glass" -> "The glass look is already set that way."
+        "toggle_style" -> "Switches already move that way."
+        "motion" -> "Motion is already set that way."
         "pip" -> "Picture in picture is already set that way."
         "floating_size" -> when (change.value) {
             "bigger" -> "The small floating icon is already as big as it goes. Nothing changed."

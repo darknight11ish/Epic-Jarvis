@@ -993,6 +993,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -1768,6 +1823,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -4366,6 +4432,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -5141,6 +5262,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -7735,6 +7867,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -8510,6 +8697,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -11115,6 +11313,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -11892,6 +12145,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -14497,6 +14761,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -15274,6 +15593,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -17876,6 +18206,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -18651,6 +19036,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -21248,6 +21644,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -22023,6 +22474,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -24625,6 +25087,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -25400,6 +25917,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -28013,6 +28541,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -28788,6 +29371,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -31391,6 +31985,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -32166,6 +32815,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -34775,6 +35435,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -35552,6 +36267,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],
@@ -38154,6 +38880,61 @@
        "windows_hello": false
       },
       {
+       "action": "overnight_research",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "overnight_research",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Search the web tonight for one question",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start helpers on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "payments_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "payments_enable",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Allow a way to pay, or raise the cap",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_page_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_page_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read a shop page to get a purchase ready",
+       "windows_hello": false
+      },
+      {
+       "action": "purchase_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "purchase_approve",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve one purchase",
+       "windows_hello": false
+      },
+      {
        "action": "product_check",
        "confirmations": 1,
        "fixed": false,
@@ -38929,6 +39710,17 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Start the big model for background jobs",
+       "windows_hello": false
+      },
+      {
+       "action": "screen_history_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "screen_history_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Keep a searchable history of the words on your screen",
        "windows_hello": false
       }
      ],

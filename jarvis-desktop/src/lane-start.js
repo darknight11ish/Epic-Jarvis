@@ -104,7 +104,9 @@ export function countdownWords(lane) {
   const said = String((lane && lane.message) || "").trim();
   if (said) return said;
   const elapsed = Number(lane && lane.elapsed_s);
-  if (Number.isFinite(elapsed) && elapsed > 0) {
+  // An old answer can outlive the PC; past a couple of minutes the count says
+  // nothing true, so none is shown (the same rule as the phone's).
+  if (Number.isFinite(elapsed) && elapsed > 0 && elapsed <= 120) {
     const whole = Math.round(elapsed);
     return `It has been ${whole} second${whole === 1 ? "" : "s"}; this can take up to a minute.`;
   }

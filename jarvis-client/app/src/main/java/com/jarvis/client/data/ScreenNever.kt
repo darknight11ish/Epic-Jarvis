@@ -87,7 +87,7 @@ object ScreenNever {
             "gesture) lets Atlas read the WORDS on the screen in front, for your next " +
             "question - this works only when Atlas is set as your phone's assistant app. " +
             "Set this in Android Settings, Default apps, Digital assistant app. " +
-            "It also lets you start \"Watch this phone with me\" on Home, where Atlas " +
+            "It also lets you start \"Watch this phone with me\" under More on Home, where Atlas " +
             "takes one picture only when you ask a question. Nothing is saved, and the " +
             "words or picture go only to your PC, over your private link. Turning it on " +
             "asks for your fingerprint or PIN."

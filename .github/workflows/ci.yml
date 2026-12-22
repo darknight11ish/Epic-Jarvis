@@ -257,6 +257,8 @@ jobs:
   # matrix of four can no longer run with a SHARDS of five and silently drop
   # every fifth suite (the failure mode found by the 2026-10-27 test audit).
   frontend-shard:
+    # Drafts wait (2026-12-21): a draft cannot merge, and marking it ready runs this.
+    if: ${{ !github.event.pull_request.draft }}
     name: frontend-shard (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     strategy:
@@ -395,7 +397,7 @@ jobs:
   frontend:
     name: frontend
     needs: [frontend-shard]
-    if: always()
+    if: ${{ always() && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - name: Require every frontend shard to be green
@@ -448,6 +450,8 @@ jobs:
   # is green only when every shard is, the same shape as `frontend-shard` +
   # `frontend` above.
   backend-shard:
+    # Drafts wait (2026-12-21): a draft cannot merge, and marking it ready runs this.
+    if: ${{ !github.event.pull_request.draft }}
     # The backend suites, including every contract test (the ones that read
     # the phone's Kotlin and the desktop's Rust and JS and check them against
     # the real Python).
@@ -963,7 +967,7 @@ jobs:
   backend:
     name: backend
     needs: [backend-shard]
-    if: always()
+    if: ${{ always() && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     steps:
       - name: Require every backend shard to be green
@@ -1027,6 +1031,8 @@ jobs:
   # fails only when the run stops SAYING which suites it did not run - the one
   # failure this job can honestly report from a checkout.
   backend-owner-env:
+    # After a merge only (2026-12-21): it gates nothing and held a runner on every push.
+    if: github.event_name == 'push'
     name: backend-owner-env
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -2407,6 +2413,8 @@ jobs:
           exit 0
 
   audit:
+    # After a merge only (2026-12-21): it gates nothing and held a runner on every push.
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -3039,6 +3047,8 @@ jobs:
         run: python3 ../../tools/check_package_manager_temp_artifacts.py
 
   python-advisories:
+    # After a merge only (2026-12-21): it gates nothing and held a runner on every push.
+    if: github.event_name == 'push'
     # The backend's Python packages, next to `cargo deny` above (feasibility
     # audit I111, first half, 2026-09-26): backend/requirements.lock must pin
     # every package in requirements.txt with a hash, and no pinned release -

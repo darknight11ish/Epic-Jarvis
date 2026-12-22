@@ -2105,6 +2105,69 @@ JOB_PAGE_READ_RISK = Repair(
 )
 
 
+#: Screen history (jarvis_screen_history.py, 2026-12-12): its one card row and its denial
+#: entry. Same shape as the booking and buying rows below.
+SCREEN_HISTORY_RISK = Repair(
+    name="screen-history-risk",
+    filename="jarvis_gate.py",
+    probes=('"screen_history_on": ("yes", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): screen history, one card.\n"
+        '    "screen_history_on": ("yes", "local", "turns on screen history: once a minute this PC keeps the words of the window in front, never a picture, encrypted on this PC for the days the card names, skipping password boxes, private windows, Protected from Atlas and your Never look at list; nothing is sent anywhere or read by a model, and you can pause it, turn it off or delete it at any time"),\n'
+    ),
+    why="without this row the screen history card is classified as an unclassified action",
+)
+
+SCREEN_HISTORY_NO_RULE = Repair(
+    name="screen-history-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"screen_history_on",  # jarvis_screen_history.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a denied screen history card\n"
+        "    # answers that ONE card, never a standing rule.\n"
+        '    "screen_history_on",  # jarvis_screen_history.py acts only on tier "ask": ONE card to turn it on (2026-12-12)\n'
+    ),
+    why="without this entry a denied screen history card would offer to remember 'no' as a standing rule",
+)
+
+
+#: Booking and buying (jarvis_payments.py, 2026-12-12): its three card rows and its two
+#: denial entries. Same shape as the deep research rows below.
+PAYMENTS_RISK = Repair(
+    name="payments-risk",
+    filename="jarvis_gate.py",
+    probes=('"payments_enable": ("yes", "local",', '"purchase_page_read": ("no", "outbound",', '"purchase_approve": ("no", "outbound",'),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): booking and buying, three cards.\n"
+        '    "payments_enable": ("yes", "local", "turns on one way of paying named on the card (paying on the phone, one-time cards from your card service, or your card saved on this PC), or raises the purchase cap for one purchase; every purchase still raises its own card with the shop and the exact price, and you can turn it off again at once"),\n'
+        '    "purchase_page_read": ("no", "outbound", "makes this PC fetch the one shop page named on the card, to find the item and its price; that website will see the address of this PC and the request cannot be taken back; nothing of yours goes with it, no link on the page is followed, and nothing is bought"),\n'
+        '    "purchase_approve": ("no", "outbound", "approves the one purchase on the card - the shop, every item and the price - and hands you the shop\'s link to pay there yourself; Atlas pays nothing, and if anything about the purchase changes a new card is needed"),\n'
+    ),
+    why="without these rows the payment cards are classified as unclassified actions",
+)
+
+PAYMENTS_NO_RULE = Repair(
+    name="payments-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"payments_enable",  # jarvis_payments.py acts only on tier "ask"', '"purchase_approve",  # jarvis_payments.py acts only on tier "ask"'),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-12): a denied payment card\n"
+        "    # answers that ONE card, never a standing rule.\n"
+        '    "payments_enable",  # jarvis_payments.py acts only on tier "ask": one way of paying, or one cap raise (2026-12-12)\n'
+        '    "purchase_approve",  # jarvis_payments.py acts only on tier "ask": ONE card per purchase (2026-12-12)\n'
+    ),
+    why="without these entries a denied payment card would offer to remember 'no' as a standing rule",
+)
+
+
 #: Deep research (jarvis_deep_research.py, 2026-12-12): its two card rows. Same shape as the
 #: job page row above: the base carries them at the end of jarvis_gate.py, a live install
 #: predates them, and without them each card reads "Unclassified action".
@@ -2120,6 +2183,55 @@ DEEP_RESEARCH_RISK = Repair(
         '    "deep_research_read": ("no", "outbound", "makes this PC fetch each web page listed on the card once, to write a research report from them; those websites will see the address of this PC and the requests cannot be taken back; nothing of yours goes with them, no link on a page is followed, and the words on the pages are outside text that is never saved"),\n'
     ),
     why="without these rows the two deep research cards are classified as unclassified actions",
+)
+
+
+#: Overnight research (jarvis_overnight.py, 2026-12-15): its one card row. Same shape as the
+#: deep research rows above: the base carries it at the end of jarvis_gate.py, a live install
+#: predates it, and without it the card reads "Unclassified action".
+OVERNIGHT_RISK = Repair(
+    name="overnight-research-risk",
+    filename="jarvis_gate.py",
+    probes=('"overnight_research": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-15): overnight research, one card.\n"
+        '    "overnight_research": ("no", "outbound", "makes this PC send the search words printed on the card to your chosen web search provider tonight, unattended, for one research question; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and it cannot be taken back; no page is opened, and the AI model on this PC writes the answer for the morning"),\n'
+    ),
+    why="without this row the overnight research card is classified as an unclassified action",
+)
+
+#: Helpers (jarvis_helpers.py, 2026-12-19): the ONE per-job card's risk row and its
+#: `_NO_RULE_FROM_DENIAL` entry. The base carries both at the end of jarvis_gate.py; a live
+#: install predates them, so without the row the card reads "Unclassified action", and
+#: without the entry a denied job would be offered as a standing rule.
+HELPERS_RISK = Repair(
+    name="helpers-risk",
+    filename="jarvis_gate.py",
+    probes=('"helpers_start": ("yes", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-19): helpers, one card per job.\n"
+        '    "helpers_start": ("yes", "outbound", "starts the helpers listed on the card, one after another on the model already loaded on this PC; each sees only its own piece and only reads - a web search or a page read still asks on its own card, and GitHub and file reads need no card, as in chat; nothing is sent, changed, merged or deleted"),\n'
+    ),
+    why="without this row the helpers card is classified as an unclassified action",
+)
+
+HELPERS_NO_RULE = Repair(
+    name="helpers-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"helpers_start",  # jarvis_helpers.py: a denial answers that one job',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-19): a denied helpers job\n"
+        "    # answers that ONE job, never a standing rule.\n"
+        '    "helpers_start",  # jarvis_helpers.py: a denial answers that one job (2026-12-19)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering helpers again",
 )
 
 
@@ -2376,7 +2488,7 @@ SKILL_IMPORT_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (DEEP_RESEARCH_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+REPAIRS = {r.name: r for r in (SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

@@ -371,6 +371,7 @@ PHONE_LIBRARIES: tuple = (
     "androidx.fragment:fragment",
     "androidx.glance:glance",
     "androidx.glance:glance-appwidget",
+    "androidx.health.connect:connect-client",  # APPLE-WATCH-BRIDGE
     "androidx.lifecycle:lifecycle-runtime-compose",
     "androidx.lifecycle:lifecycle-runtime-ktx",
     "androidx.startup:startup-runtime",

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.BuildConfig
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.LinkState
+import com.jarvis.client.net.ReleaseNotes
 import com.jarvis.client.net.UpdateCheck
 import com.jarvis.client.net.VoiceStatus
 import com.jarvis.client.net.VoiceStrict
@@ -862,6 +863,35 @@ private fun SecurityCard(summary: String, onOpen: () -> Unit) {
     }
 }
 
+/** One short line per change; "Show more" adds each one's full note. */
+@Composable
+private fun WhatsNewSince(since: ReleaseNotes.Since) {
+    val chrome = LocalChrome.current
+    var more by rememberSaveable { mutableStateOf(false) }
+    Gap(8)
+    Text(
+        "${ReleaseNotes.HEADING} (${ReleaseNotes.count(since.changes.size)})",
+        style = MaterialTheme.typography.labelSmall,
+        color = chrome.textMid,
+    )
+    Gap(4)
+    since.changes.forEach { change ->
+        Text(
+            "• ${change.title}",
+            style = MaterialTheme.typography.bodySmall,
+            color = if (more) chrome.textHi else chrome.textMid,
+        )
+        if (more && change.detail.isNotEmpty()) {
+            Text(change.detail, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            Gap(8)
+        }
+    }
+    if (since.olderMissing) {
+        Text(ReleaseNotes.OLDER_NOT_LISTED, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    }
+    Quiet(if (more) ReleaseNotes.SHOW_LESS else ReleaseNotes.SHOW_MORE, onClick = { more = !more })
+}
+
 /**
  * This build, and "a newer version is available" (net/UpdateCheck.kt).
  *
@@ -930,7 +960,15 @@ private fun ThisAppCard(
             update.problem?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
             }
-            update.published?.changes?.takeIf { it.isNotEmpty() }?.let { changes ->
+            // The list is kept in memory only, so after a restart the card asks
+            // again rather than showing the line with no list under it.
+            LaunchedEffect(Unit) {
+                if (newer != null && update.published == null) onCheckNow()
+            }
+            val since = update.published?.since
+            if (since != null) {
+                WhatsNewSince(since)
+            } else update.published?.changes?.takeIf { it.isNotEmpty() }?.let { changes ->
                 Gap(8)
                 Text("What's new", style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                 Gap(4)

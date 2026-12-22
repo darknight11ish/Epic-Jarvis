@@ -159,6 +159,8 @@ TOOL_NAMES = {
     "project_read": "Reading one file of code, config or notes in a folder you listed",
     "my_spending": "Adding up spending from your bank files (shown on screen only)",
     "retirement_whatif": "A retirement what-if from numbers you type (shown on screen only)",
+    "picture_look": "Looking closer at a picture you attached: zooming into one part, "
+                    "finding where something is, or comparing two (read-only)",
     "home_read": "Reading Home Assistant",
     "home_control": "Changing things in Home Assistant",
     "append_logseq_journal": "Adding to your Logseq journal",
@@ -1221,9 +1223,8 @@ def _call_recording(ctx: Ctx) -> dict:
         on = False
     if not on:
         return _row("call_recording", name, "off", "", ASK_NA,
-                    "Off. Turning it on is a hand edit of [call_recording] enabled in the "
-                    "settings file on this PC - there is no in-app switch, the same shape "
-                    "GitHub research and shell commands use.")
+                    "Off. Say \"turn on call recording\" in chat to turn it on - it asks on "
+                    "one approval card.")
     tier, words = asks("record_call", ctx)
     if tier == "never":
         return _row("call_recording", name, "blocked",

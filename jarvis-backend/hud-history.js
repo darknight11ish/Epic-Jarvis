@@ -106,11 +106,29 @@ import {
   DELETE_KEEPS_FACTS,
   DELETE_QUESTION,
   DELETE_REMOVES,
+  RENAME_BAD,
+  RENAME_LABEL,
   ROW_ACTIONS,
+  TITLE_MAX,
   UNARCHIVE_DONE,
   actArgs,
   actBody,
+  cleanTitle,
   labelFor,
+  renameDone,
+  canMerge,
+  mergeQuestion,
+  mergeDone,
+  UNMERGE_DONE,
+  MERGE_PICK,
+  MERGE_NONE,
+  MERGE_CHOICES,
+  RECENTLY_DELETED,
+  deleteRemoves,
+  deletedEmpty,
+  restoreDone,
+  timeLeft,
+  undoMinutes,
 } from "./history-actions.js";
 
 (function (root) {
@@ -232,6 +250,11 @@ import {
       // PC's own `true` says so; an older PC sends nothing and its chats are
       // all live.
       archived: c.archived === true,
+      // Made by a merge (2026-12-12): its menu offers Undo merge. Only the
+      // PC's own `true` says so. `mergeable` is read from the PC's own kind,
+      // before an unknown kind is drawn as a chat.
+      merged: c.merged === true,
+      mergeable: canMerge(kind, text(c.title)),
       // WHEN it was pinned (unix seconds, the PC's own record). The Pinned
       // group is ordered by this and not by the chat's time, or a chat
       // pinned last week would jump above one pinned this morning as soon as
@@ -565,6 +588,8 @@ import {
     // the clipboard (two sheets), 2026-11-15.
     download: "M12 4v10M8 11l4 4 4-4M5 20h14",
     copy: "M9 9h11v11H9zM15 5H4v11",
+    // Renaming a chat (a pencil), 2026-12-12.
+    pencil: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
   };
 
   /** The ten tag icons the shared contract names, in its order. */
@@ -635,6 +660,58 @@ import {
     }
   }
 
+  /* ------------------------------------------------------------------ *
+   * "Offer to pick up where we left off" (2026-12-12)
+   * ------------------------------------------------------------------ *
+   * When a new chat starts, ONE line offers the LAST chat - only that one,
+   * and only while the personal touch `pick_up` is on (`GET /api/manner`'s
+   * `touches`). It reads the same `/api/history` list this panel reads, so a
+   * hidden or locked history offers nothing, and nothing is sent anywhere.
+   * Pure helpers here; the line itself is drawn in `mount`. */
+
+  /** How old the last chat may be and still be offered: a week. */
+  var PICK_UP_MAX_AGE = 7 * 24 * 3600;
+  var PICK_UP_TITLE_MAX = 60;
+
+  /** Whether the PC says the touch `id` is on. Off for an older PC. */
+  function touchOn(manner, id) {
+    var list = manner && typeof manner === "object" && Array.isArray(manner.touches)
+      ? manner.touches : [];
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i];
+      if (t && t.id === id) return t.on === true;
+    }
+    return false;
+  }
+
+  /** The chat to offer: the NEWEST row that is not the one on screen, if it
+   *  is not archived, can be carried on and is under a week old. Only the
+   *  newest is ever considered - "the last chat only". Null otherwise. */
+  function pickUpRow(rows, current, nowSeconds) {
+    var list = Array.isArray(rows) ? rows : [];
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (!r || typeof r !== "object") continue;
+      var id = text(r.id);
+      if (!id || id === current) continue;
+      if (r.archived === true || r.continuable === false || r.hidden === true) return null;
+      // Only a kind "Continue this chat" may carry on (jarvis_chat_log.CONTINUABLE).
+      var kind = text(r.kind) || "chat";
+      if (kind !== "chat" && kind !== "live") return null;
+      var updated = num(r.updated, 0);
+      if (!updated || nowSeconds - updated > PICK_UP_MAX_AGE) return null;
+      var title = text(r.title).replace(/\s+/g, " ").trim() || "(no title)";
+      if (title.length > PICK_UP_TITLE_MAX) title = title.slice(0, PICK_UP_TITLE_MAX - 1).trimEnd() + "…";
+      return { id: id, title: title };
+    }
+    return null;
+  }
+
+  /** The one line, in plain words. */
+  function pickUpWords(title) {
+    return "Pick up where we left off: “" + text(title) + "”?";
+  }
+
   /**
    * Draw the panel, and wire it. `host` is the page's own three functions
    * (see the top of this file); without one, Open and New chat explain
@@ -656,6 +733,10 @@ import {
       // Which list is on screen: false = the live chats (the PC's default),
       // true = the archived ones (`/api/history?archived=1`, 2026-10-29).
       archived: false,
+      // true while Recently deleted is on screen (2026-12-13): the chats still
+      // in their undo window, read from `/api/conversations/deleted`.
+      deleted: false,
+      binned: [],
       // Every load increments this; a read that comes back after the owner
       // switched lists is dropped rather than drawn under the wrong chip.
       loadSeq: 0,
@@ -763,8 +844,15 @@ import {
     var chipArchived = el("button", "hh-filt", ARCHIVED);
     chipArchived.type = "button";
     chipArchived.id = "hh-filter-archived";
+    // Recently deleted (2026-12-13, the owner's undo window for deleting a
+    // chat): the chats deleted in the last 10 minutes or hour, each with a
+    // Restore. A third chip, so getting back is the same one click.
+    var chipDeleted = el("button", "hh-filt", RECENTLY_DELETED);
+    chipDeleted.type = "button";
+    chipDeleted.id = "hh-filter-deleted";
     filters.appendChild(chipAll);
     filters.appendChild(chipArchived);
+    filters.appendChild(chipDeleted);
 
     var foot = el("div");
     foot.id = "hh-foot";
@@ -807,8 +895,10 @@ import {
     }
 
     function paintFilters() {
-      chipAll.setAttribute("aria-pressed", state.archived ? "false" : "true");
+      chipAll.setAttribute("aria-pressed", state.archived || state.deleted ? "false" : "true");
       chipArchived.setAttribute("aria-pressed", state.archived ? "true" : "false");
+      chipDeleted.setAttribute("aria-pressed", state.deleted ? "true" : "false");
+      chipDeleted.title = "Chats you deleted that can still be brought back";
       chipAll.title = state.archived ? "Back to your live chats" : "The chats you are still using";
       chipArchived.title = state.archived
         ? "The archived chats (already on screen)"
@@ -819,8 +909,9 @@ import {
      *  and paints the chips from what the panel is really showing. */
     function setArchived(on) {
       var want = !!on;
-      if (state.archived === want) return;
+      if (state.archived === want && !state.deleted) return;
       state.archived = want;
+      state.deleted = false;
       paintFilters();
       refresh();
       if (box.focus) box.focus();
@@ -870,8 +961,32 @@ import {
       });
     }
 
+    /** Recently deleted: one read, no tags. An older PC has no such route and
+     *  answers 404 - it deletes at once, and the panel says so. */
+    function loadDeleted(seq) {
+      announce("Reading Recently deleted…");
+      return readJson("/api/conversations/deleted").then(function (out) {
+        if (seq !== state.loadSeq) return;
+        out = out && typeof out === "object" ? out : {};
+        state.binned = Array.isArray(out.conversations) ? out.conversations.filter(function (r) {
+          return r && typeof r.id === "string" && r.id;
+        }) : [];
+        state.meta = { undo_minutes: undoMinutes(out.undo_minutes) };
+        paint();
+      }, function (error) {
+        if (seq !== state.loadSeq) return;
+        state.binned = [];
+        var why = String((error && error.message) || error);
+        state.error = /404|405/.test(why)
+          ? "this PC's Atlas is older and deletes a chat at once, so there is nothing to bring back"
+          : why;
+        paint();
+      });
+    }
+
     function load() {
       state.error = "";
+      if (state.deleted) return loadDeleted(++state.loadSeq);
       announce(state.archived ? "Reading your archived chats…" : "Reading your chats…");
       // Which list this read is for. The owner can switch chips while it runs;
       // the answer then belongs to the list that is no longer on screen, so it
@@ -1005,10 +1120,64 @@ import {
       return item;
     }
 
+    /** Recently deleted, drawn: each chat's title, the time it has left, and
+     *  Restore. Nothing here opens a chat - it is not in your chats until it
+     *  is restored. */
+    function paintDeleted() {
+      if (state.error) {
+        announce("Recently deleted could not be read: " + state.error);
+        return;
+      }
+      var minutes = state.meta ? state.meta.undo_minutes : 10;
+      var rowsShown = state.binned.filter(function (r) {
+        return !state.query || String(r.title || "").toLowerCase().indexOf(state.query.toLowerCase()) >= 0;
+      });
+      if (!rowsShown.length) {
+        announce(state.query ? "No recently deleted chat has that in its name." : deletedEmpty(minutes));
+        return;
+      }
+      announce(rowsShown.length + (rowsShown.length === 1 ? " chat" : " chats") +
+        " can still be brought back.");
+      var list = el("div", "hh-rows");
+      list.setAttribute("role", "list");
+      rowsShown.forEach(function (r) {
+        var item = el("div", "hh-item hh-binned");
+        item.setAttribute("role", "listitem");
+        item.style.padding = "4px 2px 4px 7px";
+        item.style.gap = "6px";
+        var title = String(r.title || "(no title)");
+        var name = el("span", "hh-t", title);
+        var left = el("span", "hh-age", timeLeft(r.seconds_left));
+        // The chips' own look, sized to its words: no new stylesheet rule, so
+        // the page's CSS (and its hashes) stay exactly as they are.
+        var back = el("button", "hh-filt hh-restore", ACTION_LABELS.restore);
+        back.type = "button";
+        back.style.flex = "0 0 auto";
+        back.style.marginLeft = "6px";
+        back.setAttribute("data-id", r.id);
+        back.setAttribute("aria-label", ACTION_LABELS.restore + " " + title + ", " + timeLeft(r.seconds_left));
+        back.addEventListener("click", function () {
+          back.disabled = true;
+          act("restore", r.id, null).then(function (ok) {
+            if (!ok) back.disabled = false;
+          });
+        });
+        item.appendChild(name);
+        item.appendChild(left);
+        item.appendChild(back);
+        list.appendChild(item);
+      });
+      body.appendChild(list);
+    }
+
     function paint() {
       paintSort();
       paintFilters();
       body.textContent = "";
+      if (state.deleted) {
+        paintDeleted();
+        return;
+      }
       var groups = sections();
       var total = countRows(groups);
       // The archived list says why its rows do not open: archiving is a
@@ -1158,12 +1327,18 @@ import {
         pin: "/api/history/pin",
         tag: "/api/history/tag",
         archive: "/api/history/archive",
+        rename: "/api/conversations/rename",
+        merge: "/api/conversations/merge",
+        unmerge: "/api/conversations/unmerge",
+        restore: "/api/conversations/restore",
         delete: "/api/conversations/clear",
       };
       var body = actBody(args.action, args.id,
         args.action === "pin" ? args.pinned
           : args.action === "archive" ? args.archived
-            : args.action === "tag" ? args.tag : null);
+            : args.action === "rename" ? args.title
+              : args.action === "merge" ? args.other
+                : args.action === "tag" ? args.tag : null);
       if (!body || !paths[args.action]) {
         return Promise.reject(new Error("That was not a change this window can send."));
       }
@@ -1173,7 +1348,18 @@ import {
         headers: { "Content-Type": "application/json", "X-Jarvis-Client": "hud" },
         body: JSON.stringify(body),
       }).then(function (res) {
-        if (!res || !res.ok) throw new Error("the PC answered " + ((res && res.status) || "nothing"));
+        if (!res || !res.ok) {
+          // The PC's own sentence when it sent one (a rename's refusals are
+          // plain words: the crisis title, a chat that is gone, App lock).
+          return res && typeof res.json === "function"
+            ? res.json().then(function (out) {
+              var said = out && typeof out.message === "string" ? out.message : "";
+              throw new Error(said || "the PC answered " + res.status);
+            }, function () {
+              throw new Error("the PC answered " + ((res && res.status) || "nothing"));
+            })
+            : Promise.reject(new Error("the PC answered nothing"));
+        }
         return res.json();
       });
     }
@@ -1195,12 +1381,21 @@ import {
         }
         var said = action === "pin" ? (value ? "Pinned." : "Unpinned.")
           : action === "archive" ? (value ? ARCHIVE_DONE : UNARCHIVE_DONE)
-            : "Saved.";
+            : action === "rename" && result && typeof result.title === "string"
+              ? renameDone(result.title, result.was)
+              : action === "merge" ? mergeDone(result && result.title)
+                : action === "unmerge" ? UNMERGE_DONE
+                  : action === "restore" ? restoreDone(result && result.title)
+                    : "Saved.";
         // Archiving the chat this window is IN must not leave the next message
         // filed into a chat the live list no longer shows: start a fresh
         // conversation, as the delete path already does. Unarchiving one is
         // the owner putting it back, so it is said and nothing else happens.
-        var resetCurrent = action === "archive" && value === true && state.current === id;
+        // A merge archives the chat this window may be in, so it is the same
+        // case: the window moves on rather than write into an archived chat.
+        var resetCurrent = (action === "archive" && value === true && state.current === id) ||
+          (action === "merge" && (state.current === id || state.current === value)) ||
+          (action === "unmerge" && state.current === id);
         return refresh().then(function () {
           if (resetCurrent && typeof talk.newChat === "function") {
             // The chat this window was in has just been put away. Start a fresh
@@ -1210,7 +1405,8 @@ import {
             talk.newChat();
             state.current = typeof talk.current === "function" ? talk.current() : "";
             paint();
-            announce(ARCHIVE_CURRENT_DONE);
+            announce(action === "archive" ? ARCHIVE_CURRENT_DONE
+              : said + " This window started a new conversation.");
             return true;
           }
           announce(said);
@@ -1463,6 +1659,31 @@ import {
         closeMenu(false);
         act("pin", row.id, !row.pinned);
       });
+      // Rename (2026-12-12): opens a one-line box in this same menu, filled
+      // with the chat's title. It changes only the name, so it asks no
+      // question; the answer says the old name, so it can be put back.
+      var renameItem = menuItem(ACTION_LABELS.rename, "pencil");
+      renameItem.addEventListener("click", function () {
+        askRename(row, anchor);
+      });
+      // Merge (2026-12-12): pick ONE other chat, answer one question, and the
+      // two become one new chat; both originals are archived, never deleted.
+      // A chat a merge made offers Undo merge instead, which needs no
+      // question - it only puts things back.
+      var mergeItem = null;
+      if (row.merged) {
+        mergeItem = menuItem(ACTION_LABELS.unmerge, "archive");
+        mergeItem.addEventListener("click", function () {
+          closeMenu(false);
+          act("unmerge", row.id, null);
+        });
+      } else if (row.mergeable) {
+        mergeItem = menuItem(ACTION_LABELS.merge, "folder");
+        mergeItem.setAttribute("aria-haspopup", "menu");
+        mergeItem.addEventListener("click", function () {
+          askMerge(row, anchor);
+        });
+      }
       var move = menuItem(ACTION_LABELS.move, "folder");
       move.setAttribute("aria-haspopup", "menu");
       move.setAttribute("aria-expanded", "false");
@@ -1535,6 +1756,8 @@ import {
 
       menu.appendChild(open);
       menu.appendChild(pin);
+      menu.appendChild(renameItem);
+      if (mergeItem) menu.appendChild(mergeItem);
       menu.appendChild(move);
       menu.appendChild(sub);
       menu.appendChild(exportItem);
@@ -1551,6 +1774,115 @@ import {
       if (first) first.focus();
     }
 
+    /* ---- rename, in the menu's own box ---- */
+
+    /** The rename box: one line, filled with the chat's title, Save and
+     *  Cancel. Enter saves and Escape cancels. A title the PC could never take
+     *  (empty, over 80 characters) is said here and nothing is sent. */
+    function askRename(row, anchor) {
+      menu.textContent = "";
+      var label = el("label", "hh-note", RENAME_LABEL);
+      label.setAttribute("for", "hh-rename-input");
+      var input = el("input");
+      input.type = "text";
+      input.id = "hh-rename-input";
+      input.maxLength = TITLE_MAX;
+      input.value = text(row.title) === "(no title)" ? "" : text(row.title);
+      input.setAttribute("autocomplete", "off");
+      input.setAttribute("spellcheck", "true");
+      // Styled here, not in the page's style block, so the page's CSP hashes
+      // are untouched.
+      input.style.margin = "0 6px 6px";
+      input.style.padding = "6px 8px";
+      input.style.borderRadius = "6px";
+      input.style.border = "1px solid var(--hh-hair-4)";
+      input.style.background = "var(--hh-hair-3)";
+      input.style.color = "var(--hh-panel-fg)";
+      input.style.font = "inherit";
+      var save = menuItem(ACTION_LABELS.save, "pencil");
+      var cancel = menuItem(ACTION_LABELS.cancel, "close");
+      function send() {
+        var title = cleanTitle(input.value);
+        if (title === null) {
+          label.textContent = RENAME_BAD;
+          input.focus();
+          return;
+        }
+        closeMenu(false);
+        if (title === text(row.title)) return;
+        act("rename", row.id, title);
+      }
+      save.addEventListener("click", send);
+      cancel.addEventListener("click", function () {
+        closeMenu(true);
+      });
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          send();
+        }
+      });
+      menu.appendChild(label);
+      menu.appendChild(input);
+      menu.appendChild(save);
+      menu.appendChild(cancel);
+      place(menu, anchor);
+      input.focus();
+      if (typeof input.select === "function") input.select();
+    }
+
+    /* ---- merge, in the menu's own box ---- */
+
+    /** The merge box: the most recent other chats that can be merged, one
+     *  button each; picking one asks the one question, in the same box. */
+    function askMerge(row, anchor) {
+      menu.textContent = "";
+      var others = (state.list || []).map(function (c) {
+        return rowOf(c, Date.now() / 1000, state.current);
+      }).filter(function (r) {
+        return r.id && r.id !== row.id && r.mergeable && !r.archived;
+      }).sort(function (a, b) {
+        return b.updated - a.updated;
+      }).slice(0, MERGE_CHOICES);
+      menu.appendChild(el("div", "hh-note", others.length ? MERGE_PICK : MERGE_NONE));
+      others.forEach(function (r) {
+        var pick = menuItem(r.title, "chat");
+        pick.addEventListener("click", function () {
+          confirmMerge(row, r, anchor);
+        });
+        menu.appendChild(pick);
+      });
+      var cancel = menuItem(ACTION_LABELS.cancel, "close");
+      cancel.addEventListener("click", function () {
+        closeMenu(true);
+      });
+      menu.appendChild(cancel);
+      place(menu, anchor);
+      var first = menu.querySelector("button");
+      if (first) first.focus();
+    }
+
+    function confirmMerge(row, other, anchor) {
+      menu.textContent = "";
+      var note = el("div", "hh-note", mergeQuestion(row.title, other.title));
+      note.setAttribute("id", "hh-merge-note");
+      var yes = menuItem(ACTION_LABELS.mergeGo, "folder");
+      yes.setAttribute("aria-describedby", "hh-merge-note");
+      yes.addEventListener("click", function () {
+        closeMenu(false);
+        act("merge", row.id, other.id);
+      });
+      var cancel = menuItem(ACTION_LABELS.cancel, "close");
+      cancel.addEventListener("click", function () {
+        closeMenu(true);
+      });
+      menu.appendChild(note);
+      menu.appendChild(yes);
+      menu.appendChild(cancel);
+      place(menu, anchor);
+      yes.focus();
+    }
+
     /* ---- delete, with the page's own are-you-sure ---- */
 
     /** The delete confirm, in the menu's own box. The three sentences are the
@@ -1564,7 +1896,9 @@ import {
       var note = el(
         "div",
         "hh-note",
-        DELETE_QUESTION + " " + DELETE_REMOVES + " " + DELETE_KEEPS_FACTS
+        DELETE_QUESTION + " " +
+          deleteRemoves(state.meta && [0, 10, 60].indexOf(state.meta.undo_minutes) >= 0
+            ? state.meta.undo_minutes : 0) + " " + DELETE_KEEPS_FACTS
       );
       note.setAttribute("id", "hh-del-note");
       var keep = menuItem(ACTION_LABELS.keep, "chat");
@@ -1624,6 +1958,14 @@ import {
     chipArchived.addEventListener("click", function () {
       setArchived(true);
     });
+    chipDeleted.addEventListener("click", function () {
+      if (state.deleted) return;
+      state.deleted = true;
+      state.archived = false;
+      paintFilters();
+      refresh();
+      if (box.focus) box.focus();
+    });
     closeBtn.addEventListener("click", function () {
       setOpen(false);
     });
@@ -1679,6 +2021,85 @@ import {
       if (state.menu) closeMenu(false);
     });
 
+    /* ---- "Offer to pick up where we left off" (2026-12-12) ---- */
+
+    var logBox = doc.getElementById("log");
+    var pickUpEl = null;
+    var pickUpSeq = 0;
+    var pickUpSkipped = {};
+
+    function clearPickUp() {
+      if (pickUpEl && pickUpEl.parentNode) pickUpEl.parentNode.removeChild(pickUpEl);
+      pickUpEl = null;
+    }
+
+    function drawPickUp(row) {
+      clearPickUp();
+      if (!logBox || !logBox.parentNode || logBox.children.length) return;
+      var line = doc.createElement("div");
+      line.id = "pick-up-offer";
+      line.setAttribute("role", "note");
+      line.style.display = "flex";
+      line.style.alignItems = "center";
+      line.style.gap = "8px";
+      line.style.margin = "4px 0 8px";
+      var go = doc.createElement("button");
+      go.type = "button";
+      go.className = "ghost";
+      go.textContent = pickUpWords(row.title);
+      go.addEventListener("click", function () {
+        clearPickUp();
+        openChat({ id: row.id, archived: false });
+      });
+      var no = doc.createElement("button");
+      no.type = "button";
+      no.className = "ghost";
+      no.textContent = "Not now";
+      no.setAttribute("aria-label", "Not now - do not offer that chat again here");
+      no.addEventListener("click", function () {
+        pickUpSkipped[row.id] = true;
+        clearPickUp();
+      });
+      line.appendChild(go);
+      line.appendChild(no);
+      logBox.parentNode.insertBefore(line, logBox);
+      pickUpEl = line;
+    }
+
+    /** Offer the last chat, when this window shows an empty, new chat. Two
+     *  reads; any failure, a hidden history or the switch off means no line. */
+    function offerPickUp() {
+      if (!logBox || logBox.children.length) return;
+      var seq = ++pickUpSeq;
+      readJson("/api/manner").then(function (manner) {
+        if (!touchOn(manner, "pick_up")) return null;
+        return readJson("/api/history?limit=3");
+      }).then(function (list) {
+        if (!list || seq !== pickUpSeq || logBox.children.length) return;
+        if (list.hidden === true || list.available === false) return;
+        var current = typeof talk.current === "function" ? text(talk.current())
+          : root.hudHistoryHost && typeof root.hudHistoryHost.current === "function"
+            ? text(root.hudHistoryHost.current()) : "";
+        var row = pickUpRow(list.conversations, current, Math.floor(Date.now() / 1000));
+        if (row && !pickUpSkipped[row.id]) drawPickUp(row);
+      }).catch(function () { /* an offer that cannot be read is simply not made */ });
+    }
+
+    if (logBox && typeof root.MutationObserver === "function") {
+      // The line goes the moment the chat has anything in it, and comes back
+      // (once read again) whenever the chat is emptied for a new one - by New
+      // chat here, the page's own shortcut or a deleted chat.
+      new root.MutationObserver(function () {
+        if (logBox.children.length) {
+          pickUpSeq++;
+          clearPickUp();
+        } else {
+          offerPickUp();
+        }
+      }).observe(logBox, { childList: true });
+      offerPickUp();
+    }
+
     mounted = {
       el: panel,
       /** The ONE way the panel is opened - the rail icon, the main strip's
@@ -1732,6 +2153,18 @@ import {
     DELETE_QUESTION: DELETE_QUESTION,
     DELETE_REMOVES: DELETE_REMOVES,
     DELETE_KEEPS_FACTS: DELETE_KEEPS_FACTS,
+    RENAME_LABEL: RENAME_LABEL,
+    MERGE_PICK: MERGE_PICK,
+    MERGE_NONE: MERGE_NONE,
+    UNMERGE_DONE: UNMERGE_DONE,
+    RECENTLY_DELETED: RECENTLY_DELETED,
+    deleteRemoves: deleteRemoves,
+    deletedEmpty: deletedEmpty,
+    restoreDone: restoreDone,
+    timeLeft: timeLeft,
+    undoMinutes: undoMinutes,
+    RENAME_BAD: RENAME_BAD,
+    TITLE_MAX: TITLE_MAX,
     TAG_ICONS: TAG_ICONS,
     ICON_KINDS: ICON_KINDS,
     ageWords: ageWords,
@@ -1752,6 +2185,10 @@ import {
     glyphPath: glyphPath,
     tagDots: tagDots,
     chatWasDeleted: chatWasDeleted,
+    // "Offer to pick up where we left off" (2026-12-12), pure.
+    touchOn: touchOn,
+    pickUpRow: pickUpRow,
+    pickUpWords: pickUpWords,
     mount: mount,
     /** Open the ONE panel through the ONE open routine - what the main strip's
      *  always-visible [History] door calls, and what a test can call instead of

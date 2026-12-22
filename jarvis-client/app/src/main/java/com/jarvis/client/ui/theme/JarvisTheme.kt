@@ -202,12 +202,19 @@ data class Motion(
      * entirely would stop reporting state at all.
      */
     val reduced: Boolean = false,
+    /** The Motion setting holds cards still (or everything is). MotionStyle.kt. */
+    val cardsStill: Boolean = false,
+    /** The same for switches. */
+    val switchesStill: Boolean = false,
 ) {
     private fun d(ms: Int) = if (reduced) 0 else ms
 
     fun <T> micro(): FiniteAnimationSpec<T> = tween(d(microMs), easing = ease)
     fun <T> enter(): FiniteAnimationSpec<T> = tween(d(enterMs), easing = ease)
     fun <T> state(): FiniteAnimationSpec<T> = tween(d(stateMs), easing = ease)
+
+    /** A card arriving or leaving. */
+    fun <T> card(): FiniteAnimationSpec<T> = tween(if (cardsStill) 0 else d(enterMs), easing = ease)
 }
 
 /** The desktop's one easing token, ported exactly. */
@@ -361,6 +368,8 @@ fun JarvisTheme(
     edges: PlateEdges = PlateEdges.HAIRLINE,
     transitions: Boolean = true,
     glass: GlassMode = GlassMode.OFF,
+    switchStyle: SwitchStyle = SwitchStyle.IMPORTANCE,
+    motionChoice: MotionChoice = MotionChoice(),
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -393,12 +402,12 @@ fun JarvisTheme(
     // Skipped under reduced motion, as the brief for this change asked: the
     // cut there is the same one the app has always made.
     var fade by remember { mutableStateOf(ThemeFade(chrome, chrome, 1f)) }
-    LaunchedEffect(chrome, reduced) {
+    LaunchedEffect(chrome, reduced, motionChoice.style) {
         if (fade.t >= 1f && fade.target == chrome) return@LaunchedEffect
         // Start from exactly what is on screen now, so a second change in the
         // middle of a fade turns smoothly instead of jumping back to a theme.
         val start = fade.shown()
-        if (reduced) {
+        if (reduced || motionChoice.style == MotionStyle.STILL) {
             fade = ThemeFade(chrome, chrome, 1f)
             return@LaunchedEffect
         }
@@ -423,7 +432,7 @@ fun JarvisTheme(
     val toAccent = remember(fade.target, idleColor) { accentFor(fade.target, idleColor) }
     val fromAccent = remember(fade.origin, idleColor) { accentFor(fade.origin, idleColor) }
     val accent = if (fade.t >= 1f) toAccent else lerp(fromAccent, toAccent, fade.t)
-    val motion = remember(reduced) { Motion(reduced = reduced) }
+    val motion = remember(reduced, motionChoice) { motionChoice.motion(reduced) }
     val spacing = remember(compact) { Spacing(compact = compact) }
     val radii = if (sharp) Radii.SHARP else DEFAULT_RADII
 
@@ -487,7 +496,9 @@ fun JarvisTheme(
         LocalSpacing provides spacing,
         LocalPlateEdges provides edges,
         LocalGlass provides glass,
-        LocalTransitions provides (transitions && !reduced),
+        LocalSwitchStyle provides motionChoice.switchStyleFor(switchStyle),
+        LocalTransitions provides
+            (transitions && !motionChoice.areaStill(MotionArea.PAGES, reduced)),
         LocalDensity provides density,
         LocalContentColor provides shown.textHi,
         LocalTextStyle provides JarvisType.typography.bodyLarge,
