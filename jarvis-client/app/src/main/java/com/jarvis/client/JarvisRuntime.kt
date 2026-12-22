@@ -2563,8 +2563,19 @@ object JarvisRuntime {
         // the next start put a second one beside it (bug audit 2026-09-29).
         watchdog?.cancel()
         watchdog = scope.launch {
+            val reach = com.jarvis.client.net.ReachNotice.Watch()
             while (true) {
                 delay(WATCHDOG_TICK_MS)
+                // "Your PC isn't answering" goes once the PC is answering again
+                // (seen on a real phone: it stayed up beside "Connected").
+                val shown = _notice.value
+                if (shown != null && reach.answeredSince(
+                        shown, SystemClock.elapsedRealtime(), lastFrameAt,
+                        live = _link.value == LinkState.CONNECTED && !_stale.value,
+                    )
+                ) {
+                    clearNoticeIf(shown)
+                }
                 // elapsedRealtime, not wall clock. An NTP correction or a
                 // manual date change backwards made `since` negative, so
                 // `since > KEEPALIVE_GAP_MS` was false and a genuinely dead
