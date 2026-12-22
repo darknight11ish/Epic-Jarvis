@@ -1,5 +1,8 @@
 package com.jarvis.client.data
 
+import com.jarvis.client.ui.theme.MotionArea
+import com.jarvis.client.ui.theme.MotionChoice
+import com.jarvis.client.ui.theme.MotionStyle
 import android.content.Context
 import android.os.SystemClock
 import androidx.core.content.edit
@@ -590,6 +593,8 @@ class AppearanceStore(context: Context) {
         put("nav_always_shown", l.navAlwaysShown)
         put("glow", l.glow.toDouble())
         put("motion", l.motion.id)
+        put("motion_style", l.motionChoice.style.id)
+        put("motion_off", l.motionChoice.off.joinToString(",") { it.id })
         put("still_animal", l.stillAnimal)
         put("compact", l.compact)
         put("sharp", l.sharp)
@@ -597,6 +602,7 @@ class AppearanceStore(context: Context) {
         put("edges", l.edges.id)
         put("transitions", l.transitions)
         put("glass", l.glass.id)
+        put("toggle_style", l.toggleStyle.id)
         put("needs_you_card", l.needsYouCard)
         put("make_room_for_approvals", l.makeRoomForApprovals)
         put("shrink_while_typing", l.shrinkWhileTyping)
@@ -628,7 +634,14 @@ class AppearanceStore(context: Context) {
                 if (o.has("nav_always_shown")) o.optBoolean("nav_always_shown") else null,
             ),
             glow = f("glow", d.glow),
-            motion = MotionPref.byId(o.optString("motion")),
+            // A face kept on Calm before the one Motion setting (2026-12-21)
+            // moves to Custom with faces held still, so it stays calm.
+            motion = if (o.has("motion_style")) MotionPref.byId(o.optString("motion")) else MotionPref.FOLLOW,
+            motionChoice = motionChoiceFrom(
+                if (o.has("motion_style")) o.optString("motion_style") else null,
+                o.optString("motion_off"),
+                o.optString("motion"),
+            ),
             stillAnimal = b("still_animal", d.stillAnimal),
             compact = b("compact", d.compact),
             sharp = b("sharp", d.sharp),
@@ -636,6 +649,7 @@ class AppearanceStore(context: Context) {
             edges = EdgePref.byId(o.optString("edges")),
             transitions = b("transitions", d.transitions),
             glass = GlassPref.byId(o.optString("glass")),
+            toggleStyle = SwitchStylePref.byId(o.optString("toggle_style")),
             needsYouCard = b("needs_you_card", d.needsYouCard),
             makeRoomForApprovals = b("make_room_for_approvals", d.makeRoomForApprovals),
             shrinkWhileTyping = b("shrink_while_typing", d.shrinkWhileTyping),
@@ -753,6 +767,23 @@ enum class MotionPref(val id: String, val label: String) {
 }
 
 /**
+ * The stored Motion pick. With no `motion_style` yet, the old face-only Calm
+ * ([oldPref] "calm") becomes Custom with faces held still; anything else is
+ * Standard.
+ */
+fun motionChoiceFrom(style: String?, off: String?, oldPref: String?): MotionChoice {
+    if (style == null) {
+        return if (oldPref == MotionPref.CALM.id) {
+            MotionChoice(MotionStyle.CUSTOM, setOf(MotionArea.FACES))
+        } else {
+            MotionChoice()
+        }
+    }
+    val areas = off.orEmpty().split(",").mapNotNull { MotionArea.byId(it) }.toSet()
+    return MotionChoice(MotionStyle.byId(style), areas)
+}
+
+/**
  * Whether the face should run in calm motion (FaceView's `calmMotion`).
  *
  * One rule, read by both places that draw a face - Home and the Appearance
@@ -781,6 +812,23 @@ enum class EdgePref(val id: String, val label: String) {
 
     companion object {
         fun byId(id: String?): EdgePref = entries.firstOrNull { it.id == id } ?: HAIRLINE
+    }
+}
+
+/**
+ * How switches move (2026-12-20, the owner: "All, by importance"). The names
+ * match the theme's `SwitchStyle`, which says what each one does.
+ */
+enum class SwitchStylePref(val id: String, val label: String) {
+    IMPORTANCE("importance", "By importance"),
+    CHARGE("charge", "Charge up everywhere"),
+    DROP("drop", "Liquid drop everywhere"),
+    PLAIN("plain", "Plain"),
+    ;
+
+    companion object {
+        /** Anything unknown, or a record saved before this existed, is the default. */
+        fun byId(id: String?): SwitchStylePref = entries.firstOrNull { it.id == id } ?: IMPORTANCE
     }
 }
 
@@ -846,6 +894,8 @@ data class Look(
      */
     val glow: Float = 1f,
     val motion: MotionPref = MotionPref.FOLLOW,
+    /** The one Motion setting, 2026-12-21. See [MotionChoice]. */
+    val motionChoice: MotionChoice = MotionChoice(),
     /**
      * "Keep the animal still" as this phone kept it before 2026-09-28's
      * "Animal options" made it shared with the desktop (kept on the PC now,
@@ -874,6 +924,8 @@ data class Look(
     val transitions: Boolean = true,
     /** The glass look. See [GlassPref]. Off unless the owner picks it. */
     val glass: GlassPref = GlassPref.OFF,
+    /** How switches move. See [SwitchStylePref]. */
+    val toggleStyle: SwitchStylePref = SwitchStylePref.IMPORTANCE,
     /**
      * The floating "Atlas needs you" card (2026-12-19, net/NeedsYouCard.kt):
      * off by default; while on, it takes the place of the "Open the card" line.

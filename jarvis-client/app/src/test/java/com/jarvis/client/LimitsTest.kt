@@ -465,7 +465,8 @@ class LimitsTest {
         // 40, not 39, since 2026-12-14: Atlas Live's own section (the owner's
         // "2b") sits right after Hands-free, so every row below it moved down
         // by one.
-        assertTrue("the index map has no limits row", map.contains("\"limits\" to 40"))
+        // 41, not 40, since 2026-12-15: "Search everywhere" (its own Settings row, at 9) sits above it too.
+        assertTrue("the index map has no limits row", map.contains("\"limits\" to 41"))
     }
 
     // ------------------------------------------- a time of day, and the PC's

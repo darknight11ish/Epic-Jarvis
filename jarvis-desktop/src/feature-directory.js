@@ -758,6 +758,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "search-everywhere",
+      "title": "Search everywhere at once",
+      "group": "Memory",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on old chats in search everywhere",
+      "example_ok": true,
+      "where": "desktop Settings: search-everywhere; phone: Settings, Search everywhere",
+      "where_desktop": "search-everywhere",
+      "where_phone": "Settings, Search everywhere",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "chat-tags",
       "title": "Chat tags",
       "group": "Memory",
@@ -2562,6 +2578,22 @@ export const FEATURE_DIRECTORY = {
       "where": "desktop Settings: All features and abilities; phone: All features and abilities",
       "where_desktop": "All features and abilities",
       "where_phone": "All features and abilities",
+      "note": "",
+      "not_a_control": true
+    },
+    {
+      "id": "hands-off",
+      "title": "Hands off, you take over",
+      "group": "The PC itself",
+      "surface": "desktop",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on hands off",
+      "example_ok": true,
+      "where": "desktop Settings: hands off, you take over; phone: by asking only (PC mouse and keyboard)",
+      "where_desktop": "hands off, you take over",
+      "where_phone": "by asking only (PC mouse and keyboard)",
       "note": "",
       "not_a_control": true
     },

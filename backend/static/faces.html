@@ -5991,9 +5991,28 @@ function measureClock(dtMs){
 /// and the setting says *reduce*, not *remove*. They are paced down to 10fps,
 /// which keeps every shape legible and cuts the work by roughly six sixths of
 /// a 60Hz budget.
-const CALM = typeof matchMedia === "function"
+const SYSTEM_CALM = typeof matchMedia === "function"
   ? matchMedia("(prefers-reduced-motion: reduce)")
   : { matches: false, addEventListener(){} };
+// Atlas's own Motion setting (motion.js, 2026-12-21) also calms the face: the
+// Calm and Still styles, or faces held still in Custom. This page is a plain
+// one, so it reads the same storage itself. It can only add calm.
+function motionCalmsFaces(){
+  try {
+    const m = JSON.parse(localStorage.getItem("jarvis.motion") || "null");
+    return m?.style === "calm" || m?.style === "still"
+      || (m?.style === "custom" && Array.isArray(m.off) && m.off.includes("faces"));
+  } catch { return false; }
+}
+const CALM = {
+  get matches(){ return SYSTEM_CALM.matches || motionCalmsFaces(); },
+  addEventListener(type, fn){
+    SYSTEM_CALM.addEventListener(type, fn);
+    globalThis.addEventListener?.("storage", (e) => {
+      if(e.key === null || e.key === "jarvis.motion") fn();
+    });
+  },
+};
 const CALM_HZ = 10;
 // An animal under reduced motion is not paced down to CALM_HZ: its pose is
 // already calmer (its option weights), and at 10 frames a second its slow,

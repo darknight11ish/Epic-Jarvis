@@ -404,6 +404,15 @@ SECTIONS: tuple = (
             app="desktop"),
     Section("asks-first", ("what asks first", "asks first settings")),
     Section("prompt-coach", ("prompt coach settings", "the prompt coach page")),
+    # Search everywhere (2026-12-13, jarvis_search_everywhere.py): its four
+    # switches, one card on each app.
+    Section("search-everywhere", ("search everywhere", "search everywhere settings",
+                                  "the search everywhere page")),
+    # Hands off, you take over (2026-12-19, jarvis_hands_off.py): it listens to
+    # the PC's own mouse and keyboard, so its card is the PC's alone.
+    Section("hands-off", ("hands off settings", "the hands off page",
+                          "you take over settings"),
+            app="desktop"),
     # Hands-free mode (2026-11-04, the owner's own request; jarvis_handsfree.py,
     # JARVIS-API section 191): the PC's own Settings card. `app="desktop"` until
     # the phone lane's own Settings row lands, so "open hands-free" opens the
@@ -1304,6 +1313,63 @@ def set_full_tool_list(on: bool, *, peer=None, local=None) -> Outcome:
                                   "every tool, which is slower." if on else
                                   "Done. A question that matches no tool gets the "
                                   "short list again."))
+# --- model auto-pick (jarvis_model_pick.py, 2026-12-13) --------------------
+#
+# The owner's ask: the quick model (Everyday's, the 9B when built) for quick
+# requests, the big model (General's, the 26B) for multi-step tasks, as
+# a suggestion or by itself, with an override. All four values are rows in
+# jarvis_limits (`[model_pick]`), so these setters call `jarvis_limits.change`
+# - the same function both apps' Limits screens POST to. That function decides
+# every card: turning auto-pick ON is its loosening and raises ONE
+# `raise_a_limit` card; everything else is at once.
+
+def _set_model_pick(key: str, value, what: str, *, peer=None, local=None) -> Outcome:
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing(what)
+    if LIM.find(key) is None:
+        return _missing(what)
+    try:
+        code, out = LIM.change({"key": key, "value": value}, peer=peer, local=local)
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Outcome(False, f"The {what} could not be saved "
+                              f"({type(exc).__name__}), so nothing was changed.")
+    return _say(code, out)
+
+
+def set_model_pick_mode(value, *, peer=None, local=None) -> Outcome:
+    """The ONE model-pick setting (2026-12-19): 0 never ask or switch, 1 always
+    ask, 2 suggest only, 3 pick by itself. Only choosing 3 asks one card."""
+    return _set_model_pick("model_pick_mode", int(value), "model pick setting",
+                           peer=peer, local=local)
+
+
+def set_model_switch_every_time(on: bool, *, peer=None, local=None) -> Outcome:
+    """Auto-pick's "switch every time" mode. No card either way: the one card
+    that turned auto-pick on already approved its switches."""
+    return _set_model_pick("model_pick_every_time", bool(on),
+                           "switch-every-time setting", peer=peer, local=local)
+
+
+def set_model_pick_pin(value, *, peer=None, local=None) -> Outcome:
+    """Auto-pick's pin: 0 (let Atlas choose), 9 or 26. No card: it narrows."""
+    return _set_model_pick("model_pick_pin", int(value), "auto-pick pin",
+                           peer=peer, local=local)
+
+
+def set_model_pick_idle(value, *, peer=None, local=None) -> Outcome:
+    """When auto-pick goes back to the quick model, in minutes (0 = next quick request)."""
+    return _set_model_pick("model_pick_idle_minutes", int(value),
+                           "auto-pick return time", peer=peer, local=local)
+
+
+def set_model_pick_move_up(value, *, peer=None, local=None) -> Outcome:
+    """What moves auto-pick up: 1 only clear multi-step tasks, 2 the usual,
+    3 more often. No card either way: it only picks which messages use the
+    switch that auto-pick's own card already approved."""
+    return _set_model_pick("model_pick_move_up", int(value),
+                           "auto-pick move-up rule", peer=peer, local=local)
 
 
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
@@ -2981,6 +3047,42 @@ def set_timeline_mood(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_timeline("mood", "mood", on)
 
 
+# --- hands off, you take over (jarvis_hands_off.py, 2026-12-19) -------------
+
+def set_hands_off_enabled(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Hands off". At once in BOTH directions, no card: ON only adds a way for
+    the owner to stop a job Atlas is doing in another program, and OFF puts the
+    jobs back as they were (Stop everything still stops them).
+    `jarvis_hands_off.set_enabled`, the same call the PC's Settings card makes."""
+    try:
+        import jarvis_hands_off as HO
+    except Exception:
+        return _missing("hands off")
+    try:
+        out = HO.set_enabled(bool(on))
+    except Exception as exc:
+        return Outcome(False, "The Hands off setting could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
+def set_hands_off_after(value: str, *, peer=None, local=None) -> Outcome:
+    """What happens after the owner takes over: "ask" (wait for continue) or
+    "resume" (carry on once the mouse and keys are still). At once, no card:
+    either way Atlas only continues the job the owner already approved, and
+    every step re-reads the window first."""
+    try:
+        import jarvis_hands_off as HO
+    except Exception:
+        return _missing("hands off")
+    try:
+        out = HO.set_after(str(value))
+    except Exception as exc:
+        return Outcome(False, "The Hands off choice could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
 # --- the checks between briefings (jarvis_initiative.gap_watch, 2026-12-13) -
 
 def set_gap_watch(on: bool, *, peer=None, local=None) -> Outcome:
@@ -3017,6 +3119,42 @@ def set_chat_continue(on: bool, *, peer=None, local=None) -> Outcome:
 
 def set_chat_tidy_weekly(on: bool, *, peer=None, local=None) -> Outcome:
     return _set_chat_tidy("weekly", on)
+# --- search everywhere's four places (jarvis_search_everywhere.py, 2026-12-13) -
+
+def _set_search_everywhere(source: str, on: bool) -> Outcome:
+    """One place search everywhere looks in. At once in BOTH directions, no
+    card: a switch only narrows or restores which of the owner's own places one
+    search reads, and the answer never leaves the PC or reaches a model -
+    `jarvis_search_everywhere.set_source`, the same call the Settings switch
+    and the chat sentence make."""
+    try:
+        import jarvis_search_everywhere as SE
+    except Exception:
+        return _missing("search everywhere")
+    try:
+        out = SE.set_source(source, bool(on))
+    except SE.Refused as exc:
+        return Outcome(False, str(exc))
+    except Exception as exc:
+        return Outcome(False, "Search everywhere's setting could not be saved "
+                              f"({type(exc).__name__}).")
+    return _say(200, out)
+
+
+def set_search_everywhere_chats(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_search_everywhere("chats", on)
+
+
+def set_search_everywhere_facts(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_search_everywhere("facts", on)
+
+
+def set_search_everywhere_files(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_search_everywhere("files", on)
+
+
+def set_search_everywhere_notes(on: bool, *, peer=None, local=None) -> Outcome:
+    return _set_search_everywhere("notes", on)
 
 
 BOOL_SETTINGS: tuple = (
@@ -3237,6 +3375,13 @@ BOOL_SETTINGS: tuple = (
                ("the full tool list", "full tool list", "every tool",
                 "all the tools", "the whole tool list", "full tool list fallback"),
                None, set_full_tool_list),
+    # Model auto-pick (2026-12-13): both rows on the Limits screen of both apps.
+    # Auto-pick's "switch every time" mode (the owner's pick, 2026-12-14).
+    BoolSetting("model_switch_every_time",
+               ("switching every time", "switch every time", "swap every time",
+                "swapping every time", "model switching every time",
+                "switching models every time"),
+               None, set_model_switch_every_time),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",
@@ -3434,6 +3579,29 @@ BOOL_SETTINGS: tuple = (
                ("the weekly chat tidy", "weekly chat tidy", "chat tidy suggestions",
                 "the small chats suggestion"),
                None, set_chat_tidy_weekly),
+    # Search everywhere's four places (2026-12-13): each its own switch, ON by
+    # default, at once in both directions. One card on each Settings page.
+    BoolSetting("search_everywhere_chats",
+               ("old chats in search everywhere", "chats in search everywhere",
+                "search everywhere old chats", "searching old chats everywhere"),
+               "search-everywhere", set_search_everywhere_chats),
+    BoolSetting("search_everywhere_facts",
+               ("saved facts in search everywhere", "facts in search everywhere",
+                "memories in search everywhere", "search everywhere saved facts"),
+               "search-everywhere", set_search_everywhere_facts),
+    BoolSetting("search_everywhere_files",
+               ("files in search everywhere", "my files in search everywhere",
+                "search everywhere files"),
+               "search-everywhere", set_search_everywhere_files),
+    BoolSetting("search_everywhere_notes",
+               ("notes in search everywhere", "my notes in search everywhere",
+                "search everywhere notes"),
+               "search-everywhere", set_search_everywhere_notes),
+    # Hands off, you take over (2026-12-19): OFF by default, at once both ways.
+    BoolSetting("hands_off_enabled",
+               ("hands off", "hands off you take over", "you take over",
+                "take over with the mouse", "pause when i touch the mouse"),
+               "hands-off", set_hands_off_enabled),
 )
 
 _BOOL_BY_NAME = {_bare(name): b for b in BOOL_SETTINGS for name in b.names}
@@ -3956,6 +4124,61 @@ APP_SETTINGS: tuple = (
                 "the open the jarvis bar button", "the jarvis bar button"),
                pc_row="hud-open-bar-show",
                noun="the Open the Atlas bar button"),
+    # How switches move (2026-12-20, the owner: "All, by importance", and
+    # "customizable and flexible by chats and in the settings"). By importance
+    # (the default): big switches charge up when turned on, everyday ones move
+    # like a liquid drop. Each app keeps its own (desktop: switch-style.js;
+    # phone: Look.toggleStyle). Paint and movement only, so no card. The names
+    # all say "animation" or "style" on purpose: a bare "the switches" may mean
+    # the smart home's.
+    AppSetting("toggle_style", "Switch animation", (APP_PC, APP_PHONE),
+               ("the switch animation", "switch animation", "the switch animations",
+                "switch animations", "the toggle animation", "toggle animation",
+                "the toggle animations", "toggle animations", "the switch style",
+                "switch style", "the toggle style", "toggle style",
+                "the switch animation style", "toggle animation style"),
+               choices=(("by importance", "importance"), ("importance", "importance"),
+                        ("default", "importance"), ("charge up", "charge"),
+                        ("charge up everywhere", "charge"), ("charge", "charge"),
+                        ("sparks", "charge"), ("sparks everywhere", "charge"),
+                        ("liquid drop", "drop"), ("liquid drop everywhere", "drop"),
+                        ("liquid", "drop"), ("drop", "drop"), ("plain", "plain"),
+                        ("simple", "plain"), ("none", "plain"), ("off", "plain")),
+               on_value="importance", off_value="plain",
+               noun="the switch animation"),
+    # The one Motion setting (2026-12-21, the owner: "one Motion setting",
+    # "styles all of the above"). Still, Calm, Standard (the default), Lively,
+    # Liquid, Sci-fi, or Custom. It can only reduce what Windows or Android
+    # already allow, and Still keeps Stop and the working signs on screen. Each
+    # app keeps its own (desktop: motion.js; phone: Look.motionStyle). Movement
+    # only, so no card.
+    AppSetting("motion", "Motion", (APP_PC, APP_PHONE),
+               ("motion", "the motion", "the motion setting", "motion setting",
+                "motion style", "the motion style", "animations", "the animations",
+                "animation style", "the animation style"),
+               choices=(("still", "still"), ("none", "still"), ("calm", "calm"),
+                        ("standard", "standard"), ("normal", "standard"),
+                        ("default", "standard"), ("full", "standard"),
+                        ("lively", "lively"), ("bouncy", "lively"),
+                        ("liquid", "liquid"), ("sci-fi", "scifi"), ("sci fi", "scifi"),
+                        ("scifi", "scifi"), ("custom", "custom"), ("off", "still")),
+               on_value="standard", off_value="still",
+               noun="motion"),
+    # Custom's areas: turning one off (or on) picks Custom.
+    AppSetting("motion_faces", "Face animation", (APP_PC, APP_PHONE),
+               ("face animations", "the face animations", "face motion", "face movement",
+                "animated faces", "the animated faces"),
+               noun="face animation"),
+    AppSetting("motion_switches", "Switch movement", (APP_PC, APP_PHONE),
+               ("switch motion", "switch movement", "toggle motion", "toggle movement"),
+               noun="switch movement"),
+    AppSetting("motion_pages", "Page and tab animation", (APP_PC, APP_PHONE),
+               ("page animations", "the page animations", "tab animations",
+                "page and tab animations", "page motion"),
+               noun="page animation"),
+    AppSetting("motion_cards", "Card animation", (APP_PC, APP_PHONE),
+               ("card animations", "the card animations", "card motion"),
+               noun="card animation"),
     AppSetting("theme", "Theme", (APP_PC, APP_PHONE),
                ("the theme", "theme", "the colour theme", "the color theme",
                 "colour theme", "color theme", "the colour scheme", "the color scheme"),
@@ -4497,6 +4720,42 @@ def set_voice_speaker(value: str, *, peer=None, local=None) -> Outcome:
     except Exception:
         return _missing("the built-in voice")
     code, out = JV.set_speaker({"speaker": str(value)})
+    return _say(code, out)
+
+
+def _my_voice_choices() -> dict:
+    """The same voice list, plus "same as Atlas" (jarvis_voices.mine_rows)."""
+    try:
+        import jarvis_voices as JV
+        rows = JV.mine_rows()
+    except Exception:
+        return {}
+    out = {"same as yours": "same", "same as jarvis": "same", "same as": "same"}
+    for row in rows:
+        pid = str(row.get("id") or "").strip()
+        label = str(row.get("label") or "").strip()
+        if pid:
+            out[pid] = pid
+            if label:
+                out[_bare(label)] = pid
+    try:
+        import jarvis_kokoro as K
+        for row in rows:
+            name = str((K.MIX.get(row.get("id")) or {}).get("name") or "")
+            if name:
+                out.setdefault(_bare(name), row["id"])
+    except Exception:
+        pass
+    return out
+
+
+def set_my_voice(value: str, *, peer=None, local=None) -> Outcome:
+    """The same `jarvis_voices.set_mine` POST /api/read-aloud/mine calls."""
+    try:
+        import jarvis_voices as JV
+        code, out = JV.set_mine({"voice": str(value)})
+    except Exception:
+        return _missing("the voice for your messages")
     return _say(code, out)
 
 
@@ -5234,6 +5493,56 @@ def set_recall_total(value, *, peer=None, local=None) -> Outcome:
 
 
 CHOICE_SETTINGS: tuple = (
+    # Model auto-pick's override and its return time (2026-12-13). The values
+    # are jarvis_limits rows (`[model_pick] pin` / `idle_minutes`).
+    # The ONE model-pick setting (the owner's pick, 2026-12-19).
+    ChoiceSetting(
+        "model_pick_mode",
+        ("model suggestions", "the model suggestions", "auto-pick", "auto pick",
+         "model auto-pick", "model auto pick", "automatic model picking",
+         "auto model switching", "automatic model switching", "model picking",
+         "how atlas picks the model", "how atlas picks a model",
+         "suggest the big model", "big model suggestions"),
+        None, {"never": 0, "off": 0, "never ask": 0, "i pick": 0, "by hand": 0,
+               "always ask": 1, "ask every time": 1, "ask me every time": 1,
+               "suggest only": 2, "suggest": 2, "suggestions": 2, "on": 2,
+               "pick by itself": 3, "by itself": 3, "auto": 3, "automatic": 3,
+               "auto-pick": 3, "let atlas pick": 3},
+        set_model_pick_mode,
+        "how Atlas picks between the quick model and the big model: never ask or "
+        "switch, always ask, suggest only (the starting choice), or pick by itself"),
+    ChoiceSetting(
+        "model_pick_pin",
+        ("the auto-pick pin", "auto-pick's pin", "the model auto-pick pin",
+         "which model auto-pick uses"),
+        None, {"let atlas choose": 0, "atlas chooses": 0, "no pin": 0, "unpinned": 0,
+               "the quick model": 9, "quick model": 9, "always the quick model": 9,
+               "the 9b": 9, "9b": 9, "always the 9b": 9, "everyday": 9,
+               "the big model": 26, "big model": 26, "always the big model": 26,
+               "the 26b": 26, "26b": 26, "always the 26b": 26, "general": 26},
+        set_model_pick_pin,
+        "whether auto-pick chooses, or always uses the quick model (Everyday) or "
+        "the big model (General)"),
+    ChoiceSetting(
+        "model_pick_idle",
+        ("the auto-pick return time", "auto-pick's return time",
+         "how long auto-pick keeps the big model"),
+        None, {"the next quick request": 0, "next request": 0, "straight away": 0,
+               "every time": 0, "5 minutes": 5, "five minutes": 5,
+               "10 minutes": 10, "ten minutes": 10, "30 minutes": 30,
+               "thirty minutes": 30, "an hour": 60, "1 hour": 60, "60 minutes": 60},
+        set_model_pick_idle,
+        "how long auto-pick keeps the big model before going back to the quick model"),
+    ChoiceSetting(
+        "model_pick_move_up",
+        ("the auto-pick move-up rule", "auto-pick's move-up rule",
+         "what moves auto-pick up", "when auto-pick moves up"),
+        None, {"only clear multi-step tasks": 1, "only clear tasks": 1,
+               "only clear ones": 1, "fewer tasks": 1, "less often": 1,
+               "the usual": 2, "usual": 2, "the usual tasks": 2, "normal": 2,
+               "more often": 3, "more tasks": 3, "longer writing too": 3},
+        set_model_pick_move_up,
+        "which requests are hard enough for auto-pick to move up to the big model"),
     ChoiceSetting(
         "handoff_mode",
         ("the captcha hand-off", "the handoff", "the hand-off",
@@ -5374,6 +5683,13 @@ CHOICE_SETTINGS: tuple = (
          "your voice", "his voice", "jarvis's voice"),
         "voices", _voice_speaker_choices, set_voice_speaker,
         "which built-in voice Jarvis speaks with"),
+    ChoiceSetting(
+        "voice_mine",
+        ("the voice for my messages", "voice for my messages",
+         "the voice that reads my messages", "my message voice",
+         "the voice for reading my messages"),
+        "voices", _my_voice_choices, set_my_voice,
+        "which voice reads your own messages aloud (Same as Atlas until changed)"),
     ChoiceSetting(
         "personality",
         ("the personality", "the persona", "jarvis's personality",
@@ -5522,6 +5838,19 @@ CHOICE_SETTINGS: tuple = (
         "how many of a chat's earlier questions, with their answers, go with each "
         "new one (10, 20, 30, 40 or 60; the oldest still drop out when they do "
         "not fit the model)",
+    ),
+    # Hands off (2026-12-19): what happens after the owner takes over.
+    ChoiceSetting(
+        "hands_off_after",
+        ("what happens after i take over", "after i take over",
+         "hands off after a takeover", "after a takeover"),
+        "hands-off", {"ask me first": "ask", "ask first": "ask", "ask": "ask",
+                      "wait for me": "ask",
+                      "carry on by itself": "resume", "carry on": "resume",
+                      "resume": "resume", "carry on when i stop": "resume"},
+        set_hands_off_after,
+        "what Atlas does after you take over a job in another program (ask you "
+        "first, or carry on by itself once you stop)",
     ),
     # 2026-12-13: the one total cap on what a turn recalls - the About card,
     # pinned facts and found facts together. A jarvis_limits row, like the
@@ -5714,6 +6043,10 @@ def find_control(words: str):
     "voicemail ..." no), and the longest alias wins. None when no control is
     named - the caller then falls through exactly as before."""
     text = _norm_control(words)
+    # "the voice for my messages" is its own setting (voice_mine), not a field
+    # of Atlas's voice: let the named-choice rows answer it.
+    if "message" in text and "voice" in text:
+        return None
     for alias, control in _CONTROL_ALIASES:
         if text == alias:
             return control, ""
@@ -6129,6 +6462,17 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             import jarvis_limits as JL
             row = JL.find(RECALL_LIMIT_KEY)
             return None if row is None else _option_words(setting, int(JL.value_of(row)))
+        if key in ("model_pick_mode", "model_pick_pin", "model_pick_idle",
+                   "model_pick_move_up"):
+            import jarvis_limits as LIM
+            row = LIM.find({"model_pick_mode": "model_pick_mode",
+                            "model_pick_pin": "model_pick_pin",
+                            "model_pick_idle": "model_pick_idle_minutes",
+                            "model_pick_move_up": "model_pick_move_up"}[key])
+            # The row's OWN word (`_option_words`), never the Limits
+            # sentence: the word he hears is the word he may say back, and
+            # "undo" resolves it through `choice_from_words`.
+            return None if row is None else _option_words(setting, LIM.value_of(row))
         if key == "handoff_mode":
             import jarvis_handoff_mode as HM
             mode = str((HM.view() or {}).get("mode") or "")
@@ -6136,6 +6480,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
         if key == "live_phone_open_apps":
             import jarvis_live as L
             return _option_words(setting, L.open_apps_on())
+        if key == "hands_off_after":
+            import jarvis_hands_off as HO
+            return _option_words(setting, HO.after())
         if key == "handoff_front":
             import jarvis_handoff_front as HF
             mode = str((HF.view() or {}).get("mode") or "")
@@ -6155,6 +6502,15 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             # name is the fallback when the pack offers no label for it.
             import jarvis_voices as JV
             view = JV.speaker_view() or {}
+            choice = str(view.get("choice") or "")
+            label = next((str(row.get("label") or "")
+                          for row in view.get("choices") or ()
+                          if isinstance(row, dict)
+                          and str(row.get("id") or "") == choice), "")
+            return label or choice or None
+        if key == "voice_mine":
+            import jarvis_voices as JV
+            view = JV.mine_view() or {}
             choice = str(view.get("choice") or "")
             label = next((str(row.get("label") or "")
                           for row in view.get("choices") or ()

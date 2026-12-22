@@ -55,6 +55,7 @@ import argparse
 import importlib
 import inspect
 import json
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -335,7 +336,17 @@ def directory_note_guard(directory, gen, c):
     return checked
 
 
+def _keep_every_pattern():
+    """The chat grammar holds more patterns than `re` remembers (512), so
+    asking it thousands of phrases rebuilt them again and again, and this
+    check went past CI's time limit (2026-12-22). Only this check's process."""
+    for name in ("_MAXCACHE", "_MAXCACHE2"):
+        if hasattr(re, name):
+            setattr(re, name, 20000)
+
+
 def main(argv=None):
+    _keep_every_pattern()
     ap = argparse.ArgumentParser(description="Check the feature-controls matrix against the real sources.")
     ap.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     ap.add_argument("--strict", action="store_true", help="print every non-enforced row and every gap")
@@ -786,8 +797,12 @@ def main(argv=None):
     # 2026-12-15 (trackers): "Trackers" joined as ONE Command-Only row - a
     # number the owner logs from chat or a Brain card, with no switch.
     # 105 + 1 -> 106 Command-Only, 186 + 1 -> 187 features. Measured, not chosen.
+    # 2026-12-13 (search everywhere): its row joined as Switchable/Adjustable.
+    # 49 + 1 -> 50 Switchable, 187 + 1 -> 188 features.
+    # 2026-12-19 (hands off, you take over): its row joined as Switchable/
+    # Adjustable. 50 + 1 -> 51 Switchable, 189 features. Measured, not chosen.
     expected_label_counts = {
-        LAB_SWITCH: 49, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
+        LAB_SWITCH: 51, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 18,
         LAB_COMMAND: 106, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,

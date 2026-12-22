@@ -2702,6 +2702,9 @@ are architectural rather than configuration:
 
 **Both apps read ONE "Coming up" grouping** (2026-11-30, PR-S2; the owner's 2026-11-29 21:45 PT ruling): `GET /api/schedule/upcoming` is the only place the today / tomorrow / this week / overdue arithmetic lives, so the Android app reads it instead of re-implementing the scheduler in Kotlin, and the phone keeps the last answer as a small cache for an offline read. Its own nudge is a periodic WorkManager job, never an exact alarm. This replaces nothing: `GET /api/schedule` stays the edit read both apps already use.
 
+**Both apps draw Search everywhere's switches from the PC's own list** (2026-12-13): `GET /api/search-everywhere` sends one row per place (id, label, on), and each app draws exactly those rows, so neither names a place itself. The search's results are a private chat answer, not a screen of either app.
+**Hands off, you take over is the PC's alone** (2026-12-19): `jarvis_hands_off.py` puts two low-level Windows hooks in only while an approved `control_computer` job runs (`jarvis_agent._run_control_computer`), ignores every event Windows marks as injected (Atlas's own clicks and keys), and answers `jarvis_ui_control.run`'s existing before-each-step `checkpoint` with `pause` (the owner touched the mouse or a key) or `stop` (Esc twice). It keeps the time of the last real event and nothing else. The phone has no Settings row: it listens to the PC's own mouse and keyboard while Atlas works on the PC's own screen, so the phone changes the switch by asking. The phone's own app control (`jarvis_app_control`, Android's AccessibilityService) is a different job and is not covered.
+
 **One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.
 
 **Desktop** (`jarvis-desktop/`): Tauri 2, nine windows (quickbar, widget,
@@ -3229,6 +3232,23 @@ backend routes, in both directions; the rest are listed here only.
   flags is not saved. Both apps reach it by chat and show the card; the job helper's screens are
   step 4 of the build order, in both apps together, so this is "not built yet in either".
 
+- **Helpers are a chat phrase with one approval card, and have no screen in either app yet**
+  (2026-12-19). "Use helpers: <job>" (or "helpers: <job>", "split this job into helpers: <job>")
+  has the loaded local model split the job into 2 to `max_helpers` pieces, each with one kind -
+  `web`, `github` or `files` - and raises ONE `helpers_start` card (tier "ask") that prints every
+  piece and what each kind may read before any helper starts. `jarvis_helpers.py` then runs one
+  `jarvis_agent.run_local_turn` per piece, ONE AFTER ANOTHER on the model the applied preset is
+  already serving (the "one preset's model at a time" rule; two at once would need the lane's
+  parallel slots, which are unmeasured on the owner's cards). Each helper's brief is only its own
+  piece - never the conversation, memory or email - and its own gate lets through only its kind's
+  reads: a web search or a page read still raises its own card through the real gate, GitHub and
+  file reads stay card-free as in chat, and anything else (a send, a change, a merge, another
+  helper) is refused before the real gate is asked. Each helper is bounded by `helper_rounds` and
+  `helper_minutes`. The local model then puts the reports together with no tools. "Stop the
+  helpers" and Stop everything (a registered stopper) both stop it. It refuses while Lockdown is
+  on or a chat is private, and nothing is written to disk. The phone and the desktop reach it the
+  same way, by the chat phrase, and both apps already show every approval card, so there is
+  nothing one-sided. On unless `[helpers] enabled` is "off".
 - **Deep research is a chat phrase with two approval cards, and has no screen in either app
   yet** (2026-12-12). "Deep research: <question>" (or "research <question> in depth") has the
   local model plan up to four sets of search words, raises ONE `deep_research_search` card that
@@ -3242,6 +3262,18 @@ backend routes, in both directions; the rest are listed here only.
   or a chat is private; nothing is written to disk. The phone and the desktop reach it the same
   way, by the chat phrase, and both apps already show every approval card, so there is nothing
   one-sided. On unless `[deep_research] enabled` is "off".
+- **Overnight research is a chat phrase with one approval card, and has no screen of its own
+  in either app** (2026-12-15). "Tonight, research <question>" (or "overnight: <question>", "by
+  morning, find out <question>") raises ONE `overnight_research` card that prints the question,
+  every set of search words (worked out by plain code from the question, never by a model) and
+  the provider. The yes creates a Long Fuse job (`jarvis_overnight.py`) due at 22:30, or an hour
+  before the standby schedule's start, with that one action frozen on it; it runs the printed
+  searches through `jarvis_search.run`, keeps only the results' titles, addresses and short
+  descriptions, and deep research's checked writer turns them into a short answer on the local
+  model. On Standby the searches run and the answer is written when the owner first opens it. The
+  morning briefing's generic section list carries an "Overnight results" part, and "what did you
+  find overnight" / "read overnight result N" answer in chat, so the phone and the desktop reach
+  it the same way and nothing is one-sided. Nothing is spoken at night.
 - **Reading a job page is a chat phrase with one approval card, and has no screen in either
   app yet** (2026-12-11). "Read this job page: <https address>" raises ONE `job_page_read`
   card (tier "ask", one page per card, the address in full, nothing fetched before the yes)

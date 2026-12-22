@@ -97,6 +97,25 @@ export function speakerView(status) {
   };
 }
 
+/** "Voice for my messages": the PC's `mine` block, same shape as speakerView. */
+export function mineView(status) {
+  const m = obj(obj(status).mine);
+  const choices = (Array.isArray(m.choices) ? m.choices : [])
+    .filter((c) => c && typeof c.id === "string" && c.id && typeof c.label === "string" && c.label)
+    .map((c) => ({ id: c.id, label: c.label, detail: "" }));
+  if (!choices.length) {
+    return { show: false, choice: "", choices: [], title: "", detail: "", note: "" };
+  }
+  return {
+    show: true,
+    choice: typeof m.choice === "string" ? m.choice : "",
+    choices,
+    title: String(m.title || "Voice for my messages"),
+    detail: String(m.detail || ""),
+    note: String(m.note || ""),
+  };
+}
+
 /**
  * "Voice follows the face": `{show, enabled, speaking, title, detail, line}`
  * from the PC's `face_voice` block - an on/off switch, no card either way.

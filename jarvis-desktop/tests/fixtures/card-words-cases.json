@@ -335,6 +335,10 @@
       "title": "Atlas wants to turn on hands-free mode"
     },
     {
+      "action": "helpers_start",
+      "title": "Atlas wants to start helpers on one long job"
+    },
+    {
       "action": "history_enable",
       "title": "Atlas wants to keep your chat history"
     },
@@ -437,6 +441,10 @@
     {
       "action": "organize_obsidian_vault",
       "title": "Atlas wants to organize your Obsidian vault with tags and Maps of Content"
+    },
+    {
+      "action": "overnight_research",
+      "title": "Atlas wants to search the web tonight for one question"
     },
     {
       "action": "page_read",
@@ -1693,6 +1701,18 @@
       }
     },
     {
+      "action": "helpers_start",
+      "notice": {
+        "title": "Atlas wants to start helpers on one long job",
+        "summary": "Atlas wants to start helpers on one long job.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "history_enable",
       "notice": {
         "title": "Atlas wants to keep your chat history",
@@ -1997,6 +2017,18 @@
       "notice": {
         "title": "Atlas wants to organize your Obsidian vault with tags and Maps of Content",
         "summary": "Atlas wants to organize your Obsidian vault.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "overnight_research",
+      "notice": {
+        "title": "Atlas wants to search the web tonight for one question",
+        "summary": "Atlas wants to search the web tonight for one question.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

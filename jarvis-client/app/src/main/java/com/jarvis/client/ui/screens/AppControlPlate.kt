@@ -88,6 +88,7 @@ private fun AppControlSwitch(refresh: Int) {
     LaunchedEffect(refresh) { on = store.optionOn() }
     SwitchRow(
         title = AppControl.OPTION_TITLE,
+        big = true,
         detail = AppControl.OPTION_DETAIL,
         checked = on,
         onChange = { wanted ->

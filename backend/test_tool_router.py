@@ -578,8 +578,14 @@ def _turn(question, enabled_tools=None):
     return calls, result
 
 
+def _no_picture_names():
+    """Every tool, as a turn with no picture has them: picture_look is added only
+    when the chat holds a picture (jarvis_agent._with_picture_look, 2026-12-15)."""
+    return [n for n in A.TOOLS if n != getattr(A, "PICTURE_LOOK_TOOL", None)]
+
+
 def _offer(question, enabled_tools=None, conversation_id="router-suite-chat"):
-    names = list(A.TOOLS) if enabled_tools is None else [
+    names = _no_picture_names() if enabled_tools is None else [
         n for n in A.offered_tools(enabled_tools)]
     offer = A._new_offer(names)
     A._fill_offer(offer, names, question=question, conversation_id=conversation_id)
@@ -587,7 +593,7 @@ def _offer(question, enabled_tools=None, conversation_id="router-suite-chat"):
 
 
 def t_off_is_today_byte_identical():
-    names = list(A.TOOLS)
+    names = _no_picture_names()
     with mock.patch.object(R, "routing_mode", return_value="off"):
         offer = _offer("search my notes for workout")
     legacy = A.tool_diet_selection("search my notes for workout", names,
@@ -606,7 +612,7 @@ def t_off_is_today_byte_identical():
 def t_shadow_records_but_sends_legacy():
     with mock.patch.object(R, "routing_mode", return_value="shadow"):
         offer = _offer("search my notes for workout")
-    names = list(A.TOOLS)
+    names = _no_picture_names()
     legacy = A.tool_diet_selection("search my notes for workout", names,
                                    limit=A.TOOL_DIET_LIMIT)
     check("shadow sends exactly the legacy schemas",
@@ -667,7 +673,7 @@ def t_on_off_capability_turn_uses_the_escape_set():
 
 
 def t_the_short_list_path_is_untouched():
-    names = list(A.TOOLS)
+    names = _no_picture_names()
     with mock.patch.object(A, "short_list_on", return_value=True), \
             mock.patch.object(R, "routing_mode", return_value="on"):
         offer = A._new_offer(names)

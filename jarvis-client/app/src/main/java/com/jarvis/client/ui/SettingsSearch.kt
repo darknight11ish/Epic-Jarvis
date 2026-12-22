@@ -259,6 +259,17 @@ object SettingsSearch {
             ),
         ),
         Row(
+            // "Search everywhere" (2026-12-13): which of the owner's own places
+            // one search looks in. The switches are the PC's own rows (their
+            // labels come from the PC), so only the note is quoted, from
+            // SearchEverywhere's own constant.
+            key = "search-everywhere", title = "Search everywhere",
+            label = "Search everywhere; search all my stuff; search everything at once; " +
+                "leave a place out of search everywhere",
+            quotes = listOf("looks through your old chats, saved facts, files and notes on your PC "),
+            source = JUMP + listOf("net/SearchEverywhere.kt", PLATES + "SearchEverywherePlate.kt"),
+        ),
+        Row(
             // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
             // JARVIS-API section 147): the PC's questions in its own sections,
             // its READ-ONLY plan and its one progress line. The heading, the

@@ -1109,6 +1109,19 @@ html[data-state="error"] .pulse {
   color: var(--text);
 }
 
+/* "Read aloud" after one of the owner's own messages (read-mine.js). */
+.read-mine {
+  padding: 0 6px;
+  font: inherit;
+  font-size: var(--text-xs);
+  background: none;
+  color: var(--text);
+  opacity: 0.75;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
 /* The question this answer is for, above the answer. */
 .you-line {
   margin: 0 0 8px;

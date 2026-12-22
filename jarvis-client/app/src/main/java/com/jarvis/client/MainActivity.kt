@@ -2418,6 +2418,30 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.glass == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(glass = want))
                 }
+                // How switches move (2026-12-20): the same save the Appearance
+                // buttons make.
+                // The one Motion setting (2026-12-21).
+                "motion" -> {
+                    val nowLook = appearance.look.value
+                    val want = nowLook.motionChoice.copy(
+                        style = com.jarvis.client.ui.theme.MotionStyle.byId(change.value),
+                    )
+                    if (nowLook.motionChoice == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(motionChoice = want))
+                }
+                "motion_faces", "motion_switches", "motion_pages", "motion_cards" -> {
+                    val nowLook = appearance.look.value
+                    val area = com.jarvis.client.ui.theme.MotionArea.byId(change.key.removePrefix("motion_"))
+                    val want = area?.let { nowLook.motionChoice.withArea(it, change.value == "on") }
+                    if (want == null || nowLook.motionChoice == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(motionChoice = want))
+                }
+                "toggle_style" -> {
+                    val want = com.jarvis.client.data.SwitchStylePref.byId(change.value)
+                    val nowLook = appearance.look.value
+                    if (nowLook.toggleStyle == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(toggleStyle = want))
+                }
                 "floating_bubble" -> {
                     val now = settings.floatingAvatar.value
                     when {
@@ -2990,6 +3014,8 @@ class MainActivity : FragmentActivity() {
             // The glass look, mapped by name like the edges above: the store's
             // GlassPref and the theme's GlassMode keep the same three names.
             glass = com.jarvis.client.ui.theme.GlassMode.valueOf(look.glass.name),
+            switchStyle = com.jarvis.client.ui.theme.SwitchStyle.valueOf(look.toggleStyle.name),
+            motionChoice = look.motionChoice,
         ) {
             val root = Modifier
                 .fillMaxSize()
@@ -3049,7 +3075,8 @@ class MainActivity : FragmentActivity() {
             // Calm motion for the face: the owner's Motion choice, or the
             // phone's own "remove animations", read from the same flag the
             // theme's Motion already reads. Only ever slows the face.
-            val calmMotion = look.motion.calmFace(LocalMotion.current.reduced)
+            val calmMotion = look.motion.calmFace(LocalMotion.current.reduced) ||
+                look.motionChoice.faceCalm(LocalMotion.current.reduced)
 
             // ---- PICTURE-IN-PICTURE (2026-10-30, docs/PIP-DESIGN.md §3) ----
             // What the little window draws, decided purely from the setting,
@@ -3660,6 +3687,7 @@ class MainActivity : FragmentActivity() {
                             setBetter = { on -> JarvisRuntime.setBetterVoice(on) },
                             setSpeed = { id -> JarvisRuntime.setVoiceSpeed(id) },
                             setSpeaker = { id -> JarvisRuntime.setVoiceSpeaker(id) },
+                            setMine = { id -> JarvisRuntime.setMyVoice(id) },
                             setFace = { on -> JarvisRuntime.setVoiceFace(on) },
                             answerFaceOffer = { f, use -> JarvisRuntime.answerFaceVoiceOffer(f, use) },
                             setAnimal = { json -> JarvisRuntime.setVoiceAnimal(json) },
@@ -4243,6 +4271,8 @@ class MainActivity : FragmentActivity() {
                         // "Talk about this in Live": held here until Send.
                         shared = liveSharedHeld,
                         onDropShared = { liveSharedHeld = null },
+                        // Keeps Live's buttons above the "Open the card" line.
+                        bottomReserve = settingsBottomReserve,
                         // LM-3A: the microphone is checked every time the card
                         // opens and on return from Android's settings; the card
                         // draws the sentence and its two buttons, and never

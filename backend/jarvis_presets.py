@@ -3994,6 +3994,36 @@ def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
         return got
 
 
+def apply_for_model_pick(preset_id) -> tuple:
+    """Auto-pick's switch (jarvis_model_pick, 2026-12-13): the uncarded road,
+    approved by the ONE card that turned auto-pick on.
+
+    THE FOURTH LITERAL CALLER OF THE UNCARDED ROAD, and why it is allowed. The
+    owner asked Atlas to move between the 9B and the 26B by itself. Turning
+    `[model_pick] auto` on is a Limits loosening that raises ONE `raise_a_limit`
+    card - the same shape as the start-up preset, whose one card approves its
+    load at every start (`apply_startup_preset`). It is NARROW, and both checks
+    are made here again, never trusted from a caller:
+      * auto-pick must be ON in the owner's file right now;
+      * the preset must be one of the two it moves between (Everyday, the 9B,
+        or General, the 26B) AND the chosen preset must already be one of them,
+        so it can never step into Coding, Medical, the cloud or anything else.
+    Everything else is the click's road unchanged: it ends the previous model
+    first (one preset at a time), reads the lane back, and writes the receipt
+    whose Undo puts the old preset back. `(status, body)`, never raises."""
+    try:
+        import jarvis_model_pick as MP
+    except Exception:                            # noqa: BLE001
+        return 503, {"ok": False, "error": "auto-pick is not part of this Atlas"}
+    pid = current_id(preset_id)
+    if not MP.auto_on():
+        return 409, {"ok": False, "error": "auto-pick is off, so nothing was switched"}
+    if pid not in MP.PAIR or choice() not in MP.PAIR:
+        return 409, {"ok": False,
+                     "error": "auto-pick only moves between Everyday and General"}
+    return _apply_body({"preset": pid}, owner_ui=True)
+
+
 def install(Handler, *, origin_ok, token_ok, read_body):
     """Wire GET /api/work and GET /api/presets (the preset contract),
     POST /api/work/apply, POST /api/work/cloud-escalate and

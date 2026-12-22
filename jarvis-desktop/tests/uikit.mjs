@@ -996,7 +996,9 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
     // status like the PC's own route.
     case "history_settings": {
       const action = String((args && args.action) || "read");
-      window.__historyCalls.push({ action, keepDays: args && args.keepDays });
+      window.__historyCalls.push(action === "undo"
+        ? { action, undoMinutes: args && args.undoMinutes }
+        : { action, keepDays: args && args.keepDays });
       if (action === "read") {
         window.__historyReads.push(1);
         const reads = window.__historySettings.reads;
@@ -1016,6 +1018,12 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
       if (action === "off") {
         window.__historySettings = { ...window.__historySettings, enabled: false,
           waiting: false, message: "Chat history is off. Nothing new is kept." };
+        return JSON.parse(JSON.stringify(window.__historySettings));
+      }
+      if (action === "undo") {
+        window.__historySettings = { ...window.__historySettings,
+          undo_minutes: Number(args && args.undoMinutes),
+          message: "A deleted chat now waits in Recently deleted for an hour." };
         return JSON.parse(JSON.stringify(window.__historySettings));
       }
       {

@@ -4226,6 +4226,33 @@ object JarvisRuntime {
     /** `GET /api/prompt/coach`. A read: never held. */
     suspend fun promptCoach(): ApiResult<JsonObject> = api.promptCoach()
 
+    // ---------------------------------------- search everywhere ----
+    // 2026-12-13, backend jarvis_search_everywhere.py: which of the owner's own
+    // places one "search everywhere for ..." looks in. The read is never held;
+    // a change is held on a stale link like every change (rule 4), and raises
+    // no card in either direction.
+
+    /** `GET /api/search-everywhere`. A read: never held. */
+    suspend fun searchEverywhere(): ApiResult<JsonObject> = api.searchEverywhere()
+
+    /**
+     * ONE place on or off. [writeNoticingCards] so the screen never says
+     * "done" over a card that did turn up while the request was out.
+     * @return the sentence to show under the switches.
+     */
+    suspend fun setSearchEverywhere(source: String, label: String, on: Boolean): String {
+        actionBlocker()?.let { return it }
+        return when (val r = writeNoticingCards { api.setSearchEverywhere(source, on) }) {
+            is ApiResult.Ok -> com.jarvis.client.net.SearchEverywhere.said(label, on, r.value)
+            is ApiResult.Failed ->
+                if (com.jarvis.client.net.SearchEverywhere.missing(r.error)) {
+                    com.jarvis.client.net.SearchEverywhere.MISSING
+                } else {
+                    "Not changed. " + describe(r.error)
+                }
+        }
+    }
+
     // ---------------------------------------- the setup questionnaire ----
     // JARVIS-API.md section 147. BOTH calls here are READS on the PC: the
     // reading, and the plan - which writes nothing and raises no card - so
@@ -6050,6 +6077,12 @@ object JarvisRuntime {
     suspend fun setVoiceSpeaker(id: String): CustomVoices.Answer? {
         actionBlocker()?.let { _customVoiceNote.value = it; return null }
         return postCustomVoice(CustomVoices.SPEAKER_PATH, CustomVoices.speakerBody(id))
+    }
+
+    /** "Voice for my messages" - the same shape as [setVoiceSpeaker]. */
+    suspend fun setMyVoice(id: String): CustomVoices.Answer? {
+        actionBlocker()?.let { _customVoiceNote.value = it; return null }
+        return postCustomVoice(CustomVoices.MINE_PATH, CustomVoices.mineBody(id))
     }
 
     /**
@@ -12436,6 +12469,43 @@ object JarvisRuntime {
         return answer
     }
 
+    /** The owner's own message being read now (its words), or null. */
+    private val _readingMine = MutableStateFlow<String?>(null)
+    val readingMine: StateFlow<String?> = _readingMine.asStateFlow()
+
+    /**
+     * "Read aloud" on a long-pressed message of the owner's own, in the voice
+     * for their messages. A second press stops. Needs the PC: it hides any
+     * password or code first and makes the sound, so with the PC unreachable
+     * nothing is read and nothing is sent anywhere else. Returns the sentence
+     * to show when it did not read, "" when it did or was stopped.
+     */
+    suspend fun readMineAloud(text: String): String {
+        if (_readingMine.value == text) {
+            stopReadingAloud()
+            return ""
+        }
+        if (readAloudLockedNow()) return com.jarvis.client.voice.ReadAloud.LOCKED
+        if (readAloudStaleNow()) return com.jarvis.client.voice.ReadAloud.OFFLINE
+        if (_readingAloud.value) stopReadingAloud()
+        if (voice.speakerBusy()) return com.jarvis.client.voice.ReadAloud.BUSY
+        _readingMine.value = text
+        try {
+            val words = when (val r = api.mineWords(text)) {
+                is com.jarvis.client.net.ApiResult.Ok -> r.value
+                is com.jarvis.client.net.ApiResult.Failed ->
+                    return com.jarvis.client.voice.ReadAloud.CANNOT
+            }
+            if (_readingMine.value != text) return ""
+            val sentences = com.jarvis.client.voice.ReadAloud.sentences(words)
+            if (sentences.isEmpty()) return com.jarvis.client.voice.ReadAloud.NOTHING
+            _readingAloud.value = true
+            return speakAloud(sentences, mine = true)
+        } finally {
+            if (_readingMine.value == text) _readingMine.value = null
+        }
+    }
+
     /**
      * "Read aloud" on the last finished typed answer: the PC synthesises the
      * answer in Jarvis's chosen voice ([com.jarvis.client.net.JarvisApi.say],
@@ -12502,7 +12572,7 @@ object JarvisRuntime {
      * skipping half the answer. NoEngine still stops at once: there is nothing to
      * fall back to that would not send the words off this phone.
      */
-    private suspend fun speakAloud(pieces: List<String>): String {
+    private suspend fun speakAloud(pieces: List<String>, mine: Boolean = false): String {
         _readingAloud.value = true
         // Keep it going once this screen is gone (2026-11-15, the owner: "it
         // should continue the read outloud" when he leaves the app, and his
@@ -12518,9 +12588,9 @@ object JarvisRuntime {
             var failures = 0
             for ((index, piece) in pieces.withIndex()) {
                 if (!_readingAloud.value) return ""
-                val asked = pending ?: scope.async { api.say(piece) }
+                val asked = pending ?: scope.async { if (mine) api.say(piece, true) else api.say(piece) }
                 pending = if (index + 1 < pieces.size) {
-                    scope.async { api.say(pieces[index + 1]) }
+                    scope.async { api.say(pieces[index + 1], mine) }
                 } else {
                     null
                 }
@@ -12554,6 +12624,7 @@ object JarvisRuntime {
 
     /** Stop a read-aloud in progress (the control says Stop while speaking). */
     fun stopReadingAloud() {
+        _readingMine.value = null
         _readingAloud.value = false
         voice.speaker.stop()
         // ...and with it the service that was keeping the process awake, so no
@@ -14788,6 +14859,66 @@ object JarvisRuntime {
     }
 
     /**
+     * The undo window for deleting a chat (2026-12-13). Held on a stale link
+     * (rule 4), like the retention choice: a shorter window, or Off, deletes
+     * for good the chats already waiting. @return the sentence to show.
+     */
+    suspend fun setHistoryUndoMinutes(minutes: Int): String {
+        actionBlocker()?.let { return it }
+        val body = com.jarvis.client.net.ChatLog.undoMinutesBody(minutes)
+            ?: return "Not changed. Pick 10 minutes, 1 hour or Off."
+        return when (val r = api.setHistoryUndoMinutes(body)) {
+            is ApiResult.Ok -> com.jarvis.client.net.ChatLog.undoSaid(minutes, r.value)
+            is ApiResult.Failed -> "Not changed. " +
+                (com.jarvis.client.net.ChatLog.failure(r.error) ?: describe(r.error))
+        }
+    }
+
+    /**
+     * Recently deleted (`GET /api/conversations/deleted`, 2026-12-13): a read,
+     * never held. Null while the lists are hidden (a title is the owner's
+     * words) or when the PC could not answer; [said] then carries why.
+     */
+    data class DeletedRead(val rows: List<com.jarvis.client.net.ChatLog.Deleted>?, val said: String?)
+
+    suspend fun deletedHistory(): DeletedRead {
+        if (privateListsHidden) return DeletedRead(null, com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+        return when (val r = api.historyDeleted()) {
+            is ApiResult.Ok -> DeletedRead(com.jarvis.client.net.ChatLog.deletedList(r.value), null)
+            is ApiResult.Failed -> DeletedRead(
+                null,
+                if (r.error == ApiError.NotFound) com.jarvis.client.net.ChatLog.RESTORE_OLD_PC
+                else (com.jarvis.client.net.ChatLog.failure(r.error) ?: describe(r.error)),
+            )
+        }
+    }
+
+    /**
+     * Bring ONE deleted chat back (`POST /api/conversations/restore`,
+     * 2026-12-13). Only its id is sent. Held on a stale link like every other
+     * write (rule 4), and refused while the lists are hidden. The caller puts
+     * the row back ONLY when [com.jarvis.client.net.ChatLog.Restore.ok] is true.
+     */
+    suspend fun restoreHistory(chatId: String): com.jarvis.client.net.ChatLog.Restore {
+        val words = com.jarvis.client.net.ChatLog
+        actionBlocker()?.let { return com.jarvis.client.net.ChatLog.Restore(false, said = it) }
+        if (privateListsHidden) {
+            return com.jarvis.client.net.ChatLog.Restore(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+        }
+        if (!com.jarvis.client.net.ChatHistory.validConversationId(chatId)) {
+            return com.jarvis.client.net.ChatLog.Restore(false, said = words.ARCHIVE_GONE)
+        }
+        return when (val r = api.historyRestore(words.restoreBody(chatId))) {
+            is ApiResult.Ok -> words.restoreAnswer(r.value.first, r.value.second)
+            is ApiResult.Failed -> com.jarvis.client.net.ChatLog.Restore(
+                false,
+                said = if (r.error == ApiError.NotFound) words.RESTORE_OLD_PC
+                else "The chat was not brought back. " + describe(r.error),
+            )
+        }
+    }
+
+    /**
      * "Facts this chat taught" (docs/JARVIS-API.md section 79): a read, never
      * held - it changes nothing. History, and so this, is not shown while
      * "Hide memory lists and chat history" hides the lists. An older PC
@@ -14853,6 +14984,73 @@ object JarvisRuntime {
                     said = "Not deleted. " + describe(r.error),
                 )
             }
+        }
+    }
+
+    /**
+     * Rename ONE chat (`POST /api/conversations/rename`, 2026-12-12). Only the
+     * chat's id and the new name are sent; it changes no message and does not
+     * move the chat in the list, so there is no card and no confirm. Held on a
+     * stale link like every other write (rule 4), and refused while the lists
+     * are hidden, because a title is the owner's words. The caller changes the
+     * row ONLY when [com.jarvis.client.net.ChatLog.Rename.ok] is true.
+     */
+    suspend fun renameHistory(chatId: String, title: String): com.jarvis.client.net.ChatLog.Rename {
+        val words = com.jarvis.client.net.ChatLog
+        actionBlocker()?.let { return com.jarvis.client.net.ChatLog.Rename(false, said = it) }
+        if (privateListsHidden) {
+            return com.jarvis.client.net.ChatLog.Rename(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+        }
+        if (!com.jarvis.client.net.ChatHistory.validConversationId(chatId)) {
+            return com.jarvis.client.net.ChatLog.Rename(false, said = words.ARCHIVE_GONE)
+        }
+        val clean = words.cleanTitle(title) ?: return com.jarvis.client.net.ChatLog.Rename(false, said = words.RENAME_BAD)
+        return when (val r = api.historyRename(words.renameBody(chatId, clean))) {
+            is ApiResult.Ok -> words.renameAnswer(r.value.first, r.value.second)
+            is ApiResult.Failed -> com.jarvis.client.net.ChatLog.Rename(
+                false,
+                said = if (r.error == ApiError.NotFound) {
+                    // A 404 with no body is the route missing on an older PC;
+                    // the contract's own 404 arrives as an Ok(404, body) above.
+                    words.RENAME_OLD_PC
+                } else {
+                    "The chat was not renamed. " + describe(r.error)
+                },
+            )
+        }
+    }
+
+    /**
+     * Merge ONE chat with one other (`POST /api/conversations/merge`,
+     * 2026-12-12): one new chat holds every message and both originals are
+     * ARCHIVED, never deleted. [otherId] null undoes the merge that made
+     * [chatId] instead (`POST /api/conversations/unmerge`). No approval card -
+     * nothing is lost and it can be undone - but held on a stale link (rule 4)
+     * and refused while the private lists are hidden, like every History
+     * write. The caller reads the list again ONLY when the answer is ok.
+     */
+    suspend fun mergeHistory(chatId: String, otherId: String?): com.jarvis.client.net.ChatLog.Merge {
+        val words = com.jarvis.client.net.ChatLog
+        actionBlocker()?.let { return com.jarvis.client.net.ChatLog.Merge(false, said = it) }
+        if (privateListsHidden) {
+            return com.jarvis.client.net.ChatLog.Merge(false, said = com.jarvis.client.net.ChatTags.FILED_HIDDEN)
+        }
+        val ids = listOfNotNull(chatId, otherId)
+        if (ids.any { !com.jarvis.client.net.ChatHistory.validConversationId(it) } || chatId == otherId) {
+            return com.jarvis.client.net.ChatLog.Merge(false, said = words.ARCHIVE_GONE)
+        }
+        val refused = if (otherId == null) words.UNMERGE_REFUSED else words.MERGE_REFUSED
+        val r = if (otherId == null) {
+            api.historyUnmerge(words.unmergeBody(chatId))
+        } else {
+            api.historyMerge(words.mergeBody(chatId, otherId))
+        }
+        return when (r) {
+            is ApiResult.Ok -> words.mergeAnswer(r.value.first, r.value.second, refused)
+            is ApiResult.Failed -> com.jarvis.client.net.ChatLog.Merge(
+                false,
+                said = if (r.error == ApiError.NotFound) words.MERGE_OLD_PC else "$refused " + describe(r.error),
+            )
         }
     }
 

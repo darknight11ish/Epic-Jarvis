@@ -115,6 +115,10 @@ object MenuPlaces {
         // checks both halves, and Find anything lists every phone menu with a
         // place.
         "learning" to "settings.learning",
+        // "Search everywhere" (2026-12-13): its own row (SettingsScreen.kt,
+        // item "search-everywhere") and hideable menu
+        // (`settings.search-everywhere`, backend/jarvis_menus.py).
+        "search-everywhere" to "settings.search-everywhere",
         // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
         // JARVIS-API section 147): the PC's twenty-five questions in seven
         // sections, its read-only plan and one progress line. Its own Settings

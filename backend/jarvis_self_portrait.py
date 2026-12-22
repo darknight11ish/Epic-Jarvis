@@ -92,10 +92,23 @@ VERSION_PATH = "/api/self/version"
 REFRESH_PATH = "/api/self/refresh"
 CONVERSATIONS_PATH = "/api/conversations"
 CLEAR_PATH = "/api/conversations/clear"
+#: Rename ONE kept chat (2026-12-12). No card: a new name is the owner's own
+#: tidying, like a pin or Archive; jarvis_chat_log.rename_post does the work.
+RENAME_PATH = "/api/conversations/rename"
+#: Merge two or more kept chats into one new chat, and take a merge back
+#: (2026-12-12). No card: a merge COPIES and archives - it deletes nothing -
+#: and Undo merge restores the originals; jarvis_chat_log does the work.
+MERGE_PATH = "/api/conversations/merge"
+UNMERGE_PATH = "/api/conversations/unmerge"
+#: Recently deleted, and bringing one back (2026-12-12, the undo window: a
+#: setting, 10 minutes, an hour or off). jarvis_chat_log does the work.
+DELETED_PATH = "/api/conversations/deleted"
+RESTORE_PATH = "/api/conversations/restore"
 
 #: Every route install() answers. A path not in here goes straight to the
 #: server's own handler, so this module cannot shadow anything.
-ROUTES = (SELF_PATH, VERSION_PATH, REFRESH_PATH, CONVERSATIONS_PATH, CLEAR_PATH)
+ROUTES = (SELF_PATH, VERSION_PATH, REFRESH_PATH, CONVERSATIONS_PATH, CLEAR_PATH,
+          RENAME_PATH, MERGE_PATH, UNMERGE_PATH, DELETED_PATH, RESTORE_PATH)
 
 #: The storage self-scan's own routes, when `jarvis_storage_health.py` is on
 #: this PC (a separate worker's module, shipped by PR #1117). It is NOT a
@@ -474,10 +487,10 @@ def settings() -> list:
 #: ten voice-check choices and talk-to-type joined on 2026-12-02, which took
 #: the old cap of 60 to a `more` of 2), but the cap is ENFORCED rather than
 #: assumed: a registry that grows must not grow the model's context with it.
-#: `more` says what was left out. 2026-12-20: new switches and choices
-#: took the measured total past the cap of 80, so the cap moved to 96 with
-#: the same headroom rule.
-DIGEST_MAX = 96
+#: `more` says what was left out. 2026-12-20: model pick's five rows took the
+#: measured total to 83 (55 switches + 28 choices), past the old cap of 80, so
+#: the cap is 100 - still a bound, with room for the next few rows.
+DIGEST_MAX = 100
 
 
 def live_settings_digest() -> dict:
@@ -1256,13 +1269,26 @@ def clear_card_text(conv: dict) -> str:
         "",
         f'"{title}" - {count} {plural}.',
         "",
-        "It is removed from this PC and this cannot be undone.",
+        _removed_line(),
         "The facts Jarvis learned from it are KEPT - deleting a chat never "
         "forgets them. To forget those too, use Forget a time frame.",
         "Copies in older backups stay until they age out.",
         "",
         "Approve to delete this one conversation. Nothing else is touched.",
     ])
+
+
+def _removed_line() -> str:
+    """The card's line on undoing: final at once, or the undo window
+    (2026-12-12, a setting: 10 minutes, an hour or off)."""
+    try:
+        CL = _chat_log()
+        minutes = int(CL.undo_minutes())
+        if minutes > 0:
+            return "It is removed from this PC. " + CL.undo_words(minutes)
+    except Exception:                       # noqa: BLE001 - the plain line is true then
+        pass
+    return "It is removed from this PC and this cannot be undone."
 
 
 def _gate(action: str, detail: dict, prompt: str):
@@ -1353,7 +1379,11 @@ def _decide(job: dict, gate: Callable, tier_of: Callable) -> None:
         if code != 200:
             return _finish(token, "failed",
                            "the conversation is no longer there, so nothing was deleted")
-        if not _chat_log().delete(cid):
+        held = _chat_log().delete_held(cid) if hasattr(_chat_log(), "delete_held") else None
+        if held is None:
+            if not _chat_log().delete(cid):
+                return _finish(token, "failed")
+        elif not held.get("deleted"):
             return _finish(token, "failed")
     except Exception as exc:                # noqa: BLE001 - said, never raised
         return _finish(token, "failed", type(exc).__name__)
@@ -1487,6 +1517,11 @@ def handle_get(path: str, query: str = "", *, client: str = "",
         return 405, {"ok": False, "error": "use POST to refresh the self portrait"}
     if route == CONVERSATIONS_PATH:
         return conversation_list(query)
+    if route == DELETED_PATH:
+        try:
+            return _chat_log().deleted_get()
+        except AttributeError:              # an older jarvis_chat_log
+            return 501, {"ok": False, "error": "Recently deleted is not on this PC yet."}
     if route.startswith(CONVERSATIONS_PATH + "/"):
         cid = route[len(CONVERSATIONS_PATH) + 1:]
         if not cid or "/" in cid:
@@ -1506,6 +1541,23 @@ def handle_post(route: str, body, *, client: str = "",
                             hide_memory_lists=hide_memory_lists)
     if route == CLEAR_PATH:
         return clear_request(body)
+    if route == RENAME_PATH:
+        try:
+            return _chat_log().rename_post(body)
+        except AttributeError:              # an older jarvis_chat_log
+            return 501, {"ok": False, "error": "Renaming a chat is not on this PC yet."}
+    if route in (MERGE_PATH, UNMERGE_PATH):
+        try:
+            post = (_chat_log().merge_post if route == MERGE_PATH
+                    else _chat_log().unmerge_post)
+        except AttributeError:              # an older jarvis_chat_log
+            return 501, {"ok": False, "error": "Merging chats is not on this PC yet."}
+        return post(body)
+    if route == RESTORE_PATH:
+        try:
+            return _chat_log().restore_post(body)
+        except AttributeError:              # an older jarvis_chat_log
+            return 501, {"ok": False, "error": "Recently deleted is not on this PC yet."}
     if route in storage_routes():
         return _storage_post(route, body)
     return 404, {"error": "no such route"}

@@ -700,6 +700,8 @@ function paintSuggestions() {
     const box = node("input");
     box.type = "checkbox";
     box.checked = s.ticked;
+    // Picking from a list, not a setting: stays a tick box (switches.css).
+    box.className = "tick";
     box.addEventListener("change", () => { s.ticked = box.checked; paintSuggestAdd(); });
     l.append(box, node("span", "", `${s.name} → ${s.category}`));
     li.append(l);

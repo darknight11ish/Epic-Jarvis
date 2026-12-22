@@ -33,6 +33,17 @@ async function check(name, fn) {
 
 /* -- the words and rules, no browser ------------------------------------- */
 
+/** The owner's words in the "You:" line, without the "Read aloud" button
+ *  that sits after them (read-mine.js). Checks the button is there. */
+async function youWords(page) {
+  assert.equal(await page.locator("#you-line .read-mine").count(), 1, "Read aloud is under the question");
+  return page.locator("#you-line").evaluate((line) => {
+    const copy = line.cloneNode(true);
+    copy.querySelectorAll(".read-mine").forEach((n) => n.remove());
+    return copy.textContent.trim();
+  });
+}
+
 await check("where Jarvis reads from: the pairs above the line", async () => {
   assert.equal(CH.pairsAboveReadLine(12, 7), 5);
   assert.equal(CH.pairsAboveReadLine(3, 3), 0, "all of it is read: no line");
@@ -147,7 +158,7 @@ await check("the bar: the question is shown above its answer, and the thread ope
   const replies = Array.from({ length: N }, (_, i) => `Answer ${i + 1}.`);
   const page = await bar({ chatReplies: replies });
   for (let i = 1; i <= N; i++) await ask(page, `Question ${i}?`, `Answer ${i}.`);
-  const you = await page.locator("#you-line").innerText();
+  const you = await youWords(page);
   const summary = await page.locator("#previous-answer-summary").innerText();
   await page.locator("#previous-answer-summary").click();
   // Wait on the element the assertions below actually read, not on a clock.
@@ -206,7 +217,7 @@ await check("the bar: no thread under Hide memory lists, until Show; the answer 
   await ask(hidden, "First?", "One.");
   await ask(hidden, "Second?", "Two.");
   const folded = await hidden.locator("#previous-answer").isHidden();
-  const youHidden = await hidden.locator("#you-line").innerText();
+  const youHidden = await youWords(hidden);
   const answer = await hidden.locator("#answer").innerText();
   await hidden.close();
   const shown = await bar({ chatReplies: ["One.", "Two."], security: { hidden: true, revealed: true } });

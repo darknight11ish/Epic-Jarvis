@@ -414,6 +414,9 @@ SHIPPED = (
     # Deep research (2026-12-12): a report with sources behind TWO approval cards (search words, then
     # pages); the local model writes it and every quote is checked; reached by the chat door - no patch
     "jarvis_deep_research.py",
+    # Helpers (2026-12-19): Atlas splits one long job into a few pieces behind ONE approval card;
+    # each helper only reads, runs one after another on the loaded model; reached by the chat door - no patch
+    "jarvis_helpers.py",
     # Model comparison (2026-12-10): speed, context-size accuracy, plain answers and tool use for several
     # local models, saved dated; nothing calls it yet - no patch
     "jarvis_model_compare.py",
@@ -1637,6 +1640,11 @@ SHIPPED = (
     # the ordinary preset card). Reached through jarvis_quick's chat door; no
     # patch. Same position as its entry in scripts/apply-patches.ps1's $SHIPPED.
     "jarvis_preset_advisor.py",
+    # Model auto-pick (2026-12-13): the 9B for quick requests, the 26B for
+    # multi-step tasks, as a suggestion or by itself (one card turns that on).
+    # Reached through jarvis_agent.choose_lane and jarvis_quick; no patch. Same
+    # position as its entry in scripts/apply-patches.ps1's $SHIPPED.
+    "jarvis_model_pick.py",
     # Connecting an account by talking to Jarvis (2026-10-28, the owner's ask:
     # "it should be able to connect all features just through me talking to
     # jarvis"). jarvis_connect_account.py is the service table, the ONE card
@@ -2186,7 +2194,9 @@ SHIPPED = (
     # library only, and no patch: plugins/ready/ui-layout calls its install()
     # and jarvis_quick calls its handle(). It sits BEFORE jarvis_bench.py,
     # which stays LAST.
+    "jarvis_hands_off.py",    # hands off: the owner's own mouse or key pauses a job Atlas is doing in another program; Esc twice ends it (2026-12-19)
     "jarvis_ui_layout.py",
+    "jarvis_search_everywhere.py",  # search everywhere: one question asked of the chats, facts, files and notes searches that already exist; names only, private (2026-12-13)
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
     "jarvis_modes.py",      # modes: one sentence for several wording and look settings, previewed first, undone in one (2026-12-08)
     "jarvis_learn_mistakes.py",  # learning from mistakes: no, I meant counts, the playbook check runs overnight by itself (2026-12-14)
@@ -2196,8 +2206,11 @@ SHIPPED = (
     "jarvis_first_use.py",  # first-use questions: the first time an important tool runs Atlas asks one quiz question about it; every tool has a first-use row (2026-12-19)
     "jarvis_chat_tidy.py",  # fewer stray chats: a continue-there offer and a weekly tidy suggestion, never automatic (2026-12-15)
     "jarvis_habit_offers.py",  # habit offers: a follow-up the owner keeps repeating becomes an offer to make it a default, nothing changes without his yes (2026-12-14)
+    "jarvis_ai_news.py",  # AI news from sources the owner trusts: a weekly round-up and big stories, off by default (2026-12-21)
     "jarvis_learned_week.py",  # what I learned this week: new facts, rules and corrections in one list, each with Keep or Forget (2026-12-14)
+    "jarvis_overnight.py",  # overnight research: ask tonight behind one card, the searches run before standby, read the answer in the morning (2026-12-15)
     "jarvis_homework.py",
+    "jarvis_task_limits.py",  # what Atlas expects of a coding task, and what a check really proved (2026-12-21)
     "jarvis_code_box.py",    # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14)
     "jarvis_answer_buttons.py",   # buttons inside answers: choices, a number slider or a Do it button, read from the answer's end; a button only types words (2026-12-12)
     "jarvis_trackers.py",    # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
@@ -2206,6 +2219,7 @@ SHIPPED = (
     "jarvis_model_quiz.py",  # the quiz the Test this model flow scores, with strict answer reading (2026-12-21) - no patch
     "jarvis_model_talk.py",  # choosing what to test, asking about results, the owner's own test questions (2026-12-21) - no patch
     "jarvis_model_test.py",  # the Test this model flow (2026-12-21): the window sweep, chat wording, one card - no patch
+    "jarvis_picture_look.py",  # pictures: zoom into one part of an attached picture, find where something is on it, compare two; secret blackout on every part (2026-12-15)
     "jarvis_bench.py"
 )
 

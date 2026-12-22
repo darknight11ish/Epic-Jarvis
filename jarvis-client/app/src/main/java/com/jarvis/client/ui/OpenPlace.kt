@@ -189,6 +189,9 @@ object OpenPlace {
         // rather than the top of Settings. Before this the section did not
         // exist and the switches could only be found in the Brain.
         "learning" to Where.Go(Screen.SETTINGS, "learning"),
+        // "Search everywhere" (2026-12-13): its own Settings row
+        // (SettingsScreen.kt, item "search-everywhere").
+        "search-everywhere" to Where.Go(Screen.SETTINGS, "search-everywhere"),
         // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
         // JARVIS-API section 147): the PC's twenty-five questions in seven
         // sections, its read-only plan and one progress line. An ordinary
@@ -328,6 +331,12 @@ object OpenPlace {
         // than staying here - and docs/ARCHITECTURE.md section 8 records the
         // one-sided slice until then.
         "handsfree",
+        // "Hands off, you take over" (2026-12-19, jarvis_hands_off.py): it
+        // listens to the PC's own mouse and keyboard while Atlas works in a PC
+        // program, so its card is the PC's only (its registry Section says
+        // app="desktop" and its menu row is desktop-only). The phone changes it
+        // by asking, and "open hands off" answers with the honest PC-only sentence.
+        "hands-off",
         // The second voice program, VoiceStudio (2026-11-13, the awareness
         // audit's GAP-9; its card is settings.html's, and the registry's own
         // Section for it says app="desktop"). The switch is typed on the PC -

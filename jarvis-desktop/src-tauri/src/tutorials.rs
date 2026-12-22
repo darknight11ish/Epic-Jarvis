@@ -5,7 +5,7 @@
 //! Four commands, Brain only:
 //!
 //! * [`get_tutorials`] - `GET /api/tutorials`, optionally one `section`.
-//! * [`mark_tutorial`] - `POST /api/tutorials/progress {"id","state","step"}`:
+//! * [`mark_tutorial`] - `POST /api/tutorials/progress {"id","state","step","from"}`:
 //!   where the owner has read to, so closing the page and coming back offers to
 //!   continue instead of starting again. It acts on nothing, so it is NOT held
 //!   on a stale link and raises NO card - it is the owner marking their own
@@ -104,6 +104,7 @@ pub async fn mark_tutorial(
     id: String,
     state: String,
     step: Option<u32>,
+    from: Option<String>,
 ) -> Result<Value, String> {
     if id.trim().is_empty() {
         return Err("No tutorial was named.".to_string());
@@ -112,7 +113,12 @@ pub async fn mark_tutorial(
         return Err("That is not one of the ways a tutorial can be marked.".to_string());
     }
     let base = jarvis_base(&app);
-    let body = json!({ "id": id, "state": state, "step": step.unwrap_or(0) });
+    let mut body = json!({ "id": id, "state": state, "step": step.unwrap_or(0) });
+    // Which device the owner was reading on, so the other can offer "pick up
+    // where you left off" (2026-12-21). Only the two real ones go on.
+    if let Some(device @ ("pc" | "phone")) = from.as_deref() {
+        body["from"] = json!(device);
+    }
     let response = jarvis_client(Some(TUTORIALS_TIMEOUT))?
         .post(format!("{base}{TUTORIALS_PROGRESS_PATH}"))
         .headers(jarvis_headers(&app)?)
