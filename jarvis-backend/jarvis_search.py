@@ -1786,10 +1786,16 @@ def _duckduckgo(p: Plan) -> list:
                     "in a few minutes, or switch web search to another provider.")) from None
             if "timeout" in name.lower() or "timed out" in text:
                 raise SearchError("timeout", "DuckDuckGo did not answer in time.") from None
+            if any(w in text for w in ("connecterror", "connection", "dns", "resolve",
+                                       "unreachable", "error sending request")):
+                raise SearchError("failed", (
+                    "Jarvis could not reach DuckDuckGo. Check the PC's internet "
+                    "connection.")) from None
             if "no results" in text:
                 raise SearchError("no_results", (
-                    "DuckDuckGo sent back no results. There may be none - or DuckDuckGo may "
-                    "be limiting searches from this PC for a while (it does not say which)."
+                    "DuckDuckGo sent back no results. There may be none, this PC may have no "
+                    "internet, or DuckDuckGo may be limiting searches from this PC for a "
+                    "while (it does not say which)."
                 )) from None
             raise SearchError("failed", f"The DuckDuckGo search failed ({name}). It can "
                                         f"break when DuckDuckGo changes its pages; "

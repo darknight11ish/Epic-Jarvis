@@ -5098,6 +5098,8 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _self_answers(s)
     if got is not None:
         return got
+    if _offline_question(text):
+        return Intent("offline_behaviour")
 
     # --- GitHub, and the accounts list (2026-11-07) ---------------------------
     # The audit of 2026-11-07 drove 24 live GitHub questions: every one that was
@@ -24570,6 +24572,57 @@ _INTERNET_ACCESS = re.compile(
     r"(?:have|got)\b.*"
     r"|what\s+(?:can|could)\s+(?:you|jarvis)\s+(?:do|access|use)\s+(?:on\s+)?"
     r"(?:the\s+)?(?:web|internet)\b.*")
+
+#: WHAT HAPPENS WITHOUT THE INTERNET (2026-12-22, the owner's offline check).
+#: These questions went to the model, which can only guess. The words below say
+#: what backend/test_offline_behaviour.py proves with the network blocked, so a
+#: change to that behaviour changes these words too. A download is never
+#: "paused" by a request here: the question is only about losing the connection.
+_NET = r"(?:(?:the|my|your)\s+)?(?:internet|wi-?fi|network|connection)(?:\s+connection)?"
+_LOST = (r"(?:(?:you\s+|i\s+|we\s+)?(?:lose|lost|loses)\s+" + _NET +
+         r"|" + _NET + r"\s+(?:drops?|goes?\s+(?:down|out|away)|cuts?\s+out|is\s+(?:down|off|gone|lost)|fails?)"
+         r"|(?:there(?:'s| is)\s+)?no\s+(?:internet|wi-?fi|network|connection)"
+         r"|(?:(?:you(?:'re| are)?|i(?:'m| am)?|we|the\s+pc(?:\s+is)?)\s+)?(?:go(?:es)?\s+)?offline)")
+_OFFLINE_ASK = re.compile(
+    r"(?:what\s+(?:do|will|would|can)\s+(?:you|jarvis|atlas)\s+do|what\s+happens)"
+    r"(?:\s+to\s+[\w ]{1,30}?)?\s+(?:if|when|without)\s+(?:" + _LOST + r"|" + _NET + r")"
+    r"|what\s+(?:still\s+)?works?\s+(?:offline|without\s+(?:the\s+)?(?:internet|wi-?fi))"
+    r"|what\s+(?:can|could)\s+(?:you|jarvis|atlas)\s+do\s+(?:offline|without\s+(?:the\s+)?(?:internet|wi-?fi))"
+    r"|what\s+(?:parts?\s+of\s+you\s+)?needs?\s+(?:the\s+|an?\s+)?internet"
+    r"|(?:do|does)\s+(?:you|jarvis|atlas)\s+(?:still\s+)?(?:need|require)\s+(?:the\s+|an?\s+)?internet(?:\s+to\s+work)?"
+    r"|(?:do\s+you\s+|are\s+you\s+able\s+to\s+)?(?:still\s+)?(?:work|run)(?:ing)?\s+"
+    r"(?:offline|without\s+(?:the\s+|an?\s+)?(?:internet|wi-?fi)(?:\s+connection)?)"
+    r"|(?:(?:do|will|would)\s+you\s+)?pause\s+(?:my\s+|the\s+|a\s+)?(?:downloads?|work|jobs?|tasks?)"
+    r"\s+(?:if|when)\s+" + _LOST +
+    r"|(?:will|would)\s+you\s+pause\s+(?:my\s+|the\s+|a\s+)?downloads?")
+
+
+def _offline_question(raw: str) -> bool:
+    # The raw words, not the normalised ones: normalise() strips "will you",
+    # and "pause my download" on its own is a request, not this question.
+    t = " ".join(str(raw or "").lower().replace("\u2019", "'").split()).strip(" ?.!")
+    t = re.sub(r"^(?:hey |ok |okay )?(?:atlas|jarvis)[, ]+", "", t)
+    t = re.sub(r"^(?:and |so )?(?:(?:can|could) you (?:tell me |say )?)?", "", t)
+    return bool(_OFFLINE_ASK.fullmatch(t) or _OFFLINE_ASK.fullmatch("do you " + t))
+
+
+OFFLINE_SAID = (
+    "Without the internet I keep working on this PC: chat (the model runs here), memory, "
+    "lists, reminders, timers, notes, your files, and voice. Home Assistant works if it is "
+    "on your home network. The phone reaches this PC over Meshnet, which may not connect "
+    "without internet.\n\n"
+    "These need the internet: web search, reading web pages, email, online calendars, news, "
+    "weather from outside your home, GitHub, cloud AI, update checks and downloads. When one "
+    "fails I say so and do not guess the answer.\n\n"
+    "I do not pause everything and resume it for you. A model download on this PC that drops "
+    "keeps what it has and retries; after several failed tries it stops, and Continue carries on after "
+    "you approve again. A model download on the phone starts over. A \"tell me when\" watch looks again next time and tells you if it "
+    "could not look. Other jobs stop and say why, so ask again once you are back online.")
+
+
+def _run_offline_behaviour(intent: Intent) -> Result:
+    return Result(OFFLINE_SAID, intent.name)
+
 
 #: THE THREE DATA-BACKED SELF-QUESTIONS docs/SELF-AWARENESS.md promised and the
 #: code did not answer (2026-11-04 self-awareness audit, gap 4). Each is a
@@ -49566,6 +49619,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_skills_connectors(intent)
     if n == "internet_access":
         return _run_internet_access(intent)
+    if n == "offline_behaviour":
+        return _run_offline_behaviour(intent)
     if n == "tools_inventory":
         return _run_tools_inventory(intent)
     if n == "tools_list_all":
@@ -51009,6 +51064,7 @@ READ_ONLY_INTENTS = frozenset({
     # and whether a GitHub token is saved, raises no card and opens no socket, so
     # it must not take away what "cancel that" undoes.
     "internet_access",
+    "offline_behaviour",
     # The connect-card receipt answer (2026-11-08): it reads ONE non-secret
     # verdict file (service, timestamp, pass/fail words - never a value) and
     # changes nothing, so "cancel that" must not lose its record to it.
