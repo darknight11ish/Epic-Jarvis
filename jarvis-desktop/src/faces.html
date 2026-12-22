@@ -8119,6 +8119,8 @@ async function bootDisplay() {
       // a long answer ready, a focus session on or off.
       if (data && data.type === "jarvis-face-moment") { faceMoment(data); return; }
       if (!data || data.type !== "jarvis-hud-face") return;
+      // The floating window was tapped: the drag strip over it kept the tap.
+      if (data.trick === true) { if (FACE_EXTRAS && FACE_EXTRAS.v.tricks !== false) faceTrick(); return; }
       // A state id this build of the spec does not know is ignored, not
       // guessed at: the face keeps showing the last state it was told.
       if (typeof data.state === "string" && known.has(data.state)) LIVE_STATE = data.state;

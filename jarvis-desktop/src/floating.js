@@ -230,3 +230,17 @@ setInterval(reportHitGrid, 1000);
 // A face the owner just picked is a different picture: measure again rather
 // than waiting up to a second for the interval.
 listen("appearance-changed", () => setTimeout(reportHitGrid, 600));
+
+/* A tap is a trick ("Tricks when tapped", the owner, 2026-12-22). The whole
+   window is a drag handle, and Windows takes the pointer the moment a drag
+   starts, so no click ever arrives: a press after which the window is still
+   where it was, a third of a second later, was a tap. */
+const dragStrip = document.getElementById("drag");
+if (dragStrip) dragStrip.addEventListener("mousedown", (event) => {
+  if (event.button !== 0) return;
+  const x = window.screenX, y = window.screenY;
+  setTimeout(() => {
+    if (window.screenX !== x || window.screenY !== y || !frame || !frame.contentWindow) return;
+    frame.contentWindow.postMessage({ type: "jarvis-hud-face", trick: true }, location.origin);
+  }, 330);
+});
