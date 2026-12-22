@@ -4077,9 +4077,17 @@ class JarvisApi(
      * `POST /api/animal` with ONE change made by [AnimalOptions.body]. No card
      * either way - these only change how the animal moves.
      */
-    suspend fun animalPost(json: String): ApiResult<JsonObject> =
+    suspend fun animalPost(json: String): ApiResult<JsonObject> = facePost(AnimalOptions.PATH, json)
+
+    /** `GET /api/face-extras` - the Face studio's options and words ([FaceStudio.parse]). A read. 404: an older PC. */
+    suspend fun faceStudio(): ApiResult<JsonObject> = probe(FaceStudio.PATH)
+
+    /** `POST /api/face-extras` with ONE change made by [FaceStudio.body]. No card: only how the face looks. */
+    suspend fun faceStudioPost(json: String): ApiResult<JsonObject> = facePost(FaceStudio.PATH, json)
+
+    private suspend fun facePost(path: String, json: String): ApiResult<JsonObject> =
         withContext(Dispatchers.IO) {
-            val target = url(AnimalOptions.PATH) ?: return@withContext ApiResult.Failed(
+            val target = url(path) ?: return@withContext ApiResult.Failed(
                 noAddress(),
             )
             val body = json.toRequestBody("application/json".toMediaType())

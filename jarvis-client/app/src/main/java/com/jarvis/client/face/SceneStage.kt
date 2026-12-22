@@ -77,6 +77,12 @@ object SceneStage {
         b
     }
 
+    /** The scene has been read. */
+    val ready: Boolean get() = scene != null
+
+    /** One place, still, for the Face studio. Slow: never on the main thread. */
+    fun placePicture(place: String, px: Int): Bitmap? = scene?.takeIf { ExtrasNow.facts?.places?.contains(place) == true }?.let { small(it, place, "", false, px) }
+
     /** One place or holiday drawn still, for the Face studio's small pictures. Off the main thread. */
     internal fun small(s: SceneScript, place: String, hol: String, front: Boolean, px: Int): Bitmap {
         val b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)

@@ -61,7 +61,7 @@ internal class CritterWear private constructor(source: String) {
     companion object {
         @Volatile private var parts: JsonObject? = null
         private val made = object : LinkedHashMap<String, CritterWear?>(8, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CritterWear?>?) = size > 4
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CritterWear?>?) = size > 8
         }
         private val asked = HashSet<String>()
 

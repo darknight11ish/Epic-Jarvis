@@ -4697,6 +4697,7 @@ class MainActivity : FragmentActivity() {
                         },
                         securitySummary = SecurityRules.summary(security),
                         onOpenSecurity = { nav.go(Screen.SECURITY) },
+                        onOpenFaceStudio = { nav.go(Screen.FACE_STUDIO) },
                         onOpenAppearance = if (paired) {
                             { nav.go(Screen.APPEARANCE) }
                         } else {
@@ -4787,7 +4788,29 @@ class MainActivity : FragmentActivity() {
                         },
                     )
 
+                    Screen.FACE_STUDIO -> com.jarvis.client.ui.screens.FaceStudioScreen(
+                        face = face,
+                        bindings = bindings,
+                        glow = chrome.postScale * look.glow,
+                        calmMotion = calmMotion,
+                        stillMotion = stillAnimal,
+                        onPickFace = {
+                            appearance.setFace(it.id)
+                            scope.launch {
+                                JarvisRuntime.pushAppearance()
+                                JarvisRuntime.refreshCustomVoices()
+                            }
+                        },
+                        onOpenAppearance = { nav.go(Screen.APPEARANCE) },
+                        onBack = { nav.back() },
+                        modifier = root,
+                        faceVoiceOffer = {
+                            FaceVoiceOfferFromPc(linkBlocker = remember(link, stale) { JarvisRuntime.actionBlocker() })
+                        },
+                    )
+
                     Screen.APPEARANCE -> AppearanceScreen(
+                        onOpenFaceStudio = { nav.go(Screen.FACE_STUDIO) },
                         current = chrome,
                         followSystem = followSystem,
                         face = face,

@@ -85,6 +85,7 @@ import com.jarvis.client.ui.parts.Notice
 import com.jarvis.client.ui.parts.Pill
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
+import com.jarvis.client.ui.parts.Secondary
 import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.parts.Toggle
 import com.jarvis.client.ui.parts.pressable
@@ -261,6 +262,8 @@ fun AppearanceScreen(
      * under the face picker (owner, 2026-09-28). Null draws nothing.
      */
     faceVoiceOffer: (@Composable () -> Unit)? = null,
+    /** The Face studio (FaceStudioScreen.kt). Null hides its button. */
+    onOpenFaceStudio: (() -> Unit)? = null,
 ) {
     val chrome = LocalChrome.current
     // What the face is actually running with right now - what Auto picked, or
@@ -563,6 +566,16 @@ fun AppearanceScreen(
             item(key = "face") {
                 Section("Face") {
                     Plate {
+                        onOpenFaceStudio?.let {
+                            Secondary("Open the Face studio", modifier = Modifier.fillMaxWidth(), onClick = it)
+                            Gap(4)
+                            Text(
+                                "What it wears, its place, holidays, hanging out on your screen and the little helpers.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid,
+                            )
+                            Gap(12)
+                        }
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             // ONE live preview, not six.
                             //

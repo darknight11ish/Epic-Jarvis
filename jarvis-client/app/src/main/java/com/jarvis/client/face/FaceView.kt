@@ -681,6 +681,20 @@ fun FaceThumbnail(
 }
 
 /**
+ * One still picture of an animal dressed as [look] says, for the Face studio's
+ * tiles. Like [FaceThumbnail] it has no clock: [draw] shows the same moment
+ * each time, with the clothes and garlands that are ready by then.
+ */
+class FaceStill(private val face: CritterFace, bindings: Bindings, look: Look) {
+    private val frame = FaceHost(ExtrasFeed(fixed = look)).let { host ->
+        repeat(STILL_FRAME_STEPS) { host.advance(1f / 30f, FaceState.IDLE, null, null, bindings, face) }
+        host.snapshot()
+    }
+
+    fun DrawScope.draw(background: Color) = drawFace(frame, face, notches = 0, glow = null, background = background, glowScale = 1f)
+}
+
+/**
  * About a second and a quarter of IDLE, in the same 30 fps steps the live
  * loop takes for that state - enough for the angles to leave zero, so a
  * thumbnail is not every face at its starting pose, and for the colour to be

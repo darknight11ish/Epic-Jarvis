@@ -208,8 +208,10 @@ data class ExtraFrame(
  *
  * @param floating this is the face over other apps: no place there (the
  *   screen shows through), and it is the one that hangs out.
+ * @param fixed this look whatever the PC says: the Face studio's small pictures.
  */
-class ExtrasFeed(private val floating: Boolean = false, private val now: ExtrasNow = ExtrasNow) {
+class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look? = null) {
+    private val now = ExtrasNow
     private var f = ExtraFrame.NONE
     private var clock = 0.0          // the place's, held still when nothing should move
     private var t = 0.0              // the helpers' and the lens's
@@ -251,7 +253,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val now: ExtrasN
         val d = min(0.25f, max(0f, dt))
         real += d
         val x = now.doc
-        val look = lookFor(x, face, today, now.facts)
+        val look = fixed ?: lookFor(x, face, today, now.facts)
         val grave = state == FaceState.APPROVAL || state == FaceState.ERROR || serious
         val held = still || calm
         val moving = !(grave || held || x?.v?.get("place_moves") == false)

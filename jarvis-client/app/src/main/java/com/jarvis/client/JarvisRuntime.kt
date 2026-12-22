@@ -5907,6 +5907,26 @@ object JarvisRuntime {
         return com.jarvis.client.net.AnimalOptions.replyLine(r)
     }
 
+    /** `GET /api/face-extras`: the Face studio ([com.jarvis.client.net.FaceStudio]). */
+    suspend fun faceStudio(): ApiResult<JsonObject> = api.faceStudio()
+
+    /**
+     * ONE change in the Face studio. No card (it is how the face looks); held
+     * on a stale link unless it takes something away
+     * ([com.jarvis.client.net.FaceStudio.waitsForLink]). Answers the PC's
+     * sentence, and the new options when the PC made the change.
+     */
+    suspend fun setFaceStudio(id: String, value: Any): Pair<String, com.jarvis.client.net.FaceStudio.View?> {
+        if (com.jarvis.client.net.FaceStudio.waitsForLink(id, value)) actionBlocker()?.let { return it to null }
+        val r = api.faceStudioPost(com.jarvis.client.net.FaceStudio.body(id, value))
+        val view = ((r as? ApiResult.Ok)?.value?.get("view") as? JsonObject)?.let { com.jarvis.client.net.FaceStudio.parse(it) }
+        // Every face on this phone wears it at once, without waiting for the event.
+        if (view != null) {
+            appearance.setAnimal((appearance.animal.value ?: com.jarvis.client.net.AnimalOptions.Shared()).copy(extras = view.extras))
+        }
+        return com.jarvis.client.net.FaceStudio.replyLine(r) to view
+    }
+
     /**
      * This phone's old "Keep the animal still" (`Look.stillAnimal`, kept on
      * the phone only before 2026-09-28) goes to the PC ONCE, and only if it
