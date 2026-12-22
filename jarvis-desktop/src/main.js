@@ -4757,6 +4757,10 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // How it was asked, as given - so "Try again" under a failed answer sends
   // the same words with the same tag (a pasted question stays pasted).
   state.lastAsked = provenance;
+  state.lastLive = Boolean(isLive) && provenance === "voice";
+  // The tap on a Live question's cloud offer is still that Live question, even
+  // if Live has ended since: without the mark the PC would not use Live's brain.
+  if (cloudYes && state.lastLive) state.liveTurn = true;
 
   state.buffer = "";
   state.chunks = 0;
@@ -5153,7 +5157,7 @@ function sendToCloud() {
   state.cloudOfferHeld = false;
   state.cloudOfferQuiet = false;
   paintCloudOffer();
-  if (again) send(again, asked, { cloudYes: true, localAnswer });
+  if (again) send(again, asked, { cloudYes: true, localAnswer, live: Boolean(state.lastLive) });
 }
 
 /** "Cancel" on the card: nothing was sent; the offer is back. */
@@ -8102,6 +8106,10 @@ function liveSideTalk() {
   if (!state.liveTurn || !isSideTalk(state.buffer)) return false;
   const kept = live.keep;
   live.keep = null;
+  // Side talk is nobody's question: never offered to the cloud.
+  state.cloudOffer = null;
+  state.cloudOfferHeld = false;
+  state.cloudOfferQuiet = false;
   live.sideTalkUntil = Date.now() + LIVE_FLASH_MS;
   if (kept) {
     state.buffer = kept.buffer;
