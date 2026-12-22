@@ -364,6 +364,8 @@ data class HomeState(
      * did not arrive.
      */
     val pcWaitKeepOn: Boolean = false,
+    /** What the phone's model offered to do, waiting for a tap (offline/PhoneSuggest.kt). */
+    val phoneOffer: com.jarvis.client.offline.PhoneSuggest.Offer? = null,
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
@@ -977,6 +979,8 @@ data class HomeActions(
     /** Send one message kept for the PC now, or drop it (offline/PcWait.kt). */
     val onSendKept: (Long) -> Unit = {},
     val onRemoveKept: (Long) -> Unit = {},
+    val onConfirmPhoneOffer: () -> Unit = {},
+    val onDeclinePhoneOffer: () -> Unit = {},
     val onApprove: (PendingItem) -> Unit,
     val onDeny: (PendingItem) -> Unit,
     val onApproveWithReset: ((PendingItem, onReset: () -> Unit) -> Unit)? = null,
@@ -6091,6 +6095,9 @@ private fun Composer(
         onSend = actions.onSendKept,
         onRemove = actions.onRemoveKept,
     )
+    state.phoneOffer?.let {
+        com.jarvis.client.ui.parts.PhoneOfferCard(it, actions.onConfirmPhoneOffer, actions.onDeclinePhoneOffer)
+    }
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
