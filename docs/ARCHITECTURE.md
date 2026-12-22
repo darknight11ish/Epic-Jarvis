@@ -2705,6 +2705,8 @@ are architectural rather than configuration:
 **Both apps draw Search everywhere's switches from the PC's own list** (2026-12-13): `GET /api/search-everywhere` sends one row per place (id, label, on), and each app draws exactly those rows, so neither names a place itself. The search's results are a private chat answer, not a screen of either app.
 **Hands off, you take over is the PC's alone** (2026-12-19): `jarvis_hands_off.py` puts two low-level Windows hooks in only while an approved `control_computer` job runs (`jarvis_agent._run_control_computer`), ignores every event Windows marks as injected (Atlas's own clicks and keys), and answers `jarvis_ui_control.run`'s existing before-each-step `checkpoint` with `pause` (the owner touched the mouse or a key) or `stop` (Esc twice). It keeps the time of the last real event and nothing else. The phone has no Settings row: it listens to the PC's own mouse and keyboard while Atlas works on the PC's own screen, so the phone changes the switch by asking. The phone's own app control (`jarvis_app_control`, Android's AccessibilityService) is a different job and is not covered.
 
+**Apple Watch readings are the phone's alone** (2026-12-22, `APPLE-WATCH-BRIDGE`): the phone receives them from the owner's iPhone and writes them into Android's Health Connect, which exists only on the phone. No route, nothing sent to the PC or a model, off by default. Full page: `docs/APPLE-WATCH-BRIDGE.md`.
+
 **One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.
 
 **Desktop** (`jarvis-desktop/`): Tauri 2, nine windows (quickbar, widget,
