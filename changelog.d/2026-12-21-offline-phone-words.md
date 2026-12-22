@@ -1,1 +1,0 @@
-- **Shorter words when your PC is out of reach:** the phone now says what it is doing in one short line each, instead of three long ones.
