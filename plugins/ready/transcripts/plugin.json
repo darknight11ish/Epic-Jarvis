@@ -1,0 +1,7 @@
+{
+  "name": "transcripts",
+  "summary": "recording transcripts carry on after a restart: a minute after Atlas starts, the recordings that were waiting to be turned into transcript files (one card each, or one per folder) carry on by themselves; adds no route.",
+  "module": "jarvis_transcripts",
+  "install": "handler",
+  "stack_order": 204
+}

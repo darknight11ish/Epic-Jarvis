@@ -820,6 +820,157 @@ def _hosts_of_browser_result(result) -> set:
     return hosts
 
 
+def _pay_review(plan_obj, review):
+    """`review`, wrapped for a final click named like a payment; unchanged for
+    any other plan. Never pays by itself: it only decides what the ONE card
+    shows, or refuses before any card (switch off, no total on the page)."""
+    if review is None:
+        return review
+    try:
+        import jarvis_web_tasks as WT
+        import jarvis_browser_control as B
+    except ImportError:
+        return review
+    steps = getattr(plan_obj, "steps", None) or []
+    fin = next((st for st in steps if getattr(st, "final", False)), None)
+    if fin is None or not WT.is_payment_click(getattr(fin, "name", "")):
+        return review
+    session = getattr(fin, "session", "")
+
+    def paying(info, _review=review):
+        if not WT.pay_on():
+            return {"approved": False, "reason": WT.PAY_HAND_BACK}
+        try:
+            page = B._sessions.get(session)
+            text = page.inner_text("body", timeout=5000) if page is not None else ""
+        except Exception:                                    # noqa: BLE001
+            text = ""
+        pay = WT.payment_info(text)
+        if not pay["total"]:
+            return {"approved": False, "reason": WT.PAY_NO_TOTAL}
+        return _review(dict(info, payment=pay))
+
+    return paying
+
+
+def _phone_progress(plan_obj, announce, review):
+    """(announce, review, done(result)) wrapped for the two ways the owner can
+    follow a browser plan without reading the chat:
+
+    * the phone's fixed-word progress lines (jarvis_phone_updates.py,
+      `[progress_push]`, off by default) for a plan of two or more steps -
+      never a site, a step's words or anything typed;
+    * the live view (jarvis_web_tasks.py part 4, `[web_tasks] live_view`, off
+      by default): ONE picture of the visible tab before each step and before
+      the Submit card, taken HERE on the browser's own thread, held in memory
+      for the owner's two apps only and dropped when the plan ends.
+
+    `done(result)` must always be called; it ends the live view's record."""
+    total = len(getattr(plan_obj, "steps", None) or [])
+    try:
+        import jarvis_phone_updates as PP
+    except ImportError:
+        PP = None
+    try:
+        import jarvis_web_tasks as WT
+    except ImportError:
+        WT = None
+    steps = getattr(plan_obj, "steps", None) or []
+    session = getattr(steps[0], "session", "") if steps else ""
+    engine = getattr(plan_obj, "engine", "visible")
+    site = ""
+    try:
+        import jarvis_browser_control as B
+        hosts = B._plan_hosts(plan_obj)
+        site = hosts[0] if hosts else ""
+    except Exception:                                        # noqa: BLE001
+        B = None
+    if WT is not None:
+        WT.note_running(site, total, engine)
+
+    def frame():
+        if WT is None or B is None or engine != "visible":
+            return
+        try:
+            WT.take_frame(B._sessions.get(session))
+        except Exception:                                    # noqa: BLE001
+            pass
+
+    seen = [0]
+
+    def told(text):
+        seen[0] += 1
+        if PP is not None and total >= 2 and seen[0] > 1:
+            PP.notify("step", seen[0] - 1, total)
+        if WT is not None:
+            frame()
+            WT.note_step(seen[0])
+        if announce is not None:
+            announce(text)
+
+    wrapped = review
+    if review is not None:
+        def wrapped(info, _review=review):
+            if PP is not None and total >= 2:
+                PP.notify("waiting")
+            if WT is not None:
+                frame()
+                WT.note_waiting(True)
+            return _review(info)
+
+    def done(result):
+        if WT is not None:
+            WT.note_done()
+        if PP is not None and total >= 2 and isinstance(result, dict):
+            PP.notify("finished" if result.get("ok") else "problem")
+
+    return told, wrapped, done
+
+
+def _site_login_hook(plan_obj, checker, watch, out):
+    """(secrets hook or None, the list its plain reasons go into). None when the
+    plan types no saved site login - the browser then gets no secrets, as before."""
+    notes: list = []
+    try:
+        import jarvis_browser_control as B
+        import jarvis_web_tasks as WT
+    except ImportError:
+        return None, notes
+    wanted = set()
+    for st in getattr(plan_obj, "steps", []) or []:
+        if getattr(st, "action", "") == "type":
+            wanted.update(B._secret_names(getattr(st, "value", None)))
+    if not wanted & set(WT.LOGIN_NAMES):
+        return None, notes
+
+    def ask(action, detail, prompt):
+        if out is not None:
+            out.set_status("approval")
+        verdict = checker(action, detail, prompt)
+        if out is not None:
+            out.card_answered(verdict)
+            out.set_status("thinking")
+        if watch is not None:
+            _count_card(watch)(verdict)
+        return verdict
+
+    def ask_for_login(domain: str) -> bool:
+        import jarvis_connect_account as CA
+        if out is not None:
+            out.set_status("approval")
+        try:
+            return WT.wait_for_login(
+                domain, raise_card=lambda d: CA.raise_site_login_card(
+                    d, "This website asked for a login while Atlas was working on it.")["card_id"],
+                still_waiting=CA.card_waiting)
+        finally:
+            if out is not None:
+                out.set_status("thinking")
+
+    return WT.make_secrets(ask if checker is not None else None,
+                           ask_for_login=ask_for_login, notes=notes), notes
+
+
 def _run_browser_control(args: dict, plan_obj, *, announce=None, checkpoint=None,
                          checker=None, watch=None, out=None) -> dict:
     if plan_obj is None:
@@ -834,6 +985,25 @@ def _run_browser_control(args: dict, plan_obj, *, announce=None, checkpoint=None
         earlier = getattr(watch, "browser_hosts", None) or set()
         if earlier and not earlier <= set(B._plan_hosts(plan_obj)):
             return {"ok": False, "submitted": False, "error": FORM_REVIEW_OTHER_SITE}
+        # After a public web read (jarvis_web_tasks.py): the form's site must
+        # be one the owner's own words or this turn's search results named,
+        # and the Submit card says which, and that a search came first.
+        found_by = ""
+        if getattr(watch, "form_after_search", False):
+            try:
+                import jarvis_web_tasks as WT
+                ok, found_by = WT.site_origin(
+                    B._plan_hosts(plan_obj),
+                    owner_words=getattr(watch, "newest_own_words", "") or "",
+                    sources=getattr(watch, "sources", None) or [])
+            except Exception:
+                ok, found_by = False, ""
+            if not ok:
+                try:
+                    why = WT.refused_site_unknown(found_by)
+                except Exception:
+                    why = FORM_REVIEW_OUTSIDE
+                return {"ok": False, "submitted": False, "error": why}
         # A plan that ends in the click that sends a form: the SECOND card
         # (browser_form_submit) is raised from inside the run, after the fields
         # are filled and before that click (jarvis_form_review.py). Anything
@@ -859,13 +1029,41 @@ def _run_browser_control(args: dict, plan_obj, *, announce=None, checkpoint=None
                     base_review = review
                     review = (lambda info, _b=base_review, _e=earlier:
                               _b(dict(info, earlier=FR.earlier_for_site(_e, info.get("site")))))
+                if found_by:
+                    told_review = review
+                    review = (lambda info, _b=told_review, _f=found_by:
+                              _b(dict(info, after_search=True, found_by=_f)))
+                # A last click that PAYS (jarvis_web_tasks.py part 5, the
+                # owner's pick of 2026-12-20): switched off, the page is handed
+                # back unpaid; on, the card becomes the PAY card with the total
+                # read from the page here, on the browser's own thread.
+                review = _pay_review(plan_obj, review)
                 if getattr(plan_obj, "engine", "visible") == "visible":
                     snapshot, fingerprint = FR.capture, FR.fingerprint
         except Exception:
             review = snapshot = fingerprint = None
-    result = B.run(plan_obj, announce=announce, checkpoint=checkpoint,
-                   approved=True, review=review, snapshot=snapshot,
-                   fingerprint=fingerprint)
+    # Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20): a plan
+    # that types <secret>site_username</secret> or <secret>site_password</secret>
+    # gets the value from this PC's keyring at the moment it types, only on that
+    # exact site, after a first-use card; a login that is not saved raises the
+    # PC's "save a login" card and the plan waits for it. Any other plan: no
+    # secrets at all, exactly as before.
+    secrets_hook, login_notes = _site_login_hook(plan_obj, checker, watch, out)
+    # Progress on the phone (jarvis_phone_updates.py, [progress_push], off by
+    # default; 2026-12-20): a browser plan of two or more steps sends the same
+    # fixed-word lines a background task does - "2 of 5 steps done", "waiting
+    # for you" when the Submit card goes up, "finished" or "stopped with a
+    # problem" - never a site, a step's words or anything typed.
+    announce, review, phone_done = _phone_progress(plan_obj, announce, review)
+    result = None
+    try:
+        result = B.run(plan_obj, announce=announce, checkpoint=checkpoint,
+                       approved=True, review=review, snapshot=snapshot,
+                       fingerprint=fingerprint, secrets=secrets_hook)
+    finally:
+        phone_done(result)
+    if login_notes and isinstance(result, dict) and result.get("ok") is False:
+        result = dict(result, login_note=" ".join(login_notes))
     if watch is not None and isinstance(result, dict):
         # Remember what this call did, for the Submit card of a later page.
         try:
@@ -924,8 +1122,23 @@ def _form_review_refusal(args: dict, watch: "_TurnWatch") -> str:
     # one turn. Any OTHER tool's read still blocks it, and so does a read of a
     # different website (FORM_REVIEW_OTHER_SITE, checked once the plan is made).
     other_reads = any(n != "browser_control" for n in watch.read)
-    if watch.tainted or other_reads or watch.provenance or watch.app_context:
+    if watch.tainted or watch.provenance or watch.app_context:
         return FORM_REVIEW_OUTSIDE
+    if other_reads:
+        # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): with its
+        # switch on, a form may follow PUBLIC web reads only - a search or a
+        # web page, never a mail, a file or a note - and only on a site the
+        # owner or the search named (checked once the plan is made, in
+        # _run_browser_control). Off, or any private read: refused as before.
+        try:
+            import jarvis_web_tasks as WT
+        except ImportError:
+            return FORM_REVIEW_OUTSIDE
+        if not WT.public_reads_only(watch.read):
+            return FORM_REVIEW_OUTSIDE
+        if not WT.book_after_search_on():
+            return WT.REFUSED_SWITCH_OFF
+        watch.form_after_search = True
     lane = getattr(watch, "lane", None)
     if not isinstance(lane, dict) or local_model_refusal(lane.get("url"), lane.get("model")):
         return FORM_REVIEW_NOT_LOCAL
@@ -1792,6 +2005,16 @@ FILES_OFFICE_ACTION = "office_create_file"
 #: The one write of `transcribe` (jarvis_transcripts.py, 2026-12-12): ONE new
 #: transcript file beside a recording in a listed folder, one card each.
 FILES_TRANSCRIPT_ACTION = "recording_transcript_write"
+#: Step 3 of the family-book plan (2026-12-12): giving names to the speakers in
+#: ONE transcript Atlas made ("Speaker 1" -> "Grandma"), one card each; the old
+#: version is copied through the File Guardian first.
+FILES_NAMES_ACTION = "transcript_speaker_names"
+#: Step 4 (2026-12-12): a clean copy of a transcript (no um, uh or stutters),
+#: written as a NEW file beside the original, one card per transcript or folder.
+FILES_CLEAN_ACTION = "transcript_clean_write"
+#: Step 5 (2026-12-12): ONE new Word draft of a family book from the
+#: transcripts in one folder, one chapter per recording, one card.
+FILES_BOOK_ACTION = "family_book_write"
 #: One answer reads at most this many parts of documents - a part is at most
 #: jarvis_documents.PART_TOKENS (1,200), and the 8 GB card's whole working
 #: memory is about 8,000 tokens (docs/feasibility-2026-09-26/hardware.md).
@@ -2009,9 +2232,37 @@ def _prepare_my_files(args: dict):
         except Exception as exc:                  # noqa: BLE001
             return None, f"Make an office file (unavailable: {type(exc).__name__})"
         return OFFICE.prepare(args)
+    if action == "make_book":
+        # ONE new Word draft from the transcripts in one folder (jarvis_transcripts.py,
+        # step 5, 2026-12-12): the card names the chapters; nothing is written
+        # until it says yes, and no model writes or rewrites a word.
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return None, f"Make the book (unavailable: {type(exc).__name__})"
+        return TR.prepare_book(args)
+    if action == "clean_transcript":
+        # A clean copy beside a transcript, or beside each one in a folder
+        # (jarvis_transcripts.py, step 4, 2026-12-12). Nothing is written until
+        # the card says yes; the originals are never changed.
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return None, f"Clean up a transcript (unavailable: {type(exc).__name__})"
+        return TR.prepare_clean(args)
+    if action == "name_speakers":
+        # Names for the speakers in ONE transcript Atlas made (jarvis_transcripts.py,
+        # step 3, 2026-12-12): the card lists each rename and how many lines it
+        # changes; nothing is written until it says yes.
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return None, f"Name the speakers (unavailable: {type(exc).__name__})"
+        return TR.prepare_names(args)
     if action in ("transcribe", "transcripts"):
-        # A recording into ONE new transcript file beside it (jarvis_transcripts.py,
-        # 2026-12-12). `transcribe` checks everything and returns the card's
+        # A recording into ONE new transcript file beside it, or every recording
+        # directly inside one folder, one card for the lot (jarvis_transcripts.py,
+        # 2026-12-12, steps 1 and 2). `transcribe` checks everything and returns the card's
         # words; nothing is written until the ordinary card says yes.
         # `transcripts` only reads the job list (names and counts, never words).
         try:
@@ -2120,6 +2371,39 @@ def _run_my_files(args: dict, plan_obj, **_) -> dict:
         if not state:
             return {"ok": False, "error": "that file was not worked out, so nothing was written."}
         return OFFICE.make(state)
+    if action == "make_book":
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return {"ok": False, "error": f"making the book is not available here "
+                                          f"({type(exc).__name__})"}
+        state = plan_obj if isinstance(plan_obj, dict) else None
+        if not state or not state.get("sources"):
+            return {"ok": False, "error": "that book was not worked out, so nothing was "
+                                          "written."}
+        return TR.run_book(state)
+    if action == "clean_transcript":
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return {"ok": False, "error": f"cleaning transcripts is not available here "
+                                          f"({type(exc).__name__})"}
+        state = plan_obj if isinstance(plan_obj, dict) else None
+        if not state or not state.get("items"):
+            return {"ok": False, "error": "that clean-up was not worked out, so nothing was "
+                                          "written."}
+        return TR.run_clean(state)
+    if action == "name_speakers":
+        try:
+            import jarvis_transcripts as TR
+        except Exception as exc:                  # noqa: BLE001
+            return {"ok": False, "error": f"naming speakers is not available here "
+                                          f"({type(exc).__name__})"}
+        state = plan_obj if isinstance(plan_obj, dict) else None
+        if not state or not state.get("transcript"):
+            return {"ok": False, "error": "that change was not worked out, so nothing was "
+                                          "changed."}
+        return TR.run_names(state)
     if action in ("transcribe", "transcripts"):
         try:
             import jarvis_transcripts as TR
@@ -2129,7 +2413,7 @@ def _run_my_files(args: dict, plan_obj, **_) -> dict:
         if action == "transcripts":
             return TR.status()
         state = plan_obj if isinstance(plan_obj, dict) else None
-        if not state or not state.get("recording"):
+        if not state or not (state.get("recording") or state.get("items")):
             return {"ok": False, "error": "that recording was not worked out, so nothing "
                                           "was started."}
         return TR.run(state)
@@ -7375,7 +7659,7 @@ TOOLS: dict = {
         "Drive one browser tab by naming page elements (role and accessible "
         "name). A missing or ambiguous element is reported, not guessed. "
         "read_new: a chat's new messages; read_page: the main text in "
-        "pieces. Stops if the page leaves the allowed sites or opens a tab. "
+        "pieces. Stops if it leaves the allowed sites or opens a tab. "
         "A form: fill it, end with one click marked final.",
         {"type": "object", "properties": {
             "goal": {"type": "string"},
@@ -7394,7 +7678,8 @@ TOOLS: dict = {
                 "within": {"type": "string", "description": "its section or row, if "
                     "two match"},
                 "value": {"type": "string", "description": "navigate: URL. type/select: "
-                    "text (saved secret: <secret>name</secret>). read_new: highest index "
+                    "text (saved secret: <secret>site_password</secret>). "
+                    "read_new: highest index "
                     "seen. read_page: offset (\"0\")"},
                 "why": {"type": "string"},
                 "irreversible": {"type": "boolean"},
@@ -8155,12 +8440,18 @@ TOOLS: dict = {
         "read_media: one recording's words. search_media: stored spoken and "
         "on-screen recording words. convert: pictures to one PDF, or one "
         "picture to another format. make_file: a NEW spreadsheet, document or "
-        "slides file. transcribe: a recording into a NEW transcript file beside it. "
-        "transcripts: how those are going.",
+        "slides file. transcribe: a recording or a folder into NEW transcript files "
+        "beside them. "
+        "transcripts: how those are going. name_speakers: in one transcript, words "
+        "like 'Speaker 1 = Grandma'. clean_transcript: a NEW copy without um/uh, "
+        "for a transcript or folder. make_book: a NEW Word draft from a folder's "
+        "transcripts (words: its title).",
         {"type": "object", "properties": {
             "action": {"type": "string", "enum": ["find", "search", "read", "map", "read_media",
                                                   "search_media", "convert", "make_file",
-                                                  "transcribe", "transcripts"]},
+                                                  "transcribe", "transcripts",
+                                                  "name_speakers", "clean_transcript",
+                                                  "make_book"]},
             "words": {"type": "string", "description": "a few words; for read, the part; for map, "
                                                        "the question"},
             "path": {"type": "string", "description": "read / read_media / transcribe: the full "
@@ -8186,6 +8477,12 @@ TOOLS: dict = {
             if str((args or {}).get("action") or "").strip().lower() == "make_file"
             else FILES_TRANSCRIPT_ACTION
             if str((args or {}).get("action") or "").strip().lower() == "transcribe"
+            else FILES_NAMES_ACTION
+            if str((args or {}).get("action") or "").strip().lower() == "name_speakers"
+            else FILES_CLEAN_ACTION
+            if str((args or {}).get("action") or "").strip().lower() == "clean_transcript"
+            else FILES_BOOK_ACTION
+            if str((args or {}).get("action") or "").strip().lower() == "make_book"
             else "file_read"),
         instead={"notes_search": "For Obsidian or Joplin notes, use notes_search.",
                  "file_read": "For a PDF or Word file, use this, not file_read."}),
@@ -14750,6 +15047,9 @@ class _TurnWatch:
         # words typed, things chosen, clicks - listed on the Submit card so the
         # owner sees every page's words in one place (jarvis_form_review.py).
         self.form_steps: list = []
+        # A form plan allowed after PUBLIC web reads only (jarvis_web_tasks.py):
+        # its site must then come from the owner's words or the search results.
+        self.form_after_search = False
         self.file_parts = 0          # document parts read this turn (FILES_PARTS_PER_TURN)
         # A spending table (jarvis_spending.py): the block the apps draw, taken
         # out of my_spending's result before the model read anything, and the
@@ -23191,6 +23491,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         _surf.note_turn(None if (private or _looks_temporary(request)) else _seen_id)
     except Exception:
         pass
+    # Tools that turn on by themselves for the task (jarvis_web_tasks.py part 3,
+    # 2026-12-20; [web_tasks] auto_tools, off by default): from the owner's OWN
+    # newest words only, a low-risk tool is on for this request only, and a tool
+    # that touches privacy asks the Tools page's own card first (a yes keeps it
+    # on). Off: exactly as before.
+    if enabled_tools is not None and not private and not watch.crisis:
+        enabled_tools = _auto_tools_for_task(watch, enabled_tools, checker, announce)
     # A request for a tool that is switched off: tell the model BEFORE it
     # writes, so the answer opens with the switch, not with a refusal.
     if enabled_tools is not None and not private and not watch.crisis:
@@ -24527,6 +24834,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # the last line of the answer that redid it - after the filter's flush,
         # so the filter never rewrites it, and above the claim and crisis lines,
         # which stay last. Only when the model really answered.
+        _follow_line = None
         if learned and learned.get("said") and "".join(model_words).strip():
             _learned_line = "\n\n" + str(learned["said"])
             model_words.append(_learned_line)
@@ -24652,6 +24960,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # is the general second look, off unless `[verify] post_answer` says
         # "shadow" or "on". It only ever ADDS words, asks the local model only,
         # and fails open: any trouble in it leaves the answer exactly as sent.
+        _conf_verdict = None
         try:
             import jarvis_verify as _JV
             _vmode = _JV.mode()
@@ -24676,11 +24985,35 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     convo.append({"role": "system", "content": _JV.retry_note(_verdict)})
                     _retried = True
                     one_round(offer_tools=False)
+                _conf_verdict = _verdict
                 verify_receipt = _JV.receipt(_verdict, mode_used=_vmode, retried=_retried)
         except ClientGone:
             raise
         except Exception:                                  # noqa: BLE001
             pass       # a failed check or retry costs the check, never the answer
+        # How sure Atlas is (jarvis_confidence.py, 2026-12-21): built from what
+        # can be checked - looked up or not, tools, the check above, saved facts,
+        # past marks - never the model's own feeling. Says nothing for an ordinary
+        # confident answer; one plain line when unsure or when it matters.
+        # Not under a follow-through question (at most one such line, and that
+        # one stays last), and not on a retirement what-if turn, whose words are
+        # code's own with their own disclaimer.
+        if (not private and not watch.crisis and not out.gone and not claimed_undone
+                and not _follow_line
+                # A turn about the owner's screen leaves no file behind.
+                and not watch.screen and not _has_screen_text_part(convo)
+                and not any(s.get("tool") == RETIREMENT_TOOL for s in steps)):
+            try:
+                import jarvis_confidence as _JC
+                _jc_line = _JC.after_answer(
+                    _newest_user_text(messages), "".join(model_words), steps,
+                    getattr(watch, "facts", ()), _conf_verdict)
+                if _jc_line:
+                    tell_owner(_jc_line)
+            except ClientGone:
+                raise
+            except Exception:                              # noqa: BLE001
+                pass
         finish = (last.finish if last else None) or ("stop" if last and last.ended else None)
         if finish == "tool_calls":
             # The last round asked for a tool anyway, after tools were taken
@@ -25776,6 +26109,61 @@ NO_URL_INSTALL_LINE = (
     "there - never downloaded from a link, so nothing was fetched from that address.)")
 
 
+def _auto_tools_for_task(watch, enabled_tools, checker, announce=None) -> set:
+    """This turn's tool set after "turn on tools for the task"
+    (jarvis_web_tasks.py part 3). Never raises: anything odd leaves the set as
+    it was. Only the owner's own typed or spoken words count (`newest_own_words`
+    is empty for a pasted or app-added message)."""
+    try:
+        import jarvis_web_tasks as WT
+        if not WT.auto_tools_on():
+            return enabled_tools
+        words = getattr(watch, "newest_own_words", "") or ""
+        if not words:
+            return enabled_tools
+        now = set(offered_tools(enabled_tools))
+        low, ask = WT.plan_auto_tools(words, now, set(TOOLS))
+    except Exception:                                        # noqa: BLE001
+        return enabled_tools
+    out = set(enabled_tools)
+    said = []
+    if low:
+        out.update(low)
+        said.append(WT.low_risk_line([_settings_tool_label(t, t) for t in low]))
+    cid = getattr(watch, "conversation_id", None)
+    for tool in ask:
+        if WT.declined(cid, tool):
+            continue
+        try:
+            import jarvis_asks_first as AF
+            card = WT.auto_card_intro(tool, words) + "\n\n" + AF.tool_enable_card(tool)
+            detail = {"text": card, "what": f"offer {AF.tool_label(tool).lower()} to the AI model",
+                      "setting": tool, "to": True, "leaves_this_pc": False,
+                      "asked_for_task": True}
+            verdict = checker(AF.ENABLE_TOOL_ACTION, detail, card)
+            _count_card(watch)(verdict)
+        except Exception:                                    # noqa: BLE001
+            continue
+        if _a_person_said_yes(verdict):
+            try:
+                AF.set_tools_enabled(tool, True)
+                out.add(tool)
+                said.append(f"Turned on after your yes, and kept on: "
+                            f"{_settings_tool_label(tool, tool)}.")
+            except Exception:                                # noqa: BLE001
+                said.append(f"You said yes, but {_settings_tool_label(tool, tool)} could not "
+                            "be switched on in the settings file.")
+        else:
+            WT.note_declined(cid, tool)
+    if announce is not None:
+        for line in said:
+            try:
+                announce(line)
+            except Exception:                                # noqa: BLE001
+                pass
+    return out
+
+
 def _off_tool_hint(owner_words: str, enabled=None) -> str:
     """ONE system line for the model when the owner's newest words ask for a
     tool that is switched off this turn, or "".
@@ -26491,6 +26879,11 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
     # refusal is what filler phrasings get and nothing is changed.
     if R.find_not_by_asking_words(asked) is not None:
         return stop(R.cannot_change_setting_words(asked))
+    # A setting an app keeps itself (the theme, vibration, interrupting Atlas):
+    # the sentence that changes it, never the general "cannot" list (2026-12-20).
+    app_words = getattr(R, "app_setting_tool_words", lambda _w: None)(asked)
+    if app_words:
+        return stop(app_words)
     setting = R.find_bool_setting_words(asked)
     choice = None if setting is not None else R.find_choice_setting_words(asked)
     wake_word = bool(setting is None and choice is None and R.wake_word_from_words(asked))

@@ -116,11 +116,15 @@ import {
   setMuted,
   stopTask,
   followTheme,
+  currentZoom,
   followZoom,
+  setZoom,
   start as startLink,
 } from "./jarvis-link.js";
 import { startVoice, setVoiceMode, setLevel, attachSpeechSource } from "./voice.js";
 import { createReadAloudStop, readStillFresh } from "./read-aloud.js";
+import { fqCreate, FQ_WORDS } from "./follow-up-queue.js";
+import { decide as decideMicPress, modeOf as micModeOf, DEFAULT_MODE as MIC_DEFAULT_MODE } from "./mic-press.js";
 import {
   lookLine,
   markMessage,
@@ -207,6 +211,7 @@ import {
   NEW_CONVERSATION,
   newConversationId,
   pairsAboveReadLine,
+  saveIdleNewChoice,
   sentProvenance,
   takeChatsGone,
   addToThread,
@@ -451,6 +456,8 @@ const dom = {
   answerSourcesLine: $("answer-sources-line"),
   answerSourcesList: $("answer-sources-list"),
   answerCloudOffer: $("answer-cloud-offer"),
+  answerThinkAgain: $("answer-think-again"),
+  thinkAgainTry: $("think-again-try"),
   answerChoices: $("answer-choices"),
   cloudOfferTry: $("cloud-offer-try"),
   cloudOfferDismiss: $("cloud-offer-dismiss"),
@@ -463,6 +470,7 @@ const dom = {
   approvalOptionsWhy: $("approval-options-why"),
   offlineRetry: $("offline-retry"),
   mic: $("mic"),
+  micQueue: $("mic-queue"),
   dictate: $("dictate"),
   voiceAuto: $("voice-auto"),
   liveToggle: $("jarvis-live-toggle"),
@@ -865,6 +873,15 @@ const state = {
   cloudOfferHeld: false,
   /** The kind a "yes for this session" would cover, or null (2026-12-19). */
   cloudSessionKind: null,
+  /** True when the offer is the QUIET one (2026-12-12): an easy question the
+   *  PC answered (gate "complexity", `offer_if_failed`), shown only if the
+   *  local answer fails its check. Its "Send it" sends that failed answer
+   *  back so the PC re-checks it before anything leaves. */
+  cloudOfferQuiet: false,
+  /** Was the answer on screen asked with thinking on (2026-12-12)? Then its
+   *  local second try is used up and "Think harder and try again" is not
+   *  offered again for it. */
+  lastThought: false,
   choices: [],
   /** Buttons for the question this answer ends on (`: jarvis-buttons`,
    *  answer-buttons.js), or null. */
@@ -2047,7 +2064,19 @@ function applyFaceTuningFromRoute(route) {
 function applyAppSettingFromRoute(route) {
   const change = parseAppSetting(route);
   if (!change) return;
-  applyAppSetting(change, { invoke: invokeStrict, saveHeard, saveOpenBarShown })
+  applyAppSetting(change, {
+    invoke: invokeStrict,
+    saveHeard,
+    saveOpenBarShown,
+    saveIdleNew: saveIdleNewChoice,
+    textSize: currentZoom,
+    // Every other window follows the saved size by itself; this one does not
+    // hear its own save, so its height is fitted again here.
+    setTextSize: (factor) => {
+      setZoom(factor);
+      requestAnimationFrame(() => requestAnimationFrame(() => syncWindowHeight()));
+    },
+  })
     .then((line) => { if (line) announce(line, "assertive"); })
     .catch(() => {});
 }
@@ -2094,6 +2123,15 @@ function cloudOfferFromRoute(route) {
   // offer may take a session yes (hard questions and second tries).
   state.cloudSessionKind = state.cloudOffer && route.session_ok === true
     && (route.kind === "question" || route.kind === "second_try") ? route.kind : null;
+  // The quiet offer (2026-12-12): an easy question the PC answered itself
+  // names a lane in `offer_if_failed`. paintCloudOffer() shows it only when
+  // the local answer then fails its check, and never as a held send.
+  state.cloudOfferQuiet = false;
+  if (!state.cloudOffer && route && route.gate === "complexity"
+      && typeof route.offer_if_failed === "string" && route.offer_if_failed) {
+    state.cloudOffer = route.offer_if_failed;
+    state.cloudOfferQuiet = true;
+  }
 }
 
 /**
@@ -3403,6 +3441,8 @@ function syncParkedBar() {
 
 /** Clears the gate. Called when it leaves the queue, however it left. */
 function closeApproval() {
+  // The mic list waited for this card; look again once it has closed.
+  setTimeout(drainMicQueue, 0);
   state.approval = null;
   liveCardShown(false);
   // Feasibility I110: no card left to watch. `openApproval`/`refreshApproval`
@@ -4639,7 +4679,7 @@ dom.shell.addEventListener("drop", (e) => {
  * (JARVIS-API.md section 18). Anything else is sent as no tag, which the PC
  * treats as not the owner's own words.
  */
-async function send(promptText, provenance = "typed", { live: isLive = false, cloudYes = false } = {}) {
+async function send(promptText, provenance = "typed", { live: isLive = false, cloudYes = false, localAnswer = null, think = false } = {}) {
   const message = promptText.trim();
   if (!message) return;
   // A note prefix files the rest instead of asking anything - see fileFromBar.
@@ -4705,6 +4745,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
       : null;
   renderPreviousAnswer();
   state.lastPrompt = message;
+  state.lastThought = Boolean(think);
   paintYouLine(message);
   // How it was asked, as given - so "Try again" under a failed answer sends
   // the same words with the same tag (a pasted question stays pasted).
@@ -4722,6 +4763,7 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // any) says otherwise - the last answer's offer does not carry over.
   state.cloudOffer = null;
   state.cloudOfferHeld = false;
+  state.cloudOfferQuiet = false;
   paintCloudOffer();
   state.choices = [];
   state.answerButtons = null;
@@ -4856,6 +4898,13 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
     // The chosen project (chat-project.js): only while one is chosen, and
     // never beside Incognito (`sent()` is null then).
     ...(projectChat.sent() ? { project: projectChat.sent().id } : {}),
+    // The quiet offer's tap (2026-12-12): the local answer that failed its
+    // check, sent back ONLY with cloudYes so the PC re-checks it before an
+    // easy question may leave. It is read on the PC and sent nowhere else.
+    ...(cloudYes && typeof localAnswer === "string" ? { localAnswer } : {}),
+    // "Think harder and try again" (2026-12-12): thinking for THIS one
+    // question on this PC (`think: true`, jarvis_thinking.asked_for_this_turn).
+    ...(think ? { think: true } : {}),
     // The owner's yes to "Try the cloud model" for THIS one question
     // (backend/cloud-say-yes.patch). stream_chat forwards it only when
     // true, the same rule it already follows for `temporary`.
@@ -5037,6 +5086,12 @@ function paintCloudOffer() {
     || !answerVerdict(state.lastPrompt, state.buffer, "").ok;
   const show = Boolean(state.cloudOffer) && state.phase === "done" && worth;
   dom.answerCloudOffer.hidden = !show;
+  // The local second try (2026-12-12): under a FAILED answer, once.
+  if (dom.answerThinkAgain) {
+    dom.answerThinkAgain.hidden = !(state.phase === "done" && !state.lastThought
+      && !dom.answer.classList.contains("wellbeing-crisis")
+      && state.lastPrompt && !answerVerdict(state.lastPrompt, state.buffer, "").ok);
+  }
   if (!show && dom.cloudConfirm) dom.cloudConfirm.hidden = true;
 }
 
@@ -5068,10 +5123,14 @@ async function sendToCloudForSession() {
 function sendToCloud() {
   const again = state.lastPrompt;
   const asked = state.lastAsked || "typed";
+  // The quiet offer sends the failed local answer back for the PC's own
+  // re-check; an ordinary offer sends nothing extra, exactly as before.
+  const localAnswer = state.cloudOfferQuiet ? String(state.buffer || "") : null;
   state.cloudOffer = null;
   state.cloudOfferHeld = false;
+  state.cloudOfferQuiet = false;
   paintCloudOffer();
-  if (again) send(again, asked, { cloudYes: true });
+  if (again) send(again, asked, { cloudYes: true, localAnswer });
 }
 
 /** "Cancel" on the card: nothing was sent; the offer is back. */
@@ -5086,6 +5145,15 @@ function dismissCloudOffer() {
   paintCloudOffer();
 }
 
+/** "Think harder and try again": the same question, this PC, thinking on. */
+function thinkAgain() {
+  const again = state.lastPrompt;
+  const asked = state.lastAsked || "typed";
+  if (dom.answerThinkAgain) dom.answerThinkAgain.hidden = true;
+  if (again) send(again, asked, { think: true });
+}
+
+if (dom.thinkAgainTry) dom.thinkAgainTry.addEventListener("click", thinkAgain);
 if (dom.cloudOfferTry) dom.cloudOfferTry.addEventListener("click", tryCloudModel);
 if (dom.cloudOfferDismiss) dom.cloudOfferDismiss.addEventListener("click", dismissCloudOffer);
 if (dom.cloudConfirmSend) dom.cloudConfirmSend.addEventListener("click", sendToCloud);
@@ -5095,6 +5163,7 @@ if (dom.cloudConfirmCancel) dom.cloudConfirmCancel.addEventListener("click", can
 function finishStream(phase, statusText) {
   state.abort = null;
   state.inFlight = null;
+  micQueueAfterAnswer(phase, statusText);
   dom.cursor.hidden = true;
   dom.stop.hidden = true;
 
@@ -5345,6 +5414,10 @@ function carryIntoNewChat(summary) {
  */
 function newConversation() {
   abortStream();
+  // A fresh conversation takes its waiting messages with it.
+  MQ.clear();
+  micPrivacy.clear();
+  paintMicQueue();
   state.turnQuestion = null;
   // closeCard empties the conversation itself, and says where the chat went
   // (it used to be emptied here first, so it never knew there had been one).
@@ -5493,28 +5566,119 @@ dom.reactorFace?.addEventListener("load", () => {
   readBarFaceAppearance();
 });
 
+/* ── The mic while Atlas is busy (2026-12-21) ──────────────────────────────
+   The PC's one choice (mic-press.js): queue the message (the default), stop
+   speaking and listen, or do nothing. A queued clip goes through the SAME
+   command and checks as any push-to-talk; only what happens to its words
+   differs. The list has the HUD's rules (follow-up-queue.js). */
+let micMode = MIC_DEFAULT_MODE;
+const MQ = fqCreate();
+/** What the PC said about each queued message's privacy, by item id. */
+const micPrivacy = new Map();
+/** "queue" or "interrupt" while the clip being recorded is for the list. */
+let micSide = "";
+/** How many times Stop has ended an answer: a clip still being heard waits too. */
+let micStops = 0;
+
+/** Re-read the PC's choice. Never throws; the last one stands. */
+function refreshMicMode() {
+  if (!IS_TAURI) return;
+  invokeStrict("get_mic_press")
+    .then((got) => {
+      micMode = micModeOf(got && got.mode);
+    })
+    .catch(() => {});
+}
+
+/** An answer is arriving, being spoken, or a queued clip is still being heard. */
+function micBusy() {
+  return Boolean(state.inFlight || state.abort) || jarvisTalking();
+}
+
 async function startPushToTalk() {
   if (micRecording || state.autoListening) return;
-  // Barge-in: holding the mic to talk again is as clear a signal as this
-  // app gets that whatever Jarvis was saying is done mattering right now.
-  noteCutOff();
-  stopSpeaking();
+  refreshMicMode();
+  const press = liveOnHere() ? "normal" : decideMicPress(micMode, micBusy());
+  if (press === "refused") {
+    announce("Still finishing the last one.", "assertive");
+    return;
+  }
+  micSide = press === "normal" ? "" : press;
+  if (press === "queue") {
+    // Atlas's own voice is held while the mic is open, so it is not on the
+    // clip. It carries on when the recording ends.
+    holdSpeechForRecording();
+    announce("Recording a message to send next.");
+  } else {
+    // Barge-in: holding the mic to talk again is as clear a signal as this
+    // app gets that whatever Jarvis was saying is done mattering right now.
+    noteCutOff();
+    stopSpeaking();
+  }
   micRecording = true;
   dom.mic.setAttribute("aria-pressed", "true");
   // While the owner talks: what the PC allows now, and its "One moment."
   // clip, so both are here before the answer needs them.
-  refreshVoiceFlow();
+  if (!micSide) refreshVoiceFlow();
   try {
     await invokeStrict("start_voice_capture");
   } catch (error) {
     micRecording = false;
     dom.mic.setAttribute("aria-pressed", "false");
+    releaseSpeechHold();
     announce(String((error && error.message) || error), "assertive");
   }
 }
 
+function holdSpeechForRecording() {
+  speechPaused = true;
+  clearTimeout(pauseTimer);
+  stopMoment();
+  stopFocusCallout();
+  if (currentAudio) currentAudio.pause();
+}
+
+function releaseSpeechHold() {
+  if (micSide === "queue") resumeSpeaking();
+}
+
+/** The words of a clip, or "" after saying why there are none. */
+function wordsHeard(heard) {
+  if (heard.silent) {
+    // The PC's own microphone-recovery sentence (voice.rs, backend
+    // MIC_SILENT_WORDS): the DEVICE is deaf, not the owner's voice. Shown
+    // before the voice-check wording below, which would blame the owner.
+    announce(heard.reason || "Microphone is returning silence - check the mute switch or Windows input device.", "assertive");
+    return "";
+  }
+  if (!heard.available) {
+    announce(heard.reason || "Speech recognition is not available here.", "assertive");
+    return "";
+  }
+  if (heard.tooShort) {
+    // Refused before the voice check (docs/JARVIS-API.md section 16): the
+    // PC's own sentence says how much more to say. Not "that did not
+    // sound like you" - it was never checked.
+    announce(heard.reason || "That was too short to be sure it was you. Say a little more.", "assertive");
+    return "";
+  }
+  if (!heard.isOwner) {
+    // Deliberately vague rather than naming a score/threshold: the point
+    // is that a voice which is not the owner's never becomes text, not to
+    // explain how close it came.
+    announce("That did not sound like you, so nothing was sent.", "assertive");
+    return "";
+  }
+  const text = heard.text.trim();
+  if (!text) announce("Nothing was heard.");
+  return text;
+}
+
 async function stopPushToTalk() {
   if (!micRecording) return;
+  const side = micSide;
+  releaseSpeechHold();
+  micSide = "";
   micRecording = false;
   dom.mic.setAttribute("aria-pressed", "false");
   // The owner's turn is over: a small "I heard you" (voice-flow.js) and the
@@ -5523,42 +5687,19 @@ async function stopPushToTalk() {
   // pointer cancel (abandonPushToTalk, below) never played this either.
   playHeardSound();
   inhaleReactor();
+  const stopsBefore = micStops;
   try {
     const heard = await invokeStrict("stop_voice_capture");
-    if (heard.silent) {
-      // The PC's own microphone-recovery sentence (voice.rs, backend
-      // MIC_SILENT_WORDS): the DEVICE is deaf, not the owner's voice. Shown
-      // before the voice-check wording below, which would blame the owner.
-      announce(heard.reason || "Microphone is returning silence - check the mute switch or Windows input device.", "assertive");
-      return;
-    }
-    if (!heard.available) {
-      announce(heard.reason || "Speech recognition is not available here.", "assertive");
-      return;
-    }
-    if (heard.tooShort) {
-      // Refused before the voice check (docs/JARVIS-API.md section 16): the
-      // PC's own sentence says how much more to say. Not "that did not
-      // sound like you" - it was never checked.
-      announce(heard.reason || "That was too short to be sure it was you. Say a little more.", "assertive");
-      return;
-    }
-    if (!heard.isOwner) {
-      // Deliberately vague rather than naming a score/threshold: the point
-      // is that a voice which is not the owner's never becomes text, not to
-      // explain how close it came.
-      announce("That did not sound like you, so nothing was sent.", "assertive");
-      return;
-    }
-    const text = heard.text.trim();
-    if (!text) {
-      announce("Nothing was heard.");
+    const text = wordsHeard(heard);
+    if (!text) return;
+    if (side) {
+      queueSpoken(text, privacyFromHeard(heard), side, stopsBefore);
       return;
     }
     state.voiceTurn = true;
-  // This VOICE turn may be read aloud; the PC's own switch decides (a typed
-  // turn never gets here). Re-read before the answer starts arriving.
-  refreshReadAloud();
+    // This VOICE turn may be read aloud; the PC's own switch decides (a typed
+    // turn never gets here). Re-read before the answer starts arriving.
+    refreshReadAloud();
     state.voicePrivacy = privacyFromHeard(heard);
     // The PC's own speech route wrote these words (stop_voice_capture), so
     // they go as "voice"; the PC checks that against what it transcribed.
@@ -5574,9 +5715,115 @@ async function stopPushToTalk() {
  *  this app holds everywhere else. */
 function abandonPushToTalk() {
   if (!micRecording) return;
+  releaseSpeechHold();
+  micSide = "";
   micRecording = false;
   dom.mic.setAttribute("aria-pressed", "false");
   invoke("cancel_voice_capture");
+}
+
+/** A heard message joins the list; "stop and listen" sends it at once. */
+function queueSpoken(text, privacy, side, stopsBefore) {
+  const res = MQ.add(text, "voice");
+  if (res === "full") return announce(FQ_WORDS.full, "assertive");
+  if (res === "too-long") return announce(FQ_WORDS.tooLong, "assertive");
+  if (res !== "added") return;
+  const id = MQ.items[MQ.items.length - 1].id;
+  micPrivacy.set(id, privacy);
+  if (side === "interrupt") {
+    // Like "Send now": it goes next, and an answer still arriving is stopped.
+    MQ.jumpTo(id);
+    if (state.abort) abortStream();
+  } else if (stopsBefore !== micStops) {
+    MQ.holdFor("stopped");
+  }
+  paintMicQueue();
+  drainMicQueue();
+}
+
+/** Sends the next waiting message once nothing is going on. */
+function drainMicQueue() {
+  // A waiting approval card is not pushed off the screen by the next message,
+  // and an attached picture is not sent with someone else's words; both are
+  // followed by another go (closeApproval, or the next answer's end).
+  if (micRecording || micBusy() || state.approval || state.capture) return;
+  if (!MQ.items.length || !MQ.beginRun()) return;
+  const item = MQ.takeNext();
+  MQ.endRun();
+  paintMicQueue();
+  if (!item) return;
+  state.voiceTurn = true;
+  refreshReadAloud();
+  state.voicePrivacy = micPrivacy.get(item.id) || null;
+  micPrivacy.delete(item.id);
+  send(item.text, item.provenance);
+}
+
+/** An answer ended: Stop or a failure holds the list; else the next goes. */
+function micQueueAfterAnswer(phase, statusText) {
+  if (statusText) micStops += 1;
+  if (phase === "error") MQ.holdFor("failed");
+  else if (statusText) MQ.holdFor("stopped");
+  paintMicQueue();
+  setTimeout(drainMicQueue, 0);
+}
+
+// How many were waiting at the last paint: a new one is said aloud. The list
+// itself is no live region, because it is hidden while empty.
+let micQueueShown = 0;
+
+function paintMicQueue() {
+  const box = dom.micQueue;
+  if (!box) return;
+  if (MQ.items.length > micQueueShown) {
+    announce(`${FQ_WORDS.title} (${MQ.items.length})`);
+  }
+  micQueueShown = MQ.items.length;
+  box.textContent = "";
+  box.hidden = MQ.items.length === 0;
+  if (box.hidden) return;
+  const el = (tag, cls, words) => {
+    const n = document.createElement(tag);
+    n.className = cls;
+    if (words != null) n.textContent = words;
+    return n;
+  };
+  const button = (words, label, onClick) => {
+    const b = el("button", "text-button", words);
+    b.type = "button";
+    b.setAttribute("aria-label", label);
+    b.addEventListener("click", onClick);
+    return b;
+  };
+  box.appendChild(el("div", "fq-title", `${FQ_WORDS.title} (${MQ.items.length})`));
+  if (MQ.pause && FQ_WORDS.paused[MQ.pause]) {
+    box.appendChild(el("div", "fq-paused", FQ_WORDS.paused[MQ.pause]));
+  }
+  MQ.items.forEach((item, i) => {
+    const row = el("div", "fq-row");
+    row.appendChild(el("span", "fq-text", `${i + 1}. ${item.text}`));
+    row.appendChild(button("Send now", `Send waiting message ${i + 1} now`, () => {
+      if (!MQ.jumpTo(item.id)) return;
+      if (state.abort) abortStream();
+      stopSpeaking();
+      drainMicQueue();
+      paintMicQueue();
+    }));
+    row.appendChild(button("Remove", `Remove waiting message ${i + 1}`, () => {
+      MQ.remove(item.id);
+      micPrivacy.delete(item.id);
+      paintMicQueue();
+    }));
+    box.appendChild(row);
+  });
+  if (MQ.pause) {
+    box.appendChild(button("Send next", "Send the next waiting message", () => {
+      MQ.resume();
+      paintMicQueue();
+      drainMicQueue();
+    }));
+  }
+  box.appendChild(el("div", "fq-note", FQ_WORDS.notSaved));
 }
 
 /* ==========================================================================
@@ -5970,6 +6217,7 @@ async function drainSpeechQueue() {
       clipPlaying = false;
       speaking = false;
       syncLiveAnswer();
+      setTimeout(drainMicQueue, 0);
     }
   }
 }
@@ -6102,7 +6350,7 @@ function stopFocusCallout() {
 function playFocusCallout(payload) {
   const uri = payload && typeof payload.uri === "string" ? payload.uri : "";
   if (!uri.startsWith("data:audio/wav;base64,")) return;
-  if (jarvisTalking() || focusAudio) return;
+  if (jarvisTalking() || focusAudio || micSide) return;
   if (focusStoppedAt && Date.now() - focusStoppedAt < FOCUS_STOP_QUIET_MS) return;
   const audio = new Audio(uri);
   focusAudio = audio;
@@ -6369,6 +6617,15 @@ listen("voice-speech-started", () => {
   if (ignoreWhileTalking(loadBargeIn(), jarvisTalking())) return;
   noteCutOff();
   stopSpeaking();
+});
+
+// A spoken "stop" for which the PC also ended running work (2026-12-15,
+// `stopped_work`; voice.rs emits it after "voice-speech-started"): the answer
+// still arriving is cancelled too, as the Stop button does. The PC has
+// already stopped its tools and any running task.
+listen("voice-stopped-work", () => {
+  abortStream();
+  silenceStoppedAnswer();
 });
 
 /** "Hey Atlas" was heard at the start of what you are saying (voice.rs
@@ -7207,6 +7464,10 @@ listen("stop-everything", () => {
   // recording that no longer exists (Rust answers "not recording", which the
   // owner would see as an error). Same three lines as `abandonPushToTalk`,
   // which is the other way a held clip is thrown away.
+  micSide = "";
+  micStops += 1;
+  MQ.holdFor("stopped");
+  paintMicQueue();
   if (micRecording) {
     micRecording = false;
     dom.mic.setAttribute("aria-pressed", "false");
@@ -7327,6 +7588,10 @@ window.addEventListener("focus", () => refreshNoteTargets());
 autoGrowPrompt();
 syncWindowHeight();
 refreshHealth();
+refreshMicMode();
+onEvent((frame) => {
+  if (frame && frame.kind === "mic_press") refreshMicMode();
+});
 // And asked again on the shared slow beat, because the one thing this window
 // shows that no event can report is whether the PC's own model is still
 // running. See `refreshHealth` and lane-warning.js.

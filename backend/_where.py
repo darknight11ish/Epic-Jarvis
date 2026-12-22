@@ -611,6 +611,7 @@ SHIPPED = (
     # model answer can never toggle it: there is no model tool and no route the
     # model reaches.
     "jarvis_read_aloud.py",
+    "jarvis_mic_press.py",
     # The Jarvis-owned local calendar (2026-10-29): the owner's own events in
     # `calendar.db`, ON when no settings file says otherwise, OFF keeps every
     # row. GET /api/calendar and the three writes come from its own install(),
@@ -894,6 +895,10 @@ SHIPPED = (
     # held in memory only (form-review.patch adds the gate lines and the
     # install block)
     "jarvis_form_review.py",
+    # Jobs on a website, start to finish (2026-12-20): the rules behind each
+    # [web_tasks] switch - search then book, per-site logins and the rest.
+    # Library only, no route and no patch: jarvis_agent imports it.
+    "jarvis_web_tasks.py",
     # "Ask several and compare": several of the conversations above, ONE
     # card, ONE summary. No patch of its own: jarvis_chatbot.py loads it and
     # chatbot-routes.patch already installs the routes that reach it.
@@ -1442,6 +1447,12 @@ SHIPPED = (
     # small settings file, no card either way. Standard library only, and no
     # patch: plugins/ready/smart-memory calls its install().
     "jarvis_smart_memory.py",
+    # Atlas's self-review (2026-12-21): a step runner and its steps. It only
+    # suggests; GET/POST /api/self_review from plugins/ready/self-review.
+    "jarvis_review_runner.py",
+    "jarvis_review_steps.py",
+    "jarvis_review_modes.py",
+    "jarvis_test_with_me.py",
     # Two-stage context compaction (2026-10-16, the owner's "have Jarvis keep
     # the thread"). Phase 1: a cleared older tool result becomes a small exact
     # stub - the tool, what it was aimed at, an outcome that says
@@ -2267,8 +2278,12 @@ SHIPPED = (
     # Model downloads survive a dropped connection (2026-12-21): arm() wraps
     # jarvis_models._pull_lines; jarvis_tool_updates calls it at start-up.
     "jarvis_download_retry.py",
+    "jarvis_confidence.py",  # how sure Atlas is, from evidence: shown when unsure or when it matters; the owner shapes it (2026-12-21) - no patch
     "jarvis_model_test.py",  # the Test this model flow (2026-12-21): the window sweep, chat wording, one card - no patch
     "jarvis_picture_look.py",  # pictures: zoom into one part of an attached picture, find where something is on it, compare two; secret blackout on every part (2026-12-15)
+    # Noticing and updating Ollama itself on one card (2026-12-21); started by
+    # jarvis_tool_updates, reached by chat.
+    "jarvis_ollama_update.py",
     "jarvis_bench.py"
 )
 

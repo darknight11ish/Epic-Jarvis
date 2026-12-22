@@ -95,6 +95,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -369,14 +370,10 @@ data class HomeState(
     val bindings: Bindings,
     /** OFF unless a voice turn is in flight. */
     val voicePhase: VoiceSession.Phase,
-    /**
-     * "Stop speaking when I press the mic" - this phone's own switch
-     * ([com.jarvis.client.voice.MicBargeIn]), ON by default (the owner's ask of
-     * 2026-11-13). With it on and a reply being spoken, the microphone stays
-     * usable while an answer streams too, because the press stops the speech
-     * instead of waiting for it. See [micPressStopsSpeech].
-     */
-    val micBargeIn: Boolean = com.jarvis.client.voice.MicBargeIn.DEFAULT,
+    /** "Mic button while Atlas is busy" - the PC's one choice ([com.jarvis.client.voice.MicPress]). */
+    val micPress: com.jarvis.client.voice.MicPress.Mode = com.jarvis.client.voice.MicPress.DEFAULT,
+    /** The microphone is open for a queued message. */
+    val queueRecording: Boolean = false,
     /**
      * Whether to show the microphone at all.
      *
@@ -773,6 +770,13 @@ data class HomeState(
      */
     val thinkOffered: Boolean = false,
     /**
+     * May the answer on screen get "Think harder and try again" (2026-12-12)?
+     * True only when this PC understands the one-question think field AND the
+     * answer on screen was not already a thought one, so it is offered once.
+     * It is still drawn only when that answer FAILED its quick check.
+     */
+    val thinkAgain: Boolean = false,
+    /**
      * The facts the answer on screen used, by id, for "Used 2 memories"
      * under it ([com.jarvis.client.net.MemoryUsed]). Ids only.
      */
@@ -876,19 +880,12 @@ data class HomeState(
 )
 
 /**
- * Will a press of the microphone stop the reply being spoken right now?
- *
- * ONLY when this phone's "Stop speaking when I press the mic" is on
- * ([com.jarvis.client.voice.MicBargeIn], ON by default) AND a voice turn is
- * really SPEAKING - a reply that is THINKING or VERIFYING makes no sound, so
- * there is nothing to stop. That one answer keeps the microphone usable while
- * an answer streams (the press is the way out now), and it drops the "Jarvis is
- * answering. Tap Stop..." line for exactly that press - see [MicWords.heldLine]
- * and [com.jarvis.client.voice.VoiceSession.begin].
+ * May the mic be pressed while an answer streams? One rule with the press
+ * itself: [com.jarvis.client.voice.MicPress].
  */
-internal fun HomeState.micPressStopsSpeech(): Boolean =
-    com.jarvis.client.voice.MicBargeIn.interrupts(
-        micBargeIn,
+internal fun HomeState.micPressWorksWhileBusy(): Boolean =
+    com.jarvis.client.voice.MicPress.pressable(
+        micPress,
         voicePhase == VoiceSession.Phase.SPEAKING,
     )
 
@@ -1164,6 +1161,8 @@ data class HomeActions(
     val onAnswerButtonsExpired: () -> Unit = {},
     /** Dismisses [HomeState.cloudOffer] without asking anything. */
     val onDismissCloudOffer: () -> Unit = {},
+    /** "Think harder and try again" ([com.jarvis.client.net.ChatSession.thinkAgainForLast]). */
+    val onThinkAgain: () -> Unit = {},
     /**
      * Undo the inbox tidy on [HomeState.inboxTidy] - one tap, no card
      * ([com.jarvis.client.JarvisRuntime.inboxTidyUndoDetached]). Held on a
@@ -1607,6 +1606,7 @@ fun HomeScreen(
         // Jarvis Live's sign on Home while it is on (here or on the PC) -
         // the review's C2: Live was invisible here, and hard to find.
         HomeLiveStrip(onOpen = actions.onOpenLive)
+        HomeWebJobStrip()
         state.keepAliveOffer?.let { KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive) }
         // One gentle tip when the words just sent fit it (ui/screens/AbilityTipsPlate.kt).
         AbilityTipLine(said = state.lastUserText, streaming = state.streaming)
@@ -2207,6 +2207,8 @@ private fun ConversationList(
                 onTryCloud = actions.onTryCloud,
                 onTryCloudSession = actions.onTryCloudSession,
                 onDismissCloudOffer = actions.onDismissCloudOffer,
+                thinkAgain = state.thinkAgain,
+                onThinkAgain = actions.onThinkAgain,
                 used = UsedAnswer(
                     ids = state.usedIds,
                     canAct = state.link == LinkState.CONNECTED && !state.stale,
@@ -3057,6 +3059,70 @@ private fun HomeLiveStrip(onOpen: () -> Unit) {
         }
         if (on) Quiet(rules.END_LIVE, onClick = { com.jarvis.client.JarvisRuntime.liveEndNow("owner") })
         Quiet(if (sign.move) "Move it here" else "Open", onClick = onOpen)
+    }
+}
+
+/**
+ * Watching a website job (2026-12-20, net/BrowserLive.kt). While Atlas works on
+ * a website, one line says where and which step; Watch shows a picture of that
+ * browser tab, asked for only while it is open and held for this screen only.
+ * The PC's own words; nothing here acts on the job.
+ */
+@Composable
+private fun HomeWebJobStrip() {
+    var status by remember { mutableStateOf<com.jarvis.client.net.BrowserLive.Status?>(null) }
+    var watching by remember { mutableStateOf(false) }
+    LaunchedEffect(watching) {
+        while (true) {
+            val now = com.jarvis.client.JarvisRuntime.readBrowserLive(watching)
+            status = now
+            if (watching && now?.running != true) {
+                watching = false
+                break
+            }
+            delay(com.jarvis.client.net.BrowserLive.pollMs(watching))
+        }
+    }
+    val s = status ?: return
+    if (!s.running) return
+    val chrome = LocalChrome.current
+    Column(Modifier.fillMaxWidth().background(chrome.surface1).padding(start = 16.dp, end = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                s.words,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textMid,
+                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+            )
+            Quiet(
+                if (watching) com.jarvis.client.net.BrowserLive.HIDE else com.jarvis.client.net.BrowserLive.WATCH,
+                onClick = { watching = !watching },
+            )
+        }
+        if (watching) {
+            val picture = remember(s.jpeg) {
+                s.jpeg?.let { data ->
+                    runCatching {
+                        val bytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT)
+                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                    }.getOrNull()
+                }
+            }
+            if (picture != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = picture,
+                    contentDescription = com.jarvis.client.net.BrowserLive.PICTURE_LABEL,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                )
+            } else if (s.pictureWords.isNotEmpty()) {
+                Text(
+                    s.pictureWords,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textMid,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+            }
+        }
     }
 }
 
@@ -4265,6 +4331,9 @@ private fun Reply(
     onTryCloud: () -> Unit = {},
     onTryCloudSession: (String) -> Unit = {},
     onDismissCloudOffer: () -> Unit = {},
+    // "Think harder and try again" (2026-12-12): the local second try.
+    thinkAgain: Boolean = false,
+    onThinkAgain: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
     val motion = LocalMotion.current
@@ -4459,6 +4528,14 @@ private fun Reply(
                 // ([com.jarvis.client.net.CloudCheck], the PC's own rule), or
                 // when the owner asked for the cloud and the PC held the send
                 // (`held`). A finished, good local answer simply stands.
+                // The local second try comes first (2026-12-12): under an answer
+                // that failed its check, once, before any cloud offer.
+                if (thinkAgain && !crisis && answerAtMs != null &&
+                    !com.jarvis.client.net.CloudCheck.verdict(text).ok
+                ) {
+                    Gap(6)
+                    Quiet(com.jarvis.client.net.CloudCheck.THINK_AGAIN, onClick = onThinkAgain)
+                }
                 val cloudWorth = cloudCard != null && (cloudCard.held ||
                     (answerAtMs != null && !com.jarvis.client.net.CloudCheck.verdict(text).ok))
                 if (cloudOffer != null && !crisis && cloudWorth) {
@@ -6096,8 +6173,8 @@ private fun Composer(
                 // it the greyed button made the press impossible, which was
                 // half of what the owner was reporting.
                 enabled = (state.link == LinkState.CONNECTED || state.phoneHearsAway) && !handsfreeNow.listening &&
-                    (!state.streaming || state.micPressStopsSpeech()),
-                capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
+                    (!state.streaming || state.micPressWorksWhileBusy()),
+                capturing = state.voicePhase == VoiceSession.Phase.CAPTURING || state.queueRecording,
                 micLevel = micLevel,
                 onBegin = actions.onVoiceBegin,
                 onHoldStarted = actions.onVoiceHoldStarted,
@@ -6169,7 +6246,7 @@ private fun Composer(
             voiceOffered = state.voiceOffered,
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
-            bargeIn = state.micPressStopsSpeech(),
+            bargeIn = state.micPressWorksWhileBusy(),
             hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Text(
@@ -6397,8 +6474,8 @@ private fun VoiceBar(
                         VoiceButton(
                             enabled = state.voiceOffered &&
                                 (state.link == LinkState.CONNECTED || state.phoneHearsAway) &&
-                                (!state.streaming || state.micPressStopsSpeech()),
-                            capturing = state.voicePhase == VoiceSession.Phase.CAPTURING,
+                                (!state.streaming || state.micPressWorksWhileBusy()),
+                            capturing = state.voicePhase == VoiceSession.Phase.CAPTURING || state.queueRecording,
                             micLevel = micLevel,
                             onBegin = actions.onVoiceBegin,
                             onHoldStarted = actions.onVoiceHoldStarted,
@@ -6444,7 +6521,7 @@ private fun VoiceBar(
             voiceOffered = state.voiceOffered,
             // A press that stops the reply being spoken is not "Jarvis is
             // answering" - the line would name a reason that no longer holds.
-            bargeIn = state.micPressStopsSpeech(),
+            bargeIn = state.micPressWorksWhileBusy(),
             hearsOnPhone = state.phoneHearsAway,
         )?.let { why ->
             Gap(6)

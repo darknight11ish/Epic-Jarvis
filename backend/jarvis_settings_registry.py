@@ -1503,6 +1503,104 @@ def set_model_pick_move_up(value, *, peer=None, local=None) -> Outcome:
                            "auto-pick move-up rule", peer=peer, local=local)
 
 
+def set_forms_after_search(on: bool, *, peer=None, local=None) -> Outcome:
+    """"Search, then book" (jarvis_web_tasks.py, 2026-12-20): `[web_tasks]
+    book_after_search`, through jarvis_limits.change - the same route the Limits
+    row on both apps calls. ON is a loosening and raises its one card there;
+    OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the forms after a web search switch")
+    code, out = LIM.change({"key": "web_book_after_search", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. Atlas may now fill in a form after a web search "
+                                  "in the same request. The form still waits for your yes."
+                                  if on else
+                                  "Done. Atlas no longer fills in a form after a web "
+                                  "search."))
+
+
+def set_website_logins(on: bool, *, peer=None, local=None) -> Outcome:
+    """Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20):
+    `[web_tasks] site_logins`, through jarvis_limits.change. ON is a loosening
+    and raises its one card there; OFF is at once and keeps the saved logins,
+    unused, until they are forgotten."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the website logins switch")
+    code, out = LIM.change({"key": "web_site_logins", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. Atlas may now use a login you saved for a "
+                                  "website, on that website only, and asks once before "
+                                  "it first uses each one." if on else
+                                  "Done. Atlas will not use any saved website login. "
+                                  "They stay saved until you ask me to forget them."))
+
+
+def set_auto_tools(on: bool, *, peer=None, local=None) -> Outcome:
+    """Tools that turn on by themselves for the task (jarvis_web_tasks.py part
+    3, 2026-12-20): `[web_tasks] auto_tools`, through jarvis_limits.change. ON
+    is a loosening and raises its one card there; OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the switch for turning on the tools a request needs")
+    code, out = LIM.change({"key": "web_auto_tools", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. A request that needs a low-risk tool now gets it "
+                                  "for that request, and a tool that touches your privacy "
+                                  "asks you first." if on else
+                                  "Done. Atlas no longer turns on tools by itself."))
+
+
+def set_live_view(on: bool, *, peer=None, local=None) -> Outcome:
+    """Watching a website job (jarvis_web_tasks.py part 4, 2026-12-20):
+    `[web_tasks] live_view`, through jarvis_limits.change. ON asks its one card
+    there; OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the live view switch")
+    code, out = LIM.change({"key": "web_live_view", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. While Atlas works on a website, both apps can show "
+                                  "a picture of it after every step." if on else
+                                  "Done. Website jobs are no longer shown as pictures."))
+
+
+def set_background_web(on: bool, *, peer=None, local=None) -> Outcome:
+    """Website jobs in the background (2026-12-20): `[web_tasks] background`.
+    At once either way: it only changes whether the browser starts minimized."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the background switch for website jobs")
+    code, out = LIM.change({"key": "web_background", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. The browser Atlas works in will start minimized "
+                                  "from the next time it starts." if on else
+                                  "Done. The browser Atlas works in will open normally."))
+
+
+def set_pay_saved_card(on: bool, *, peer=None, local=None) -> Outcome:
+    """Paying with a card the website saved (jarvis_web_tasks.py part 5,
+    2026-12-20): `[web_tasks] pay_saved_card`, through jarvis_limits.change.
+    ON asks its one card there; OFF is at once."""
+    try:
+        import jarvis_limits as LIM
+    except Exception:
+        return _missing("the switch for paying with a saved card")
+    code, out = LIM.change({"key": "web_pay_saved_card", "value": bool(on)},
+                           peer=peer, local=local)
+    return _say(code, out, on_ok=("Done. At a payment page Atlas will show you the total on a "
+                                  "card, and pay with the website's saved card only after "
+                                  "your yes." if on else
+                                  "Done. At a payment page Atlas will stop and leave the page "
+                                  "for you."))
+
+
 def set_humor(on: bool, *, peer=None, local=None) -> Outcome:
     """The humour switch: `jarvis_manner.handle_set({"humor": ...})`, the same
     function Settings calls. At once either way - it changes wording only.
@@ -2201,6 +2299,19 @@ def set_answer_style(style: str, *, peer=None, local=None) -> Outcome:
         return _missing("\"how a long answer is laid out\"")
     ok, _now, said = AS.handle_set({"style": style})
     return Outcome(bool(ok), said)
+
+
+# What the microphone button does while Atlas is busy (jarvis_mic_press.py,
+# 2026-12-21). Unlike its neighbours a chat change raises ONE card in either
+# direction (the owner's ruling); the two apps' Settings taps go straight to
+# that module's route.
+def set_mic_press(mode: str, *, peer=None, local=None) -> Outcome:
+    try:
+        import jarvis_mic_press as MP
+    except Exception:
+        return _missing("\"the microphone button while Atlas is busy\"")
+    ok, waiting, said = MP.request_from_chat(mode)
+    return Outcome(bool(ok), said, waiting=waiting)
 
 
 # The answer-button choices (jarvis_answer_buttons.py, 2026-12-14; the owner's
@@ -3842,6 +3953,41 @@ BOOL_SETTINGS: tuple = (
                 "a plain hey atlas starts live",
                 "a plain hey atlas opens live"),
                None, set_live_wake_alone_starts),
+    # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a Limits row on
+    # both apps. ON asks one card (a loosening), OFF is at once.
+    BoolSetting("forms_after_search",
+               ("forms after a web search", "filling in forms after a web search",
+                "fill in a form after a web search", "booking after a web search",
+                "search then book", "search and book"),
+               None, set_forms_after_search),
+    # Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20).
+    BoolSetting("website_logins",
+               ("website logins", "web site logins", "logins for websites",
+                "site logins", "saved website logins", "website sign-ins"),
+               None, set_website_logins),
+    # Tools that turn on by themselves for the task (2026-12-20).
+    BoolSetting("auto_tools",
+               ("turning on tools for a request", "automatic tools", "auto tools",
+                "tools turning on by themselves", "turning on the tools a request needs",
+                "tools on demand"),
+               None, set_auto_tools),
+    # Watching a website job, and running it in the background (2026-12-20).
+    BoolSetting("live_view",
+               ("the live view", "live view", "watching website jobs",
+                "the website live view", "watching atlas on a website",
+                "the browser live view"),
+               None, set_live_view),
+    BoolSetting("background_web_jobs",
+               ("website jobs in the background", "background website jobs",
+                "background mode", "the background mode", "running website jobs in the background",
+                "the minimized browser"),
+               None, set_background_web),
+    # Paying with a card the website saved (2026-12-20).
+    BoolSetting("pay_saved_card",
+               ("paying with a saved card", "pay with a saved card",
+                "paying with the website's saved card", "paying on websites",
+                "website payments", "saved card payments"),
+               None, set_pay_saved_card),
     # "Occasional light humour in answers" (settings.html id="mn-humor").
     # Wording only: it never changes what Jarvis does, so no card either way.
     BoolSetting("humor",
@@ -4642,7 +4788,32 @@ FLOATING_SIZE_CHOICES = (
     ("smaller", "smaller"),
 )
 
+#: The apps' own Text size (2026-12-22, "make the text bigger"). A percent of
+#: normal, or one step from where it is now; each app moves to the nearest of
+#: its OWN steps (settings.js TEXT_SIZES; AppearanceScreen.kt TEXT_SCALES).
+TEXT_SIZE_CHOICES = (
+    ("small", "90"), ("smallest", "90"), ("tiny", "90"),
+    ("normal", "100"), ("default", "100"), ("medium", "100"), ("regular", "100"),
+    ("large", "120"), ("big", "120"), ("130", "130"),
+    ("extra large", "150"), ("huge", "150"), ("biggest", "150"), ("largest", "150"),
+    ("bigger", "bigger"), ("larger", "bigger"), ("smaller", "smaller"),
+)
+
+#: The phone's own media volume (2026-12-22, "turn the volume down"). The PC's
+#: volume is the PC's own (jarvis_media.volume), so it is not a row here.
+PHONE_VOLUME_CHOICES = (
+    ("up", "up"), ("louder", "up"), ("down", "down"), ("quieter", "down"),
+    ("mute", "mute"), ("unmute", "unmute"),
+) + tuple((str(n), str(n)) for n in range(0, 101, 10))
+
 APP_SETTINGS: tuple = (
+    AppSetting("text_size", "Text size", (APP_PC, APP_PHONE),
+               ("the text size", "text size", "the font size", "font size",
+                "the size of the text"),
+               choices=TEXT_SIZE_CHOICES, noun="the text size"),
+    AppSetting("phone_volume", "The phone's media volume", (APP_PHONE,),
+               ("the phone volume", "phone volume", "my phone volume"),
+               choices=PHONE_VOLUME_CHOICES, noun="the phone's volume"),
     AppSetting("floating_face", "Show the floating face", (APP_PC,),
                ("the floating face", "floating face", "the floating atlas face"),
                pc_row="floating-enabled",
@@ -4858,6 +5029,10 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     shown = setting.value_words(value)
     if setting.key == "floating_size":
         return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
+    if setting.key == "text_size":
+        return _text_size_words(value, place), {"key": setting.key, "value": value}
+    if setting.key == "phone_volume":
+        return _phone_volume_words(value), {"key": setting.key, "value": value}
     if setting.choices:
         lead = f"On {place}, setting {setting.names[0]} to {shown}."
         others = []
@@ -4889,6 +5064,31 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     # AppSettingRoute.kt).
     wire = value if setting.choices else ("on" if value else "off")
     return lead + undo, {"key": setting.key, "value": wire}
+
+
+def _text_size_words(value: str, place: str) -> str:
+    """The answer for a text size. The PC cannot see the app's size, so it says
+    what is being asked for and how to change it back."""
+    if value in ("bigger", "smaller"):
+        back = "smaller" if value == "bigger" else "bigger"
+        return (f"On {place}, making the text one size {value}. To change it back, "
+                f"say \"make the text {back}\".")
+    named = {"90": "small", "100": "normal", "120": "large", "130": "about 130%",
+             "150": "extra large"}[value]
+    return (f"On {place}, making the text {named}. To change it, say \"make the text "
+            "small\" (or normal, large or extra large).")
+
+
+def _phone_volume_words(value: str) -> str:
+    if value in ("up", "down"):
+        back = "down" if value == "up" else "up"
+        return (f"Turning this phone's volume {value} a little. To change it back, "
+                f"say \"turn the volume {back}\".")
+    if value in ("mute", "unmute"):
+        back = "unmute" if value == "mute" else "mute"
+        word = "Muting" if value == "mute" else "Unmuting"
+        return f"{word} this phone's media sound. To undo it, say \"{back} the volume\"."
+    return f"Setting this phone's volume to {value}%."
 
 
 def _floating_size_words(value: str, surface: str, place: str) -> str:
@@ -5650,6 +5850,34 @@ def set_live_idle(seconds, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+# --- how many suggestions Atlas makes on its own (2026-12-12) --------------
+#
+# THE OWNER'S ASK: "build all of it but make sure it doesn't become annoying".
+# The value is the `nudges_per_day` row of jarvis_limits.LIMITS ([nudges].per_day:
+# 0, 1 or 3), which jarvis_backoff reads before Atlas offers anything by itself.
+# This is the spoken and Live name for that row, and it writes through
+# jarvis_limits.change - the same function both apps' Limits screens POST to -
+# so a sentence and a tap are one path. No card either way: fewer suggestions
+# tighten, and more lets Atlas start nothing it could not already offer.
+NUDGES_LIMIT_KEY = "nudges_per_day"
+
+
+def set_nudges_per_day(value, *, peer=None, local=None) -> Outcome:
+    """Set how many suggestions Atlas may make on its own in a day (0, 1 or 3)."""
+    try:
+        import jarvis_limits as JL
+    except Exception:
+        return _missing("how often Atlas suggests things")
+    if JL.find(NUDGES_LIMIT_KEY) is None:
+        return _missing("how often Atlas suggests things")
+    try:
+        code, out = JL.change({"key": NUDGES_LIMIT_KEY, "value": int(value)},
+                              peer=peer, local=local)
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Outcome(False, "How often Atlas suggests things could not be saved "
+                              f"({type(exc).__name__}), so nothing was changed.")
+    return _say(code, out)
+
 # --- the rest of Live's timings and switches (2026-12-12) --------------------
 #
 # THE OWNER'S ASK, in his words: "I also want everything throughout atlas
@@ -6173,6 +6401,31 @@ CHOICE_SETTINGS: tuple = (
                "more often": 3, "more tasks": 3, "longer writing too": 3},
         set_model_pick_move_up,
         "which requests are hard enough for auto-pick to move up to the big model"),
+    ChoiceSetting(
+        "mic_press",
+        ("the mic button while atlas is busy", "the mic button while atlas is talking",
+         "what the mic button does", "what the mic does while atlas is talking",
+         "the microphone button while atlas is busy"),
+        "voice", {"queue": "queue", "queue my message": "queue",
+                  "queue it": "queue", "stop speaking and listen": "stop",
+                  "stop and listen": "stop", "stop speaking": "stop",
+                  "interrupt": "stop", "do nothing": "wait",
+                  "do nothing until finished": "wait", "wait": "wait",
+                  "wait until finished": "wait"},
+        set_mic_press,
+        describe="what the microphone button does while Atlas is thinking or speaking"),
+    ChoiceSetting(
+        "nudges_per_day",
+        ("how often atlas suggests things", "atlas's own suggestions",
+         "suggestions atlas makes on its own", "how often atlas nudges me",
+         "atlas's nudges", "the nudges", "nudges", "suggestions"),
+        "limits", {"no suggestions": 0, "none": 0, "off": 0, "never": 0,
+                   "one a day": 1, "once a day": 1, "one": 1,
+                   "up to three a day": 3, "a few": 3, "a few a day": 3,
+                   "three": 3, "up to three": 3},
+        set_nudges_per_day,
+        "how many suggestions Atlas makes on its own in a day (none, one a day, "
+        "or a few; your own reminders always go off)"),
     ChoiceSetting(
         "handoff_mode",
         ("the captcha hand-off", "the handoff", "the hand-off",
@@ -7146,6 +7399,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             if value is None:
                 return None
             return _option_words(setting, value) or "custom"
+        if key == "nudges_per_day":
+            import jarvis_backoff as BO
+            return _option_words(setting, BO.daily_cap())
         if key == "chat_history_exchanges":
             import jarvis_limits as JL
             row = JL.find(HISTORY_LIMIT_KEY)
@@ -7165,6 +7421,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             # sentence: the word he hears is the word he may say back, and
             # "undo" resolves it through `choice_from_words`.
             return None if row is None else _option_words(setting, LIM.value_of(row))
+        if key == "mic_press":
+            import jarvis_mic_press as MP
+            return _option_words(setting, MP.mode())
         if key == "handoff_mode":
             import jarvis_handoff_mode as HM
             mode = str((HM.view() or {}).get("mode") or "")
@@ -9017,3 +9276,227 @@ def chat_change_card(setting, value) -> str:
         return ""
     return _CHAT_CARD_REFUSED.get(getattr(verdict, "outcome", None),
                                   "That was not approved, so nothing was changed.")
+
+
+#   "Atlas" in a setting's name, and a Limits row is not its neighbour
+#   (2026-12-20, the settings review)
+# --------------------------------------------------------------------------
+#
+# APPENDED AT THE END ON PURPOSE: about twenty open pull requests edit this
+# file, and the end is the one place none of their hunks claim.
+#
+# 1. THE ATLAS NAME. The product is Atlas (the owner's ruling of 2026-11-18),
+#    but twelve rows still spell a name "Jarvis ..." with no Atlas twin, so
+#    "set when Atlas Live ends to Windows lock" named nothing while the Jarvis
+#    sentence worked. The exact finders below accept the Atlas spelling of any
+#    Jarvis name: a sentence that already matches is untouched, and only a miss
+#    is tried again with "atlas" read as "jarvis". The row tables and their
+#    first names are unchanged, so nothing that pins them moves.
+#
+# 2. A LIMITS ROW IS NOT ITS NEIGHBOUR. The tolerant matcher accepts words that
+#    CONTAIN a switch's whole name, so "keep Atlas quiet during my hours" - the
+#    Limits row "Keep Jarvis quiet during my hours", word for word - contained
+#    "quiet hours" and turned on the PC's notification quiet hours instead. A
+#    sentence that IS another Limits row's own title now names no switch here:
+#    it is refused (the model is told it cannot change it this way), never
+#    turned into a different setting.
+
+_ATLAS_WORD = re.compile(r"\batlas('s|s)?\b")
+
+
+def _jarvis_twin(words: str) -> str:
+    return _ATLAS_WORD.sub(lambda m: "jarvis" + (m.group(1) or ""),
+                           " ".join(str(words or "").lower().split()))
+
+
+def _with_atlas_twin(finder):
+    def find(words):
+        got = finder(words)
+        if got is None:
+            twin = _jarvis_twin(words)
+            if twin and twin != " ".join(str(words or "").lower().split()):
+                got = finder(twin)
+        return got
+
+    find.__name__ = finder.__name__
+    find.__doc__ = finder.__doc__
+    find.__wrapped__ = finder
+    return find
+
+
+for _finder_name in ("find_bool_setting", "find_choice_setting", "find_number_setting",
+                     "find_app_setting", "find_section"):
+    if _finder_name in globals():
+        globals()[_finder_name] = _with_atlas_twin(globals()[_finder_name])
+
+
+def _limits_row_named(words: str):
+    """The `jarvis_limits` row whose own title `words` is, or None."""
+    try:
+        import jarvis_limits as JL
+    except Exception:                       # noqa: BLE001 - older PC
+        return None
+    text = _setting_words(_jarvis_twin(words))
+    if not text:
+        return None
+    for row in tuple(getattr(JL, "LIMITS", ()) or ()):
+        title = re.sub(r"\(on your pc\)", " ", str(getattr(row, "title", "")).lower())
+        if title and _setting_words(_jarvis_twin(title)) == text:
+            return row
+    return None
+
+
+def _not_a_neighbouring_limit(finder, linked):
+    def find(words):
+        got = finder(words)
+        if got is None:
+            return None
+        row = _limits_row_named(words)
+        if row is not None and row.key != linked(got):
+            return None
+        return got
+
+    find.__name__ = finder.__name__
+    find.__doc__ = finder.__doc__
+    find.__wrapped__ = finder
+    return find
+
+
+#: The web task switches are the `jarvis_limits` rows of the same words, under
+#: the rows' own `web_` keys.
+_WEB_LIMIT = {
+    "forms_after_search": "web_book_after_search",
+    "website_logins": "web_site_logins",
+    "auto_tools": "web_auto_tools",
+    "live_view": "web_live_view",
+    "background_web_jobs": "web_background",
+    "pay_saved_card": "web_pay_saved_card",
+}
+find_bool_setting_words = _not_a_neighbouring_limit(
+    find_bool_setting_words,
+    lambda b: _NOTIFY_LIMIT.get(b.key) or _WEB_LIMIT.get(b.key, b.key))
+find_number_setting_words = _not_a_neighbouring_limit(
+    find_number_setting_words, lambda n: n.limit_key)
+find_choice_setting_words = _not_a_neighbouring_limit(
+    find_choice_setting_words, lambda c: c.key)
+#   The phone's own settings, by asking (2026-12-20, the settings review)
+# --------------------------------------------------------------------------
+#
+# The review found about fifteen settings the phone keeps for itself with no
+# chat or Live path at all - interrupting Atlas, what Live does when you talk
+# over it, vibration, full-screen Live, update checks - and one the desktop
+# keeps too (when a new conversation starts). The owner chose to bring them in
+# ("7b", 2026-12-20). They are APP settings like the theme: the PC changes
+# nothing, the answer names the wish in X-Jarvis-Route's `app_setting`, and the
+# app that asked applies it through the same code its Settings screen uses
+# (AppSettingRoute.kt `PHONE_KEYS`, app-settings-route.js `PC_KEYS`).
+#
+# Left out on purpose: the quick tile and Home widget slots (several values at
+# once - Settings is clearer), and nothing here touches security, so none of
+# these rows asks for the fingerprint.
+#
+# APPENDED AT THE END ON PURPOSE (about twenty open pull requests edit this
+# file); the lookup tables are rebuilt from the longer tuple below.
+
+_PHONE_ONLY_APP_SETTINGS: tuple = (
+    AppSetting("interrupt", "Interrupting Atlas", (APP_PHONE,),
+               ("interrupting atlas", "interrupting", "interrupting atlas while it talks",
+                "interrupting atlas on this phone", "talking over atlas", "barge in",
+                "interrupt atlas while it talks", "interrupt by voice"),
+               choices=(("by voice", "voice"), ("voice", "voice"),
+                        ("talking over it", "voice"), ("by button", "tap"),
+                        ("by button only", "tap"), ("button only", "tap"), ("tap", "tap"),
+                        ("off", "off"), ("never", "off"), ("don't interrupt", "off")),
+               on_value="voice", off_value="off",
+               noun="interrupting Atlas"),
+    AppSetting("live_talk_over", "When you talk over Atlas in Live", (APP_PHONE,),
+               ("when i talk over atlas in live", "talking over atlas in live",
+                "what live does when i talk over it", "live talk over",
+                "when i talk over atlas", "the live barge in style"),
+               choices=(("pause", "pause"), ("pause at once", "pause"),
+                        ("go quiet", "pause"), ("stop talking", "pause"),
+                        ("lower its voice first", "lower"), ("lower its voice", "lower"),
+                        ("lower", "lower"), ("quieter", "lower"), ("keep talking quietly", "lower")),
+               noun="what Live does when you talk over Atlas"),
+    AppSetting("haptics", "Vibration", (APP_PHONE,),
+               ("vibration", "vibrations", "the vibration", "haptics", "the haptics",
+                "haptic feedback", "the haptic feedback", "vibration strength",
+                "the vibration strength", "how strongly the phone buzzes", "buzzing"),
+               choices=(("off", "off"), ("none", "off"), ("light", "light"),
+                        ("gentle", "light"), ("soft", "light"), ("normal", "normal"),
+                        ("medium", "normal"), ("default", "normal"), ("strong", "strong"),
+                        ("high", "strong"), ("stronger", "strong")),
+               on_value="normal", off_value="off",
+               noun="vibration"),
+    AppSetting("activity_panel", "Live activity panel", (APP_PHONE,),
+               ("the activity panel", "activity panel", "the live activity panel",
+                "live activity panel", "the work panel"),
+               choices=(("off", "off"), ("never", "off"), ("driving devices", "devices"),
+                        ("devices", "devices"), ("when atlas drives a device", "devices"),
+                        ("any work", "always"), ("always", "always"), ("all work", "always")),
+               on_value="devices", off_value="off",
+               noun="the live activity panel"),
+    AppSetting("idle_new", "A new conversation starts after", (APP_PC, APP_PHONE),
+               ("a new conversation starts after", "when a new conversation starts",
+                "when a new chat starts", "the new chat wait", "the new conversation wait",
+                "starting a new chat when idle", "starting a new conversation when idle",
+                "the idle new chat time"),
+               choices=(("30 minutes", "30m"), ("half an hour", "30m"), ("30m", "30m"),
+                        ("10 minutes", "10m"), ("ten minutes", "10m"), ("10m", "10m"),
+                        ("1 hour", "1h"), ("an hour", "1h"), ("one hour", "1h"), ("1h", "1h"),
+                        ("4 hours", "4h"), ("four hours", "4h"), ("4h", "4h"),
+                        ("never", "never"), ("off", "never")),
+               on_value="30m", off_value="never",
+               noun="when a new conversation starts"),
+    AppSetting("wake_away", "Listen while my PC is off", (APP_PHONE,),
+               ("listen while my pc is off", "listening while my pc is off",
+                "listening while the pc is off", "hey atlas while my pc is off",
+                "the wake word while my pc is off"),
+               noun="listening for \"Hey Atlas\" while your PC is off"),
+    AppSetting("quick_stop", "Quick phrase \"Stop\"", (APP_PHONE,),
+               ("quick stop", "the quick stop", "quick phrase stop", "the quick phrase stop",
+                "saying stop without hey atlas", "the stop phrase"),
+               noun="the quick phrase \"Stop\""),
+    AppSetting("update_checks", "Check for new versions", (APP_PHONE,),
+               ("update checks", "the update checks", "checking for updates",
+                "check for new versions", "checking for new versions",
+                "update notifications"),
+               noun="checking for new versions"),
+    AppSetting("live_look", "How Live looks", (APP_PHONE,),
+               ("how live looks", "the live look", "live layout", "the live layout",
+                "the live screen", "full screen live", "live full screen"),
+               choices=(("full screen", "full"), ("full", "full"), ("fullscreen", "full"),
+                        ("classic", "classic"), ("the old look", "classic"), ("boxed", "classic")),
+               on_value="full", off_value="classic",
+               noun="how Live looks"),
+)
+
+APP_SETTINGS = APP_SETTINGS + _PHONE_ONLY_APP_SETTINGS
+_APP_BY_KEY = {a.key: a for a in APP_SETTINGS}
+_APP_BY_ROW = {a.pc_row: a for a in APP_SETTINGS if a.pc_row}
+
+
+def app_setting_tool_words(words: str) -> Optional[str]:
+    """For the model's settings tool: the plain answer when `words` name one of
+    the settings an app keeps itself, or None.
+
+    The tool cannot change these - the app applies the change from the answer's
+    route, which is sent before a model turn runs - so it says which sentence
+    does, instead of the general "cannot change" list (2026-12-20, the settings
+    review). Exact names after filler is removed; never a guess."""
+    text = _setting_words(words)
+    if not text:
+        return None
+    found = [a for a in APP_SETTINGS
+             if any(_setting_words(n) == text for n in a.names)]
+    if len(found) != 1:
+        return None
+    a = found[0]
+    where = " and ".join(_APP_WORDS[x] for x in a.apps)
+    if a.choices:
+        say = f"set {a.names[0]} to {a.value_words(a.choices[0][1])}"
+    else:
+        say = f"{a.say_on()}\" or \"{a.say_off()}"
+    return (f"\"{a.label}\" is kept by {where} itself, so this tool cannot change it "
+            f"and nothing was changed. Tell the owner to say \"{say}\" - typed or in "
+            "Live - and the app that keeps it changes it.")

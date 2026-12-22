@@ -1374,11 +1374,8 @@ class MainActivity : FragmentActivity() {
         val quickStopOn by JarvisRuntime.settings.quickStop.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
         val hapticLevelNow by JarvisRuntime.settings.hapticLevel.collectAsState()
-        // "Stop speaking when I press the mic" - this phone's own switch, ON by
-        // default (the owner's ask of 2026-11-13). Its row is drawn just below
-        // "Interrupting Jarvis", which is the other way a reply gets cut short
-        // (voice.MicBargeIn says which is which).
-        val micBargeInOn by JarvisRuntime.settings.micBargeIn.collectAsState()
+        // "Mic button while Atlas is busy" - the PC's one choice.
+        val micPressNow by JarvisRuntime.settings.micPress.collectAsState()
         // The owner's own setting of 2026-11-05, this phone's and off by
         // default: may a mic-press question on an unlocked phone read out an
         // answer that uses what Jarvis remembers? (voice.MemoryAloud.)
@@ -1489,8 +1486,8 @@ class MainActivity : FragmentActivity() {
             // of the microphone stops the reply and starts listening. ON by
             // default, and this phone's alone - the words still go to the PC's
             // own voice route exactly as before.
-            micBargeIn = micBargeInOn,
-            onMicBargeIn = { on -> JarvisRuntime.settings.setMicBargeIn(on) },
+            micPress = micPressNow,
+            onMicPress = { JarvisRuntime.setMicPress(it) },
             // The owner's 2026-11-05 setting: read out an answer that uses
             // what Jarvis remembers, on this phone's own mic press, while it
             // was unlocked. Off by default and this phone's alone - nothing
@@ -2190,12 +2187,8 @@ class MainActivity : FragmentActivity() {
         val voiceStrict by voice.strict.collectAsState()
         val transcript by voice.transcript.collectAsState()
         val voiceNotice by voice.notice.collectAsState()
-        // "Stop speaking when I press the mic" (voice/MicBargeIn): this phone's
-        // own switch, ON by default (the owner's ask of 2026-11-13). With it on
-        // and a reply being spoken, the microphone stays usable while the
-        // answer streams, because the press stops the speech instead of waiting
-        // for it (HomeState.micPressStopsSpeech).
-        val micBargeInOn by JarvisRuntime.settings.micBargeIn.collectAsState()
+        val micPressNow by JarvisRuntime.settings.micPress.collectAsState()
+        val queueRecording by voice.queueRecording.collectAsState()
         // Held as State and read only inside drawBehind — a microphone
         // delivers ~50 levels a second and this must not recompose anything.
         val micLevelState = voice.micLevel.collectAsState()
@@ -2300,6 +2293,7 @@ class MainActivity : FragmentActivity() {
         // so the key beside the chat box lights while it is on, and goes out
         // by itself as that question goes - ChatSession.send clears it.
         val thinkOnce by chat.thinkOnce.collectAsState()
+        val lastThought by chat.lastThought.collectAsState()
         val usedIds by chat.usedIds.collectAsState()
         // Topic controls (2026-09-30): how many facts the owner's topic settings kept out
         // of the answer on screen - a count only ([com.jarvis.client.net.Topics]).
@@ -2547,6 +2541,39 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
+                // Text size (2026-12-22): the same save the Appearance buttons make.
+                "text_size" -> {
+                    val nowLook = appearance.look.value
+                    val next = com.jarvis.client.net.AppSettingRoute.nextTextScale(change.value, nowLook.textScale)
+                    if (next == null) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(textScale = next))
+                }
+                // This phone's own media volume (2026-12-22), asked for in the
+                // owner's words. Android draws its usual volume slider.
+                "phone_volume" -> runCatching {
+                    val am = getSystemService(android.media.AudioManager::class.java)
+                    val stream = android.media.AudioManager.STREAM_MUSIC
+                    val show = android.media.AudioManager.FLAG_SHOW_UI
+                    when (change.value) {
+                        "up", "down" -> repeat(2) {
+                            am.adjustStreamVolume(
+                                stream,
+                                if (change.value == "up") android.media.AudioManager.ADJUST_RAISE
+                                else android.media.AudioManager.ADJUST_LOWER,
+                                show,
+                            )
+                        }
+                        "mute" -> am.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_MUTE, show)
+                        "unmute" -> am.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_UNMUTE, show)
+                        else -> am.setStreamVolume(
+                            stream,
+                            Math.round(am.getStreamMaxVolume(stream) * change.value.toInt() / 100f),
+                            show,
+                        )
+                    }
+                }.onFailure {
+                    JarvisRuntime.setNotice(com.jarvis.client.net.AppSettingRoute.VOLUME_REFUSED)
+                }
                 "pip" -> {
                     val want = PipMode.entries.firstOrNull { it.wire == change.value }
                     when {
@@ -2563,6 +2590,43 @@ class MainActivity : FragmentActivity() {
                         else -> now.copy(swipeDecides = on)
                     }
                     if (next == now) JarvisRuntime.setNotice(already) else changeSecurity(next)
+                }
+                // The phone's own voice, look and update settings (2026-12-20,
+                // the settings review): each through the same setter its
+                // Settings row calls. None of them touches security.
+                "interrupt" ->
+                    if (settings.interrupt.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setInterrupt(change.value)
+                "live_talk_over" ->
+                    if (settings.liveBargeStyle.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setLiveBargeStyle(change.value)
+                "haptics" -> {
+                    val want = com.jarvis.client.ui.HapticLevel.from(change.value)
+                    if (settings.hapticLevel.value == want) JarvisRuntime.setNotice(already)
+                    else settings.setHapticLevel(want)
+                }
+                "activity_panel" -> {
+                    val want = com.jarvis.client.data.ActivityPanelMode.fromWire(change.value)
+                    if (settings.activityPanel.value == want) JarvisRuntime.setNotice(already)
+                    else settings.setActivityPanel(want)
+                }
+                "idle_new" ->
+                    if (settings.idleNewChoice.value == change.value) JarvisRuntime.setNotice(already)
+                    else settings.setIdleNewChoice(change.value)
+                "wake_away" ->
+                    if (settings.wakeAway.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setWakeAway(on)
+                "quick_stop" ->
+                    if (settings.quickStop.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setQuickStop(on)
+                "update_checks" ->
+                    if (settings.updateChecks.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setUpdateChecks(on)
+                "live_look" -> {
+                    val want = com.jarvis.client.ui.LiveLook.parse(change.value)
+                    com.jarvis.client.data.LiveLookStore.load(this@MainActivity)
+                    if (com.jarvis.client.data.LiveLookStore.look.value == want) JarvisRuntime.setNotice(already)
+                    else com.jarvis.client.data.LiveLookStore.save(this@MainActivity, want)
                 }
             }
         }
@@ -4869,7 +4933,8 @@ class MainActivity : FragmentActivity() {
                             face = face,
                             bindings = bindings,
                             voicePhase = voicePhase,
-                            micBargeIn = micBargeInOn,
+                            micPress = micPressNow,
+                            queueRecording = queueRecording,
                             voiceOffered = voiceStatus.canPushToTalk,
                             // Read here rather than in HomeScreen so the one
                             // reader of the permission is the recorder itself.
@@ -4983,6 +5048,8 @@ class MainActivity : FragmentActivity() {
                             // never be a key that does nothing.
                             thinkOnce = thinkOnce,
                             thinkOffered = version?.can(com.jarvis.client.net.Thinking.CAPABILITY) == true,
+                            thinkAgain = !lastThought &&
+                                version?.can(com.jarvis.client.net.Thinking.CAPABILITY) == true,
                             usedIds = usedIds,
                             topicsLeftOut = topicsLeftOut,
                             answerTurnId = answerTurnId,
@@ -5631,6 +5698,7 @@ class MainActivity : FragmentActivity() {
                                 onTryCloud = { scope.launch { chat.tryCloudForLast() } },
                                 // "Send it, and yes for this session" (2026-12-19).
                                 onTryCloudSession = { kind -> scope.launch { chat.tryCloudForSession(kind) } },
+                                onThinkAgain = { scope.launch { chat.thinkAgainForLast() } },
                                 onPickChoice = { id -> scope.launch { chat.pickChoice(id) } },
                                 onChoicesExpired = { chat.dismissChoices() },
                                 onAnswerButton = { words -> scope.launch { chat.pickAnswerButton(words) } },

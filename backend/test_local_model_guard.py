@@ -261,7 +261,10 @@ def t_an_ordinary_local_turn_is_unchanged():
           "degraded_from" not in detail, detail)
     check("... so its route detail is exactly the keys it had before this "
           "change - no new log noise on an ordinary turn",
-          set(detail) == {"lane", "reason", "gate", "complexity",
+          # offer_if_failed (2026-12-12) is the one key an easy turn gains,
+          # and only while a cloud lane has budget: it names the lane the app
+          # may offer if the local answer fails its check. It sends nothing.
+          set(detail) - {"offer_if_failed"} == {"lane", "reason", "gate", "complexity",
                           "inject_memory", "tainted", "offer", "auto"}, sorted(detail))
     unchanged = RT.choose("hello there", local_model=EVERYDAY_MODEL, lanes=[])
     check("a no-cloud-lane local turn is unchanged too",

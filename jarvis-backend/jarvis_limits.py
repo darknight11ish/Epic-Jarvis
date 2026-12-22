@@ -548,6 +548,13 @@ def _wait_says(v) -> str:
                 mins, f"wait {mins} minutes")
 
 
+def _nudges_says(v) -> str:
+    """How many suggestions Atlas may make on its own in a day, in words."""
+    return {0: "no suggestions of its own", 1: "at most one suggestion a day",
+            3: "a few suggestions a day (up to 3)"}.get(
+                int(v), f"up to {int(v)} suggestions a day")
+
+
 def _finish_pause_says(v) -> str:
     """How long Live waits for the owner to finish, in seconds as people say
     them ("1.5 seconds", never "1500"). Stored as MILLISECONDS because that is
@@ -896,6 +903,83 @@ LIMITS: tuple = (
           note="Off by default: a question that matches no tool gets a short list, "
                "which answers faster. On sends every allowed tool, which is slower "
                "but finds an unusual tool more often."),
+    # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a browser plan that
+    # ends in the click that sends a form may follow a web search or a web page
+    # in the same request - never a mail, a file or a note - and only on a site
+    # the owner or the search named. The form still waits on its own Submit
+    # card. Turning it ON is a loosening and asks one card; OFF is at once.
+    Limit("web_book_after_search", "web_tasks", "book_after_search",
+          "Fill in a form after a web search", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On lets one request like \"find the school and book "
+               "me in\" search the web and then fill in the form. Only after a web "
+               "search or a web page, never after a mail, a file or a note, and only "
+               "on a site you or the search named. The form still waits for your yes "
+               "on its own card.",
+          card_more="Atlas could then fill in a form on a website it found with a web "
+                    "search. The form itself still waits for your yes."),
+    # Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20): a
+    # browser plan may type a login the owner saved for that exact website, from
+    # this PC's keyring, after a first-use card per site. Turning it ON is a
+    # loosening and asks one card; OFF is at once and stops every saved login.
+    Limit("web_site_logins", "web_tasks", "site_logins",
+          "Logins for websites", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On lets Atlas sign in to a website you saved a login "
+               "for, typing it only on that website. The login is typed on your PC, "
+               "kept in Windows Credential Manager and never shown to the model. Atlas "
+               "asks once before it first uses each one. Say \"what website logins have "
+               "you saved\" to see them.",
+          card_more="Atlas could then type a login you saved, on that website only. It "
+                    "asks you once more before it first uses each one."),
+    # Tools that turn on by themselves for the task (jarvis_web_tasks.py part 3,
+    # 2026-12-20): a low-risk tool the owner's own words need is on for that
+    # request only; a tool that touches privacy asks the Tools page's own card.
+    # Turning it ON is a loosening and asks one card; OFF is at once.
+    Limit("web_auto_tools", "web_tasks", "auto_tools",
+          "Turn on the tools a request needs", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On, a request that needs a switched-off tool gets it: "
+               "searching or reading the web and other low-risk tools turn on for that "
+               "request only, and anything that touches your privacy (websites with your "
+               "sign-ins, mail, calendar, files, home, phone, messages, money) asks you "
+               "first. A yes keeps that tool on.",
+          card_more="Atlas could then turn on low-risk tools for one request by itself. "
+                    "Tools that touch your privacy still ask you first."),
+    # Watching a website job (jarvis_web_tasks.py part 4, 2026-12-20): a picture
+    # of the visible browser tab after every step, for the owner's own two apps,
+    # held in memory only. ON asks one card - a page can show the owner's own
+    # details - and OFF is at once.
+    Limit("web_live_view", "web_tasks", "live_view",
+          "Let me watch website jobs", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On, while Atlas works on a website, both apps can show a "
+               "picture of that browser tab after every step - open it to watch, or ignore "
+               "it. The picture goes only to your own phone and PC, is never shown to the "
+               "model or saved, and is gone when the job ends.",
+          card_more="Your phone and PC could then show pictures of the website Atlas is "
+                    "working on, which may show your own details."),
+    # Website jobs in the background (2026-12-20): the visible browser starts
+    # minimized. Only makes Atlas show less, so it asks nothing either way.
+    Limit("web_background", "web_tasks", "background",
+          "Run website jobs in the background", "bool", False,
+          app="both",
+          note="Off by default. On, the browser Atlas works in starts minimized, so a job "
+               "does not take over your PC's screen. Watch it in the live view, or open "
+               "the window from the taskbar. Applies the next time the browser starts."),
+    # Paying with a card the website saved (jarvis_web_tasks.py part 5, the
+    # owner's pick of 2026-12-20): at a payment page, the PAY card shows the
+    # total and Atlas clicks Pay only after a yes. Off, the page is handed back
+    # unpaid. ON is a loosening and asks one card; OFF is at once.
+    Limit("web_pay_saved_card", "web_tasks", "pay_saved_card",
+          "Pay with a card the website saved", "bool", False,
+          loosening="up", app="both",
+          note="Off by default: at a payment page Atlas stops and leaves the page open "
+               "for you to pay. On, Atlas shows you a card with the total and pays only "
+               "after your yes, with a card the website already saved. Atlas never sees "
+               "or types a card number.",
+          card_more="Atlas could then pay on a website, with a card that site saved, "
+                    "after a card showing you the total each time."),
     Limit("live_hold_words", "live", "hold_words",
           "Let me say \"hold on\" to pause Live's quiet timer", "bool", False,
           app="both", on_text="on", off_text="off",
@@ -1229,6 +1313,20 @@ LIMITS: tuple = (
           unit="uses per action",
           note="How many times one GitHub action may run inside one trusted "
                "window. 20 by default; 30 is the most the code will accept."),
+    # `[nudges].per_day` - THE ONE LIMIT ON ATLAS'S OWN SUGGESTIONS (2026-12-12,
+    # the owner's "build all of it but make sure it doesn't become annoying").
+    # Every offer Atlas makes by itself already goes through jarvis_backoff
+    # (a few waiting at most, none mid-chat, a "no" keeps it quiet for days);
+    # this is the daily cap on top, read by `jarvis_backoff.daily_cap()`. It
+    # never touches what the owner set up: their own reminders, alarms and
+    # timers always go off. FEWER is never a loosening and MORE lets Atlas
+    # start nothing it could not already offer, so neither direction asks.
+    Limit("nudges_per_day", "nudges", "per_day",
+          "Suggestions Atlas makes on its own", "int", 3,
+          low=0, high=3, choices=(0, 1, 3), loosening="none", app="both",
+          note="Only what Atlas offers by itself, like tidying memory or a "
+               "reminder idea. Your own reminders and alarms always go off.",
+          says=_nudges_says),
 ) + _notify_rows() + _STANDBY_ROWS
 
 
@@ -1656,7 +1754,10 @@ def view(*, app: Optional[str] = None) -> dict:
                      # ADDITIVE, 2026-12-14: a name for each choice, in the
                      # order of `choices`, or [] when the numbers are the names.
                      "labels": list(limit.labels)})
-    return {"ok": True, "available": True, "limits": rows}
+    # "Be quiet for an hour" (2026-12-22): when it ends, or null. Beside the
+    # rows, not in them - it is not a setting and it ends by itself.
+    until = NP.quiet_until() if NP is not None else None
+    return {"ok": True, "available": True, "limits": rows, "quiet_until": until}
 
 
 def change(body, *, peer=None, local=None) -> tuple:
@@ -1695,6 +1796,8 @@ def change(body, *, peer=None, local=None) -> tuple:
         out = set_limit(key, want)
     except SettingsFileError as exc:
         return 400, {"ok": False, "error": str(exc)}
+    if key == NOTIFY_QUIET_ON and not want and NP is not None:
+        NP.quiet_end()      # "turn off quiet hours" also ends "quiet for an hour"
     if not said:
         said = _done_words(limit, out["to"])
     return 200, {"ok": True, "key": key, "changed": out.get("changed", True),

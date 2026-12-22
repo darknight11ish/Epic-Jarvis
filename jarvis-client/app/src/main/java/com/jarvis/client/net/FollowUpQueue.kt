@@ -25,7 +25,16 @@ import kotlinx.coroutines.flow.asStateFlow
  * unit test, which read the same cases.
  */
 class FollowUpQueue {
-    data class Item(val id: Long, val text: String, val provenance: String)
+    data class Item(
+        val id: Long,
+        val text: String,
+        val provenance: String,
+        /** A message that was spoken: it goes back to the voice turn, so its answer is read aloud. */
+        val voice: Spoken? = null,
+    )
+
+    /** What the PC said about a queued clip, kept until its turn. */
+    data class Spoken(val heard: Heard, val talkButton: Boolean, val unlockedAtPress: Boolean)
 
     enum class Pause { NONE, STOPPED, FAILED, OFFLINE }
 
@@ -49,7 +58,11 @@ class FollowUpQueue {
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
-    fun add(text: String, provenance: String): Add = synchronized(lock) {
+    /** How many times the owner has pressed Stop (a clip still being heard reads it). */
+    @Volatile var stops = 0
+        private set
+
+    fun add(text: String, provenance: String, voice: Spoken? = null): Add = synchronized(lock) {
         val words = text.trim()
         val s = _state.value
         when {
@@ -57,7 +70,7 @@ class FollowUpQueue {
             words.length > MAX_CHARS -> Add.TOO_LONG
             s.items.size >= MAX_ITEMS -> Add.FULL
             else -> {
-                _state.value = s.copy(items = s.items + Item(nextId++, words, provenance))
+                _state.value = s.copy(items = s.items + Item(nextId++, words, provenance, voice))
                 Add.ADDED
             }
         }
@@ -102,7 +115,10 @@ class FollowUpQueue {
     }
 
     /** The owner's Stop: a "Send now" still waiting to go is called off too. */
-    fun dropJump() = synchronized(lock) { _state.value = _state.value.copy(jump = false) }
+    fun dropJump() = synchronized(lock) {
+        stops++
+        _state.value = _state.value.copy(jump = false)
+    }
 
     /** The owner's "Send next". */
     fun resume() = synchronized(lock) { _state.value = _state.value.copy(pause = Pause.NONE) }

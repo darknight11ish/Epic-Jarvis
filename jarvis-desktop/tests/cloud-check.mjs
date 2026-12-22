@@ -65,5 +65,21 @@ check("the HUD page twins match", () => {
   assert.equal(readFileSync(join(HERE, "..", "..", "backend", "jarvis_hud.html"), "utf8"), a);
   assert.equal(readFileSync(join(HERE, "..", "..", "jarvis-backend", "jarvis_hud.html"), "utf8"), a);
 });
+check("\"Think harder and try again\": the same words on both apps, once, local only", () => {
+  // The local second try (2026-12-13): shown under a FAILED answer before any
+  // cloud offer, once per question, and it never sends cloud_yes.
+  const kt = readFileSync(join(HERE, "..", "..", "jarvis-client", "app", "src", "main", "java", "com", "jarvis",
+    "client", "net", "CloudCheck.kt"), "utf8");
+  const words = /const val THINK_AGAIN = "([^"]+)"/.exec(kt)?.[1];
+  assert.equal(words, "Think harder and try again");
+  assert.ok(read("src/index.html").includes(`id="think-again-try">${words}</button>`));
+  const js = read("src/main.js");
+  const fn = js.slice(js.indexOf("function thinkAgain()"), js.indexOf("if (dom.thinkAgainTry)"));
+  assert.match(fn, /send\(again, asked, \{ think: true \}\)/);
+  assert.ok(!fn.includes("cloudYes"), "the local second try must never ask for the cloud");
+  assert.match(js, /state\.lastThought = Boolean\(think\)/);
+  assert.match(js, /!state\.lastThought/);
+  assert.match(js, /\.\.\.\(think \? \{ think: true \} : \{\}\)/);
+});
 console.log(failed ? `\n${failed} failed` : "\nThe cloud check holds");
 process.exit(failed ? 1 : 0);
