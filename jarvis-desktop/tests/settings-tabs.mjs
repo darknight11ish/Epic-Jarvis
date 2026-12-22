@@ -245,7 +245,10 @@ await check("each card falls back to the plain column when the helper is missing
 
 await check("the helper is a plain script, loaded before the module scripts", async () => {
   const helper = html.indexOf('<script src="settings-tabs.js"></script>');
-  const firstModule = html.indexOf('<script type="module"');
+  // A module in <head> still runs after every plain script, so the one that
+  // matters is the page's own module, which builds the cards.
+  const firstModule = html.indexOf('<script type="module" src="settings.js"');
+  assert.ok(firstModule > -1, "settings.html does not load src/settings.js");
   assert.ok(helper > -1, "settings.html does not load src/settings-tabs.js");
   assert.ok(helper < firstModule,
     "the helper is loaded after the modules, so the cards would not find it");

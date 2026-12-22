@@ -344,6 +344,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+# Python remembers only 512 compiled patterns, and this file's grammar uses about 2,900.
+# So the first "turn on <ability>" after a start compiled the same ones over and over,
+# holding up every other chat meanwhile. Remembering them all cut that first request from
+# 14.6 to 7.8 seconds (measured 2026-12-22 on Linux, same answers). It is not cured, and
+# ordinary messages are no faster. Guarded: a Python without this limit is left alone.
+if isinstance(getattr(re, "_MAXCACHE", None), int):
+    re._MAXCACHE = max(re._MAXCACHE, 8192)
+
 #: How an answer that raised a card ends. A "yes" said aloud approves
 #: nothing - only the card does - so it names the card (creativity audit,
 #: 2026-09-25: the old ending, "...until you say" + " yes", invited a
@@ -1932,6 +1940,209 @@ def _run_reminder_move(intent: Intent, sched, now: float, conversation=None) -> 
     return Result(f"Moved the reminder{' (' + text + ')' if text else ''} to "
                   f"{S.when_words(at, now)}.", n, [job["id"]], private=True)
 
+# --------------------------------------------------------------------------
+#   "rename this chat to Boiler quotes" (2026-12-12)
+# --------------------------------------------------------------------------
+# The owner's chats pile up under titles that are only their first words. This
+# renames THE CHAT THE SENTENCE WAS SAID IN, through the same function History's
+# Rename button calls (jarvis_chat_log.rename_post: App lock, the crisis title
+# and the key are all checked there). No card: a new name is the owner's own
+# tidying, like a pin, and the answer says the old name so it can be put back.
+_CHAT = r"(?:this|the|our|my|current|the current)\s+(?:chat|conversation|thread)"
+_RENAME_RE = (
+    re.compile(r"(?:please\s+)?(?:can\s+you\s+)?(?:rename|retitle|re-?name)\s+"
+               + _CHAT + r"(?:\s+(?:to|as|into))?\s+(?P<title>.+?)(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?(?:can\s+you\s+)?(?:call|name|title)\s+" + _CHAT
+               + r"(?:\s+(?:to|as))?\s+(?P<title>.+?)(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?(?:change|set)\s+(?:the\s+)?(?:title|name)\s+of\s+"
+               + _CHAT + r"\s+to\s+(?P<title>.+?)(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?(?:change|set)\s+" + _CHAT + r"(?:'s)?\s+(?:title|name)"
+               r"\s+to\s+(?P<title>.+?)(?:\s+please)?"),
+)
+
+
+# "merge this chat with my last chat" / "undo this merge" (2026-12-12): the
+# chat this was said in, and the most recent OTHER chat in the list, become one
+# new chat through the same function History's Merge calls. Nothing is deleted:
+# the two originals go to Archived, and "undo this merge" brings them back.
+_MERGE_RE = re.compile(
+    r"(?:please\s+)?(?:can\s+you\s+)?(?:merge|combine|join)\s+" + _CHAT
+    + r"\s+(?:with|and|into)\s+(?:my|the)\s+(?:last|previous|other|earlier)\s+"
+      r"(?:one|chat|conversation|thread)(?:\s+please)?")
+_UNMERGE_RE = re.compile(
+    r"(?:please\s+)?(?:can\s+you\s+)?(?:undo|reverse|take\s+back)\s+(?:this|the|that)\s+"
+    r"merge(?:\s+please)?|(?:please\s+)?(?:unmerge|split)\s+" + _CHAT + r"(?:\s+(?:back|up))?"
+    r"(?:\s+please)?")
+
+
+def _chat_merge(s: str) -> Optional[Intent]:
+    t = s.rstrip(" .!?")
+    if _MERGE_RE.fullmatch(t):
+        return Intent("chat_merge", {})
+    if _UNMERGE_RE.fullmatch(t):
+        return Intent("chat_unmerge", {})
+    return None
+
+
+def _run_chat_merge(intent: Intent, conversation=None) -> Result:
+    n = intent.name
+    if not conversation:
+        return Result("I can't tell which chat this is, so nothing was changed. You can "
+                      "merge chats from History.", n)
+    other = None
+    try:
+        import jarvis_chat_log as CL
+        if n == "chat_unmerge":
+            code, out = CL.unmerge_post({"id": str(conversation)})
+        else:
+            listed = CL._log().list(limit=8)
+            other = next((r for r in listed.get("conversations", [])
+                          if r.get("id") != conversation
+                          and r.get("kind") in ("chat", "live")
+                          and r.get("title") != CL.CRISIS_TITLE), None)
+            if other is None:
+                return Result("There is no other chat in your list to merge this one with.", n)
+            code, out = CL.merge_post({"ids": [str(conversation), str(other["id"])]})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be done ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    out = out if isinstance(out, dict) else {}
+    if code == 200 and n == "chat_unmerge":
+        k = len(out.get("restored") or [])
+        return Result(f"Undone. The {k} original chat{'s are' if k != 1 else ' is'} back in "
+                      "your list, and the merged copy is gone.", n)
+    if code == 200:
+        return Result(f'Merged this chat with "{other.get("title")}" into one new chat, '
+                      f'"{out.get("title")}". Both originals are under Archived. Open the '
+                      'new chat and say "undo this merge" to take it back.', n)
+    if code == 404 and n == "chat_merge":
+        return Result("Nothing in this chat is kept yet, so it can't be merged. Once it is "
+                      "in History you can merge it.", n)
+    msg = str(out.get("message") or "That could not be done.")
+    return Result(msg + ("" if msg.rstrip(".").endswith(("merged", "undone", "changed"))
+                         else " Nothing was changed."), n)
+
+
+# "bring back the chat I deleted" / "set the undo window to an hour"
+# (2026-12-13): a deleted chat waits in Recently deleted for the undo window
+# (10 minutes, an hour, or off) before it is gone for good. These two read only
+# sentences that name a DELETED CHAT or the undo window, so a backup restore
+# ("restore my backup", Settings-only) and a note's own undo keep their lanes.
+_RESTORE_CHAT_RE = re.compile(
+    r"(?:please\s+)?(?:can\s+you\s+)?(?:"
+    r"(?:undo|reverse|take\s+back)\s+(?:that|the|my|this)\s+(?:last\s+)?(?:chat\s+)?"
+    r"(?:delete|deletion)"
+    r"|(?:restore|bring\s+back|recover|get\s+back|undelete)\s+(?:the|my|that)\s+"
+    r"(?:last\s+|latest\s+)?(?:deleted\s+(?:chat|conversation|thread)"
+    r"|(?:chat|conversation|thread)\s+(?:that\s+)?i\s+(?:just\s+)?deleted)"
+    r"|undelete\s+(?:that|the|my\s+last)\s+(?:chat|conversation|thread))"
+    r"(?:\s+please)?")
+_UNDO_SPAN = (r"(?P<span>10\s+minutes|ten\s+minutes|an\s+hour|one\s+hour|1\s+hour|60\s+minutes"
+              r"|off|nothing|zero)")
+_UNDO_WINDOW_RE = (
+    re.compile(r"(?:please\s+)?(?:set|change|make)\s+(?:the\s+|my\s+)?(?:delete\s+|chat\s+)?"
+               r"undo\s+(?:window|time)(?:\s+for\s+(?:deleting\s+)?chats)?\s+(?:to\s+)?"
+               + _UNDO_SPAN + r"(?:\s+please)?"),
+    re.compile(r"(?:please\s+)?turn\s+(?P<onoff>on|off)\s+(?:the\s+|my\s+)?(?:delete\s+|chat\s+)?"
+               r"undo\s+(?:window|time)(?:\s+for\s+(?:deleting\s+)?chats)?(?:\s+please)?"),
+)
+
+
+def _chat_restore(s: str) -> Optional[Intent]:
+    t = s.rstrip(" .!?")
+    if _RESTORE_CHAT_RE.fullmatch(t):
+        return Intent("chat_restore", {})
+    for rx in _UNDO_WINDOW_RE:
+        m = rx.fullmatch(t)
+        if not m:
+            continue
+        if m.groupdict().get("onoff"):
+            minutes = 10 if m.group("onoff") == "on" else 0
+        else:
+            span = m.group("span")
+            minutes = (0 if span in ("off", "nothing", "zero")
+                       else 60 if ("hour" in span or "60" in span) else 10)
+        return Intent("chat_undo_window", {"minutes": minutes})
+    return None
+
+
+def _run_chat_restore(intent: Intent) -> Result:
+    n = intent.name
+    try:
+        import jarvis_chat_log as CL
+        if n == "chat_undo_window":
+            code, out = CL.request_settings({"undo_minutes": intent.f["minutes"]})
+            out = out if isinstance(out, dict) else {}
+            if code == 200:
+                return Result(CL.undo_setting_words(intent.f["minutes"]), n)
+            return Result(str(out.get("message") or out.get("error")
+                              or "That could not be changed.") + " Nothing was changed.", n)
+        code, out = CL.deleted_get()
+        out = out if isinstance(out, dict) else {}
+        if code != 200:
+            return Result(str(out.get("message") or "Recently deleted could not be read."), n)
+        rows = out.get("conversations") or []
+        if not rows:
+            if int(out.get("undo_minutes") or 0) <= 0:
+                return Result("The undo window for deleting a chat is off, so a deleted chat "
+                              "is gone at once and can't be brought back.", n)
+            return Result("Recently deleted is empty, so there is no chat to bring back. A "
+                          "deleted chat waits there only for the undo window.", n)
+        code, got = CL.restore_post({"id": str(rows[0]["id"])})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That could not be done ({type(exc).__name__}). Nothing was "
+                      "changed.", n)
+    got = got if isinstance(got, dict) else {}
+    if code == 200:
+        return Result(f'Brought back "{got.get("title") or rows[0].get("title")}". It is '
+                      "in your chat list again, as it was.", n)
+    return Result(str(got.get("message") or "That chat could not be brought back."), n)
+
+
+# Words that finish "call this chat ..." without being a name for it.
+_NOT_A_TITLE = frozenset(("it", "that", "something", "something else", "later", "soon",
+                          "now", "back", "again", "tomorrow", "off", "done", "quits"))
+
+
+def _chat_rename(s: str, text) -> Optional[Intent]:
+    """`s` is the normalised sentence; the title keeps the owner's capitals."""
+    for rx in _RENAME_RE:
+        m = rx.fullmatch(s.rstrip(" .!?"))
+        if not m:
+            continue
+        piece = m.group("title").strip(" ,.;:!?")
+        if not piece or piece in _NOT_A_TITLE:
+            return None
+        return Intent("chat_rename", {"title": _restore(text, piece)})
+    return None
+
+
+def _run_chat_rename(intent: Intent, conversation=None) -> Result:
+    n = intent.name
+    title = str(intent.f.get("title") or "")
+    if not conversation:
+        return Result("I can't tell which chat this is, so nothing was renamed. You can "
+                      "rename any chat from History.", n)
+    try:
+        import jarvis_chat_log as CL
+        code, out = CL.rename_post({"id": str(conversation), "title": title})
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"The chat could not be renamed ({type(exc).__name__}). Nothing "
+                      "was changed.", n)
+    out = out if isinstance(out, dict) else {}
+    if code == 200:
+        new, was = str(out.get("title") or title), str(out.get("was") or "")
+        if not out.get("changed"):
+            return Result(f'This chat is already called "{new}".', n)
+        back = f' It was "{was}".' if was else ""
+        return Result(f'Renamed this chat to "{new}".{back}', n)
+    if code == 404:
+        return Result("Nothing in this chat is kept yet, so there is nothing to rename. "
+                      "Once it is in History you can rename it.", n)
+    msg = str(out.get("message") or "The chat could not be renamed.")
+    return Result(msg + ("" if msg.endswith("renamed.") else " Nothing was changed."), n)
+
+
 def _mood_phrase(s: str) -> Optional[Intent]:
     # Same seam as the habit phrases: through the scheduler, never by name.
     try:
@@ -2135,6 +2346,111 @@ def _timeline_phrase(s: str) -> Optional[Intent]:
     return Intent("timeline_phrase", {"kind": kind, **fields})
 
 
+def _checkin_list_phrase(s: str) -> Optional[Intent]:
+    # Same seam as the timeline: through the scheduler, never by name.
+    try:
+        import jarvis_schedule as S
+        got = S.checkin_list_phrase_parse(s)
+    except Exception:                                           # noqa: BLE001
+        return None
+    if got is None:
+        return None
+    kind, fields = got
+    return Intent("checkin_list_phrase", {"kind": kind, **fields})
+
+
+def _run_checkin_list_phrase(intent: Intent) -> Result:
+    """The check-in list you write yourself: add, remove, show, run now, how
+    often. Private; never learned as memory."""
+    f = dict(intent.f)
+    kind = str(f.pop("kind", ""))
+    try:
+        import jarvis_schedule as S
+        return Result(S.checkin_list_phrase_run(kind, f), intent.name, private=True)
+    except Exception as exc:                                    # noqa: BLE001
+        return Result(f"That check-in list step could not be done ({type(exc).__name__}).",
+                      intent.name)
+
+# --- search everywhere (2026-12-13, jarvis_search_everywhere.py) -----------
+# ONE question asked of the four searches that already exist - kept chats,
+# saved facts, "Folders Atlas may look in" and the notes - and answered with
+# names and titles only. Strict, whole-sentence phrases: "search the web for X"
+# keeps its web search, and "search my notes for X" keeps the notes search,
+# because neither says everywhere/everything/anywhere.
+_SE_PLACE = (r"(?:everywhere|everything|all\s+(?:of\s+)?my\s+(?:stuff|things|data)"
+             r"|all\s+of\s+(?:atlas|jarvis)|across\s+(?:everything|all\s+my\s+(?:stuff|things)))")
+_SE_FIND = re.compile(
+    r"(?:can\s+you\s+|could\s+you\s+)?(?:"
+    r"(?:search|look)\s+(?:through\s+)?" + _SE_PLACE + r"\s+(?:for|about)\s+(.{2,100}?)"
+    r"|(?:find|look\s+for)\s+(.{2,100}?)\s+(?:anywhere|everywhere)(?:\s+on\s+(?:this|my)\s+pc)?"
+    r"|search\s+everywhere\s*[:,-]\s*(.{2,100}?)"
+    r")")
+_SE_STATUS = re.compile(
+    r"(?:what|where)\s+does\s+search\s+everywhere\s+(?:look\s+in|look|search|cover|include)"
+    r"|(?:what\s+(?:is|are)|show\s+me)\s+(?:my\s+|the\s+)?search\s+everywhere(?:'s)?\s+"
+    r"(?:settings|sources|switches|places)"
+    r"|is\s+search\s+everywhere\s+(?:on|set\s+up)")
+_SE_NOUN = {"old chats": "chats", "chats": "chats", "chat history": "chats",
+            "my chats": "chats", "my old chats": "chats",
+            "saved facts": "facts", "facts": "facts", "memories": "facts",
+            "my memories": "facts", "memory": "facts", "my saved facts": "facts",
+            "files": "files", "my files": "files", "folders": "files",
+            "notes": "notes", "my notes": "notes"}
+_SE_NOUNS = "|".join(sorted((re.escape(k) for k in _SE_NOUN), key=len, reverse=True))
+_SE_OFF = re.compile(
+    r"(?:leave|keep)\s+(?:my\s+)?(" + _SE_NOUNS + r")\s+out\s+of\s+(?:the\s+)?search\s+everywhere"
+    r"|(?:don't|do\s+not|stop)\s+(?:search(?:ing)?|including)\s+(?:my\s+)?(" + _SE_NOUNS
+    + r")\s+(?:in\s+(?:the\s+)?search\s+everywhere|when\s+(?:you\s+|i\s+)?search\s+everywhere)"
+    r"|(?:remove|take)\s+(?:my\s+)?(" + _SE_NOUNS + r")\s+(?:out\s+of|from)\s+(?:the\s+)?search\s+everywhere")
+_SE_ON = re.compile(
+    r"(?:include|add|put)\s+(?:my\s+)?(" + _SE_NOUNS + r")\s+(?:back\s+)?(?:in|into|to)\s+(?:the\s+)?search\s+everywhere"
+    r"|(?:let\s+)?search\s+everywhere\s+(?:look\s+in|search|include)\s+(?:my\s+)?(" + _SE_NOUNS + r")(?:\s+again)?")
+
+
+def _search_everywhere_phrase(s: str) -> Optional[Intent]:
+    """"search everywhere for X", "what does search everywhere look in?",
+    "leave old chats out of search everywhere". Whole sentences only."""
+    try:
+        head = str(s or "").strip()
+        if not head or len(head) > 200:
+            return None
+        if _SE_STATUS.fullmatch(head):
+            return Intent("search_everywhere", {"do": "status"})
+        for rx, do in ((_SE_OFF, "off"), (_SE_ON, "on")):
+            m = rx.fullmatch(head)
+            if m:
+                noun = next((g for g in m.groups() if g), "")
+                source = _SE_NOUN.get(noun.strip())
+                if source:
+                    return Intent("search_everywhere", {"do": do, "source": source})
+        m = _SE_FIND.fullmatch(head)
+        if m:
+            q = next((g for g in m.groups() if g), "").strip(" \"'")
+            if q:
+                return Intent("search_everywhere", {"do": "find", "query": q})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_search_everywhere(f: dict, temporary: bool) -> Result:
+    """Search the four places, show the switches, or flip one. All on this PC,
+    no model; the answer is private (it stays on screen and is never learned)."""
+    try:
+        import jarvis_search_everywhere as SE
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Search everywhere is not on this PC yet. Run apply-patches.ps1 "
+                      "on the PC to update it.", "search_everywhere", private=True)
+    f = f or {}
+    do = str(f.get("do") or "status")
+    words = str(f.get("source") if do in ("on", "off") else f.get("query") or "")
+    out = SE.chat(do, words, temporary=bool(temporary), memory_on=_memory_k() > 0)
+    facts = [int(x) for x in (out.get("facts") or [])]
+    return Result(str(out.get("reply") or ""), "search_everywhere", private=True,
+                  facts=facts, facts_sensitive=int(out.get("facts_sensitive") or 0),
+                  read=["my_files"] if out.get("read_files") else [])
+
+
 def _run_timeline_phrase(intent: Intent) -> Result:
     """A day's recap from the chat history, habits and mood log - only the ones
     switched on, nothing kept. Private; never learned as memory."""
@@ -2146,6 +2462,269 @@ def _run_timeline_phrase(intent: Intent) -> Result:
     except Exception as exc:                                    # noqa: BLE001
         return Result(f"That timeline step could not be done ({type(exc).__name__}).",
                       intent.name)
+
+
+# --- routines you say once (2026-12-13, jarvis_routines.py) ----------------
+# "When I say movie night, turn on quiet hours, then set a timer for two
+# hours" saves the owner's own sentences under a name; saying the name later
+# runs each one through `_answer_one`, exactly as if typed, so every step keeps
+# its own card and undo. Whole sentences only, and a name that already means
+# something here is refused when it is saved, so a routine never shadows a
+# command that existed first.
+_RT_SAVE = (
+    re.compile(r"when\s+i\s+say\s+[\"']?(?P<name>[a-z0-9' -]{3,40}?)[\"']?\s*[,:]\s*"
+               r"(?:please\s+)?(?:(?:you\s+)?(?:should\s+)?(?:do|run)\s*:?\s+)?(?P<steps>.{3,})"),
+    re.compile(r"(?:make|create|save|set\s+up|add)\s+(?:me\s+)?(?:a\s+)?(?:new\s+)?routine\s+"
+               r"(?:called|named)\s+[\"']?(?P<name>[a-z0-9' -]{3,40}?)[\"']?\s*"
+               r"(?::|,|\s+that|\s+which|\s+to)\s+(?P<steps>.{3,})"),
+)
+_RT_LIST = re.compile(
+    r"(?:show|list|tell)\s+(?:me\s+)?(?:all\s+)?my\s+routines|what\s+routines\s+do\s+i\s+have"
+    r"|what\s+are\s+my\s+routines|my\s+routines|which\s+routines\s+(?:do\s+i\s+have|have\s+i\s+saved)")
+_RT_SHOW = re.compile(
+    r"what\s+does\s+(?:my\s+|the\s+)?(?P<a>.{3,40}?)(?:\s+routine)?\s+do"
+    r"|(?:show|read)\s+(?:me\s+)?(?:my\s+|the\s+)?(?P<b>.{3,40}?)\s+routine"
+    r"|try\s+(?:my\s+|the\s+)?(?P<c>.{3,40}?)(?:\s+routine)?")
+_RT_DELETE = re.compile(
+    r"(?:delete|remove|forget|get\s+rid\s+of)\s+(?:my\s+|the\s+)?(?P<a>.{3,40}?)\s+routine"
+    r"|(?:delete|remove|forget)\s+(?:my\s+|the\s+)?routine\s+(?:called\s+|named\s+)?(?P<b>.{3,40})")
+_RT_RUN = re.compile(
+    r"(?:(?:run|start|do|begin|play)\s+)?(?:my\s+|the\s+)?(?P<name>.{3,40}?)"
+    r"(?:\s+routine)?(?:\s+now)?")
+_RT_STEP_SPLIT = re.compile(r"\s*(?:;|,?\s+and\s+then\s+|,\s*then\s+|\s+then\s+|,?\s+after\s+that,?\s+)\s*")
+
+
+def _routine_steps(text: str) -> list:
+    """The steps in a saved routine's sentence, in order. ", then" and ";"
+    always split; inside each piece, the several-requests splitter decides."""
+    out = []
+    for piece in _RT_STEP_SPLIT.split(str(text or "")):
+        piece = piece.strip(" ,;.")
+        if not piece:
+            continue
+        parts = _multi_clauses(piece)
+        out.extend(parts if parts else [piece])
+    return out
+
+
+def _routine_phrase(s: str) -> Optional[Intent]:
+    """Save, list, show, delete or run a routine. Whole sentences only; a run
+    or show is claimed only for a name the owner really saved."""
+    try:
+        import jarvis_routines as RT
+    except Exception:                                        # noqa: BLE001 - older PC
+        return None
+    head = str(s or "").strip(" .!?")
+    if not head or len(head) > 400:
+        return None
+    for rx in _RT_SAVE:
+        m = rx.fullmatch(head)
+        if m:
+            return Intent("routine_save", {"name": m.group("name").strip(),
+                                           "items": _routine_steps(m.group("steps"))})
+    if _RT_LIST.fullmatch(head):
+        return Intent("routine_list")
+    try:
+        saved = RT.routines()
+    except Exception:                                        # noqa: BLE001
+        saved = []
+    if not saved:
+        return None
+    m = _RT_DELETE.fullmatch(head)
+    if m:
+        name = next(g for g in m.groups() if g)
+        if RT.find(name) is not None:
+            return Intent("routine_delete", {"name": name.strip()})
+        return None
+    m = _RT_SHOW.fullmatch(head)
+    if m:
+        name = next(g for g in m.groups() if g)
+        if RT.find(name) is not None:
+            return Intent("routine_show", {"name": name.strip()})
+    m = _RT_RUN.fullmatch(head)
+    if m and RT.find(m.group("name")) is not None:
+        return Intent("routine_run", {"name": m.group("name").strip()})
+    if RT.find(head) is not None:
+        return Intent("routine_run", {"name": head})
+    return None
+
+
+def _run_routine(intent: Intent, kw: dict) -> Result:
+    """Save, list, show, delete or run. Running hands each step to
+    `_answer_one` with this turn's own arguments, in order, and says what
+    happened to each - the same shape as several requests in one message."""
+    import jarvis_routines as RT
+    n, f = intent.name, intent.f or {}
+    temporary = bool(kw.get("temporary"))
+    if n == "routine_list":
+        return Result(RT.list_words(), n, open_settings="routines")
+    if n == "routine_show":
+        r = RT.find(f.get("name"))
+        if r is None:
+            return Result(RT.list_words(), n)
+        return Result(RT.show_words(r), n)
+    if n in ("routine_save", "routine_delete") and temporary:
+        return Result("This is a temporary chat, which keeps nothing, so I did not "
+                      "change your routines. Ask again in an ordinary chat.", n)
+    if n == "routine_save":
+        try:
+            out = RT.save(f.get("name"), f.get("items") or [],
+                          matcher=lambda t: match(t, kw.get("now")),
+                          conflict=_multi_conflict)
+        except RT.Refused as exc:
+            return Result(str(exc), n)
+        return Result(RT.saved_words(out), n)
+    if n == "routine_delete":
+        try:
+            out = RT.delete(f.get("name"))
+        except RT.Refused as exc:
+            return Result(str(exc), n)
+        return Result(out["said"], n)
+    # routine_run
+    r = RT.find(f.get("name"))
+    if r is None:
+        return Result(RT.list_words(), n)
+    if not RT.enabled():
+        return Result(RT.OFF_WORDS, n)
+    # Checked again before ANY step runs: a step this PC no longer answers
+    # directly stops the whole run, so nothing is half done.
+    try:
+        steps = RT.check_steps(r["steps"], lambda t: match(t, kw.get("now")), _multi_conflict)
+    except RT.Refused as exc:
+        return Result("I did not run \"%s\": %s" % (r["name"], exc), n)
+    one = {k: v for k, v in kw.items() if k != "conversation"}
+    results = []
+    for step in steps:
+        try:
+            res = _answer_one(step, conversation=kw.get("conversation"), **one)
+        except Exception:                                    # noqa: BLE001
+            res = None
+        if res is None:
+            res = Result("I could not do that step.", "routine_step_failed")
+        results.append(res)
+    import dataclasses as _dc
+    out = Result("", n)
+    lines = []
+    for i, res in enumerate(results, 1):
+        lines.append("%d. %s" % (i, str(res.reply or "").strip()))
+        for fld in _dc.fields(Result):
+            if fld.name in ("reply", "intent"):
+                continue
+            v = getattr(res, fld.name)
+            cur = getattr(out, fld.name)
+            if isinstance(v, list):
+                setattr(out, fld.name, list(cur) + v)
+            elif isinstance(v, tuple):
+                setattr(out, fld.name, tuple(cur) + v)
+            elif isinstance(v, str):
+                setattr(out, fld.name, (cur + (" " if cur and v else "") + v) if v else cur)
+            elif v and not cur:
+                setattr(out, fld.name, v)
+    out.reply = ("Ran your \"%s\" routine:\n" % r["name"]) + "\n".join(lines)
+    return out
+
+# --- how full is this chat (2026-12-13, jarvis_chat_fullness.py) ------------
+# Answered from the `messages` the request carries: the history the app
+# re-sends, at most 10 questions and answers. Whole sentences only.
+_CF_CHAT = r"(?:this|the|our|my)\s+(?:chat|conversation)"
+_CF_ASK = re.compile(
+    r"(?:atlas\s*,?\s*)?(?:"
+    r"how\s+(?:full|long)\s+is\s+" + _CF_CHAT + r"(?:\s+(?:now|getting))?"
+    r"|how\s+much\s+(?:room|space)\s+(?:is\s+)?(?:there\s+)?(?:left\s+)?in\s+" + _CF_CHAT
+    + r"(?:\s+left)?"
+    r"|how\s+much\s+(?:room|space)\s+(?:is\s+)?left\s+in\s+" + _CF_CHAT
+    + r"|is\s+" + _CF_CHAT + r"\s+(?:getting\s+)?(?:full|too\s+long)(?:\s+yet)?"
+    r"|how\s+much\s+of\s+" + _CF_CHAT + r"\s+(?:do|can)\s+you\s+(?:still\s+)?remember"
+    r")", re.I)
+
+
+def _chat_fullness_phrase(s: str) -> Optional[Intent]:
+    head = str(s or "").strip(" .!?")
+    if head and len(head) <= 120 and _CF_ASK.fullmatch(head):
+        return Intent("chat_fullness")
+    return None
+
+
+def _run_chat_fullness(messages) -> Result:
+    try:
+        import jarvis_chat_fullness as CF
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("I can't say how full this chat is yet: run apply-patches.ps1 again.",
+                      "chat_fullness")
+    return Result(CF.answer(messages), "chat_fullness")
+
+# --- show me where to click (2026-12-13, jarvis_show_where.py) --------------
+# Outlines one control in the program the owner was just using, and the owner
+# presses it himself: Atlas never clicks here. Whole sentences only. A noun such
+# as "button" is required after a bare name, so "show me where my passport is"
+# and "highlight this paragraph" keep their own lanes.
+_SW_NOUN = r"(?:button|menu|tab|link|option|icon|box|field|switch|toggle|checkbox|tick\s+box)"
+_SW_FIND = (
+    re.compile(r"(?:(?:can|could|would)\s+you\s+|please\s+)?show\s+me\s+where\s+"
+               r"(?:i\s+(?:should\s+|need\s+to\s+|have\s+to\s+)?|to\s+)(?:click|press|tap)"
+               r"(?:\s+on)?(?:\s+to|\s+for)?\s+(?P<w>.{2,80}?)(?:\s+please)?", re.I),
+    re.compile(r"(?:(?:can|could|would)\s+you\s+|please\s+)?show\s+me\s+where\s+"
+               r"(?:the\s+|my\s+|a\s+)?(?P<w>.{2,60}?)\s+" + _SW_NOUN + r"\s+is(?:\s+please)?", re.I),
+    re.compile(r"where\s+(?:do|should|can|would)\s+i\s+(?:click|press|tap)(?:\s+on)?\s+"
+               r"(?:to|for)\s+(?P<w>.{2,80}?)", re.I),
+    re.compile(r"(?:(?:can|could|would)\s+you\s+|please\s+)?(?:point\s+(?:me\s+)?(?:to|at)|"
+               r"highlight|outline)\s+(?:the\s+|my\s+|a\s+)?(?P<w>.{2,60}?)\s+" + _SW_NOUN
+               + r"(?:\s+for\s+me)?(?:\s+please)?", re.I),
+)
+_SW_BARE = re.compile(r"(?:(?:can|could|would)\s+you\s+)?show\s+me\s+where\s+(?:to|i)\s+"
+                      r"(?:click|press|tap)", re.I)
+_SW_ABOUT = re.compile(r"(?:is\s+|been\s+)?(?:(?:turned|switched)\s+(?:on|off)|on|off|enabled|"
+                       r"disabled|(?:not\s+)?working|broken)(?:\s+(?:now|yet|right\s+now))?", re.I)
+_SW_CLEAR = re.compile(r"(?:hide|clear|remove|take\s+away|get\s+rid\s+of)\s+(?:the\s+|that\s+)?"
+                       r"outline|stop\s+pointing(?:\s+at\s+it)?", re.I)
+
+
+def _show_where_phrase(s: str) -> Optional[Intent]:
+    """"show me where to click to save", "highlight the print button", "hide
+    the outline". None for anything else, and for an exact Atlas feature name."""
+    head = str(s or "").strip(" .!?")
+    if not head or len(head) > 200:
+        return None
+    if _SW_CLEAR.fullmatch(head):
+        return Intent("show_where_clear")
+    if _SW_BARE.fullmatch(head):
+        return Intent("show_where", {"what": ""})
+    for i, rx in enumerate(_SW_FIND):
+        m = rx.fullmatch(head)
+        if not m:
+            continue
+        what = m.group("w").strip()
+        if _SW_ABOUT.fullmatch(what):
+            # "show me where to click turned on?" asks about the feature itself.
+            return None
+        if i in (1, 3):
+            # "show me where the talk button is" names Atlas's own feature.
+            try:
+                if _feature_lookup_exact(what) is not None or _feature_lookup_exact(
+                        what + " button") is not None:
+                    return None
+            except Exception:                                # noqa: BLE001
+                pass
+        return Intent("show_where", {"what": what})
+    return None
+
+
+def _run_show_where(intent: Intent, peer=None, local=None) -> Result:
+    try:
+        import jarvis_show_where as SW
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Show me where to click is not on this PC yet: run apply-patches.ps1 "
+                      "again.", intent.name)
+    if intent.name == "show_where_clear":
+        return Result(SW.clear()["words"], intent.name)
+    try:
+        import jarvis_owner_check as OC
+        here = OC.from_this_pc(peer, local)
+    except Exception:                                        # noqa: BLE001
+        here = True
+    if not here:
+        return Result(SW.PHONE_WORDS, intent.name)
+    return Result(SW.find(intent.f.get("what") or "")["words"], intent.name)
 
 
 def _calm_exercise(s: str) -> Optional[Intent]:
@@ -3268,11 +3847,57 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if _STOP_EVERYTHING.fullmatch(s):
         return Intent("stop_all")
 
+    # --- "rename this chat to Boiler quotes" (2026-12-12): the chat this was
+    # said in gets the owner's own title, through History's own rename. No
+    # card. Asked this early because the note-rename grammar would otherwise
+    # read "this chat" as the name of a NOTE ("rename this chat to X" was
+    # answered as a note that does not exist). Only sentences that name THIS
+    # chat match, so a note, a file or a reminder keeps its own lane.
+    got = _chat_rename(s, text)
+    if got is not None:
+        return got
+    got = _chat_merge(s)
+    if got is not None:
+        return got
+    got = _chat_restore(s)
+    if got is not None:
+        return got
+
     # --- what Atlas is built from (2026-12-20) -------------------------------
     # Asked early: "github projects ..." is otherwise passed to the model by a
     # later lane before it could reach the tool-update sentences.
     if _TOOL_LIST_ASK.match(s):
         return Intent("tool_updates_list", {})
+    # --- the owner's own words that start Atlas Live (2026-12-13) -----------
+    # Early, because "remove <words> from my Live start words" otherwise reads
+    # as a pasted reply further down. Every sentence names the Live start
+    # words themselves, so nothing else can be taken for one.
+    got = _live_start_words_intent(s)
+    if got is not None:
+        return got
+
+    # --- routines you say once (2026-12-13, jarvis_routines.py) --------------
+    # Asked here, early, because "when I say movie night, ..." would otherwise
+    # be read by the reminder and settings grammars below. A run is claimed only
+    # for a name the owner saved, and a saved name never already meant anything
+    # (checked when it was saved), so no command that existed first is shadowed.
+    got = _routine_phrase(s)
+    if got is not None:
+        return got
+
+    # --- "how full is this chat?" (2026-12-13, jarvis_chat_fullness.py) ------
+    got = _chat_fullness_phrase(s)
+    if got is not None:
+        return got
+
+    # --- "show me where to click to save" (2026-12-13, jarvis_show_where.py) --
+    # Early, because "where do I click to ..." and "highlight the ... button"
+    # would otherwise reach the settings-finder and editing grammars below. An
+    # exact Atlas feature name ("show me where the talk button is") is left for
+    # the feature guide, which answers it with the row's own place.
+    got = _show_where_phrase(s)
+    if got is not None:
+        return got
 
     # --- the homework loop (2026-11-26) --------------------------------------
     # "do homework on that" / "homework about the boiler chat" - point at an
@@ -3298,6 +3923,17 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # through the door that setting already has, so this adds no route and no
     # write of its own. Read only: `_run_cloud_settings` reads the three files;
     # the change intent raises the setting's own card.
+    # Booking and buying (2026-12-12): the payment switches, the purchase cap and
+    # "get this ready to buy". Strict phrases, read BEFORE the cloud settings,
+    # because "set my purchase cap to $50" is not the cloud's monthly cap.
+    got = _payments_phrase(text)
+    if got is not None:
+        return got
+    # Screen history (2026-12-12): off by default, words only, encrypted; turning it
+    # on raises its own card inside jarvis_screen_history, and delete asks first.
+    got = _screen_history_phrase(text)
+    if got is not None:
+        return got
     got = _cloud_settings_prompt(s, text)
     if got is not None:
         return got
@@ -3414,7 +4050,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if str(text or "").strip().endswith("?"):
         # Try the RAW words first, minus only a spoken address ("hey Jarvis,",
         # "Jarvis:"): the normaliser strips a leading bare "Jarvis" too, so a
-        # row whose OWN title starts with it ("Jarvis Calendar") would become
+        # row whose OWN title starts with it ("Atlas Calendar") would become
         # "calendar" and answer a different row (found by the all-182 test).
         raw_q = " ".join(str(text).strip().lower().rstrip("?.!").split())
         raw_q = re.sub(r"^(?:hey\s+|ok\s+|okay\s+)?jarvis[,:]\s*", "", raw_q)
@@ -3483,8 +4119,37 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _job_page_phrase(text)
     if got is not None:
         return got
+    # Overnight research (2026-12-15): "tonight, research X", "what's queued for tonight",
+    # "what did you find overnight"; ONE approval card inside jarvis_overnight.
+    got = _overnight_phrase(text)
+    if got is not None:
+        return got
+    # Place reminders (2026-12-12) live on the phone; the PC says where, and sets nothing.
+    got = _place_reminder_phrase(text)
+    if got is not None:
+        return got
+    # House speakers (2026-12-12): a spare phone in another room is the speaker; fixed steps.
+    got = _house_speaker_phrase(text)
+    if got is not None:
+        return got
+    # Wake my PC (2026-12-12): the PC's own network card address and the setup steps, read here.
+    got = _wake_pc_phrase(text)
+    if got is not None:
+        return got
+    # Audio episodes (2026-12-12): strict phrases; written and spoken on this PC.
+    got = _audio_episode_phrase(text)
+    if got is not None:
+        return got
+    # Photo search (2026-12-12): strict phrases; everything stays on this PC.
+    got = _photo_search_phrase(text)
+    if got is not None:
+        return got
     # Deep research (2026-12-12): strict phrases; two approval cards inside jarvis_deep_research.
     got = _deep_research_phrase(text)
+    if got is not None:
+        return got
+    # Helpers (2026-12-19): strict phrases; ONE approval card inside jarvis_helpers lists every piece.
+    got = _helpers_phrase(text)
     if got is not None:
         return got
     # Progress updates to the phone (2026-12-11): strict phrases, fixed local words.
@@ -3678,6 +4343,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _forget_range(s, now)
     if got is not None:
         return got
+    # "what's new in AI", "turn on AI news" (jarvis_ai_news.py, 2026-12-21):
+    # whole sentences that name AI news, so "read me the news" stays the feeds'.
+    got = _ai_news(s, text)
+    if got is not None:
+        return got
     # "what did you learn about me this week" (jarvis_learned_week.py,
     # 2026-12-14): one list of what is new, each fact with a Forget that goes
     # through the same one-fact card as "forget that I like jazz" below.
@@ -3836,6 +4506,20 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- the timeline (2026-12-08): "what was I doing on Tuesday", "turn on
     # chats in my timeline". Whole-match; each source asks ONE card; nothing kept.
     got = _timeline_phrase(s)
+    if got is not None:
+        return got
+
+    # --- the check-in list (2026-12-12): "add email from Sam to my check-in
+    # list", "check my check-in list now". Whole-match; the switch itself is the
+    # settings registry's row (one card on, off at once).
+    got = _checkin_list_phrase(s)
+    if got is not None:
+        return got
+
+    # --- search everywhere (2026-12-13): "search everywhere for the boiler",
+    # "leave old chats out of search everywhere". Whole-match; names and titles
+    # only, private, no model (jarvis_search_everywhere).
+    got = _search_everywhere_phrase(s)
     if got is not None:
         return got
 
@@ -4205,6 +4889,15 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # "turn off answer buttons", "give me 3 options", "include pros and cons":
     # the plain sentences for the eight rows "set ... to ..." already reaches.
     got = _answer_buttons_cmd(s)
+    if got is not None:
+        return got
+
+    # --- the coaching dial and pause (jarvis_coaching.py, 2026-12-12) ----------
+    # "pause coaching for a week", "resume coaching", "set coaching to firm",
+    # "how hard are you pushing me?". Whole sentences only, and every one names
+    # coaching or nudging, so a question that merely mentions a pause falls
+    # through untouched.
+    got = _coaching_cmd(s)
     if got is not None:
         return got
 
@@ -5614,6 +6307,87 @@ def _newest_owner_words(body, skip: str = "") -> str:
             continue
         return content
     return ""
+
+
+# --------------------------------------------------------------------------
+#   Model suggestions (jarvis_model_pick, the owner's ask of 2026-12-13)
+# --------------------------------------------------------------------------
+#
+# "Suggest only: Atlas says 'this looks like a job for the 26B, switch?'". Asked
+# from `_answer_turn` when the fast path has declined a message and the model
+# would answer it on the 9B. Whatever he picks, the model then answers the
+# message the question was ABOUT (jarvis_model_pick.take_replay, read by
+# jarvis_agent.run_local_turn) - he never types it twice. "Switch" is the
+# ordinary carded preset switch (`apply_from_body`, its one switch_model card),
+# exactly as "use the General preset" in chat: the tap on a choice approves
+# nothing by itself.
+
+def _model_pick_options() -> list:
+    import jarvis_model_pick as MP
+    words = MP.options_text()
+    intents = [Intent("model_pick_switch", {}), Intent("model_pick_stay", {}),
+               Intent("model_pick_never", {})]
+    return [(label, desc, it) for (label, desc), it in zip(words, intents)]
+
+
+def _model_pick_suggestion(text, conversation, body, now: float) -> Optional[Result]:
+    """The question, or None (off, not the 9B, not a multi-step task, asked
+    recently). Never in a private chat; the caller checks."""
+    import jarvis_model_pick as MP
+    if MP.should_suggest(text, conversation, now=now) is None:
+        return None
+    last, _words = _newest_plain_message(body)
+    if last is None:
+        return None
+    MP.asked(conversation, last, now=now)
+    return _ask_choice(conversation, MP.question(), _model_pick_options(), now,
+                       intent="model_pick_suggest")
+
+
+def _run_model_pick(name: str, conversation, now: float) -> Optional[Result]:
+    """His answer to the question. None = the model answers the original
+    message now (on whatever is loaded after this)."""
+    import jarvis_model_pick as MP
+    if name == "model_pick_stay":
+        return None if MP.arm_replay(conversation, now=now, stay=True) else Result(
+            MODEL_PICK_EXPIRED_SAID, "model_pick_expired")
+    if name == "model_pick_never":
+        try:
+            import jarvis_limits as LIM
+            LIM.change({"key": MP.KEY_MODE, "value": MP.MODE_OFF})
+        except Exception:                   # noqa: BLE001 - answered below either way
+            pass
+        return None if MP.arm_replay(conversation, now=now) else Result(
+            MODEL_PICK_OFF_SAID.format(big=MP.big_name()), "model_pick_off")
+    # model_pick_switch: the carded road, the same one the chat's own preset
+    # sentence takes. The card's own answer decides; nothing is assumed.
+    try:
+        import jarvis_presets as JP
+        code, out = JP.apply_from_body({"preset": MP.BIG})
+    except Exception as exc:                # noqa: BLE001 - said
+        code, out = 503, {"ok": False, "error": type(exc).__name__}
+    out = out if isinstance(out, dict) else {}
+    if code in (200, 202) and out.get("ok") is True and not out.get("error"):
+        if MP.arm_replay(conversation, now=now):
+            return None
+        return Result(f"Switched to {MP.big_name()}. " + MODEL_PICK_EXPIRED_SAID,
+                      "model_pick_switched")
+    why = str(out.get("error") or "").strip()
+    said = f"The switch to {MP.big_name()} did not happen" + (f" ({why})." if why else ".")
+    last = [o for o in _model_pick_options() if o[2].name != "model_pick_switch"]
+    _CHOICES[conversation] = {"at": now, "options": last}
+    lines = [said + f" Answer your message on {MP.quick_name()} instead?"]
+    lines += [f"{i}. {label}" for i, (label, _d, _x) in enumerate(last, 1)]
+    lines.append('Say the number, or "cancel".')
+    return Result("\n".join(lines), "model_pick_suggest",
+                  choices=[{"id": str(i), "label": label, "description": desc}
+                           for i, (label, desc, _x) in enumerate(last, 1)])
+
+
+MODEL_PICK_EXPIRED_SAID = ("That question is more than five minutes old, so send your "
+                           "message again and I will answer it.")
+MODEL_PICK_OFF_SAID = ("Done. I will stop suggesting {big}. You can turn suggestions "
+                       "back on in Settings, Limits.")
 
 
 def _run_preset_advice(intent: Intent, now: float, conversation, messages,
@@ -9198,6 +9972,92 @@ _AW_NORMAL = re.compile(
     r"|no\s+more\s+simple\s+words)")
 
 
+# --- the coaching dial and pause (jarvis_coaching.py, 2026-12-12) -----------
+#
+# The owner's pick of the self-improvement research: one dial for how hard
+# Atlas nudges about habits and goals (off / gentle / firm), and one pause for
+# all of it. These are the chat and Atlas Live halves; the Settings rows on
+# both apps and the settings registry reach the same module functions.
+_CO_THING = (r"(?:all\s+(?:of\s+)?)?(?:my\s+|the\s+|your\s+)?"
+             r"(?:coaching(?:\s+nudges)?|habit\s+and\s+goal\s+(?:nudges|check-?ins)|"
+             r"self[-\s]improvement\s+nudges|nudges|nudging)")
+_CO_NUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4,
+           "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+           "a couple of": 2, "a few": 3, "couple of": 2}
+_CO_FOR = (r"(?:\s+for\s+(?P<n>a\s+couple\s+of|a\s+few|couple\s+of|an?|one|two|"
+           r"three|four|five|six|seven|eight|nine|ten|\d{1,2})\s+"
+           r"(?P<unit>days?|weeks?)"
+           r"|\s+until\s+(?:i\s+(?:say\s+so|turn\s+it\s+back\s+on|resume\s+it|"
+           r"come\s+back)|further\s+notice)"
+           r"|\s+(?P<today>today|for\s+today|for\s+the\s+day)"
+           r"|\s+(?P<weekend>for\s+the\s+weekend|this\s+weekend))?")
+_CO_PAUSE = re.compile(
+    r"(?:please\s+)?(?:(?:pause|mute|silence|snooze|hold|quiet)\s+|"
+    r"take\s+a\s+break\s+from\s+)" + _CO_THING + _CO_FOR)
+_CO_RESUME = re.compile(
+    r"(?:please\s+)?(?:resume|unpause|un-pause|unmute|restart)\s+" + _CO_THING
+    + r"|(?:please\s+)?turn\s+" + _CO_THING + r"\s+back\s+on"
+    + r"|(?:please\s+)?(?:end|stop|cancel)\s+(?:the\s+)?(?:coaching\s+)?pause"
+    + r"(?:\s+on\s+" + _CO_THING + r")?")
+_CO_SET = re.compile(
+    r"(?:please\s+)?(?:set|turn|switch|put|make|change)\s+" + _CO_THING
+    + r"(?:\s+level|\s+dial)?\s+(?:to\s+|on\s+)?(?P<push>off|gentle|firm|"
+    r"default|normal|hard|strict)"
+    + r"|(?:please\s+)?(?:turn|switch)\s+(?P<off2>off)\s+" + _CO_THING
+    + r"|(?:please\s+)?(?P<firm2>be\s+firmer|push\s+me\s+harder)"
+    r"(?:\s+(?:on|about|with)\s+(?:my\s+)?(?:habits|goals|habits\s+and\s+goals))?"
+    + r"|(?:please\s+)?(?P<off3>stop\s+nudging\s+me|stop\s+coaching\s+me|"
+    r"no\s+more\s+nudges)"
+    + r"|(?:please\s+)?(?P<gentle2>be\s+gentler|go\s+easier)\s+(?:on\s+me\s+)?"
+    r"(?:about|with)\s+(?:my\s+)?(?:habits|goals|habits\s+and\s+goals)")
+_CO_STATUS = re.compile(
+    r"how\s+hard\s+(?:are\s+you|is\s+atlas)\s+pushing\s+me"
+    r"|(?:is|are)\s+" + _CO_THING + r"\s+(?:paused|on|off|gentle|firm)"
+    r"|what(?:'s|\s+is)\s+(?:my\s+coaching(?:\s+level|\s+dial)?"
+    r"|(?:the\s+)?coaching\s+(?:level|dial))(?:\s+set\s+to)?")
+
+
+def _coaching_days(m) -> Optional[int]:
+    """None for "until I resume it" (or no length said), else 1-90."""
+    if m.group("today"):
+        return 1
+    if m.group("weekend"):
+        # Through the coming Sunday, today counted: 2 on a Saturday, 3 on a
+        # Friday, 1 on a Sunday.
+        import datetime as _d
+        return 7 - _d.date.today().weekday()
+    n = m.group("n")
+    if not n:
+        return None
+    n = re.sub(r"\s+", " ", n)
+    count = int(n) if n.isdigit() else _CO_NUM.get(n, 1)
+    if (m.group("unit") or "").startswith("week"):
+        count *= 7
+    return count
+
+
+def _coaching_cmd(s: str) -> Optional[Intent]:
+    """The coaching dial and pause, said in chat or to Atlas Live."""
+    text = s.strip().rstrip(".!?").strip()
+    m = _CO_PAUSE.fullmatch(text)
+    if m:
+        return Intent("coaching_pause", {"days": _coaching_days(m)})
+    if _CO_RESUME.fullmatch(text):
+        return Intent("coaching_resume", {})
+    m = _CO_SET.fullmatch(text)
+    if m:
+        if m.group("off2") or m.group("off3"):
+            return Intent("coaching_set", {"push": "off"})
+        if m.group("firm2"):
+            return Intent("coaching_set", {"push": "firm"})
+        if m.group("gentle2"):
+            return Intent("coaching_set", {"push": "gentle"})
+        return Intent("coaching_set", {"push": m.group("push")})
+    if _CO_STATUS.fullmatch(text):
+        return Intent("coaching_status", {})
+    return None
+
+
 def _answer_style_cmd(s: str) -> Optional[Intent]:
     """"use bullet points" / "always use bullet points" / "no bullet points" /
     "plain paragraphs" / "bullet points when it helps" - the typed answer's
@@ -9637,6 +10497,23 @@ _APP_DARK = re.compile(r"(?:please )?(?:(?P<on>" + _APP_ON + r")|(?P<off>" + _AP
                        + r")) (?P<mode>dark|light) mode" + _APP_TAIL)
 
 
+#: "Make my switches plain", "use the sparks everywhere" (2026-12-20): the
+#: `toggle_style` app setting said the everyday way. Each sentence has to name
+#: a switch animation word or say "everywhere" about one, so "make the
+#: switches off" (a smart home's) never lands here.
+_SWITCH_LOOK = (r"(?P<value{n}>by importance|charge up|charge|sparks|sparky|liquid drop|liquid"
+                r"|plain|simple)")
+_APP_SWITCHES = re.compile(
+    r"(?:please )?(?:make|set) (?:all )?(?:my |the )?(?:switches|toggles) (?:to |into |use )?"
+    r"(?:the |a )?" + _SWITCH_LOOK.format(n="") + r"(?: everywhere)?" + _APP_TAIL
+    + r"|(?:please )?use (?:the )?" + _SWITCH_LOOK.format(n="2")
+    + r"(?: everywhere| (?:on|for) (?:all (?:of )?)?(?:my |the )?(?:switches|toggles)"
+    r"| (?:switches|toggles)(?: everywhere)?)" + _APP_TAIL)
+_SWITCH_VALUES = {"by importance": "importance", "charge up": "charge", "charge": "charge",
+                  "sparks": "charge", "sparky": "charge", "liquid drop": "drop",
+                  "liquid": "drop", "plain": "plain", "simple": "plain"}
+
+
 def _app_setting(s: str) -> Optional[Intent]:
     try:
         import jarvis_settings_registry as R
@@ -9647,6 +10524,10 @@ def _app_setting(s: str) -> Optional[Intent]:
         value = R.app_setting("floating_size").options().get(_squash(m.group("value")))
         if value is not None:
             return Intent("app_setting", {"key": "floating_size", "value": value})
+    m = _APP_SWITCHES.fullmatch(s)
+    if m:
+        value = _SWITCH_VALUES[m.group("value") or m.group("value2")]
+        return Intent("app_setting", {"key": "toggle_style", "value": value})
     m = _APP_DARK.fullmatch(s)
     if m:
         dark = (m.group("mode") == "dark") == bool(m.group("on"))
@@ -9864,7 +10745,7 @@ def _settings_open(s: str) -> Optional[Intent]:
         return None
     section = R.find_section(m.group(1))
     # A Section that is the feature's own switch (`openable=False`, today only
-    # the Jarvis Calendar row) is not a place this sentence may jump to: its
+    # the Atlas Calendar row) is not a place this sentence may jump to: its
     # words belong to the feature, which answers them later in this dispatch
     # (`_open`, and `docs/JARVIS-API.md` section 21.13 says "open my calendar"
     # still opens it). Falling through here is what keeps that true.
@@ -11277,6 +12158,61 @@ _ANTISLOP_SCOPES = {
 }
 
 
+# The owner's own words that start Atlas Live (jarvis_live.check_start_words;
+# the row `live_start_words`). What the setting is called, in the ways a person
+# says it.
+# "make ... start Live" and "stop ... starting Live" take the words only in
+# quotes: unquoted, "let me start Live" or "make the phone start Live" would be
+# read as words to add.
+_LSW_NOUN = (r"(?:(?:my|the|your) )?(?:own )?(?:(?:atlas )?live (?:start(?:ing)?|starter) "
+             r"(?:words?|phrases?)|(?:words?|phrases?) (?:that|which|to) starts? "
+             r"(?:atlas )?live)")
+_LSW_ADD = re.compile(
+    r"(?:please )?(?:add|save|include|use) (?P<w>.+?) (?:to|as|into|in) "
+    r"(?:(?:a|one of|another) )?" + _LSW_NOUN
+    + r"|(?:please )?(?:make|let) \"(?P<w2>[^\"]+)\" (?:also )?(?:start|open) (?:atlas )?live"
+    + r"(?: too| as well)?")
+_LSW_REMOVE = re.compile(
+    r"(?:please )?(?:remove|delete|drop|take|get rid of) (?P<w>.+?) "
+    r"(?:from|off|out of) " + _LSW_NOUN
+    + r"|(?:please )?(?:stop|don't let) \"(?P<w2>[^\"]+)\" (?:from )?(?:starting|start|opening|open) "
+      r"(?:atlas )?live")
+_LSW_CLEAR = re.compile(
+    r"(?:please )?(?:clear|remove|delete|forget|reset)(?: all(?: of)?)? " + _LSW_NOUN)
+_LSW_LIST = re.compile(
+    r"(?:(?:what|which) (?:are|is) " + _LSW_NOUN
+    + r"|(?:list|show)(?: me)? " + _LSW_NOUN
+    + r"|(?:what|which) (?:words|phrases) (?:can )?(?:start|open) (?:atlas )?live)")
+
+
+def _live_start_words_intent(s: str) -> Optional[Intent]:
+    """"add let's chat to my Live start words", "remove ... from ...", "what
+    are my Live start words", "clear my Live start words" - or None.
+
+    A phrase that is nothing once "hey Atlas" and the like are taken off ("stop
+    hey Atlas starting Live") is not one of these: it is the plain-wake switch's
+    own sentence, so it is left to that."""
+    if "live" not in s:
+        return None
+    if _LSW_LIST.fullmatch(s):
+        return Intent("live_start_words", {"op": "list", "words": ""})
+    if _LSW_CLEAR.fullmatch(s):
+        return Intent("live_start_words", {"op": "clear", "words": ""})
+    for rx, op in ((_LSW_ADD, "add"), (_LSW_REMOVE, "remove")):
+        m = rx.fullmatch(s)
+        if not m:
+            continue
+        words = (m.group("w") or m.group("w2") or "").strip().strip("\"'").strip()
+        try:
+            import jarvis_live as L
+            if not L.normalise(words):
+                return None
+        except Exception:
+            return None
+        return Intent("live_start_words", {"op": op, "words": words})
+    return None
+
+
 def _antislop_intent(s: str) -> Optional[Intent]:
     """A sentence that names the Anti-Slop filter itself, or None.
 
@@ -11325,8 +12261,8 @@ _BROWSER_MODE_USE = re.compile(
 #: real list, never guessed at.
 _FACE_USE = re.compile(r"(?:use|wear|try|go\s+with)\s+(?:the\s+|a\s+)?(.+?)\s+face")
 #: The trailing "face" is REQUIRED, and it is not decoration: without it
-#: "make the face bigger" (the per-device face-size control, whose typed path
-#: is honestly recorded as not-yet-resolvable) would match here and be
+#: "make the face bigger" (the per-device face-size control, resolved by
+#: _animal's _LOOK_SIZE since 2026-12-12) would match here and be
 #: answered as an unknown face instead of reaching its own row. Measured:
 #: tools/check_feature_controls.py caught exactly that.
 _FACE_MAKE = re.compile(
@@ -14862,6 +15798,7 @@ PLUGIN_CATALOGUE = (
     ('card-prefs', 'how much of an approval card is shown at first, and the setting that decides it, kept where BOTH apps can read it.'),
     ('chatbot-limits-hud', "the monthly money limits and the price list for the chatbot driver's API services, set from the PC's own app."),
     ('chatbot-routes', 'the routes both apps use to have Jarvis talk to an AI chatbot for the owner.'),
+    ('coaching', "the push dial and the pause for habit and goal nudges: GET/POST /api/coaching, so both apps' Settings, chat and Atlas Live read and change one value - off, gentle or firm, and a pause for a few days or until resumed. Alarms, timers and reminders are never touched, and no card either way."),
     ('creator-mode', 'a waiting folder on this PC where a creator puts a skill folder or a plug-in folder, a read-only scan when the Settings card opens, and ONE install card a thing - a skill lands turned off, and a plug-in is refused in this first slice.'),
     ('day-counters', 'day counters: count up from a day ("no soda: 12 days") or down to one ("trip: 30 days to go"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone.'),
     ('decks', 'review decks.'),
@@ -14875,6 +15812,7 @@ PLUGIN_CATALOGUE = (
     ('history-import', '"Bring in chats from ChatGPT, Claude, Gemini or DeepSeek".'),
     ('history-purge', 'clear old chats for the days you choose, and the facts they taught: a preview, TWO separate yeses and a Windows Hello or fingerprint ticket, pinned chats kept unless asked for.'),
     ('jarvis-calendar', "Jarvis's own local calendar: events kept on this PC, shown beside Google Calendar and iCal and never synced out - ON by default, and one switch tur..."),
+    ('checkin-list', 'check-ins you write yourself: GET/POST /api/checkin-list, so both apps can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once). Off by default.'),
     ('live', 'Jarvis Live: a back-and-forth voice conversation the owner starts and stops, with no "hey Jarvis" between turns.'),
     ('lock-settings', 'lock or unlock one private file (memory, reminders, habits, mood, receipts, corrections): GET/POST /api/lock, one approval card per change, applied when Atlas next starts. Off by default.'),
     ('media-index', 'searchable recordings and videos: GET/POST /api/media-index, so both apps can read the switch, the disclosure and the counts, turn it off at once (...'),
@@ -17401,7 +18339,7 @@ def _feature_overview_about_intent(raw, area: str):
 #   * "what does my Welcome note say?" answered "I have no access to your
 #     files" - wrong: the Notes plate reads every note in the vault.
 #   * "what's on my calendar today?" answered with the Google connect steps
-#     alone, ignoring the LOCAL Jarvis Calendar that exists, works and holds
+#     alone, ignoring the LOCAL Atlas Calendar that exists, works and holds
 #     the owner's own events.
 #
 # FIXED SENTENCES ONLY: no model, no new tool, no new route, no new card. Every
@@ -17761,8 +18699,8 @@ def _run_local_calendar_read(f: dict, now: float) -> Optional[Result]:
         return None
     if not settings.get("on"):
         why = str(settings.get("why") or "").strip()
-        head = ("The Jarvis calendar is off on this PC, so I cannot read it. "
-                "Turning it back on is instant - Settings, Jarvis Calendar - "
+        head = ("The Atlas calendar is off on this PC, so I cannot read it. "
+                "Turning it back on is instant - Settings, Atlas Calendar - "
                 "and needs no approval card.")
         return Result(f"{head} {why}".strip(), "local_calendar_read")
     window = str(f.get("window") or "week")
@@ -21318,7 +22256,7 @@ def _general_off_items() -> list:
     LC = _local_calendar_module()
     try:
         if LC is not None and not LC.settings().get("on"):
-            items.append("the Jarvis calendar")
+            items.append("the Atlas calendar")
     except Exception:
         pass
     return items
@@ -21853,10 +22791,28 @@ def _feature_switch_intent(raw, target: str, on: bool, explicit: bool = False):
 #: direction must ask, that card is the module's - `_run_feature_change_apply`
 #: never reports "waiting" as done.
 CHANGE_BY_ASKING = frozenset({
+    # How full is this chat (2026-12-13, jarvis_chat_fullness.py).
+    "chat_fullness_line",
     # Immediate either way, and cosmetic or local: each one's own setter says
     # so in its docstring (jarvis_settings_registry.set_prompt_coach,
     # set_humor, set_voice_follows_face, set_pictures).
     "prompt_coach", "humor", "voice_follows_face", "pictures",
+    # "Match my style" (2026-12-12): wording only, at once, no card either
+    # way (jarvis_settings_registry.set_match_style); its reader answers a real
+    # True/False (jarvis_feature_guide._read_match_style).
+    "match_style",
+    # "Read the moment" (2026-12-12): the same - wording only, at once, no card
+    # (jarvis_settings_registry.set_read_moment, jarvis_feature_guide._read_read_moment).
+    "read_moment",
+    # "Offer to pick up where we left off" (2026-12-12): the same - at once, no
+    # card (jarvis_settings_registry.set_pick_up, jarvis_feature_guide._read_pick_up).
+    "pick_up",
+    # "Adjust my wording when I correct it" (2026-12-12): the same - wording only, at
+    # once, no card (jarvis_settings_registry.set_learn_corrections).
+    "learn_corrections",
+    # "Ask how things went" (2026-12-12): the same - one gentle line, at once,
+    # no card (jarvis_settings_registry.set_follow_through).
+    "follow_through",
     # The Anti-Slop filter (2026-10-28): instant in both directions, no card
     # either way (jarvis_settings_registry.set_antislop). Its reader answers a
     # real True/False (`_read_antislop`), so the read-back below is a read and
@@ -21887,6 +22843,10 @@ CHANGE_BY_ASKING = frozenset({
     # "Personalize Jarvis" reminder (2026-11-03), the same shape.
     "pc_alarm_sounds", "pc_reminder_sounds", "pc_briefing_notification",
     "pc_handoff_notification", "pc_setup_notification", "pc_quiet_hours",
+    # 2026-12-13, model auto-pick: switching every time is instant both ways
+    # and reads back through its limits row (`_read_notify`). The one mode
+    # setting (2026-12-19) is a choice setting, not a switch.
+    "model_switch_every_time",
     # Everything below asks on ONE direction through its OWN module's card
     # (and is immediate on the narrowing direction). The lane does not decide
     # that - the setter does, exactly as it does for the Settings switch.
@@ -21932,7 +22892,19 @@ CHANGE_BY_ASKING = frozenset({
     # Smart memory (2026-12-13): instant either way, no card
     # (jarvis_smart_memory.set_switch); each one's reader answers True/False.
     "skip_questions", "worth_cards", "quiet_recall", "fade_unused", "merge_repeats",
+    # 2026-12-12: call recording's three switches, the same shape; each reads back.
+    "call_recording", "call_recording_keep_audio", "call_recording_consent",
+
+    "checkin_list",  # 2026-12-12: OFF instant, ON its one change_own_config card; reads back
+
+    # 2026-12-13: search everywhere's four places; at once either way, reads back.
+    "search_everywhere_chats", "search_everywhere_facts",
+    "search_everywhere_files", "search_everywhere_notes",
     "talk_to_type",  # 2026-12-02: OFF instant, ON its one change_own_config card; reads back
+    # Hands off, you take over (2026-12-19, jarvis_hands_off.py).
+    "hands_off_enabled",
+    # Show me where to click (2026-12-13, jarvis_show_where.py).
+    "show_where_enabled",
     # 2026-12-13: the shorter tool list's switch ([tools] full_list_fallback).
     # A limits row with loosening "none": instant both ways, no card, nothing
     # deleted. Its reader (`_read_notify("tools_full_list_fallback")`) reads
@@ -21942,9 +22914,20 @@ CHANGE_BY_ASKING = frozenset({
     # jarvis_limits.change, cardless both ways (it only adds quiet lines to the
     # daily list); its feature-guide reader answers a real True/False.
     "gap_watch",
+    # 2026-12-13: a plain "Hey Atlas" starts Atlas Live. The owner asked for it
+    # to be changeable "in settings and through chat". A Limits row through
+    # jarvis_limits.change, cardless both ways: it only changes which words
+    # start Live, never the owner check that must pass first. Its reader
+    # (`_read_live_wake_alone`) answers a real True/False.
+    "live_wake_alone_starts",
+
     # 2026-12-15 (jarvis_chat_tidy.py): the two chat-tidy suggestion switches,
     # instant either way with no card; each reads back from the module.
     "chat_continue_suggestions", "chat_tidy_weekly",
+
+    "coaching_paused",  # 2026-12-12: no card either way (quieter only); reads back
+
+    "routines_enabled",  # 2026-12-13: at once both ways, no card; reads back
 })
 
 
@@ -22407,6 +23390,10 @@ def _feature_guide_body(s: str, raw: str, said_guide: bool) -> Optional[Intent]:
 _BEAST = (r"(?:the\s+|my\s+)?(?:animal|animals|animal\s+face|red\s+panda|panda|owl|sea\s+otter"
           r"|otter|monkey|robot)")
 _BEASTS = _BEAST + r"(?:'s|s')?"
+#: The face itself may be named too, for the per-device look ("make the face
+#: sharper", "make the face smaller") - the robot and the other faces have
+#: sharpness, size and speed as much as the animals do.
+_FACE_NAMED = r"(?:" + _BEAST + r"|(?:the\s+|atlas'?s?\s+)?face)"
 
 _STILL_ON = re.compile(
     r"keep\s+" + _BEAST + r"\s+still"
@@ -22453,9 +23440,9 @@ _RATE_WORD = {"30": "30", "thirty": "30", "60": "60", "sixty": "60", "90": "90",
               "ninety": "90", "120": "120", "a hundred and twenty": "120",
               "one hundred and twenty": "120", "max": "max", "maximum": "max"}
 _DEV_MAKE = re.compile(
-    r"make\s+" + _BEAST + r"(?:\s+look)?\s+(sharper|crisper|clearer|more\s+detailed"
+    r"make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+(sharper|crisper|clearer|more\s+detailed"
     r"|softer|less\s+sharp|blurrier|smoother|less\s+smooth|choppier)"
-    r"|make\s+" + _BEAST + r"(?:\s+look)?\s+as\s+sharp\s+as\s+(?:it\s+can(?:\s+be)?|possible)")
+    r"|make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+as\s+sharp\s+as\s+(?:it\s+can(?:\s+be)?|possible)")
 #: "Sharpness" alone is the face's own word; "quality", "resolution" and
 #: "frame rate" are everyday words for video, games and screens, so they
 #: count only when an animal, robot or face is named ("lower the frame rate"
@@ -22471,6 +23458,21 @@ _DEV_AUTO = re.compile(
     r"|let\s+" + _BEAST + r"\s+(?:pick|choose|adjust)\s+(?:its\s+own\s+)?(?:sharpness(?:\s+and\s+"
     r"frame\s?rate)?|quality|settings)(?:\s+(?:itself|automatically))?"
     r"|(?:set|put)\s+(?:the\s+)?(?:" + _BEASTS + r"\s+)?(?:sharpness|quality)\s+(?:back\s+)?to\s+auto(?:matic)?")
+
+#: The face's size and speed (owner, 2026-12-12: "make the face smaller",
+#: "slow it down"). Per device, like sharpness: jarvis_animal.LOOK_CHANGES.
+#: Only when the face, an animal or the robot is named - "make it bigger" or
+#: "slow down" alone could mean anything, so those go to the model.
+_LOOK_SIZE = re.compile(
+    r"make\s+" + _FACE_NAMED + r"\s+(bigger|larger|smaller|less\s+big|tinier)"
+    r"|(shrink|enlarge)\s+" + _FACE_NAMED +
+    r"|(?:turn|set|change)\s+(?:the\s+|my\s+)?face(?:'s)?\s+size\s+(up|down)")
+_LOOK_SPEED = re.compile(
+    r"make\s+" + _FACE_NAMED + r"\s+(?:move\s+)?(slower|faster|calmer|quicker)"
+    r"|(slow)\s+(?:down\s+)?" + _FACE_NAMED + r"(?:\s+down)?"
+    r"|(speed)\s+(?:up\s+)?" + _FACE_NAMED + r"(?:\s+up)?"
+    r"|(?:set|put|change)\s+(?:the\s+|my\s+)?face(?:'s)?\s+speed\s+(?:back\s+)?to\s+(normal|1x|one)"
+    r"|(?:let\s+)?" + _FACE_NAMED + r"\s+move\s+at\s+(?:its\s+)?(normal)\s+speed(?:\s+again)?")
 
 #: An animal request nothing else understood - asked back, never guessed.
 #: Only "the animal" itself (not a named animal: "set a timer for the
@@ -22564,6 +23566,18 @@ def _animal(s: str) -> Optional[Intent]:
             if v is not None:
                 return Intent("animal_device", {"change": f"sharpness:{v}"})
         return Intent("animal_ask", {"about": "device"})
+    # Per device: the face's size and speed (jarvis_animal.LOOK_CHANGES).
+    m = _LOOK_SIZE.fullmatch(s)
+    if m:
+        w = next(g for g in m.groups() if g)
+        big = w in ("bigger", "larger", "enlarge", "up")
+        return Intent("animal_device", {"change": "bigger" if big else "smaller"})
+    m = _LOOK_SPEED.fullmatch(s)
+    if m:
+        w = next(g for g in m.groups() if g)
+        change = ("speed:normal" if w in ("normal", "1x", "one")
+                  else "faster" if w in ("faster", "quicker", "speed") else "slower")
+        return Intent("animal_device", {"change": change})
     # On and off, by name: the shared switches, the sun and moon, the weather.
     m = _ONOFF.fullmatch(s)
     if m:
@@ -26595,9 +27609,8 @@ def _both_devices_answer(desktop, *, fetch=None, phone_fetch=None,
         tail.append('Say "update Atlas" and I will raise one approval card for the '
                     "PC; nothing installs without your yes.")
     if phone_state == "behind":
-        tail.append("The phone installs its own update: open Platform checks in "
-                    "the app, press Download, then Install - Android asks you to "
-                    "confirm.")
+        tail.append('The phone installs its own update: say "update my phone" in '
+                    "the Atlas app on it, and Android asks you to confirm.")
     return Result(" ".join([lead, pc_line, phone_line + half_line] + tail),
                   "update_ask")
 
@@ -26613,14 +27626,31 @@ def _run_update_any(intent: Intent, desktop) -> Result:
     return _both_devices_answer(desktop)
 
 
-def _run_update_phone_start() -> Result:
-    """"update my phone": said honestly - the PC cannot install the phone's APK."""
-    return Result(
-        "I cannot install the phone's app from here: Android only installs an app "
-        "after its own prompt on the phone. On the phone, open Platform checks in "
-        "the Atlas app, press Download, then Install and confirm. Say \"is Atlas "
-        "fully up to date\" afterwards and I will check both devices. "
-        "Nothing was changed.", "update_start")
+def _run_update_phone_start(*, offer=None) -> Result:
+    """"update my phone" heard by the PC: it cannot install, so it offers the
+    steps ON the phone (one word-free notification) and says so plainly. The
+    phone app answers these words itself and never sends them here."""
+    if offer is None:
+        try:
+            import jarvis_find_phone as FP
+            offer = FP.offer_update
+        except Exception:                   # noqa: BLE001 - older PC
+            offer = None
+    try:
+        sent = bool(offer is not None and offer())
+    except Exception:                       # noqa: BLE001 - said, never raised
+        sent = False
+    lead = ("I cannot install the phone's app from here: Android only installs an app "
+            "after its own prompt on the phone. ")
+    how = ("type or say \"update my phone\" in the Atlas app on the phone, or use "
+           "Platform checks there.")
+    if sent:
+        said = ("I sent your phone a notification: tap it and it checks, downloads and "
+                "asks you to install. It only shows if the Atlas app on the phone is "
+                "connected right now; if nothing appears, " + how)
+    else:
+        said = "I could not reach the phone from here. Instead, " + how
+    return Result(lead + said + " Nothing has been installed.", "update_start")
 
 
 def _run_update_start_any(desktop, *, request=None) -> Result:
@@ -36812,7 +37842,12 @@ def _two_setting_mentions(s: str) -> list:
         names = sorted((str(n or "").strip().lower() for n in
                         (getattr(setting, "names", ()) or ())), key=len, reverse=True)
         for name in names:
-            if name and re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", s):
+            # The plain substring test first: it is what the pattern needs
+            # anyway, and it keeps ~350 one-off patterns from churning the
+            # `re` module's 512-entry cache on every sentence (measured
+            # 2026-12-20: the churn made every match about four times slower).
+            if name and name in s and re.search(
+                    r"(?<!\w)" + re.escape(name) + r"(?!\w)", s):
                 hits.append((name, str(setting.key)))
                 break
     # A name inside a longer matched name is the SAME mention, not a second one
@@ -42539,6 +43574,28 @@ def _forget_fact_raise(fid: int, text: str) -> Result:
                   private=True, facts=[int(fid)])
 
 
+def _ai_news(s: str, original: str) -> Optional[Intent]:
+    try:
+        import jarvis_ai_news as AN
+        got = AN.parse(s, original)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return Intent("ai_news", dict(got)) if got else None
+
+
+def _run_ai_news(f: dict, now: float) -> Result:
+    try:
+        import jarvis_ai_news as AN
+    except Exception:                       # noqa: BLE001
+        return Result("This PC's Atlas cannot show AI news yet - run apply-patches.ps1 on the PC.",
+                      "ai_news")
+    try:
+        got = AN.run(f, now)
+    except Exception as exc:                # noqa: BLE001
+        return Result(f"AI news could not run ({type(exc).__name__}).", "ai_news")
+    return Result(str(got.get("said") or ""), "ai_news", read=list(got.get("read") or []))
+
+
 def _learned_week(s: str) -> Optional[Intent]:
     """"What did you learn about me this week" and the weekly review's switch
     (jarvis_learned_week.py). Whole sentences only."""
@@ -43328,6 +44385,31 @@ def _run_from_now_on(f: dict, conversation: Optional[str], temporary: bool) -> R
 
 
 #: Said when a PC's backend does not have jarvis_answer_style.py yet.
+#: Said when a PC's backend does not have jarvis_coaching.py yet.
+COACHING_MISSING = (
+    "Your PC's Atlas cannot change coaching yet - update the backend on the PC.")
+
+
+def _run_coaching(n: str, f: dict) -> Result:
+    """The coaching dial and pause (2026-12-12): applies at once, no card
+    either way - it only narrows or restores the owner's own habit and goal
+    nudges. jarvis_coaching owns every word, so this sentence, both apps'
+    Settings rows and the settings registry cannot drift."""
+    try:
+        import jarvis_coaching as CO
+    except Exception:
+        return Result(COACHING_MISSING, n)
+    if n == "coaching_set":
+        _ok, _push, said = CO.handle_set(f.get("push"))
+    elif n == "coaching_pause":
+        _ok, said = CO.handle_pause(f.get("days"))
+    elif n == "coaching_resume":
+        _ok, said = CO.handle_resume()
+    else:
+        said = CO.status_words()
+    return Result(said, n)
+
+
 ANSWER_STYLE_MISSING = (
     "Your PC's Jarvis cannot change how an answer is laid out yet - run "
     "apply-patches.ps1 on the PC.")
@@ -45444,6 +46526,15 @@ def _run_settings_antislop_bad(f: dict) -> Result:
                   "was changed.", "settings_antislop_bad")
 
 
+def _run_live_start_words(f: dict, peer, local) -> Result:
+    """The owner's own Live start words, through the registry's setter - the
+    same `jarvis_limits.change` both apps' Settings row posts to."""
+    import jarvis_settings_registry as R
+    out = R.set_live_start_words(str(f.get("op") or ""), str(f.get("words") or ""),
+                                 peer=peer, local=local)
+    return Result(out.said, "live_start_words")
+
+
 def _run_control_set(f: dict, peer, local,
                      conversation: Optional[str] = None) -> Result:
     """The one generic multi-field setter: the SAME ChoiceSetting.set the
@@ -46483,6 +47574,17 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     here is a carded setting change, which says one calm line instead of the
     setter's own sentence, because Live speaks the answer aloud."""
     n, f = intent.name, intent.f
+    # Routines you say once (2026-12-13): each step runs through `_answer_one`
+    # with this turn's own arguments, so it is handed all of them.
+    if n in ("routine_save", "routine_list", "routine_show", "routine_delete", "routine_run"):
+        return _run_routine(intent, dict(
+            sched=sched, now=now, conversation=conversation, seen=seen,
+            temporary=temporary, peer=peer, local=local, messages=messages,
+            desktop=desktop, client_surface=client_surface, live=live, project=project))
+    # Show me where to click (2026-12-13): reads one window and outlines one
+    # control; it never clicks. Refused from the phone.
+    if n in ("show_where", "show_where_clear"):
+        return _run_show_where(intent, peer=peer, local=local)
     # A picture the owner attached and asked to save (2026-11-23). The bytes
     # ride in the request's own messages; nothing is read from disk.
     if n == "chat_picture_save":
@@ -46511,6 +47613,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # nothing is asked. `messages` is this turn's own history, which is where
     # "do homework on that" finds the exchange in the conversation in front of
     # him; an older one is read from the encrypted log.
+    # How full is this chat (2026-12-13): read from the request's own messages.
+    if n == "chat_fullness":
+        return _run_chat_fullness(messages)
     if n == "homework_loop":
         return _run_homework(intent, messages=messages, live=live)
     # The measured self-facts and the six hard safety sentences (2026-11-06).
@@ -46733,6 +47838,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_calendar_move(intent, sched, now, conversation=conversation)
     if n == "calendar_cancel":
         return _run_calendar_cancel(intent, sched, now, conversation=conversation)
+    if n == "chat_rename":
+        return _run_chat_rename(intent, conversation=conversation)
+    if n in ("chat_merge", "chat_unmerge"):
+        return _run_chat_merge(intent, conversation=conversation)
+    if n in ("chat_restore", "chat_undo_window"):
+        return _run_chat_restore(intent)
     if n == "mood_phrase":
         return _run_mood_phrase(intent)
     if n == "tracker_phrase":
@@ -46751,6 +47862,11 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_changes_phrase(intent)
     if n == "timeline_phrase":
         return _run_timeline_phrase(intent)
+    if n == "checkin_list_phrase":
+        return _run_checkin_list_phrase(intent)
+
+    if n == "search_everywhere":
+        return _run_search_everywhere(intent.f, temporary)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
@@ -47029,8 +48145,26 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_trash(intent.f)
     if n == "phone_updates":
         return _run_phone_updates(intent.f)
+    if n in ("overnight", "overnight_read"):
+        return _run_overnight(intent.name, intent.f)
     if n == "deep_research":
         return _run_deep_research(intent.f)
+    if n == "helpers":
+        return _run_helpers(intent.f)
+    if n == "photo_search":
+        return _run_photo_search(intent.f)
+    if n == "audio_episode":
+        return _run_audio_episode(intent.f)
+    if n == "place_reminder":
+        return _run_place_reminder(intent.f)
+    if n == "wake_pc":
+        return _run_wake_pc(intent.f)
+    if n == "house_speaker":
+        return Result(HOUSE_SPEAKER_WORDS, "house_speaker")
+    if n == "payments":
+        return _run_payments(intent.f)
+    if n == "screen_history":
+        return _run_screen_history(intent.f)
     if n == "gtasks":
         return _run_gtasks(intent.f)
     if n == "voicestudio_state":
@@ -47133,6 +48267,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_settings_antislop_state(f)
     if n == "settings_antislop_bad":
         return _run_settings_antislop_bad(f)
+    if n == "live_start_words":
+        return _run_live_start_words(f, peer, local)
     if n == "control_set":
         return _run_control_set(f, peer, local, conversation=conversation)
     if n == "control_ask":
@@ -47223,6 +48359,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_from_now_on(f, conversation, temporary)
     if n == "answer_style_set":
         return _run_answer_style_set(f)
+    if n in ("coaching_set", "coaching_pause", "coaching_resume", "coaching_status"):
+        return _run_coaching(n, f)
     if n == "personality_set":
         return _run_personality_set(f, conversation, temporary)
     if n == "personality_dial":
@@ -47269,6 +48407,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_day_counter(intent)
     if n == "weather_now":
         return _run_weather(now)
+    if n == "ai_news":
+        return _run_ai_news(f, now)
     if n == "news_read":
         return _run_news()
     if n == "news_add":
@@ -47491,6 +48631,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         # "how long does it take to clear old chats if i batched a lot of them
         # together?" - answered from this PC's measured state, never the model.
         return _run_history_purge()
+    if n in ("model_pick_switch", "model_pick_stay", "model_pick_never"):
+        return _run_model_pick(n, conversation, now)
     if n == "preset_advice":
         return _run_preset_advice(intent, now, conversation, messages, text=str(intent.f.get("text") or ""))
     if n == "preset_advice_answer":
@@ -48306,6 +49448,10 @@ _ADDING_INTENTS = frozenset({
 })
 
 READ_ONLY_INTENTS = frozenset({
+    # Show me where to click (2026-12-13): reads one window and draws an outline
+    # that goes by itself; it changes nothing and never clicks.
+    "show_where", "show_where_clear",
+
     # "Repeat that" and "carry on" (2026-12-13, Atlas Live): both only read the
     # conversation the app sent and say part of the last answer again.
     "repeat_answer", "carry_on",
@@ -48317,8 +49463,17 @@ READ_ONLY_INTENTS = frozenset({
     "reminder_list",
     # Scheduled AI jobs (2026-12-12): the list and the last answer only read.
     "ai_job_list", "ai_job_last",
+    # Routines (2026-12-13): the list and one routine's steps are reads.
+    "routine_list", "routine_show",
+
+    # How full is this chat (2026-12-13): counts the request's own messages.
+    "chat_fullness",
     # A "did you mean" question only asks; the picks are their own intents.
     "did_you_mean",
+    # Search everywhere (2026-12-13): a read of four places that already exist,
+    # or one of its own switches flipped back in a word - nothing for "cancel
+    # that" to take back.
+    "search_everywhere",
     # The preset advisor's question (2026-12-10): reads the task and the preset
     # rows, says one suggestion; the choices it offers are their own intents.
     "preset_advice",
@@ -48569,7 +49724,7 @@ READ_ONLY_INTENTS = frozenset({
     "honest_chat", "local_calendar_read", "honest_state",
     "features_group", "features_list", "focus_status", "identity_help", "list_clear",
     "lists_which", "lockdown_status", "media_next", "media_now", "media_pause",
-    "media_play", "media_previous", "missed", "news_list", "news_read", "note_read", "note_search", "note_open",
+    "media_play", "media_previous", "missed", "news_list", "news_read", "ai_news", "note_read", "note_search", "note_open",
     # "is my workout log note pinned / favourited?" (2026-11-16): it reads the
     # note's own front matter and changes nothing, so it must not clear what
     # "cancel that" would undo. The pin/favourite CHANGES (`note_customize`) are
@@ -48630,9 +49785,35 @@ READ_ONLY_INTENTS = frozenset({
     # change ("trash_change": restore, keep times, empty) is deliberately NOT
     # here, so a private chat refuses it and "cancel that" forgets the record.
     "trash",
+    # Reading overnight research by chat (2026-12-15): the queue and the answers, read from this
+    # PC; queueing and cancelling are the separate "overnight" intent, which is not read-only.
+    "overnight_read",
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
+    # Helpers by chat (2026-12-19): ONE card inside jarvis_helpers lists every piece before any
+    # helper starts; helpers only read, and the answer is kept in memory only - nothing to take back.
+    "helpers",
+    # Photo search by chat (2026-12-12): a search of descriptions on this PC, or the owner's own
+    # indexing pass over the folder they named; nothing leaves the PC and nothing to take back.
+    "photo_search",
+    # Audio episodes by chat (2026-12-12): a script and a sound file made on this PC, each in a new
+    # file that is never overwritten; nothing leaves the PC.
+    "audio_episode",
+    # Wake my PC (2026-12-12): reads this PC's network card address and says the setup steps;
+    # changes no setting and sends nothing.
+    "wake_pc",
+    "place_reminder",
+    # House speakers (2026-12-12): fixed steps; nothing is changed or sent.
+    "house_speaker",
+    # Booking and buying (2026-12-12): every change waits on its own card inside jarvis_payments
+    # (turning a way of paying on, raising the cap, reading a page, approving a purchase); turning
+    # one off is immediate. Nothing here is paid by Atlas, so nothing to take back.
+    "payments",
+    # Screen history (2026-12-12): turning it on waits on its own card inside
+    # jarvis_screen_history; off, pause and resume are immediate and say how to undo
+    # themselves, and delete asks "are you sure?" first, so nothing for "cancel that".
+    "screen_history",
     # Google Tasks by chat (2026-12-10): a read, or a write that waits on its own
     # approval card inside jarvis_google_tasks - nothing here for "cancel that"
     # to take back, because an approved write is already at Google.
@@ -49341,7 +50522,10 @@ _MULTI_SPLIT_RX = re.compile(
 #: More than this and the message goes to the model, which can plan it as one.
 MULTI_REQUEST_CAP = 4
 #: Intents that read a whole multi-clause sentence on purpose.
-_MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag", "calendar_add"})
+_MULTI_WHOLE_OWNERS = frozenset({"note_create", "chat_tag",
+                                 # "when I say X, A, then B" saves ONE routine
+                                 # (2026-12-13); its steps must not run now.
+                                 "routine_save", "calendar_add"})
 #: A part that deletes or asks for "all"/"every" is never run as one of several.
 _MULTI_BULK_RX = re.compile(r"\b(?:delete|remove|erase|wipe|clear|forget|all\s+(?:of\s+)?(?:my|the)|every|everything)\b", re.I)
 
@@ -50371,6 +51555,15 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
                      desktop=desktop,
                      client_surface=client_surface,
                      live=live, project=project)
+    if res is None and conversation and not private and text is not None:
+        # Model suggestions (2026-12-13): on the 9B, a multi-step task is asked
+        # about first - "this looks like a job for the 26B, switch?". Off by
+        # default; None (the model answers) whenever it does not apply.
+        try:
+            res = _model_pick_suggestion(text, conversation, body,
+                                         time.time() if now is None else now)
+        except Exception:                   # noqa: BLE001 - never a failed turn
+            res = None
     if res is None and conversation and not private:
         # The model answers this turn: "cancel that" after it is about the
         # model's answer, never about a reminder set before it.
@@ -50928,29 +52121,6 @@ _MC_SHOW = re.compile(
     r"(?:show|open|read|what\s+(?:are|were))\s+(?:me\s+)?(?:the\s+|my\s+)?(?:last\s+|latest\s+|newest\s+)?"
     r"(?:model\s+(?:comparison|benchmark)s?(?:\s+results)?|results\s+of\s+the\s+model\s+comparison)"
     r"\s*[?.!]*$", re.I)
-
-#: "Test this model" (2026-12-21): the window sweep, jarvis_model_test.py. One
-#: approval card first. Whole sentences only. A model is named by "this model" /
-#: "my model" / "the coding model", or by its own name ("qwen3.5:9b"), which
-#: needs a ":" or "/" so an ordinary word is never read as one.
-_MT_SIZE = r"(\d+)\s*k"
-_MT_RUN = re.compile(
-    r"(?:(?:please|can\s+you|could\s+you)\s+)*"
-    r"(?:test|measure|try)\s+"
-    r"(?:(?P<current>(?:this|my|the\s+current|the)\s+model)"
-    r"|the\s+(?P<preset>coding|general|fast|everyday)\s+model"
-    r"|(?:the\s+model\s+)?(?P<name>[a-z0-9._-]+(?:[:/][a-z0-9._:/-]+)+))"
-    r"(?:\s+(?:at|from|with)\s+" + _MT_SIZE.replace("(", "(?P<lo>", 1) +
-    r"(?:\s*(?:to|-|up\s+to)\s*" + _MT_SIZE.replace("(", "(?P<hi>", 1) + r")?"
-    r"(?:\s+(?:windows?|context))?)?\s*[?.!]*$", re.I)
-_MT_PROGRESS = re.compile(
-    r"how(?:'s|\s+is)\s+(?:the\s+)?(?:model\s+test|window\s+test|model\s+sweep)\s+"
-    r"(?:going|doing)[?.!]*|model\s+test\s+(?:status|progress)[?.!]*", re.I)
-_MT_SHOW = re.compile(
-    r"(?:show|read|open)\s+(?:me\s+)?(?:the\s+)?(?:last\s+|latest\s+|newest\s+)?"
-    r"(?:model\s+test|window\s+test)(?:\s+results?)?[?.!]*"
-    r"|what\s+(?:did|were)\s+the\s+model\s+test(?:\s+(?:find|results))?[?.!]*", re.I)
-_MT_STOP = re.compile(r"(?:stop|cancel)\s+(?:the\s+)?(?:model|window)\s+test[?.!]*", re.I)
 
 _AW_BENCH_PLURAL = re.compile(
     r"(?:start|run|do|take|begin)\s+(?:the\s+|some\s+|all\s+(?:of\s+)?the\s+)?"
@@ -51920,49 +53090,110 @@ def _run_model_compare(f: Optional[dict] = None) -> Result:
     return Result(MC.chat_start(parts, busy=busy), "model_compare")
 
 
-def _run_model_test(f: Optional[dict] = None) -> Result:
-    """"Test this model": the window sweep. ONE approval card before anything runs."""
+def _model_test_words(low: str, text: str) -> Optional[dict]:
+    """"Test this model" (2026-12-21): the sentences are jarvis_model_talk's."""
     try:
+        import jarvis_model_talk as K
         import jarvis_model_test as MT
     except Exception:                                   # noqa: BLE001 - older PC
-        return Result("The model test is not on this backend yet, so nothing was "
-                      "tested.", "model_test")
-    f = f or {}
-    do = str(f.get("do") or "run")
-    if do == "progress":
-        return Result(MT.chat_progress(), "model_test")
-    if do == "show":
-        return Result(MT.chat_results(), "model_test")
-    if do == "stop":
-        return Result(MT.chat_stop(), "model_test")
-    model = str(f.get("name") or "")
-    target = str(f.get("target") or "")
+        return None
+    return K.match(low, text, tested=MT.progress().get("state") == "done")
+
+
+def _model_for_preset_or_current(target: str) -> str:
+    """A preset's model, or (target "") the one in use. "" when unreadable."""
     if target:
-        row = _bench_target_row(target)
-        model = str((row or {}).get("model") or "")
-        if not model:
-            return Result("Nothing was started: I do not know a model for the \""
-                          + target + "\" preset on this PC.", "model_test")
-    if not model:
-        model = _model_record() or ""
+        return str((_bench_target_row(target) or {}).get("model") or "")
+    model = _model_record() or ""
     if not model:
         try:
             import jarvis_presets as P
             model = str((_preset_row(str(P.choice() or "")) or {}).get("model") or "")
         except Exception:
             model = ""
-    if not model:
-        return Result("Nothing was started: I cannot read which model is running on "
-                      "this PC right now, and I will not guess one. Name it, like "
-                      "\"test qwen3.5:9b\".", "model_test")
+    return model
+
+
+def _run_model_test(f: Optional[dict] = None) -> Result:
+    """"Test this model" and talking about its results. ONE approval card
+    before anything runs."""
+    try:
+        import jarvis_model_talk as K
+        import jarvis_model_test as MT
+    except Exception:                                   # noqa: BLE001 - older PC
+        return Result("The model test is not on this backend yet, so nothing was "
+                      "tested.", "model_test")
+    f = f or {}
+    do = str(f.get("do") or "run")
+    simple = {"progress": MT.chat_progress, "show": MT.chat_results, "stop": MT.chat_stop,
+              "list": K.list_questions, "answers": K.show_answers, "why": K.why_won,
+              "changed": K.what_changed, "suggest": K.suggest}
+    if do in simple:
+        return Result(simple[do](), "model_test")
+    if do == "add":
+        return Result(K.add_question(str(f.get("q") or ""), str(f.get("a") or "")), "model_test")
+    if do == "remove":
+        return Result(K.remove_question(int(f.get("id") or 0)), "model_test")
+    if do in ("is", "whatfor", "forget"):
+        model = str(f.get("model") or "") or _model_for_preset_or_current("")
+        if not model:
+            return Result("I cannot read which model is running on this PC right now. Name "
+                          "it, like \"what is qwen3.5:9b for\".", "model_test")
+        if do == "is":
+            return Result(K.set_jobs(model, f.get("jobs") or [], also=bool(f.get("also"))),
+                          "model_test")
+        return Result((K.what_for if do == "whatfor" else K.forget_jobs)(model), "model_test")
+    models = []
+    for name in f.get("models") or []:
+        model = name or _model_for_preset_or_current("")
+        if not model:
+            return Result("Nothing was started: I cannot read which model is running on "
+                          "this PC right now, and I will not guess one. Name it, like "
+                          "\"test qwen3.5:9b\".", "model_test")
+        models.append(model)
+    for target in f.get("presets") or []:
+        model = (_model_for_preset_or_current(target)
+                 or MT.job_model(MT.job_of(target))[0])
+        if not model:
+            return Result("Nothing was started: I do not know a model for the \""
+                          + target + "\" preset on this PC.", "model_test")
+        models.append(model)
+    models = list(dict.fromkeys(models))
+    # What the model is for decides which tests run: the job said or the preset
+    # named, else worked out from the model (and said, so it can be corrected).
+    # A comparison only uses jobs every model shares.
+    targets = f.get("presets") or []
+    said = MT.job_of(f.get("job") or (targets[0] if len(targets) == 1 else ""))
+    guess = ""
+    if said:
+        jobs = [said]
+    else:
+        found = {m: K.guess_jobs(m) for m in models}
+        jobs = [j for j in found[models[0]][0] if all(j in found[m][0] for m in models)]
+        if not f.get("tests"):
+            unknown = next((m for m in models if not found[m][0]), "")
+            if unknown:
+                return Result("Nothing was started. " + K.what_for(unknown), "model_test")
+            lines = [K.guess_line(m, *found[m]) for m in models]
+            if not jobs:
+                return Result("Nothing was started: these models do different jobs, so one "
+                              "test would not compare them fairly. " + " ".join(lines)
+                              + " Name the job, like \"compare " + " and ".join(models)
+                              + " for coding\".", "model_test")
+            left = [j for m in models for j in found[m][0] if j not in jobs]
+            if left:
+                lines.append("Only what they share is compared; test one alone to cover "
+                             + MT.jobs_words(list(dict.fromkeys(left))) + ".")
+            guess = " ".join(lines)
+    plan = MT.make_plan(models, low=f.get("low"), high=f.get("high"),
+                        tests=f.get("tests"), passes=f.get("passes"), jobs=jobs, guess=guess)
     busy = None
     try:
         import jarvis_bench as B
         busy = B.own_turn_hold
     except Exception:                                   # noqa: BLE001
         pass
-    return Result(MT.chat_start(model, low=f.get("lo"), high=f.get("hi"), busy=busy),
-                  "model_test")
+    return Result(MT.chat_start(plan, busy=busy), "model_test")
 
 
 def _run_bench_suites(f: Optional[dict] = None) -> Result:
@@ -53504,6 +54735,197 @@ def _run_phone_updates(f: dict) -> Result:
     return Result(PP.chat((f or {}).get("do") or "status"), "phone_updates", private=True)
 
 
+# Booking and buying (2026-12-12): jarvis_payments. Strict phrases; the link must be typed by the owner.
+_PAY_METHOD_WORDS = (
+    (r"(?:atlas\s+gets\s+it\s+ready|checkout\s+links?|the\s+checkout\s+link)", "checkout_link"),
+    (r"(?:phone\s+pay(?:ments?)?|paying\s+(?:on|with)\s+(?:the|my)\s+phone|fingerprint\s+pay(?:ments?)?)", "phone_pay"),
+    (r"(?:one[\s-]time\s+cards?|virtual\s+cards?|privacy\s+cards?)", "one_time_card"),
+    (r"(?:(?:my\s+)?saved\s+cards?|the\s+saved\s+card)", "saved_card"),
+)
+_PAY_STATUS = re.compile(
+    r"^\W*(?:how\s+(?:can|do(?:es)?|may)\s+(?:atlas|you)\s+pay(?:\s+for\s+things)?"
+    r"|(?:show\s+(?:me\s+)?)?(?:my\s+)?payment\s+(?:settings|options|methods)"
+    r"|what\s+(?:are\s+)?my\s+payment\s+(?:settings|options))\s*[.!?]*$", re.I)
+_PAY_TOGGLE = re.compile(r"^\W*(?:please\s+)?turn\s+(on|off)\s+(.{3,60}?)\s*[.!]*$", re.I)
+_PAY_CAP = re.compile(
+    r"^\W*(?:please\s+)?(?:set|change|make)\s+(?:my\s+|the\s+)?(?:purchase|buying|shopping)\s+cap\s+(?:to\s+)?"
+    r"\$\s?(\d{1,4}(?:,\d{3})?)(?:\.(\d{2}))?\s*[.!]*$", re.I)
+_PAY_READY = re.compile(
+    r"^\W*(?:please\s+)?(?:get\s+(?:this|it)\s+ready\s+to\s+buy|(?:help\s+me\s+)?buy\s+this|book\s+this)"
+    r"(?:\s+(\d{1,2})\s+times)?\s*[:\-]?\s+(https://\S{4,400})\s*$", re.I)
+_PAY_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove)\s+my\s+saved\s+card\s*[.!]*$", re.I)
+
+
+def _payments_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 460:
+            return None
+        if _PAY_STATUS.match(head):
+            return Intent("payments", {"do": "status"})
+        if _PAY_FORGET.match(head):
+            return Intent("payments", {"do": "forget_card"})
+        m = _PAY_TOGGLE.match(head)
+        if m:
+            what = m.group(2).strip()
+            for rx, method in _PAY_METHOD_WORDS:
+                if re.fullmatch(rx + r"(?:\s+payments?)?", what, re.I):
+                    return Intent("payments", {"do": m.group(1).lower(), "method": method})
+            return None
+        m = _PAY_CAP.match(head)
+        if m:
+            cents = int(m.group(1).replace(",", "")) * 100 + int(m.group(2) or 0)
+            return Intent("payments", {"do": "cap", "cents": cents})
+        m = _PAY_READY.match(head)
+        if m:
+            return Intent("payments", {"do": "ready", "url": m.group(2), "qty": int(m.group(1) or 1)})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_payments(f: dict) -> Result:
+    """Booking and buying: switches, cap, and one purchase card at a time. Atlas pays nothing itself."""
+    try:
+        import jarvis_payments as PAY
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Booking and buying is not on this backend yet.", "payments", private=True)
+    f = dict(f or {})
+    do = f.pop("do", "status")
+    return Result(PAY.chat(do, **f), "payments", private=True)
+
+
+# Wake my PC (2026-12-12): the phone wakes a sleeping PC on the home Wi-Fi; the PC says its address.
+_WK_PC = r"(?:my\s+|this\s+|the\s+)?(?:pc|computer|desktop)(?:'s)?"
+_WK_ADDRESS = re.compile(
+    r"^\W*(?:what(?:'s|\s+is)|tell\s+me|show\s+me|give\s+me)\s+" + _WK_PC +
+    r"\s+(?:wake(?:-?up)?|network\s+card|mac)\s+address\s*[.!?]*$", re.I)
+_WK_SETUP = re.compile(
+    r"^\W*(?:how\s+(?:do|can)\s+i\s+(?:set\s+up\s+)?(?:waking|wake)\s+" + _WK_PC +
+    r"(?:\s+(?:up\s+)?from\s+(?:my|the)\s+phone)?"
+    r"|(?:set\s+up|turn\s+on)\s+wake[\s-]+on[\s-]+lan"
+    r"|how\s+do\s+i\s+set\s+up\s+wake[\s-]+on[\s-]+lan)\s*[.!?]*$", re.I)
+
+
+def _wake_pc_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 120:
+            return None
+        if _WK_ADDRESS.match(head):
+            return Intent("wake_pc", {"do": "address"})
+        if _WK_SETUP.match(head):
+            return Intent("wake_pc", {"do": "setup"})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_wake_pc(f: dict) -> Result:
+    """This PC's network card address, or the steps that let the phone wake it."""
+    try:
+        import jarvis_wake_pc as WK
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Waking this PC from the phone is not on this backend yet.", "wake_pc", private=True)
+    return Result(WK.chat((f or {}).get("do") or "address"), "wake_pc", private=True)
+
+
+# Audio episodes (2026-12-12): "make an audio episode about how bees make honey". Strict phrases.
+# The script and the sound are both made on this PC (jarvis_audio_episode).
+_AE_NOUN = r"(?:audio\s+episode|episode|podcast(?:\s+episode)?|audio\s+overview)"
+# Making one needs "audio episode", "podcast" or "audio overview": a bare "episode" may be a story.
+_AE_MAKE_NOUN = r"(?:audio\s+episode|podcast(?:\s+episode)?|audio\s+overview)"
+_AE_MAKE = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:make|create|record|produce)\s+"
+    r"(?:me\s+)?(?:an?\s+|a\s+short\s+)?(?:short\s+)?" + _AE_MAKE_NOUN + r"\s+(?:about|on)\s+(.{3,300}?)\s*[.!?]*$",
+    re.I | re.S)
+_AE_REPORT = re.compile(
+    r"^\W*(?:please\s+)?(?:(?:turn|make)\s+(?:my|the)\s+(?:last\s+)?(?:deep\s+)?research(?:\s+report)?\s+into\s+"
+    r"(?:an?\s+)?" + _AE_NOUN +
+    r"|(?:make|create)\s+(?:me\s+)?(?:an?\s+)?" + _AE_NOUN + r"\s+(?:from|of|out\s+of)\s+(?:my|the)\s+"
+    r"(?:last\s+)?(?:deep\s+)?research(?:\s+report)?)\s*[.!?]*$", re.I)
+_AE_STATUS = re.compile(
+    r"^\W*(?:how(?:'s|\s+is)\s+(?:my|the)\s+" + _AE_NOUN + r"\s+(?:going|coming\s+along|doing)"
+    r"|is\s+(?:my|the)\s+" + _AE_NOUN + r"\s+(?:ready|done))\s*[.!?]*$", re.I)
+_AE_LIST = re.compile(
+    r"^\W*(?:(?:list|show)\s+(?:me\s+)?my\s+(?:audio\s+episodes|episodes|podcasts)"
+    r"|where\s+are\s+my\s+(?:audio\s+episodes|episodes|podcasts))\s*[.!?]*$", re.I)
+_AE_STOP = re.compile(r"^\W*(?:stop|cancel)\s+(?:making\s+)?(?:my|the)\s+" + _AE_NOUN + r"\s*[.!]*$", re.I)
+
+
+def _audio_episode_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 360:
+            return None
+        for rx, do in ((_AE_REPORT, "report"), (_AE_STATUS, "status"), (_AE_LIST, "list"), (_AE_STOP, "stop")):
+            if rx.match(head):
+                return Intent("audio_episode", {"do": do})
+        m = _AE_MAKE.match(head)
+        if m and m.group(1).strip():
+            return Intent("audio_episode", {"do": "make", "topic": m.group(1).strip()})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_audio_episode(f: dict) -> Result:
+    """Make, check, list or stop an audio episode. All on this PC."""
+    try:
+        import jarvis_audio_episode as AE
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Audio episodes are not on this backend yet.", "audio_episode", private=True)
+    f = f or {}
+    return Result(AE.chat(f.get("do") or "status", f.get("topic") or ""), "audio_episode", private=True)
+
+
+# Photo search (2026-12-12): "find photos of the dog at the lake". Strict phrases. The search runs
+# over descriptions the local picture model wrote, on this PC (jarvis_photo_search).
+_PS_NOUN = r"(?:photos?|pictures?|pics|snaps)"
+_PS_FIND = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+)?(?:"
+    r"(?:find|show|get|pull\s+up)\s+(?:me\s+)?(?:my\s+|the\s+|some\s+|any\s+|all\s+(?:my\s+|the\s+)?)?" + _PS_NOUN + r"\s+(?:of|from|with|showing)\s+(.{2,200}?)"
+    r"|search\s+(?:through\s+)?my\s+" + _PS_NOUN + r"\s+for\s+(.{2,200}?)"
+    r"|(?:do\s+i\s+have\s+)?any\s+" + _PS_NOUN + r"\s+of\s+(.{2,200}?)"
+    r")\s*[?.!]*$", re.I)
+_PS_INDEX = re.compile(r"^\W*(?:please\s+)?(?:index|scan|describe)\s+(?:all\s+)?my\s+" + _PS_NOUN +
+                       r"(?:\s+folder)?(?:\s+(?:for\s+(?:photo\s+)?search(?:ing)?|again))?\s*[.!]*$"
+                       r"|^\W*(?:start|build|rebuild|update)\s+(?:the\s+|my\s+)?photo\s+index\s*[.!]*$", re.I)
+_PS_STOP = re.compile(r"^\W*(?:stop|pause)\s+(?:indexing|scanning|describing)\s+my\s+" + _PS_NOUN +
+                      r"\s*[.!]*$|^\W*stop\s+the\s+photo\s+index(?:ing)?\s*[.!]*$", re.I)
+_PS_STATUS = re.compile(r"^\W*(?:how(?:'s|\s+is)\s+(?:the\s+|my\s+)?photo\s+index(?:ing)?\s+(?:going|doing|coming\s+along)"
+                        r"|(?:the\s+)?photo\s+(?:index|search)\s+status|is\s+(?:the\s+|my\s+)?photo\s+index\s+(?:ready|done|finished))\s*[?.!]*$", re.I)
+_PS_FORGET = re.compile(r"^\W*(?:please\s+)?(?:forget|delete|remove|erase|clear)\s+(?:the\s+|my\s+)?photo\s+(?:index|search\s+index|descriptions)\s*[.!]*$", re.I)
+
+
+def _photo_search_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 300:
+            return None
+        for rx, do in ((_PS_INDEX, "index"), (_PS_STOP, "stop"), (_PS_STATUS, "status"), (_PS_FORGET, "forget")):
+            if rx.match(head):
+                return Intent("photo_search", {"do": do})
+        m = _PS_FIND.match(head)
+        if m:
+            q = next((g for g in m.groups() if g), "").strip()
+            if q:
+                return Intent("photo_search", {"do": "find", "query": q})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_photo_search(f: dict) -> Result:
+    """Search, index, stop, status or forget the photo index. All on this PC."""
+    try:
+        import jarvis_photo_search as PS
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Photo search is not on this backend yet.", "photo_search", private=True)
+    f = f or {}
+    return Result(PS.chat(f.get("do") or "status", f.get("query") or ""), "photo_search", private=True)
+
+
 # Deep research (2026-12-12): a report with sources, behind TWO approval cards (search words, then
 # pages). Strict, whole-sentence phrases; the question is carried to jarvis_deep_research as typed.
 _DR_Q = r"(.{3,300}?)"
@@ -53518,6 +54940,29 @@ _DR_SHOW = re.compile(
     r"^\W*(?:(?:show|read|give)\s+(?:me\s+)?(?:the\s+|my\s+)?(?:last\s+|latest\s+)?(?:deep\s+)?research(?:\s+report)?"
     r"|how(?:'s|\s+is)\s+(?:the\s+|my\s+)?(?:deep\s+)?research(?:\s+report)?\s+(?:going|coming\s+along|doing)"
     r"|is\s+(?:the\s+|my\s+)?(?:deep\s+)?research(?:\s+report)?\s+(?:ready|done|finished))\s*[?.!]*$", re.I)
+
+
+def _overnight_phrase(text) -> Optional[Intent]:
+    """jarvis_overnight.parse, or None when the module is missing."""
+    try:
+        import jarvis_overnight as ON
+        act = ON.parse(text)
+    except Exception:                                        # noqa: BLE001 - not on this PC
+        return None
+    if not act:
+        return None
+    return Intent("overnight" if act.get("do") in ("queue", "cancel") else "overnight_read", {"act": act})
+
+
+def _run_overnight(name: str, f: dict) -> Result:
+    """Overnight research: queue (one card), list, cancel one, or read what came back."""
+    try:
+        import jarvis_overnight as ON
+        said, outside = ON.handle((f or {}).get("act") or {})
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Overnight research is not on this backend yet, so nothing was queued.", name,
+                      private=True)
+    return Result(said, name, private=True, read=["web_search"] if outside else [])
 
 
 def _deep_research_phrase(text) -> Optional[Intent]:
@@ -53550,6 +54995,64 @@ def _run_deep_research(f: dict) -> Result:
         return Result(said, "deep_research", private=True,
                       read=["read_web_page"] if said.startswith("Research report:") else [])
     return Result(DR.chat_start(f.get("question")), "deep_research", private=True)
+
+
+# Helpers (2026-12-19): Atlas splits one long job into a few pieces, each done by a helper that
+# sees only its own piece and only reads. ONE approval card lists every piece before any starts.
+# Strict, whole-sentence phrases; the job is carried to jarvis_helpers as typed.
+_HL_JOB = r"(.{10,600}?)"
+_HL_START = re.compile(
+    r"^\W*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:"
+    r"(?:use|send|start|get)\s+(?:some\s+|a\s+few\s+|your\s+)?helpers\s*(?::|-|to|for|on)\s*" + _HL_JOB +
+    r"|helpers\s*:\s*" + _HL_JOB +
+    r"|split\s+(?:this|the|that|my)?\s*(?:job|work|task)?\s*(?:up\s+)?(?:into|between|across|among)\s+"
+    r"(?:some\s+|a\s+few\s+)?helpers\s*[:,-]\s*" + _HL_JOB +
+    r")\s*$", re.I | re.S)
+_HL_STATUS = re.compile(
+    r"^\W*(?:how\s+are\s+(?:the\s+|my\s+)?helpers\s+(?:doing|going|getting\s+on|coming\s+along)"
+    r"|are\s+(?:the\s+|my\s+)?helpers\s+(?:done|finished|ready)(?:\s+yet)?"
+    r"|(?:show|give|read)\s+(?:me\s+)?(?:the\s+|my\s+)?helpers'?\s+(?:answer|report|results?)"
+    r"|what\s+did\s+(?:the\s+|my\s+)?helpers\s+find(?:\s+out)?)\s*[?.!]*$", re.I)
+_HL_STOP = re.compile(
+    r"^\W*(?:please\s+)?(?:stop|cancel|call\s+off)\s+(?:the\s+|my\s+|all\s+(?:the\s+)?)?helpers"
+    r"(?:\s+now)?\s*[.!]*$", re.I)
+
+
+def _helpers_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 700:
+            return None
+        if _HL_STOP.match(head):
+            return Intent("helpers", {"do": "stop"})
+        if _HL_STATUS.match(head):
+            return Intent("helpers", {"do": "show"})
+        m = _HL_START.match(head)
+        if m:
+            job = next((g for g in m.groups() if g), "").strip()
+            if job:
+                return Intent("helpers", {"do": "start", "job": job})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_helpers(f: dict) -> Result:
+    """Start helpers on a job (one approval card first), show how they stand, or stop them."""
+    try:
+        import jarvis_helpers as HL
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Helpers are not on this backend yet, so nothing was started.", "helpers",
+                      private=True)
+    f = f or {}
+    if f.get("do") == "stop":
+        return Result(HL.chat_stop(), "helpers", private=True)
+    if f.get("do") == "show":
+        said = HL.chat_status()
+        return Result(said, "helpers", private=True,
+                      read=["read_web_page"] if said.startswith("Helpers' answer:") and HL.last_read_web()
+                      else [])
+    return Result(HL.chat_start(f.get("job")), "helpers", private=True)
 
 
 _GT_TAIL = r"(?:in|on|to|into|from)\s+(?:my\s+)?google\s+tasks"
@@ -53792,6 +55295,10 @@ def _not_built_question(s: str, text: str) -> Optional[Intent]:
 def _awareness_chat(s: str, text: str) -> Optional[Intent]:
     """The full self-awareness sentences, matched before the older lanes."""
     low = str(s or "").strip()
+    # Before the length limit: a test question of the owner's may be long.
+    mt = _model_test_words(low, str(text or ""))
+    if mt:
+        return Intent("model_test", mt)
     if not low or len(low) > 400:
         return None
     raw = " ".join(str(text or "").strip().split())
@@ -53816,20 +55323,6 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
         return Intent("model_compare", {"do": "progress"})
     if _MC_SHOW.fullmatch(low):
         return Intent("model_compare", {"do": "show"})
-    if _MT_PROGRESS.fullmatch(low):
-        return Intent("model_test", {"do": "progress"})
-    if _MT_SHOW.fullmatch(low):
-        return Intent("model_test", {"do": "show"})
-    if _MT_STOP.fullmatch(low):
-        return Intent("model_test", {"do": "stop"})
-    m = _MT_RUN.fullmatch(low)
-    if m:
-        f = {"do": "run", "target": (m.group("preset") or "").lower(),
-             "name": m.group("name") or ""}
-        for key in ("lo", "hi"):
-            if m.group(key):
-                f[key] = int(m.group(key)) * 1024
-        return Intent("model_test", f)
     if _AW_BENCH_SUITES.fullmatch(low) or _AW_BENCH_PLURAL.fullmatch(low):
         return Intent("bench_suites")
     m = _AW_BENCH_TARGET.fullmatch(low)
@@ -53991,3 +55484,160 @@ def _run_chat_picture_save(messages) -> Result:
         return Result(U.CHAT_NOT_A_PICTURE, "chat_picture_save")
     _code, out = U.save_chat_picture(name, pics[0])
     return Result(str(out.get("said") or U.CHAT_NOT_A_PICTURE), "chat_picture_save")
+
+
+# --- place reminders (2026-12-12) ---------------------------------------------
+# "Remind me to buy milk when I get to the store" needs to know where the owner
+# is, and only the phone knows that. The phone keeps and watches place reminders
+# itself (Reminders, Place reminders; PlaceAlerts.kt) and sends the PC nothing
+# about where the owner is. So the PC answers with where to set one, in fixed
+# words, rather than leaving the sentence to a model that might claim it set it.
+_PR_WHEN = re.compile(
+    r"\bremind\s+me\b.{0,120}?\bwhen\s+i(?:'m|\s+am)?\s+"
+    r"(?:get\s+(?:to|home|back\s+home|there)|arrive|reach|leave|at|near)\b", re.I)
+_PR_WHEN_FIRST = re.compile(
+    r"^\W*when\s+i\s+(?:get\s+(?:to|home|back\s+home)|arrive\s+at|leave)\b.{0,120}?\bremind\s+me\b", re.I)
+_PR_NAMED = re.compile(r"\b(?:location|place|geofenced?)[\s-]+(?:based\s+)?reminders?\b", re.I)
+
+PLACE_REMINDER_WORDS = (
+    "Place reminders are set on your phone, because only your phone knows where you are, "
+    "and it never tells this PC. In the phone app, open Reminders and use Place reminders: "
+    "stand at the place, type what to remind you of, and save. I have not set anything."
+)
+
+
+def _place_reminder_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 240:
+            return None
+        if _PR_WHEN.search(head) or _PR_WHEN_FIRST.search(head) or _PR_NAMED.search(head):
+            return Intent("place_reminder", {})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_place_reminder(f: dict) -> Result:
+    """Where place reminders are set. Fixed words; nothing is set or sent."""
+    return Result(PLACE_REMINDER_WORDS, "place_reminder")
+
+
+# Screen history (2026-12-12): searchable words of the window in front, off by default.
+_SH = r"(?:my\s+|the\s+)?screen\s+history"
+_SH_ON = re.compile(r"^\s*(?:please\s+)?(?:turn\s+on|switch\s+on|start|enable)\s+" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_OFF = re.compile(r"^\s*(?:please\s+)?(?:turn\s+off|switch\s+off|stop|disable)\s+" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_PAUSE = re.compile(r"^\s*(?:please\s+)?pause\s+" + _SH
+                       + r"(?:\s+for\s+(?:(an?|one|\d{1,4})\s+(minutes?|mins?|hours?|hrs?)|half\s+an\s+hour))?\s*[.!]?\s*$", re.I)
+_SH_RESUME = re.compile(r"^\s*(?:please\s+)?(?:resume|unpause|restart)\s+" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_STATUS = re.compile(r"^\s*(?:is\s+" + _SH + r"\s+on|(?:what\s+is\s+)?" + _SH
+                        + r"(?:\s+status)?|how\s+much\s+screen\s+history\s+(?:is\s+kept|do\s+you\s+have))\s*\??\s*$", re.I)
+_SH_KEEP = re.compile(r"^\s*keep\s+" + _SH + r"\s+(?:for\s+)?(\d{1,3})\s+days?\s*[.!]?\s*$", re.I)
+_SH_DELETE = re.compile(r"^\s*(?:please\s+)?(?:delete|clear|erase|wipe)\s+(?:all\s+(?:of\s+)?)?" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_DELETE_YES = re.compile(r"^\s*yes,?\s+(?:delete|clear|erase|wipe)\s+(?:all\s+(?:of\s+)?)?" + _SH + r"\s*[.!]?\s*$", re.I)
+_SH_SEARCH = re.compile(r"^\s*(?:search|look\s+through|check)\s+" + _SH + r"\s+for\s+(.{2,120}?)\s*[.?!]?\s*$"
+                        r"|^\s*(?:what\s+was\s+on\s+my\s+screen\s+about|when\s+did\s+i\s+see)\s+(.{2,120}?)"
+                        r"(?:\s+on\s+my\s+screen)?\s*\??\s*$", re.I)
+SCREEN_HISTORY_DELETE_ASK = (
+    "Are you sure? This deletes everything screen history kept, and it cannot be undone. "
+    "Say \"yes, delete my screen history\" to do it.")
+
+
+def _screen_history_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 200:
+            return None
+        if _SH_DELETE_YES.match(head):
+            return Intent("screen_history", {"do": "delete"})
+        if _SH_DELETE.match(head):
+            return Intent("screen_history", {"do": "delete_ask"})
+        if _SH_ON.match(head):
+            return Intent("screen_history", {"do": "on"})
+        if _SH_OFF.match(head):
+            return Intent("screen_history", {"do": "off"})
+        m = _SH_PAUSE.match(head)
+        if m:
+            minutes = 60
+            if m.group(1):
+                n = 1 if m.group(1).lower() in ("a", "an", "one") else int(m.group(1))
+                minutes = n * 60 if m.group(2).lower().startswith("h") else n
+            elif "half" in head.lower():
+                minutes = 30
+            return Intent("screen_history", {"do": "pause", "minutes": minutes})
+        if _SH_RESUME.match(head):
+            return Intent("screen_history", {"do": "resume"})
+        m = _SH_KEEP.match(head)
+        if m:
+            return Intent("screen_history", {"do": "keep", "days": int(m.group(1))})
+        if _SH_STATUS.match(head):
+            return Intent("screen_history", {"do": "status"})
+        m = _SH_SEARCH.match(head)
+        if m:
+            return Intent("screen_history", {"do": "search", "query": (m.group(1) or m.group(2)).strip()})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None
+
+
+def _run_screen_history(f: dict) -> Result:
+    """Screen history: words only, encrypted on this PC; on asks with a card, delete asks first."""
+    try:
+        import jarvis_screen_history as SH
+    except Exception:                                        # noqa: BLE001 - older PC
+        return Result("Screen history is not on this backend yet.", "screen_history", private=True)
+    do = (f or {}).get("do", "status")
+    if do == "on":
+        said = SH.turn_on()
+    elif do == "off":
+        said = SH.turn_off()
+    elif do == "pause":
+        said = SH.pause(int((f or {}).get("minutes") or 60))
+    elif do == "resume":
+        said = SH.resume()
+    elif do == "keep":
+        said = SH.set_keep_days(int((f or {}).get("days") or 0))
+    elif do == "search":
+        # The words are what was on the screen: outside text, recorded as a screen read.
+        return Result(SH.search_answer(str((f or {}).get("query") or "")), "screen_history",
+                      private=True, read=["read_screen"])
+    elif do == "delete_ask":
+        said = SCREEN_HISTORY_DELETE_ASK
+    elif do == "delete":
+        said = SH.delete_all()
+    else:
+        said = SH.status()
+    return Result(said, "screen_history", private=True)
+
+
+# House speakers (2026-12-12): "Hey Atlas" in other rooms, through a spare phone.
+_HS = re.compile(
+    r"\b(?:speakers?|smart\s+speakers?|satellites?)\s+(?:around|in\s+(?:every|each|other)\s+rooms?|"
+    r"(?:all\s+)?(?:around|throughout)\s+(?:the|my)\s+(?:house|home|apartment))"
+    r"|\b(?:use|set\s+up|turn)\s+(?:an?\s+)?(?:old|spare|second|extra)\s+(?:android\s+)?phone\s+"
+    r"(?:as|into)\s+(?:an?\s+)?(?:atlas\s+)?(?:house\s+|home\s+|room\s+|smart\s+)?speaker"
+    r"|\bhear\s+(?:me\s+)?(?:say\s+)?\W?hey\s+atlas\W?\s+in\s+(?:every|each|other|another|the\s+other)\s+rooms?"
+    r"|\b(?:house|home)\s+speakers?\b", re.I)
+
+HOUSE_SPEAKER_WORDS = (
+    "A spare Android phone can be a speaker that hears \"Hey Atlas\" in another room:\n"
+    "1. Install the Atlas app on the spare phone, the same way you installed it on yours.\n"
+    "2. On the PC, open Settings, Devices, press Pair a phone, and scan the code with the spare phone.\n"
+    "3. On the spare phone, open Settings, Voice, and turn on the wake phrase \"Hey Atlas\". It asks you once on a card.\n"
+    "4. Leave it on its charger in that room.\n"
+    "Anyone in the room hears the answers, so answers about your email, calendar, notes or what I "
+    "remember stay on the screen unless you have changed that in Voice check. Speakers that are not "
+    "phones, like a small voice kit on your Wi-Fi, are not supported yet. I have not changed anything."
+)
+
+
+def _house_speaker_phrase(text) -> Optional[Intent]:
+    try:
+        head = str(text or "").strip()
+        if not head or len(head) > 240:
+            return None
+        if _HS.search(head):
+            return Intent("house_speaker", {})
+    except Exception:                                        # noqa: BLE001
+        return None
+    return None

@@ -1,0 +1,1 @@
+- **Watch this phone is off the home screen:** "Watch this phone with me" is now a row under More on the phone, not a card that sits on the home screen. While Atlas is watching, the sign and Stop still show on the home screen.

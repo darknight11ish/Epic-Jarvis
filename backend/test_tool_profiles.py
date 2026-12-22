@@ -114,6 +114,10 @@ def expected_tier(name: str, shipped: set) -> str:
     anything else, then the in-app switches, then the rest."""
     if name in A.GRANT_ASK_TOOLS or name in A.RIDES_WITH_SETTINGS:
         return "always-available"
+    # picture_look (2026-12-15) is offered on any turn with a picture in it,
+    # never from the tool list (jarvis_agent._with_picture_look).
+    if name in getattr(A, "RIDES_WITH_A_PICTURE", ()):
+        return "always-available"
     # A combined tool (the tool cleanup of 2026-12-12) is offered whenever one
     # of the tools it stands in for is (jarvis_agent.offered_tools).
     if name in getattr(A, "COMBINED_TOOLS", {}) and set(A.combined_members(name)) & shipped:
@@ -395,6 +399,9 @@ def t_always_available_really_is():
         # door in chat to a PRESETS row and a Settings switch the turn ignored
         # would be a lie. See jarvis_agent.RIDES_WITH_SETTINGS.
         if name in A.RIDES_WITH_SETTINGS and "change_setting" in shipped:
+            continue
+        # ... and picture_look rides with a picture in the chat (2026-12-15).
+        if name in getattr(A, "RIDES_WITH_A_PICTURE", ()):
             continue
         # A combined tool rides with the tools it stands in for (2026-12-12).
         if (name in getattr(A, "COMBINED_TOOLS", {})

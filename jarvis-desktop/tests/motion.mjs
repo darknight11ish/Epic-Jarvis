@@ -1,0 +1,101 @@
+/**
+ * motion.mjs - the one Motion setting (2026-12-21): src/motion.js, what it does
+ * to switches, the pages that wear it, and the chat route that changes it.
+ * Plain Node, no browser: it does not see anything move.
+ */
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import * as M from "../src/motion.js";
+import * as S from "../src/switch-style.js";
+import * as A from "../src/app-settings-route.js";
+
+const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
+const read = (f) => readFileSync(join(SRC, f), "utf8");
+
+const fails = [];
+const check = async (name, fn) => {
+  try {
+    await fn();
+    console.log(`ok    ${name}`);
+  } catch (e) {
+    fails.push(name);
+    console.log(`FAIL  ${name}\n      ${e.message}`);
+  }
+};
+const store = (start = {}) => {
+  const d = { ...start };
+  return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = String(v); }, d };
+};
+const root = () => {
+  const attrs = {};
+  return {
+    attrs,
+    setAttribute: (k, v) => { attrs[k] = v; },
+    removeAttribute: (k) => { delete attrs[k]; },
+  };
+};
+const windows = (reduced) => ({ matchMedia: () => ({ matches: reduced }) });
+
+await check("unreadable or unknown storage is Standard", () => {
+  assert.equal(M.readMotion(store({ [M.MOTION_KEY]: "nonsense{" })).style, "standard");
+  assert.equal(M.readMotion(store({ [M.MOTION_KEY]: '{"style":"wild"}' })).style, "standard");
+});
+await check("Standard leaves the page untouched; others mark it", () => {
+  const r = root();
+  M.saveMotionStyle("calm", store(), r);
+  assert.equal(r.attrs["data-motion"], "calm");
+  M.saveMotionStyle("standard", store(), r);
+  assert.deepEqual(r.attrs, {});
+  assert.equal(M.saveMotionStyle("warp", store(), r), false);
+});
+await check("turning an area off picks Custom and marks it", () => {
+  const st = store();
+  const r = root();
+  M.saveMotionArea("cards", false, st, r);
+  M.saveMotionArea("faces", false, st, r);
+  assert.equal(r.attrs["data-motion"], "custom");
+  assert.equal(r.attrs["data-motion-off"], "faces cards");
+  M.saveMotionArea("cards", true, st, r);
+  assert.deepEqual(M.readMotion(st), { style: "custom", off: ["faces"] });
+});
+await check("Windows' own setting always wins", () => {
+  for (const style of M.MOTION_STYLES) {
+    const st = store({ [M.MOTION_KEY]: JSON.stringify({ style }) });
+    assert.equal(S.isStill(windows(true), st), true, style);
+  }
+});
+await check("Still and Custom hold switches; the styles pick their animation", () => {
+  const still = store({ [M.MOTION_KEY]: '{"style":"still"}' });
+  assert.equal(S.isStill(windows(false), still), true);
+  assert.equal(S.isStill(windows(false), store()), false);
+  assert.equal(M.switchModeFor({ style: "calm" }, "importance"), "plain");
+  assert.equal(M.switchModeFor({ style: "liquid" }, "importance"), "drop");
+  assert.equal(M.switchModeFor({ style: "scifi" }, "drop"), "charge");
+  assert.equal(M.switchModeFor({ style: "scifi" }, "plain"), "plain");
+});
+await check("chat changes it through app_setting", async () => {
+  const saved = [];
+  const deps = {
+    saveMotionStyle: (v) => { saved.push(v); return true; },
+    saveMotionArea: (a, on) => { saved.push(`${a}:${on}`); return true; },
+  };
+  for (const [key, value] of [["motion", "lively"], ["motion_cards", "off"]]) {
+    const change = A.parseAppSetting({ app_setting: { key, value } });
+    assert.equal(await A.applyAppSetting(change, deps), "");
+  }
+  assert.deepEqual(saved, ["lively", "cards:false"]);
+});
+await check("every page with its own theme wears the setting", () => {
+  for (const f of readdirSync(SRC).filter((n) => n.endsWith(".html"))) {
+    if (f === "jarvis_hud.html" || !read(f).includes('href="theme.css"')) continue;
+    assert.ok(read(f).includes('href="motion.css"'), `${f} has no motion.css`);
+    assert.ok(read(f).includes('src="motion-on.js"'), `${f} has no motion-on.js`);
+  }
+});
+await check("the face page reads the same key", () => {
+  assert.ok(read("faces.html").includes(`"${M.MOTION_KEY}"`));
+});
+
+if (fails.length) process.exit(1);

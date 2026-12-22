@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 42,
-  "ready_count": 71,
+  "folder_count": 44,
+  "ready_count": 73,
   "folders": [
     {
       "name": "skill-hub",
@@ -344,6 +344,22 @@
       "install": "handler",
       "stack_order": 200,
       "summary": "day counters: count up from a day (\"no soda: 12 days\") or down to one (\"trip: 30 days to go\"), several at once, from Settings or chat, with an occasional quiet milestone note on the phone.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "coaching",
+      "module": "jarvis_coaching",
+      "install": "handler",
+      "stack_order": 201,
+      "summary": "the push dial and the pause for habit and goal nudges: GET/POST /api/coaching, so both apps' Settings, chat and Atlas Live read and change one value - off, gentle or firm, and a pause for a few days or until resumed. Alarms, timers and reminders are never touched, and no card either way.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "checkin-list",
+      "module": "jarvis_checkin_list",
+      "install": "handler",
+      "stack_order": 202,
+      "summary": "check-ins you write yourself: GET/POST /api/checkin-list, so both apps' Settings can show your list, add or remove an item, pick how often Atlas looks, and turn it on (one approval card) or off (at once).",
       "why": "born as a folder: it replaces no patch"
     }
   ],

@@ -77,6 +77,8 @@ READERS = {
                                    "only makes an answer MORE careful"),
     "jarvis_chatbot.py": ("all", "the leak check reads saved facts to keep them OUT of a web "
                                  "chat"),
+    "jarvis_search_everywhere.py": ("use", "one search everywhere: saved facts through "
+                                    "store.search(topics='use'), so an Off topic stays out"),
     "jarvis_search.py": ("all", "'would this search repeat a saved fact?': entities_view(all)"),
     "jarvis_voiceprint.py": ("default", "exemplars(): store.search with the default (use), so a "
                                        "learn_only or off topic is never a style sample"),
@@ -98,6 +100,7 @@ READERS = {
     # forget any of it. Like every memory list it leaves out facts in an Off
     # topic (topic_blocked('visible')); its briefing section, which can be read
     # aloud, also leaves out topics that may not be used (topic_blocked('use')).
+    "jarvis_ai_news.py": ("owner", "AI headlines from sources the owner approved; never the owner's own data"),
     "jarvis_learned_week.py": ("owner", "the owner's weekly Keep-or-Forget list: saved_between, like Forget a time frame, minus Off topics"),
     "jarvis_sources.py": ("owner", "'Where this came from': ids of an answer's facts"),
     "jarvis_backup.py": ("mentions", "copies memory.db whole; modes ride along in the file"),

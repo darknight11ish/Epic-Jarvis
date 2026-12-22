@@ -48,6 +48,7 @@ web search switch (Settings, Web search) must be on too.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import threading
@@ -524,6 +525,30 @@ def _work(question: str, deps: dict) -> None:
         _set(state="failed", note=f"The research stopped with a problem ({type(exc).__name__}).")
 
 
+#: The four stretches of work, for the progress list. The two waits for a card
+#: are left out: the card has its own row there. No time left is guessed - the
+#: stretches are nothing alike.
+_STEPS = {"planning": (1, "planning the searches"), "searching": (2, "searching"),
+          "reading": (3, "reading pages"), "writing": (4, "writing the report")}
+
+
+def _listed_work(question: str, deps: dict) -> None:
+    def read():
+        with _LOCK:
+            state = _CHAT["state"]
+        if state not in _STEPS:
+            return None
+        step, words = _STEPS[state]
+        return {"step": step, "of": len(_STEPS), "title": f"Deep research: {words}"}
+    try:
+        import jarvis_task_control as TC
+        listed = TC.busy("deep_research", "Deep research", read=read, tell=True)
+    except Exception:                                         # noqa: BLE001
+        listed = contextlib.nullcontext()
+    with listed:
+        _work(question, deps)
+
+
 def chat_start(question, *, enabled_now: Optional[bool] = None, spawn: bool = True, **deps) -> str:
     """What to say when the owner asks for deep research. Nothing leaves the PC before card one."""
     if enabled_now is None:
@@ -544,7 +569,7 @@ def chat_start(question, *, enabled_now: Optional[bool] = None, spawn: bool = Tr
             return "I am already working on a research report. Ask \"how is the research going?\"."
         _CHAT.update(state="planning", note="", report=None, question=q)
     if spawn:
-        threading.Thread(target=_work, args=(q, deps), daemon=True).start()
+        threading.Thread(target=_listed_work, args=(q, deps), daemon=True).start()
     else:
         _work(q, deps)
     return ("I will plan a few searches on this PC, then put an approval card in front of you that shows "

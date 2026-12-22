@@ -956,6 +956,18 @@ class JarvisApi(
     suspend fun trashChange(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(TrashSettings.PATH, body)
 
+    // ------------------------------------------ check-ins you write yourself ----
+
+    /** `GET /api/checkin-list`: the list, the switch and how often. A read. */
+    suspend fun checkinListView(): ApiResult<JsonObject> = probe(CheckinList.PATH)
+
+    /**
+     * ONE change to the check-in list ([CheckinList]'s bodies). Turning it ON raises
+     * ONE approval card on the PC (answer 202, waiting); every other change is at once.
+     */
+    suspend fun changeCheckinList(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(CheckinList.PATH, body)
+
     /** The learning switch - see [MemoryCounts]. ON answers 202 waiting while a card is up. */
     suspend fun setLearning(on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(MemoryCounts.LEARNING_WRITE_PATH, MemoryCounts.learningBody(on))
@@ -2686,6 +2698,38 @@ class JarvisApi(
     suspend fun messagePinPost(json: String): ApiResult<Pair<Int, JsonObject?>> =
         historyWrite(MessagePins.PIN_PATH, json)
 
+    /**
+     * `POST /api/conversations/rename` (2026-12-12): [json] is
+     * [ChatLog.renameBody], exactly `{"id", "title"}`. No card - it changes
+     * only the chat's name. Same rules as [historyPin] - the pairing token and
+     * `X-Jarvis-Client: hud`, and the token is never logged.
+     */
+    suspend fun historyRename(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.RENAME_PATH, json)
+
+    /** `POST /api/conversations/merge` and `/unmerge` (JARVIS-API section 18.10). */
+    suspend fun historyMerge(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.MERGE_PATH, json)
+
+    suspend fun historyUnmerge(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.UNMERGE_PATH, json)
+
+    /**
+     * `GET /api/conversations/deleted` (2026-12-13): the chats still inside
+     * the undo window, newest first, and `undo_minutes`. A read; it changes
+     * nothing. Same rules as every History call - the pairing token and
+     * `X-Jarvis-Client: hud`, and the token is never logged.
+     */
+    suspend fun historyDeleted(): ApiResult<JsonObject> = probe(ChatLog.DELETED_PATH)
+
+    /**
+     * `POST /api/conversations/restore` (2026-12-13): [json] is
+     * [ChatLog.restoreBody], exactly `{"id"}`. It brings one deleted chat back
+     * while its undo window is open. No card: it only undoes a delete.
+     */
+    suspend fun historyRestore(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.RESTORE_PATH, json)
+
     /** One JSON POST to a History route, the answer whole (status and body), like [forkPost]. */
     private suspend fun historyWrite(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
         withContext(Dispatchers.IO) {
@@ -2757,6 +2801,10 @@ class JarvisApi(
 
     /** How long conversations are kept. The whole answer comes back: it says how many went. */
     suspend fun setHistoryKeepDays(body: String): ApiResult<JsonObject> =
+        postForJob(ChatLog.SETTINGS_PATH, body)
+
+    /** The undo window for deleting a chat (`{"undo_minutes"}`, 2026-12-13). No card. */
+    suspend fun setHistoryUndoMinutes(body: String): ApiResult<JsonObject> =
         postForJob(ChatLog.SETTINGS_PATH, body)
 
     // ------------------------------------------------------------ power ----
@@ -2896,6 +2944,50 @@ class JarvisApi(
      * read. A 404 is an older backend ([PromptCoach.missing]).
      */
     suspend fun promptCoach(): ApiResult<JsonObject> = probe(PromptCoach.PATH)
+
+    /**
+     * `GET /api/search-everywhere` - which of the four places one "search
+     * everywhere for ..." looks in ([SearchEverywhere.parse]). A read. A 404 is
+     * an older backend ([SearchEverywhere.missing]).
+     */
+    suspend fun searchEverywhere(): ApiResult<JsonObject> = probe(SearchEverywhere.PATH)
+
+    /**
+     * `POST /api/search-everywhere {"source", "on"}` - ONE place on or off
+     * ([SearchEverywhere.changeBody]). At once both ways, no card on the PC.
+     * Held on a stale link by the runtime.
+     */
+    suspend fun setSearchEverywhere(source: String, on: Boolean): ApiResult<DesktopWrite.Outcome> =
+        postWrite(SearchEverywhere.PATH, SearchEverywhere.changeBody(source, on))
+
+    /**
+     * `GET /api/routines` - the saved routines and the "Run routines by name"
+     * switch ([Routines.parse]). A read. A 404 is an older backend
+     * ([Routines.missing]).
+     */
+    suspend fun routines(): ApiResult<JsonObject> = probe(Routines.PATH)
+
+    /**
+     * `POST /api/routines` - the switch ([Routines.enabledBody]) or ONE delete
+     * ([Routines.deleteBody]). At once, no card on the PC. Held on a stale
+     * link by the runtime.
+     */
+    suspend fun setRoutines(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Routines.PATH, body)
+
+    /**
+     * `GET /api/chat-fullness` - the "Show how full the chat is" switch
+     * ([ChatFullness.switchOn]). A read. A 404 is an older backend
+     * ([ChatFullness.missing]).
+     */
+    suspend fun chatFullness(): ApiResult<JsonObject> = probe(ChatFullness.PATH)
+
+    /**
+     * `POST /api/chat-fullness` - the switch ([ChatFullness.enabledBody]). At
+     * once, no card on the PC. Held on a stale link by the runtime.
+     */
+    suspend fun setChatFullness(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(ChatFullness.PATH, body)
 
     /**
      * `POST /api/prompt/coach/setting {"enabled": bool}` - the prompt coach
@@ -3484,6 +3576,13 @@ class JarvisApi(
     /** ONE answer button choice: a body [AnswerButtonsSettings.body] made, never anything else. */
     suspend fun setAnswerButtonsSettings(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(AnswerButtonsSettings.PATH, body)
+
+    /** `GET /api/coaching` (the push dial and the pause). A read. */
+    suspend fun coaching(): ApiResult<JsonObject> = probe(Coaching.PATH)
+
+    /** ONE coaching change: a body [Coaching] made, never anything else. */
+    suspend fun setCoaching(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Coaching.PATH, body)
 
     /**
      * The choice. "Keep offering it" answers 202 waiting while its approval
@@ -4861,10 +4960,10 @@ class JarvisApi(
      * the voice path that is allowed to be missing. Null means "use your own
      * voice", and the caller does.
      */
-    suspend fun say(text: String): ApiResult<SaidAloud> = withContext(Dispatchers.IO) {
-        val target = url("/api/voice/say") ?: return@withContext ApiResult.Failed(
-            noAddress(),
-        )
+    suspend fun say(text: String, mine: Boolean = false): ApiResult<SaidAloud> = withContext(Dispatchers.IO) {
+        // `mine`: one of the owner's own messages, in the voice for them.
+        val target = (if (mine) url("/api/read-aloud/mine/say") else url("/api/voice/say"))
+            ?: return@withContext ApiResult.Failed(noAddress())
         val body = """{"text":${quote(text)}}""".toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url(target).post(body).authed()
             .header("Accept", "audio/wav")
@@ -4902,6 +5001,33 @@ class JarvisApi(
                 }
             }
         }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+    }
+
+    /**
+     * One of the owner's own messages with any password or code hidden, asked
+     * of the PC BEFORE it is cut into pieces (`/api/read-aloud/mine/words`).
+     * Without the PC there is no check, so there is no reading either.
+     */
+    suspend fun mineWords(text: String): ApiResult<String> {
+        val target = url("/api/read-aloud/mine/words") ?: return ApiResult.Failed(noAddress())
+        return postVoice("/api/read-aloud/mine/words", """{"text":${quote(text)}}""").let { r ->
+            when (r) {
+                is ApiResult.Failed -> r
+                is ApiResult.Ok -> {
+                    val (code, body) = r.value
+                    val words = if (code == 200) {
+                        (body?.get("text") as? JsonPrimitive)?.contentOrNull
+                    } else {
+                        null
+                    }
+                    if (words == null) {
+                        ApiResult.Failed(ApiError.NotFound)
+                    } else {
+                        ApiResult.Ok(words)
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -5280,6 +5406,14 @@ class JarvisApi(
 
         /** A Jarvis Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */
         const val SOURCE_LIVE = "live"
+
+        /**
+         * "Start working early" (2026-12-14): the Live clip so far, sent while
+         * the phone waits to be sure the owner has finished. The PC makes its
+         * words and KEEPS them; the answer carries no words and nothing is
+         * answered. Sent only when Live's status says `limits.early_start`.
+         */
+        const val SOURCE_LIVE_DRAFT = "live_draft"
 
         /** Jarvis Live's one route: GET the session, POST start/stop/extend/resume/mute/unmute. */
         const val LIVE_PATH = "/api/voice/live"

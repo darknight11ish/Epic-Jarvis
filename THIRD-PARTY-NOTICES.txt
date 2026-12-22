@@ -304,6 +304,18 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+MEDQA QUIZ QUESTIONS (not generated - keep when regenerating)
+---------------------------------------------------------------------------
+backend/jarvis_model_quiz.py holds 50 multiple-choice questions, the first 50
+of the test split of MedQA-USMLE-4-options, used to score a local model.
+  Source: https://huggingface.co/datasets/GBaker/MedQA-USMLE-4-options
+  (revision 0fb93dd23a7339b6dcd27e241cb9b5eca62d4d18), from "What Disease
+  does this Patient Have? A Large-scale Open Domain Question Answering
+  Dataset from Medical Exams", Di Jin et al., 2020.
+  Licence: Creative Commons Attribution 4.0 International -
+  https://creativecommons.org/licenses/by/4.0/
+  Changes: only the question, the four options and the right letter are kept.
+
 "HEY JARVIS" - MODEL FILES AND LIBRARIES (not generated - keep when regenerating)
 ---------------------------------------------------------------------------
 openWakeWord pre-trained models, release v0.5.1 -

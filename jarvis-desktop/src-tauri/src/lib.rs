@@ -35,6 +35,11 @@ pub mod answer_style;
 // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py, GET/POST
 // /api/memory/smart). Settings window only; cardless both ways.
 pub mod smart_memory;
+
+// The coaching dial and pause (2026-12-12; jarvis_coaching.py, GET/POST
+// /api/coaching): how hard Atlas nudges about habits and goals (off, gentle,
+// firm) and a pause for all coaching. Settings window only; cardless.
+pub mod coaching;
 // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py, GET/POST
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
@@ -55,6 +60,10 @@ pub mod trash_settings;
 // Day counters (2026-12-12; jarvis_day_counters.py, /api/counters): the block in
 // Brain -> Work -> Habits. A read and ONE write to four fixed routes; cardless.
 pub mod day_counters;
+
+// Check-ins you write yourself (2026-12-12; jarvis_checkin_list.py, GET/POST
+// /api/checkin-list): the Settings card. Turning it ON asks for ONE approval card.
+pub mod checkin_list;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -89,6 +98,9 @@ pub mod focus_presets;
 pub mod folders;
 pub mod frame_feed;
 pub mod handoff;
+// "Hands off, you take over" (2026-12-19): the Settings card's two commands;
+// the listening itself is the PC backend's (hands_off.rs).
+pub mod hands_off;
 // Hands-free mode (2026-11-04, JARVIS-API section 191): the one switch on its
 // Settings card. ON is one approval card answered in the app, OFF is immediate.
 pub mod handsfree;
@@ -136,9 +148,18 @@ pub mod open_app;
 pub mod plain_errors;
 pub mod proctree;
 pub mod prompt_coach;
+// "How full is this chat" (2026-12-13): the switch for the line under the
+// chat (chat_fullness.rs). The line itself is drawn by the page.
+pub mod chat_fullness;
 pub mod protected;
 pub mod pyfind;
 pub mod reach;
+pub mod search_everywhere;
+
+pub mod routines;
+// "Show me where to click" (2026-12-13): the outline round one control, drawn
+// from the PC's `show_where` event, and the Settings switch (show_where.rs).
+pub mod show_where;
 // A reminder's own action (2026-10-27): the ONE command that opens what a
 // reminder points at, taking the job's id and nothing else (reminder_open.rs).
 pub mod model_windows;
@@ -1653,6 +1674,37 @@ pub fn run() {
             // loosens no rule. Settings window only.
             prompt_coach::get_prompt_coach,
             prompt_coach::set_prompt_coach,
+            // Settings' "Search everywhere" (2026-12-13; backend
+            // jarvis_search_everywhere.py): which of the four places one
+            // "search everywhere for ..." looks in (a read), and ONE place on
+            // or off - at once in BOTH directions, no card and never held on a
+            // stale link: it only narrows which of the owner's own places an
+            // on-screen search reads. Settings window only.
+            search_everywhere::get_search_everywhere,
+            search_everywhere::set_search_everywhere,
+            // Settings' "Hands off, you take over" (2026-12-19; backend
+            // jarvis_hands_off.py): the switch and what happens after a
+            // takeover - at once, no card, never held on a stale link.
+            hands_off::get_hands_off,
+            hands_off::set_hands_off,
+            // Settings' "Routines" (2026-12-13; backend jarvis_routines.py):
+            // the routines the owner saved by chat or Atlas Live and the "Run
+            // routines by name" switch (a read), and the switch or ONE delete -
+            // at once, no card and never held on a stale link: every step still
+            // raises its own card when it runs. Settings window only.
+            routines::get_routines,
+            routines::set_routines,
+            // "How full is this chat" (2026-12-13; backend
+            // jarvis_chat_fullness.py): the switch for the line under the
+            // chat. The quickbar reads it; Settings reads and changes it - at
+            // once, no card and never held on a stale link.
+            chat_fullness::get_chat_fullness,
+            chat_fullness::set_chat_fullness,
+            // Settings' "Show me where to click" (2026-12-13; backend
+            // jarvis_show_where.py): the switch, read and changed - at once,
+            // no card and never held on a stale link. Settings window only.
+            show_where::get_show_where,
+            show_where::set_show_where,
             // Settings' "Anti-Slop filter" (2026-10-28, JARVIS-API section
             // 159): the whole state (a read) and ONE change - the master
             // switch, one scope, the During/After mode or a Liveliness dial.
@@ -1668,6 +1720,8 @@ pub fn run() {
             answer_style::set_answer_style,
             smart_memory::get_smart_memory,
             smart_memory::set_smart_memory,
+            coaching::get_coaching,
+            coaching::set_coaching,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
             answer_buttons_settings::get_answer_buttons,
@@ -1679,6 +1733,8 @@ pub fn run() {
             quotes_settings::quotes_change,
             trash_settings::get_trash,
             trash_settings::trash_change,
+            checkin_list::get_checkin_list,
+            checkin_list::change_checkin_list,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at
@@ -1953,7 +2009,7 @@ pub fn run() {
             todo_carryover::todo_carryover,
             big_coder::big_coder,
             history_settings::history_settings,
-            // The Jarvis Calendar's ONE switch (calendar_settings.rs;
+            // The Atlas Calendar's ONE switch (calendar_settings.rs;
             // 2026-10-30; JARVIS-API section 168): {"on": bool}, immediate in
             // both directions, no approval card either way and never held on a
             // stale link. It returns the switch and the PC's own `why` and no
@@ -2013,6 +2069,7 @@ pub fn run() {
             voice_training::set_better_voice,
             voice_training::set_voice_speed,
             voice_training::set_voice_speaker,
+            voice_training::set_voice_mine,
             voice_training::set_voice_face,
             voice_training::set_voice_animal,
             voice_training::reset_voice_animal,

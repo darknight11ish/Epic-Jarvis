@@ -669,8 +669,25 @@ def _run_control_computer(args: dict, plan_obj, *, announce=None, checkpoint=Non
     if plan_obj is None:
         return {"ok": False, "error": "UI control is not available here"}
     import jarvis_ui_control as U
-    return U.run(plan_obj, announce=announce, checkpoint=checkpoint,
-                 approved=True)
+    # Hands off (2026-12-19, jarvis_hands_off.py): with the owner's switch on,
+    # his own mouse or key stops the job before its next step, and Esc twice
+    # ends it. Off (the default), or with the module missing, the run is
+    # exactly what it was before.
+    hands = None
+    try:
+        import jarvis_hands_off as H
+        hands = H.session_for_run(checkpoint, announce=announce)
+    except Exception:
+        hands = None
+    if hands is None:
+        return U.run(plan_obj, announce=announce, checkpoint=checkpoint,
+                     approved=True)
+    try:
+        result = U.run(plan_obj, announce=announce, checkpoint=hands.checkpoint,
+                       act=hands.act(U._default_act), approved=True)
+        return hands.explain(result)
+    finally:
+        hands.close()
 
 
 def _prepare_control_phone(args: dict):
@@ -1375,6 +1392,8 @@ def _prepare_github_fix_and_push(args: dict):
     stage = str((args or {}).get("stage") or "prepare").strip().lower()
     if stage == "read":
         return _GitHubAnswered(GH.read_copy_file(args)), ""
+    if stage == "search":
+        return _GitHubAnswered(GH.search_copy(args)), ""
     if stage in ("write", "edit", "check"):
         r = GH.plan_fix_and_push(args)
         return r, GH.describe(r)
@@ -1403,6 +1422,8 @@ def _prepare_github_open_pr(args: dict):
     stage = str((args or {}).get("stage") or "prepare").strip().lower()
     if stage == "read":
         return _GitHubAnswered(GH.read_copy_file(args)), ""
+    if stage == "search":
+        return _GitHubAnswered(GH.search_copy(args)), ""
     if stage in ("write", "edit", "check"):
         r = GH.plan_fix_and_push(args)
         return r, GH.describe(r)
@@ -7642,30 +7663,20 @@ TOOLS: dict = {
     # checks on that copy passed for that exact commit.
     "github_fix_and_push": Tool(
         "github_fix_and_push",
-        "Fix a failing pull request in an isolated scratch folder on this PC, then "
-        "push the fix to its own branch. \"prepare\" copies the pull request there "
-        "and reads the failing checks; for a pull request that CONFLICTS with its "
-        "base, use \"conflict\" instead: it copies the pull request there, merges "
-        "the base into that LOCAL copy without committing, and leaves git's "
-        "conflict markers, listing the conflicted files (nothing is pushed). "
-        "Then \"read\" each conflicted file, resolve it with \"write\" or \"edit\" "
-        "on its own card (keep the intent of BOTH sides, leave no marker lines); "
-        "the merge commit is made when the last conflicted file is resolved. "
-        "\"read\" shows one file (no card - nothing "
-        "is sent); \"write\" changes ONE file there and makes ONE commit on its own "
-        "card, showing the exact change; \"edit\" does the same without the whole "
-        "file - it replaces each `edits` anchor's exact `old_text` with "
-        "`new_text`, and refuses when that text is missing or appears more than "
-        "once; \"check\" RUNS the repository's own checks "
-        "inside that copy on their own card and reports PASS, FAIL or NOT-RUN for "
-        "each; \"push\" shows the exact commits, files, the check table and command, "
-        "and refuses until those checks passed for that exact commit. It never "
-        "force-pushes, never pushes to a protected branch, writes only inside that "
-        "one copy, runs code only inside that copy, and refuses a credential file.",
+        "Fix a failing pull request in a scratch copy on this PC, then push to its "
+        "own branch. \"prepare\" copies it and reads the failing checks; if it "
+        "CONFLICTS with its base use \"conflict\" (merges the base into the local "
+        "copy, leaves markers; resolve each file, keeping BOTH sides' intent). "
+        "\"search\" finds text and \"read\" shows a file or line range (no card). "
+        "\"write\" or \"edit\" (exact `old_text` to `new_text`, once only) "
+        "changes ONE file and commits, on its own card. \"check\" RUNS the "
+        "repository's checks in the copy and reports PASS, FAIL or NOT-RUN. "
+        "\"push\" refuses until they passed for that commit. It never force-pushes or pushes "
+        "to a protected branch; writes only inside that one copy.",
         {"type": "object", "properties": {
             "stage": {"type": "string",
-                      "enum": ["prepare", "conflict", "read", "write", "edit", "check", "push"],
-                      "description": "prepare, conflict, read, write, edit, check or push"},
+                      "enum": ["prepare", "conflict", "read", "search", "write", "edit", "check", "push"],
+                      "description": "which step"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "number": {"type": "string", "description": "the pull request number"},
             "worktree": {"type": "string",
@@ -7673,6 +7684,13 @@ TOOLS: dict = {
             "path": {"type": "string",
                      "description": "read or write: the file's path INSIDE the "
                                     "scratch folder, e.g. \"backend/app.py\""},
+            "start_line": {"type": "integer",
+                           "description": "read: first line"},
+            "end_line": {"type": "integer", "description": "read: last line"},
+            "query": {"type": "string",
+                      "description": "search: text to find"},
+            "tests": {"type": "array", "items": {"type": "string"},
+                      "description": "check: extra backend/test_*.py"},
             "content": {"type": "string",
                         "description": "write: the file's whole new text, exactly"},
             "edits": {"type": "array",
@@ -7770,22 +7788,17 @@ TOOLS: dict = {
     # to the HEAD commit the card showed.
     "github_open_pr": Tool(
         "github_open_pr",
-        "Open ONE pull request for a new branch Atlas prepares, with the same "
-        "local stages as github_fix_and_push. \"prepare\" copies the repository at "
-        "a base branch into a scratch folder on this PC and makes a NEW branch "
-        "there (never main/master/release/*/hotfix*). \"read\" shows one file "
-        "(no card). \"write\" or \"edit\" changes ONE file in that copy and "
-        "commits it, on its own card showing the exact change. \"check\" runs the "
-        "repository's own checks inside that copy on its own card. \"open\" shows "
-        "every commit, every changed file, the check result, whether it opens as "
-        "a draft, the exact git push command, the title and the whole body, then "
-        "pushes that ONE new branch and creates the pull request - and it refuses "
-        "until those checks passed for the exact commit it would push. Never a "
-        "force-push, never a delete.",
+        "Open ONE pull request for a new branch, with github_fix_and_push's local "
+        "stages. \"prepare\" copies the repository at a base branch and makes a "
+        "NEW branch (never main/master/release/*/hotfix*). \"search\" and "
+        "\"read\" raise no card; \"write\", \"edit\" and \"check\" each do. "
+        "\"open\" shows commits, files, check result, push command, title and "
+        "body, then pushes that ONE branch and opens it - only after the checks "
+        "passed for that commit. Never a force-push or delete.",
         {"type": "object", "properties": {
             "stage": {"type": "string",
-                      "enum": ["prepare", "read", "write", "edit", "check", "open"],
-                      "description": "prepare, read, write, edit, check or open"},
+                      "enum": ["prepare", "read", "search", "write", "edit", "check", "open"],
+                      "description": "which step"},
             "repo": {"type": "string", "description": 'owner/name, e.g. "owner/repo"'},
             "base": {"type": "string",
                      "description": "prepare/open: the branch the pull request "
@@ -7798,6 +7811,13 @@ TOOLS: dict = {
             "path": {"type": "string",
                      "description": "read/write/edit: the file's path INSIDE that "
                                     "scratch folder, e.g. \"backend/app.py\""},
+            "start_line": {"type": "integer",
+                           "description": "read: first line"},
+            "end_line": {"type": "integer", "description": "read: last line"},
+            "query": {"type": "string",
+                      "description": "search: text to find"},
+            "tests": {"type": "array", "items": {"type": "string"},
+                      "description": "check: extra backend/test_*.py"},
             "content": {"type": "string",
                         "description": "write: the file's whole new text, exactly"},
             "edits": {"type": "array",
@@ -9414,6 +9434,43 @@ TOOLS["work_items"] = _combined_tool(
               "enum": ["blocks", "parent_child", "related", "discovered_from"]}})
 
 
+#: Looking closer at a picture the owner attached (jarvis_picture_look.py, the
+#: owner's question of 2026-12-15 "Can Atlas analyze pictures or screenshots that
+#: I upload well?"): zoom into one part and read it again, find where a word or a
+#: button is, or compare the two newest pictures. A READ of the owner's own
+#: picture - the same kind of read with_picture_text already makes on every
+#: picture turn with no card - so it is not put to the gate either (see
+#: _picture_look_call): it acts on nothing, writes nothing and sends nothing off
+#: this PC, and its answer is OUTSIDE TEXT like the picture's words. Offered only
+#: on a turn that has a picture (this message's, or this chat's last ones kept in
+#: memory by jarvis_picture_look.remember), so its description costs nothing on
+#: any other turn.
+PICTURE_LOOK_TOOL = "picture_look"
+#: The tools offered because a picture is in the chat, never from the tool list
+#: (test_tool_profiles reads this, as it reads RIDES_WITH_SETTINGS).
+RIDES_WITH_A_PICTURE = (PICTURE_LOOK_TOOL,)
+TOOLS[PICTURE_LOOK_TOOL] = Tool(
+    PICTURE_LOOK_TOOL,
+    "Look closer at the picture or screenshot the owner attached. `do`: zoom "
+    "(enlarge one part and read it again: `where`, like top right or middle, or "
+    "`text` to zoom around those words), find (where `text`, e.g. a button's "
+    "label, is on it), compare (what changed between the two newest pictures). "
+    "For small text, a busy screenshot or 'where is ...'.",
+    {"type": "object", "properties": {
+        "do": {"type": "string", "enum": ["zoom", "find", "compare"]},
+        "where": {"type": "string",
+                  "description": "zoom: a part of the picture, e.g. top right"},
+        "text": {"type": "string",
+                 "description": "find: the words to look for; zoom: zoom in around them"},
+        "question": {"type": "string",
+                     "description": "zoom: what the owner wants to know about that part"}},
+     "required": ["do"]},
+    _plain_prepare("Look closer at the picture:"),
+    # Never reached: _one_call answers this tool itself (_picture_look_call),
+    # because the pictures it reads are the turn's own, not an argument.
+    lambda args, state, **_: {"ok": False, "error": "picture_look runs in the chat loop only"})
+
+
 #: The scheduler's tools (jarvis_schedule.py), which are NOT put to the gate
 #: in _one_call. The owner decided on 2026-09-25 that a timer, an alarm or a
 #: reminder that goes off once needs no approval card, and on 2026-09-26
@@ -9852,6 +9909,70 @@ def _schedule_run(name: str, args: dict, sched, now: float) -> dict:
                                       "or a date like 2026-10-02 17:30"}
     res = Q._set_at(kind, w, text, sched, now, "reminder_set")
     return {"ok": bool(res.ids), "said": res.reply}
+
+
+def _with_picture_look(names: list, convo, conversation_id) -> list:
+    """`names` with picture_look added when this turn has a picture to look at
+    (in its messages, or kept for this chat) and the model may use tools - and
+    taken out otherwise, whatever the tool list says. Never raises."""
+    names = [n for n in (names or []) if n != PICTURE_LOOK_TOOL]
+    if not names:
+        return names
+    try:
+        has = _any_picture(convo)
+        if not has and conversation_id:
+            import jarvis_picture_look as _PL
+            has = bool(_PL.recall(conversation_id))
+    except Exception:
+        has = False
+    return names + [PICTURE_LOOK_TOOL] if has else names
+
+
+def _note_turn_pictures(watch, convo, conversation_id, *, fresh: bool) -> None:
+    """watch.pictures: this turn's cleaned pictures (fresh), or this chat's
+    kept ones. `conversation_id` is None for a private or temporary chat, which
+    keeps nothing and recalls nothing. Never raises."""
+    try:
+        import jarvis_picture_look as _PL
+        if fresh:
+            watch.pictures = _PL.pictures_in(convo)
+            if watch.pictures and conversation_id:
+                _PL.remember(conversation_id, watch.pictures)
+        elif conversation_id:
+            watch.pictures = _PL.recall(conversation_id)
+    except Exception:
+        watch.pictures = []
+
+
+def _picture_look_call(args: dict, call: dict, convo: list, steps: list, say_step,
+                       watch) -> None:
+    """`picture_look`: zoom, find or compare on the turn's CLEANED pictures
+    (watch.pictures, set once the secret blackout has run on them - never the
+    originals). The answer is outside text, exactly as a reading tool's."""
+    name = PICTURE_LOOK_TOOL
+    step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
+    steps.append(step)
+    say_step("tool_started", name)
+    step["ran"] = True
+    lane = dict(getattr(watch, "lane", None) or {}) if watch is not None else {}
+    pictures = list(getattr(watch, "pictures", None) or []) if watch is not None else []
+    try:
+        import jarvis_picture_look as _PL
+        if (args or {}).get("do") == "zoom" and lane.get("url") and lane.get("model"):
+            # One more look by the model answering, only when it can see
+            # pictures: the second card's picture lane, or Ollama says so.
+            lane["sees"] = (lane.get("feature") == "vision"
+                            or _model_can_see_pictures(lane["url"], lane["model"]) is True)
+        result = _PL.run(args, pictures, lane=lane)
+    except Exception as exc:                  # noqa: BLE001 - the turn survives
+        result = {"ok": False, "error": f"Looking closer at the picture is not available "
+                                        f"here ({type(exc).__name__})."}
+    if watch is not None:
+        result = watch.took_in(name, result)
+    step["ok"] = isinstance(result, dict) and result.get("ok") is True
+    say_step("tool_finished", name, ok=step["ok"])
+    convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                  "content": _tool_content(result)})
 
 
 def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, say_step,
@@ -11691,7 +11812,11 @@ AFTER_OUTSIDE_FILTER = True
 AFTER_OUTSIDE_READS = frozenset({
     "calculator", "memory_search", "calendar_read", "email_check", "notes_search",
     "home_read", "coming_up", "goals_list", "vault_read", "my_files", "project_read",
-    "file_read", "more_tools"}) | frozenset(GITHUB_READ_TOOLS) | frozenset(SELF_READ_TOOLS)
+    "file_read", "more_tools",
+    # Looking closer at the owner's own attached picture (2026-12-15): a read
+    # that changes nothing, and the picture's words are usually the very
+    # outside text this turn read first.
+    PICTURE_LOOK_TOOL}) | frozenset(GITHUB_READ_TOOLS) | frozenset(SELF_READ_TOOLS)
 
 AFTER_OUTSIDE_REFUSAL = ("{tool} was not run: this answer has read outside text (an "
                          "email, page or file), and nothing the owner's own words asked "
@@ -14659,6 +14784,9 @@ class _TurnWatch:
         self.schedule_failed = {}
         self.schedule_failed_done = False
         self.secrets: list = []      # KINDS of password or key read, never values
+        # This turn's CLEANED pictures, newest first, for picture_look - set by
+        # run_local_turn only after the secret blackout ran on them.
+        self.pictures: list = []
         # The websites (host names) browser_control read this turn, for the
         # form-review rule "only the form's own site" (FORM_REVIEW_OTHER_SITE).
         self.browser_hosts: set = set()
@@ -15407,6 +15535,9 @@ def offered_tools(enabled_tools) -> list:
         # on by the owner with one card) reads a page in the same small pieces
         # and needs no second card for it.
         wanted.discard("browser_control")
+    # picture_look is never offered from the tool list: it rides on a turn that
+    # has a picture (_with_picture_look), so a list naming it adds nothing.
+    wanted.discard(PICTURE_LOOK_TOOL)
     if FILES_TOOL in wanted and not _folders_listed():
         # Nothing to look in: not offered, so its description costs no tokens
         # (jarvis_documents.py - the list is empty by default).
@@ -15562,7 +15693,12 @@ TOOL_GROUPS = (
       # costs nothing extra in more_tools' own enum, so
       # test_short_tool_list.py's pins do not move; a NEW group would add a
       # name to that enum on every turn, which the notes above refuse.
-      ANDROID_APP_TOOL)),
+      ANDROID_APP_TOOL,
+      # Looking closer at an attached picture (2026-12-15) shares this group for
+      # the same reason: reading a picture is the nearest subject here ("read a
+      # file"), and a NEW group's name would cost tokens in more_tools' own enum
+      # on every turn. It is offered only on a turn that has a picture anyway.
+      PICTURE_LOOK_TOOL)),
     # Its own group: my_spending's group is dropped while no folder is listed,
     # and this needs no folder.
     ("retirement", "a retirement what-if", ("retirement_whatif",)),
@@ -16329,6 +16465,13 @@ TOOL_HINTS = {
     "project_checkpoint_reflect": (r"\bcheckpoint\b", r"\breflect", r"\blesson\b",
                                    r"\bwhat i learned\b", r"\bnote (?:that|how)\b",
                                    r"\bwhere (?:i|we) are\b"),
+    # picture_look (2026-12-15): offered only on a turn with a picture, and
+    # always shown there (tool_diet_selection's floor); these words only order it.
+    "picture_look": (r"\bzoom", r"\benlarge", r"\bcloser\b", r"\bwhere is\b",
+                     r"\bfind\b", r"\b(?:tiny|small|fine) (?:print|text|writing)\b",
+                     r"\b(?:picture|screenshot|image|photo)\b", r"\bcorner\b",
+                     r"\b(?:top|bottom) (?:left|right)\b", r"\bcompare\b",
+                     r"\bwhat changed\b", r"\bbutton\b"),
     "project_export_obsidian_hub": (r"\bhub note\b", r"\bexport\b",
                                     r"\bobsidian\b[\s\S]{0,20}\bproject\b",
                                     # 2026-12-12, the tool exam's coverage cases:
@@ -18772,7 +18915,9 @@ _READ_LABELS = {PICTURE_TEXT_TOOL: "the words in your picture", SCREEN_TOOL: "yo
                 "read_web_pages": "the web pages it read",
                 # A file the owner attached to the chat (2026-10-29): the card
                 # says "Proposed after Jarvis read: the file you attached".
-                "read_attached_file": "the file you attached"}
+                "read_attached_file": "the file you attached",
+                # Looking closer at an attached picture (2026-12-15).
+                PICTURE_LOOK_TOOL: "the picture you attached"}
 
 
 def _screen_mark_of(message) -> str:
@@ -19272,6 +19417,102 @@ def _cleaned_reader(words: Optional[dict]) -> Callable[[bytes], dict]:
                               "why": "the picture could not be checked."}
 
 
+def _model_pick_choice(messages: list, model: str, ollama_url: str,
+                       request: Optional[dict]) -> Optional["LaneChoice"]:
+    """Model auto-pick's lane for this turn (jarvis_model_pick, 2026-12-13), or None.
+
+    Two cases, and nothing else:
+      * the chat model was switched AFTER the caller read its name - the
+        "Switch to the 26B" answer to a suggestion switches inside the quick
+        path, so the name the HUD holds is the old one while the chat address
+        is already the new lane. The turn goes to the model really loaded
+        there, never to the old name on the new lane;
+      * auto-pick is ON and this message should move between the 9B and the
+        26B. The answer is PENDING: nothing is loaded here (this runs before
+        the app gets its header), and run_local_turn does the switch once its
+        keepalives are running. A Live turn is never moved.
+    Never raises; with auto-pick off and no switch, it reads two small files
+    and returns None."""
+    try:
+        import jarvis_model_pick as MP
+    except Exception:                                   # noqa: BLE001
+        return None
+    try:
+        here = MP.active_preset()
+        if here in MP.PAIR:
+            import jarvis_models
+            loaded = jarvis_models.current_model() or ""
+            if loaded and model and loaded != model and loaded == MP.preset_model(here):
+                import jarvis_presets
+                url = jarvis_presets.active_chat_url(ollama_url)
+                return LaneChoice(url, loaded, MP.preset_window(here) or 0, "model_pick",
+                                  "the model was switched for this message")
+        live = bool(_live_request(request))
+        got = MP.plan(_newest_user_text(messages), live=live)
+        if got is None:
+            return None
+        target_model = MP.preset_model(got.target)
+        if not target_model:
+            return None
+        choice = LaneChoice(ollama_url, target_model, MP.preset_window(got.target) or 0,
+                            "model_pick", got.why)
+        choice.pending = got.target
+        return choice
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def _live_request(request: Optional[dict]) -> bool:
+    """A Jarvis Live turn: the newest user message carries `provenance:
+    "voice"` and `live: true` - the same reading jarvis_quick._live_body and
+    _TurnWatch make. Anything unreadable is not Live."""
+    msgs = (request or {}).get("messages") if isinstance(request, dict) else None
+    users = [m for m in (msgs or []) if isinstance(m, dict) and m.get("role") == "user"]
+    return bool(users) and users[-1].get("provenance") == "voice" and users[-1].get("live") is True
+
+
+def _model_pick_switch(choice, cur: dict, *, announce=None, crisis: bool = False,
+                       live: bool = False, switch=None) -> None:
+    """Do auto-pick's pending switch, now that the app is being kept waiting
+    politely, and point `cur` at what really answers. On a refusal, a failure,
+    a crisis or a Live turn, `cur` goes back to the model that was loaded."""
+    target = getattr(choice, "pending", None)
+
+    def stay():
+        # `cur` was never moved for a pending switch (run_local_turn keeps
+        # the loaded model until the switch is done), so staying is nothing.
+        return None
+
+    if not target or crisis or live:
+        stay()
+        return
+    try:
+        import jarvis_model_pick as MP
+        if announce is not None:
+            wait = MP.load_words(target)
+            try:
+                announce(f"Switching to {MP.short_name(target)} for this task"
+                         + (f", which takes {wait}." if wait else "."))
+            except Exception:                           # noqa: BLE001
+                pass
+        ok, said = (switch or MP.switch)(target)
+        if not ok:
+            if announce is not None and said:
+                try:
+                    announce(said)
+                except Exception:                       # noqa: BLE001
+                    pass
+            stay()
+            return
+        import jarvis_models
+        import jarvis_presets
+        cur.update({"url": jarvis_presets.active_chat_url(cur["url"]),
+                    "model": jarvis_models.current_model() or cur["model"],
+                    "ctx": MP.preset_window(target) or None, "feature": "model_pick"})
+    except Exception:                                   # noqa: BLE001
+        stay()
+
+
 def _combined_choice(get_combined: Callable[[], object]) -> Optional["LaneChoice"]:
     """The `LaneChoice` for "One bigger model on both cards", or None - the
     fallback `choose_lane` reaches for once vision and long_context have
@@ -19328,6 +19569,10 @@ def choose_lane(messages: list, model: str, *, ollama_url: str,
             return LaneChoice(lane.url, lane.model, lane.num_ctx, "vision",
                               "the message carries a picture, and the second card's "
                               "picture model can see it")
+        # Model auto-pick (2026-12-13): off by default, and then None here.
+        picked = _model_pick_choice(messages, model, ollama_url, request)
+        if picked is not None:
+            return picked
         lane = lf("long_context")
         if lane is None:
             return _combined_choice(get_combined)
@@ -20068,6 +20313,219 @@ def with_style_note(msgs: list) -> list:
         if first is None:
             return list(msgs)
         return list(msgs[:at]) + [first] + list(msgs[at:])
+    return list(msgs[:at]) + [note] + list(msgs[at:])
+
+
+# --------------------------------------------------------------------------
+#   "Match my style" (the owner's "All of the above", 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# Short messages get short answers and casual ones get casual replies. ONE
+# switch (jarvis_manner.touch_enabled("match_style"), on by default) turns it
+# off. From a conversation's second message on (the first question's request
+# is pinned byte for byte, as for the layout note). The note is built from the
+# newest TYPED message alone - a spoken turn
+# never gets it, because a transcript's missing capitals and full stops are the
+# recogniser's, not the owner's style, and the spoken note already keeps a
+# spoken answer short. Wording only, per request, never stored in history, and
+# never on a crisis turn (the calm support block owns that turn's tone). A long
+# or formal message adds nothing: 0 tokens and the same request as before.
+
+def style_match_message(msgs: list, *, crisis: bool = False) -> Optional[dict]:
+    """The match-my-style note for the newest user message, or None (switch
+    off, crisis, no user message, nothing to match, or any error)."""
+    if crisis:
+        return None
+    try:
+        import jarvis_manner
+        if not jarvis_manner.touch_enabled("match_style"):
+            return None
+        users = [m for m in msgs if isinstance(m, dict) and m.get("role") == "user"]
+        if not users:
+            return None
+        text = jarvis_manner.style_match_note(users[-1].get("content"))
+    except Exception:
+        return None
+    return {"role": "system", "content": text} if text else None
+
+
+def with_style_match_note(msgs: list, *, crisis: bool = False) -> list:
+    """A new list: `msgs` with the match-my-style note just before the newest
+    user message - never first. `msgs` itself is not changed."""
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not _has_earlier_exchange(msgs, users[-1]):
+        # A conversation's FIRST question keeps its pinned request (the same
+        # rule the layout note follows; test_agent.py pins it byte for byte).
+        return list(msgs)
+    note = style_match_message(msgs, crisis=crisis)
+    if note is None:
+        return list(msgs)
+    at = users[-1]
+    return list(msgs[:at]) + [note] + list(msgs[at:])
+
+
+# --------------------------------------------------------------------------
+#   "Read the moment" (the owner's "All of the above", 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# Softer and shorter late at night, quicker in the morning, extra short by
+# voice. ONE switch (jarvis_manner.touch_enabled("read_moment"), on by default)
+# turns it off. The hour is this PC's own clock. Unlike "Match my style" it is
+# given on spoken turns too - that is half of what it is for - but, like it,
+# never on a conversation's first question (the request pinned byte for byte)
+# and never on a crisis turn. A daytime typed turn adds nothing: 0 tokens.
+
+def moment_message(*, spoken: bool = False, crisis: bool = False,
+                   now: Optional[float] = None) -> Optional[dict]:
+    """The read-the-moment note, or None (switch off, crisis, nothing to say,
+    or any error). `now` is for tests; the PC's clock otherwise."""
+    if crisis:
+        return None
+    try:
+        import time as _time
+        import jarvis_manner
+        if not jarvis_manner.touch_enabled("read_moment"):
+            return None
+        hour = _time.localtime(_time.time() if now is None else now).tm_hour
+        text = jarvis_manner.moment_note(hour, spoken=bool(spoken))
+    except Exception:
+        return None
+    return {"role": "system", "content": text} if text else None
+
+
+def with_moment_note(msgs: list, *, spoken: bool = False, crisis: bool = False,
+                     now: Optional[float] = None) -> list:
+    """A new list: `msgs` with the read-the-moment note just before the newest
+    user message - never first, never on a first question. `msgs` itself is
+    not changed."""
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not _has_earlier_exchange(msgs, users[-1]):
+        return list(msgs)
+    note = moment_message(spoken=spoken, crisis=crisis, now=now)
+    if note is None:
+        return list(msgs)
+    at = users[-1]
+    return list(msgs[:at]) + [note] + list(msgs[at:])
+
+
+# --------------------------------------------------------------------------
+#   "Learns from corrections quietly" (the owner's "All of the above",
+#   2026-12-12)
+# --------------------------------------------------------------------------
+#
+# "too long", "too formal", "no more jokes": a short message that corrects the
+# answer just given moves ONE wording dial one step (jarvis_manner.
+# learn_correction), the model is asked to give the same answer again that
+# way, and ONE line under the answer says what changed and that "undo" puts it
+# back - the chat's own undo, through a receipt. Never on a first question
+# (there is no answer to correct), a crisis turn, or a temporary chat (a
+# temporary chat makes no memory). ONE switch turns it off.
+
+#: The receipts row's tool name and the label "undo" names.
+CORRECTION_TOOL = "personality"
+CORRECTION_LABEL = "how I word my answers"
+
+
+def learn_from_correction(msgs: list, *, conversation_id=None, temporary: bool = False,
+                          crisis: bool = False, own_words: Optional[str] = None) -> Optional[dict]:
+    """Learn from the newest message when it is a correction, or None.
+
+    Returns jarvis_manner.learn_correction()'s answer: the dial already moved
+    and saved, "how" for the redo note and "said" for the line under the
+    answer. Writes a receipt and points this chat's "undo" at it. Never
+    raises."""
+    if crisis or temporary:
+        return None
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not _has_earlier_exchange(msgs, users[-1]):
+        return None
+    # The caller passes the owner's own newest words (`_TurnWatch`); the
+    # newest user turn's text is the fallback for a direct caller.
+    text = own_words if own_words is not None else msgs[users[-1]].get("content")
+    if not isinstance(text, str):
+        return None
+    try:
+        import jarvis_manner
+        got = jarvis_manner.learn_correction(text)
+    except Exception:
+        return None
+    if got is None:
+        return None
+    try:
+        import jarvis_receipts
+        rid = jarvis_receipts.record(
+            CORRECTION_TOOL, f"Learned from a correction: answers {got['how']}",
+            before={"dials": got.get("saved_before") or {}},
+            after={"dial": got["dial"], "value": got["value"]}, undo=got.get("undo"))
+        if rid and conversation_id:
+            import jarvis_quick
+            jarvis_quick._settings_undo_point(conversation_id, rid, CORRECTION_LABEL)
+    except Exception:
+        pass
+    return got
+
+
+# --------------------------------------------------------------------------
+#   Follow-through (the owner's "All of the above", 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# The owner mentions something coming up ("my interview is Thursday") and,
+# after that day, ONE gentle line goes under Atlas's next answer: "By the way,
+# how did your interview go?". jarvis_manner keeps the short list and owns
+# the wording and the never-a-sensitive-topic rule; this is only where a turn
+# feeds it and asks it. Never in a private or temporary chat, never on a
+# crisis turn, and only on a turn the owner really typed or said - so a
+# scheduled or relayed turn never notes anything and never asks.
+
+def follow_through_allowed(*, own_words: Optional[str], private: bool = False,
+                           temporary: bool = False, crisis: bool = False) -> bool:
+    """Whether this turn may note or ask a follow-up at all."""
+    return bool(own_words) and not (private or temporary or crisis)
+
+
+def note_follow_through(own_words: Optional[str], **gate) -> Optional[dict]:
+    """Note the event in the owner's own newest words, if any. Never raises."""
+    if not follow_through_allowed(own_words=own_words, **gate):
+        return None
+    try:
+        import jarvis_manner
+        return jarvis_manner.note_follow_up(own_words)
+    except Exception:
+        return None
+
+
+def follow_through_line(own_words: Optional[str], **gate) -> Optional[str]:
+    """The one "how did it go?" line for under this answer, or None - taken,
+    so it is asked once. Never raises."""
+    if not follow_through_allowed(own_words=own_words, **gate):
+        return None
+    try:
+        import jarvis_manner
+        return jarvis_manner.due_follow_up()
+    except Exception:
+        return None
+
+
+def correction_message(learned: Optional[dict]) -> Optional[dict]:
+    """The redo note for a turn that learned from a correction, or None."""
+    if not learned or not learned.get("how"):
+        return None
+    try:
+        import jarvis_manner
+        return {"role": "system",
+                "content": jarvis_manner.CORRECTION_NOTE.format(how=learned["how"])}
+    except Exception:
+        return None
+
+
+def with_correction_note(msgs: list, learned: Optional[dict]) -> list:
+    """A new list: `msgs` with the redo note just before the newest user
+    message. `msgs` itself is not changed."""
+    note = correction_message(learned)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if note is None or not users:
+        return list(msgs)
+    at = users[-1]
     return list(msgs[:at]) + [note] + list(msgs[at:])
 
 
@@ -21389,7 +21847,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    antislop: str = "", grant_note: str = "",
                    tool_note: str = "",
                    capability_card: Optional[dict] = None,
-                   conversation_id: Optional[str] = None) -> list:
+                   conversation_id: Optional[str] = None,
+                   learned: Optional[dict] = None) -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
     their order - grant, manner, standing rules, the typed layout, focus, next-time, spoken,
     live, cut-off, crisis, each just before
@@ -21430,6 +21889,14 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # is said aloud rather than pointed at, exactly as `live` is read below.
     out = with_manner_note(out, manner, crisis=crisis, spoken_live=live,
                            conversation_id=conversation_id)
+    # "Read the moment" (2026-12-12): typed AND spoken turns, right after the
+    # manner note and further from the question than every other HOW note
+    # (layout, focus, spoken, cut-off, crisis), so those keep their places.
+    out = with_moment_note(out, spoken=spoken or live, crisis=crisis)
+    # "Learns from corrections" (2026-12-12): only on the turn that learned,
+    # right after the moment note, so every other HOW note keeps its place.
+    out = with_correction_note(out, learned)
+
     if not crisis:
         # The owner's standing rules (jarvis_standing_rules.py, 2026-12-14):
         # "from now on, ..." in his own words, on every turn typed or spoken,
@@ -21444,6 +21911,10 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
         # first question, whose request is pinned byte for byte. Added with
         # the notes that say HOW to answer, before the ones that are more
         # urgent still (spoken, cut-off, crisis).
+        # "Match my style" (2026-12-12): typed turns only, BEFORE the layout
+        # note, which test_answer_style.py pins as the line right above the
+        # question; focus, spoken and crisis notes all sit nearer still.
+        out = with_style_match_note(out, crisis=crisis)
         out = with_style_note(out)
     if focus:
         # I144: additive on top of manner, never instead of it - nearer
@@ -21860,6 +22331,21 @@ def tool_routing_select(question: str, allowed, *, limit: int, off_tools,
         conversation_id=conversation_id)
 
 
+def _show_picture_look(shown: list, names) -> list:
+    """`shown` with picture_look in it (before more_tools) when `names` has it.
+    picture_look is in `names` only on a turn whose chat holds a picture
+    (_with_picture_look), and "what does this say?" names nothing the diet's
+    hints or the short list's doors know - so on such a turn it is always
+    shown, never hidden behind more_tools or dieted away."""
+    shown = list(shown or [])
+    if PICTURE_LOOK_TOOL not in (names or ()) or PICTURE_LOOK_TOOL in shown:
+        return shown
+    if MORE_TOOLS in shown:
+        at = shown.index(MORE_TOOLS)
+        return shown[:at] + [PICTURE_LOOK_TOOL] + shown[at:]
+    return shown + [PICTURE_LOOK_TOOL]
+
+
 def _fill_offer(offer: dict, names: list, question: str = "",
                 *, conversation_id=None) -> None:
     """Fill `offer` with what this turn shows the model: the short list's
@@ -21885,6 +22371,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
             if _add:
                 offer["shown"] = _core + _add + (
                     [MORE_TOOLS] if MORE_TOOLS in offer["shown"] else [])
+        offer["shown"] = _show_picture_look(offer["shown"], names)
         # The Live-only trim that used to sit here (2026-10-18) is gone: with
         # no diet selection to trim, it cut the full allowed list down to six
         # names, so a spoken question was shown fewer tools than the same
@@ -21944,8 +22431,13 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # cleanup): the pool it picks from stands each combined tool in for its
     # members, which carry the same words (TOOL_HINTS above).
     pool = shown_tool_names(base + extra_names) if small else base + extra_names
+    # picture_look, when this turn has it, takes one of the diet's places and
+    # is added below (_show_picture_look), so the pool is no longer for it.
+    _look = 1 if PICTURE_LOOK_TOOL in base else 0
+    if _look:
+        pool = [n for n in pool if n != PICTURE_LOOK_TOOL]
     selection = tool_diet_selection(question, pool,
-                                    limit=int(limit) - (1 if more else 0),
+                                    limit=max(1, int(limit) - (1 if more else 0) - _look),
                                     extra_hints=extra_hints)
     if selection["fallback"] and looks_like_followup(question.split("\n")[0]):
         # A follow-up that matched nothing ("add sunscreen to it") means the
@@ -21986,7 +22478,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         _first = [n for n in _picked if n not in CHAIN_CORE]
         _then = [n for n in _picked if n in CHAIN_CORE]
         selection = dict(selection, tools=(_first + _then)[:SMALL_MODEL_MULTI_LIMIT])
-    diet = selection["tools"]
+    diet = _show_picture_look(selection["tools"], base)
     offer["shown"] = diet + ([MORE_TOOLS] if more else [])
     # The Live cap also used to trim the diet's full-list fallback, so an
     # unrecognised question handed a Live turn six arbitrary tool descriptions
@@ -22582,6 +23074,15 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     see the paragraph above.
     """
     recorder = record_chain if record_chain is not None else _record_chain
+    # Model suggestions (jarvis_model_pick, 2026-12-13): when the owner has just
+    # answered "this looks like a job for the 26B, switch?", the model answers
+    # the message the question was about, not the "1" that answered it.
+    try:
+        import jarvis_model_pick as _MP
+        messages = _MP.take_replay(
+            messages, (request or {}).get("conversation_id") if isinstance(request, dict) else None)
+    except Exception:                                   # noqa: BLE001
+        pass
     if private:
         # private-chat.patch (H10, 2026-10-25): a private chat runs NO tool and
         # writes NOTHING. This is the one place every local turn goes through,
@@ -22708,10 +23209,18 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # Where each request goes. Only ever changed to a jarvis_second_card lane,
     # which is loopback by construction.
     cur = {"url": ollama_url, "model": model, "ctx": context_length, "feature": None}
-    if isinstance(lane_choice, LaneChoice):
+    if isinstance(lane_choice, LaneChoice) and getattr(lane_choice, "pending", None):
+        # Model auto-pick's PENDING move: the turn stays on the loaded model
+        # until the switch below has really happened.
+        pass
+    elif isinstance(lane_choice, LaneChoice):
         cur = {"url": lane_choice.url, "model": lane_choice.model,
                "ctx": lane_choice.context_length, "feature": lane_choice.feature}
-        if announce is not None:
+        if lane_choice.feature == "model_pick":
+            # Model auto-pick: not the second card, and its own words are said
+            # when the switch happens (below, after the keepalives start).
+            pass
+        elif announce is not None:
             try:
                 announce(f"answering on the second graphics card ({lane_choice.model}): "
                          f"{lane_choice.why}")
@@ -22763,6 +23272,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # holds what each round SHOWS. With the short list off and no plug-in
     # programs, the two are the same list, as before.
     conv_id = req.get("conversation_id")
+    # picture_look (2026-12-15) is offered only on a turn that has a picture to
+    # look at - this message's, or this chat's last ones kept in memory - and
+    # only when the model may use tools at all (`names` is empty otherwise).
+    _keep_pictures = not private and not _looks_temporary(request)
+    names = _with_picture_look(names, convo, conv_id if _keep_pictures else None)
     # Correction signal (b) - CLAUDE.md 2026-09-27's "Both, with a setting"
     # answer. Only the owner's own newest words, never a picture caption, a
     # paste or anything read from outside (the same field LIGHTS_WITHOUT_CARD
@@ -22777,6 +23291,21 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     if (not watch.crisis and watch.newest_own_words
             and looks_like_correction(watch.newest_own_words)):
         note_correction(conv_id)
+    # "Learns from corrections quietly" (2026-12-12): the owner's own newest
+    # words only (never a paste, a page or a file), once, before any round. A
+    # private or temporary chat learns nothing; neither does a crisis turn.
+    learned = None
+    if not private and watch.newest_own_words:
+        learned = learn_from_correction(
+            messages, conversation_id=conv_id if isinstance(conv_id, str) else None,
+            temporary=_looks_temporary(request), crisis=watch.crisis,
+            own_words=watch.newest_own_words)
+    # "Follow-through" (2026-12-12): note an upcoming plain event the owner
+    # just mentioned, from their own words only. The asking happens at the end
+    # of the turn, once the model has really answered.
+    _follow_gate = {"private": bool(private), "temporary": _looks_temporary(request),
+                    "crisis": bool(watch.crisis)}
+    note_follow_through(watch.newest_own_words, **_follow_gate)
     # "Remind me next time I talk about X" (jarvis_next_time.py): worked out
     # once, from the owner's own newest words, before any round - but NEVER in a
     # private chat (2026-10-26, Ruling 2.3 residual). A stored reminder is
@@ -22858,6 +23387,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     beat = threading.Thread(target=_heartbeat, name="jarvis-keepalive", daemon=True,
                             args=(out, stop_beat, keepalive_seconds, status_delay))
     beat.start()
+    # Model auto-pick's switch (2026-12-13): HERE, once the keepalives run, so
+    # the app keeps its stream while the other model loads. Never on a crisis
+    # or a Live turn; a refusal or failure answers on the model already loaded.
+    if isinstance(lane_choice, LaneChoice) and getattr(lane_choice, "pending", None):
+        _model_pick_switch(lane_choice, cur, announce=announce,
+                           crisis=bool(watch.crisis), live=live_turn)
 
     answer: list = []
     # The model's own words this answer, without the lines Jarvis itself
@@ -23047,7 +23582,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             cut_off=watch.cut_off, crisis=watch.crisis,
             grant_note=grant_line, tool_note=tool_note,
             capability_card=capability_card,
-            conversation_id=conv_id if isinstance(conv_id, str) else None)
+            conversation_id=conv_id if isinstance(conv_id, str) else None,
+            learned=learned)
         body = chat_body(cur["model"], sent_messages, opts,
                          offer["schemas"] if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",
@@ -23626,6 +24162,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             if picture_clean.get("said"):
                 tell_owner(picture_clean["said"])
                 said["gap"] = True           # the model's own words start a new paragraph
+        # The CLEANED pictures, for picture_look: taken here, after the blackout
+        # and before a model that cannot see has them swapped for their words.
+        # Kept in memory for a later question in this chat (never on disk, never
+        # for a private or temporary chat); a turn with no picture of its own
+        # gets this chat's kept ones.
+        _note_turn_pictures(watch, convo, conv_id if _keep_pictures else None,
+                            fresh=picture_words is not None)
         if cur["feature"] != "vision" and newest_turn_has_image(convo):
             sees = _model_can_see_pictures(cur["url"], cur["model"])
             if sees is not True:
@@ -23965,6 +24508,25 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             if rest:
                 model_words.append(rest)
                 emit(rest)
+        # "Learns from corrections" (2026-12-12): what changed, said ONCE, as
+        # the last line of the answer that redid it - after the filter's flush,
+        # so the filter never rewrites it, and above the claim and crisis lines,
+        # which stay last. Only when the model really answered.
+        if learned and learned.get("said") and "".join(model_words).strip():
+            _learned_line = "\n\n" + str(learned["said"])
+            model_words.append(_learned_line)
+            emit(_learned_line)
+        # "Follow-through" (2026-12-12): ONE gentle "how did it go?" line, at
+        # most one extra line per answer - so never on the turn that already
+        # said what it learned - and only when the model really answered. The
+        # crisis check is read again here: a turn can turn into one mid-answer.
+        elif "".join(model_words).strip():
+            _follow_line = follow_through_line(
+                watch.newest_own_words, **dict(_follow_gate, crisis=bool(watch.crisis)))
+            if _follow_line:
+                _follow_line = "\n\n" + _follow_line
+                model_words.append(_follow_line)
+                emit(_follow_line)
         # "I've done it" when nothing was done ("Smarter answers",
         # 2026-09-28): the answer claims an action and no action tool
         # returned ok in it (jarvis_claims.py). One plain line at the end, in
@@ -26559,6 +27121,11 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # WEB_SEARCH_* and _web_search_call.
         _web_search_call(args, call, convo, steps, checker, announce, out, say_step,
                          watch=watch, tell_owner=tell_owner)
+        return
+    if name == PICTURE_LOOK_TOOL:
+        # A read of the owner's own attached picture - not put to the gate. See
+        # PICTURE_LOOK_TOOL for why.
+        _picture_look_call(args, call, convo, steps, say_step, watch)
         return
     if name in SCHEDULE_TOOLS:
         # Timers, alarms, reminders and the to-do list - not put to the gate

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-hands-off"
+description = "Enables the set_hands_off command without any pre-configured scope."
+commands.allow = ["set_hands_off"]
+
+[[permission]]
+identifier = "deny-set-hands-off"
+description = "Denies the set_hands_off command without any pre-configured scope."
+commands.deny = ["set_hands_off"]

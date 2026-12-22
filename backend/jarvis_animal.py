@@ -178,6 +178,17 @@ SWITCHES: tuple = (
         "cute idle moments are on for your PC and phone",
         "cute idle moments are off, on your PC and phone"),
     Switch(
+        "sleepy", "Doze in quiet hours",
+        "While your quiet hours are on and Atlas has nothing to do, the face dozes: the animals "
+        "fall asleep and the other faces dim to standby. It wakes the moment you talk to it or "
+        "something needs you. Quiet hours are set under Notifications.",
+        True, True,
+        ("doze in quiet hours", "dozing in quiet hours", "dozing", "doze", "sleepy",
+         "sleepy in quiet hours", "the sleepy face", "sleep in quiet hours",
+         "the face dozing", "the animal dozing"),
+        "the face dozes in quiet hours now, on your PC and phone",
+        "the face stays awake in quiet hours now, on your PC and phone"),
+    Switch(
         "seasonal", "Seasonal touches",
         "Small touches for the time of year, from the date on your device. Off by default.",
         False, True,
@@ -188,7 +199,19 @@ SWITCHES: tuple = (
 )
 
 _BY_ID = {s.id: s for s in SWITCHES}
-DEFAULTS = {s.id: s.default for s in SWITCHES}
+
+#: Not a switch: whether the face is dozing RIGHT NOW (the owner's pick of
+#: 2026-12-12, "sleepy in quiet hours") - "Doze in quiet hours" on, quiet hours
+#: on (jarvis_notify_prefs, the [notifications] table), and this PC's clock
+#: inside that window. Worked out here, on the PC, from the PC's own clock and
+#: the PC's own quiet hours, so both apps show the same thing without either
+#: keeping a copy of the window. It rides in values() - and so in the
+#: appearance document every face already follows - read only: nothing stores
+#: it and no request can set it. The doze watcher (start_doze_watch) rings the
+#: same `appearance` doorbell when it flips, so every face re-reads it.
+DOZING = "dozing"
+
+DEFAULTS = {**{s.id: s.default for s in SWITCHES}, DOZING: False}
 
 # --------------------------------------------------------------------------
 #   Per device: sharpness and frame rate (never stored here)
@@ -294,6 +317,89 @@ def step_device(tuning: dict, change: str) -> dict:
 
 
 # --------------------------------------------------------------------------
+#   Per device: the face's size and speed, by asking (owner, 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# "Make the face smaller", "slow the face down": the size and the speed are
+# kept per device too (the desktop HUD's Small/Medium/Large, the phone's
+# Appearance sizes, and both apps' "All speeds"), so they ride the same
+# X-Jarvis-Route `face_tuning` value as sharpness and frame rate and the app
+# that asked changes itself, with step_look. Each app has its OWN ladder of
+# sizes, so the ladder is an argument; the speeds are shared
+# (face-tuning.js SPEEDS, the phone's FaceTuning MIN_SPEED..MAX_SPEED). The
+# speed never goes above 1x: motion settings only ever slow the face.
+
+#: The `face_tuning` values for size and speed, and nothing else.
+LOOK_CHANGES = ("bigger", "smaller", "slower", "faster", "speed:normal")
+
+#: The speeds both apps offer, slowest first, with their words.
+SPEEDS = ((0.25, "0.25\u00d7"), (0.5, "0.5\u00d7"), (0.75, "0.75\u00d7"), (1.0, "1\u00d7"))
+
+#: Each app's own sizes, smallest first: (id, words), and the default.
+DESKTOP_SIZES = (("small", "Small"), ("medium", "Medium"), ("large", "Large"))
+DESKTOP_SIZE_DEFAULT = "medium"
+PHONE_SIZES = (("medium", "Medium"), ("large", "Large"), ("extra_large", "Extra large"))
+PHONE_SIZE_DEFAULT = "extra_large"
+
+DEVICE_SAID.update({
+    "bigger": "Done - the face is one size bigger, on this device only.",
+    "smaller": "Done - the face is one size smaller, on this device only.",
+    "slower": "Done - the face moves one step slower, on this device only.",
+    "faster": "Done - the face moves one step faster, on this device only.",
+    "speed:normal": "Done - the face moves at its normal speed again, on this device only.",
+})
+
+
+def _snap_speed(v) -> float:
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        return 1.0
+    if n != n:
+        return 1.0
+    return min((sp for sp, _ in SPEEDS), key=lambda sp: abs(sp - n))
+
+
+def step_look(look: dict, change: str, sizes=DESKTOP_SIZES, default=DESKTOP_SIZE_DEFAULT) -> dict:
+    """The one rule both apps apply for a size or speed `face_tuning` change
+    (the reference; animal-shared.js stepLook and AnimalOptions.stepLook are
+    held to it by the fixture). `look` is {size, speed}; a size not on
+    `sizes` counts as `default`, a speed snaps to the nearest of SPEEDS.
+
+    Returns {"look": {...}, "changed": bool, "line": "..."} with "{device}"
+    in the line, filled in by the app."""
+    order = [i for i, _ in sizes]
+    size = look.get("size") if look.get("size") in order else default
+    speed = _snap_speed(look.get("speed", 1.0))
+    out = {"size": size, "speed": speed}
+
+    def done(new: dict, line: str) -> dict:
+        return {"look": new, "changed": new != out, "line": line}
+
+    if change in ("bigger", "smaller"):
+        i = order.index(size) + (1 if change == "bigger" else -1)
+        if i < 0:
+            return done(dict(out), "The face is already as small as it goes on {device}.")
+        if i >= len(order):
+            return done(dict(out), "The face is already as big as it goes on {device}.")
+        return done(dict(out, size=order[i]), f"Face size on {{device}}: {_label(sizes, order[i])}.")
+    speeds = [sp for sp, _ in SPEEDS]
+    if change in ("slower", "faster"):
+        j = speeds.index(speed) + (1 if change == "faster" else -1)
+        if j < 0:
+            return done(dict(out), "The face already moves as slowly as it goes on {device}.")
+        if j >= len(speeds):
+            return done(dict(out), "The face already moves at its normal speed on {device}; "
+                                   "it never goes faster.")
+        return done(dict(out, speed=speeds[j]), f"Face speed on {{device}}: {_label(SPEEDS, speeds[j])}.")
+    if change == "speed:normal":
+        if speed == 1.0:
+            return done(dict(out), "The face already moves at its normal speed on {device}.")
+        return done(dict(out, speed=1.0), "Face speed on {device}: 1\u00d7, normal.")
+    return done(dict(out), "")
+
+
+# --------------------------------------------------------------------------
 #   The settings file
 # --------------------------------------------------------------------------
 
@@ -335,11 +441,11 @@ publish: Callable[[str, dict], None] = _default_publish
 _LOCK = threading.RLock()
 
 
-def values() -> dict:
-    """Every switch's value: what is stored, else its default. A damaged
-    or missing file is the defaults - every one of them cosmetic, so a
-    default is never a risk."""
-    out = dict(DEFAULTS)
+def _stored_values() -> dict:
+    """Every switch's stored value, else its default. A damaged or missing
+    file is the defaults - every one of them cosmetic, so a default is never
+    a risk. The switches only: never DOZING."""
+    out = {s.id: s.default for s in SWITCHES}
     try:
         doc = json.loads(settings_path().read_text(encoding="utf-8"))
     except Exception:
@@ -349,6 +455,48 @@ def values() -> dict:
         for k in out:
             if isinstance(stored.get(k), bool):
                 out[k] = stored[k]
+    return out
+
+
+def _minutes(hhmm) -> Optional[int]:
+    m = re.match(r"^([01]?\d|2[0-3]):([0-5]\d)$", str(hhmm or ""))
+    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
+
+
+def in_quiet_hours(prefs: Optional[dict] = None, now: Optional[float] = None) -> bool:
+    """Whether this PC's clock is inside the owner's quiet hours. The same
+    rule as the desktop's toast gate (notifications.rs `quiet_now`): off, or
+    a window that starts where it ends, is never quiet; a window that wraps
+    midnight (22:00 to 07:00) is the two stretches either side of it; the
+    end minute itself is no longer quiet."""
+    if prefs is None:
+        try:
+            import jarvis_notify_prefs
+            prefs = jarvis_notify_prefs.read()
+        except Exception:
+            return False
+    if not isinstance(prefs, dict) or prefs.get("quiet_enabled") is not True:
+        return False
+    start, end = _minutes(prefs.get("quiet_start")), _minutes(prefs.get("quiet_end"))
+    if start is None or end is None or start == end:
+        return False
+    t = time.localtime(time.time() if now is None else now)
+    minute = t.tm_hour * 60 + t.tm_min
+    return start <= minute < end if start < end else (minute >= start or minute < end)
+
+
+def dozing(switches: Optional[dict] = None, now: Optional[float] = None,
+           prefs: Optional[dict] = None) -> bool:
+    """DOZING: "Doze in quiet hours" on, and inside the quiet hours now."""
+    v = _stored_values() if switches is None else switches
+    return v.get("sleepy") is True and in_quiet_hours(prefs, now)
+
+
+def values() -> dict:
+    """Every switch's value (what is stored, else its default), and DOZING -
+    the one read-only entry, worked out now."""
+    out = _stored_values()
+    out[DOZING] = dozing(out)
     return out
 
 
@@ -371,7 +519,7 @@ def _still_changed() -> float:
 
 def _save(key: str, on: bool) -> dict:
     with _LOCK:
-        cur = values()
+        cur = _stored_values()
         cur[key] = bool(on)
         p = settings_path()
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -481,6 +629,55 @@ def switch(key: str) -> Optional[Switch]:
 #   The route both apps call
 # --------------------------------------------------------------------------
 
+# --------------------------------------------------------------------------
+#   The doze watcher: rings the appearance doorbell when DOZING flips
+# --------------------------------------------------------------------------
+
+#: How often the watcher looks. Quiet hours are set to the minute, so a face
+#: dozes off (or wakes) within half a minute of the window's edge.
+DOZE_CHECK_S = 30.0
+
+_WATCH: dict = {"thread": None, "last": None}
+
+
+def doze_tick(now: Optional[float] = None) -> bool:
+    """One look. The first only remembers; after that, a flip of DOZING (the
+    window's edge passed, quiet hours were switched, "Doze in quiet hours"
+    changed) publishes the same `appearance` doorbell a switch change rings,
+    so every face re-reads the document. Returns whether it rang."""
+    with _LOCK:
+        cur = dozing(now=now)
+        last = _WATCH["last"]
+        _WATCH["last"] = cur
+    if last is None or last == cur:
+        return False
+    try:
+        publish("appearance", {"part": "animal", "animal": values()})
+    except Exception:
+        pass
+    return True
+
+
+def start_doze_watch(interval: float = DOZE_CHECK_S) -> bool:
+    """Start the one watcher (a daemon thread; once per process)."""
+    with _LOCK:
+        if _WATCH["thread"] is not None:
+            return False
+
+        def loop() -> None:
+            while True:
+                try:
+                    doze_tick()
+                except Exception:
+                    pass
+                time.sleep(interval)
+
+        t = threading.Thread(target=loop, name="jarvis-animal-doze", daemon=True)
+        _WATCH["thread"] = t
+    t.start()
+    return True
+
+
 def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     """Wrap `handler_cls.do_GET` and `do_POST` so /api/animal is answered
     here, after the server's own origin and token checks. Every other
@@ -534,6 +731,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     do_POST._jarvis_animal = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
+    # "Doze in quiet hours": the faces hear the window's edges as they pass.
+    start_doze_watch()
     v = values()
     on = [s.label for s in SWITCHES if v[s.id]]
     return "  animal     Animal options: " + (", ".join(on) if on else "all off")

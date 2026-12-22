@@ -1,0 +1,1 @@
+- **2026-12-21 — Atlas works out what a model is for:** The owner wants Atlas to understand a model's job without being told. It guesses from the presets, the model's name and Ollama's report, says the guess and why, remembers a correction made in chat, tests every job the model has, and never compares models on a test unrelated to their job.

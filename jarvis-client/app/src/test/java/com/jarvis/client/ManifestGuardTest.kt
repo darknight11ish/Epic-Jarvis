@@ -30,6 +30,9 @@ class ManifestGuardTest {
         // The recognition stub the voice-interaction XML resolves by component;
         // the system binds it and this is its signature permission.
         "android.permission.BIND_RECOGNITION_SERVICE",
+        // Unknown callers (2026-12-12): the system binds the call screener with
+        // this, and only once the owner gave Atlas the role on Android's screen.
+        "android.permission.BIND_SCREENING_SERVICE",
     )
 
     private fun elements(doc: org.w3c.dom.Document, tag: String): List<Element> {
@@ -103,14 +106,15 @@ class ManifestGuardTest {
     }
 
     @Test
-    fun `exported activities are only the launcher and the share alias`() {
+    fun `exported activities are only the launcher and the two text aliases`() {
         val exportedActivities = elements(manifest, "activity") + elements(manifest, "activity-alias")
         val exported = exportedActivities.filter { attr(it, "exported") == "true" }
             .map { attr(it, "name") }
             .toSet()
         assertEquals(
             "exported activities: $exported",
-            setOf(".MainActivity", ".ShareToLive"),
+            // ShareToLive: the Share sheet. RewriteWithAtlas: the text-selection menu (2026-12-12).
+            setOf(".MainActivity", ".ShareToLive", ".RewriteWithAtlas"),
             exported,
         )
         // MainActivity is the launcher, i.e. the exported activity the system

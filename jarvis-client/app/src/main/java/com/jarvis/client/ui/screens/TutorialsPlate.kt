@@ -76,6 +76,33 @@ internal fun TutorialsSection() {
                     )
                     Gap(8)
                 }
+                // Part-read on the PC: carry on here at the same step.
+                val waiting = loaded.catalogue.tutorials.filter { it.pickUpHere }
+                if (waiting.isNotEmpty()) {
+                    Kicker(Tutorials.PICK_UP_HEADING, Modifier.semantics { heading() })
+                    for (tutorial in waiting) {
+                        Gap(4)
+                        Text(
+                            tutorial.pickUpWords,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textHi,
+                        )
+                        Gap(2)
+                        Secondary(
+                            text = Tutorials.PICK_UP_BUTTON,
+                            enabled = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                open = tutorial.id
+                                at = tutorial.startIndex
+                                scope.launch { JarvisRuntime.markTutorial(tutorial.id, at) }
+                            },
+                        )
+                    }
+                    Gap(8)
+                    Rule()
+                    Gap(8)
+                }
                 // The two sections the owner asked for: this app's own, and the
                 // shared ones, which appear in both apps.
                 for ((id, title) in Tutorials.SECTIONS) {
@@ -140,6 +167,10 @@ internal fun TutorialsSection() {
                         if (it.where.isNotEmpty()) {
                             Gap(4)
                             Text(it.where, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                        }
+                        if (shown.followAlong.isNotEmpty()) {
+                            Gap(4)
+                            Text(shown.followAlong, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
                         }
                     }
                     Gap(6)

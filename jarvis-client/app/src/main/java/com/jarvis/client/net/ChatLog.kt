@@ -76,6 +76,17 @@ object ChatLog {
      */
     const val ARCHIVE_PATH = "/api/history/archive"
 
+    /** Renaming ONE chat (2026-12-12; JARVIS-API section 18.9). */
+    const val RENAME_PATH = "/api/conversations/rename"
+
+    /** Merging chats, and undoing a merge (2026-12-12; JARVIS-API section 18.10). */
+    const val MERGE_PATH = "/api/conversations/merge"
+    const val UNMERGE_PATH = "/api/conversations/unmerge"
+
+    /** Recently deleted, and bringing one back (2026-12-13, the undo window; JARVIS-API section 18.11). */
+    const val DELETED_PATH = "/api/conversations/deleted"
+    const val RESTORE_PATH = "/api/conversations/restore"
+
     /**
      * `POST /api/history/pin` `{"id": "<conversation id>", "pinned": true|false}`
      * (the owner's ask of 2026-10-27; the shared contract). Metadata only -
@@ -204,6 +215,8 @@ object ChatLog {
         val waiting: Boolean,
         val keepDays: Int?,
         val encrypted: Boolean?,
+        /** The undo window for deleting a chat: 0 (off), 10 or 60; null from an older PC. */
+        val undoMinutes: Int? = null,
     )
 
     /** One row of the list. */
@@ -241,6 +254,11 @@ object ChatLog {
          * out of the archived view rather than showing a live chat in it.
          */
         val archived: Boolean = false,
+        /**
+         * Made by a merge (2026-12-12): its menu offers Undo merge. False from
+         * an older PC that sends no `merged`.
+         */
+        val merged: Boolean = false,
     )
 
     /** One page: the settings, its rows, and whether there may be older ones. */
@@ -328,6 +346,7 @@ object ChatLog {
         waiting = body.flag("waiting") == true,
         keepDays = body.whole("keep_days")?.toInt(),
         encrypted = body.flag("encrypted"),
+        undoMinutes = body.whole("undo_minutes")?.toInt()?.takeIf { it in UNDO_MINUTES },
     )
 
     /**
@@ -355,6 +374,7 @@ object ChatLog {
                 // The archive half of the owner's request of 2026-10-29: a
                 // missing field is not archived (an older PC).
                 archived = o.flag("archived") == true,
+                merged = o.flag("merged") == true,
             )
         }
         val raw = (body["conversations"] as? JsonArray)?.size ?: 0
@@ -492,6 +512,7 @@ object ChatLog {
                     pinned = o.flag("pinned") == true,
                     pinnedAt = o.whole("pinned_at"),
                     archived = o.flag("archived") == true,
+                    merged = o.flag("merged") == true,
                 ),
                 hits = o.whole("hits")?.toInt() ?: 0,
                 snippet = Snippet(
@@ -752,6 +773,281 @@ object ChatLog {
     /** [rows] narrowed to the view being shown - see [inView]. */
     fun inView(rows: List<Summary>, archivedView: Boolean): List<Summary> =
         rows.filter { inView(it, archivedView) }
+
+    // --------------------------------------------------------- rename ---
+    //
+    // A chat's own name, in the owner's words (2026-12-12, the owner: "dozens
+    // upon dozens of conversations"). A title used to be the first words said,
+    // forever. POST /api/conversations/rename {"id", "title"} -> 200
+    // {"ok": true, "id", "title", "was", "changed"}. It changes only the name,
+    // never a message and never where the chat sits in the list, so it asks no
+    // question; the answer says the old name, so it can be put back. The PC
+    // refuses a crisis chat's title (409), the crisis title for any other chat
+    // (400), and every rename while the private lists are hidden (423).
+
+    /** The menu word, the dialog's title and its field's label. */
+    const val RENAME = "Rename"
+    const val RENAME_TITLE = "Rename this chat"
+    const val RENAME_LABEL = "New name"
+    const val RENAME_SAVE = "Save"
+
+    /** The most characters a title may have: the PC's own limit. */
+    const val TITLE_MAX = 80
+
+    /** Said when a title could never be one (also the PC's own sentence). */
+    const val RENAME_BAD = "A title is 1 to 80 characters on one line."
+
+    /** A bodyless 404: an older PC with no rename route. */
+    const val RENAME_OLD_PC =
+        "This PC's Atlas cannot rename chats yet. Update it by running apply-patches.ps1 on the PC."
+
+    /** A refusal the PC gave no plain sentence for. */
+    const val RENAME_REFUSED = "The chat was not renamed. Your PC did not accept it."
+
+    /** What a rename came to: [ok] is the only thing that may change a row. */
+    data class Rename(
+        val ok: Boolean,
+        val title: String? = null,
+        val was: String? = null,
+        val said: String? = null,
+    )
+
+    /** What is said after the PC says yes - with the old name, so it can be put back. */
+    fun renameSaid(title: String, was: String?): String =
+        if (!was.isNullOrEmpty() && was != title) "Renamed to \"$title\". It was \"$was\"."
+        else "Renamed to \"$title\"."
+
+    /**
+     * A title as it is sent: spaces folded and trimmed. Null when it cannot be
+     * one - empty, more than [TITLE_MAX] characters, on two lines, or holding
+     * a control character. The PC checks it again.
+     */
+    fun cleanTitle(value: String?): String? {
+        if (value == null || value.contains('\n') || value.contains('\r')) return null
+        val t = value.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+        if (t.isEmpty() || t.codePointCount(0, t.length) > TITLE_MAX) return null
+        if (t.any { it.isISOControl() }) return null
+        return t
+    }
+
+    /** The contract's body, exactly `{"id": "...", "title": "..."}`. */
+    fun renameBody(id: String, title: String): String = buildJsonObject {
+        put("id", id)
+        put("title", title)
+    }.toString()
+
+    /**
+     * A `POST /api/conversations/rename` answer. Only a 2xx whose body says
+     * `ok` and carries the title is a yes. On a refusal the PC's own `message`
+     * wins (it is always a plain sentence for this route), else
+     * [RENAME_REFUSED].
+     */
+    fun renameAnswer(code: Int, body: JsonObject?): Rename {
+        val title = body?.str("title")
+        if (code in 200..299 && body?.flag("ok") == true && title != null) {
+            return Rename(true, title = title, was = body?.str("was"))
+        }
+        val message = body?.str("message")
+        return when {
+            message != null -> Rename(false, said = DesktopWrite.asSentence(message))
+            code == 404 -> Rename(false, said = RENAME_OLD_PC)
+            else -> Rename(false, said = RENAME_REFUSED)
+        }
+    }
+
+    // ---------------------------------------------------------- merge ---
+    //
+    // Merging chats (2026-12-12, the owner: "consolidate or merge them ... so
+    // they don't pile up but don't get erased accidently"). Two chats become
+    // ONE new chat holding every message; both originals are ARCHIVED, never
+    // deleted, and Undo merge puts them back. POST /api/conversations/merge
+    // {"ids": [a, b]} -> 200 {"ok", "id", "title", "turns", "merged",
+    // "archived"}; POST /api/conversations/unmerge {"id"} -> 200 {"ok", "id",
+    // "restored"}. Undo is refused once the merged chat has new messages.
+
+    const val MERGE = "Merge with…"
+    const val UNMERGE = "Undo merge"
+    const val MERGE_TITLE = "Merge this chat with"
+    const val MERGE_GO = "Merge"
+    const val MERGE_NONE = "There is no other chat to merge this one with."
+
+    /** How many other chats the merge box offers: the most recent ones. */
+    const val MERGE_CHOICES = 8
+
+    /** Can this chat be merged? Only the owner's own chats and Live sessions, never the crisis title. */
+    fun canMerge(row: Summary): Boolean =
+        (row.kind == "chat" || row.kind == "live") && !row.archived && row.title != "A difficult moment"
+
+    /** The other chats [row] can be merged with: the most recent first, at most [MERGE_CHOICES]. */
+    fun mergeChoices(row: Summary, rows: List<Summary>): List<Summary> =
+        rows.filter { it.id != row.id && canMerge(it) }
+            .sortedByDescending { it.updated ?: 0L }
+            .take(MERGE_CHOICES)
+
+    /** The one question before a merge: what happens, and that nothing is lost. */
+    fun mergeQuestion(title: String, other: String): String =
+        "Merge \"$title\" and \"$other\" into one new chat? " +
+            "Both are archived, not deleted, and Undo merge puts them back."
+
+    fun mergeSaid(title: String?): String =
+        "Merged into \"${title.orEmpty()}\". The original chats are under Archived."
+
+    const val UNMERGE_SAID = "Merge undone. The original chats are back where they were."
+    const val MERGE_OLD_PC =
+        "This PC's Atlas cannot merge chats yet. Update it by running apply-patches.ps1 on the PC."
+    const val MERGE_REFUSED = "Nothing was merged. Your PC did not accept it."
+    const val UNMERGE_REFUSED = "The merge was not undone. Your PC did not accept it."
+
+    /** What a merge or an undo came to: [ok] is the only thing that may change the list. */
+    data class Merge(val ok: Boolean, val id: String? = null, val title: String? = null, val said: String? = null)
+
+    /** The merge body, exactly `{"ids": [a, b]}`. */
+    fun mergeBody(id: String, other: String): String = buildJsonObject {
+        put("ids", JsonArray(listOf(JsonPrimitive(id), JsonPrimitive(other))))
+    }.toString()
+
+    /** The undo body, exactly `{"id": "..."}`. */
+    fun unmergeBody(id: String): String = buildJsonObject { put("id", id) }.toString()
+
+    /**
+     * A merge's or an undo's answer. Only a 2xx whose body says `ok` and names
+     * the chat is a yes; a refusal is the PC's own sentence, else [refused].
+     */
+    fun mergeAnswer(code: Int, body: JsonObject?, refused: String = MERGE_REFUSED): Merge {
+        val id = body?.str("id")
+        if (code in 200..299 && body?.flag("ok") == true && id != null) {
+            return Merge(true, id = id, title = body?.str("title"))
+        }
+        val message = body?.str("message")
+        return when {
+            message != null -> Merge(false, said = DesktopWrite.asSentence(message))
+            code == 404 -> Merge(false, said = MERGE_OLD_PC)
+            else -> Merge(false, said = refused)
+        }
+    }
+
+    // ---------------------------------------------------- undo window ---
+    //
+    // The undo window for deleting a chat (the owner's pick of 2026-12-13: a
+    // setting, 10 minutes, 1 hour or off, starting at 10 minutes). A deleted
+    // chat waits in Recently deleted for that long, then is gone for good.
+    // `{"undo_minutes": 0|10|60}` on POST /api/history/settings, at once and
+    // with no card: it never sends a chat anywhere. GET
+    // /api/conversations/deleted lists what can still be brought back, and
+    // POST /api/conversations/restore {"id"} brings one back exactly as it was.
+
+    /** The only `undo_minutes` values the PC accepts, in the order they are offered. */
+    val UNDO_MINUTES = listOf(10, 60, 0)
+    const val UNDO_DEFAULT = 10
+    const val UNDO_TITLE = "Undo window for deleting a chat"
+    const val RECENTLY_DELETED = "Recently deleted"
+    const val RESTORE = "Restore"
+
+    /** The same words as the desktop's choice list. */
+    fun undoLabel(minutes: Int): String = when (minutes) {
+        0 -> "Off (delete at once)"
+        60 -> "1 hour"
+        else -> "$minutes minutes"
+    }
+
+    /** Null for a value the PC does not accept - nothing is sent. */
+    fun undoMinutesBody(minutes: Int): String? =
+        if (minutes in UNDO_MINUTES) "{\"undo_minutes\":$minutes}" else null
+
+    /** Making the window shorter, or off, deletes for good what already waits, so it asks first. */
+    fun undoNeedsConfirm(from: Int?, to: Int): Boolean =
+        (to == 0 && from != 0) || (from == 60 && to == 10)
+
+    fun undoConfirm(to: Int): String = if (to == 0) {
+        "Turn off the undo window? Deleting a chat will be final at once, and any chat in " +
+            "Recently deleted now is deleted for good. This cannot be undone."
+    } else {
+        "Make the undo window ${undoLabel(to)}? A chat deleted longer ago than that is deleted " +
+            "for good now. This cannot be undone."
+    }
+
+    /** What to say after the change: the PC's own sentence, else a plain one. */
+    fun undoSaid(minutes: Int, body: JsonObject?): String {
+        body?.str("message")?.let { return DesktopWrite.asSentence(it) }
+        return if (minutes == 0) {
+            "Done. Deleting a chat is now final at once."
+        } else {
+            "Done. A deleted chat now waits in Recently deleted for ${undoSpan(minutes)}."
+        }
+    }
+
+    private fun undoSpan(minutes: Int): String = if (minutes == 60) "an hour" else "$minutes minutes"
+
+    /**
+     * The delete confirm's words for this window. With the window off (or an
+     * older PC that did not say) it is [DELETE_CONFIRM] word for word.
+     */
+    fun deleteConfirmFor(minutes: Int?): String {
+        val m = minutes ?: 0
+        return if (m == 10 || m == 60) {
+            DELETE_CONFIRM.replace(
+                "This cannot be undone.",
+                "For ${undoSpan(m)} you can bring it back from Recently deleted; after that " +
+                    "it is gone for good.",
+            )
+        } else {
+            DELETE_CONFIRM
+        }
+    }
+
+    /** One chat in Recently deleted. */
+    data class Deleted(val id: String, val title: String, val deleted: Long?, val secondsLeft: Long)
+
+    /** `GET /api/conversations/deleted`'s list, newest first; a row with no id is left out. */
+    fun deletedList(body: JsonObject): List<Deleted> =
+        (body["conversations"] as? JsonArray).orEmpty().mapNotNull { el ->
+            val o = el as? JsonObject ?: return@mapNotNull null
+            val id = o.str("id") ?: return@mapNotNull null
+            Deleted(id, o.str("title") ?: UNTITLED, o.whole("deleted"), o.whole("seconds_left") ?: 0L)
+        }
+
+    /** How long a chat in Recently deleted has left, in plain words (the desktop's words). */
+    fun timeLeft(seconds: Long): String {
+        val s = seconds.coerceAtLeast(0L)
+        if (s < 60) return "less than a minute left"
+        val m = (s + 59) / 60
+        return if (m == 1L) "1 minute left" else "$m minutes left"
+    }
+
+    /** What Recently deleted says when it is empty, by the window. */
+    fun deletedEmpty(minutes: Int?): String =
+        if (minutes == 0) {
+            "The undo window is off, so a deleted chat is gone at once. You can turn it on in " +
+                "History settings."
+        } else {
+            "No chats were deleted recently."
+        }
+
+    /** A bodyless 404: an older PC with no Recently deleted. */
+    const val RESTORE_OLD_PC =
+        "This PC's Atlas cannot bring back a deleted chat yet. Update it by running " +
+            "apply-patches.ps1 on the PC."
+
+    const val RESTORE_REFUSED = "The chat was not brought back. Your PC did not accept it."
+
+    /** What a restore came to: [ok] is the only thing that may put a row back. */
+    data class Restore(val ok: Boolean, val title: String? = null, val said: String)
+
+    /** The contract's body, exactly `{"id": "..."}`. */
+    fun restoreBody(id: String): String = buildJsonObject { put("id", id) }.toString()
+
+    fun restoreAnswer(code: Int, body: JsonObject?): Restore {
+        val title = body?.str("title")
+        if (code in 200..299 && body?.flag("ok") == true) {
+            return Restore(true, title, "Restored \"${title ?: UNTITLED}\". It is back in your chats.")
+        }
+        val message = body?.str("message")
+        return when {
+            message != null -> Restore(false, said = DesktopWrite.asSentence(message))
+            code == 404 -> Restore(false, said = RESTORE_OLD_PC)
+            else -> Restore(false, said = RESTORE_REFUSED)
+        }
+    }
 
     // --------------------------------------------------------- delete ---
 

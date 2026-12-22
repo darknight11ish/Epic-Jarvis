@@ -344,6 +344,14 @@ ALLOWED = {
         " reached; it opens no socket",
     "backend/jarvis_tool_profiles.py":
         "names the host in the card text it shows the owner; it opens no socket",
+    "backend/jarvis_ai_news.py":
+        "names a suggested feed (the Hugging Face blog); it only GETs public"
+        " feeds and articles the owner approved, sends none of his data, asks"
+        " the gate as news_read and fetches through public_urlopen",
+    "jarvis-backend/jarvis_ai_news.py":
+        "the published base's copy of backend/jarvis_ai_news.py",
+    "backend/test_ai_news.py":
+        "the suite for the above; the address is a string in a fixture",
     "backend/jarvis_youtube.py":
         "builds and checks YouTube watch addresses; it opens no socket (the page"
         " itself is read by jarvis_readpage)",

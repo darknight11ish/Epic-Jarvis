@@ -134,6 +134,7 @@ import com.jarvis.client.ui.screens.PairingScreen
 import com.jarvis.client.ui.screens.ReadinessScreen
 import com.jarvis.client.ui.screens.SecurityScreen
 import com.jarvis.client.ui.screens.SettingsScreen
+import com.jarvis.client.ui.screens.UnknownCallersCard
 import com.jarvis.client.ui.screens.WakeWordSwitchesCard
 import com.jarvis.client.ui.screens.VoiceCheckScreen
 import com.jarvis.client.ui.screens.VoiceTrainingScreen
@@ -195,6 +196,9 @@ class MainActivity : FragmentActivity() {
      */
     private val sharedText = mutableStateOf<String?>(null)
 
+    /** Words picked from another app's text menu, "Rewrite with Atlas" (RewriteText). Consumed once. */
+    private val processText = mutableStateOf<String?>(null)
+
     /**
      * A photo handed to this app by another app's share sheet, waiting to be
      * attached to the next question - under the Photo button's own rule
@@ -232,6 +236,9 @@ class MainActivity : FragmentActivity() {
     /** "Solve it here" - the "a website needs you" alert was tapped. */
     private val openHandoffRequested = mutableStateOf(false)
 
+    /** The PC's "update this phone" offer was tapped - see [readUpdatePhoneIntent]. */
+    private val updatePhoneRequested = mutableStateOf(false)
+
     /**
      * The quick-note field on Home is open - see [readQuickNoteIntent].
      *
@@ -254,6 +261,9 @@ class MainActivity : FragmentActivity() {
     private val openWorkRequested = mutableStateOf(false)
 
     /** The calendar widget's tap opened the Calendar screen - see [readCalendarIntent]. */
+    /** A widget tap's action, consumed once - see [readWidgetTapIntent]. */
+    private val widgetTapRequested = mutableStateOf<String?>(null)
+
     private val openCalendarRequested = mutableStateOf(false)
 
     /** The calendar widget's tap while the feature is off: Settings at "calendar". */
@@ -1012,10 +1022,12 @@ class MainActivity : FragmentActivity() {
         readVoiceIntent(intent)
         readLiveIntent(intent, fresh = savedInstanceState == null)
         readHandoffIntent(intent)
+        readUpdatePhoneIntent(intent, fresh = savedInstanceState == null)
         readQuickNoteIntent(intent)
         readBriefingIntent(intent)
         readWorkIntent(intent)
         readCalendarIntent(intent)
+        if (savedInstanceState == null) readWidgetTapIntent(intent)
         // Only on a fresh start: a rotation hands back the SAME launch intent,
         // and must not start a look's two minutes again.
         if (savedInstanceState == null) readLookIntent(intent)
@@ -1065,10 +1077,12 @@ class MainActivity : FragmentActivity() {
         readVoiceIntent(incoming)
         readLiveIntent(incoming)
         readHandoffIntent(incoming)
+        readUpdatePhoneIntent(incoming)
         readQuickNoteIntent(incoming)
         readBriefingIntent(incoming)
         readWorkIntent(incoming)
         readCalendarIntent(incoming)
+        readWidgetTapIntent(incoming)
         readLookIntent(incoming)
         readShortcutQuestionIntent(incoming)
         readResumeListeningIntent(incoming)
@@ -1160,6 +1174,12 @@ class MainActivity : FragmentActivity() {
      * knows which sentence it drew, and the screen that opens must be the one
      * that matches it.
      */
+    private fun readWidgetTapIntent(intent: Intent?) {
+        when (intent?.action) {
+            ACTION_OPEN_HOME, ACTION_OPEN_HABITS, ACTION_OPEN_WIDGETS -> widgetTapRequested.value = intent.action
+        }
+    }
+
     private fun readCalendarIntent(intent: Intent?) {
         when (intent?.action) {
             ACTION_OPEN_CALENDAR -> openCalendarRequested.value = true
@@ -1253,12 +1273,24 @@ class MainActivity : FragmentActivity() {
         openHandoffRequested.value = true
     }
 
+    /** The "Update Atlas on this phone?" notification. Needs this app's own proof; never replayed by a rotation. */
+    private fun readUpdatePhoneIntent(intent: Intent?, fresh: Boolean = true) {
+        val what = InternalLaunch.decide(
+            intent?.action,
+            intent?.getStringExtra(InternalLaunch.EXTRA_PROOF),
+            InternalLaunch.token(this),
+            fresh,
+        )
+        if (what == InternalLaunch.Launch.UPDATE_PHONE) updatePhoneRequested.value = true
+    }
+
     /**
      * `singleTask`, so a second share while the app is already open re-delivers
      * here rather than starting a new instance - same reason [readApprovalIntent]
      * needs the `onNewIntent` half too.
      */
     private fun readShareIntent(intent: Intent?, fresh: Boolean = true) {
+        if (readRewriteIntent(intent, fresh)) return
         if (intent?.action != Intent.ACTION_SEND) return
         // "Talk about this in Live": the same share, through the second
         // entry (activity-alias ShareToLive). Text only; held for the Live
@@ -1289,6 +1321,22 @@ class MainActivity : FragmentActivity() {
         intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() }
             ?.let { sharedText.value = it }
         sharedPicture.value = uri
+    }
+
+    /**
+     * "Rewrite with Atlas" from another app's text menu (2026-12-12): the
+     * selected words are held like a share, and nothing is sent here. True
+     * when the intent was that menu's, so [readShareIntent] stops there.
+     */
+    private fun readRewriteIntent(intent: Intent?, fresh: Boolean): Boolean {
+        if (intent?.action == com.jarvis.client.net.RewriteText.ACTION) {
+            val text = com.jarvis.client.net.RewriteText.take(
+                intent.getCharSequenceExtra(com.jarvis.client.net.RewriteText.EXTRA),
+            )
+            if (fresh && text != null) processText.value = text
+            return true
+        }
+        return false
     }
 
     /**
@@ -1467,6 +1515,9 @@ class MainActivity : FragmentActivity() {
         // It reads its own state from CallRecordNow, so nothing has to be
         // threaded through Settings to reach it.
         CallRecordCard()
+        // Unknown callers (2026-12-12): off by default, phone only, and it
+        // never answers, rejects or records a call (UnknownCallersPlate.kt).
+        UnknownCallersCard()
     }
 
     @Composable
@@ -1583,6 +1634,16 @@ class MainActivity : FragmentActivity() {
             val text = sharedText.value ?: return@LaunchedEffect
             sharedHeld = Provenance.joinShared(sharedHeld, text)
             sharedText.value = null
+            nav.resetTo(Screen.HOME)
+        }
+
+        // "Rewrite with Atlas": the same Shared text chip, plus a suggested
+        // question in the box when the box is empty. The owner still taps Send.
+        LaunchedEffect(processText.value) {
+            val text = processText.value ?: return@LaunchedEffect
+            sharedHeld = Provenance.joinShared(sharedHeld, text)
+            draft = com.jarvis.client.net.RewriteText.draftFor(draft)
+            processText.value = null
             nav.resetTo(Screen.HOME)
         }
 
@@ -2180,6 +2241,26 @@ class MainActivity : FragmentActivity() {
         // audit 2026-09-28), and its one quiet line. Memory only.
         val thread by chat.thread.collectAsState()
         val chatNote by chat.chatNote.collectAsState()
+        // "How full is this chat" (2026-12-13, net/ChatFullness.kt): the PC's
+        // switch, ON until the PC says exactly false. Read by the
+        // LaunchedEffect beside the prompt coach's.
+        var chatFullnessOn by remember { mutableStateOf(true) }
+        var chatFullnessLimit by remember { mutableStateOf(com.jarvis.client.net.ChatFullness.DEFAULT_EXCHANGES) }
+        // "Pick up where we left off" (2026-12-12): the last chat, offered in
+        // one line while Home's chat is still empty. Read again whenever the
+        // chat becomes empty, the link comes back or the touch is switched;
+        // "Not now" remembers that one chat so it is not offered again.
+        var pickUp by remember { mutableStateOf<com.jarvis.client.net.PickUp.Offer?>(null) }
+        var pickUpSkipped by rememberSaveable { mutableStateOf<String?>(null) }
+        val chatEmpty = lastQuestion == null && conversation.isEmpty()
+        val pickUpMannerTick by JarvisRuntime.mannerTick.collectAsState()
+        LaunchedEffect(chatEmpty, link, pickUpSkipped, pickUpMannerTick) {
+            pickUp = if (chatEmpty && link == LinkState.CONNECTED) {
+                runCatching { JarvisRuntime.pickUpOffer(pickUpSkipped) }.getOrNull()
+            } else {
+                null
+            }
+        }
         // The prompt coach's switch, as the PC last had it - the words of the
         // chat bar's "Coach this" button and of its two send buttons
         // ([com.jarvis.client.net.PromptCoach]). Null is "not read yet", which
@@ -2402,6 +2483,30 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.glass == want) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(glass = want))
                 }
+                // How switches move (2026-12-20): the same save the Appearance
+                // buttons make.
+                // The one Motion setting (2026-12-21).
+                "motion" -> {
+                    val nowLook = appearance.look.value
+                    val want = nowLook.motionChoice.copy(
+                        style = com.jarvis.client.ui.theme.MotionStyle.byId(change.value),
+                    )
+                    if (nowLook.motionChoice == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(motionChoice = want))
+                }
+                "motion_faces", "motion_switches", "motion_pages", "motion_cards" -> {
+                    val nowLook = appearance.look.value
+                    val area = com.jarvis.client.ui.theme.MotionArea.byId(change.key.removePrefix("motion_"))
+                    val want = area?.let { nowLook.motionChoice.withArea(it, change.value == "on") }
+                    if (want == null || nowLook.motionChoice == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(motionChoice = want))
+                }
+                "toggle_style" -> {
+                    val want = com.jarvis.client.data.SwitchStylePref.byId(change.value)
+                    val nowLook = appearance.look.value
+                    if (nowLook.toggleStyle == want) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(toggleStyle = want))
+                }
                 "floating_bubble" -> {
                     val now = settings.floatingAvatar.value
                     when {
@@ -2470,6 +2575,24 @@ class MainActivity : FragmentActivity() {
         val faceTuningTarget by chat.faceTuningChange.collectAsState()
         LaunchedEffect(faceTuningTarget) {
             val change = faceTuningTarget ?: return@LaunchedEffect
+            // "Make the face smaller", "slow the face down" (owner,
+            // 2026-12-12): this phone's Appearance size and its "All speeds".
+            if (change in com.jarvis.client.net.AnimalOptions.LOOK_CHANGES) {
+                val tuning = appearance.faceTuning.value
+                val size = appearance.faceSize.value.id
+                val look = com.jarvis.client.net.AnimalOptions.offLadder(size, change)
+                    ?.copy(speed = tuning.speed)
+                    ?: com.jarvis.client.net.AnimalOptions.stepLook(size, tuning.speed, change)
+                if (look.size != size) {
+                    appearance.setFaceSize(com.jarvis.client.data.FaceSize.byId(look.size))
+                }
+                if (look.speed != tuning.speed) appearance.setFaceTuning(tuning.copy(speed = look.speed))
+                if (!look.changed && look.line.isNotBlank()) {
+                    JarvisRuntime.setNotice(look.line.replace("{device}", "this phone"))
+                }
+                chat.consumeFaceTuningChange()
+                return@LaunchedEffect
+            }
             val step = com.jarvis.client.net.AnimalOptions.step(appearance.faceTuning.value, change)
             if (step.changed) {
                 appearance.setFaceTuning(step.tuning)
@@ -2689,6 +2812,17 @@ class MainActivity : FragmentActivity() {
         // Re-read when `version` moves as well as when the link comes back: a
         // PC that has just had apply-patches.ps1 run on it still reports the
         // same link, and the route appears with the new version.
+        // "Show how full the chat is" (2026-12-13): only an answer that says
+        // off turns the line off; a blip or an older PC leaves it as it was.
+        LaunchedEffect(link, paired, version) {
+            if (!paired || link != LinkState.CONNECTED) return@LaunchedEffect
+            val r = JarvisRuntime.chatFullness()
+            if (r is ApiResult.Ok) {
+                chatFullnessOn = com.jarvis.client.net.ChatFullness.switchOn(r.value)
+                chatFullnessLimit = com.jarvis.client.net.ChatFullness.limit(r.value)
+            }
+        }
+
         LaunchedEffect(link, paired, version) {
             if (!paired || link != LinkState.CONNECTED) return@LaunchedEffect
             when (val r = JarvisRuntime.promptCoach()) {
@@ -2830,6 +2964,15 @@ class MainActivity : FragmentActivity() {
             nav.go(Screen.HANDOFF)
         }
 
+        // "Update this phone", asked on the PC and tapped here: Home, where the
+        // chat shows the progress. Waits for the app lock, like Live.
+        LaunchedEffect(updatePhoneRequested.value, locked) {
+            if (!updatePhoneRequested.value || locked) return@LaunchedEffect
+            updatePhoneRequested.value = false
+            nav.resetTo(Screen.HOME)
+            JarvisRuntime.startPhoneUpdate("update my phone")
+        }
+
         // The widget's Note button: Home, with the quick-note field open.
         LaunchedEffect(quickNoteOpen.value) {
             if (quickNoteOpen.value) nav.resetTo(Screen.HOME)
@@ -2852,6 +2995,24 @@ class MainActivity : FragmentActivity() {
             openWorkRequested.value = false
             nav.resetTo(Screen.HOME)
             nav.go(Screen.INBOX)
+        }
+
+        // Every other widget tap: Home, or the Brain card the widget was about.
+        LaunchedEffect(widgetTapRequested.value) {
+            val what = widgetTapRequested.value ?: return@LaunchedEffect
+            widgetTapRequested.value = null
+            nav.resetTo(Screen.HOME)
+            val card = when (what) {
+                ACTION_OPEN_HABITS -> "habits"
+                ACTION_OPEN_WIDGETS -> "widgets"
+                else -> return@LaunchedEffect
+            }
+            // A card the owner hid opens for this visit only.
+            com.jarvis.client.ui.MenuPlaces.menuFor(Screen.BRAIN.name, card)
+                ?.let { JarvisRuntime.menus.showForVisit(it) }
+            pendingSection = card
+            pendingSectionScreen = Screen.BRAIN.name
+            nav.go(Screen.BRAIN)
         }
 
         // The calendar widget's tap: the Calendar screen itself (Back goes
@@ -2965,6 +3126,8 @@ class MainActivity : FragmentActivity() {
             // The glass look, mapped by name like the edges above: the store's
             // GlassPref and the theme's GlassMode keep the same three names.
             glass = com.jarvis.client.ui.theme.GlassMode.valueOf(look.glass.name),
+            switchStyle = com.jarvis.client.ui.theme.SwitchStyle.valueOf(look.toggleStyle.name),
+            motionChoice = look.motionChoice,
         ) {
             val root = Modifier
                 .fillMaxSize()
@@ -3024,7 +3187,8 @@ class MainActivity : FragmentActivity() {
             // Calm motion for the face: the owner's Motion choice, or the
             // phone's own "remove animations", read from the same flag the
             // theme's Motion already reads. Only ever slows the face.
-            val calmMotion = look.motion.calmFace(LocalMotion.current.reduced)
+            val calmMotion = look.motion.calmFace(LocalMotion.current.reduced) ||
+                look.motionChoice.faceCalm(LocalMotion.current.reduced)
 
             // ---- PICTURE-IN-PICTURE (2026-10-30, docs/PIP-DESIGN.md §3) ----
             // What the little window draws, decided purely from the setting,
@@ -3635,6 +3799,7 @@ class MainActivity : FragmentActivity() {
                             setBetter = { on -> JarvisRuntime.setBetterVoice(on) },
                             setSpeed = { id -> JarvisRuntime.setVoiceSpeed(id) },
                             setSpeaker = { id -> JarvisRuntime.setVoiceSpeaker(id) },
+                            setMine = { id -> JarvisRuntime.setMyVoice(id) },
                             setFace = { on -> JarvisRuntime.setVoiceFace(on) },
                             answerFaceOffer = { f, use -> JarvisRuntime.answerFaceVoiceOffer(f, use) },
                             setAnimal = { json -> JarvisRuntime.setVoiceAnimal(json) },
@@ -3990,7 +4155,7 @@ class MainActivity : FragmentActivity() {
                                 pendingSectionScreen = Screen.SETTINGS.name
                                 nav.go(Screen.SETTINGS)
                             },
-                            // "Jarvis Calendar" (the owner's ask of 2026-10-29):
+                            // "Atlas Calendar" (the owner's ask of 2026-10-29):
                             // the row beside Coming up opens the calendar screen.
                             onOpenCalendar = { nav.go(Screen.CALENDAR) },
                             // "Benchmark choices" (2026-12-16): the sentence
@@ -4100,7 +4265,7 @@ class MainActivity : FragmentActivity() {
                         showPrivateBusy = ownerCheckBusy.value,
                     )
 
-                    // "Jarvis Calendar" (the owner's ask of 2026-10-29): the month
+                    // "Atlas Calendar" (the owner's ask of 2026-10-29): the month
                     // grid, the selected day's list and the add/edit sheet
                     // (CalendarPlate.kt, JARVIS-API section 163). A title is the
                     // owner's own words, so "Hide memory lists and chat history"
@@ -4110,6 +4275,7 @@ class MainActivity : FragmentActivity() {
                     Screen.CALENDAR -> com.jarvis.client.ui.screens.CalendarScreen(
                         canAct = link == LinkState.CONNECTED && !stale,
                         privateHidden = privateHidden,
+                        modifier = root,
                         onBack = { nav.back() },
                         onOpenSettings = {
                             pendingSection = "calendar"
@@ -4218,6 +4384,8 @@ class MainActivity : FragmentActivity() {
                         // "Talk about this in Live": held here until Send.
                         shared = liveSharedHeld,
                         onDropShared = { liveSharedHeld = null },
+                        // Keeps Live's buttons above the "Open the card" line.
+                        bottomReserve = settingsBottomReserve,
                         // LM-3A: the microphone is checked every time the card
                         // opens and on return from Android's settings; the card
                         // draws the sentence and its two buttons, and never
@@ -4739,6 +4907,10 @@ class MainActivity : FragmentActivity() {
                                 thread, lastQuestion, streaming, answered = answeredNow,
                             ),
                             chatNote = chatNote,
+                            chatFullness = com.jarvis.client.net.ChatFullness.view(conversation, chatFullnessOn, chatFullnessLimit).line,
+                            freshSummary = com.jarvis.client.net.ChatFullness.view(conversation, chatFullnessOn, chatFullnessLimit).button &&
+                                !streaming && !temporaryChat,
+                            pickUp = pickUp,
                             readOutside = readOutsideChat,
                             idleNextLine = if (idleQuiet && !streaming) {
                                 if (temporaryChat || gameChat) {
@@ -5085,6 +5257,20 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onEarlierChats = { nav.go(Screen.HISTORY) },
                                 onDismissChatNote = { chat.dismissChatNote() },
+                                onFreshSummary = { scope.launch { chat.startFreshWithSummary() } },
+                                // "Pick up": the same route as History's
+                                // "Continue this chat"; a reason not to is
+                                // said in the notice line.
+                                onPickUp = { id ->
+                                    pickUp = null
+                                    scope.launch {
+                                        JarvisRuntime.continueChat(id)?.let { JarvisRuntime.setNotice(it) }
+                                    }
+                                },
+                                onDismissPickUp = {
+                                    pickUpSkipped = pickUp?.id
+                                    pickUp = null
+                                },
                                 // A temporary chat: no card and no hold - it only
                                 // makes Jarvis stricter. A PC without it says so.
                                 onAcceptProjectOffer = { JarvisRuntime.acceptProjectOffer() },
@@ -6407,6 +6593,11 @@ class MainActivity : FragmentActivity() {
          */
         const val ACTION_OPEN_CALENDAR = "com.jarvis.client.action.OPEN_CALENDAR"
 
+        /** Home-screen widget taps (widget/WidgetTaps.kt): navigation only. */
+        const val ACTION_OPEN_HOME = "com.jarvis.client.action.OPEN_HOME"
+        const val ACTION_OPEN_HABITS = "com.jarvis.client.action.OPEN_HABITS"
+        const val ACTION_OPEN_WIDGETS = "com.jarvis.client.action.OPEN_WIDGETS"
+
         /**
          * Fired by the calendar widget's tap while the feature is switched off:
          * open Settings at the calendar's own row, which is the one control that
@@ -6438,6 +6629,9 @@ class MainActivity : FragmentActivity() {
 
         /** Fired by the "a website needs you" alert ([com.jarvis.client.service.HandoffNotifier]). */
         const val ACTION_OPEN_HANDOFF = "com.jarvis.client.action.OPEN_HANDOFF"
+
+        /** A tap on "Update Atlas on this phone?" ([com.jarvis.client.service.PhoneUpdateNotifier]). */
+        const val ACTION_UPDATE_PHONE = "com.jarvis.client.action.UPDATE_PHONE"
 
         /** The activity-alias the "Talk about this in Live" share entry opens this activity as. */
         const val SHARE_TO_LIVE = ".ShareToLive"

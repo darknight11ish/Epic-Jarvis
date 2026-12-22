@@ -3546,6 +3546,16 @@ fn say_length_problem(text: &str) -> Option<&'static str> {
     }
 }
 
+/// Where one `speak_reply` goes: an answer, or one of the owner's messages.
+fn say_route(mine: Option<&str>) -> Result<&'static str, String> {
+    match mine {
+        None => Ok("/api/voice/say"),
+        Some("words") => Ok("/api/read-aloud/mine/words"),
+        Some("say") => Ok("/api/read-aloud/mine/say"),
+        Some(other) => Err(format!("unknown read-aloud request: {other}")),
+    }
+}
+
 /// Asks the backend to speak `text` and returns it as a `data:audio/wav`
 /// URI - the same base64-data-URI shape `capture_screen` already returns
 /// images in, so the frontend needs no new binary-transfer plumbing.
@@ -3556,17 +3566,28 @@ fn say_length_problem(text: &str) -> Option<&'static str> {
 /// custom voice (`/api/voice/say` -> `jarvis_speech.say()` -> `jarvis_voices`).
 /// The HUD page may invoke it (`hud-speech`); it never touches speechSynthesis.
 #[tauri::command]
-pub async fn speak_reply(app: AppHandle, text: String) -> Result<String, String> {
+pub async fn speak_reply(
+    app: AppHandle,
+    text: String,
+    mine: Option<String>,
+) -> Result<String, String> {
+    // One of the owner's OWN messages (the "Voice for my messages" setting):
+    // "words" asks the PC for the message with any password or code hidden
+    // (before an app cuts it up), "say" speaks one piece of it.
+    let route = say_route(mine.as_deref())?;
     let text = text.trim();
     if text.is_empty() {
         return Err("nothing to speak".to_string());
     }
+    // The masked-words ask sends the whole message; only sound is length-bound.
     if let Some(problem) = say_length_problem(text) {
-        return Err(problem.to_string());
+        if mine.as_deref() != Some("words") {
+            return Err(problem.to_string());
+        }
     }
 
     let response = jarvis_client(Some(SAY_TIMEOUT))?
-        .post(format!("{}/api/voice/say", jarvis_base(&app)))
+        .post(format!("{}{route}", jarvis_base(&app)))
         .headers(jarvis_headers(&app)?)
         .json(&serde_json::json!({ "text": text }))
         .send()
@@ -3588,6 +3609,17 @@ pub async fn speak_reply(app: AppHandle, text: String) -> Result<String, String>
             body.trim()
         ));
     }
+    if mine.as_deref() == Some("words") {
+        let body: serde_json::Value = response
+            .json()
+            .await
+            .map_err(|e| format!("could not read the message's words: {e}"))?;
+        return body
+            .get("text")
+            .and_then(|v| v.as_str())
+            .map(str::to_string)
+            .ok_or_else(|| "the server sent no words back".to_string());
+    }
     let bytes = response
         .bytes()
         .await
@@ -3600,7 +3632,7 @@ pub async fn speak_reply(app: AppHandle, text: String) -> Result<String, String>
 
 #[cfg(test)]
 mod speech_text_tests {
-    use super::{say_length_problem, SAY_MAX_CHARS, SAY_TOO_LONG};
+    use super::{say_length_problem, say_route, SAY_MAX_CHARS, SAY_TOO_LONG};
 
     /// The HUD page may now call this command (`hud-speech`, TASK-51), so the
     /// length it may ask for is bounded here - in characters, so a letter that
@@ -3614,6 +3646,14 @@ mod speech_text_tests {
         );
         assert_eq!(say_length_problem(&"é".repeat(SAY_MAX_CHARS)), None);
         assert_eq!(say_length_problem(""), None);
+    }
+
+    #[test]
+    fn an_answer_and_the_owners_message_use_their_own_routes() {
+        assert_eq!(say_route(None), Ok("/api/voice/say"));
+        assert_eq!(say_route(Some("words")), Ok("/api/read-aloud/mine/words"));
+        assert_eq!(say_route(Some("say")), Ok("/api/read-aloud/mine/say"));
+        assert!(say_route(Some("/api/approve")).is_err());
     }
 }
 

@@ -125,6 +125,8 @@ class VoiceSession(
     private val onWakeAwayCommand: (suspend (WakeAwayCommand.Change) -> String?)? = null,
     /** "Turn on quick stop" by voice or in Live (2026-12-15, [QuickStop]): this phone's own switch. */
     private val onQuickStopCommand: (suspend (QuickStop.Change) -> String?)? = null,
+    /** "Update my phone", spoken: true when the phone has taken it on (nothing is sent). */
+    private val onPhoneUpdateCommand: ((String) -> Boolean)? = null,
     /**
      * Every status the PC ANSWERED: the phone remembers whether "Hey Atlas"
      * was on and its threshold, for starting while the PC is away
@@ -862,6 +864,17 @@ class VoiceSession(
         }
         job = launched
         return heard
+    }
+
+    /**
+     * "Start working early" (2026-12-14): send the PC a DRAFT of the Live clip
+     * while the phone waits to be sure the owner has finished. Nothing comes
+     * back to use - the PC answers with no words - and nothing here changes
+     * the turn: the real clip still goes through [deliverLiveClip]. A failure
+     * costs only the time the draft would have saved.
+     */
+    suspend fun sendLiveDraft(wav: ByteArray) {
+        runCatching { api.utterance(wav, JarvisApi.SOURCE_LIVE_DRAFT) }
     }
 
     /** Jarvis Live: the reply being spoken was stopped (the owner's voice over it). */
@@ -1741,6 +1754,14 @@ class VoiceSession(
                 setPhase(turn, Phase.OFF)
                 return heard
             }
+        }
+        // "update my phone": this phone's own updater; progress shows in chat.
+        if (onPhoneUpdateCommand?.invoke(text) == true) {
+            setPhase(turn, Phase.THINKING)
+            speaker.arm()
+            runCatching { sayLine("Checking for a newer version of this phone's app. It shows in the chat.") }
+            setPhase(turn, Phase.OFF)
+            return heard
         }
         onQuickStopCommand?.let { ask ->
             QuickStop.command(text)?.let { wanted ->

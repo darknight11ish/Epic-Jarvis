@@ -877,13 +877,20 @@ fun Modifier.liveStatus(): Modifier = semantics { liveRegion = LiveRegionMode.Po
  * name is only "switch, on".
  *
  * No ripple, and no auto-anything: it changes only when tapped.
+ *
+ * How it moves is the owner's "Switch animation" setting (SwitchStyle.kt);
+ * [big] marks the switches that charge up under "By importance". A row that
+ * wants the colour sweep passes its own [move] and draws `chargeSweep`.
+ * [onCheckedChange] is null when the row around it takes the tap.
  */
 @Composable
 fun Toggle(
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
+    onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    big: Boolean = false,
+    move: SwitchMove = rememberSwitchMove(checked, big),
 ) {
     val chrome = LocalChrome.current
     val accent = LocalAccent.current
@@ -922,15 +929,22 @@ fun Toggle(
         modifier
             .heightIn(min = 48.dp)
             .widthIn(min = 48.dp)
-            .toggleable(
-                value = checked,
-                interactionSource = interaction,
-                // Null, deliberately: no Material ripple (see pressable).
-                indication = null,
-                enabled = enabled,
-                role = Role.Switch,
-                onValueChange = onCheckedChange,
-            ),
+            .then(
+                if (onCheckedChange != null) {
+                    Modifier.toggleable(
+                        value = checked,
+                        interactionSource = interaction,
+                        // Null, deliberately: no Material ripple (see pressable).
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Switch,
+                        onValueChange = onCheckedChange,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .chargeSparks(move, onColor),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -957,7 +971,10 @@ fun Toggle(
                     .padding(horizontal = TOGGLE_INSET)
                     .graphicsLayer {
                         val travel = (TOGGLE_WIDTH - TOGGLE_THUMB - TOGGLE_INSET * 2).toPx()
-                        translationX = travel * position
+                        val moving = knobShape(move.effect, move.progress.value, checked)
+                        translationX = travel * (moving?.first ?: position)
+                        scaleX = moving?.second ?: 1f
+                        scaleY = moving?.third ?: 1f
                     }
                     .size(TOGGLE_THUMB)
                     .clip(thumbShape)

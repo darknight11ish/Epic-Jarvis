@@ -335,6 +335,10 @@
       "title": "Atlas wants to turn on hands-free mode"
     },
     {
+      "action": "helpers_start",
+      "title": "Atlas wants to start helpers on one long job"
+    },
+    {
       "action": "history_enable",
       "title": "Atlas wants to keep your chat history"
     },
@@ -404,7 +408,7 @@
     },
     {
       "action": "model_test_run",
-      "title": "Atlas wants to test one AI model at bigger and bigger sizes"
+      "title": "Atlas wants to test one AI model: speed, a quiz and tools"
     },
     {
       "action": "models_create",
@@ -439,12 +443,20 @@
       "title": "Atlas wants to organize your Obsidian vault with tags and Maps of Content"
     },
     {
+      "action": "overnight_research",
+      "title": "Atlas wants to search the web tonight for one question"
+    },
+    {
       "action": "page_read",
       "title": "Atlas wants to fetch a web page you're watching"
     },
     {
       "action": "pair_device",
       "title": "Atlas wants to connect a new device"
+    },
+    {
+      "action": "payments_enable",
+      "title": "Atlas wants to allow a way to pay, or raise the cap"
     },
     {
       "action": "phone_everyday",
@@ -485,6 +497,14 @@
     {
       "action": "protect_item",
       "title": "Atlas wants to protect a folder, file or program from Atlas"
+    },
+    {
+      "action": "purchase_approve",
+      "title": "Atlas wants to approve one purchase"
+    },
+    {
+      "action": "purchase_page_read",
+      "title": "Atlas wants to read a shop page to get a purchase ready"
     },
     {
       "action": "quiz_cloud_grade",
@@ -585,6 +605,10 @@
     {
       "action": "schedule_repeat",
       "title": "Atlas wants to set up something that repeats"
+    },
+    {
+      "action": "screen_history_on",
+      "title": "Atlas wants to keep a searchable history of the words on your screen"
     },
     {
       "action": "screen_picture_enable",
@@ -1693,6 +1717,18 @@
       }
     },
     {
+      "action": "helpers_start",
+      "notice": {
+        "title": "Atlas wants to start helpers on one long job",
+        "summary": "Atlas wants to start helpers on one long job.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "history_enable",
       "notice": {
         "title": "Atlas wants to keep your chat history",
@@ -1899,8 +1935,8 @@
     {
       "action": "model_test_run",
       "notice": {
-        "title": "Atlas wants to test one AI model at bigger and bigger sizes",
-        "summary": "Atlas wants to test one AI model at bigger and bigger sizes.",
+        "title": "Atlas wants to test one AI model: speed, a quiz and tools",
+        "summary": "Atlas wants to test one AI model: speed, a quiz and tools.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2005,6 +2041,18 @@
       }
     },
     {
+      "action": "overnight_research",
+      "notice": {
+        "title": "Atlas wants to search the web tonight for one question",
+        "summary": "Atlas wants to search the web tonight for one question.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "page_read",
       "notice": {
         "title": "Atlas wants to fetch a web page you're watching",
@@ -2024,6 +2072,18 @@
         "full": "gives the phone named on the card its own key to talk to Jarvis, after you check it shows the same four words; you can remove it any time in Settings, Devices, and that cuts it off at once. nothing has happened yet.",
         "body": "gives the phone named on the card its own key to talk to Jarvis, after you check it shows the same four words; you can remove it any time in Settings, Devices, and that cuts it off at once. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "payments_enable",
+      "notice": {
+        "title": "Atlas wants to allow a way to pay, or raise the cap",
+        "summary": "Atlas wants to allow a way to pay, or raise the cap.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }
@@ -2141,6 +2201,30 @@
       "notice": {
         "title": "Atlas wants to protect a folder, file or program from Atlas",
         "summary": "Atlas wants to protect a folder, file or program from Atlas.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "purchase_approve",
+      "notice": {
+        "title": "Atlas wants to approve one purchase",
+        "summary": "Atlas wants to approve one purchase.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "purchase_page_read",
+      "notice": {
+        "title": "Atlas wants to read a shop page to get a purchase ready",
+        "summary": "Atlas wants to read a shop page to get a purchase ready.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -2444,6 +2528,18 @@
         "full": "sets up a morning briefing, which reads your calendar and email if they are set up, or a \"tell me when\", which looks at your own mail server or Home Assistant, or at one web page you named, each time; the card says exactly what each run reads, what it finds goes only to your own apps, and deleting it is immediate. nothing has happened yet.",
         "body": "sets up a morning briefing, which reads your calendar and email if they are set up, or a \"tell me when\", which looks at your own mail server or Home Assistant, or at one web page you named, each time; the card says exactly what each run reads, what it finds goes only to your own apps, and deleting it is immediate. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "screen_history_on",
+      "notice": {
+        "title": "Atlas wants to keep a searchable history of the words on your screen",
+        "summary": "Atlas wants to keep the words on your screen, searchable.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }

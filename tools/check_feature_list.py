@@ -398,7 +398,7 @@ LESSON_EXEMPT = {
     # there is no multi-step flow to teach yet, so its lesson is a named
     # follow-up rather than invented prose here.
     "wifi-auto-reconnect": "one Settings switch whose own card is the lesson; no tutorial lesson yet",
-    # The Jarvis calendar's store and routes land before either screen, so
+    # The Atlas calendar's store and routes land before either screen, so
     # there is nothing to teach yet: the Calendar screens (HUD card, phone
     # plate, widget) are the next slice, and their lesson lands with them.
     "jarvis-calendar": "the store and routes come first; the screens and their lesson are the next slice",
@@ -531,6 +531,10 @@ LESSON_UNCOVERED = {}
 #: the reason is empty. Closing a gap is therefore two edits in one commit: the
 #: lesson step, then the deletion of its line here.
 TEACHING_GAP = {
+    "chat-fullness": (
+        "records",
+        "teaches chat history, approvals, forgetting and the audit log; how "
+        "full a chat is, and starting fresh with a summary, is in no step"),
     "talk-to-type": (
         "how-it-talks",
         "teaches personality, voice, interrupting, the voice print and the "

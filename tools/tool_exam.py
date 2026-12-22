@@ -160,7 +160,11 @@ def shown_for(case: dict, picker: str, agent) -> list:
     before = agent.tool_routing_mode
     agent.tool_routing_mode = lambda: mode
     try:
-        names = list(agent.TOOLS)
+        # picture_look is offered only on a turn that holds a picture
+        # (jarvis_agent.offered_tools drops it otherwise), and these requests
+        # are all words, so it must not take a slot here.
+        names = [n for n in agent.TOOLS
+                 if n != getattr(agent, "PICTURE_LOOK_TOOL", None)]
         shown: list = []
         for turn in case["turns"]:
             offer = agent._new_offer(names)

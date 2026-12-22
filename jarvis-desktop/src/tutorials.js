@@ -57,6 +57,11 @@ export const LABELS = {
   skipped: "Skipped",
   nothingFound: "Nothing matched that. Try a word from the question.",
   showMe: "Show me",
+  pickUpHeading: "Pick up where you left off",
+  pickUpFrom: "Started on",
+  pickUpButton: "Continue here",
+  followPhone: "This one is for your phone. You can follow along here in words; the buttons it names are on your phone.",
+  followPc: "This one is for your PC. You can follow along here in words; the buttons it names are on your PC.",
   pointed: "There it is.",
   otherWindow: "It is in another window",
   noPoint: "Nothing on this screen to point at for this step.",
@@ -318,7 +323,34 @@ export function searchFaq(questions, typed) {
 
 /** What to send when a step is reached. Pure, so a test can read it. */
 export function progressBody(tutorial, index, state = "in_progress") {
-  return { id: tutorial.id, state, step: index };
+  return { id: tutorial.id, state, step: index, from: "pc" };
+}
+
+/**
+ * Tutorials the PHONE left part-read, for the "Pick up here" lines (2026-12-21).
+ * The place is the PC's one shared record; `device` says which app wrote it.
+ */
+export function pickUps(catalogue, device = "pc") {
+  const all = (catalogue && catalogue.tutorials) || [];
+  return all.filter((t) => t.state === "in_progress" && t.resume_at
+    && t.device && t.device !== device);
+}
+
+/** The line for one of them. */
+export function pickUpWords(item) {
+  const other = item.device === "phone" ? "your phone" : "the PC";
+  return `${LABELS.pickUpFrom} ${other}: ${item.title}, ${LABELS.stepOf.toLowerCase()} `
+    + `${(item.resume_at || 0) + 1} ${LABELS.of} ${item.steps_total || (item.steps || []).length}.`;
+}
+
+/**
+ * The note on a tutorial written for the OTHER device. It can still be read
+ * and followed here, in words; the buttons it names are on that device.
+ * Pointing at the other device's real buttons is not built.
+ */
+export function followAlongNote(item, device = "pc") {
+  if (item.section === "both" || item.section === device) return "";
+  return device === "pc" ? LABELS.followPhone : LABELS.followPc;
 }
 
 // --------------------------------------------------------------------------
@@ -424,6 +456,27 @@ export async function showTutorials(root) {
     return;
   }
 
+  // "Pick up where you left off": the phone's part-read tutorials, continued
+  // here at the same step (the PC keeps the one record both apps share).
+  const waiting = pickUps(catalogue, "pc");
+  if (waiting.length) {
+    const pick = el("section", "tutorial-pickup");
+    pick.append(el("h3", null, LABELS.pickUpHeading));
+    for (const item of waiting) {
+      const line = el("p", null, pickUpWords(item));
+      const go = el("button", "tutorial-open", LABELS.pickUpButton);
+      go.type = "button";
+      go.addEventListener("click", () => {
+        const column = body.querySelector(`.tutorial-section[data-section="${
+          item.section === "phone" ? "phone" : "pc"}"]`) || body;
+        openTutorial(item, column);
+      });
+      line.append(" ", go);
+      pick.append(line);
+    }
+    body.append(pick);
+  }
+
   const columns = el("div", "tutorial-columns");
   // The one number this page shows, and it counts down (see `metWords`). Drawn
   // above the two lists, from the PC's own total for everything the page lists -
@@ -435,6 +488,7 @@ export async function showTutorials(root) {
     const title = ((catalogue.sections || []).find((s) => s.id === section) || {}).title
       || section;
     const column = el("section", "tutorial-section");
+    column.dataset.section = section;
     column.append(el("h3", null, title));
     const list = el("ul", "tutorial-list");
     for (const item of sectionList(catalogue, section)) {
@@ -635,6 +689,8 @@ function openTutorial(tutorial, column) {
     box.append(el("h4", null, step.title || ""));
     box.append(el("p", null, step.body || ""));
     if (step.where) box.append(el("p", "where", step.where));
+    const along = followAlongNote(tutorial, "pc");
+    if (along) box.append(el("p", "where", along));
 
     // "Show me" is the interactive part, and it is offered only when the
     // catalogue names a control this app actually declares. A step with no

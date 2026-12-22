@@ -1,0 +1,33 @@
+/* "Show me where to click" (2026-12-13): the frame round one control. The
+   window is exactly the control plus a few pixels, so the frame is the whole
+   page and the middle is see-through. */
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+.frame {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  border: 3px solid #ffb020;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.55);
+  animation: pulse 1.2s ease-in-out 3;
+}
+
+@keyframes pulse {
+  50% {
+    border-color: #ffd27a;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    animation: none;
+  }
+}
