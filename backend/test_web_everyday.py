@@ -13,7 +13,10 @@ what a model then chooses - that part is checked on the PC.
 
     python3 test_web_everyday.py
 """
+import json
+import os
 import sys
+import tempfile
 import tomllib
 import traceback
 from pathlib import Path
@@ -22,6 +25,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _where import require_shipped  # noqa: E402
 require_shipped("jarvis_agent.py", "jarvis_search.py")
+# Before jarvis_framework is imported: its CONFIG_DIR is read once.
+os.environ["OPENJARVIS_CONFIG_DIR"] = str(Path(tempfile.mkdtemp(prefix="web-everyday-")))
 sys.path.append(str(HERE / "rebuilt"))
 import jarvis_agent as AG  # noqa: E402
 import jarvis_search as S  # noqa: E402
@@ -116,8 +121,8 @@ def t_look_alikes_do_not_hide_it():
     check("a shopping question is not shown my_files", "my_files" not in got, got)
     got = shown(names, "what's on my calendar this week")
     check("a calendar question still gets the calendar", "calendar_read" in got, got)
-    got = shown(names, "find my tax pdf")
-    check("a file question still gets my_files", "my_files" in got, got)
+    got = AG._with_web(["my_files"], ["web_search", "my_files"], "find my tax pdf")
+    check("a file question keeps my_files", got == ["web_search", "my_files"], got)
 
 
 def t_which_questions_are_told_to_search():
@@ -176,11 +181,103 @@ def t_the_note():
           not any(m.get("content") == AG._WEB_NOTE for m in dressed))
 
 
+def _searx(rows, category_rows=None, failed=(), answers=()):
+    """A pretend SearXNG: records each address asked, answers from the lists."""
+    asked = []
+
+    def hook(req, *, local=False):
+        url = req.full_url
+        asked.append(url)
+        picked = category_rows if "categories=news" in url else rows
+        body = {"results": picked or [], "unresponsive_engines": list(failed),
+                "answers": list(answers)}
+        return 200, json.dumps(body).encode()
+    return hook, asked
+
+
+def _row(n, host="a.example", when=""):
+    row = {"title": f"t{n}", "url": f"https://www.{host}/{n}", "content": f"words {n}"}
+    if when:
+        row["publishedDate"] = when
+    return row
+
+
+def _search(hook, query, asked_words="", chat=True):
+    S._HTTP = hook
+    try:
+        p = S.plan(query, s={"provider": "searxng", "searxng_url": S.DEFAULT_SEARXNG_URL,
+                             "enabled": True, "ask_every_time": False})
+        if chat:
+            S.for_chat(p, asked_words)
+        S.settings = lambda: {"provider": "searxng", "searxng_url": S.DEFAULT_SEARXNG_URL,
+                              "enabled": True, "ask_every_time": False}
+        return S.run(p, approved=True)
+    finally:
+        S._HTTP = None
+
+
+def t_news_questions_use_the_news_search_and_show_dates():
+    news = [_row(i, f"n{i}.example", "2026-12-21T08:00:00") for i in range(4)]
+    hook, asked = _searx([_row(9)], news)
+    out = _search(hook, "android news", "look online for the latest android news")
+    check("a news question asks the news search",
+          any("categories=news" in u for u in asked), asked)
+    check("results carry site and date",
+          out["results"][0]["site"] == "n0.example" and out["results"][0]["date"] == "2026-12-21",
+          out["results"][0])
+    check("the model is told today and how to answer", out["today"] and out["how_to_answer"])
+
+
+def t_a_plain_question_uses_the_ordinary_search():
+    hook, asked = _searx([_row(i, f"s{i}.example") for i in range(5)])
+    out = _search(hook, "costco christmas eve hours")
+    check("no news category", not any("categories=news" in u for u in asked), asked)
+    check("five results", len(out["results"]) == 5)
+
+
+def t_thin_news_falls_back_to_the_ordinary_search():
+    hook, asked = _searx([_row(i, f"g{i}.example") for i in range(4)], [_row(1, "n.example")])
+    out = _search(hook, "latest widgets")
+    check("asks both", any("categories=news" in u for u in asked)
+          and any("categories=news" not in u and "search?" in u for u in asked), asked)
+    check("keeps the news result first", out["results"][0]["site"] == "n.example", out)
+
+
+def t_one_site_takes_two_places_at_most():
+    rows = [_row(i) for i in range(6)] + [_row(7, "b.example"), _row(8, "c.example")]
+    hook, _ = _searx(rows)
+    out = _search(hook, "costco hours")
+    sites = [r["site"] for r in out["results"]]
+    check("at most two from one site", sites.count("a.example") == 2 and "b.example" in sites,
+          sites)
+
+
+def t_thin_results_say_which_engines_failed_and_quick_facts_are_passed_on():
+    hook, _ = _searx([_row(1)], failed=[["google", "timeout"]], answers=["It closes at 5 PM."])
+    out = _search(hook, "costco hours")
+    check("thin results say so", "google" in out.get("note", ""), out)
+    check("a quick answer is passed on", out.get("quick_facts") == ["It closes at 5 PM."], out)
+
+
+def t_watches_and_reports_are_unchanged():
+    hook, asked = _searx([_row(i) for i in range(5)])
+    out = _search(hook, "latest widgets", chat=False)
+    check("not a chat search: no news, no extras",
+          not any("categories=news" in u for u in asked) and "today" not in out
+          and "site" not in out["results"][0] and len(out["results"]) == 5, out)
+
+
 if __name__ == "__main__":
     for fn in (t_every_question_is_offered_web_search,
                t_basic_tools_are_always_there_in_one_order, t_look_alikes_do_not_hide_it,
                t_which_questions_are_told_to_search, t_a_chat_keeps_one_stable_start,
-               t_a_small_model_keeps_its_short_list, t_web_search_off_stays_off, t_the_note):
+               t_a_small_model_keeps_its_short_list, t_web_search_off_stays_off, t_the_note,
+               t_news_questions_use_the_news_search_and_show_dates,
+               t_a_plain_question_uses_the_ordinary_search,
+               t_thin_news_falls_back_to_the_ordinary_search,
+               t_one_site_takes_two_places_at_most,
+               t_thin_results_say_which_engines_failed_and_quick_facts_are_passed_on,
+               t_watches_and_reports_are_unchanged):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()

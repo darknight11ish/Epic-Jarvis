@@ -29012,7 +29012,7 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
         return reply({"ok": False, "error": WEB_SEARCH_OFF})
     try:
         s = WS.settings()
-        p = WS.plan(args.get("query", ""), s=s)
+        p = WS.for_chat(WS.plan(args.get("query", ""), s=s), watch.owner_words)
     except Exception as exc:
         steps.append({"tool": name, "ran": False, "ok": False, "outcome": "unknown"})
         say_step("tool_finished", name, ok=False)
