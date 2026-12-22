@@ -76,6 +76,7 @@ bool timeline_mood
 bool vault_organizer
 bool voice_check_locked
 bool voice_follows_face
+bool web_archive
 bool web_search
 bool website_logins
 bool wifi_auto_reconnect
@@ -249,6 +250,7 @@ toggle spd-accept
 toggle supervise
 toggle voice-heard-sound
 toggle voice-one-moment
+toggle ws-archive
 toggle ws-ask
 toggle ws-enabled
 toggle-id br-senders
@@ -284,5 +286,6 @@ toggle-linked pc-switch
 toggle-linked sbx-switch
 toggle-linked sp-switch
 toggle-linked voice-one-moment
+toggle-linked ws-archive
 toggle-linked ws-ask
 toggle-linked ws-enabled
