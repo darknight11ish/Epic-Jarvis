@@ -115,7 +115,9 @@ await check("CONTROL: only memory_used is read; no other route, no library, no n
   // glass-follow.js is the glass look's own follower (tests/glass-look.mjs),
   // on every page that wears the look; it is not part of this panel.
   // switches-on.js (tests/switch-style.mjs) is the same kind of page-wide helper.
-  assert.deepEqual(scripts.filter((s) => s !== "glass-follow.js" && s !== "switches-on.js"), ["brain.js"],
+  // motion-on.js (tests/motion.mjs) too: the page-wide Motion setting.
+  const pageWide = ["glass-follow.js", "switches-on.js", "motion-on.js"];
+  assert.deepEqual(scripts.filter((s) => !pageWide.includes(s)), ["brain.js"],
     "brain.html gained a script src");
   const brain = read("src/brain.js");
   assert.match(brain, /galaxyPanel\.show\(node\)/);
