@@ -1457,7 +1457,7 @@ HARD_LIMITS = frozenset({
     # except by downloading again, and the module refuses any tier but "ask".
     "remove_model",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
-    "cloud_review",
+    "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
     "read_web_page", "read_web_pages", "web_archive",
     # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
     # module refuses any tier but "ask", so a card for it is always ONE card.
@@ -1524,7 +1524,7 @@ MUST_ASK = frozenset({
     "devices_cleanup",
     "app_build_android", "app_install_android",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
-    "cloud_review",
+    "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
     "read_web_page", "read_web_pages", "web_archive",
     # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
     # module refuses any tier but "ask", so a card for it is always ONE card.
@@ -1799,7 +1799,7 @@ GROUPS = (
                       "github_search_run", "github_search_run_authenticated",
                       "review_changes", "check_records",
                       "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
-                      "cloud_review",
+                      "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
                       # One outside skill download (jarvis_skill_import.py,
                       # 2026-12-19): a card names it, so this page lists it.
                       "skill_market_fetch",

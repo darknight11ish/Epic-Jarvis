@@ -46296,3 +46296,175 @@ No route yet: chat sentences through the normal chat (desktop and phone). `jarvi
 - **A gone page** (404, 410, or a site that cannot be reached) makes `read_web_page` add `gone: true` and an offer in words. That offer sends nothing.
 - **Switch:** Settings, Web search, "Look up old pages in the web archive" (both apps, and "turn off the web archive" in chat). On by default. Off: no tool, no offer, no lookup.
 - **Tests:** `backend/test_webarchive.py`, with every fetch replaced. **Not field-tested: archive.org has not been contacted from this code.**
+
+## Atlas Live's cloud and speak-up options (added 2026-12-19)
+
+`jarvis_live_cloud.py`, routes installed by `jarvis_live.install`, behind the
+same origin and token checks as `/api/voice/live`.
+
+| Route | Body | Answer |
+|---|---|---|
+| `GET /api/live/cloud` | none | `{"settings": [...], "free_services": [...], "gemini_voice", "speak_up", "wired": false, "readable", "why", "file", "session_minutes"}` |
+| `POST /api/live/cloud` | `{"setting": "brain" \| "voice" \| "approval" \| "speak_up" \| "tools" \| "results", "choice": "..."}` | `{"ok", "changed", "card", "said", "state"}`. Toward more cloud (or letting Atlas speak up unasked) raises ONE `change_own_config` card first; toward less is instant. |
+| `POST /api/live/cloud/session-yes` | `{"session": "<Live session id>"}` | The owner's "yes for this Live session", 120 minutes, only while `approval` is `once_per_session`; 409 otherwise. Kept as a hash, never the id. |
+
+The choices: `brain` local / free / free_plus_paid; `voice` local /
+gemini_free; `approval` each_time / once_per_session / standing; `speak_up`
+never / pauses / urgent; `tools` on_pc / cloud_asks; `results` private_safe /
+any_with_card. Defaults are the first of each, so everything online is off.
+The same six are named choices in chat (`live_cloud_brain`,
+`live_cloud_voice`, `live_cloud_approval`, `live_speak_up`,
+`live_cloud_tools`, `live_cloud_results`). `approval` covers the question's
+words and Gemini's voice only, never a private tool result.
+
+`plan_turn(question, ...)` is the decision a Live turn asks: the route
+(local, free or paid), which free service is next (Groq, then OpenRouter's
+free models; a service that answered 429 is skipped until its retry time or
+the owner's next midnight), whether a card is needed, and what leaves the PC
+(the question's own words only). Private words, secrets, Lockdown and a
+tainted conversation always stay here. The desktop draws the four groups in
+Settings -> Voice, under Atlas Live (`src-tauri/src/live_cloud.rs`
+get_live_cloud/set_live_cloud, `live-cloud-settings.js`), and the phone draws
+the same six under Atlas Live in its Settings (`net/LiveCloud.kt`,
+`ui/screens/LiveCloudPlate.kt`, with `LiveCloudTest`), holding a step toward
+more cloud on a stale link. **Not yet wired:** the Live stream does not call
+Gemini's voice relay or the speak-up listener, and the paid hard-question part
+of `free_plus_paid` is not connected. `"wired": false` says so in every
+answer.
+
+## Gemini's free Live voice, relayed through the PC (added 2026-12-19)
+
+`jarvis_live_gemini.py`. No new route: the state rides on
+`GET /api/live/cloud`'s `gemini_voice` (chosen, `key_saved`, `relay_built`,
+model, host, `ready`, `wired`, and a plain `why`; never the key).
+
+- **The relay.** A stdlib TLS WebSocket client to the one pinned host,
+  `generativelanguage.googleapis.com:443`, path
+  `/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent`.
+  The key goes only in the `x-goog-api-key` header, never in the address.
+  The setup asks for audio answers and both transcripts, carries a fixed
+  instruction and NO tools, and asks for proactive audio only when the Live
+  speak-up setting is not "never". Microphone audio goes as 16 kHz PCM;
+  Google's 24 kHz PCM, its transcripts, interruptions and `goAway` come back
+  as plain events.
+- **The card.** `live_cloud_voice` (tier "ask", a risky approval, no standing
+  rule from a denial). How often is the Live `approval` setting: every time
+  the voice opens, once per Live session, or standing. Lockdown always
+  refuses.
+- **The privacy guard.** The PC reads Google's transcript of what it heard;
+  the moment its own privacy check trips, it ends the microphone stream for
+  that turn, drops Google's reply for that turn and tells the caller to
+  answer on the PC.
+- **Free tier out.** A 429 at the handshake, or a close whose reason names a
+  quota, marks it used up until its Retry-After or the owner's next midnight,
+  and Live keeps the PC's own voice.
+- **The key.** The owner's own, from https://aistudio.google.com/apikey, in
+  Windows Credential Manager (`Jarvis Backend/Google Gemini API key`), saved
+  and removed from the command line only: `py -3 jarvis_live_gemini.py
+  save-key | forget-key | status`.
+
+**Not yet wired:** no Live turn opens the relay yet. Plugging it into the
+phone's Live stream is the same seam as the free cloud brain and lands with
+the Live turn wiring. Tests: `backend/test_live_gemini.py`.
+
+## Atlas speaking up on its own in Live (added 2026-12-19)
+
+`jarvis_live_speak_up.py`. No new route: the state rides on
+`GET /api/live/cloud`'s `speak_up` (the choice, `ready`, `wired`, and a plain
+`why`).
+
+- **never** (default): Atlas only answers when the owner finishes.
+- **pauses**: at a pause in the middle of a thought (Smart Turn says "only
+  paused", at least 700 ms), Atlas may say ONE short thing: a plain fact put
+  right, a missed step, the answer to a question the owner just asked
+  themselves. The PC's own urgent things wait for that pause too.
+- **urgent**: the same at pauses, and Atlas may cut in mid-sentence, but only
+  for the PC's own urgent things (`timer`, `alarm`, `reminder_due`,
+  `card_expiring`), in the PC's own words, never for an opinion.
+
+The "should I say something?" judge is one call to the model the PC already
+has loaded (`jarvis_sensitive.learner_model()`): the last 1,200 characters of
+what was said, a JSON answer `{"say": ""}` or one sentence of at most 25
+words, a 2.5 s deadline (a late answer is dropped), asked only with at least
+12 new words since the last ask. At most once every 45 seconds and four times
+in ten minutes. It never uses the cloud. Quiet, Standby and a locked session
+(the arbiter's "not now") silence it; it spends none of the daily attention
+budget, because the owner is in the conversation and turned it on. When Live's
+voice is Gemini's, Gemini's own proactive audio is used and this stays quiet.
+
+**Not yet wired:** no Live turn calls it yet; it lands with the Live turn
+wiring. Tests: `backend/test_live_speak_up.py`.
+
+## Atlas Live's free cloud brain in the Live turn (added 2026-12-19)
+
+No new route. A spoken Live question (the newest user message carries
+`"live": true`) now follows the Live settings in `jarvis_live_cloud.py`:
+
+- **The seam.** `jarvis_private_chat.is_private(body)`, read at the top of
+  every `/api/chat` turn before the router, hands the body to
+  `jarvis_live_cloud.note_turn()`, which remembers for that request's thread
+  whether it is a Live turn and its `conversation_id`. No HUD patch.
+- **The lane.** `jarvis_presets.cloud_lanes()` offers `jarvis-live-free`
+  (`LIVE_LANE`), and only it, during a Live turn whose `brain` is not
+  `local`. A typed turn, a Live turn with `brain: local` and a private Live
+  turn are unchanged. `jarvis_chatbot_api.lane_service()` resolves the lane
+  to the next ready free service (Groq's `openai/gpt-oss-20b`, then
+  OpenRouter's `openrouter/free`), never to the Presets provider and never
+  DeepSeek, and it is not held back for having no price.
+- **The decision.** `jarvis_router.choose()` gate 3c, after Lockdown, taint,
+  pictures, files, the screen, private words, secrets and questions about the
+  PC itself: a question that needs Atlas's tools stays here (`live_tools`);
+  `approval: each_time` returns `offer` (the apps' existing "Try the cloud
+  model" tap answers it as `cloud_yes`); `once_per_session` offers once per
+  conversation and the yes is kept as that session's grant; `standing` sends
+  with no tap. The complexity gate and the cloud budget do not apply to this
+  free lane. As on every cloud lane, only the newest user turn goes, never
+  memory or earlier answers.
+- **The `tools` setting** (also a chat choice, `live_cloud_tools`): `on_pc`
+  (default) keeps any question that needs a tool on this PC; `cloud_asks` is
+  the next section. A question whose kind is set to "Never" in the cloud
+  settings by kind stays here (`kind_never`).
+
+**Not yet:** a free service that runs out mid-day is answered on the PC for
+that turn, but is not marked used up from this
+path (the HUD's error path is in its patch stack); Gemini's voice and
+speaking up are not yet called from the Live stream. Tests:
+`backend/test_live_cloud_turn.py`.
+
+## "The cloud asks, this PC runs" in Atlas Live (added 2026-12-19)
+
+`jarvis_live_cloud_tools.py`. No new route; two Live settings (both also chat
+choices): `tools` (`on_pc` / `cloud_asks`) and `results` (`private_safe` /
+`any_with_card`, the owner's "Both, as a setting", private-safe first).
+
+- **When.** A Live question that needs one of Atlas's tools, with `tools:
+  cloud_asks`, after every privacy gate and the Live approval setting:
+  `jarvis_router.choose()` keeps it on this PC with gate `live_cloud_tools`
+  and `jarvis_live_cloud` marks the turn.
+- **How.** `jarvis_agent.run_local_turn` runs the turn as always (every tool
+  runs here, through the gate), but each round's request goes through
+  `Relay`: a clean request to Live's free service with a fixed instruction,
+  the owner's newest question as said, and this turn's tool calls and
+  results only - never the PC's rules, recalled facts or earlier answers.
+  The free service's address and key come from
+  `jarvis_chatbot_api.lane_state("jarvis-live-free")`; the request passes the
+  egress gate first. Anything that stops it (no ready service, a refusal, a
+  429 - which marks the service used up - or a failure) sends that round to
+  the local model.
+- **private_safe.** Only `SAFE_TOOLS` are offered (web search and reading,
+  the calculator, timers, reminders, Atlas's own help) and only their results
+  go, and not one that holds private words. Email, files, passwords and memory
+  never do.
+- **any_with_card** (the owner's ruling of 2026-12-22). Also offers the email
+  and file reading tools (`EMAIL_AND_FILE_TOOLS`), and nothing else private:
+  memory, notes, calendar, the screen, the phone and saved logins are never
+  offered or sent. Each result goes only after its own
+  `live_cloud_tool_result` card (tier "ask", risky) showing exactly the text
+  that would leave, cut to 3,500 characters or less so the whole card fits the
+  4,000 the gate keeps. Only a person's "approved" sends: there is no standing
+  or once-per-session yes, and a tier edited to "auto" or "notify" sends
+  nothing. A refusal sends a fixed sentence.
+- In both, a result that looks like a password, key or card number never goes.
+- Once a round is answered on the PC, the rest of that turn stays on the PC.
+
+Tests: `backend/test_live_cloud_tools.py`.

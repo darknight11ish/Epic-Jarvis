@@ -64,6 +64,16 @@ def is_private(body) -> bool:
             _IN_PRIVATE_TURN.set(private)
         except Exception:  # pragma: no cover - never a failed turn
             pass
+        # The same moment tells Atlas Live's cloud settings whether this turn
+        # is a spoken Live one (2026-12-19, jarvis_live_cloud.note_turn), so
+        # `jarvis_presets.cloud_lanes()` can offer Live's free cloud lane and
+        # nothing else. A private Live turn is still private: cloud_lanes()
+        # answers none for it before it asks about Live at all.
+        try:
+            import jarvis_live_cloud as _lc
+            _lc.note_turn(body)
+        except Exception:  # pragma: no cover - never a failed turn
+            pass
     return private
 
 

@@ -611,6 +611,7 @@ SUBSYSTEMS = (
             "jarvis_wakeword", "jarvis_wakebank", "jarvis_microwake",
             "jarvis_mouth", "jarvis_kokoro", "jarvis_f5_worker", "jarvis_barge_in",
             "jarvis_turn", "jarvis_live", "jarvis_live_turn", "jarvis_live_errands",
+            "jarvis_live_cloud", "jarvis_live_gemini", "jarvis_live_speak_up", "jarvis_live_cloud_tools",
             "jarvis_live_stream", "jarvis_live_photo_test", "jarvis_handsfree",
             "jarvis_stopword",
             # The automatic read-aloud switch (Wave-9, 2026-11-07): the PC/phone

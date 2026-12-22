@@ -3770,6 +3770,32 @@ class JarvisApi(
     // the POST carries ONE switch ([SmartMemory.body]) and the PC sends its
     // whole state back with its own sentence.
 
+    // Atlas Live's cloud and speak-up options (2026-12-19, jarvis_live_cloud.py):
+    // four settings under Settings -> Live. `probe` reads; the POST carries ONE
+    // change ([LiveCloud.body]) and rides [cardCall], because a change toward
+    // more cloud waits on the PC's approval card.
+
+    /** `GET /api/live/cloud` - the four settings, in the PC's own words. */
+    suspend fun liveCloud(): ApiResult<JsonObject> = probe(LiveCloud.PATH)
+
+    /** `POST /api/live/cloud` with ONE change made by [LiveCloud.body]. */
+    suspend fun liveCloudPost(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(LiveCloud.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                cardCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
     /** `GET /api/memory/smart` - the five switches, in the PC's own words. */
     suspend fun smartMemory(): ApiResult<JsonObject> = probe(SmartMemory.PATH)
 
