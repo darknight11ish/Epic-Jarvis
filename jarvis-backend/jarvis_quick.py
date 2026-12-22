@@ -344,6 +344,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+# Python remembers only 512 compiled patterns, and this file's grammar uses about 2,900.
+# So the first "turn on <ability>" after a start compiled the same ones over and over,
+# holding up every other chat meanwhile. Remembering them all cut that first request from
+# 14.6 to 7.8 seconds (measured 2026-12-22 on Linux, same answers). It is not cured, and
+# ordinary messages are no faster. Guarded: a Python without this limit is left alone.
+if isinstance(getattr(re, "_MAXCACHE", None), int):
+    re._MAXCACHE = max(re._MAXCACHE, 8192)
+
 #: How an answer that raised a card ends. A "yes" said aloud approves
 #: nothing - only the card does - so it names the card (creativity audit,
 #: 2026-09-25: the old ending, "...until you say" + " yes", invited a
@@ -26638,9 +26646,8 @@ def _both_devices_answer(desktop, *, fetch=None, phone_fetch=None,
         tail.append('Say "update Atlas" and I will raise one approval card for the '
                     "PC; nothing installs without your yes.")
     if phone_state == "behind":
-        tail.append("The phone installs its own update: open Platform checks in "
-                    "the app, press Download, then Install - Android asks you to "
-                    "confirm.")
+        tail.append('The phone installs its own update: say "update my phone" in '
+                    "the Atlas app on it, and Android asks you to confirm.")
     return Result(" ".join([lead, pc_line, phone_line + half_line] + tail),
                   "update_ask")
 
@@ -26656,14 +26663,31 @@ def _run_update_any(intent: Intent, desktop) -> Result:
     return _both_devices_answer(desktop)
 
 
-def _run_update_phone_start() -> Result:
-    """"update my phone": said honestly - the PC cannot install the phone's APK."""
-    return Result(
-        "I cannot install the phone's app from here: Android only installs an app "
-        "after its own prompt on the phone. On the phone, open Platform checks in "
-        "the Atlas app, press Download, then Install and confirm. Say \"is Atlas "
-        "fully up to date\" afterwards and I will check both devices. "
-        "Nothing was changed.", "update_start")
+def _run_update_phone_start(*, offer=None) -> Result:
+    """"update my phone" heard by the PC: it cannot install, so it offers the
+    steps ON the phone (one word-free notification) and says so plainly. The
+    phone app answers these words itself and never sends them here."""
+    if offer is None:
+        try:
+            import jarvis_find_phone as FP
+            offer = FP.offer_update
+        except Exception:                   # noqa: BLE001 - older PC
+            offer = None
+    try:
+        sent = bool(offer is not None and offer())
+    except Exception:                       # noqa: BLE001 - said, never raised
+        sent = False
+    lead = ("I cannot install the phone's app from here: Android only installs an app "
+            "after its own prompt on the phone. ")
+    how = ("type or say \"update my phone\" in the Atlas app on the phone, or use "
+           "Platform checks there.")
+    if sent:
+        said = ("I sent your phone a notification: tap it and it checks, downloads and "
+                "asks you to install. It only shows if the Atlas app on the phone is "
+                "connected right now; if nothing appears, " + how)
+    else:
+        said = "I could not reach the phone from here. Instead, " + how
+    return Result(lead + said + " Nothing has been installed.", "update_start")
 
 
 def _run_update_start_any(desktop, *, request=None) -> Result:
@@ -50976,29 +51000,6 @@ _MC_SHOW = re.compile(
     r"(?:model\s+(?:comparison|benchmark)s?(?:\s+results)?|results\s+of\s+the\s+model\s+comparison)"
     r"\s*[?.!]*$", re.I)
 
-#: "Test this model" (2026-12-21): the window sweep, jarvis_model_test.py. One
-#: approval card first. Whole sentences only. A model is named by "this model" /
-#: "my model" / "the coding model", or by its own name ("qwen3.5:9b"), which
-#: needs a ":" or "/" so an ordinary word is never read as one.
-_MT_SIZE = r"(\d+)\s*k"
-_MT_RUN = re.compile(
-    r"(?:(?:please|can\s+you|could\s+you)\s+)*"
-    r"(?:test|measure|try)\s+"
-    r"(?:(?P<current>(?:this|my|the\s+current|the)\s+model)"
-    r"|the\s+(?P<preset>coding|general|fast|everyday)\s+model"
-    r"|(?:the\s+model\s+)?(?P<name>[a-z0-9._-]+(?:[:/][a-z0-9._:/-]+)+))"
-    r"(?:\s+(?:at|from|with)\s+" + _MT_SIZE.replace("(", "(?P<lo>", 1) +
-    r"(?:\s*(?:to|-|up\s+to)\s*" + _MT_SIZE.replace("(", "(?P<hi>", 1) + r")?"
-    r"(?:\s+(?:windows?|context))?)?\s*[?.!]*$", re.I)
-_MT_PROGRESS = re.compile(
-    r"how(?:'s|\s+is)\s+(?:the\s+)?(?:model\s+test|window\s+test|model\s+sweep)\s+"
-    r"(?:going|doing)[?.!]*|model\s+test\s+(?:status|progress)[?.!]*", re.I)
-_MT_SHOW = re.compile(
-    r"(?:show|read|open)\s+(?:me\s+)?(?:the\s+)?(?:last\s+|latest\s+|newest\s+)?"
-    r"(?:model\s+test|window\s+test)(?:\s+results?)?[?.!]*"
-    r"|what\s+(?:did|were)\s+the\s+model\s+test(?:\s+(?:find|results))?[?.!]*", re.I)
-_MT_STOP = re.compile(r"(?:stop|cancel)\s+(?:the\s+)?(?:model|window)\s+test[?.!]*", re.I)
-
 _AW_BENCH_PLURAL = re.compile(
     r"(?:start|run|do|take|begin)\s+(?:the\s+|some\s+|all\s+(?:of\s+)?the\s+)?"
     r"benchmarks\s*\??$", re.I)
@@ -51967,49 +51968,90 @@ def _run_model_compare(f: Optional[dict] = None) -> Result:
     return Result(MC.chat_start(parts, busy=busy), "model_compare")
 
 
-def _run_model_test(f: Optional[dict] = None) -> Result:
-    """"Test this model": the window sweep. ONE approval card before anything runs."""
+def _model_test_words(low: str, text: str) -> Optional[dict]:
+    """"Test this model" (2026-12-21): the sentences are jarvis_model_talk's."""
     try:
+        import jarvis_model_talk as K
         import jarvis_model_test as MT
     except Exception:                                   # noqa: BLE001 - older PC
-        return Result("The model test is not on this backend yet, so nothing was "
-                      "tested.", "model_test")
-    f = f or {}
-    do = str(f.get("do") or "run")
-    if do == "progress":
-        return Result(MT.chat_progress(), "model_test")
-    if do == "show":
-        return Result(MT.chat_results(), "model_test")
-    if do == "stop":
-        return Result(MT.chat_stop(), "model_test")
-    model = str(f.get("name") or "")
-    target = str(f.get("target") or "")
+        return None
+    return K.match(low, text, tested=MT.progress().get("state") == "done")
+
+
+def _model_for_preset_or_current(target: str) -> str:
+    """A preset's model, or (target "") the one in use. "" when unreadable."""
     if target:
-        row = _bench_target_row(target)
-        model = str((row or {}).get("model") or "")
-        if not model:
-            return Result("Nothing was started: I do not know a model for the \""
-                          + target + "\" preset on this PC.", "model_test")
-    if not model:
-        model = _model_record() or ""
+        return str((_bench_target_row(target) or {}).get("model") or "")
+    model = _model_record() or ""
     if not model:
         try:
             import jarvis_presets as P
             model = str((_preset_row(str(P.choice() or "")) or {}).get("model") or "")
         except Exception:
             model = ""
-    if not model:
-        return Result("Nothing was started: I cannot read which model is running on "
-                      "this PC right now, and I will not guess one. Name it, like "
-                      "\"test qwen3.5:9b\".", "model_test")
+    return model
+
+
+def _run_model_test(f: Optional[dict] = None) -> Result:
+    """"Test this model" and talking about its results. ONE approval card
+    before anything runs."""
+    try:
+        import jarvis_model_talk as K
+        import jarvis_model_test as MT
+    except Exception:                                   # noqa: BLE001 - older PC
+        return Result("The model test is not on this backend yet, so nothing was "
+                      "tested.", "model_test")
+    f = f or {}
+    do = str(f.get("do") or "run")
+    simple = {"progress": MT.chat_progress, "show": MT.chat_results, "stop": MT.chat_stop,
+              "list": K.list_questions, "answers": K.show_answers, "why": K.why_won,
+              "changed": K.what_changed, "suggest": K.suggest}
+    if do in simple:
+        return Result(simple[do](), "model_test")
+    if do == "add":
+        return Result(K.add_question(str(f.get("q") or ""), str(f.get("a") or "")), "model_test")
+    if do == "remove":
+        return Result(K.remove_question(int(f.get("id") or 0)), "model_test")
+    models = []
+    named = any(f.get("models") or [])
+    for name in f.get("models") or []:
+        model = name or _model_for_preset_or_current("")
+        if not model:
+            return Result("Nothing was started: I cannot read which model is running on "
+                          "this PC right now, and I will not guess one. Name it, like "
+                          "\"test qwen3.5:9b\".", "model_test")
+        models.append(model)
+    for target in f.get("presets") or []:
+        model = (_model_for_preset_or_current(target)
+                 or MT.job_model(MT.job_of(target))[0])
+        if not model:
+            return Result("Nothing was started: I do not know a model for the \""
+                          + target + "\" preset on this PC.", "model_test")
+        models.append(model)
+    models = list(dict.fromkeys(models))
+    # The job decides which tests run: said, or the preset named, or (the model
+    # in use) the preset applied. With tests chosen by hand it is only needed
+    # for the comparison. Otherwise ask, never guess.
+    targets = f.get("presets") or []
+    job = MT.job_of(f.get("job") or (targets[0] if len(targets) == 1 else ""))
+    if not job and not targets:
+        other, preset, _ = MT.current_model()
+        if not named or [m.lower() for m in models] == [str(other).lower()]:
+            job = MT.job_of(preset)
+    if not job and not f.get("tests"):
+        first = " and ".join(models)
+        return Result("Which job is " + first + " for? The tests depend on it. Say \"test "
+                      + models[0] + " for coding\", or for general, medical, pictures, or "
+                      "tasks and documents.", "model_test")
+    plan = MT.make_plan(models, low=f.get("low"), high=f.get("high"),
+                        tests=f.get("tests"), passes=f.get("passes"), job=job)
     busy = None
     try:
         import jarvis_bench as B
         busy = B.own_turn_hold
     except Exception:                                   # noqa: BLE001
         pass
-    return Result(MT.chat_start(model, low=f.get("lo"), high=f.get("hi"), busy=busy),
-                  "model_test")
+    return Result(MT.chat_start(plan, busy=busy), "model_test")
 
 
 def _run_bench_suites(f: Optional[dict] = None) -> Result:
@@ -53839,6 +53881,10 @@ def _not_built_question(s: str, text: str) -> Optional[Intent]:
 def _awareness_chat(s: str, text: str) -> Optional[Intent]:
     """The full self-awareness sentences, matched before the older lanes."""
     low = str(s or "").strip()
+    # Before the length limit: a test question of the owner's may be long.
+    mt = _model_test_words(low, str(text or ""))
+    if mt:
+        return Intent("model_test", mt)
     if not low or len(low) > 400:
         return None
     raw = " ".join(str(text or "").strip().split())
@@ -53863,20 +53909,6 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
         return Intent("model_compare", {"do": "progress"})
     if _MC_SHOW.fullmatch(low):
         return Intent("model_compare", {"do": "show"})
-    if _MT_PROGRESS.fullmatch(low):
-        return Intent("model_test", {"do": "progress"})
-    if _MT_SHOW.fullmatch(low):
-        return Intent("model_test", {"do": "show"})
-    if _MT_STOP.fullmatch(low):
-        return Intent("model_test", {"do": "stop"})
-    m = _MT_RUN.fullmatch(low)
-    if m:
-        f = {"do": "run", "target": (m.group("preset") or "").lower(),
-             "name": m.group("name") or ""}
-        for key in ("lo", "hi"):
-            if m.group(key):
-                f[key] = int(m.group(key)) * 1024
-        return Intent("model_test", f)
     if _AW_BENCH_SUITES.fullmatch(low) or _AW_BENCH_PLURAL.fullmatch(low):
         return Intent("bench_suites")
     m = _AW_BENCH_TARGET.fullmatch(low)

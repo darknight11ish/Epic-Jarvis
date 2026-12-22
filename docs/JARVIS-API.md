@@ -31108,6 +31108,27 @@ not cover the releases in between. The notes are written by
 `CHANGELOG.md` bullets only when a roll has emptied the folder), one summary
 sentence per change, capped at 20 entries.
 
+**"Update my phone" (2026-12-21).** The phone answers these words itself - typed
+in the chat or Live box, or spoken - and sends nothing: it runs its own check,
+download and verification (the Platform checks buttons' code,
+`platform/UpdateChecker.kt`), then opens Android's own install prompt, with
+progress and the result in the chat (`net/PhoneAppUpdate.kt`). No silent install
+and no second download path. Checks switched off, GitHub unreachable and
+"already newest" are each said. Only the owner's own words are matched, never a
+reply or shared text.
+
+Asked on the PC (`update_start` with `phone`), the PC cannot install. It sends
+one word-free event and says so:
+
+```
+event: phone_update_offer
+data: {"id": "u0123456789ab", "at": 1797000000.0}
+```
+
+A connected phone posts "Update Atlas on this phone?"; only the owner's tap
+(proved as this app's own, `InternalLaunch`) starts the same flow. An event more
+than 120 s old, or an id already seen, is dropped. The desktop ignores it.
+
 ### 158.3 Starting it: ONE card, and nothing before the yes
 
 `update_start` raises **one** approval card through `jarvis_gate.check`, action
@@ -45151,6 +45172,12 @@ The second half of the owner's call-transcripts pick ("both, meetings first"). A
 - **Receipt:** `summary` is `"made"`, `"not made"` or `"off"` (in `GET /api/call/recording`).
 - **Tests:** `backend/test_call_summary.py` (a fake model). **Not field-tested: no real model summarized a real transcript.**
 
-## 248. Testing one model at bigger windows ("test this model", 2026-12-21)
+## 248. Testing one model ("test this model", 2026-12-21)
 
 No new route: it is a chat sentence through the normal chat, so the desktop and the phone can both ask and read the answer. `jarvis_model_test.py` raises **one** approval card (`model_test_run`, tier `ask`), unloads whatever is loaded on the model servers, measures the named model (default: the current one) on a throwaway server using every card at 16k, 32k, 48k, 64k and up (empty-chat and nearly-full-chat writing speed, and the share on the cards), then loads the previous model again. It stops early when more than 15% of a size sits in ordinary memory or a size cannot be measured. Rows go into `bench-scores.jsonl`; rows for other than the preset's size carry `sweep: true` and are ignored by the "newest scorecard" reads. Sentences: "test this model", "test the coding model", "test qwen3.5:9b at 16k to 64k", "how is the model test going?", "show the model test", "stop the model test".
+
+After the sizes come the job's tests at the preset's window: coding = `jarvis_bench` coding suite + tool test; general and general uncensored = general suite + tool test; medical = `jarvis_model_quiz.py` (50 MedQA questions; an answer that does not name exactly one letter is asked once more, then counted `unreadable` and left out; over 10% unreadable or failed gives no score); pictures = `vision_ocr`; tasks and documents = tool test + long-document recall (`long_recall`). The job is the one said ("for coding"), the preset named, or the applied preset's for the model in use; otherwise Atlas asks and no card is raised. The tool test is `tools/tool_eval`'s pick, ask and injection suites run as a separate process when the repository is found (`repo` in `_jarvis-state.json`, written by `apply-patches.ps1`; "not tested" otherwise). The reply names the tests used and not used and compares with that job's preset model, measuring it too where nothing is stored: the job's scores not worse, full-chat speed at least 80%, at most 15% in ordinary memory. Nothing is applied.
+
+After the sizes, `jarvis_model_quiz.py` asks 50 MedQA questions (an answer that does not name exactly one letter is asked once more, then counted as `unreadable` and left out; over 10% unreadable or failed gives no score), and `tools/tool_eval`'s pick, ask and injection suites run as a separate process when the repository is found (`repo` in `_jarvis-state.json`, written by `apply-patches.ps1`; "not tested" otherwise). The scores are stored as suites `medical_quiz` and `tool_pick`. The reply ends by comparing with the current preset's model, measuring it too where nothing is stored: quiz and tool scores not worse, full-chat speed at least 80%, at most 15% in ordinary memory. Nothing is applied.
+
+**Choosing and talking (2026-12-21, `jarvis_model_talk.py`).** A run sentence may name up to four models and any of: one window or a range ("at 32k", "at 16k to 64k"), tests ("speed", "quiz", "tools", "honesty", "my questions", "everything", "coding tasks", "general questions", "picture reading", "long document"; default: speed plus the tests of the job) and speed passes ("3 times", at most 5, default 2). Each speed pass waits 45 seconds first; the middle value is kept and the lowest and highest shown. The `model_test_run` card names all of it with a rough time. Honesty is `tools/tool_eval`'s behaviour suite (stored as `honesty`). The owner's questions live in `model-test-own.json` beside the score store (never sent anywhere; scored only where an expected answer is given, stored as `own_questions`): "add a test question: ... answer: ...", "list my test questions", "remove test question 2", "show the test answers". "Why did it win the model test", "what changed since the last model test" and "which model do you suggest" are answered from the score store only; without the words "model test" they are taken only after a test has run in this session.
