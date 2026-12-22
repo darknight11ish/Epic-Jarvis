@@ -5747,29 +5747,6 @@ float4 partColour(float id, float3 pos, float3 h, float3 b) {
     return float4(mix(NAVY, WHITE, belly), 0.0);
 }
 
-// Hairs that fan out from the nose on the head, and run down the body: how
-// light the hair at a point is, 0..1. common_tail.sksl's fur block uses it.
-float vn(float2 p) {
-    float2 i = floor(p);
-    float2 f = p - i;
-    f = f * f * (3.0 - 2.0 * f);
-    float4 k = fract(sin(float4(0.0, 12.9, 78.2, 91.1) + dot(i, float2(12.9, 78.2))) * 43758.5);
-    return mix(mix(k.x, k.y, f.x), mix(k.z, k.w, f.x), f.y);
-}
-float hairs(float id, float3 pos) {
-    float2 q;
-    if (id == ID_HEAD || id == ID_EAR) {
-        float3 h = toHead(pos);
-        float2 c = h.xy - float2(0.0, 0.27);
-        q = float2(atan(c.x, c.y) * 26.0, (length(c) + 0.5 * h.z) * 10.0);
-    } else {
-        float3 b = toBody(pos);
-        q = float2(atan(b.x, -b.z) * 18.0, b.y * 12.0 + b.z * 5.0);
-    }
-    q.x += 2.0 * vn(q * 0.35);
-    return 0.6 * vn(q) + 0.4 * vn(q * 2.2);
-}
-
 
 // ---- the rest of a CUB's shader, the same for all four ----
 // (Asked of the animal's file: partHead, partEars, partNose, partBody (torso
@@ -6059,14 +6036,6 @@ float4 critter(float2 p) {
     float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
     float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
     alb *= 1.0 + 0.06 * fuzz * felt(pos);
-    // An animal that brings its own hairs() is drawn with strands of fur: lighter
-    // and darker hairs, each catching the light its own way. (gen_critters.py
-    // leaves this block out for an animal without one, so it costs them nothing.)
-    float hr = hairs(id, pos);
-    float fk = fuzz * smoothstep(0.030, 0.008, uPx);
-    alb *= 1.0 + fk * (hr - 0.5) * 0.75;
-    float3 gr = float3(hairs(id, pos + float3(0.006, 0.0, 0.0)), hairs(id, pos + float3(0.0, 0.006, 0.0)), hr) - hr;
-    n = normalize(n - fk * 0.30 * (gr - n * dot(gr, n)));
 
     // --- light ---
     float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
@@ -6119,7 +6088,6 @@ float4 critter(float2 p) {
     col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
     // Fur sheen.
     col += keyCol * fres * fres * 0.10 * fuzz * sh;
-    col += (keyCol * 0.16 * hr * sh + rim * 0.9) * fk * hr * fres;
 
     // Gloss: the eyes and nose catch the key light and the orb.
     if (gloss > 0.0) {
@@ -6408,19 +6376,19 @@ float3 aces(float3 x) {
 // THE AXOLOTL - its shapes and its colours. (The owner, 2026-12-22: "Add all 4
 // animals.") One of the four cubs: built from common_head.sksl, this file with
 // cub_frame.sksl and cub_body.sksl put in where it says, and common_tail.sksl.
-// It floats: a wide flat head with small eyes set far apart and a long gentle
+// It floats: a wide round head with small eyes set far apart and a long gentle
 // smile, three feathery gills each side, a slim body with dangling feet, and
 // a tail with a fin. Smooth skin, so no fur.
 
 const float HEAD_S = 1.10;
 const float HEAD_R = 0.98;
 const float WING_R = 0.0;
-const float2 EYE_AT = float2(0.255, 0.355);
-const float EYE_Z = -0.262;
-const float3 EYE_R = float3(0.054, 0.063, 0.043);
+const float2 EYE_AT = float2(0.225, 0.375);
+const float EYE_Z = -0.302;
+const float3 EYE_R = float3(0.058, 0.070, 0.043);
 const float3 IRIS = float3(0.10, 0.03, 0.05);
-const float3 EAR_AT = float3(0.40, 0.36, 0.07);
-const float2 MOUTH_AT = float2(0.205, -0.372);
+const float3 EAR_AT = float3(0.365, 0.40, 0.07);
+const float2 MOUTH_AT = float2(0.205, -0.394);
 const float MOUTH_W = 2.15;
 const float MOUTH_SMILE = 0.034;
 const float MOUTH_STEM = 0.0;
@@ -6556,21 +6524,22 @@ float partTail(float3 p) {
     float3 a = normalize(uTail5.xyz - uTail2.xyz);
     float3 s = normalize(cross(a, uBodyR2) + 0.02 * uBodyR1);
     float l = dot(q, a);
-    return smin(d, 0.8 * sdEllipsoid(float3(l, dot(q, s), dot(q, cross(a, s))), float3(0.38, clamp(0.150 - 0.16 * l, 0.07, 0.20), 0.034)), 0.04);
+    // (Far from a fin this thin sdEllipsoid reads much too near; the sphere round it does not.)
+    return smin(d, max(0.8 * sdEllipsoid(float3(l, dot(q, s), dot(q, cross(a, s))), float3(0.38, clamp(0.150 - 0.16 * l, 0.07, 0.20), 0.034)), length(q) - 0.40), 0.04);
 }
 float partWings(float3 b) { return 10.0; }
 float partHead(float3 h) {
-    float d = sdEllipsoid(h - float3(0.0, 0.33, 0.0), float3(0.47, 0.275, 0.36));
+    float d = sdEllipsoid(h - float3(0.0, 0.35, 0.0), float3(0.425, 0.330, 0.375));
     // The broad snout, and the jaw that drops with an open mouth.
     d = smin(d, sdEllipsoid(h - float3(0.0, 0.215, -0.17) + float3(0.0, 0.040, 0.010) * uMouth.xxz,
-                            float3(0.320, 0.125, 0.205) + float3(-0.020, 0.040, 0.0) * uMouth.zxx), 0.10);
+                            float3(0.330, 0.150, 0.225) + float3(-0.020, 0.040, 0.0) * uMouth.zxx), 0.10);
     return smax(d, -mouthCarve(h), 0.012);
 }
 // One gill: a stalk with a feathery edge, in the gill's own swaying frame.
 float gill(float3 e, float2 to, float r) {
     float k = clamp(dot(e.xy, to) / dot(to, to), 0.0, 1.0);
     float3 q = e - float3(to * k, 0.05 * k);
-    q.z *= 1.8;
+    q.z *= 1.3;
     return 0.75 * (length(q) - r * (0.55 + k * (2.2 - 1.9 * k) + 0.07 * sin(k * 34.0)));
 }
 float gills(float3 e) {
@@ -6586,9 +6555,9 @@ float3 headColour(float3 h) {
     float2 q = float2(abs(h.x), h.y);
     float f = 1.0 - smoothstep(-0.2, -0.05, h.z);
     float3 c = mix(SKIN, PALE, 0.8 * f * (1.0 - smoothstep(0.16, 0.36, length((q - float2(0.0, 0.17)) * float2(0.62, 1.25)))));
-    c = mix(c, float3(0.93, 0.17, 0.22), 0.55 * f * (1.0 - smoothstep(0.015, 0.075, length((q - float2(0.315, 0.262)) * float2(0.8, 1.2)))));
+    c = mix(c, float3(0.93, 0.17, 0.22), 0.55 * f * (1.0 - smoothstep(0.015, 0.075, length((q - float2(0.285, 0.265)) * float2(0.8, 1.2)))));
     // Two pinprick nostrils, and a few freckles over the brow.
-    float dots = min(length(q - float2(0.045, 0.300)) - 0.002, min(length(q - float2(0.10, 0.525)), min(length(q - float2(0.165, 0.495)), length(q - float2(0.045, 0.555)))) - 0.005);
+    float dots = min(length(q - float2(0.045, 0.300)) - 0.002, min(length(q - float2(0.10, 0.595)), min(length(q - float2(0.165, 0.565)), length(q - float2(0.045, 0.625)))) - 0.005);
     return mix(c, GILL, 0.55 * f * (1.0 - smoothstep(0.003, 0.010, dots)));
 }
 float4 partColour(float id, float3 pos, float3 h, float3 b) {

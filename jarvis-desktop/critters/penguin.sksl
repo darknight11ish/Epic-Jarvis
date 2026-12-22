@@ -70,27 +70,4 @@ float4 partColour(float id, float3 pos, float3 h, float3 b) {
     return float4(mix(NAVY, WHITE, belly), 0.0);
 }
 
-// Hairs that fan out from the nose on the head, and run down the body: how
-// light the hair at a point is, 0..1. common_tail.sksl's fur block uses it.
-float vn(float2 p) {
-    float2 i = floor(p);
-    float2 f = p - i;
-    f = f * f * (3.0 - 2.0 * f);
-    float4 k = fract(sin(float4(0.0, 12.9, 78.2, 91.1) + dot(i, float2(12.9, 78.2))) * 43758.5);
-    return mix(mix(k.x, k.y, f.x), mix(k.z, k.w, f.x), f.y);
-}
-float hairs(float id, float3 pos) {
-    float2 q;
-    if (id == ID_HEAD || id == ID_EAR) {
-        float3 h = toHead(pos);
-        float2 c = h.xy - float2(0.0, 0.27);
-        q = float2(atan(c.x, c.y) * 26.0, (length(c) + 0.5 * h.z) * 10.0);
-    } else {
-        float3 b = toBody(pos);
-        q = float2(atan(b.x, -b.z) * 18.0, b.y * 12.0 + b.z * 5.0);
-    }
-    q.x += 2.0 * vn(q * 0.35);
-    return 0.6 * vn(q) + 0.4 * vn(q * 2.2);
-}
-
 //@include cub_body.sksl
