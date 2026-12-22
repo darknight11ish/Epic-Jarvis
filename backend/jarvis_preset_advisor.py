@@ -593,7 +593,13 @@ _ASK = re.compile(
     r"|which preset (?:fits|suits|is (?:right|best)) (?:for )?(?:this|that|it)"
     r"|(?:am i|are we) on the right (?:preset|model))",
     re.I)
-_OFF = re.compile(r"(?:stop|quit|don't|do not|no more) (?:suggesting|recommending|offering) (?:presets?|models?)(?: to me)?", re.I)
+# Field test 2026-12-22: "stop suggesting that i switch presets" reached the model,
+# which said it would and saved nothing.
+_OFF = re.compile(
+    r"(?:please )?(?:stop|quit|don't|do not|no more) "
+    r"(?:suggesting|recommending|offering|(?:telling|asking) me to (?:switch|change|swap)(?: to)?) "
+    r"(?:(?:that )?i (?:should )?(?:switch|change|swap)(?: to)? |(?:switching|changing|swapping) )?"
+    r"(?:the |my |a )?(?:another |different )?(?:presets?|models?)(?: to me)?(?: please)?", re.I)
 _ON = re.compile(r"(?:start|resume|keep|begin) (?:suggesting|recommending|offering) (?:presets?|models?)(?: again| to me)?|"
                  r"(?:suggest|recommend) (?:presets?|models?) (?:to me )?again", re.I)
 

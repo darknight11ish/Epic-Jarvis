@@ -1,0 +1,1 @@
+- **"Stop suggesting that I switch presets" now really stops them.** Atlas used to answer that it would, without saving anything.
