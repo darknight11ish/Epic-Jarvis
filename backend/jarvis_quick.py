@@ -56036,20 +56036,6 @@ def _awareness_chat(s: str, text: str) -> Optional[Intent]:
             return Intent("confidence", {"low": low})
     except Exception:                                   # noqa: BLE001
         pass
-    if _MT_PROGRESS.fullmatch(low):
-        return Intent("model_test", {"do": "progress"})
-    if _MT_SHOW.fullmatch(low):
-        return Intent("model_test", {"do": "show"})
-    if _MT_STOP.fullmatch(low):
-        return Intent("model_test", {"do": "stop"})
-    m = _MT_RUN.fullmatch(low)
-    if m:
-        f = {"do": "run", "target": (m.group("preset") or "").lower(),
-             "name": m.group("name") or ""}
-        for key in ("lo", "hi"):
-            if m.group(key):
-                f[key] = int(m.group(key)) * 1024
-        return Intent("model_test", f)
     if _AW_BENCH_SUITES.fullmatch(low) or _AW_BENCH_PLURAL.fullmatch(low):
         return Intent("bench_suites")
     m = _AW_BENCH_TARGET.fullmatch(low)
