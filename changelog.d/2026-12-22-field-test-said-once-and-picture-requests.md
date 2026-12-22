@@ -1,0 +1,1 @@
+- **Less noise:** when an answer already says a tool is switched off, the same note is no longer added under it; asking Atlas to make a picture no longer offers the Pictures & Screens preset, which only reads pictures.

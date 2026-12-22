@@ -86,6 +86,12 @@ _CODE = re.compile(
 _PICTURE = re.compile(
     r"\b(?:screenshot|screen ?shot|photo|picture|image|this (?:chart|graph|diagram)|"
     r"look at (?:this|the) (?:screen|page|image|picture))\b", re.I)
+#: A request to MAKE a picture is not one to read (field test of 2026-12-22:
+#: "create a photo of a red fox" offered the Pictures & Screens preset).
+_MAKE_PICTURE = re.compile(
+    r"\b(?:create|make|draw|generate|paint|design|render)\b(?:\s+(?:me|us))?\s+"
+    r"(?:(?:a|an|some|another)\s+)?(?:\w+\s+){0,2}?(?:photo|picture|image)s?\b", re.I)
+
 _MEDICAL = re.compile(
     r"\b(?:symptom|symptoms|diagnosis|prescription|lab result|lab results|blood test|"
     r"medication|dosage|clinical|patient|my doctor|medical)\b", re.I)
@@ -194,7 +200,7 @@ def signals(text, context_tokens: int = 0, active: Optional[dict] = None) -> lis
     out = set()
     if _MEDICAL.search(t):
         out.add("medical")
-    if _PICTURE.search(t):
+    if _PICTURE.search(t) and not _MAKE_PICTURE.search(t):
         out.add("pictures")
     if _CODE.search(t):
         out.add("coding")

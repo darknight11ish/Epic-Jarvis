@@ -26474,6 +26474,16 @@ def _off_tool_hint(owner_words: str, enabled=None) -> str:
     return ""
 
 
+def _already_said_off(answer: str, line: str) -> bool:
+    """The answer itself already says this tool is switched off and where to turn
+    it on, so the same line under it would say it twice (field test of
+    2026-12-22)."""
+    m = re.search(r'Settings, Tools, "([^"]+)" turns it on', line)
+    said = str(answer or "").lower()
+    return bool(m and "switched off" in said and "settings" in said
+                and m.group(1).lower() in said)
+
+
 def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
     """The switch lines for a request whose tool ships switched off, or [].
 
@@ -26672,7 +26682,8 @@ def _claim_corrections(text: str, steps: list, watch, enabled=None) -> list:
         out.append(line)
     try:
         for line in _off_tool_lines(words, steps, enabled=enabled):
-            out.append(line)
+            if not _already_said_off(text, line):
+                out.append(line)
     except Exception:
         pass
     return out

@@ -360,6 +360,19 @@ def t_the_model_card_names_the_model():
               W.name_the_model(item, plain) == plain)
 
 
+def t_said_once_and_no_preset_for_making_a_picture():
+    import jarvis_preset_advisor as P
+    line = A.OFF_TOOL_CORRECTION.format(what="email-draft", label="Draft an email")
+    said = ('The email-draft tool is switched off: Settings, Tools, "Draft an email" turns it '
+            'on. Who is your landlord?')
+    check("the switch is not said twice", A._already_said_off(said, line))
+    check("... but is added when the answer did not say it",
+          not A._already_said_off("Who is your landlord?", line))
+    check("making a picture offers no preset",
+          "pictures" not in P.signals("create a photo of a red fox in the snow"))
+    check("reading one still does", "pictures" in P.signals("what is in this photo"))
+
+
 def t_a_sum_and_a_holiday_in_one_message():
     c = Q._multi_clauses("add 45 times 19 and tell me what day christmas falls on")
     names = [getattr(Q.match(p), "name", None) for p in c]
