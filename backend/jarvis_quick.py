@@ -4853,6 +4853,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- everyday sentences about memory (jarvis_memory_fix.py, 2026-12-22) ------
+    # "what do you know about me?", "undo that correction", "delete that memory",
+    # "turn off learning", "don't bring up my ex". Whole sentences, raw text.
+    got = _memory_talk(text)
+    if got is not None:
+        return got
+
     # --- habit offers (jarvis_habit_offers.py, 2026-12-14) -----------------------
     # "any habit offers?", "yes to the habit offer", "no to habit offer 2".
     got = _habit_offers(s)
@@ -24171,6 +24178,64 @@ def _run_standing_rules(intent: Intent, temporary: bool) -> Result:
         said = None
     return Result(said or "I could not change your standing rules just now. Nothing was "
                   "changed.", intent.name)
+def _memory_talk(text: str) -> Optional[Intent]:
+    """An everyday sentence about saved memory (jarvis_memory_fix.py)."""
+    try:
+        import jarvis_memory_fix as MF
+        got = MF.parse(text)
+    except Exception:                       # noqa: BLE001 - absent or broken: not ours
+        return None
+    return None if got is None else Intent("memory_talk", dict(got))
+
+
+def _run_memory_talk(f: dict, conversation, now: float) -> Optional[Result]:
+    n = "memory_talk"
+    act = f.get("act")
+    if act in ("on", "off"):
+        import jarvis_settings_registry as SR
+        out = SR.set_background_learning(act == "on")
+        return Result(str(out.said), n)
+    hidden, withheld = _calendar_hidden()
+    if hidden and act in ("about", "last", "which", "undo"):
+        return Result(withheld or "Your memory lists are hidden right now, so I won't read them "
+                      "out here. Unlock Atlas to see them.", n)
+    try:
+        import jarvis_memory as JM
+        import jarvis_memory_fix as MF
+        st = JM.store()
+        if act in ("quiet", "loud"):
+            found = MF.naming(st, str(f.get("words") or ""))
+            if not found:
+                return None                 # nothing saved about it: ordinary chat
+            if len(found) > 10:
+                return Result("More saved facts fit that than I can be sure of, so nothing "
+                              "changed. Say a little more, like a name.", n)
+            done = MF.set_quiet(st, found, act == "quiet")
+            what = "1 saved fact" if done == 1 else f"{done} saved facts"
+            if act == "loud":
+                return Result(f"All right. I can use {what} about that again.", n)
+            return Result(f"All right. I will not bring up {what} about that unless your question "
+                          "mentions it. Nothing was deleted. Brain, Memory lists what is kept "
+                          "quiet.", n)
+        if act == "which":
+            rows = MF.recent(st, CHOICE_MOST)
+            if not rows or not conversation:
+                return Result("Which one? Say \"forget that\" and a few of its words, like "
+                              "\"forget that I like jazz\". Nothing was forgotten.", n)
+            options = [(x["text"], "Puts up a card to forget this one fact",
+                        Intent("forget_fact", {"id": x["id"], "text": x["text"]})) for x in rows]
+            res = _ask_choice(conversation, "Which one should I forget? These are the newest I "
+                              "saved.", options, now, intent=n)
+            res.private = True
+            res.facts = [x["id"] for x in rows]
+            return res
+        words, ids = {"about": MF.about, "last": MF.last_words, "undo": MF.undo_last}[act](st)
+    except Exception as exc:                # noqa: BLE001 - said, not hidden
+        return Result(f"Your saved facts could not be read ({type(exc).__name__}), so nothing "
+                      "changed.", n)
+    return Result(words, n, private=bool(ids), facts=ids)
+
+
 def _own_rules(text: str) -> Optional[Intent]:
     """A question about a rule Atlas itself follows (jarvis_rules.py)."""
     try:
@@ -48620,6 +48685,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_modes(intent)
     if n == "standing_rules":
         return _run_standing_rules(intent, temporary)
+    if n == "memory_talk":
+        return _run_memory_talk(intent.f, conversation, now)
     if n == "own_rules":
         return _run_own_rules(intent, conversation)
     if n == "habit_offers":

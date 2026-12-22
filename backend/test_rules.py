@@ -59,7 +59,7 @@ for r in R.RULES:
     if r["id"] not in R._WHY_RECORDED:
         check(f"{r['id']}: a worked-out reason is called likely", "The likely one" in said)
 check("planned changes are never called built", all(
-    "not built yet" in R.explain(i) for i in ("corrections", "old_chats", "modes")))
+    "not built yet" in R.explain(i) for i in ("old_chats", "modes")))
 
 
 # ---- the right rule for everyday questions ----

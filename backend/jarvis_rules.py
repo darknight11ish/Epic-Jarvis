@@ -159,15 +159,15 @@ RULES = (
        "It is part of automatic learning, in Settings, Learning.",
        ("docs/DECISIONS.md", "Everyday facts about people the owner mentions save automatically"),
        r"(?:other|about) people|my (?:family|friends)|someone else"),
-    _r("corrections", "memory", "Corrections ask first",
-       "If a new fact would replace one I already have, I ask before changing it. The "
-       "exception is where you keep a thing: \"the passport is in the desk now\" updates "
-       "by itself.",
-       "I could misread you and replace something true.",
+    _r("corrections", "memory", "Plain corrections happen at once, with Undo",
+       "When you say something changed, like \"I live in Leeds now\", I update it at once, "
+       "show what it was, and offer Undo. The old fact is kept as history. I still ask first "
+       "when I am not sure, and for health, money, private details or a pinned fact.",
+       "I could misread you and replace something true, so anything doubtful waits.",
        "check", "It was written as a safety check when automatic learning was built, on "
        "24 September 2026. I have no record of you asking for it. On 22 December 2026 you "
-       "chose to loosen it: correct everyday facts at once, show you, and offer Undo. "
-       "That is planned but not built yet.", _CODE,
+       "chose to loosen it: correct everyday facts at once, show you, and offer Undo.",
+       "Turning automatic learning off makes every correction ask again.",
        ("docs/JARVIS-API.md", "a proposal that would replace a stored fact"),
        r"corrections?|correcting|changing (?:a|my) (?:fact|memory)|replac(?:e|ing) (?:a|my) fact",
        why_asks=r"corrections?\b.{0,20}\b(?:need|ask|wait)|ask\b.{0,20}\bbefore\b.{0,12}\b(?:changing|correcting|replacing|updating)\b.{0,14}\b(?:facts?|memory|memories)"),

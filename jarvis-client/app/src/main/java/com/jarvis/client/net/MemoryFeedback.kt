@@ -1,5 +1,6 @@
 package com.jarvis.client.net
 
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -35,6 +36,24 @@ object MemoryFeedback {
     const val NOT_RELEVANT = "not_relevant"
     const val QUIET = "quiet"
 
+    /** Put back the fact a correction replaced at once (2026-12-22). */
+    const val UNDO_CORRECTION = "undo_correction"
+    const val UNDO_LABEL = "Undo"
+    const val UNDO_DONE = "Undone. Atlas is back to the old fact."
+
+    /** The fact a new one corrected without a card: its words, and whether Undo still works. */
+    data class Replaced(val text: String, val undo: Boolean)
+
+    /** `replaced` as the PC sends it, or null. */
+    fun replaced(el: JsonElement?): Replaced? {
+        val o = el as? JsonObject ?: return null
+        val words = o.text("text") ?: return null
+        return Replaced(words, undo = o.flag("undo") == true)
+    }
+
+    /** The desktop's line (memory-used.js `replacedLine`), word for word. */
+    fun replacedLine(was: Replaced): String = "Updated. Was: ${was.text}"
+
     const val WRONG_LABEL = "Wrong"
     const val NOT_RELEVANT_LABEL = "Not relevant here"
     const val QUIET_LABEL = "Don't bring this up"
@@ -56,7 +75,8 @@ object MemoryFeedback {
     const val NOT_RUNNING = "Not changed. Atlas's memory is not running on your PC right now."
 
     /** The kinds this app sends; anything else is never sent. */
-    fun isKind(kind: String): Boolean = kind == WRONG || kind == NOT_RELEVANT || kind == QUIET
+    fun isKind(kind: String): Boolean = kind == WRONG || kind == NOT_RELEVANT ||
+        kind == QUIET || kind == UNDO_CORRECTION
 
     /**
      * The body of one tap: one id, one kind, and only what that kind takes.
@@ -72,6 +92,7 @@ object MemoryFeedback {
                 buildJsonObject { put("id", id); put("kind", NOT_RELEVANT); put("question", q) }
             }
             QUIET -> buildJsonObject { put("id", id); put("kind", QUIET); put("on", on) }
+            UNDO_CORRECTION -> buildJsonObject { put("id", id); put("kind", UNDO_CORRECTION) }
             else -> return null
         }
         return obj.toString()
@@ -81,6 +102,7 @@ object MemoryFeedback {
     fun doneLine(kind: String): String = when (kind) {
         WRONG -> WRONG_DONE
         NOT_RELEVANT -> NOT_RELEVANT_DONE
+        UNDO_CORRECTION -> UNDO_DONE
         else -> QUIET_DONE
     }
 

@@ -732,8 +732,12 @@ import {
   readUsed,
   REMEMBERED_LINE_TITLE,
   REMEMBERED_TITLE,
+  replacedLine,
   rowActions,
   SHOW_ALL,
+  UNDO_CORRECTION,
+  UNDO_DONE,
+  UNDO_TITLE,
 } from "./memory-used.js";
 import {
   ABOUT_EMPTY,
@@ -8445,8 +8449,9 @@ function savedFactsNode() {
         state: f.current ? "ok" : "idle",
         title: f.erasedAt ? erasedLine(f.erasedAt)
           : f.leftOut ? Topics.WORDS.used_left_out : (f.text || "(no text)"),
-        meta: marks,
+        meta: [replacedLine(f), ...marks].filter(Boolean),
         actions: past ? [] : [
+          ...(acts.undo ? [undoCorrectionButton(f)] : []),
           ...(acts.forget ? [button("Forget", () => forgetSaved(f),
             { danger: true, live: true, title: "Stop this being recalled. There is no undo." })] : []),
           ...(acts.erase ? [button(ERASE_LABEL, () => eraseSaved(f),
@@ -8753,11 +8758,12 @@ function paintAutoList() {
       state: "ok",
       title: f.text || "(no text)",
       // 2026-12-13: the owner's own words it was learned from, when kept.
-      meta: [factMeta(f), topicMark(f), saidLine(f)],
+      meta: [factMeta(f), topicMark(f), saidLine(f), replacedLine(f)],
       // Nothing is changed while the pane shows a past moment (memoryWrite).
       actions: past ? [] : [
         ...[pinButton(f)].filter(Boolean),
         ...[shareButton(f)].filter(Boolean),
+        ...(f.replaced && f.replaced.undo ? [undoCorrectionButton(f)] : []),
         ...(f.quiet ? [unquietButton(f)] : []),
         button("Forget", () => forgetAuto(f),
           { danger: true, live: true, title: "Stop this being recalled. There is no undo." }),
@@ -9362,6 +9368,14 @@ async function loadQuiet() {
     return;
   }
   if (state.view === "memory") paintQuiet();
+}
+
+/** Undo a correction Atlas made at once: the old fact comes back. */
+function undoCorrectionButton(f) {
+  return button(UNDO_LABEL,
+    () => memoryWrite("brain_memory_feedback", { id: Number(f.id), kind: UNDO_CORRECTION },
+      UNDO_DONE),
+    { live: true, title: UNDO_TITLE });
 }
 
 /** "Bring it up again": one fact, the owner's own tap, like Pin. */
