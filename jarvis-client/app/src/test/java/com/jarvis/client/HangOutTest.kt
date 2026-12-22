@@ -1,5 +1,6 @@
 package com.jarvis.client
 
+import com.jarvis.client.data.FaceLife
 import com.jarvis.client.data.HangOut
 import com.jarvis.client.data.HangOut.Room
 import com.jarvis.client.face.FaceExtras
@@ -54,5 +55,39 @@ class HangOutTest {
     @Test
     fun a_walk_round_a_corner_goes_through_it() {
         assertTrue(1000.0 to 600.0 in HangOut.walk("edges", 900.0 to 600.0, room, 0.9, 0.0))
+    }
+}
+
+/** Leaving its place inside the app: the desktop's mayRoam, and never over something serious. */
+class FaceLifeTest {
+    private val ok = { why: FaceLife.Why, state: FaceState, roam: String ->
+        FaceLife.mayRoam(why, state, serious = false, offline = false, still = false, reduced = false, roam = roam, moveUi = true)
+    }
+
+    @Test
+    fun it_stays_home_unless_it_may_go() {
+        val point = FaceLife.Why.POINT
+        val stroll = FaceLife.Why.STROLL
+        assertTrue(ok(point, FaceState.IDLE, "helps"))
+        assertFalse(ok(point, FaceState.IDLE, "never"))
+        assertFalse(ok(stroll, FaceState.IDLE, "helps"))
+        assertTrue(ok(stroll, FaceState.IDLE, "often"))
+        for (s in listOf(FaceState.APPROVAL, FaceState.ERROR, FaceState.STANDBY)) for (w in listOf(point, stroll)) assertFalse("$s", ok(w, s, "often"))
+        for (i in 0..3) assertFalse(
+            FaceLife.mayRoam(point, FaceState.IDLE, i == 0, i == 1, i == 2, i == 3, "often", true),
+        )
+    }
+
+    @Test
+    fun a_walk_starts_and_ends_where_it_should_and_a_seat_is_on_the_screen() {
+        val a = FaceLife.Spot(0f, 0f, 200f)
+        val b = FaceLife.Spot(100f, 600f, 90f)
+        assertEquals(a, FaceLife.between(a, b, 0f))
+        val end = FaceLife.between(a, b, 1f)
+        assertEquals(b.y, end.y, 0.01f)
+        for (right in listOf(true, false)) for (top in listOf(-40f, 10f, 500f, 2000f)) {
+            val s = FaceLife.seat(12f, top, 390f, right, 400f, 800f)
+            assertTrue("$s", s.x >= 4 && s.y >= 4 && s.x + s.s <= 396.1f && s.y + s.s <= 796.1f)
+        }
     }
 }

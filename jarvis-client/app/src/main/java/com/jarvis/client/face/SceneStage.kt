@@ -80,6 +80,13 @@ object SceneStage {
     /** The scene has been read. */
     val ready: Boolean get() = scene != null
 
+    /** Whether there is a flat copy of this face to curl round Send. */
+    fun knowsPet(face: String): Boolean = (scene?.value("FUR") as? Map<*, *>)?.containsKey(face) == true
+
+    /** That pet, as the scene's own small picture (SvgDraw draws it). Sizes in dp. */
+    fun pet(face: String, w: Double, h: Double, corner: Double, pose: Map<String, Any>): String? =
+        runCatching { scene?.call("hug", face, w, h, corner, pose) as? String }.getOrNull()
+
     /** One place, still, for the Face studio. Slow: never on the main thread. */
     fun placePicture(place: String, px: Int): Bitmap? = scene?.takeIf { ExtrasNow.facts?.places?.contains(place) == true }?.let { small(it, place, "", false, px) }
 

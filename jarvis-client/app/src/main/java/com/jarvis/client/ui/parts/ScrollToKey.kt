@@ -222,6 +222,8 @@ fun ScrollToKeyOnce(
         val target = key ?: return@LaunchedEffect
         val report: () -> Unit = {
             runCatching { visited(target) }
+            // "Brings things to you": the face may walk over and sit on it.
+            runCatching { FaceLifeSpots.point(state, target) }
             done()
         }
         // One line per step, prefixed with the key so a log with two jumps in it

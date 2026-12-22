@@ -5862,6 +5862,17 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+            // The face out of its box ("Freedom to roam"): a picture over the
+            // screen that lets every touch through. A waiting card sends it home.
+            com.jarvis.client.ui.parts.FaceLifeLayer(
+                screen = nav.current,
+                face = face,
+                state = faceState,
+                serious = faceSerious || pending.isNotEmpty(),
+                offline = faceOffline,
+                still = stillAnimal,
+                reduced = calmMotion,
+            )
             // The live activity panel (ui/ActivityPanelView.kt): a small pill at
             // the top while Atlas works, and the panel it opens. Drawn last so it
             // sits above the screen, and outside NavScreens so a screen change

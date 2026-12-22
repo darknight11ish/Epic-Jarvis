@@ -206,11 +206,12 @@ data class ExtraFrame(
  * One face's side of it: eases between what [ExtrasNow] says. The desktop's
  * `paintPlace`, `lifeStep` and `wearSway`, number for number.
  *
- * @param floating this is the face over other apps: no place there (the
- *   screen shows through), and it is the one that hangs out.
+ * @param floating the face is out of its box: no place there, the screen
+ *   shows through.
+ * @param hangs it is the one that hangs out over other apps.
  * @param fixed this look whatever the PC says: the Face studio's small pictures.
  */
-class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look? = null) {
+class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look? = null, private val hangs: Boolean = floating) {
     private val now = ExtrasNow
     private var f = ExtraFrame.NONE
     private var clock = 0.0          // the place's, held still when nothing should move
@@ -228,7 +229,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
     private val sway = Sway()
 
     /** Hanging out over other apps, with the owner's yes. */
-    private fun hanging(x: FaceExtras?) = floating && x?.on("hang") == true
+    private fun hanging(x: FaceExtras?) = hangs && x?.on("hang") == true
 
     /**
      * What the face shows while it rests: "When nothing happens: Naps" is

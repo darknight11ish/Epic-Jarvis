@@ -165,6 +165,9 @@ import com.jarvis.client.ui.parts.Pill
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Primary
 import com.jarvis.client.ui.parts.Quiet
+import com.jarvis.client.ui.parts.faceHome
+import com.jarvis.client.ui.parts.facePerch
+import com.jarvis.client.ui.parts.sendPet
 import com.jarvis.client.ui.parts.RemindersIcon
 import com.jarvis.client.ui.parts.Rule
 import com.jarvis.client.ui.parts.SettingsIcon
@@ -3437,7 +3440,8 @@ private fun FaceBlock(
                         face = state.face,
                         bindings = state.bindings,
                         notches = state.attention.pending,
-                        modifier = Modifier.fillMaxSize(),
+                        // It may go for a walk (FaceLifeLayer); its place is empty then.
+                        modifier = Modifier.fillMaxSize().faceHome(),
                         // Both levels were being measured and thrown away. The recorder
                         // computes an RMS per audio buffer and the speaker one per chunk,
                         // precisely so the reactor breathes with the real voice rather than
@@ -6267,6 +6271,7 @@ private fun Composer(
         Box(
             Modifier
                 .weight(1f)
+                .facePerch()
                 .clip(radii.controlShape)
                 .background(chrome.surface2)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -6316,6 +6321,16 @@ private fun Composer(
         Box(
             Modifier
                 .height(48.dp)
+                // A small copy of the face curls round it while there is
+                // something to send. A picture: it takes no touch.
+                .sendPet(
+                    face = state.face,
+                    words = text,
+                    sending = state.streaming,
+                    quiet = state.faceSerious || state.faceOffline || state.attention.pending > 0 ||
+                        state.faceState == FaceState.APPROVAL || state.faceState == FaceState.ERROR,
+                    still = state.stillAnimal || state.calmMotion,
+                )
                 .clip(radii.controlShape)
                 .background(
                     when {
