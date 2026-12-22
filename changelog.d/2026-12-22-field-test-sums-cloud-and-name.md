@@ -1,0 +1,1 @@
+- **Sums, the cloud and the name:** "12x13" is answered by the PC and plain arithmetic is no longer tagged "from memory"; a wording about asking the cloud that stays on the PC no longer makes Atlas claim it is sending; weather answers and the model's note about this PC say Atlas.

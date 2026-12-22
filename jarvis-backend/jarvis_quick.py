@@ -7193,7 +7193,8 @@ _PERCENT_OF = re.compile(
 #: 2026-12-22: "add 45 times 19 and ..." went to the model, which then had to
 #: be corrected for saying it had calculated it).
 _PLAIN_SUM = re.compile(
-    r"(?:(?:what(?:'s|s|\s+is)|calculate|compute|work\s+out|add|multiply)\s+)"
+    r"(?:(?:what(?:'s|s|\s+is)|calculate|compute|work\s+out|add|multiply)\s+"
+    r"|(?=\d{1,9}\s*(?:times|x|\*|plus|\+)))"
     r"(?P<a>\d{1,9})\s*(?P<op>times|multiplied\s+by|x|\*|plus|\+|minus)\s*(?P<b>\d{1,9})")
 _HOLIDAYS = {"christmas": (12, 25, "Christmas Day"), "christmas day": (12, 25, "Christmas Day"),
              "christmas eve": (12, 24, "Christmas Eve"), "boxing day": (12, 26, "Boxing Day"),

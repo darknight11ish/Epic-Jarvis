@@ -329,6 +329,23 @@ def t_a_mixed_message_is_never_saved_as_one_to_do():
         check(said, i is not None and i.name == want, i and i.name)
 
 
+def t_sums_and_the_cloud():
+    import jarvis_confidence as C
+    for said, want in (("12x13", "156"), ("12 times 13", "156"), ("what is 12 x 13", "156")):
+        r = Q.answer(said, now=NOW)
+        check(said, r is not None and want in r.reply, r and r.reply)
+    for said in ("12x13", "what is 144 / 12?"):
+        codes = [c for _, c, _ in C.evidence(said, "12")]
+        check(said + " is not tagged as from memory", "memory_only" not in codes, codes)
+    codes = [c for _, c, _ in C.evidence("what is the capital of Peru", "Lima")]
+    check("a fact question still is", "memory_only" in codes, codes)
+    msgs = [{"role": "user", "content": "ask the cloud to explain tides"}]
+    check("the local model is told nothing was sent",
+          A._CLOUD_LOCAL_NOTE in [m["content"] for m in A.with_cloud_mention_note(msgs)])
+    plain = [{"role": "user", "content": "why is the sky blue"}]
+    check("... and only then", A.with_cloud_mention_note(plain) == plain)
+
+
 def t_a_sum_and_a_holiday_in_one_message():
     c = Q._multi_clauses("add 45 times 19 and tell me what day christmas falls on")
     names = [getattr(Q.match(p), "name", None) for p in c]

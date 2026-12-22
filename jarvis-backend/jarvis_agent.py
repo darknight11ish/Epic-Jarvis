@@ -22202,7 +22202,7 @@ def runtime_identity_line(*, probes: Optional[dict] = None) -> str:
         ("vault", f.get("vault") or "unknown"),
         ("devices", f.get("devices") or "unknown"),
     ]
-    runtime = ("Runtime: Jarvis on " + values[0][1] + " (local model: " + values[1][1]
+    runtime = ("Runtime: Atlas on " + values[0][1] + " (local model: " + values[1][1]
                + ", preset: " + values[2][1] + ", cloud escalation: " + values[3][1]
                + ", vault: " + values[4][1] + ", devices: " + values[5][1] + ").")
     return runtime + "\n" + RUNTIME_RULE
@@ -22353,6 +22353,29 @@ def without_old_sure_lines(msgs: list) -> list:
     return out
 
 
+#: The owner mentions asking the cloud. A wording the router did not take as a
+#: request reaches this PC's model, which said "sending" and was then corrected
+#: (field test of 2026-12-22). Nothing about the routing changes.
+_CLOUD_MENTION = re.compile(r"\b(?:ask|send|get|use|try)\b[^.!?\n]{0,40}\bcloud\b", re.I)
+_CLOUD_LOCAL_NOTE = ("You are running on this PC and nothing has been sent to any cloud "
+                     "service for this message. Never say you are sending or asking. If the "
+                     "owner wants the cloud, tell them to say: send this to the cloud, "
+                     "followed by the question.")
+
+
+def with_cloud_mention_note(msgs: list) -> list:
+    """A copy with that note before the newest user message, when it names the cloud."""
+    text = _newest_user_text(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not text or not _CLOUD_MENTION.search(text):
+        return list(msgs)
+    at = users[-1]
+    msg = {"role": "system", "content": _CLOUD_LOCAL_NOTE}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
 def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    next_time: str = "", spoken: bool = False, live: bool = False,
                    cut_off: str = "", crisis: bool = False,
@@ -22383,6 +22406,7 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # Today's date and the time, only for a question that needs them.
     out = with_date_note(out)
     out = with_recap_note(out)
+    out = with_cloud_mention_note(out)
     # The tool dossier (2026-11-04): only for a turn about one of its own tools,
     # and "" on every other turn - so this adds nothing and the warm-up sends
     # exactly what it sent before. Reference material, not instruction, so it

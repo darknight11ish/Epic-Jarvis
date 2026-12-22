@@ -717,21 +717,21 @@ def weather_now(*, now: Optional[float] = None, deps: Optional[Deps] = None) -> 
     thread, box = _in_thread(_read_weather, now, deps, "\"what's the weather?\"")
     thread.join(deps.deadline)
     if thread.is_alive():
-        return {"text": "Jarvis could not read the weather: your Home Assistant did not answer "
+        return {"text": "Atlas could not read the weather: your Home Assistant did not answer "
                         "in time.", "read": []}
     s = box.get("out") or _section("weather", WEATHER_TITLE, "failed",
                                    f"Not read: something went wrong ({box.get('error', 'unknown')}).")
     if s["state"] != "ok":
-        return {"text": f"Jarvis could not read the weather. {s['summary']}", "read": []}
+        return {"text": f"Atlas could not read the weather. {s['summary']}", "read": []}
     lines = [s["summary"]] + [i + "." for i in s["items"]]
     return {"text": " ".join(lines) + " (From your own Home Assistant.)",
             "read": [WEATHER_TOOL]}
 
 
-WEATHER_NOT_HERE = ("Jarvis has no weather to tell you: it comes only from your own Home "
-                    "Assistant, which is not set up for Jarvis on this PC, and Jarvis looks "
+WEATHER_NOT_HERE = ("Atlas has no weather to tell you: it comes only from your own Home "
+                    "Assistant, which is not set up for Atlas on this PC, and Atlas looks "
                     "nothing up on the internet for it.")
-WEATHER_ASKS_NOW = ("The weather was not read: your settings ask for a yes each time Jarvis "
+WEATHER_ASKS_NOW = ("The weather was not read: your settings ask for a yes each time Atlas "
                     "reads Home Assistant (\"What asks first\"), and a quick answer does not "
                     "raise a card for that.")
 
