@@ -124,3 +124,16 @@ and branch `claude/bundle-2`.
 Desktop backend 0.2.944, phone app 0.2.7263. No private test model server is
 running. The owner has a first 5-step testing checklist: answer buttons, choice
 count by chat, "what faces do you have?", Read aloud, a 2-minute reminder.
+
+## Update 2026-12-21, evening: merging is yours
+
+The owner decided the second account does **all merging**. The first account has
+stopped its merge helper and will not merge, rebase or bundle. New features stay
+frozen until the backlog is down.
+
+- Stacked order: #2287 -> #2294 -> #2298 -> #2299 -> #2307; #2289 before #2290.
+- #2281 also carries the tutorials commit in #2285 (keep main's version).
+- #2301 is the owner's Coding preset switch (follow-up to #2283).
+- #2280 may fail test_claims. #2284's base (#2275) has merged: retarget to main.
+- #2291 is the first account's bundle (#2269 #2102 #2124 #2169 #2176 #2201 #2229);
+  check for overlap with your #2302.
