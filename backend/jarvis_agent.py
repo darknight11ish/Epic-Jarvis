@@ -25000,6 +25000,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # code's own with their own disclaimer.
         if (not private and not watch.crisis and not out.gone and not claimed_undone
                 and not _follow_line
+                # A turn about the owner's screen leaves no file behind.
+                and not watch.screen and not _has_screen_text_part(convo)
                 and not any(s.get("tool") == RETIREMENT_TOOL for s in steps)):
             try:
                 import jarvis_confidence as _JC
