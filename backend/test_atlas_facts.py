@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime
 import os
 import re
+import socket
 import sys
 import tempfile
 import traceback
@@ -33,6 +34,18 @@ os.environ["OPENJARVIS_CONFIG_DIR"] = str(_TMP / "config")
 os.environ["JARVIS_SCHEDULE_DB"] = str(_TMP / "schedule.db")
 os.environ["OPENJARVIS_HOME"] = str(_TMP)
 os.environ["JARVIS_HOME"] = str(_TMP)
+
+
+
+def _no_network(*_args, **_kwargs):
+    """No suite run may reach a model server: on the owner's PC the real ones
+    are running, and a request there can load a model over the one in use."""
+    raise ConnectionRefusedError("test_atlas_facts.py makes no connections")
+
+
+socket.socket.connect = _no_network
+socket.socket.connect_ex = _no_network
+socket.create_connection = _no_network
 
 import jarvis_atlas_facts as F  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
