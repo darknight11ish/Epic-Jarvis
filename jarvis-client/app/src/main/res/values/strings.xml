@@ -51,6 +51,8 @@
     <string name="channel_approval_quiet_desc">Approvals that can be undone and stay
         on your desktop, and approvals raised only because a message tried to hurry
         you. Shown without a sound.</string>
+    <string name="channel_heads_up_name">Heads-up about approvals</string>
+    <string name="channel_heads_up_desc">Which approvals a job will need, and when a job leaves that plan.</string>
     <string name="channel_alarm_name">Alarms and urgent alerts</string>
     <string name="channel_alarm_desc">An alarm, or a "tell me when" you marked urgent.
         Rings and vibrates until you look. It uses the alarm sound, so Do Not Disturb

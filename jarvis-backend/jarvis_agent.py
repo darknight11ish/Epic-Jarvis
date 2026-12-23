@@ -12284,6 +12284,115 @@ _AFTER_OUTSIDE_EXTRA_RX = {name: tuple(re.compile(rx, re.I) for rx in patterns)
 }.items()}
 
 
+def _new_heads_up():
+    """A jarvis_heads_up.Tracker, or None on a backend without the module."""
+    try:
+        import jarvis_heads_up
+        return jarvis_heads_up.Tracker()
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def _heads_up_action(name: str, args: Optional[dict] = None) -> Optional[str]:
+    """The gate action a call to `name` would be put to, when that would put a
+    card in front of a person; None when it would not (or it is not a tool).
+    READ ONLY - it asks nobody and changes nothing."""
+    tool = TOOLS.get(name)
+    if tool is None:
+        return None
+    args = args if isinstance(args, dict) else {}
+    try:
+        lookup = tool.gate_lookup_name(args) if tool.gate_lookup_name else name
+    except Exception:                                   # noqa: BLE001
+        lookup = name
+    action = lookup
+    try:
+        import jarvis_gate
+        action, _ = jarvis_gate.action_for_tool(lookup, args)
+    except Exception:                                   # noqa: BLE001
+        pass
+    return action if _would_ask(name, action) else None
+
+
+def _heads_up_schema(watch, offered) -> Optional[dict]:
+    """The `approvals_ahead` call's schema when this round may offer it: the
+    owner's own words read like a job with several steps, nothing outside has
+    been read, no heads-up was given yet, and at least one offered tool asks."""
+    tracker = getattr(watch, "heads_up", None)
+    if tracker is None or tracker.given or _read_outside_text(watch):
+        return None
+    try:
+        import jarvis_heads_up
+        if not jarvis_heads_up.looks_like_a_job(getattr(watch, "newest_own_words", "")):
+            return None
+        names = [n for n in (offered or ()) if n in TOOLS]
+        if not any(_heads_up_action(n) for n in names):
+            return None
+        return jarvis_heads_up.schema(names)
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def _call_args(call: dict) -> dict:
+    """A model call's arguments as a dict ({} when they cannot be read)."""
+    raw = (call.get("function") or {}).get("arguments")
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw or "{}")
+        except ValueError:
+            return {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def _heads_up_from_calls(watch, calls: list, names, tell_owner) -> None:
+    """One reply that already asks for two or more tools that need approval:
+    said before the first card, with no help from the model."""
+    tracker = getattr(watch, "heads_up", None)
+    if tracker is None or tracker.given:
+        return
+    if any(str((c.get("function") or {}).get("name") or "") == HEADS_UP_TOOL for c in calls):
+        return                          # the model's own list covers this reply
+    found = []
+    for call in calls:
+        # A combined tool's call is judged as its member's, as the loop does.
+        expanded, _problem = expand_combined_call(call, names)
+        call = expanded if expanded is not None else call
+        name = str((call.get("function") or {}).get("name") or "")
+        args = _call_args(call)
+        if _heads_up_action(name, args):
+            found.append((name, args))
+    if len(found) < 2:
+        return
+    queue = list(found)
+
+    def asks(name):
+        for i, (n, args) in enumerate(queue):
+            if n == name:
+                del queue[i]
+                return _heads_up_action(n, args)
+        return None
+
+    tracker.forecast([n for n, _ in found], asks, tell_owner)
+
+
+def _heads_up_call(call: dict, convo: list, watch, offered, tell_owner) -> None:
+    """The model's `approvals_ahead` call: count the cards, tell the owner,
+    answer the model. Runs nothing and asks nobody."""
+    tracker = getattr(watch, "heads_up", None)
+    steps = _call_args(call).get("steps")
+    said = ""
+    if tracker is not None and not tracker.given and not _read_outside_text(watch):
+        said = tracker.forecast(
+            [n for n in (steps if isinstance(steps, list) else []) if n in (offered or ())],
+            _heads_up_action, tell_owner)
+    note = ("The owner has been told which approvals are coming. Nothing is approved and "
+            "nothing has run. Now do the job; each step asks as usual."
+            if said else
+            "Noted; nothing to warn about. Now do the job as usual.")
+    convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                  "content": _tool_content({"ok": True, "note": note})})
+
+
 def _read_outside_text(watch) -> bool:
     """Has this turn read anything that is NOT the owner's own record? A
     memory_search (the owner's own saved facts) is not outside text."""
@@ -15290,6 +15399,9 @@ class _TurnWatch:
         # owner - what "the devices you named" is checked against
         # (LIGHTS_WITHOUT_CARD). "" otherwise.
         self.newest_own_words = ""
+        # "Heads up" (jarvis_heads_up.py): this answer's one forecast of the
+        # approvals a job will need. It decides nothing.
+        self.heads_up = _new_heads_up()
         self.newest_raw = ""         # the newest question's words as sent (side talk)
         if users:
             i = max(j for j, m in enumerate(raw) if m.get("role") == "user")
@@ -16088,6 +16200,8 @@ CORE_TOOLS = ("calculator", "memory_search", "calendar_read", "email_check",
 
 #: The name of the one tool that opens a group.
 MORE_TOOLS = "more_tools"
+#: jarvis_heads_up.TOOL, as a literal (the module is optional at import time).
+HEADS_UP_TOOL = "approvals_ahead"
 
 #: The groups `more_tools` can open, in the fixed order they are shown:
 #: (name, what it is for - a few words the model reads, members).
@@ -24219,8 +24333,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             learned=learned,
             web_note=(offer_tools and "web_search" in offer["shown"]
                       and _wants_fresh(diet_question)))
+        ahead = (_heads_up_schema(watch, expand_shown(offer["shown"]))
+                 if offer_tools and not private else None)
         body = chat_body(cur["model"], sent_messages, opts,
-                         offer["schemas"] if offer_tools else None,
+                         (offer["schemas"] + [ahead] if ahead else offer["schemas"])
+                         if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",
                          ollama_url=base_url, per_turn=think_per_turn)
         # THE WINDOW THIS TURN NAMES (2026-11-15). The pooled lane's preset gives
@@ -25050,6 +25167,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                                   "it can read, search and answer, but it does "
                                   "not run actions."})
                 continue
+            _heads_up_from_calls(watch, calls, names, tell_owner)
             for call in calls:
                 if out.gone:
                     raise ClientGone()
@@ -25080,6 +25198,12 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                     # model is told so in words - it answers with what it has
                     # instead of being cut off mid-job. Only ever refuses more.
                     _turn_budget_refusal(call, convo, steps, say_step)
+                    continue
+                if (call.get("function") or {}).get("name") == HEADS_UP_TOOL:
+                    # Only tells the owner which approvals are coming: runs
+                    # nothing, asks nobody (jarvis_heads_up.py).
+                    _heads_up_call(call, convo, watch, expand_shown(offer["shown"]),
+                                   tell_owner)
                     continue
                 if (AFTER_OUTSIDE_FILTER and _read_outside_text(watch) and (call.get("function") or {}).get("name") not in
                         (None, "") and not callable_after_outside(
@@ -28853,6 +28977,14 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # The gate may wait minutes for a person. Say so to the app (after a
         # moment, so a tool the gate lets straight through never flashes it).
         out.set_status("approval")
+        # "Heads up" (jarvis_heads_up.py): a card the forecast did not have
+        # is said so before it is raised. It changes nothing about the card.
+        tracker = getattr(watch, "heads_up", None)
+        if tracker is not None and _would_ask(name, action_name):
+            if cover.get("new"):
+                tracker.left_github_plan(tell_owner)
+            else:
+                tracker.card_coming(name, action_name, tell_owner)
         detail, prompt = _card_words()
         # Kept with the step if the app goes away before it runs, so a replay
         # can prove it is still these exact words (2026-12-13).

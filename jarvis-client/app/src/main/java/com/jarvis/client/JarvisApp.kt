@@ -119,6 +119,18 @@ class JarvisApp : Application() {
             },
         )
 
+        // "Heads up": which approvals a job will need. Its own channel so the
+        // owner can turn its sound off without touching approvals.
+        manager.createNotificationChannel(
+            NotificationChannel(
+                com.jarvis.client.service.HeadsUpNotifier.CHANNEL_ID,
+                getString(R.string.channel_heads_up_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = getString(R.string.channel_heads_up_desc)
+            },
+        )
+
         // Alarms and urgent "tell me when"s (2026-09-25: "alarms that keep
         // ringing"; ScheduleNotifier.postRinging). Its own channel because the
         // sound belongs to the channel: the ALARM sound, with alarm usage, so

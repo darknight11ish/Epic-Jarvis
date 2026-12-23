@@ -2520,7 +2520,7 @@ change: these reads only re-confirm `/api/pending` (they can discover a change
 the pump failed to announce, which is the point), they introduce no state change
 of their own, and none of them can approve or deny anything. Kinds: `approval`, `proposal`,
 `finding`, `power`, `persona`, `model`, `activity`, `appearance`, `step`,
-`deep`, `memory_saved`, `schedule`, `focus`, `wellbeing`, `hello`. (`step` is the tool loop saying what it is doing - asking the model,
+`deep`, `memory_saved`, `schedule`, `focus`, `wellbeing`, `heads_up`, `hello`. (`step` is the tool loop saying what it is doing - asking the model,
 a tool starting, finishing or refused - with tool names from its own table
 and nothing else; `jarvis_agent._step_event`. Brain → Now renders it (the
 tab was called "Live" until 2026-09-28, renamed so it is not confused with
@@ -2569,6 +2569,12 @@ gestures"). The animal faces hold a neutral pose while it is true; the
 PC's spoken sound turns plain by itself (no app change). The desktop reads it
 and holds the serious pose (`noteWellbeing`, `jarvis-desktop/src/jarvis-link.js`);
 the phone's side of it is still to build - JARVIS-API §38.1 says what each must read.)
+
+`heads_up` says which approvals a job will need, or that a job left that plan
+(`jarvis_heads_up.py`, 2026-12-23; JARVIS-API §123.7). Its one line of text is
+built only from the PC's own card titles, never from anything read, typed or
+written by the model, and both apps hide it behind generic words when locked.
+It approves nothing; both apps only show it.
 
 **Every event is a doorbell.** Count, ids, and what is needed to route —
 never content. That includes `activity`'s sentence: while Jarvis drives a

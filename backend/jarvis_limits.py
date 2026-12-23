@@ -1368,6 +1368,20 @@ LIMITS: tuple = (
           note="Only what Atlas offers by itself, like tidying memory or a "
                "reminder idea. Your own reminders and alarms always go off.",
           says=_nudges_says),
+    # "Heads up" (jarvis_heads_up.py, 2026-12-23): WHERE the owner is told
+    # which approvals a job will need, and when it leaves that plan. The chat
+    # line is said either way, and approval cards notify as before. Neither
+    # direction loosens anything, so neither asks.
+    Limit("heads_up_popup", "heads_up", "popup",
+          "Heads-up about approvals: pop-up on your PC", "bool", True,
+          loosening="none", app="both",
+          note="A Windows pop-up when Atlas warns which approvals a job will "
+               "need, or when the job goes off that plan. It approves nothing."),
+    Limit("heads_up_phone", "heads_up", "phone",
+          "Heads-up about approvals: notification on your phone", "bool", True,
+          loosening="none", app="both",
+          note="A notification on your phone for the same two things. It "
+               "approves nothing."),
 ) + _notify_rows() + _STANDBY_ROWS
 
 

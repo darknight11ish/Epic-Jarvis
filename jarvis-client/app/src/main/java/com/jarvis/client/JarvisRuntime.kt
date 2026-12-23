@@ -3119,6 +3119,9 @@ object JarvisRuntime {
                 ?.let { _lockdown.value = it }
             "trusted" -> _trusted.value =
                 com.jarvis.client.net.AsksFirst.trustedFrom(event.data as? JsonObject)
+            // "Heads up" (jarvis_heads_up.py): which approvals a job will
+            // need, or that it left that plan. A replayed one is old news.
+            com.jarvis.client.net.HeadsUp.EVENT -> if (!replayed) onHeadsUpEvent(event.data)
             // A focus session started, changed (locked on, a drift began or
             // ended, paused...) or ended (`{"state"}` only, or a callout's
             // number - a doorbell, never what was in front). Mind's "Focus
@@ -15789,6 +15792,14 @@ object JarvisRuntime {
     // and every write is still held on a stale link (rule 4).
 
     private val quotesShown = LinkedHashSet<String>()
+
+    private fun onHeadsUpEvent(data: kotlinx.serialization.json.JsonElement?) {
+        val told = com.jarvis.client.net.HeadsUp.from(data) ?: return
+        val context = appContext ?: return
+        com.jarvis.client.service.HeadsUpNotifier.post(
+            context, told, locked = notificationsLocked(settings.security.value),
+        )
+    }
 
     private fun onQuoteEvent(data: kotlinx.serialization.json.JsonElement?) {
         val sent = com.jarvis.client.net.Quotes.sentFrom(data) ?: return

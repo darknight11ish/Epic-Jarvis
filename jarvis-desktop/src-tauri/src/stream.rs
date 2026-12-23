@@ -1019,6 +1019,15 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
             tauri::async_runtime::spawn(toast_handoff(app.clone(), event.data.clone()));
         }
 
+        // "Heads up" (backend jarvis_heads_up.py): `{"kind": "ahead" |
+        // "off_plan", "line", "popup", "phone"}` - which approvals a job will
+        // need, or that it left that plan. The line is built from the PC's own
+        // card titles, never from anything read. It approves nothing and opens
+        // nothing; `popup` is the owner's switch for this PC. Fanned out below.
+        "heads_up" => {
+            tauri::async_runtime::spawn(toast_heads_up(app.clone(), event.data.clone()));
+        }
+
         // finding | persona | model | voice — nothing here consumes them, and
         // nothing here should: they are fanned out below like everything else,
         // and the surface that renders one owns what it means.
@@ -1033,6 +1042,41 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
     crate::emit_all(app, crate::events::JARVIS_EVENT, frame.clone());
     // The HUD gets the same frame by a different road; see `push_to_hud`.
     crate::push_to_hud(app, "event", &frame);
+}
+
+/// The title and body a `heads_up` event shows, or `None` when the owner
+/// switched this PC's pop-up off (or the event carries no line). Under App lock
+/// or "Hide memory lists" only generic words are used.
+pub(crate) fn heads_up_words(data: &serde_json::Value, locked: bool) -> Option<(String, String)> {
+    if data["popup"].as_bool() != Some(true) {
+        return None;
+    }
+    let line = data["line"]
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())?;
+    let title = if data["kind"].as_str() == Some("off_plan") {
+        "Atlas left the plan"
+    } else {
+        "Atlas will need your yes"
+    };
+    let body = if locked {
+        "Unlock to see what it is asking for.".to_string()
+    } else {
+        line.chars().take(400).collect()
+    };
+    Some((title.to_string(), body))
+}
+
+/// The pop-up for a `heads_up` event. It only tells: nothing on it approves.
+async fn toast_heads_up(app: AppHandle, data: serde_json::Value) {
+    if !crate::notifications::may_post(&app, crate::notifications::Kind::Other) {
+        return;
+    }
+    let locked = crate::commands::toast_privacy_on(&app);
+    if let Some((title, body)) = heads_up_words(&data, locked) {
+        crate::commands::notify(&app, &title, &body);
+    }
 }
 
 /// Shows a toast when a captcha or sign-in page is waiting for the owner
@@ -2564,5 +2608,34 @@ mod hud_raise_tests {
             source.contains(&spawn),
             "the toast is not spawned with the event"
         );
+    }
+}
+
+#[cfg(test)]
+mod heads_up_tests {
+    use super::heads_up_words;
+    use serde_json::json;
+
+    #[test]
+    fn the_owners_switch_decides_whether_a_pop_up_is_shown() {
+        let on = json!({"kind": "ahead", "line": "Heads up: 2 times.", "popup": true});
+        let off = json!({"kind": "ahead", "line": "Heads up: 2 times.", "popup": false});
+        assert_eq!(
+            heads_up_words(&on, false),
+            Some((
+                "Atlas will need your yes".to_string(),
+                "Heads up: 2 times.".to_string()
+            ))
+        );
+        assert_eq!(heads_up_words(&off, false), None);
+        assert_eq!(heads_up_words(&json!({"popup": true}), false), None);
+    }
+
+    #[test]
+    fn off_plan_has_its_own_title_and_a_lock_hides_the_words() {
+        let ev = json!({"kind": "off_plan", "line": "send an email", "popup": true});
+        let (title, body) = heads_up_words(&ev, true).unwrap();
+        assert_eq!(title, "Atlas left the plan");
+        assert!(!body.contains("email"));
     }
 }

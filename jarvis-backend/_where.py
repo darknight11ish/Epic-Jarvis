@@ -2122,6 +2122,7 @@ SHIPPED = (
     # last.
     "jarvis_grants.py",
     "jarvis_trusted.py",
+    "jarvis_heads_up.py",
     # The one egress decision (jarvis_egress_gate.py, 2026-11-16): may a cloud
     # request leave this PC? A loopback address is always allowed; anything
     # else needs the standing cloud switch ON, Lockdown OFF and the monthly

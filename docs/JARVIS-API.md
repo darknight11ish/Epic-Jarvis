@@ -25546,11 +25546,11 @@ The limits are not a module each: they are **rows in one table**
 (`jarvis_limits.LIMITS`), because a new patch costs this repository real work and
 the next limit is a line in that table. Each row says where its value lives,
 whether a bigger number is the direction that asks, which app may change it, and
-the owner's own words for it. Forty-seven of them (`jarvis_limits.LIMITS` holds these
-forty-seven written by hand, and `_notify_rows()` appends **eight more** notification
+the owner's own words for it. Forty-nine of them (`jarvis_limits.LIMITS` holds these
+forty-nine written by hand, and `_notify_rows()` appends **eight more** notification
 rows - `notif_alarms`, `notif_reminders`, `notif_briefing`, `notif_handoff`,
 `notif_setup` and the three Quiet-hours rows - so the table a client receives is
-fifty-five rows long. Only the forty-seven are listed here; the eight are built from
+fifty-seven rows long. Only the forty-nine are listed here; the eight are built from
 `_NOTIFY_ROWS` and are not copied into this document, for the same
 no-second-copy reason as the numbers below):
 
@@ -25599,6 +25599,8 @@ no-second-copy reason as the numbers below):
 | `voice_bar` | how sure the voice check must be that it is the owner's voice | a SMALLER number (a lower bar means more clips count as the owner's voice) | both |
 | `trusted_actions` | how many times one action may run inside one trusted window (`[grants].max_actions`) | a BIGGER number (a bigger cap lets one window do more before it needs a new card) | both |
 | `nudges_per_day` | how many suggestions Atlas makes on its own in a day - 0, 1 or 3, the default (`[nudges].per_day`, read by `jarvis_backoff.daily_cap()` before any offer; 2026-12-12). The owner's own reminders, alarms and timers are not offers and always go off | neither direction asks - fewer only holds offers back, and more lets Atlas start nothing it could not already offer | both |
+| `heads_up_popup` | whether this PC shows a pop-up when Atlas warns which approvals a job will need, or that a job left that plan (`[heads_up].popup`, on by default; section 123.7). The chat line is said either way | neither direction asks - it approves nothing and approval cards notify as before | both |
+| `heads_up_phone` | the same two notices as a notification on the phone (`[heads_up].phone`, on by default) | neither direction asks | both |
 | `standby_hours_on` | whether the owner's hours apply at all (`[power].schedule_enabled`, "Power" in the same section) | **neither** - but it asks in BOTH directions: it changes the RULES that put Jarvis under on their own, which `jarvis_power`'s docstring says waits | both |
 | `standby_hours_unload` | whether those hours unload the graphics cards (`[power].schedule_mode`, a word - `standby` or `quiet`) | **neither** - asks in both directions, same reason | both |
 | `standby_hours_start` | when the hours begin (`[power].quiet_start`) | **neither**, and a time is not a number: asks in both directions | both |
@@ -25904,6 +25906,26 @@ does not fit in free memory less `[swap_warm].reserve_gb` (8). It makes no
 network call, so it never asks Ollama to load anything; a newer apply stops a
 read still running. No route was added. The saving in seconds is not measured;
 `docs/field-tests/2026-12-14-small-jobs-and-swaps.md` measures it.
+
+### 123.7 "Heads up": which approvals a job will need (added 2026-12-23)
+
+`jarvis_heads_up.py`. **It approves nothing**: nothing in it is read by the
+gate, by `jarvis_grants` or by the tool loop's run or refuse decisions.
+
+- When the owner's own words read like a job with several steps, the model is
+  offered one extra call, `approvals_ahead({"steps": [tool names]})`. It runs
+  nothing and raises no card. The PC works out which of those tools ask, and
+  says them in the answer. It is offered only before anything outside has been
+  read this answer, and is taken once.
+- One reply that already asks for two or more tools that need approval is
+  counted the same way with no model help.
+- A card that was not in the list is said before it is raised. So is a write a
+  GitHub plan card (section on plan cards) did not name. At most 3 per answer.
+
+The SSE event `heads_up` carries `{"kind": "ahead" | "off_plan", "line",
+"popup", "phone"}`. `line` is built from the PC's own card titles, never from
+anything read, and `popup`/`phone` are the two switches above: each app raises a
+notification only when its own is true. A replayed event is ignored by the phone.
 
 ## 124. Which card draws the pictures, and what the chat does about it
 

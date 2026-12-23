@@ -89,6 +89,11 @@ object NotificationIds {
     // this phone's own updater (net/PhoneAppUpdate.kt).
     const val PHONE_UPDATE = 0x3208
 
+    // "Heads up" (jarvis_heads_up.py): which approvals a job will need, and
+    // that it left that plan. One notice each, replaced by the next of its kind.
+    const val HEADS_UP = 0x320B
+    const val HEADS_UP_OFF_PLAN = 0x320C
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -120,6 +125,8 @@ object NotificationIds {
         "COUNTER" to COUNTER,
         "PLACE_REMINDER" to PLACE_REMINDER,
         "UNKNOWN_CALLER" to UNKNOWN_CALLER,
+        "HEADS_UP" to HEADS_UP,
+        "HEADS_UP_OFF_PLAN" to HEADS_UP_OFF_PLAN,
         "APPROVAL_SUMMARY" to APPROVAL_SUMMARY,
         "APPROVAL_FIRST" to APPROVAL_FIRST,
     )

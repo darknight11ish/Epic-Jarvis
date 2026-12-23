@@ -38,6 +38,8 @@ object LimitsGroups {
         "approval_wait" to APPROVALS,
         "undo_window" to APPROVALS,
         "trusted_actions" to APPROVALS,
+        "heads_up_popup" to APPROVALS,
+        "heads_up_phone" to APPROVALS,
         "voice_on_graphics_card" to VOICE,
         "voice_bar" to VOICE,
         "jobs_per_tick" to BACKGROUND,

@@ -3222,3 +3222,9 @@ enabled = true        # false = read nothing ahead of time
 reserve_gb = 8        # memory always kept back for everything else, in GB
 delay_s = 20          # seconds to wait after a preset loads before reading
 models_dir = ""       # Ollama's models folder; empty = OLLAMA_MODELS, else ~/.ollama/models
+
+# "Heads up" (jarvis_heads_up.py): where you are told which approvals a job
+# will need, and when it goes off that plan. The chat line is said either way.
+[heads_up]
+popup = true
+phone = true
