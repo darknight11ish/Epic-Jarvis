@@ -163,6 +163,9 @@ NOT_ABOUT_ATLAS = (
 def _record() -> list:
     """The repository's own record as it stood for these questions."""
     import gen_recent_changes as G
+    # Keep a margin beyond the shipped count: every newer fragment pushes the
+    # oldest entry out, and these questions are about a fixed set of features.
+    G.KEEP_ENTRIES = G.KEEP_ENTRIES + 40
     return [e for e in G.entries() if not e[0] or e[0] <= TODAY.isoformat()]
 
 

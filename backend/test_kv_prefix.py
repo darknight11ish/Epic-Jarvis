@@ -450,7 +450,8 @@ def t_the_system_prefix_is_byte_identical_across_turns():
     # sits after the static prefix, so it is not part of what must match.
     def _static(body):
         return [m for m in body["messages"] if m.get("role") == "system"
-                and not str(m.get("content", "")).startswith("The owner's message holds")]
+                and not str(m.get("content", "")).startswith(
+                    ("The owner's message holds", "Right now on this PC it is "))]
     first_system = _static(first)
     second_system = _static(second)
     check("the rules block is the first message of the request",

@@ -835,7 +835,9 @@ def _refuse_test_write(path) -> None:
     try:
         import jarvis_framework
     except ImportError:
-        # A plain checkout has no jarvis_framework: compare the folder here.
+        jarvis_framework = None
+    if not hasattr(jarvis_framework, "is_live_config_path"):
+        # A checkout with no jarvis_framework, or a small stand-in one.
         live = os.path.normcase(os.path.abspath(
             os.path.join(os.path.expanduser("~"), ".openjarvis")))
         got = os.path.normcase(os.path.abspath(os.fspath(path)))

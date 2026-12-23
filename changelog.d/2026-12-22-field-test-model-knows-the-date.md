@@ -1,1 +1,0 @@
-- **Atlas knows today's date when you ask about dates.** "How many weeks until March 1st" no longer gets "I don't know the current date".

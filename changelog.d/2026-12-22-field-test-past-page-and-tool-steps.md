@@ -1,1 +1,0 @@
-- **Two more ways of asking are understood:** "what did example.com look like in 2015" now looks in the web archive, and "show tool steps under answers" turns that setting on. Before, both were answered as if Atlas could not do them.

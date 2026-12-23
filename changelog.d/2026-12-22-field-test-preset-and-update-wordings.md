@@ -1,1 +1,0 @@
-- **Preset and update questions in other words:** "switch back to the general preset" now switches, "what preset are you on now" and "which preset is on" are answered by the PC, and "is anything out of date on my computer" and "are my AI models up to date" run the update checks. The first covers Atlas's own tools and packages, not Windows.

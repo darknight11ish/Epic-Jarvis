@@ -4815,9 +4815,6 @@ _RISK.update({
 _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
     "live_cloud_tool_result",  # jarvis_live_cloud_tools.py acts only on this card: a denial keeps that one result on this PC (2026-12-19)
 }
-_RISK.update({
-    "live_cloud_tool_result": ("no", "outbound", "sends exactly the text shown on the card - one tool's result, cut to at most 3,500 characters, which can be a file's text or an email - to Live's free cloud service so it can finish answering your Live question; anything that looks like a password, key or card number is never sent, and what is sent cannot be taken back"),
-})
 
 # --------------------------------------------------------------------------
 #   The model-switch card names the new model (the owner's choice, 2026-12-22)
@@ -4834,3 +4831,6 @@ def notice_for(item: dict) -> dict:
         return jarvis_card_words.name_the_model(item, notice)
     except Exception:
         return notice
+_RISK.update({
+    "live_cloud_tool_result": ("no", "outbound", "sends exactly the text shown on the card - one tool's result, cut to at most 3,500 characters, which can be a file's text or an email - to Live's free cloud service so it can finish answering your Live question; anything that looks like a password, key or card number is never sent, and what is sent cannot be taken back"),
+})

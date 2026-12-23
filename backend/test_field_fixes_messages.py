@@ -382,6 +382,7 @@ def t_the_face_changes_on_a_server_with_the_older_appearance_code():
                                     "bindings": {"idle": {"pattern": "x"}}}
     hud._appearance_save = lambda body: (saved.append(body) or (200, {"ok": True}))
     before, sys.modules["jarvis_hud"] = sys.modules.get("jarvis_hud"), hud
+    rows, R._face_rows = R._face_rows, lambda: [{"id": "otter", "name": "Otter"}]
     try:
         face = R._face_rows()[0]["id"]
         out = R.set_face(face)
@@ -393,6 +394,7 @@ def t_the_face_changes_on_a_server_with_the_older_appearance_code():
         check("unreadable colours: nothing is saved",
               not R.set_face(face).ok and saved == [], saved)
     finally:
+        R._face_rows = rows
         sys.modules.pop("jarvis_hud")
         if before is not None:
             sys.modules["jarvis_hud"] = before

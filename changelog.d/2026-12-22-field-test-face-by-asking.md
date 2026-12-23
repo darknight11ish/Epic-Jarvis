@@ -1,1 +1,0 @@
-- **Changing the face by asking works on PCs with the older appearance code:** "change the face to the red panda" no longer tells you to run a script. The state colours you chose are kept.

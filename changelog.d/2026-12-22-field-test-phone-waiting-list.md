@@ -1,1 +1,0 @@
-- **The phone's "Waiting for your PC" list stays out of the way:** a long list now scrolls inside its own small space instead of squeezing the chat.

@@ -1,1 +1,0 @@
-- **A reminder no longer repeats unless you said so.** A mistyped request could quietly become an every-weekday reminder; Atlas now sets nothing and asks whether you want it once or repeating.

@@ -1,1 +1,0 @@
-- **No more "slow" warning for a few percent:** the model page only warns that the model is off the graphics card when less than 95% of it is on the card.
