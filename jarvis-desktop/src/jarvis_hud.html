@@ -632,10 +632,10 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 .msg.jarvis .speak-answer:focus-visible{outline:2px solid var(--ice); outline-offset:2px;
   color:var(--ice); border-color:var(--line-hot);}
 .msg.jarvis .speak-answer svg{width:14px; height:14px;}
-.msg.user .speak-mine{display:block; margin:6px 0 0; padding:2px 8px; font:inherit; font-size:12px;
+:is(.msg.user .speak-mine, .msg.user .edit-mine){display:inline-block; margin:6px 6px 0 0; padding:2px 8px; font:inherit; font-size:12px;
   background:none; color:var(--muted, var(--text)); border:1px solid var(--line-hot); border-radius:6px; cursor:pointer;}
-.msg.user .speak-mine:hover{color:var(--text);}
-.msg.user .speak-mine:focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
+:is(.msg.user .speak-mine, .msg.user .edit-mine):hover{color:var(--text);}
+:is(.msg.user .speak-mine, .msg.user .edit-mine):focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
 .msg.system .body{
   background:none; border:1px dashed var(--line); color:var(--dim); font-size:13px;
 }
@@ -8270,6 +8270,33 @@ function addReadMineButton(el, text){
   el.appendChild(btn);
 }
 
+/** "Edit" under a message the owner sent: its words go back into the box, to
+ *  change and send as a NEW message, under the same rules as any other. The
+ *  old message stays. It keeps where the words came from (typed, pasted...),
+ *  and words whose origin is unknown count as pasted. A half-typed message in
+ *  the box is never overwritten. */
+function addEditMineButton(el, text){
+  if(!String(text || "").trim()) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "edit-mine";
+  btn.textContent = "Edit";
+  btn.addEventListener("click", () => {
+    const box = $("input");
+    if(box.value.trim()){
+      btn.textContent = "Clear the box first";
+      setTimeout(() => { btn.textContent = "Edit"; }, 2500);
+      box.focus();
+      return;
+    }
+    const sent = [...S.messages].reverse().find((m) => m.role === "user" && m.content === text);
+    box.value = text;
+    S.inputTag = (sent && sent.provenance) || "pasted";
+    box.focus();
+  });
+  el.appendChild(btn);
+}
+
 function addMessage(role, text, at){
   const el = document.createElement("div");
   el.className = "msg " + role;
@@ -8285,7 +8312,7 @@ function addMessage(role, text, at){
   const who = roleName(role);
   el.innerHTML = `<div class="who">${who}</div><div class="body"></div>`;
   el.querySelector(".body").textContent = text;
-  if(role === "user") addReadMineButton(el, text);
+  if(role === "user"){ addReadMineButton(el, text); addEditMineButton(el, text); }
   $("log").appendChild(el);
   $("log").scrollTop = $("log").scrollHeight;
   if(role === "jarvis") formatAnswer(el.querySelector(".body"), String(text || ""));

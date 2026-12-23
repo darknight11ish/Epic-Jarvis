@@ -4887,6 +4887,17 @@ TEXT_SIZE_CHOICES = (
     ("bigger", "bigger"), ("larger", "bigger"), ("smaller", "smaller"),
 )
 
+#: The apps' own Font (2026-12-22, the owner chose "a few fonts"). "atlas" is
+#: the look as shipped, "system" the device's plain font, "easy" Atkinson
+#: Hyperlegible, a font made for easy reading (bundled in both apps).
+TEXT_FONT_CHOICES = (
+    ("atlas", "atlas"), ("normal", "atlas"), ("default", "atlas"), ("standard", "atlas"),
+    ("system", "system"), ("plain", "system"),
+    ("easy to read", "easy"), ("easy-to-read", "easy"), ("easier to read", "easy"),
+    ("easy", "easy"), ("readable", "easy"), ("hyperlegible", "easy"),
+    ("atkinson hyperlegible", "easy"),
+)
+
 #: The phone's own media volume (2026-12-22, "turn the volume down"). The PC's
 #: volume is the PC's own (jarvis_media.volume), so it is not a row here.
 PHONE_VOLUME_CHOICES = (
@@ -4899,6 +4910,9 @@ APP_SETTINGS: tuple = (
                ("the text size", "text size", "the font size", "font size",
                 "the size of the text"),
                choices=TEXT_SIZE_CHOICES, noun="the text size"),
+    AppSetting("text_font", "Font", (APP_PC, APP_PHONE),
+               ("the font", "font", "the text font", "text font", "the typeface"),
+               choices=TEXT_FONT_CHOICES, noun="the font"),
     AppSetting("phone_volume", "The phone's media volume", (APP_PHONE,),
                ("the phone volume", "phone volume", "my phone volume"),
                choices=PHONE_VOLUME_CHOICES, noun="the phone's volume"),
@@ -5169,6 +5183,8 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
         return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
     if setting.key == "text_size":
         return _text_size_words(value, place), {"key": setting.key, "value": value}
+    if setting.key == "text_font":
+        return _text_font_words(value, surface, place), {"key": setting.key, "value": value}
     if setting.key == "phone_volume":
         return _phone_volume_words(value), {"key": setting.key, "value": value}
     if setting.choices:
@@ -5215,6 +5231,21 @@ def _text_size_words(value: str, place: str) -> str:
              "150": "extra large"}[value]
     return (f"On {place}, making the text {named}. To change it, say \"make the text "
             "small\" (or normal, large or extra large).")
+
+
+def _text_font_words(value: str, surface: str, place: str) -> str:
+    """The answer for a font. On the phone "system" and "atlas" are one font
+    (the phone's own), so it says that rather than claim a change."""
+    back = 'say "use the atlas font".'
+    if value == "easy":
+        return f"On {place}, using the easy-to-read font. To change it back, {back}"
+    if surface == APP_PHONE:
+        return (f"On {place}, using the phone's own font, which is Atlas's usual one "
+                'there. For the other one, say "set the font to easy to read".')
+    if value == "system":
+        return f"On {place}, using your computer's plain font. To change it back, {back}"
+    return (f"On {place}, using Atlas's usual font. For another, say \"set the font "
+            'to easy to read" or "set the font to system".')
 
 
 def _phone_volume_words(value: str) -> str:

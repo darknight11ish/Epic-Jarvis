@@ -853,7 +853,11 @@ class VoiceSession(
         scope.launch { runCatching { refreshFlow() } }
         val clipAt = SystemClock.elapsedRealtime()
         val result = api.utterance(wav, JarvisApi.SOURCE_LIVE, waitedMs)
-        val heard = (result as? ApiResult.Ok)?.value ?: return null
+        val heard = (result as? ApiResult.Ok)?.value
+        if (heard == null) {
+            liveClipNotSent()
+            return null
+        }
         val heardAt = SystemClock.elapsedRealtime()
         if (LiveRules.reply(heard.liveIn()).action != LiveRules.Action.ANSWER) {
             onLive(heard)
@@ -889,6 +893,22 @@ class VoiceSession(
         }
         job = launched
         return heard
+    }
+
+    private var notSentSaidAt: Long? = null
+
+    /**
+     * A Live sentence never reached the PC: say so, in this phone's own voice
+     * (the PC's cannot be relied on), and on the screen. Not over an answer
+     * that is being spoken - the notice alone then.
+     */
+    private suspend fun liveClipNotSent() {
+        if (!liveOn()) return
+        _notice.value = LiveRules.NOT_SENT_SAID
+        val now = SystemClock.elapsedRealtime()
+        if (_phase.value == Phase.SPEAKING || lineSpeaking || !LiveRules.sayNotSent(now, notSentSaidAt)) return
+        notSentSaidAt = now
+        runCatching { sayOnDevice(LiveRules.NOT_SENT_SAID) }
     }
 
     /**

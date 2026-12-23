@@ -46,6 +46,7 @@ object AppSettingRoute {
         "needs_you_card" to ON_OFF,
         // Text size, and this phone's media volume (2026-12-22).
         "text_size" to listOf("90", "100", "120", "130", "150", "bigger", "smaller"),
+        "text_font" to listOf("atlas", "system", "easy"),
         "phone_volume" to listOf(
             "up", "down", "mute", "unmute",
             "0", "10", "20", "30", "40", "50", "60", "70", "80", "90", "100",
@@ -125,7 +126,7 @@ object AppSettingRoute {
 
     /** Every [alreadyLine]: news that nothing changed, not a fault. */
     private val ALREADY_LINES: Set<String> by lazy {
-        listOf("theme", "text_size", "glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "other")
+        listOf("theme", "text_size", "text_font", "glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "other")
             .flatMap { key -> listOf("on", "off", "bigger", "smaller").map { alreadyLine(Change(key, it)) } }
             .toSet()
     }
@@ -137,6 +138,7 @@ object AppSettingRoute {
     fun alreadyLine(change: Change): String = when (change.key) {
         "theme" -> "That theme is already on."
         "text_size" -> "The text is already that size. Nothing changed."
+        "text_font" -> "That font is already on. Nothing changed."
         "glass" -> "The glass look is already set that way."
         "toggle_style" -> "Switches already move that way."
         "motion" -> "Motion is already set that way."
