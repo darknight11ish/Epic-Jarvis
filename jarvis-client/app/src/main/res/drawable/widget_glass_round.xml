@@ -2,7 +2,7 @@
 <!--
   The glass look on a home screen widget (2026-12-19, WidgetGlass.kt) - the rounder quick-link card.
   A widget cannot blur the wallpaper (RemoteViews has no blur), so this is the
-  rest of the look: a dark tint at 86% so the wallpaper shows faintly through,
+  rest of the look: a dark tint (90%, the Medium strength; see WidgetGlass.tintAlpha) so the wallpaper shows faintly through,
   a 4% light sheen fading down from the top edge, and a light 1dp rim.
   The tint, sheen and rim figures are WidgetGlass's, and WidgetGlassTest holds
   the widgets' words to 4.5:1 over a white AND a black wallpaper with them.
@@ -10,7 +10,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#DB0A1119" />
+            <solid android:color="#E60A1119" />
             <corners android:radius="24dp" />
         </shape>
     </item>

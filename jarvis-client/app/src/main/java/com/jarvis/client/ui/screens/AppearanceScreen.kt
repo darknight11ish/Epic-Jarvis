@@ -1017,6 +1017,17 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(glass = it)) },
                                 )
                             }
+                            Setting(
+                                title = com.jarvis.client.ui.theme.GlassWords.LEVEL_TITLE,
+                                caption = com.jarvis.client.ui.theme.GlassWords.LEVEL_CAPTION,
+                            ) {
+                                Choices(
+                                    options = com.jarvis.client.data.GlassLevel.entries,
+                                    isSelected = { it == look.glassLevel },
+                                    label = { it.label },
+                                    onPick = { onLookChange(look.copy(glassLevel = it)) },
+                                )
+                            }
                             // How switches move (2026-12-20, SwitchStyle.kt).
                             Setting(
                                 title = com.jarvis.client.ui.theme.SwitchStyleWords.TITLE,

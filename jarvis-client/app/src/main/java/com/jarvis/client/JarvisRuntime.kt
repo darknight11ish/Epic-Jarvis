@@ -2370,7 +2370,7 @@ object JarvisRuntime {
         }
         glassWidgetJob?.cancel()
         glassWidgetJob = scope.launch {
-            combine(appearance.look, appearance.chrome) { look, theme -> look.glass to theme.id }
+            combine(appearance.look, appearance.chrome) { look, theme -> Triple(look.glass, look.glassLevel, theme.id) }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect {

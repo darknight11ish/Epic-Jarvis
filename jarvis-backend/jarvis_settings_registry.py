@@ -5027,10 +5027,19 @@ APP_SETTINGS: tuple = (
                ("the glass look", "glass look", "glass", "the glass style",
                 "glass style", "the glass effect", "glass effect", "glass mode",
                 "the frosted glass look", "frosted glass", "the frosted look",
-                "frosted look", "liquid glass", "the liquid glass look"),
+                "frosted look", "liquid glass", "the liquid glass look",
+                "the glass widgets", "glass widgets", "the glass widget", "glass widget",
+                "the glass transparency", "glass transparency", "the glass strength",
+                "glass strength"),
                choices=(("off", "off"), ("none", "off"), ("on", "on"),
                         ("full", "on"), ("full glass", "on"), ("lite", "on"),
-                        ("lite glass", "on")),
+                        ("lite glass", "on"),
+                        # How see-through (2026-12-23): turns the look on too.
+                        ("low", "low"), ("low transparency", "low"),
+                        ("medium", "medium"), ("medium transparency", "medium"),
+                        ("high", "high"), ("high transparency", "high"),
+                        ("more transparent", "more"), ("more see through", "more"),
+                        ("less transparent", "less"), ("less see through", "less")),
                on_value="on", off_value="off",
                noun="the glass look"),
     # The floating "Atlas needs you" card (2026-12-19, the owner, of Claude
@@ -5176,6 +5185,8 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                 f"change it when you ask from there."), None
     place = _APP_PLACE[surface]
     shown = setting.value_words(value)
+    if setting.key == "glass":
+        return _glass_words(value, place), {"key": setting.key, "value": value}
     if setting.key == "floating_size":
         return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
     if setting.key == "text_size":
@@ -5212,6 +5223,24 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     # AppSettingRoute.kt).
     wire = value if setting.choices else ("on" if value else "off")
     return lead + undo, {"key": setting.key, "value": wire}
+
+
+def _glass_words(value: str, place: str) -> str:
+    """The answer for the glass look and how see-through it is (2026-12-23).
+    A strength also turns the look on, and the answer says so."""
+    off = 'To undo it, say "turn off the glass look".'
+    if value == "off":
+        return f"On {place}, turning off the glass look. To undo it, say \"turn on the glass look\"."
+    if value == "on":
+        return (f"On {place}, turning on the glass look. For how see-through it is, say "
+                f"\"set glass transparency to low\" (or medium or high). {off}")
+    if value in ("more", "less"):
+        back = "less" if value == "more" else "more"
+        return (f"On {place}, turning on the glass look and making it one step {value} "
+                f"see-through, if there is a step left. To change it back, say "
+                f"\"make the glass {back} transparent\".")
+    return (f"On {place}, turning on the glass look with {value} transparency. To change it, "
+            f"say \"set glass transparency to low\" (or medium or high). {off}")
 
 
 def _text_size_words(value: str, place: str) -> str:
