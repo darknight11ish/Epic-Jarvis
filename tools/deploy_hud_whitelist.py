@@ -33,7 +33,7 @@ WHAT IT DOES
         original bytes. It never imports the module (importing it would start
         the server).
       * `--verify-live FOLDER` only checks that the live folder's
-        `STATIC_ASSETS` carries the 23 face keys and that every served
+        `STATIC_ASSETS` carries the 21 face keys and that every served
         file they name exists beside the server. No network, no git, no write.
 
     The insertion copies only the base's missing ENTRY lines (key and value);
@@ -75,12 +75,12 @@ DEFAULT_REF = "origin/main"
 
 #: The browser HUD's face page. The face section of the base table starts here.
 FACE_ANCHOR = "/faces.html"
-#: The face page and the 22 files it loads - the set `--verify-live` requires.
+#: The face page and the 20 files it loads - the set `--verify-live` requires.
 #: (#814 added the first sixteen; the new faces and the Face studio the rest.) Kept equal to the
 #: base table's own face section by backend/test_deploy_hud_whitelist.py, so a
 #: change there fails a check instead of silently under-verifying a deploy.
 FACE_KEYS = (
-    "/faces.html",
+    FACE_ANCHOR,
     "/faces-spec.js",
     "/face-pace.js",
     "/critter-pose.js",
@@ -93,8 +93,6 @@ FACE_KEYS = (
     "/critters-wear-gen.js",
     "/face-studio.js",
     "/face-studio.css",
-    "/face-life.js",
-    "/face-life.css",
     "/critters-gen.js",
     "/lipsync.js",
     "/sky.js",
