@@ -37,7 +37,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _where import require_shipped  # noqa: E402
 
-require_shipped("jarvis_code_box.py", "jarvis_android_builder.py",
+require_shipped("jarvis_code_box.py", "jarvis_android_builder.py", "jarvis_github.py",
                 "jarvis_app_workspace.py", "jarvis_projects.py", "jarvis_child_env.py")
 
 if shutil.which("git") is None:
@@ -418,7 +418,7 @@ def t_the_source_has_no_extra_door():
     tree = ast.parse(src)
     # The recipe (DOCKERFILE) and the docstring are prose; every other string
     # outside prepare/_main is a value the module can actually use.
-    values = {s for s in _strings_outside(tree, {"prepare", "_main", "write_warmup"})
+    values = {s for s in _strings_outside(tree, {"prepare", "_build", "_main", "write_warmup"})
               if "\n" not in s}
     for bad in ("--privileged", "-v", "--volume", "-e", "--env", "--env-file", "-p",
                 "--publish", "-P", "pull", "build", "compose", "host", "bridge",
@@ -458,6 +458,87 @@ def t_the_recipe_is_pinned_and_accepts_nothing():
     check("... with Gradle's own wrapper jar, byte for byte",
           (dest / "gradle" / "wrapper" / "gradle-wrapper.jar").read_bytes()
           == Path(A.wrapper_files()[1]).read_bytes())
+
+# --------------------------------------------------------------------------
+#   The test box: project checks and Atlas's own fixes (2026-12-23)
+# --------------------------------------------------------------------------
+
+def t_the_test_box_is_locked_down_like_the_build_box():
+    import jarvis_github as G
+    root = _TMP / "scratch"
+    os.environ[G.SCRATCH_ENV] = str(root)
+    try:
+        copy = root / B.TEST_FOLDER / B.new_name()
+        copy.mkdir(parents=True)
+        name = B.new_name()
+        argv = B.test_box_argv(copy, ["python3", "x.py"], name)
+        task = task_copy()[2]
+        build = B.box_argv(task, ["python3", "x.py"], name)
+
+        def flags(a):
+            return [x.replace(str(copy.resolve()), "F").replace(str(task.resolve()), "F")
+                    for x in a if x not in (B.image(), B.test_image())]
+
+        check("the test run's flags are the build's, only folder and image differ",
+              flags(argv) == flags(build), (argv, build))
+        check("... one mount, no network, never a pull",
+              argv.count("--mount") == 1 and "--network" in argv
+              and argv[argv.index("--network") + 1] == "none"
+              and argv[argv.index("--pull") + 1] == "never")
+        check("... with the test image", B.test_image() in argv and B.image() not in argv)
+        other = root / "owner__repo__pr1"
+        other.mkdir()
+        for bad, why in ((other, "the real scratch copy"), (root, "the scratch root"),
+                         (root / B.TEST_FOLDER, "the .box folder itself"),
+                         (task, "an app's task copy"), (_TMP, "anything else")):
+            try:
+                B.test_box_argv(bad, ["x"], name)
+            except B.BoxRefused:
+                check(f"the test box refuses {why}", True)
+            else:
+                check(f"the test box refuses {why}", False, bad)
+    finally:
+        os.environ.pop(G.SCRATCH_ENV, None)
+
+
+def t_the_test_box_says_when_it_is_not_ready():
+    set_mode(None)
+    with FakeDocker(image=False):
+        c = B.tests_choice()
+        check("default mode, not prepared: runs as before and says why",
+              not c.boxed and not c.refused and "not been prepared" in c.line
+              and "prepare" in c.line, c)
+    with FakeDocker() as d:
+        c = B.tests_choice()
+        check("ready: boxed", c.boxed and "locked box" in c.line, c)
+        check("... and it asked about the test image",
+              any(B.test_image() in call for call in d.calls), d.calls)
+    set_mode('{"mode": "box_only"}')
+    with FakeDocker(running=False):
+        c = B.tests_choice()
+        check("box only and not ready: refused in words",
+              bool(c.refused) and "not running" in c.refused, c)
+    set_mode('{"mode": "off"}')
+    with FakeDocker():
+        check("off: not boxed, and says so", not B.tests_choice().boxed
+              and "turned off" in B.tests_choice().line)
+    set_mode(None)
+
+
+def t_the_test_recipe_matches_ci():
+    ci = (HERE.parent / ".github" / "workflows" / "ci.yml")
+    if ci.is_file():
+        text = ci.read_text(encoding="utf-8")
+        line = next(l for l in text.splitlines()
+                    if "pip install" in l and "sherpa-onnx" in l and "sqlcipher3" in l)
+        check("the test box installs what the CI backend job installs",
+              all(p in line.split() for p in B.TEST_PACKAGES)
+              and len([w for w in line.split() if "==" in w]) == len(B.TEST_PACKAGES), line)
+    check("the test base image is pinned",
+          "latest" not in B.TEST_BASE_IMAGE and ":" in B.TEST_BASE_IMAGE
+          and f"FROM {B.TEST_BASE_IMAGE}\n" in B.TEST_DOCKERFILE)
+    check("the test box has git and runs as an ordinary user",
+          "git" in B.TEST_DOCKERFILE and "\nUSER box\n" in B.TEST_DOCKERFILE)
 
 
 def main():
