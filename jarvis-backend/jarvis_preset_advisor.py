@@ -402,6 +402,9 @@ NO_TOOLS = "no_tools"
 #: A tool step went wrong this turn (fix 7): it ran and failed, repeated itself,
 #: or named a tool that does not exist.
 TOOL_TROUBLE = "tool_trouble"
+#: The answer scored "not sure" (jarvis_confidence.py, the owner's ask of
+#: 2026-12-23).
+LOW_ANSWER = "low_answer"
 
 
 def recorded_tool_score(row: dict) -> str:
@@ -480,6 +483,14 @@ def _tools_offer(kind, conversation, now, rows, active_id, installed, can_use_to
         # one. "Better" is never said without a number behind it.
         scored = [t for t in order if recorded_tool_score(by_id.get(t) or {})]
         order = scored + (["general"] if active.get("id") in _SMALL and "general" not in scored else [])
+    elif kind == LOW_ANSWER:
+        # Only a preset with a recorded result on this PC, and never one whose
+        # result is no better than the running one's.
+        def _ratio(row) -> float:
+            m = re.match(r"\s*(\d+)\s*/\s*(\d+)", recorded_tool_score(row or {}))
+            return int(m.group(1)) / int(m.group(2)) if m and int(m.group(2)) else -1.0
+        order = [t for t in order if recorded_tool_score(by_id.get(t) or {})
+                 and (_ratio(active) < 0 or _ratio(by_id.get(t)) > _ratio(active))]
     for target_id in order:
         target = by_id.get(target_id)
         if (target is None or target_id == active.get("id") or target.get("pending")
@@ -499,7 +510,10 @@ def _tools_offer(kind, conversation, now, rows, active_id, installed, can_use_to
             _SHOWN[conversation] = (now, target_id, kind)
         title, atitle = str(target.get("title")), str(active.get("title"))
         score = recorded_tool_score(target)
-        if kind == TOOL_TROUBLE:
+        if kind == LOW_ANSWER:
+            line = (f"I am not sure about that answer. The {title} preset's model has a "
+                    f"recorded tool test on this PC ({score}). Switch?")
+        elif kind == TOOL_TROUBLE:
             if score:
                 line = (f"A tool step went wrong on the {atitle} preset. The {title} preset's "
                         f"model has a recorded tool test on this PC ({score}). Switch?")

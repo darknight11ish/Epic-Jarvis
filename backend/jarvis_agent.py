@@ -13479,13 +13479,22 @@ def tool_trouble(steps) -> bool:
     return False
 
 
+def _scored_very_low(question: str, answer: str, steps) -> bool:
+    try:
+        import jarvis_confidence
+        return jarvis_confidence.very_low(question, answer, steps)
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
 def preset_postscript(question: str, *, model_said_no: bool, offered, conversation,
                       url: str, steps=(), advisor=None, quick=None,
-                      now: Optional[float] = None) -> str:
+                      now: Optional[float] = None, answer: str = "") -> str:
     """The one preset offer a turn adds to its answer, or "". Never raises.
 
     In order: the model could not use tools and the request needed one (fix 6);
-    a tool step went wrong (fix 7); or the request itself suits another preset
+    a tool step went wrong (fix 7); the answer scored "not sure"
+    (jarvis_confidence, 2026-12-23); or the request itself suits another preset
     better (fix 7, the advisor's own task signals, unprompted). Each one goes
     through the advisor, so off, "don't suggest this again", "Not now" and the
     spacing always apply."""
@@ -13504,6 +13513,9 @@ def preset_postscript(question: str, *, model_said_no: bool, offered, conversati
                                  can_use_tools=tools)
         elif tool_trouble(steps):
             got = PA.tools_offer(PA.TOOL_TROUBLE, conversation=conversation, now=now,
+                                 can_use_tools=tools)
+        elif _scored_very_low(question, answer, steps):
+            got = PA.tools_offer(PA.LOW_ANSWER, conversation=conversation, now=now,
                                  can_use_tools=tools)
         else:
             # Unprompted: only when the words raise one of the advisor's own
@@ -25183,6 +25195,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # never reaches `model_words`, so `unbacked_claim` over it is False by
         # construction. It is left in the list because the CLOUD relay gets the
         # same function and has no step list of its own to gate on.
+        _corrected = False      # a correction line already warns the owner
         for _kind, _line in postscript_lines(
                 "".join(model_words), steps, watch=watch,
                 crisis=watch.crisis, crisis_repeat=crisis_repeat,
@@ -25193,6 +25206,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 enabled_tools=offered_tools(enabled_tools)):
             if _kind == "claimed_undone":
                 claimed_undone = True
+            _corrected = _corrected or _kind in ("claim", "claimed_undone")
             tell_owner(_line)
         # ONE preset offer (2026-12-12, fixes 6 and 7): this model could not use
         # tools and the request needed one, a tool step went wrong, or the
@@ -25202,7 +25216,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             _preset_line = preset_postscript(
                 _newest_user_text(messages), model_said_no=model_said_no,
                 offered=offered_tools(enabled_tools), conversation=conv_id,
-                url=cur["url"], steps=steps)
+                url=cur["url"], steps=steps, answer="".join(model_words))
             if _preset_line:
                 tell_owner(_preset_line)
         # ONE check-and-retry after the answer (jarvis_verify.py, 2026-12-08).
@@ -25249,7 +25263,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # one stays last), and not on a retirement what-if turn, whose words are
         # code's own with their own disclaimer.
         if (not private and not watch.crisis and not out.gone and not claimed_undone
-                and not _follow_line
+                and not _corrected and not _follow_line
                 # A turn about the owner's screen leaves no file behind.
                 and not watch.screen and not _has_screen_text_part(convo)
                 and not any(s.get("tool") == RETIREMENT_TOOL for s in steps)):

@@ -78,6 +78,64 @@ _NEEDS_FACTS = re.compile(
     r"latest|current|today|price|population|capital|date)\b", re.I)
 
 
+# The signs of a bad answer (the owner's ask, 2026-12-23): handed back to the
+# owner, a search that was needed and not made, or one claimed and not made.
+#: The answer asks the owner to do the finding.
+_HANDED_BACK = re.compile(
+    r"\bI (?:can(?:no|')t|am (?:not able|unable) to|do(?:n't| not) have (?:the ability|access) to)\s+"
+    r"(?:\w+ly\s+)?(?:search|browse|access|look (?:it |that |this )?up|open (?:web)?sites?|"
+    r"check (?:the )?(?:web|internet|amazon|prices?|websites?))\b"
+    r"|\b(?:send|share|give|paste)\s+(?:me\s+)?(?:a|the)\s+(?:product\s+)?(?:link|url)\b"
+    r"|\byou (?:can|could|should|may want to|might want to|will need to)\s+(?:go\s+)?"
+    r"(?:search (?:for (?:it|them|this|that)\b|amazon|online|the web|google)|search \w+ yourself"
+    r"|look (?:it|them) up)", re.I)
+#: The answer speaks of a search it made.
+_SAYS_SEARCHED = re.compile(
+    r"\busing (?:the|those|these) search terms\b|\bI (?:have )?searched\b"
+    r"|\bmy search (?:found|returned|shows?|did not)\b"
+    r"|\bI (?:could not|couldn't|cannot|can't|did not|didn't) find\b[^.!?\n]{0,60}"
+    r"\b(?:online|search|on amazon|on the web)\b", re.I)
+_SAYS_CHECKED = re.compile(
+    r"\bI(?:'ve| have)?\s+(?:just\s+)?(?:checked|verified|confirmed)\b"
+    r"|\b(?:tool|my|a|the)\s+check\s+(?:has\s+)?(?:confirm|show|verif)", re.I)
+_LICENCE_SAID = re.compile(
+    r"\b(?:MIT|Apache|AGPL|LGPL|GPL|BSD|MPL)(?:[- ]?v?\d(?:\.\d)?|-\d-clause)?[- ]licen[cs]"
+    r"|\blicen[cs]ed? (?:is |under )(?:the |an? )?(?:MIT|Apache|AGPL|LGPL|GPL|BSD|MPL)\b", re.I)
+_READS_A_PAGE = ("web_search", "read_web", "read_page", "fetch_page", "browse",
+                 "github_read_file", "github_scan", "github_search", "product_check",
+                 "deep_research")
+
+
+def _needs_web(question: str) -> bool:
+    try:
+        import jarvis_search
+        return jarvis_search.wants_fresh(question)
+    except Exception:                               # noqa: BLE001
+        return False
+
+
+def _web_signals(question: str, answer: str, ran: list, good: list) -> list:
+    """The signs of a bad answer that can be read from the words and the tools."""
+    said = str(answer or "").replace("\u2019", "'")
+    read = any(s.get("ok") is True and any(str(s.get("tool", "")).startswith(t)
+                                           for t in _READS_A_PAGE) for s in ran)
+    out = []
+    if read:
+        return out
+    needs = _needs_web(question)
+    if _HANDED_BACK.search(said):
+        out.append((-35, "handed_back", "I handed it back to you instead of doing it"))
+    if needs:
+        out.append((-30, "no_search", "it needed a web search and I did not make one"))
+    if _SAYS_SEARCHED.search(said):
+        out.append((-35, "search_claimed", "I described a search I did not make"))
+    elif _SAYS_CHECKED.search(said) and not good:
+        out.append((-35, "check_claimed", "I said I checked, and nothing I ran worked"))
+    if _LICENCE_SAID.search(said):
+        out.append((-30, "licence_unread", "I did not read the licence I described"))
+    return out
+
+
 # --------------------------------------------------------------------------
 #   Where, and the saved state
 # --------------------------------------------------------------------------
@@ -213,11 +271,14 @@ def evidence(question: str, answer: str, steps=(), facts=(), verdict=None,
               and s.get("ok") is True]
     bad = [s for s in ran if s.get("ok") is not True]
     good = [s for s in ran if s.get("ok") is True and s not in looked]
+    web = _web_signals(question, answer, ran, good)
+    sig.extend(web)
     if looked:
         sig.append((+20, "looked_up", "I looked it up"))
-    elif _NEEDS_FACTS.search(str(question or "")) and not good:
+    elif not web and _NEEDS_FACTS.search(str(question or "")) and not good:
         sig.append((-25, "memory_only", "from memory, I didn't look it up"))
-    if good:
+    # A tool that worked says nothing for an answer that never did the job.
+    if good and not web:
         sig.append((+15, "tool_ok", "the tool I used worked"))
     if bad:
         sig.append((-30, "tool_failed", "a tool I tried failed"))
@@ -398,6 +459,20 @@ def should_show(a: dict) -> bool:
 
 def line_for(a: dict) -> str:
     return sentence(a["band"], a["reason"], a.get("wording", "short"))
+
+
+def very_low(question: str, answer: str, steps=()) -> bool:
+    """Is this answer well under the "unsure" line ("not sure")? Reads only;
+    nothing is recorded. Never raises."""
+    try:
+        if not str(answer or "").strip():
+            return False
+        with _LOCK:
+            d = _load()
+        sig = evidence(question, answer, steps)
+        return band(score(sig), unsure_below(kind_of(question, d), d)) == "not sure"
+    except Exception:                               # noqa: BLE001
+        return False
 
 
 def after_answer(question: str, answer: str, steps=(), facts=(), verdict=None) -> str:
