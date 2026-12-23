@@ -6,8 +6,29 @@ makes it easy to understand."*
 
 **The answer.** Atlas's problem is not missing abilities. It shows too much at
 once, uses its own private words, and does not explain them when asked. Three
-changes would help most: a calmer main screen, Settings split into topic pages,
+changes would help most: a calmer main screen, simpler Settings,
 and Atlas explaining its own words.
+
+## Corrected the same day, against the open pull requests
+
+The first version measured `main` with the test kit, which opens Settings with
+"More settings" already pressed, and did not look at open work. Re-measured on
+newest `main`, and on a throwaway copy with 25 of the 33 open pull requests
+added:
+
+- **Settings opens much shorter than first said:** 7,774 words, 307 things to
+  press, about 25 screens. The 57 screens are only after "More settings".
+- **The main window is unchanged by any open pull request:** still 42.
+- **The 18 unanswered sentences are unchanged too.** For 4 of them Atlas now
+  hands the model some facts about itself; for 14 it hands it nothing.
+- **Already being done elsewhere, so not repeated here:** "Atlas, not Jarvis"
+  (#2248, which now conflicts with `main` and needs refreshing), clearer card
+  labels (#2364), calmer colours (#2367), and a design for a "search or change"
+  bar in Settings (#2341, merged as a design, not built). Change C below should
+  follow that design rather than start a second one.
+
+Not in the throwaway copy: #2371, #2372 and #2374 (they clash with others), the
+older drafts #2248 and #2301, and three that only change documents.
 
 ## How this was checked
 
@@ -20,7 +41,8 @@ says to the sentences that have no written answer.
 
 | Page | Words on it | Things to press | Height |
 |---|---|---|---|
-| Settings | 17,097 | 605 | about 57 screens |
+| Settings, as it opens | 7,774 | 307 | about 25 screens |
+| Settings, after "More settings" | 17,136 | 605 | about 57 screens |
 | Main window | 227 | 42, all visible at once | 1 screen |
 | Brain, Memory page | 1,126 | 28 | scrolls |
 | All features | 987 | 192 | about 10 screens |
@@ -36,7 +58,7 @@ The quick bar and first-run setup are already good. They are the model to copy.
    and Today, Reminders and Settings appear in more than one place. It opens this
    way in the layout called "Just Talk". The box you type in is at the bottom,
    below all of it.
-2. **Settings is one page of about 17,000 words.** Search and the "Jump to" list
+2. **Settings is one long page: about 7,800 words, or 17,000 with "More settings".** Search and the "Jump to" list
    help only if you know the name. Voice is in two groups ("Talk and voice" and
    "Voice and sound"); so are the "On this PC" and "Updates" links.
 3. **Atlas cannot explain its own words quickly.** 18 of 30 beginner sentences
