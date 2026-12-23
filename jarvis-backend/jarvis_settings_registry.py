@@ -4931,6 +4931,11 @@ APP_SETTINGS: tuple = (
                 "the heard you sound"),
                pc_row="voice-heard-sound",
                noun='the "I heard you" sound'),
+    # The phone only: the desktop already reads on when a new message is sent.
+    AppSetting("keep_reading", "When I send a new message, keep reading aloud", (APP_PHONE,),
+               ("keep reading aloud when i send a new message", "keep reading aloud",
+                "keep reading out loud", "reading on when i send a message"),
+               noun="reading on when you send a new message"),
     AppSetting("open_bar_button", "The Open the Atlas bar button", (APP_PC,),
                ("the open the atlas bar button", "the atlas bar button",
                 "the open the jarvis bar button", "the jarvis bar button"),
