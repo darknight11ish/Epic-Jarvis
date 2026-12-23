@@ -108,6 +108,30 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Optional
 
+import socketserver
+
+
+def _quiet_dropped_clients() -> None:
+    """One line, not a traceback, when an app hangs up mid-answer (254 of 306
+    tracebacks in backend.log were this). Kept here because the server loads
+    this file as it starts. Everything else is printed as before."""
+    usual = socketserver.BaseServer.handle_error
+    if getattr(usual, "_jarvis_quiet", False):
+        return
+
+    def handle_error(self, request, client_address):
+        if isinstance(sys.exc_info()[1], (ConnectionAbortedError, ConnectionResetError,
+                                          BrokenPipeError)):
+            sys.stderr.write("  a client hung up before the answer was finished\n")
+            return
+        usual(self, request, client_address)
+
+    handle_error._jarvis_quiet = True
+    socketserver.BaseServer.handle_error = handle_error
+
+
+_quiet_dropped_clients()
+
 # The name it is filed under in Credential Manager. Must match
 # BACKEND_TARGET in jarvis-desktop/src-tauri/src/token_store.rs, which reads
 # it; test_token_store.py checks the two are the same text.

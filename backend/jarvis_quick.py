@@ -3869,6 +3869,16 @@ def flex_normalise(text: str) -> str:
     return out
 
 
+_INCOGNITO_ASK = re.compile(
+    r"(?:(?:can|could|will) you |please )?"
+    r"(?:(?:start|open|begin|enable|turn on|switch on|switch to|go|use)\s+)"
+    r"(?:(?:a|an|the)\s+)?(?:new\s+)?incognito(?:\s+(?:chat|mode|conversation))?"
+    r"(?:\s+please)?", re.I)
+INCOGNITO_HOW = ("I can't switch Incognito on from a message. On your phone, tap More, "
+                 "then Modes, then Incognito. On your PC, press Incognito in the Atlas bar.")
+INCOGNITO_ALREADY = "This chat is already Incognito."
+
+
 def match(text, now: Optional[float] = None,
           conversation: Optional[str] = None,
           said: Optional[str] = None) -> Optional[Intent]:
@@ -4121,6 +4131,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _show_where_phrase(s)
     if got is not None:
         return got
+
+    # --- "start an incognito chat" (field test 2026-12-23) -------------------
+    # Only the apps can start one, so say where the button is. Before the app
+    # opener, which read it as a program called "incognito chat".
+    if _INCOGNITO_ASK.fullmatch(str(s or "").strip(" .!?")):
+        return Intent("incognito_how")
 
     # --- the homework loop (2026-11-26) --------------------------------------
     # "do homework on that" / "homework about the boiler chat" - point at an
@@ -15188,6 +15204,9 @@ _WENT_WRONG = re.compile(
     r"did (?:you|atlas|the app) (?:just )?crash|what (?:just )?crashed|"
     r"what went wrong with (?:you|atlas|the app)|show (?:me )?(?:the )?crash notes)"
     r"(?: (?:last time|earlier|today))?")
+#: "today" asks about one day, so it is answered even when there is nothing.
+_WENT_WRONG_TODAY = ("what went wrong today", "did anything go wrong today",
+                     "did anything crash today")
 #: These could be about anything, so they are only taken when a note is recent.
 _WENT_WRONG_BARE = ("what went wrong", "what went wrong last time", "what happened last time")
 _RECENT_NOTE_SECONDS = 24 * 3600
@@ -15215,6 +15234,8 @@ def _went_wrong_intent(raw) -> Optional[Intent]:
     text = " ".join(str(raw or "").replace("\u2019", "'").lower().rstrip(" ?!.").split())
     if _WENT_WRONG.fullmatch(text):
         return Intent("went_wrong", {})
+    if text in _WENT_WRONG_TODAY and _crash_notes() is not None:
+        return Intent("went_wrong", {"today": True})
     if text in _WENT_WRONG_BARE:
         notes = _crash_notes()
         if notes and time.time() - float(notes[-1].get("when") or 0) <= _RECENT_NOTE_SECONDS:
@@ -15222,7 +15243,7 @@ def _went_wrong_intent(raw) -> Optional[Intent]:
     return None
 
 
-def _run_went_wrong(temporary: bool) -> Optional["Result"]:
+def _run_went_wrong(temporary: bool, today: bool = False) -> Optional["Result"]:
     if temporary:
         return None
     notes = _crash_notes()
@@ -15232,13 +15253,25 @@ def _run_went_wrong(temporary: bool) -> Optional["Result"]:
     if not notes:
         return Result("I have no crash or hang noted. That covers only what the desktop app saw.",
                       "went_wrong")
+    if today:
+        day = time.strftime("%Y%m%d")
+        notes = [n for n in notes
+                 if time.strftime("%Y%m%d", time.localtime(float(n.get("when") or 0))) == day]
+        if not notes:
+            return Result("I have no crash or hang noted today. That covers only what the "
+                          "desktop app saw.", "went_wrong")
     lines = ["Here is what the desktop app noted, newest first:"]
     what = {"panic": "crashed", "crash": "crashed", "hang": "stopped answering",
             "start": "could not start", "bad_shutdown": "did not close properly"}
     for note in reversed(notes[-3:]):
         who = "The desktop app" if note.get("source") == "desktop" else "Atlas on the PC"
         when = time.strftime("%d %b %H:%M", time.localtime(float(note.get("when") or 0)))
-        detail = " ".join(str(note.get("detail") or "").split())
+        # The log lines under a bad shutdown are for a bug report, not for chat.
+        detail = str(note.get("detail") or "").split("Longer copy:")[0]
+        detail = " ".join(detail.split())
+        if note.get("last_alive"):
+            seen = time.strftime("%H:%M", time.localtime(float(note["last_alive"])))
+            detail += f" It was last running at {seen}."
         if len(detail) > 220:
             detail = detail[:220] + "..."
         lines.append(f"- {when}: {who} {what.get(note.get('kind'), 'had a problem')}. {detail}")
@@ -47421,7 +47454,9 @@ def _run_settings_bool(f: dict, peer, local, live: bool = False,
     # card first, in the direction that tightens too; the direction that
     # loosens keeps the setter's own card (jarvis_settings_registry
     # `chat_change_card`). Nothing is written unless it says go ahead.
-    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, f["on"])
+    held = getattr(R, "chat_change_card", lambda *_a: "")(
+        setting, f["on"],
+        lambda: _run_settings_bool(f, peer, local, live, conversation))
     if held:
         return Result(held, "settings_bool")
     since = _newest_receipt_id()
@@ -47452,7 +47487,9 @@ def _run_settings_choice(f: dict, peer, local, live: bool = False,
     # card first, in the direction that tightens too; the direction that
     # loosens keeps the setter's own card (jarvis_settings_registry
     # `chat_change_card`). Nothing is written unless it says go ahead.
-    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, f["value"])
+    held = getattr(R, "chat_change_card", lambda *_a: "")(
+        setting, f["value"],
+        lambda: _run_settings_choice(f, peer, local, live, conversation))
     if held:
         return Result(held, "settings_choice")
     since = _newest_receipt_id()
@@ -48928,7 +48965,8 @@ def _run_settings_limit(f: dict, peer, local,
     # card first, in the direction that tightens too; the direction that
     # loosens keeps the setter's own card (jarvis_settings_registry
     # `chat_change_card`). Nothing is written unless it says go ahead.
-    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, value)
+    held = getattr(R, "chat_change_card", lambda *_a: "")(
+        setting, value, lambda: _run_settings_limit(f, peer, local, conversation))
     if held:
         return Result(held, "settings_limit")
     since = _newest_receipt_id()
@@ -49045,7 +49083,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "stop_all":
         return _run_stop_everything()
     if n == "went_wrong":
-        return _run_went_wrong(temporary)
+        return _run_went_wrong(temporary, today=bool(f.get("today")))
     if n == "card_diagnosis":
         # "Why are approval cards not showing?" (2026-11-28): read the gate's
         # queue and its expired rows, write nothing, raise nothing.
@@ -50204,6 +50242,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "model_remove":
         # Deliberately NOT in READ_ONLY_INTENTS: it raises one `remove_model` card.
         return _run_model_remove(intent.f or {})
+    if n == "incognito_how":
+        return Result(INCOGNITO_ALREADY if temporary else INCOGNITO_HOW, n)
     if n == "open_app":
         # "open Notion", "open settings", "open Jarvis settings"
         # (jarvis_open.py, 2026-10-10). Nothing is opened from here: the app
@@ -51043,6 +51083,7 @@ READ_ONLY_INTENTS = frozenset({
     # The model sizes list reads Ollama and the model store; "model_remove"
     # raises a card, so it is absent on purpose.
     "model_disk",
+    "incognito_how",
     # The saved-cloud-lessons question reads one file; its change intent
     # ("cloud_lessons_change") is absent on purpose - it writes.
     "cloud_lessons",

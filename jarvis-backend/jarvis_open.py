@@ -885,7 +885,7 @@ def _panel_name(opened: Opened) -> str:
 #: sentence, its own shape, exactly like OpenPlace.ON_PC's for a setting that
 #: lives only on the PC.
 ON_PC = ("Opening programs and Windows panels happens on your PC, not on this "
-         "phone. Ask Jarvis on your PC.")
+         "phone. Ask Atlas on your PC.")
 
 #: Added to `ON_PC` for a program named from the phone (2026-12-08): the phone
 #: has a way of its own, so the answer says so instead of ending at "ask the PC".

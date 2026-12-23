@@ -224,6 +224,7 @@ fn now_secs() -> f64 {
 pub struct SetupOfferState {
     state: Mutex<SetupState>,
     offered: AtomicBool,
+    read_failed: AtomicBool,
 }
 
 impl SetupOfferState {
@@ -263,8 +264,22 @@ impl SetupOfferState {
         self.offered.load(Ordering::Relaxed)
     }
 
+    /// True the first time a read fails, then false until one works again.
+    /// This ran every few seconds and was 3,719 of 8,218 log lines.
+    fn first_failure(&self) -> bool {
+        !self.read_failed.swap(true, Ordering::Relaxed)
+    }
+
     fn mark_offered(&self) {
         self.offered.store(true, Ordering::Relaxed);
+    }
+}
+
+fn note_read_failure(app: &AppHandle, err: &dyn std::fmt::Display) {
+    if app.state::<SetupOfferState>().first_failure() {
+        crate::logfile::log(&format!(
+            "[jarvis] the setup questionnaire state was not read (said once until it is): {err}"
+        ));
     }
 }
 
@@ -280,18 +295,14 @@ pub(crate) async fn refresh_setup_state(app: AppHandle) {
     let client = match crate::commands::jarvis_client(Some(READ_TIMEOUT)) {
         Ok(client) => client,
         Err(err) => {
-            crate::logfile::log(&format!(
-                "[jarvis] the setup questionnaire state was not read: {err}"
-            ));
+            note_read_failure(&app, &err);
             return;
         }
     };
     let headers = match crate::commands::jarvis_headers(&app) {
         Ok(headers) => headers,
         Err(err) => {
-            crate::logfile::log(&format!(
-                "[jarvis] the setup questionnaire state was not read: {err}"
-            ));
+            note_read_failure(&app, &err);
             return;
         }
     };
@@ -306,12 +317,13 @@ pub(crate) async fn refresh_setup_state(app: AppHandle) {
             // Said in the log file and nowhere else: the event stream already
             // shows the owner that this PC cannot reach its own Jarvis, and a
             // toast about it would be a toast about notifications.
-            crate::logfile::log(&format!(
-                "[jarvis] the setup questionnaire state was not read: {err}"
-            ));
+            note_read_failure(&app, &err);
             return;
         }
     };
+    app.state::<SetupOfferState>()
+        .read_failed
+        .store(false, Ordering::Relaxed);
     let status = response.status().as_u16();
     let body = response.text().await.unwrap_or_default();
     if let Some(remote) = setup_answer(status, &body) {
@@ -456,6 +468,13 @@ pub async fn hud_setup_dismiss(app: AppHandle) -> Result<serde_json::Value, Stri
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_failed_read_is_said_once() {
+        let state = super::SetupOfferState::default();
+        assert!(state.first_failure());
+        assert!(!state.first_failure());
+    }
+
     use super::*;
 
     fn known(completed_version: u32, dismissed_at: Option<f64>) -> SetupState {

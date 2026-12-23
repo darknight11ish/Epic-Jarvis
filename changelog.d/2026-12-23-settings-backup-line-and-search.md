@@ -1,0 +1,1 @@
+- **Two Settings fixes on the PC:** Backups no longer says none was made while listing kept ones, and searching "turn on tokens and speed under answers" now offers the Change button.
