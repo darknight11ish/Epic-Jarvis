@@ -127,6 +127,11 @@ body {
      diff` must never push Approve and Deny past the cut with nothing
      scrolling. */
   max-height: 720px;
+  /* A screen with less room than that (zoomed, or small) caps the bar at what
+     it can show, so the stack scrolls instead of the buttons leaving the
+     screen. `--screen-room` is what Rust's resize_quickbar answers with; the
+     line above is the fallback. */
+  max-height: min(720px, var(--screen-room, 720px));
   border-radius: var(--radius-shell);
   background: linear-gradient(
       180deg,

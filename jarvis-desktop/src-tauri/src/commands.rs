@@ -7156,7 +7156,7 @@ pub fn toggle_hud(app: AppHandle) -> Result<bool, String> {
 /// Grows or shrinks the quickbar so the streaming answer card fits underneath
 /// the input. The frontend calls this whenever the card's height changes.
 #[tauri::command]
-pub fn resize_quickbar(app: AppHandle, height: f64) -> Result<(), String> {
+pub fn resize_quickbar(app: AppHandle, height: f64) -> Result<Option<f64>, String> {
     windows::resize_quickbar(&app, height).map_err(|e| e.to_string())
 }
 
