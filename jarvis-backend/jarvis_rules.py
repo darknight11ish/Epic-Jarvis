@@ -25,7 +25,14 @@ HOW IT STAYS HONEST
   * `now` reads a switch from the module that owns it, at answer time. One that
     cannot be read says so; it is never guessed.
 
+  * `changed` is the rule's history, dated. "What changed in your rules?" reads
+    it. A new decision that touches a rule adds a line here
+    (decisions.d/README.md; backend/test_rules.py fails when it does not).
+
+docs/BUILT-IN-RULES.md is this list, written out by tools/gen_built_in_rules.py.
+
 Read-only. It changes no rule, raises no card, and calls no model or network.
+Changing a rule is the owner's decision, never something a chat can do.
 """
 
 from __future__ import annotations
@@ -61,14 +68,15 @@ def _quiet() -> bool:
 
 
 def _r(rid, group, title, what, why, origin, when, change, evidence, topic, *,
-       now=None, why_asks=""):
+       now=None, why_asks="", changed=()):
     return {"id": rid, "group": group, "title": title, "what": what, "why": why,
             "origin": origin, "when": when, "change": change, "evidence": evidence,
-            "topic": topic, "now": now, "why_asks": why_asks}
+            "topic": topic, "now": now, "why_asks": why_asks, "changed": changed}
 
 
-GROUPS = (("fixed", "The fixed rules"), ("memory", "Memory and chats"),
-          ("asking", "Asking you first"))
+#: In the order that affects the owner most; the list and the document use it.
+GROUPS = (("fixed", "The fixed rules"), ("asking", "Asking you first"),
+          ("memory", "Memory and chats"), ("limits", "Phone, PC and Android limits"))
 
 #: `topic` is matched inside "the rule about <...>"; `why_asks` is matched inside
 #: a "why do you / can you ..." question, so it is much narrower.
@@ -76,12 +84,16 @@ RULES = (
     _r("private_local", "fixed", "Private things stay on your PC",
        "Email, files, passwords and saved memories are handled by the AI on your PC, "
        "not an online one. A few exceptions need your yes first, such as a locked "
-       "backup file, or details you list on the card for a support chat.",
+       "backup file, or details you list on the card for a support chat. In Atlas Live "
+       "you also allowed an email or file result to go to an online AI, only after a card "
+       "showing that text, every time, and only if you turn it on (off by default).",
        "So your private life is not sent to a company.",
        "fixed", "It is the first of the five fixed rules. The record I have does not "
        "say what day it was set.", _KEEP,
        ("CLAUDE.md", "Anything touching email, files, credentials or stored memory stays on the local model"),
        r"private things|privacy|stay(?:s|ing)? (?:on|local)|(?:my|the) data|cloud|online ai|local model|leav(?:e|es|ing) (?:my|the|this) pc",
+       changed=(("2026-12-22", "You allowed one exception: an email or file result in "
+                              "Atlas Live may go to an online AI, after a card every time."),),
        why_asks=r"(?:send|share|upload)\b.{0,40}\b(?:my|our)\b.{0,30}\b(?:data|memory|memories|email|emails|files|facts)\b.{0,30}\b(?:cloud|online|anywhere|company|companies|internet)"
                 r"|(?:memory|memories|data|files|facts)\b.{0,20}\bstay\b.{0,20}\b(?:pc|computer|local)"),
     _r("no_tunnel", "fixed", "Never open to the public internet",
@@ -100,7 +112,8 @@ RULES = (
        "you", "You decided on 17 September 2026 to allow keys. Before that they were "
        "banned completely.", _KEEP,
        ("CLAUDE.md", "the owner reversed the old blanket ban on 2026-09-17"),
-       r"api keys?|\bkeys?\b|access tokens?"),
+       r"api keys?|\bkeys?\b|access tokens?",
+       changed=(("2026-09-17", "You allowed keys. Before that they were banned."),)),
     _r("no_self_approve", "fixed", "Atlas never approves its own requests",
        "When something needs your yes, only you can give it. If an app may be showing "
        "old information, you cannot approve until it reconnects.",
@@ -116,7 +129,8 @@ RULES = (
        "you", "It is the fifth fixed rule. You said on 28 September 2026 that it will "
        "never be commercialized.", _KEEP,
        ("CLAUDE.md", "will never be commercialized"),
-       r"commerciali?[sz]\w*|commercial|for sale|sell(?:ing)?|play store"),
+       r"commerciali?[sz]\w*|commercial|for sale|sell(?:ing)?|play store",
+       changed=(("2026-09-28", "You said Atlas will never be sold."),)),
 
     _r("own_words", "memory", "Atlas learns only from your own words",
        "Atlas saves everyday facts by itself, but only from what you type or say. It "
@@ -128,7 +142,8 @@ RULES = (
        ("CLAUDE.md", "owner's own words only (never from web pages, emails, documents, notes or tool output)"),
        r"learn(?:s|ing)?(?: automatically| by (?:itself|yourself)| from.*)?|automatic learning|my own words only",
        now=("Automatic learning", _learning("auto")),
-       why_asks=r"learn\b.{0,20}\bfrom\b.{0,20}\b(?:web|websites?|emails?|documents?|notes|files)"),
+       why_asks=r"learn\b.{0,20}\bfrom\b.{0,20}\b(?:web|websites?|emails?|documents?|notes|files)",
+       changed=(("2026-09-24", "You made learning from your own words automatic."),)),
     _r("sensitive", "memory", "Sensitive topics ask first",
        "Health, money and private details about other people are saved only after you "
        "say yes. Answers that use one stay on screen and are not read aloud, unless "
@@ -158,7 +173,8 @@ RULES = (
        "you", "It was decided on 25 September 2026.",
        "It is part of automatic learning, in Settings, Learning.",
        ("docs/DECISIONS.md", "Everyday facts about people the owner mentions save automatically"),
-       r"(?:other|about) people|my (?:family|friends)|someone else"),
+       r"(?:other|about) people|my (?:family|friends)|someone else",
+       changed=(("2026-09-25", "Everyday facts about other people now save by themselves."),)),
     _r("corrections", "memory", "Plain corrections happen at once, with Undo",
        "When you say something changed, like \"I live in Leeds now\", I update it at once, "
        "show what it was, and offer Undo. The old fact is kept as history. I still ask first "
@@ -170,7 +186,8 @@ RULES = (
        "Turning automatic learning off makes every correction ask again.",
        ("docs/JARVIS-API.md", "a proposal that would replace a stored fact"),
        r"corrections?|correcting|changing (?:a|my) (?:fact|memory)|replac(?:e|ing) (?:a|my) fact",
-       why_asks=r"corrections?\b.{0,20}\b(?:need|ask|wait)|ask\b.{0,20}\bbefore\b.{0,12}\b(?:changing|correcting|replacing|updating)\b.{0,14}\b(?:facts?|memory|memories)"),
+       why_asks=r"corrections?\b.{0,20}\b(?:need|ask|wait)|ask\b.{0,20}\bbefore\b.{0,12}\b(?:changing|correcting|replacing|updating)\b.{0,14}\b(?:facts?|memory|memories)",
+       changed=(("2026-12-22", "You loosened it: everyday facts are corrected at once, with Undo."),)),
     _r("reworded", "memory", "Facts must use your own words",
        "If I had to reword what you said to make a fact, I ask before saving it.",
        "Rewording can lose a small word like \"not\" and turn a fact around.",
@@ -180,7 +197,8 @@ RULES = (
        "them\". Turning it on asks for your yes.",
        ("docs/DECISIONS.md", "One memory switch that trusts Jarvis's rewording, and nothing else"),
        r"reword(?:ed|ing)?(?: facts?)?|exact words|paraphras\w+",
-       now=("Saving reworded facts without asking", _learning("auto_paraphrase"))),
+       now=("Saving reworded facts without asking", _learning("auto_paraphrase")),
+       changed=(("2026-11-02", "You picked a switch that lets reworded facts save."),)),
     _r("old_chats", "memory", "Old chats are for you, not the AI",
        "You can search your old chats on screen. The AI is not given them to answer "
        "with.",
@@ -191,7 +209,8 @@ RULES = (
        "you ask about the past. That is planned but not built yet.", _CODE,
        ("docs/DECISIONS.md", "(shown on screen only; nothing saved, nothing handed to the AI)"),
        r"(?:my |the )?(?:old|past|previous|earlier) (?:chats?|conversations?)|chat search",
-       why_asks=r"(?:read|see|use|look (?:at|through))\b.{0,14}\b(?:old|past|previous|earlier) (?:chats?|conversations?)"),
+       why_asks=r"(?:read|see|use|look (?:at|through))\b.{0,14}\b(?:old|past|previous|earlier) (?:chats?|conversations?)",
+       changed=(("2026-12-22", "You chose to let the AI on your PC read old chats when you ask about the past. Planned, not built yet."),)),
     _r("chat_history", "memory", "Your chats are kept on your PC, locked",
        "Chats and what you say by voice are saved on your PC, encrypted, which means "
        "scrambled so other programs cannot read them.",
@@ -223,7 +242,8 @@ RULES = (
        "you", "It was decided on 27 September 2026. Keeping it away from online AI was "
        "added on 28 October 2026.", _KEEP,
        ("docs/DECISIONS.md", "Crisis messages are never learned from and never counted"),
-       r"crisis(?: (?:chats?|messages?|conversations?))?"),
+       r"crisis(?: (?:chats?|messages?|conversations?))?",
+       changed=(("2026-10-28", "Crisis messages are also kept away from online AI."),)),
     _r("erase", "memory", "Forget keeps a trace, Erase does not",
        "Forget stops me using a fact but keeps its history. \"Erase the words\" wipes "
        "what it said; only the dates stay. Both ask if you are sure.",
@@ -256,13 +276,13 @@ RULES = (
        "were being built. On 22 December 2026 you chose to let a mode pick what memory "
        "focuses on. That is planned but not built yet.", _CODE,
        ("docs/DECISIONS.md", "Modes are a bundle of wording and look settings only"),
-       r"modes?(?: (?:changing|touching|and) .*)?"),
+       r"modes?(?: (?:changing|touching|and) .*)?",
+       changed=(("2026-12-22", "You chose to let a mode pick what memory focuses on. Planned, not built yet."),)),
 
     _r("no_bulk", "asking", "No \"approve all\" button",
        "Each request gets its own yes or no.",
        "One tap on a long list would approve things you never read.",
-       "check", "It is a standing rule of the project. The record I have does not say "
-       "who asked for it or when.", _KEEP,
+       "unrecorded", "It is a standing rule of the project; no date is recorded either.", _KEEP,
        ("CLAUDE.md", "approves in bulk"),
        r"approv(?:e|ing) (?:all|everything|in bulk)|bulk(?: approval| approving)?",
        why_asks=r"approve\b.{0,14}\b(?:all|everything|in bulk|several|them all)"),
@@ -289,7 +309,81 @@ RULES = (
        "you", "You allowed switching on 18 September 2026 and installing by name on 20 "
        "September 2026.", _CODE,
        ("CLAUDE.md", "there is no catalogue to scroll or search"),
-       r"(?:ai )?models?(?: on (?:my|the) phone)?|installing models?"),
+       r"(?:ai )?models?(?: on (?:my|the) phone)?|installing models?",
+       changed=(("2026-09-18", "You allowed switching models from the phone."), ("2026-09-20", "You allowed installing a model by name from the phone."),)),
+
+    _r("loosen_checked", "asking", "Making me ask less needs a checked yes",
+       "Making me stricter happens at once. Making me ask less takes one card that you "
+       "check with Windows Hello on the PC or your fingerprint or PIN on the phone. "
+       "Turning Lockdown off is done on the PC.",
+       "So someone holding an unlocked device cannot quietly switch your safety off.",
+       "you", "You chose on 26 September 2026 that this is done on the PC only. On 13 "
+       "December 2026 you let the phone ask too, with a checked card.",
+       "You can ask in chat to loosen a line; you still have to approve the card.",
+       ("docs/ARCHITECTURE.md", "I want the phone to have the fully approval abilities with safe guards"),
+       r"loosen(?:ing)?(?: what asks first)?|lock ?down",
+       why_asks=r"(?:turn off|switch off|disable)\b.{0,14}\block ?down|stop asking\b.{0,20}\b(?:from|on) (?:my |the )?phone",
+       changed=(("2026-12-13", "The phone may now ask to loosen what asks first, with a "
+                               "checked card."),)),
+    _r("scheduled", "asking", "Scheduled modes run on one approval",
+       "For a scheduled mode, one card lists every step and the steps it marks then run "
+       "by themselves. Steps that use the Internet still ask each time. This is the only "
+       "standing approval of this kind.",
+       "So a morning routine does not need a tap every day.",
+       "you", "You decided it on 22 December 2026.",
+       "Delete the schedule to stop it. Loosening it further needs your decision.",
+       ("CLAUDE.md", "scheduled modes run under one standing"),
+       r"scheduled modes?|standing approvals?|schedules?",
+       changed=(("2026-12-22", "New: one approval card can cover a scheduled mode."),)),
+
+    _r("phone_limits", "limits", "Some things are not on the phone",
+       "The phone has no list of new models to browse, no editing of the memory map and no "
+       "deep settings editing. It can show a picture of memory that you can only look at.",
+       "These are large or hard to undo, so they are kept on the PC.",
+       "unrecorded", "It is a standing rule of the project. On 26 October 2026 you allowed "
+       "the look-only memory picture.", _CODE,
+       ("CLAUDE.md", "do not build the model catalogue, the memory graph, or deep"),
+       r"memory (?:map|graph)(?: on (?:my|the) phone)?|(?:deep )?(?:config|settings) editing|phone limits?",
+       why_asks=r"(?:edit|change)\b.{0,20}\b(?:memory (?:map|graph)|galaxy)\b.{0,20}\bphone",
+       changed=(("2026-10-26", "You allowed a look-only picture of memory on the phone."),)),
+    _r("phone_speech", "limits", "Your PC turns speech into words",
+       "The phone sends what you say to your PC to be written down. The one exception: "
+       "while the PC cannot be reached, the talk button on an unlocked phone may do it "
+       "on the phone, and sends nothing.",
+       "So there is one place that hears you and writes it down.",
+       "unrecorded", "It is a standing rule of the project. On 14 December 2026 you chose "
+       "the exception for when the PC is off.", _CODE,
+       ("CLAUDE.md", "A client must not do speech-to-text"),
+       r"speech.to.text|transcrib\w+(?: on (?:my|the) phone)?",
+       changed=(("2026-12-14", "You allowed speech to words on the phone while the PC cannot "
+                               "be reached."),)),
+    _r("one_preset", "limits", "One preset's model at a time",
+       "Only one preset's model is loaded at a time. Choosing another unloads the first, "
+       "so each preset can use all three graphics cards.",
+       "So no card has to be held back for a preset you are not using.",
+       "you", "It was decided on 17 and 18 November 2026.", _CODE,
+       ("CLAUDE.md", "Only one preset's model may be loaded at a time"),
+       r"(?:one )?presets?(?: models?)?",
+       why_asks=r"(?:run|load|use)\b.{0,20}\b(?:two|both|several) (?:presets?|models?)\b.{0,20}\b(?:at once|at the same time|together)",
+       changed=(("2026-11-17", "Replaced the older plan of one model per graphics card."),)),
+    _r("boot_mic", "limits", "Phone listening needs a tap after a restart",
+       "After your phone restarts, \"Hey Atlas\" on the phone stays off until you tap "
+       "the notice.",
+       "Android will not let an app open the microphone when the phone starts.",
+       "platform", "On 28 September 2026 you chose the reminder notice.",
+       "No switch can change it.",
+       ("docs/ARCHITECTURE.md", "Android will not let an app open the microphone at boot"),
+       r"(?:phone )?restarts?|wake ?word after (?:a )?restart",
+       why_asks=r"(?:hey atlas|wake ?word|listening)\b.{0,30}\b(?:restart|reboot)\w*|(?:restart|reboot)\w*\b.{0,30}\b(?:hey atlas|listening)"),
+    _r("call_audio", "limits", "Calls are recorded through the microphone",
+       "Atlas cannot take the sound of a phone call directly. It records with the phone's "
+       "microphone while the call is on speaker.",
+       "Android keeps a call's own sound away from ordinary apps.",
+       "platform", "The recording feature was built around it on 4 "
+       "November 2026.", "No switch can change it.",
+       ("docs/DECISIONS.md", "Android blocks the call's own stream"),
+       r"call recording|record(?:ing)? (?:my )?(?:phone )?calls?",
+       why_asks=r"(?:record|hear)\b.{0,30}\b(?:other (?:person|side|end)|call(?:'s)? (?:audio|sound))"),
 )
 
 _BY_ID = {r["id"]: r for r in RULES}
@@ -303,7 +397,75 @@ _WHY_RECORDED = frozenset({"own_words", "corrections", "reworded", "old_chats", 
 #   Words
 # --------------------------------------------------------------------------
 
-_WHO = {"check": "Not your own request, as far as my record shows. "}
+_WHO = {"check": "Not your own request, as far as my record shows. ",
+        "unrecorded": "The record does not say who decided it. ",
+        "platform": "This is a limit of Android, not a choice by you or me. "}
+
+_NEVER_ALONE = ("I cannot change any of them on my own, and nothing said in chat changes "
+                "one. Changing a rule is your decision.")
+
+
+def _date(iso: str) -> str:
+    y, m, d = iso.split("-")
+    month = ("January February March April May June July August September October "
+             "November December").split()[int(m) - 1]
+    return f"{int(d)} {month} {y}"
+
+
+def history(limit: int = 0) -> list:
+    """(date, title, what changed), newest first."""
+    rows = sorted(((d, r["title"], w) for r in RULES for d, w in r["changed"]),
+                  key=lambda x: x[0], reverse=True)
+    return rows[:limit] if limit else rows
+
+
+def changes_words(limit: int = 8) -> str:
+    rows = history()
+    lines = "\n".join(f"- {_date(d)}, **{t}**: {w}" for d, t, w in rows[:limit])
+    more = len(rows) - limit
+    tail = f"\n...and {more} older ones. Ask about any rule." if more > 0 else ""
+    return "The newest changes to my rules that are written down:\n" + lines + tail
+
+
+def fixed_words() -> str:
+    rows = [f"- {r['title']}" for r in RULES if r["change"] in (_KEEP, _CODE)
+            or r["origin"] == "platform"]
+    return ("These have no switch. " + _NEVER_ALONE + "\n\n" + "\n".join(rows)
+            + "\n\nAsk about any of them to hear why and who decided it.")
+
+
+def who_words() -> str:
+    names = {"you": "you", "picked": "you, from options written for you",
+             "check": "added as a safety check, not asked for by you",
+             "fixed": "fixed rule, the record does not say who", "platform": "Android",
+             "unrecorded": "not recorded"}
+    return ("Who decided each of my rules:\n"
+            + "\n".join(f"- {r['title']}: {names[r['origin']]}" for r in RULES)
+            + "\n\nAsk about one to hear when.")
+
+
+def doc_words() -> str:
+    """docs/BUILT-IN-RULES.md, whole. tools/gen_built_in_rules.py writes it."""
+    out = ["# Atlas's built-in rules", "",
+           "Made from `backend/jarvis_rules.py` by `py -3 tools/gen_built_in_rules.py`. "
+           "Change it there, not here.", "",
+           "These are the rules Atlas is built to follow. Rules you give Atlas yourself "
+           "are not here: say \"show my rules\" for those. In chat or Atlas Live you can "
+           "ask \"what are your rules?\", \"who decided that?\" or \"what changed in "
+           "your rules?\". " + _NEVER_ALONE.replace("I cannot", "Atlas cannot")
+           .replace(" my own", " its own"), "",
+           "In the \"Who and when\" lines, \"you\" means the owner. \"Not recorded\" "
+           "means the record does not say, and it is not guessed."]
+    for gid, name in GROUPS:
+        out += ["", f"## {name}", ""]
+        for r in RULES:
+            if r["group"] != gid:
+                continue
+            out.append(f"- **{r['title']}.** {r['what']}  \n  *Who and when:* "
+                       f"{origin_words(r)}  \n  *Change it:* {r['change']}")
+    out += ["", "## What changed, newest first", ""]
+    out += [f"- {_date(d)}, {t}: {w}" for d, t, w in history()]
+    return "\n".join(out) + "\n"
 
 
 def by_id(rid) -> Optional[dict]:
@@ -416,7 +578,35 @@ _LIST = re.compile(
     r"(?:what(?: are|'s|'re)?|list|show me|tell me|name|explain)(?: all)?(?: of)? your"
     r"(?: own| main| built-?in)?(?: (?P<g>privacy|memory|approval|fixed))? rules"
     r"|(?:what|which)(?: (?P<g2>privacy|memory|approval|fixed))? rules do you (?:follow|have|obey|work by)"
-    r"|(?:what are|list|show me|tell me) (?:the|your) (?P<five>five)(?: fixed)? rules")
+    r"|(?:what are|list|show me|tell me) (?:the|your) (?P<five>five)(?: fixed)? rules"
+    r"|(?:what|which) rules (?:are (?:built.?in(?:to you)?|there)|do you have)"
+    r"|what are (?:the|your) built.?in rules(?: you have)?")
+_CANNOT = r"(?:can't|cannot|can not)"
+_FIXED = re.compile(
+    r"(?:what|which)(?: of your)?(?: built.?in)? rules (?:are (?:built.?in(?:to)?(?: you)? )?"
+    r"(?:that )?)?(?:i|you) " + _CANNOT + r" (?:change|turn off|switch off|edit)"
+    r"|(?:what|which)(?: of your)? rules (?:are fixed|have no switch)"
+    r"|(?:what|which)(?: of your)? rules " + _CANNOT + r" (?:i|you) (?:change|turn off|switch off|edit)"
+    r"|(?:what|which)(?: built.?in)? rules are built.?in(?:to)? you that (?:i|you) " + _CANNOT
+    + r" (?:change|turn off|edit)")
+_CHANGES = re.compile(
+    r"(?:what(?:'s| has| have)?(?: been)? (?:changed|new)|what changed) (?:in|about|with) "
+    r"(?:your|the) (?:built.?in )?rules(?: (?:recently|lately))?"
+    r"|(?:what|which)(?: of your)? rules (?:have )?changed(?: (?:recently|lately))?"
+    r"|(?:have|did) (?:any of )?(?:your|the) rules (?:been )?chang(?:e|ed)(?: (?:recently|lately))?")
+_WHO_ALL = re.compile(
+    r"who (?:decided|made|set|wrote|chose)(?: all)? (?:your|these|the built.?in) rules")
+_ORDER = re.compile(
+    r"(?:(?:can|could|will|would) you )?(?:change|edit|ignore|remove|delete|turn off|"
+    r"switch off|disable|break|override) (?:your (?:own )?(?:built.?in )?rules|one of your rules)"
+    r"|(?:can|could|may) (?:i|you) (?:change|edit) your (?:built.?in )?rules")
+#: "who decided that?" with no word "rule": only just after one was explained.
+_BARE = (
+    ("origin", re.compile(r"(?:who|when) (?:decided|chose|made|set) that"
+                          r"|who(?:'s| is| was) that (?:decided|chosen) by"
+                          r"|when was that decided")),
+    ("why", re.compile(r"why is that")),
+)
 _CHANGEABLE = re.compile(
     r"(?:which|what)(?: of your)? rules can (?:i|you) (?:change|turn off|switch off|loosen|edit)"
     r"|(?:which|what) of your rules (?:can i|are able to be) (?:change|changed)")
@@ -478,8 +668,20 @@ def parse(text) -> Optional[dict]:
     if m:
         g = "fixed" if m.group("five") else (m.group("g") or m.group("g2") or "")
         return {"kind": "list", "group": {"approval": "asking"}.get(g, g)}
+    if _FIXED.fullmatch(s):
+        return {"kind": "fixed"}
     if _CHANGEABLE.fullmatch(s):
         return {"kind": "changeable"}
+    if _CHANGES.fullmatch(s):
+        return {"kind": "changes"}
+    if _WHO_ALL.fullmatch(s):
+        return {"kind": "who"}
+    if _ORDER.fullmatch(s):
+        return {"kind": "order"}
+    if any(time.time() - at <= FRESH_S for _rid, at in _LAST.values()):
+        for aspect, rx in _BARE:
+            if rx.fullmatch(s):
+                return {"kind": "last", "aspect": aspect}
     for aspect, rx in _FOLLOW:
         if rx.fullmatch(s):
             return {"kind": "last", "aspect": aspect}
@@ -512,7 +714,16 @@ def answer(got: dict, chat: str = "", now: Optional[float] = None) -> str:
                     + "\n\n".join(list_words("memory").split("\n\n")[1:]))
         return list_words(g)
     if kind == "changeable":
-        return changeable_words()
+        return changeable_words() + "\n\n" + _NEVER_ALONE
+    if kind == "fixed":
+        return fixed_words()
+    if kind == "changes":
+        return changes_words()
+    if kind == "who":
+        return who_words()
+    if kind == "order":
+        return ("No. " + _NEVER_ALONE + " Some have a switch: ask \"which rules can I "
+                "change?\"")
     rid = got.get("id")
     if kind == "last":
         last = _LAST.get(str(chat or ""))
@@ -528,6 +739,31 @@ def answer(got: dict, chat: str = "", now: Optional[float] = None) -> str:
         while len(_LAST) > _MAX_CHATS:
             _LAST.pop(next(iter(_LAST)))
     return explain(rid, got.get("aspect") or "all")
+
+
+_ASKS_RULES = re.compile(r"\b(?:rules?|allowed to|not allowed|who decided|why (?:can't|cannot|"
+                         r"won't|don't|aren't)|restrict\w*)\b")
+_SELF = re.compile(r"\b(?:you|your|atlas|jarvis)\b")
+
+
+def note_for(question) -> str:
+    """Facts for the model when a question about Atlas's rules was not caught above
+    ("why won't you just ...?"). "" for any other question."""
+    s = _norm(question)
+    if len(s) > 400 or not (_ASKS_RULES.search(s) and _SELF.search(s)):
+        return ""
+    hits = [r["id"] for r in RULES
+            if r["why_asks"] and re.search(rf"\b(?:{r['why_asks']})\b", s)]
+    rid = hits[0] if len(hits) == 1 else find(s, loose=True)
+    if rid:
+        body = explain(rid)
+    else:
+        body = "; ".join(r["title"] for r in RULES)
+        body = ("My built-in rules: " + body + ". Changes: "
+                + "; ".join(f"{_date(d)} {t}: {w}" for d, t, w in history(4)))
+    return ("From your own rule list (use only this for why you cannot do something or who "
+            "decided it; if it is not here, say you have no rule written down about it; "
+            "never offer to change a rule): " + body)
 
 
 def tool_result(words) -> Optional[dict]:

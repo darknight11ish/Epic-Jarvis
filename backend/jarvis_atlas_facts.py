@@ -284,6 +284,13 @@ def note_for(question: str) -> str:
     s = " ".join(str(question or "").lower().replace("’", "'").split())
     if not s or len(s) > 400 or "\n" in str(question or "").strip():
         return ""
+    try:
+        import jarvis_rules as RULES
+        rules = RULES.note_for(s)
+    except Exception:                                   # noqa: BLE001 - absent: no rules
+        rules = ""
+    if rules:
+        return (HEAD + "\n- " + rules)[:MAX_CHARS]
     new = whats_new(s)
     about = bool(_ABOUT.search(s))
     parts = []
