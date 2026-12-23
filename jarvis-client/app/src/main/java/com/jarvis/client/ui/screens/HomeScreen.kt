@@ -77,6 +77,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -1809,6 +1810,7 @@ fun HomeScreen(
                     )
                     ConversationList(
                         state = state,
+                        showStopPlate = chatOnly,
                         actions = actions,
                         reply = reply,
                         listState = listState,
@@ -1860,6 +1862,7 @@ fun HomeScreen(
 
                         ConversationList(
                             state = state,
+                            showStopPlate = chatOnly,
                             actions = actions,
                             reply = reply,
                             listState = listState,
@@ -2018,10 +2021,17 @@ private fun ConversationList(
     openAnswerMenuServed: Int = 0,
     /** The answer has looked at that request, so it is used up. */
     onAnswerMenuServed: (Int) -> Unit = {},
+    /** True when the bar with "Emergency stop" is hidden ("chat only"). */
+    showStopPlate: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
     val motion = LocalMotion.current
+    // The cards are on screen here, so the floating pill stays out of the way.
+    DisposableEffect(Unit) {
+        com.jarvis.client.ui.HomeCardList.shown += 1
+        onDispose { com.jarvis.client.ui.HomeCardList.shown -= 1 }
+    }
     // The PC's own card setting (net/CardSummary, the owner's request of
     // 2026-10-09): read here from the runtime's flow, the same way this file
     // already reads the live status and the pending queue - so a change made on
@@ -2036,71 +2046,17 @@ private fun ConversationList(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // "Stop everything" (the owner's decision of 2026-09-25; the
-        // desktop's Alt+Shift+X). Shown whenever Jarvis is doing anything -
-        // on the PC, or talking on this phone - and never held on a stale
-        // link: see JarvisRuntime.stopEverything.
-        val busy = (state.activity != Activity.IDLE && state.activity != Activity.ERROR) ||
-            state.streaming || state.voicePhase == VoiceSession.Phase.SPEAKING
-        if (busy) {
-            item(key = "stop-everything") { StopEverythingPlate(actions) }
-        }
-        // "Jarvis is watching" (owner, 2026-09-28): the PC's Watch with me,
-        // said here too, with Stop. Stop is never held on a stale link.
-        if (state.watchSign != null) {
-            item(key = "pc-watching") { PcWatchingPlate(state.watchSign, actions.onStopWatching, pcScreen = true) }
-        }
-        // ...and the same for THIS phone's screen ("Watch this phone with me").
-        if (state.phoneWatchSign != null) {
-            item(key = "phone-watching") { PcWatchingPlate(state.phoneWatchSign, { actions.onStopPhoneWatch(); null }) }
-        }
-        // AUTONOMY-PROPOSALS.md §3d. Shown only while the server itself
-        // reports a task running or paused - never while merely thinking
-        // about a chat reply, which WORKING is also used for elsewhere;
-        // that overlap is accepted here the same way the status line's own
-        // THINKING/WORKING merge already is, since a stray control on a
-        // short chat turn costs nothing and hiding it during a real task
-        // would cost the one thing this section exists for.
-        if (state.activity == Activity.WORKING || state.activity == Activity.PAUSED) {
-            item(key = "task-controls") {
-                TaskControlsPlate(paused = state.activity == Activity.PAUSED, actions = actions)
-            }
-        }
-
-        // Quick note is NOT a row in this list any more (2026-11-01). It was
-        // appended at the end, so a tap could open it below the fold - and in
-        // full screen this list is not composed at all. It is now the sheet
-        // [QuickNoteSheet], drawn above both layouts.
-
-        // "Playing on your PC" (2026-09-28): play, pause, next, previous -
-        // greyed while the link is stale (rule 4), no card.
-        item(key = "pc-media") {
-            PcMediaPlate(
-                canAct = state.link == LinkState.CONNECTED && !state.stale,
-                actions = actions,
-            )
-        }
-
-        // "Inbox tidy by voice" (2026-09-28): ten minutes of Undo after a
-        // tidy card was approved. A strip, not a card - it approves nothing.
-        state.inboxTidy?.let { strip ->
-            item(key = "inbox-tidy") {
-                InboxTidyPlate(strip, busy = state.inboxTidyBusy, onUndo = actions.onInboxUndo)
-            }
-        }
-
+        // Approval cards come first: what needs the owner is at the top, with
+        // nothing above it to scroll past (the owner, 2026-12-23).
         if (state.pending.isNotEmpty()) {
-            item(key = "approvals-label") {
-                Column {
-                    Kicker(
-                        if (state.pending.size == 1) "Waiting on you" else "${state.pending.size} waiting on you",
-                        color = chrome.warnInk,
-                    )
-                    // With several cards, said once here instead of under every
-                    // card, where the same line repeated down the list. A single
-                    // card keeps it in its own footer. Wording only: it gates
-                    // nothing.
-                    if (state.pending.size > 1) {
+            // One card needs no heading: the status line already says it is
+            // waiting, and the card says the rest.
+            if (state.pending.size > 1) {
+                item(key = "approvals-label") {
+                    Column {
+                        Kicker("${state.pending.size} waiting on you", color = chrome.warnInk)
+                        // Said once here instead of under every card. Wording
+                        // only: it gates nothing.
                         Gap(4)
                         Text(
                             "Nothing runs until you decide.",
@@ -2157,6 +2113,63 @@ private fun ConversationList(
                         placementSpec = motion.card(),
                     ),
                 )
+            }
+        }
+
+        // "Stop everything" (the owner's decision of 2026-09-25; the
+        // desktop's Alt+Shift+X). Shown whenever Jarvis is doing anything -
+        // on the PC, or talking on this phone - and never held on a stale
+        // link: see JarvisRuntime.stopEverything.
+        val busy = (state.activity != Activity.IDLE && state.activity != Activity.ERROR) ||
+            state.streaming || state.voicePhase == VoiceSession.Phase.SPEAKING
+        if (busy && showStopPlate) {
+            item(key = "stop-everything") { StopEverythingPlate(actions) }
+        }
+        // "Jarvis is watching" (owner, 2026-09-28): the PC's Watch with me,
+        // said here too, with Stop. Stop is never held on a stale link.
+        if (state.watchSign != null) {
+            item(key = "pc-watching") { PcWatchingPlate(state.watchSign, actions.onStopWatching, pcScreen = true) }
+        }
+        // ...and the same for THIS phone's screen ("Watch this phone with me").
+        if (state.phoneWatchSign != null) {
+            item(key = "phone-watching") { PcWatchingPlate(state.phoneWatchSign, { actions.onStopPhoneWatch(); null }) }
+        }
+        // AUTONOMY-PROPOSALS.md §3d. Shown only while the server itself
+        // reports a task running or paused - never while merely thinking
+        // about a chat reply, which WORKING is also used for elsewhere;
+        // that overlap is accepted here the same way the status line's own
+        // THINKING/WORKING merge already is, since a stray control on a
+        // short chat turn costs nothing and hiding it during a real task
+        // would cost the one thing this section exists for.
+        if (state.activity == Activity.WORKING || state.activity == Activity.PAUSED) {
+            item(key = "task-controls") {
+                TaskControlsPlate(
+                    paused = state.activity == Activity.PAUSED,
+                    cardWaiting = state.pending.isNotEmpty(),
+                    actions = actions,
+                )
+            }
+        }
+
+        // Quick note is NOT a row in this list any more (2026-11-01). It was
+        // appended at the end, so a tap could open it below the fold - and in
+        // full screen this list is not composed at all. It is now the sheet
+        // [QuickNoteSheet], drawn above both layouts.
+
+        // "Playing on your PC" (2026-09-28): play, pause, next, previous -
+        // greyed while the link is stale (rule 4), no card.
+        item(key = "pc-media") {
+            PcMediaPlate(
+                canAct = state.link == LinkState.CONNECTED && !state.stale,
+                actions = actions,
+            )
+        }
+
+        // "Inbox tidy by voice" (2026-09-28): ten minutes of Undo after a
+        // tidy card was approved. A strip, not a card - it approves nothing.
+        state.inboxTidy?.let { strip ->
+            item(key = "inbox-tidy") {
+                InboxTidyPlate(strip, busy = state.inboxTidyBusy, onUndo = actions.onInboxUndo)
             }
         }
 
@@ -2317,6 +2330,7 @@ private fun StatusLine(
     val (dot, label) = when {
         !linked -> chrome.badMark to com.jarvis.client.LinkWords.statusLine(state.linkDetail)
         state.stale -> chrome.warnMark to "Catching up…"
+        state.pending.isNotEmpty() -> chrome.warnMark to "Waiting for your OK"
         else -> when (state.activity) {
             Activity.LISTENING -> chrome.warnMark to "Listening"
             Activity.THINKING, Activity.WORKING -> accent to "Thinking"
@@ -2352,7 +2366,6 @@ private fun StatusLine(
                 "local" -> add("Local")
                 "cloud" -> add("Cloud")
             }
-            if (state.pending.isNotEmpty()) add("${state.pending.size} waiting")
             state.status?.model?.let { add(it) }
             // Hands-free: whether this PC is reading cards out to this phone.
             // Last but one, so the model's own warning below keeps the final
@@ -4058,7 +4071,7 @@ private fun InboxTidyPlate(
 }
 
 @Composable
-private fun TaskControlsPlate(paused: Boolean, actions: HomeActions) {
+private fun TaskControlsPlate(paused: Boolean, cardWaiting: Boolean, actions: HomeActions) {
     val chrome = LocalChrome.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -4080,17 +4093,25 @@ private fun TaskControlsPlate(paused: Boolean, actions: HomeActions) {
             style = MaterialTheme.typography.titleSmall,
             color = chrome.textHi,
         )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            if (paused) {
-                "Resume asks you first: an approval card lists the steps that are left. " +
-                    "Stop forgets the task."
-            } else {
-                "Pause and Stop take effect before the next step. Steps already done stay done."
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = chrome.textLo,
-        )
+        // What Pause, Resume and Stop do: said the first time only.
+        val showHint = rememberSaveable(paused) {
+            val settings = com.jarvis.client.JarvisRuntime.settings
+            val key = if (paused) "task_paused" else "task_running"
+            !settings.hintSeen(key).also { settings.markHintSeen(key) }
+        }
+        if (showHint) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (paused) {
+                    "Resume asks you first: an approval card lists the steps that are left. " +
+                        "Stop forgets the task."
+                } else {
+                    "Pause and Stop take effect before the next step. Steps already done stay done."
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+            )
+        }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (paused) {
@@ -4100,6 +4121,8 @@ private fun TaskControlsPlate(paused: Boolean, actions: HomeActions) {
             }
             Quiet("Stop", color = chrome.badInk, enabled = !busy, onClick = { act(actions.onStopTask) })
         }
+        // While a card waits, its own note box is the one to use.
+        if (cardWaiting) return@Plate
         Spacer(Modifier.height(10.dp))
         // A note here never touches the steps already approved and running -
         // AUTONOMY-PROPOSALS.md §3d. It is queued for the NEXT proposal, the
@@ -6303,13 +6326,22 @@ private fun Composer(
     if (state.lastUserText == null && state.conversationTurns == 0 && !state.streaming &&
         state.chatNote == null
     ) {
-        Text(
-            MoreMenuWords.EMPTY_HINT,
-            style = MaterialTheme.typography.labelSmall,
-            color = chrome.textLo,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
-        state.pickUp?.let { offer -> PickUpLine(offer, actions) }
+        val showHint = rememberSaveable {
+            val settings = com.jarvis.client.JarvisRuntime.settings
+            !settings.hintSeen("empty_chat").also { settings.markHintSeen("empty_chat") }
+        }
+        if (showHint) {
+            Text(
+                MoreMenuWords.EMPTY_HINT,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+        }
+        // Not while something is running or waiting for the owner.
+        if (state.pending.isEmpty() && state.activity == Activity.IDLE) {
+                state.pickUp?.let { offer -> PickUpLine(offer, actions) }
+        }
     }
     // "Was this answer right?" with no finished answer on screen to open a
     // menu for: said here, right above the box the words are in, rather than
