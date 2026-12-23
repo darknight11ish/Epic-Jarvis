@@ -137,6 +137,7 @@ def start_browser() -> str:
     Chromium build on disk if Playwright's own expected build is missing.
     Returns "" on success, or why it could not."""
     B._HEADLESS = True
+    B._USE_THREAD = False    # these checks read page objects directly
     tried = []
     candidates = [{}]
     root = os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or ""

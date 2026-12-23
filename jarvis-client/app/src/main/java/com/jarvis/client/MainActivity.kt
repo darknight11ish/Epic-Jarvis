@@ -6007,6 +6007,10 @@ class MainActivity : FragmentActivity() {
                 reduced = calmMotion,
             )
             }
+            // "Connect my Gmail": the PC's card, typed here (2026-12-23).
+            com.jarvis.client.ui.screens.ConnectAccountHost(
+                save = { card, typed -> signedConnectSave(card, typed) },
+            )
         }
     }
 
@@ -6203,6 +6207,62 @@ class MainActivity : FragmentActivity() {
                 false
             }
         }
+    }
+
+    /**
+     * Saving a connect card (2026-12-23): the same signature a risky approval
+     * needs, over the card's own words, then the typed values go to the PC.
+     */
+    private suspend fun signedConnectSave(
+        card: com.jarvis.client.net.ConnectAccount.Card,
+        typed: Map<String, String>,
+    ): Pair<String, Boolean> {
+        val read = JarvisRuntime.signedApprovalRead()
+        val path = SignedApproval.pathFor(true, read?.state)
+        val device = read?.device
+        if (path != SignedApproval.Path.SIGNED || device == null) {
+            val words = SignedApproval.noticeFor(path) ?: SignedApproval.OFFER_WORDS
+            return "$words Turn it on in Settings, Devices." to false
+        }
+        val (challenge, why) = JarvisRuntime.connectChallenge(card)
+        if (challenge == null) return why to false
+        val key = try {
+            ApprovalKey.newSignature()
+        } catch (e: KeyPermanentlyInvalidatedException) {
+            return SignedApproval.OFFER_AGAIN_WORDS to false
+        } catch (e: Exception) {
+            return SignedApproval.SIGN_FAILED to false
+        }
+        val s = currentSecurity()
+        var result: BiometricGate.Signed? = null
+        val outcome = withOwnerCheck {
+            val signed = BiometricGate.sign(this, card.item(), s.method, key)
+            result = signed
+            signed.outcome
+        }
+        when (val verdict = SecurityRules.afterApprovalCheck(s, outcome)) {
+            SecurityRules.Verdict.Go -> Unit
+            is SecurityRules.Verdict.Stop -> return (verdict.say ?: "Not saved.") to false
+        }
+        val unlocked = result?.signature ?: return SignedApproval.SIGN_FAILED to false
+        val der = try {
+            unlocked.update(
+                SignedApproval.signedMessage(
+                    card.id,
+                    com.jarvis.client.net.ConnectAccount.SIGN_ACTION,
+                    challenge.nonce,
+                    card.wordsSha256(),
+                ),
+            )
+            unlocked.sign()
+        } catch (e: java.security.GeneralSecurityException) {
+            return SignedApproval.SIGN_FAILED to false
+        }
+        return JarvisRuntime.connectSave(
+            card,
+            typed,
+            SignedApproval.Signature(device, challenge.nonce, SignedApproval.b64url(der)),
+        )
     }
 
     /**

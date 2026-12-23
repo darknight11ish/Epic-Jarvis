@@ -7780,8 +7780,8 @@ list-only save is the `move` verb; a list riding with words is one `edit`).
 The desktop command is the existing `hud_schedule_act`/`brain_schedule_act`
 with an optional typed `change` - no new command, permission or capability -
 and a repeat edit's wait gets 1,200 s while every other schedule call keeps
-20 s. The phone's Coming up stays read-only for now; the verbs are ready for
-it. Honest limits: no edit history/undo in v1, no drag (buttons only), no
+20 s. The phone sends the same `edit` since 2026-12-23 ("Edit" on a row);
+reorder and list moves are still the desktop's. Honest limits: no edit history/undo in v1, no drag (buttons only), no
 new-list creation from the UI, and module-managed kinds are still changed
 where they were set up.
 
@@ -20488,6 +20488,14 @@ Meshnet, scrambled) and through the PC's memory for that one input; it is
 never logged or kept. Tried against a fake page in a real Chromium
 (`test_handoff.py`); not yet against a real captcha.
 
+**A tab of Jarvis's own browser (2026-12-23).** When a `browser_control` run stops
+with `needs_owner` (a captcha, a verification code or a sign-in page), that tab
+is offered too: `handoff.kind` is `"browser"` and `id` is `br_` plus 8 hex
+digits. The routes are the same. It stops being offered when the tab's new
+page asks nothing of the owner, when the tab closes, or after an hour. There is
+no Resume: the owner asks Jarvis to carry on. Not covered: a sign-in opened in
+the PC's everyday browser (Google), which cannot be pictured.
+
 ### 87.8.1 What that window does while it waits (`jarvis_handoff_front.py`, 2026-10-09)
 
 The owner's own decision of 2026-10-09, his words: **"1 by default with the
@@ -32851,8 +32859,8 @@ calendar keeps its own answer.
 }
 ```
 
-**Routes (host-only: pairing token AND a loopback caller; the body is never
-logged, echoed or stored).**
+**Routes (the pairing token, AND either a caller on this PC or a paired phone -
+see "From the phone" below; the body is never logged, echoed or stored).**
 
 | route | what it does |
 |---|---|
@@ -32862,7 +32870,20 @@ logged, echoed or stored).**
 | `POST /api/connect-account/save` with `{"confirm": "signin"}` | **A Google sign-in card (2026-12-10).** "connect my Google Tasks" raises a card of kind `signin_account` (no boxes); Sign in posts exactly `{"card_id": "ca_...", "values": {"confirm": "signin"}}` here and Not now is `/cancel`. The card is refused in words while the Google client ID or secret is unsaved, or when already signed in. Pressing it spent the card once and calls the module's `start()` (browser opens on this PC). The receipt (`kind: "signin"`, `verify_words`) never carries the sign-in address or any token. |
 | `POST /api/connect-account/cancel` | body `{"card_id": "ca_..."}`. The owner pressed Cancel. |
 
-Both POST routes refuse a non-loopback caller **before the body is read** (403),
+**From the phone (2026-12-23).** The owner asked for connecting accounts to work
+from the phone. A paired phone may read the card, cancel it, and save or remove,
+only when **all** of these hold: it uses its own device key (not the shared key,
+not a browser session); it arrives over Tailscale or Meshnet; the PC has not
+switched off its "Connect accounts from this phone" ability; to save or remove,
+Lockdown is off and the body carries `signature: {device, nonce, sig}`, made with
+the phone's approval key (fingerprint or PIN) over
+`sign_message(card_id, "connect_account", nonce, words_sha256)` - the words are
+the card's `service_label` and `summary`. `POST /api/connect-account/challenge`
+`{"card_id"}` answers `{nonce, words_sha256, expires_in}` for it. A Google
+sign-in card is refused from the phone: it is finished in the PC's browser. The
+card's `from_this_pc_only` is now `false`.
+
+The POST routes refuse any other caller **before the body is read** (403),
 and origin/token are checked before that. There is **no plaintext fallback**: a
 store that refuses produces an error that says so and writes nothing else, and
 the value is never put in a file, an environment variable, a database, the
@@ -32881,9 +32902,8 @@ desktop opens Settings, Accounts at the box that has to be filled in; an answer
 that says connected (or saved-but-failing) opens nothing.
 
 **What this deliberately does not do.** No OAuth of any kind, no Google or
-Microsoft API, no public tunnel, no network broker (rule 2). No phone card and no
-phone route: the value is typed on this PC only (rule 3; `ARCHITECTURE.md` §8's
-connect-account row). No second store and no Settings box of its own - the same
+Microsoft API, no public tunnel, no network broker (rule 2). The value may
+be typed on the PC or on a paired phone (above). No second store and no Settings box of its own - the same
 Credential Manager entries the reading modules own. The model gets **no argument
 for a value**: `connect_account` takes a service and a note, and an argument that
 looks like a value is refused with an explanation rather than dropped. A sentence

@@ -115,6 +115,10 @@
       "title": "Atlas wants to read a window you named on this PC"
     },
     {
+      "action": "connect_account",
+      "title": "Atlas wants to connect an account"
+    },
+    {
       "action": "connect_mail",
       "title": "Atlas wants to connect your mail account"
     },
@@ -1097,6 +1101,18 @@
       "notice": {
         "title": "Atlas wants to read a window you named on this PC",
         "summary": "Atlas wants to read a window you named.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "connect_account",
+      "notice": {
+        "title": "Atlas wants to connect an account",
+        "summary": "Atlas wants to connect an account.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

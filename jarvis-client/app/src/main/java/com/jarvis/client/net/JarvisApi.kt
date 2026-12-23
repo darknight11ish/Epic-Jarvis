@@ -4458,6 +4458,39 @@ class JarvisApi(
             }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
         }
 
+    /** `GET /api/connect-account/pending`: the PC's waiting connect cards. No value is in them. */
+    suspend fun connectCards(): ApiResult<JsonObject> = probeKeeping503(ConnectAccount.PENDING_PATH)
+
+    /**
+     * One POST to the connect card's routes, status and body together. The
+     * save body carries what the owner typed, so neither it nor the answer is
+     * ever logged.
+     */
+    suspend fun connectPost(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
+        withContext(Dispatchers.IO) {
+            if (path != ConnectAccount.CHALLENGE_PATH && path != ConnectAccount.SAVE_PATH &&
+                path != ConnectAccount.CANCEL_PATH
+            ) {
+                return@withContext ApiResult.Failed(ApiError.Malformed("not a connect route"))
+            }
+            val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            // The save runs one real test on the PC (up to about half a minute).
+            val call = if (path == ConnectAccount.SAVE_PATH) {
+                shortCall.newBuilder().readTimeout(60, TimeUnit.SECONDS).callTimeout(75, TimeUnit.SECONDS).build()
+            } else {
+                shortCall
+            }
+            runCatching {
+                call.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+                    if (resp.code == 401) ApiResult.Failed(ApiError.BadToken) else ApiResult.Ok(resp.code to obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
     /**
      * `POST /api/approve/challenge` or `/api/devices/approval-key`: the status
      * and the body come back together ([SignedApproval.challengeAnswer],

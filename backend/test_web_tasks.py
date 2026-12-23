@@ -361,7 +361,7 @@ view = CA.raise_site_login_card("https://www.evergreenbeauty.example/book", "the
 check("switch on: the card is a connect card the PC draws with two boxes",
       view["kind"] == "connect_account" and [f["name"] for f in view["fields"]]
       == ["username", "password"] and view["fields"][1]["secret"] is True
-      and view["from_this_pc_only"] is True, repr(view)[:300])
+      and view["from_this_pc_only"] is False, repr(view)[:300])
 check("the card names the exact site and where the login goes",
       "evergreenbeauty.example" in view["service_label"]
       and view["store_entries"] == [WT.target("evergreenbeauty.example", "username"),
