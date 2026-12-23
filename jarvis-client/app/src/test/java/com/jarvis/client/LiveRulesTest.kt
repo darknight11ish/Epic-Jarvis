@@ -357,4 +357,12 @@ class LiveRulesTest {
         assertEquals(200L, LiveRules.turnAskAfterMs(status(10)))
         assertEquals(1500L, LiveRules.turnAskAfterMs(status(99999)))
     }
+
+    /** A sentence that never reached the PC is said, but not over and over. */
+    @Test
+    fun `a sentence that did not reach the PC is said once in a while`() {
+        org.junit.Assert.assertTrue(LiveRules.sayNotSent(5_000L, null))
+        org.junit.Assert.assertFalse(LiveRules.sayNotSent(9_000L, 5_000L))
+        org.junit.Assert.assertTrue(LiveRules.sayNotSent(15_000L, 5_000L))
+    }
 }

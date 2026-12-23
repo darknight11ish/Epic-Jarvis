@@ -393,7 +393,7 @@ card to start"). It needs no approval card, and it does **not** need the
 | The **Stop / End** button (badge, tray, Live screen, notification) | Always works, even with App lock on |
 | **Stop everything** (the desktop key Alt+Shift+X, the phone's button) | Live registers a stopper, like "Watch with me" does (`jarvis_screen.py:143`, `:1032-1033`) |
 | Saying "bye", "that's all", "stop Live" | Must pass the owner check, like any command. Plain "stop" still only stops Jarvis talking, for anyone, as today |
-| **Quiet for 90 seconds** after Jarvis last spoke (proposed) | Long enough to think or fetch something; short enough that an open microphone is not forgotten. A soft end tone, and "Live ended - it was quiet" |
+| **Quiet for 90 seconds** after Jarvis last spoke (proposed) | Long enough to think or fetch something; short enough that an open microphone is not forgotten. A soft end tone, and "Live ended - it was quiet". The clock does not run while Atlas is still answering a question (at most 5 minutes) |
 | **The time limit**: 30 minutes by default; "give me twenty more minutes" extends it, never to more than 2 hours ahead | The same numbers as "Watch with me" (`jarvis_screen.py:115-117`). Jarvis says once, 2 minutes before: "Two minutes left. To keep going, say: give me twenty more minutes." (long enough for the 2-second check) |
 | **PC:** Windows locks or sleeps, or App lock would ask again | As for "Watch with me". A lock the app cannot read pauses Live instead |
 | **Phone:** App lock would lock the app again, or the phone restarts | Live never restarts by itself |

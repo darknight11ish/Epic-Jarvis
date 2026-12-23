@@ -97,7 +97,7 @@ const TABLE = {
     "none",
   ],
   timeout: [
-    "Jarvis took too long to answer.",
+    "Atlas took too long to answer.",
     "Try again in a moment. If it keeps happening, restart Ollama on the PC.",
     "retry",
   ],

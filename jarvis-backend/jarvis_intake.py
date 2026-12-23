@@ -1208,6 +1208,24 @@ def resolve_target(f: dict, replaces, store) -> Optional[dict]:
     return None
 
 
+def follow_chat_lane(extract) -> None:
+    """Point the learner's model address at the lane chat is using now.
+
+    The learner read OLLAMA_URL once, at start. With a pooled preset applied the
+    model lives on port 11450, so every pass "reached no model" and nothing was
+    learned (field test 2026-12-23). The first address is remembered, so the
+    learner goes back to it when the pooled lane goes. Never raises."""
+    try:
+        import jarvis_presets
+        base = getattr(extract, "_BASE_OLLAMA", None) or extract.OLLAMA
+        url = jarvis_presets.active_chat_url(base)
+        if url and url.startswith(("http://127.0.0.1:", "http://localhost:")):
+            extract._BASE_OLLAMA = base
+            extract.OLLAMA = url
+    except Exception:                                   # noqa: BLE001
+        pass
+
+
 def propose(extract, messages, llm, *, source: str = "conversation",
             when=None, store=None):
     """extract.propose(), dated to the conversation, with the prompt additions.
@@ -1227,6 +1245,7 @@ def propose(extract, messages, llm, *, source: str = "conversation",
             return []
     except Exception:
         pass
+    follow_chat_lane(extract)
     try:
         import jarvis_second_card
         llm = jarvis_second_card.learning_llm(llm)

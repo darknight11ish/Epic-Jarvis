@@ -2578,6 +2578,39 @@ def t_live_draft_refused_when_it_may_not_run():
               not d["ok"] and sp.calls == [] and not S._DRAFTS.held(), d)
 
 
+def t_quiet_waits_while_an_answer_is_being_made():
+    """Field test 2026-12-22: Live ended "it was quiet" with a request still
+    running."""
+    w = World()
+    w.engine.start("phone")
+    q = L.quiet_seconds()
+    w.engine.work_started()
+    w.clock.t += q + 60
+    w.engine.tick()
+    check("still on while the answer is being made",
+          w.engine.status()["on"] is True)
+    w.engine.work_ended()
+    w.clock.t += q - 5
+    w.engine.tick()
+    check("the quiet clock restarts when the answer is done",
+          w.engine.status()["on"] is True)
+    w.clock.t += 10
+    w.engine.tick()
+    check("and then ends Live as before", w.engine.status()["on"] is False)
+
+
+def t_a_hung_answer_cannot_keep_live_open():
+    w = World()
+    w.engine.start("phone")
+    w.engine.work_started()
+    w.clock.t += L.WORKING_MAX_S - 1
+    w.engine.tick()
+    w.clock.t += L.quiet_seconds() + 5
+    w.engine.tick()
+    check("a turn that never ends stops holding after WORKING_MAX_S",
+          w.engine.status()["on"] is False)
+
+
 def t_early_start_setting_reads_off_only_when_plainly_off():
     for raw, want in ((None, True), (True, True), ("on", True), ("true", True),
                       (False, False), ("off", False), ("false", False), ("no", False),

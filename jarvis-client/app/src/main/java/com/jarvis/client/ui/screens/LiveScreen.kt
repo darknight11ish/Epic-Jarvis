@@ -238,6 +238,11 @@ fun LiveScreen(
      */
     onOpenLiveSettings: () -> Unit = {},
     /**
+     * Security's "Hide memory lists and chat history" is hiding them now - the
+     * same value chat's Undo button reads. Hidden unless the caller says not.
+     */
+    memoryHidden: Boolean = true,
+    /**
      * Room to keep clear at the bottom while the "Open the card" line (or the
      * floating needs-you card) is drawn over the screen ([BottomReserve]), so
      * it never sits on End Live, the microphone or More.
@@ -259,6 +264,53 @@ fun LiveScreen(
     val phase by JarvisRuntime.voice.phase.collectAsState()
     val question by JarvisRuntime.chat.question.collectAsState()
     val reply by JarvisRuntime.chat.reply.collectAsState()
+    // The buttons chat draws under an answer (2026-12-23); Live draws the same.
+    val choices by JarvisRuntime.chat.choices.collectAsState()
+    val answerButtons by JarvisRuntime.chat.answerButtons.collectAsState()
+    val cloudOffer by JarvisRuntime.chat.cloudOffer.collectAsState()
+    val cloudCard by JarvisRuntime.chat.cloudCard.collectAsState()
+    val undoIds by JarvisRuntime.chat.undoIds.collectAsState()
+    val answerAt by JarvisRuntime.chat.answerAt.collectAsState()
+    val crisis by JarvisRuntime.chat.crisis.collectAsState()
+    // A question card or numbered choices stand in for Live's own Yes/No chips.
+    val liveChipsShown = if (choices.isEmpty() && answerButtons == null) chips else emptyList()
+    val hasExtras = choices.isNotEmpty() || answerButtons != null || cloudOffer != null || undoIds.isNotEmpty()
+    // Under the captions, in both layouts. A tap types words, as chat does,
+    // and keeps Live open; it approves nothing.
+    val extras: @Composable (String) -> Unit = { shownReply ->
+        if (shownReply.isNotBlank() && !LiveRules.isSideTalk(reply)) {
+            if (!crisis) {
+                ChoiceButtons(choices, { id -> JarvisRuntime.liveTap(id) }, { JarvisRuntime.chat.dismissChoices() })
+                val card = answerButtons
+                if (choices.isEmpty() && card != null) {
+                    Gap(6)
+                    QuestionCard(card, { words ->
+                        JarvisRuntime.chat.dismissAnswerButtons()
+                        JarvisRuntime.liveTap(words)
+                    })
+                }
+                val offer = cloudOffer
+                if (offer != null && cloudWorthShowing(cloudCard, answerAt, reply)) {
+                    CloudSecondLook(
+                        offer, cloudCard, reply,
+                        onSend = { scope.launch { JarvisRuntime.chat.tryCloudForLast() } },
+                        onSendForSession = { kind -> scope.launch { JarvisRuntime.chat.tryCloudForSession(kind) } },
+                        onNotNow = { JarvisRuntime.chat.dismissCloudOffer() },
+                    )
+                }
+            }
+            if (undoIds.isNotEmpty()) {
+                UndoAnswerBlock(
+                    UndoAnswer(
+                        ids = undoIds,
+                        hidden = memoryHidden,
+                        read = JarvisRuntime::undoChangeRead,
+                        undo = JarvisRuntime::undoChangeUndo,
+                    ),
+                )
+            }
+        }
+    }
     val pending by JarvisRuntime.pending.collectAsState()
     val interrupt by JarvisRuntime.settings.interrupt.collectAsState()
     val security by JarvisRuntime.settings.security.collectAsState()
@@ -408,7 +460,9 @@ fun LiveScreen(
                 said = said,
                 question = question,
                 reply = reply,
-                chips = chips,
+                chips = liveChipsShown,
+                hasExtras = hasExtras,
+                extras = extras,
                 shared = shared,
                 notes = notes,
                 cameraShown = LiveRules.cameraShown(status),
@@ -642,13 +696,14 @@ fun LiveScreen(
                         if (shown.isNotBlank()) {
                             Text(shown, style = MaterialTheme.typography.bodyLarge, color = chrome.textHi)
                         }
-                        if (chips.isNotEmpty()) {
+                        extras(shown)
+                        if (liveChipsShown.isNotEmpty()) {
                             Gap(8)
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                chips.forEach { chip ->
+                                liveChipsShown.forEach { chip ->
                                     Secondary(chip, onClick = { JarvisRuntime.liveTap(chip) })
                                 }
                             }
@@ -776,6 +831,8 @@ private fun LiveFullStage(
     said: String?,
     question: String?,
     reply: String,
+    hasExtras: Boolean,
+    extras: @Composable (String) -> Unit,
     chips: List<String>,
     shared: String?,
     notes: List<String>,
@@ -945,7 +1002,7 @@ private fun LiveFullStage(
                 else -> reply
             }
             val asked = question?.takeIf { it.isNotBlank() }
-            if (asked != null || shown.isNotBlank() || chips.isNotEmpty() || timingLine != null) {
+            if (asked != null || shown.isNotBlank() || chips.isNotEmpty() || hasExtras || timingLine != null) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = CAPTIONS_MAX.dp)
                         .clip(panel).background(glass).then(panelSheen).border(1.dp, panelEdge, panel)
@@ -959,6 +1016,7 @@ private fun LiveFullStage(
                     if (shown.isNotBlank()) {
                         Text(shown, style = MaterialTheme.typography.bodyLarge, color = chrome.textHi)
                     }
+                    extras(shown)
                     if (chips.isNotEmpty()) {
                         Gap(8)
                         FlowRow(
