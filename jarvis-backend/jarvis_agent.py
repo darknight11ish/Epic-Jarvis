@@ -6057,8 +6057,31 @@ def _chat_when(epoch) -> str:
     except (TypeError, ValueError, OverflowError, OSError):
         return ""
     hour = lt.tm_hour % 12 or 12
-    return (time.strftime("%a ", lt) + str(lt.tm_mday) + time.strftime(" %b %Y, ", lt)
+    said = (time.strftime("%a ", lt) + str(lt.tm_mday) + time.strftime(" %b %Y, ", lt)
             + f"{hour}:{lt.tm_min:02d} " + ("AM" if lt.tm_hour < 12 else "PM"))
+    # The model called a chat from minutes ago "last Wednesday" (field test
+    # 2026-12-23), so today and yesterday are said outright.
+    now = time.time()
+    for word, then in (("today", now), ("yesterday", now - 86400)):
+        if time.localtime(then)[:3] == lt[:3]:
+            return f"{word}, {said}"
+    return said
+
+
+#: Words of the asking, not of the chat looked for: "my chat about the hamster"
+#: needs only "hamster", and every word must be found.
+_FIND_FILLER = frozenset(("a", "an", "the", "my", "our", "that", "find", "show", "chat",
+                          "chats", "conversation", "conversations", "about", "where",
+                          "when", "did", "i", "we", "you"))
+#: A chat that only asked for an old chat is not the chat asked for.
+_FIND_REQUEST_TITLE = re.compile(
+    r"^\s*(?:(?:find|show|search|open|list|pull up|bring up)\b.{0,40}?\b(?:chats?|conversations?)\b"
+    r"|when did (?:i|we) (?:ask|talk)\b|what did (?:you tell me|i (?:ask|say))\b)", re.I)
+
+
+def _find_words(query: str) -> str:
+    kept = [w for w in query.split() if w.lower().strip(".,?!'\"") not in _FIND_FILLER]
+    return " ".join(w.strip(".,?!'\"") for w in kept) or query
 
 
 def _chat_device_word(device) -> str:
@@ -6073,7 +6096,7 @@ def _chat_device_word(device) -> str:
     return "unknown"
 
 
-def _run_conversation_find(args: dict) -> dict:
+def _run_conversation_find(args: dict, current: str = "") -> dict:
     """Search the kept chats, or list the newest - METADATA ONLY.
 
     Titles and dates only, never message text: the History search was decided on
@@ -6122,7 +6145,7 @@ def _run_conversation_find(args: dict) -> dict:
     try:
         if query:
             import jarvis_chat_log as CL
-            found = CL.search(query, limit=min(50, fetch))
+            found = CL.search(_find_words(query), limit=min(50, fetch))
         else:
             code, found = SP.conversation_list(f"limit={fetch}")
             if code != 200:
@@ -6161,6 +6184,14 @@ def _run_conversation_find(args: dict) -> dict:
                         seen.add(it.get("id"))
             except Exception:                   # noqa: BLE001 - the updated-date answer stands
                 pass
+    def _asking(r):
+        try:
+            short = int(r.get("turns") or 0) <= 4
+        except (TypeError, ValueError):
+            short = False
+        return short and bool(_FIND_REQUEST_TITLE.search(str(r.get("title") or "")))
+    # Never the chat this question is in, nor an earlier try at the same search.
+    rows = [r for r in rows if not (current and r.get("id") == current) and not _asking(r)]
     out = [{"id": r.get("id"), "title": r.get("title"),
             "updated": r.get("updated"), "when": _chat_when(r.get("updated")),
             "turns": r.get("turns"), "device": _chat_device_word(r.get("device")),
@@ -9290,7 +9321,8 @@ TOOLS: dict = {
                       "description": f"how many chats, at most "
                                      f"{CONVERSATION_FIND_MAX}"}}},
         _plain_prepare("Find conversations"),
-        lambda args, state, **_: _run_conversation_find(args),
+        lambda args, state, **_: _run_conversation_find(
+            args, str((state or {}).get("conversation_id") or "")),
         gate_lookup_name=lambda args: SELF_READ_GATE),
     CONVERSATION_OPEN_TOOL: Tool(
         CONVERSATION_OPEN_TOOL, _conversation_open_tool_text(),
@@ -16788,9 +16820,13 @@ TOOL_HINTS = {
         # (plural), the tool was never offered, and Atlas said it had no access.
         r"\b(?:find|show|list|search)\b[^.!?\n]{0,25}?\b(?:chats?|conversations?)\b",
         r"\b(?:my\s+)?chats?\s+(?:from|of|on|since|today|yesterday)\b",
-        r"\bwhat\s+(?:did\s+)?(?:we|i)\s+(?:talk|chat)(?:ed)?\s+about\b"),
+        r"\bwhat\s+(?:did\s+)?(?:we|i)\s+(?:talk|chat)(?:ed)?\s+about\b",
+        # 2026-12-23, live: these two answered "no access to past conversations".
+        r"\bwhen\s+did\s+(?:i|we)\s+(?:ask|talk|mention)\b",
+        r"\bwhat\s+did\s+(?:you\s+(?:tell|say\s+to)\s+me|i\s+(?:ask|tell)\s+you)\b[^.!?\n]*\babout\b"),
     # 2026-12-13, the Live end-to-end run of every voice tool: "read me that old chat" showed only the finder, so the chat could be found but not read.
     "conversation_open": (
+        r"\bwhat\s+did\s+you\s+(?:tell|say\s+to)\s+me\s+about\b",
         r"\bread me (?:that|the|my) (?:old |older |earlier |last )?(?:chat|conversation)\b",
         r"\bopen (?:that|the|my|one) (?:chat|conversation)\b",
         # 2026-12-12, the tool exam's coverage cases: "open my old conversation".
