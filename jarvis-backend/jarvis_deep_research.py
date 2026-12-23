@@ -461,6 +461,17 @@ def _set(**kw) -> None:
         _CHAT.update(**kw)
 
 
+def _wait_online() -> None:
+    """Offline mode pauses the research here and carries on when it is off."""
+    try:
+        import jarvis_offline
+    except Exception:
+        return
+    if jarvis_offline.on():
+        _set(state="paused")
+        jarvis_offline.wait_until_online()
+
+
 def _work(question: str, deps: dict) -> None:
     gate, get, model, search = deps.get("gate"), deps.get("get"), deps.get("model"), deps.get("search")
     resolve = deps.get("resolve", True)
@@ -486,6 +497,7 @@ def _work(question: str, deps: dict) -> None:
             _set(state="refused", note="Nothing was searched: the first approval card was not approved"
                                        + (f" ({v['why']})." if v["why"] else "."))
             return
+        _wait_online()
         _set(state="searching")
         results, worked, why = [], 0, ""
         for p in plans:
@@ -511,6 +523,7 @@ def _work(question: str, deps: dict) -> None:
             _set(state="refused", note="The searches ran, but no page was read: the second approval card "
                                        "was not approved" + (f" ({v['why']})." if v["why"] else "."))
             return
+        _wait_online()
         _set(state="reading")
         sources, unread = [], 0
         for url in urls:
@@ -573,7 +586,8 @@ def chat_start(question, *, enabled_now: Optional[bool] = None, spawn: bool = Tr
     if stop:
         return f"Nothing was searched: {stop}."
     with _LOCK:
-        if _CHAT["state"] in ("planning", "asking", "searching", "asking_pages", "reading", "writing"):
+        if _CHAT["state"] in ("planning", "asking", "searching", "asking_pages", "reading", "writing",
+                              "paused"):
             return "I am already working on a research report. Ask \"how is the research going?\"."
         _CHAT.update(state="planning", note="", report=None, question=q)
     if spawn:
@@ -594,6 +608,9 @@ def chat_result() -> str:
         return "The first approval card, with the search words, is waiting for you. Nothing has been searched."
     if st == "asking_pages":
         return "The searches ran. The second approval card, listing the pages, is waiting for you. No page has been read."
+    if st == "paused":
+        return ("Offline mode is on, so the research is paused. It carries on when you turn "
+                "offline mode off.")
     if st == "searching":
         return "I am searching now. Ask again in a moment."
     if st == "reading":

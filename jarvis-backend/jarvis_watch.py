@@ -543,6 +543,12 @@ def check(name: Optional[str] = None, *, fetcher: Optional[Callable] = None,
     now = time.time() if now is None else now
     want = [t for t in topics() if name is None or t["name"] == name]
     out = {"checked": 0, "new": 0, "updated": 0, "errors": {}}
+    try:
+        import jarvis_offline
+        if jarvis_offline.on():
+            return dict(out, paused="offline mode")     # looks again once it is off
+    except ImportError:
+        pass
     for t in want:
         q = t["query"]
         if t["min_stars"]:

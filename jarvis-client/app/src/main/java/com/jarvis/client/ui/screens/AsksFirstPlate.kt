@@ -108,6 +108,25 @@ internal fun AsksFirstSection(canAct: Boolean) {
                     color = if (err != null) chrome.warnInk else chrome.textLo,
                 )
                 else -> {
+                    // Offline mode (2026-12-22): on at once; off raises a card,
+                    // so it is held while the link is stale.
+                    v.offline?.let { o ->
+                        Gap(8)
+                        Text(o.label, style = MaterialTheme.typography.labelMedium,
+                            color = if (o.on) chrome.warnInk else chrome.textMid)
+                        Text(o.detail, style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo)
+                        Text(o.says, style = MaterialTheme.typography.bodySmall,
+                            color = if (o.on) chrome.warnInk else chrome.textMid)
+                        val extra = if (o.waiting) "Waiting for your yes on the approval card on your PC." else o.last
+                        if (extra.isNotEmpty()) {
+                            Text(extra, style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                        }
+                        Quiet(if (o.on) "Turn off offline mode" else "Turn on offline mode",
+                            color = chrome.warnInk, enabled = !busy && !(o.on && o.waiting),
+                            onClick = { change { JarvisRuntime.setOfflineMode(!o.on) } })
+                    }
                     // Lockdown (2026-09-28): on from here at once, never held
                     // on a stale link; off only on the PC (the lines say so).
                     val lv = AsksFirst.lockdownView(v.lockdown)

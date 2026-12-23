@@ -42,6 +42,8 @@ DELAYS = (5, 10, 20, 40, 60, 120, 300)
 #: A stream that says nothing for this long counts as dropped. Generous:
 #: Ollama is quiet while it checks a large file it has just fetched.
 STALL_SECONDS = 600.0
+#: How often a paused download looks whether offline mode has been turned off.
+PAUSE_POLL = 2.0
 
 _TRANSIENT = re.compile(
     r"dial tcp|no such host|server misbehaving|temporary failure|i/o timeout|"
@@ -54,6 +56,19 @@ _TRANSIENT = re.compile(
 def words_reconnecting(ref: str, attempt: int) -> str:
     return (f"The connection dropped while downloading {ref}. Atlas is reconnecting "
             f"(try {attempt} of {MAX_TRIES}). What has downloaded so far is kept.")
+
+
+def words_paused(ref: str) -> str:
+    return (f"Offline mode is on, so the download of {ref} is paused. What has downloaded "
+            f"is kept, and it carries on when you turn offline mode off.")
+
+
+def _offline_mode() -> bool:
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
 
 
 def words_stopped(ref: str, tries: int) -> str:
@@ -110,10 +125,26 @@ def stream(ref: str, pull: Callable[..., Iterable[dict]], timeout: float = 3600.
     dropped = False
     wait_timeout = min(float(timeout), STALL_SECONDS)
     while True:
+        if _offline_mode():
+            # Offline mode pauses the download; it carries on by itself when
+            # offline mode is turned off. Nothing already fetched is lost.
+            publish(ref, "paused", words_paused(ref))
+            yield {"status": "paused (offline mode)"}
+            while _offline_mode():
+                if _wait(PAUSE_POLL):
+                    publish(ref, "failed", words_failed(ref, "you cancelled it. What had "
+                                                        "downloaded is kept."))
+                    yield {"status": "cancelled"}
+                    return
+            publish(ref, "downloading", "")
         problem = ""
         success = False
+        paused = False
         try:
             for msg in pull(ref, wait_timeout):
+                if _offline_mode():
+                    paused = True        # leaving the loop ends Ollama's pull
+                    break
                 error = msg.get("error")
                 if error:
                     if transient_words(error):
@@ -139,6 +170,8 @@ def stream(ref: str, pull: Callable[..., Iterable[dict]], timeout: float = 3600.
             problem = f"{type(exc).__name__}: {exc}"
         if success:
             return
+        if paused:
+            continue
         # No error frame and no "success" is a stream that was cut off.
         problem = problem or "the connection closed before the download finished"
         now = sum(best.values())
