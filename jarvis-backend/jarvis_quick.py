@@ -10922,11 +10922,32 @@ _SWITCH_VALUES = {"by importance": "importance", "charge up": "charge", "charge"
                   "liquid": "drop", "plain": "plain", "simple": "plain"}
 
 
+#: "Make everything look green" (field test of 2026-12-22). There is no colour
+#: setting, so the answer names the themes and where the face's colours are.
+_COLOUR_ASK = re.compile(
+    r"(?:please )?(?:make|turn|change) (?:everything|atlas|the app|the whole app|"
+    r"the theme|the colou?rs?|the colou?r scheme|the look|it all) "
+    r"(?:(?:look|be|to|into) )?(?P<colour>green|blue|red|purple|pink|orange|yellow|teal)"
+    r"(?: instead(?: of (?:the )?[a-z]+)?)?(?: please)?")
+
+
+def _run_colour_ask(f: dict, peer, local, client_surface: Optional[str] = None) -> Result:
+    where = ("on this phone, open Settings, Appearance and use its colours part"
+             if _client_surface(peer, local, client_surface) == "phone"
+             else "on this PC, open the Faces window and pick a swatch under Colour")
+    return Result(f"Atlas has no {f['colour']} theme. The themes are Reactor (dark), "
+                  "Daylight and High contrast: say \"use the daylight theme\". For the "
+                  f"face's own colours, {where}.", "colour_ask")
+
+
 def _app_setting(s: str) -> Optional[Intent]:
     try:
         import jarvis_settings_registry as R
     except Exception:
         return None
+    m = _COLOUR_ASK.fullmatch(s)
+    if m:
+        return Intent("colour_ask", {"colour": m.group("colour")})
     m = _APP_FLOAT_SIZE.fullmatch(s)
     if m:
         value = R.app_setting("floating_size").options().get(_squash(m.group("value")))
@@ -10992,7 +11013,8 @@ _TEXT_SIZE = re.compile(
     r"|(?P<up>(?:increase|raise|enlarge) " + _TEXT + r")"
     r"|(?P<down>(?:decrease|reduce|lower|shrink) " + _TEXT + r")"
     r"|(?:the |this |your )?(?:text|font)(?: size)? is (?:too|way too|a bit too) "
-    r"(?P<wrong>small|tiny|little|big|large)"
+    r"(?P<wrong>small|tiny|little|big|large)(?: for me)?(?: to read)?"
+    r"(?:,? (?:can|could|would) you (?:please )?(?:make it (?:bigger|larger|smaller)|fix (?:it|that)))?"
     r"|(?:i want |use |give me )?(?P<bare>bigger|larger|smaller) (?:text|font|letters)"
     r")" + _APP_TAIL)
 
@@ -49295,6 +49317,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_heritage(f)
     if n == "screen_hiding":
         return _run_screen_hiding(f)
+    if n == "colour_ask":
+        return _run_colour_ask(f, peer, local, client_surface)
     if n == "app_setting":
         return _run_app_setting(f, peer, local, client_surface)
     if n == "volume_change":
