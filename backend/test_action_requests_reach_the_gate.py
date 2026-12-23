@@ -371,7 +371,7 @@ def t_3_send_an_email_reaches_the_gate_and_needs_a_person():
         gate=gate, enabled={"calculator", "change_setting", "web_search"})
     check("email OFF: no card is raised", gate.calls == [], gate.actions)
     check("email OFF: the answer names the switch in Settings -> Tools",
-          "Settings, Tools" in result["answer"]
+          "Settings, What asks first" in result["answer"]
           and "Send an email (one card each)" in result["answer"],
           result["answer"][-360:])
     check("email OFF: ...and says nothing ran and no card was raised",
@@ -542,7 +542,7 @@ def t_6_a_plugin_or_pack_install_is_off_by_default_and_a_url_is_never_fetched():
         gate=gate, enabled={"calculator", "change_setting"})
     check("plugin OFF: no card is raised", gate.calls == [], gate.actions)
     check("plugin OFF: the answer names the switch in Settings -> Tools",
-          "Settings, Tools" in result["answer"]
+          "Settings, What asks first" in result["answer"]
           and "Installing ONE skill pack from a folder or .zip on this PC "
               "(one card showing the whole scan; nothing lands until you say yes)"
           in result["answer"],
@@ -596,7 +596,7 @@ def t_6b_a_file_for_the_phone_with_the_tool_off_names_the_switch():
     off = AG._off_tool_lines(words, [], enabled={"calculator"})
     check("send file OFF: one line, naming the switch",
           len(off) == 1 and "send-a-file-to-your-phone tool is switched off" in off[0]
-          and "Settings, Tools" in off[0], off)
+          and "Settings, What asks first" in off[0], off)
     check("send file ON: nothing added",
           AG._off_tool_lines(words, [], enabled={"send_file_to_phone"}) == [])
     check("an ordinary sentence about the phone adds nothing",
@@ -608,7 +608,7 @@ def t_6c_a_text_with_the_tool_off_names_the_switch():
     off = AG._off_tool_lines(words, [], enabled={"calculator"})
     check("send text OFF: one line, naming the switch",
           len(off) == 1 and "text-message tool is switched off" in off[0]
-          and "Settings, Tools" in off[0], off)
+          and "Settings, What asks first" in off[0], off)
     check("send text ON: nothing added",
           AG._off_tool_lines(words, [], enabled={"send_text_message"}) == [])
     check("a text FILE for the phone is not a text message",
@@ -628,7 +628,7 @@ def t_6d_four_more_asks_with_the_tool_off_name_the_switch():
         off = AG._off_tool_lines(words, [], enabled={"calculator"})
         check(f"{words!r} OFF: one line, naming the switch",
               len(off) == 1 and f"{what} tool is switched off" in off[0]
-              and "Settings, Tools" in off[0], off)
+              and "Settings, What asks first" in off[0], off)
         check(f"{words!r} ON: nothing added",
               AG._off_tool_lines(words, [], enabled={tool}) == [])
     for words in ("how do I tidy my inbox?", "what is a draft email",
@@ -644,7 +644,7 @@ def t_6e_the_model_is_told_the_switch_before_it_answers():
                   "run a script on my data"):
         hint = AG._off_tool_hint(words, enabled={"calculator"})
         check(f"{words!r} OFF: hint names the switch and bans the refusal opener",
-              "switched off" in hint and "Settings, Tools" in hint
+              "switched off" in hint and "Settings, What asks first" in hint
               and "Do not open with" in hint, hint)
     check("goals question with the tool ON: no hint",
           AG._off_tool_hint("what are my goals", enabled={"goals_list"}) == "")
@@ -653,7 +653,7 @@ def t_6e_the_model_is_told_the_switch_before_it_answers():
     check("a how-to question: no hint",
           AG._off_tool_hint("how do I tidy my inbox?", enabled={"calculator"}) == "")
     off = AG._off_tool_lines("what are my goals", [], enabled={"calculator"})
-    check("goals OFF: one switch line", len(off) == 1 and "Settings, Tools" in off[0], off)
+    check("goals OFF: one switch line", len(off) == 1 and "Settings, What asks first" in off[0], off)
 
 
 def t_6f_find_my_chats_from_today_shows_the_chat_tool():

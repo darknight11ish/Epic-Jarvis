@@ -229,7 +229,10 @@ function paint() {
       el.phoneWrite.disabled = busy;
     }
   }
-  const lastBackup = view.last_backup;
+  // The PC only remembers its own runs until a restart, so the newest kept
+  // file in the folder counts too (field test of 2026-12-22).
+  const newest = backups.find((b) => b.complete !== false && b.at);
+  const lastBackup = view.last_backup || (newest ? { ok: true, at: newest.at } : null);
   el.last.textContent = lastBackup
     ? (lastBackup.ok
       ? `Last backup: ${ago(lastBackup.at)} (${when(lastBackup.at)}).`

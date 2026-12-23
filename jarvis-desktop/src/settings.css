@@ -1714,6 +1714,19 @@ select:focus-visible {
   border-radius: 4px;
 }
 
+/* One phone switch per line (field test of 2026-12-22). */
+.dv-abilities {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dv-ability {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .dv-code {
   font-family: var(--font-mono);
   font-size: var(--text-lg);
