@@ -605,13 +605,20 @@ def t_the_body_cannot_ask_for_the_uncarded_road():
                         and isinstance(kw.value.value, bool)):
                     roads.append((top.name, name, kw.value.value))
     uncarded = [r for r in roads if r[2] is True]
-    check("the uncarded road has exactly FOUR literal callers: the route wrapper, "
-          "the receipt restorer, the start-up preload and model auto-pick",
+    check("the uncarded road has exactly FIVE literal callers: the route wrapper, "
+          "the receipt restorer, the start-up preload, model auto-pick and "
+          "scheduled modes",
           sorted(uncarded) == sorted([("install", "_apply_body", True),
                                      ("restore_from_before", "apply_preset", True),
                                      ("apply_startup_preset", "_apply_body", True),
-                                     ("apply_for_model_pick", "_apply_body", True)]),
+                                     ("apply_for_model_pick", "_apply_body", True),
+                                     ("apply_for_scheduled_mode", "_apply_body", True)]),
           roads)
+    # WHY THE FIFTH ONE IS ALLOWED HERE (2026-12-22). The owner asked for
+    # presets to switch at set times after ONE card that lists the steps
+    # (decisions.d). `apply_for_scheduled_mode` asks the mode module on every
+    # call whether that job is still approved, not paused, and names this
+    # preset, and refuses the cloud.
     # WHY THE FOURTH ONE IS ALLOWED HERE (2026-12-13). The owner asked Atlas to
     # move between the 9B (Everyday) and the 26B (General) by itself. Turning
     # `[model_pick] auto` ON is ONE `raise_a_limit` card, and that card is the

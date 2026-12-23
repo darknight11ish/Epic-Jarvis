@@ -637,6 +637,26 @@
         "fired": []
       }
     },
+    "mode": {
+      "listed": true,
+      "tag": "scheduled mode",
+      "snoozable": false,
+      "kind_module": "jarvis_scheduled_modes",
+      "states": {
+        "active": [
+          "pause",
+          "delete"
+        ],
+        "paused": [
+          "resume",
+          "delete"
+        ],
+        "waiting": [
+          "delete"
+        ],
+        "fired": []
+      }
+    },
     "review": {
       "listed": true,
       "tag": "card review",

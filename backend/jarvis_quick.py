@@ -1782,6 +1782,98 @@ def _aij_split(s: str, now: float, *, one_off_tail: bool = False):
     return None
 
 
+# --------------------------------------------------------------------------
+#   Scheduled modes (jarvis_scheduled_modes.py, 2026-12-22)
+# --------------------------------------------------------------------------
+# "every day at 9am switch to the coding preset", "turn off web search every
+# day at 11pm". One approval card lists every step. Also: list, pause, resume,
+# delete.
+
+_SM_NOUN = r"scheduled\s+modes?"
+_SM_LIST_RE = re.compile(
+    r"(?:what|which)\s+" + _SM_NOUN + r"\s+(?:do\s+i\s+have|are\s+(?:there|set\s+up|on))"
+    r"|(?:list|show)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?(?:my\s+)?" + _SM_NOUN
+    + r"|(?:my|the)\s+" + _SM_NOUN)
+_SM_ACT_RE = re.compile(
+    r"(?P<verb>cancel|delete|remove|stop|get\s+rid\s+of|pause|resume|unpause|restart)\s+"
+    r"(?:the\s+|my\s+)?(?:(?P<what>.+?)\s+)?scheduled\s+mode(?P<s>s)?")
+
+
+def _scheduled_mode_phrase(s: str, now: float) -> Optional[Intent]:
+    try:
+        import jarvis_scheduled_modes as SM
+    except Exception:                                        # noqa: BLE001 - older PC
+        return None
+    if _SM_LIST_RE.fullmatch(s):
+        return Intent("mode_list")
+    m = _SM_ACT_RE.fullmatch(s)
+    if m:
+        verb, what = m.group("verb"), (m.group("what") or "").strip()
+        if m.group("s") or re.fullmatch(r"(?:all|every|each)(?:\s+.*)?", what):
+            return Intent("bulk")
+        do = ("pause" if verb == "pause" else
+              "resume" if verb in ("resume", "unpause", "restart") else "delete")
+        return Intent("mode_act", {"do": do, "what": what})
+    if len(s) > 400 or not re.search(r"\b(?:at|every|each|daily|weekly)\b", s):
+        return None
+    got = _aij_split(s, now)
+    if got is None:
+        return None
+    body, when, _ = got
+    steps = [p.strip(" ,.") for p in _routine_steps(body) if p.strip(" ,.")]
+    intents = [match(p, now) for p in steps]
+    # Only a sentence that switches something is a mode; anything else keeps
+    # the meaning it had before.
+    if not any(i is not None and SM.is_switch(i) for i in intents):
+        return None
+    return Intent("mode_set", {"items": steps, "when": when})
+
+
+def _run_mode(intent: Intent, sched, now: float, temporary: bool) -> Result:
+    n, f = intent.name, intent.f
+    import jarvis_schedule as S
+    import jarvis_scheduled_modes as SM
+    rows = SM.setups(sched)
+
+    def words(j):
+        state = {"waiting": ", waiting for your yes on the approval card",
+                 "paused": ", paused"}.get(j.get("state"), "")
+        return f'"{j.get("text")}", {S.rule_words(j.get("rule"))}{state}'
+
+    if n == "mode_list":
+        if not rows:
+            return Result('You have no scheduled modes. Say something like "every day at '
+                          '9am switch to the coding preset".', n)
+        return Result("Your scheduled modes: " + ". ".join(words(j) for j in rows) + ".", n)
+    if temporary:
+        return Result("This is a temporary chat, which keeps nothing, so I did not change "
+                      "your scheduled modes. Ask again in an ordinary chat.", n)
+    if n == "mode_set":
+        w: When = f["when"]
+        if w.rule is None:
+            return Result('A scheduled mode repeats. Say how often, like "every day at '
+                          '11pm".', n)
+        try:
+            j = SM.add(f["items"], w.rule, sched)
+        except (ValueError, OverflowError) as exc:
+            return Result(S._sentence(exc), n)
+        return Result(f'Scheduled mode ready: {words(dict(j, state="active"))}. Approve the '
+                      "card on your PC or phone; it lists every step. " + UNTIL_APPROVED,
+                      n, [j["id"]])
+    keys = [x for x in re.findall(r"[a-z0-9]+", f.get("what", "").lower())
+            if x not in ("the", "my", "preset", "mode")]
+    hits = [j for j in rows if all(k in str(j.get("text") or "").lower() for k in keys)]
+    if len(hits) != 1:
+        if not rows:
+            return Result("You have no scheduled modes.", n)
+        return Result("Which one? " + ". ".join(words(j) for j in rows)
+                      + '. Say a word from it, like "delete the coding scheduled mode".', n)
+    code, out = sched.act(hits[0]["id"], f["do"])
+    if code != 200:
+        return Result(str(out.get("error") or "That did not work."), n)
+    return Result(f'{out.get("said")} ({words(hits[0])})', n)
+
+
 def _ai_job_phrase(s: str, text: str, now: float, conversation=None,
                    said=None) -> Optional[Intent]:
     m = _AIJ_LIST_RE.fullmatch(s)
@@ -3966,6 +4058,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # reminder" and "stop listening" keep their own lanes.
     if _STOP_EVERYTHING.fullmatch(s):
         return Intent("stop_all")
+
+    # --- scheduled modes (jarvis_scheduled_modes.py, 2026-12-22) ---------------
+    # Early, because the settings grammar below reads "turn off web search every
+    # day at 11pm" as "turn it off now" and drops the time.
+    got = _scheduled_mode_phrase(s, now)
+    if got is not None:
+        return got
 
     # --- "rename this chat to Boiler quotes" (2026-12-12): the chat this was
     # said in gets the owner's own title, through History's own rename. No
@@ -49040,6 +49139,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_reminder_list(sched, now)
     if n == "reminder_cancel":
         return _run_reminder_cancel(intent, sched, now, conversation=conversation)
+    if n in ("mode_list", "mode_set", "mode_act"):
+        return _run_mode(intent, sched, now, temporary)
     if n.startswith("ai_job_"):
         return _run_ai_job(intent, sched, now, conversation=conversation)
     if n == "calendar_add":
@@ -50711,7 +50812,7 @@ READ_ONLY_INTENTS = frozenset({
     # "What reminders do I have" (2026-12-12) only reads the scheduler.
     "reminder_list",
     # Scheduled AI jobs (2026-12-12): the list and the last answer only read.
-    "ai_job_list", "ai_job_last",
+    "ai_job_list", "ai_job_last", "mode_list",
     # Routines (2026-12-13): the list and one routine's steps are reads.
     "routine_list", "routine_show",
 
