@@ -684,7 +684,7 @@
    },
    {
     "default": true,
-    "detail": "When you start a new chat, one line offers to reopen your last chat. Nothing else changes. On by default.",
+    "detail": "If I asked you something in the last half hour and you haven't answered, one line offers to go back to it. Otherwise nothing shows. On by default.",
     "id": "pick_up",
     "on": true,
     "title": "Offer to pick up where we left off"

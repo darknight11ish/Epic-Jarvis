@@ -10249,14 +10249,17 @@ talks. One boolean in `manner.json` (`read_moment`, on by default), in the same
 ### 27.10 Personal touches: "Offer to pick up where we left off" (added 2026-12-12)
 
 The third personal touch, from the same "All of the above": when the owner
-starts a new chat, ONE line offers to reopen the last chat. Nothing else
+starts a new chat, ONE line offers to reopen the last chat - since 2026-12-23
+only when it was used in the last half hour and Atlas's last answer ended by
+asking the owner something, which the line quotes. Nothing else
 changes. One boolean in `manner.json` (`pick_up`, on by default), in the same
 `jarvis_manner.TOUCHES` table.
 
 - **Routes**: the same as 27.8. `POST /api/manner` takes
   `{"pick_up": true|false}`, at once, no approval card either way. No new
   route: the apps read `GET /api/manner` for the switch and the existing
-  `GET /api/history` list for the chat. The desktop's chat window
+  `GET /api/history` list for the chat, then `GET /api/history/conversation`
+  for that one chat's last answer. The desktop's chat window
   (`hud-history.js`) reads `/api/manner` through the HUD's fixed read list,
   which gained that one path (`hud_proxy.rs` `HUD_GET_PATHS`, now 17).
 - **Which chat**: only the newest row of the list that is not the chat

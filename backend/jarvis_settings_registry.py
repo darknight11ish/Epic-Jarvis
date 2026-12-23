@@ -1719,7 +1719,7 @@ def set_pick_up(on: bool, *, peer=None, local=None) -> Outcome:
     except Exception:
         return _missing("offering to pick up your last chat")
     code, out = MN.handle_set({"pick_up": bool(on)})
-    return _say(code, out, on_ok=("Done." if on else "Done - no more offers to pick up your last chat."))
+    return _say(code, out, on_ok=("Done." if on else "Done - no more offers to pick up an unanswered question."))
 
 
 def set_learn_corrections(on: bool, *, peer=None, local=None) -> Outcome:

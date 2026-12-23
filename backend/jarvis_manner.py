@@ -130,18 +130,22 @@ TOUCHES = {
                        "shorter by voice.",
                  False: "Atlas will stop adjusting to the time of day and to voice."},
     },
-    # "Picks up where you left off" (2026-12-12): when a new chat starts, both
-    # apps offer the LAST chat only, in one line the owner can tap or dismiss.
+    # "Picks up where you left off" (2026-12-12, narrowed 2026-12-23): on an
+    # empty chat both apps offer the LAST chat only, and only when it is under
+    # half an hour old and Atlas's last answer ended by asking the owner
+    # something. The line quotes that question.
     # Nothing is said to the model and nothing is sent: the apps read the same
     # history list they already show, so a hidden or locked history offers
     # nothing.
     "pick_up": {
         "default": True,
         "title": "Offer to pick up where we left off",
-        "detail": ("When you start a new chat, one line offers to reopen your last "
-                   "chat. Nothing else changes. On by default."),
-        "said": {True: "When you start a new chat, I'll offer to pick up your last one.",
-                 False: "I won't offer to pick up your last chat any more."},
+        "detail": ("If I asked you something in the last half hour and you haven't "
+                   "answered, one line offers to go back to it. Otherwise nothing "
+                   "shows. On by default."),
+        "said": {True: ("If I ask you something and you don't answer, I'll offer to go "
+                        "back to it for half an hour."),
+                 False: "I won't offer to pick up an unanswered question any more."},
     },
     # "Learns from corrections quietly" (2026-12-12): when the owner says an
     # answer was too long, too short, too formal, too casual or too jokey, the

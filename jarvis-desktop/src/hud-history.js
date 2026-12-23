@@ -666,15 +666,20 @@ import {
   /* ------------------------------------------------------------------ *
    * "Offer to pick up where we left off" (2026-12-12)
    * ------------------------------------------------------------------ *
-   * When a new chat starts, ONE line offers the LAST chat - only that one,
-   * and only while the personal touch `pick_up` is on (`GET /api/manner`'s
-   * `touches`). It reads the same `/api/history` list this panel reads, so a
-   * hidden or locked history offers nothing, and nothing is sent anywhere.
+   * On an empty chat, ONE line offers the LAST chat - only that one, only
+   * while the personal touch `pick_up` is on (`GET /api/manner`'s `touches`),
+   * only when it is under half an hour old, and only when Atlas's last answer
+   * ended by asking the owner something (the owner, 2026-12-23: a finished
+   * chat is never offered). The line quotes that question. It reads the same
+   * history this panel reads, so a hidden or locked history offers nothing,
+   * and nothing is sent anywhere.
    * Pure helpers here; the line itself is drawn in `mount`. */
 
-  /** How old the last chat may be and still be offered: a week. */
-  var PICK_UP_MAX_AGE = 7 * 24 * 3600;
-  var PICK_UP_TITLE_MAX = 60;
+  /** How old the last chat may be and still be "the one we are having". */
+  var PICK_UP_MAX_AGE = 30 * 60;
+  var PICK_UP_QUESTION_MAX = 90;
+  /** Polite sign-offs that end in "?" but leave nothing open. */
+  var PICK_UP_SIGN_OFF = /\b(anything else|something else|can i help|help (you )?with|like (me )?to (know|explain|hear) more|want (me )?to (know|explain|hear) more|want to know more|does (that|this) (help|make sense|work)|any (other |more )?questions)\b/i;
 
   /** Whether the PC says the touch `id` is on. Off for an older PC. */
   function touchOn(manner, id) {
@@ -687,9 +692,10 @@ import {
     return false;
   }
 
-  /** The chat to offer: the NEWEST row that is not the one on screen, if it
-   *  is not archived, can be carried on and is under a week old. Only the
-   *  newest is ever considered - "the last chat only". Null otherwise. */
+  /** The chat that may be offered: the NEWEST row that is not the one on
+   *  screen, if it is not archived, can be carried on and was used in the last
+   *  half hour. Only the newest is ever considered. Null otherwise. Whether
+   *  it is offered at all is then pickUpQuestion's answer. */
   function pickUpRow(rows, current, nowSeconds) {
     var list = Array.isArray(rows) ? rows : [];
     for (var i = 0; i < list.length; i++) {
@@ -703,16 +709,31 @@ import {
       if (kind !== "chat" && kind !== "live") return null;
       var updated = num(r.updated, 0);
       if (!updated || nowSeconds - updated > PICK_UP_MAX_AGE) return null;
-      var title = text(r.title).replace(/\s+/g, " ").trim() || "(no title)";
-      if (title.length > PICK_UP_TITLE_MAX) title = title.slice(0, PICK_UP_TITLE_MAX - 1).trimEnd() + "…";
-      return { id: id, title: title };
+      return { id: id };
     }
     return null;
   }
 
+  /** The question Atlas's last answer ended on, or "" when the chat is not
+   *  waiting on the owner (finished, or the last word was the owner's). */
+  function pickUpQuestion(turns) {
+    var list = Array.isArray(turns) ? turns : [];
+    var last = list[list.length - 1];
+    if (!last || typeof last !== "object" || last.role !== "assistant") return "";
+    var lines = text(last.text).split(/\r?\n/).filter(function (l) { return l.trim(); });
+    if (!lines.length) return "";
+    var line = lines[lines.length - 1].replace(/[*_`#>]+/g, "").replace(/\s+/g, " ")
+      .replace(/^ ?(?:[-•]|\d+\.) /, "").trim();
+    var parts = line.split(/[.!?]["”')]* /);
+    var q = parts[parts.length - 1].replace(/["”')]+$/, "").trim();
+    if (q.charAt(q.length - 1) !== "?" || q.length < 2 || PICK_UP_SIGN_OFF.test(q)) return "";
+    if (q.length > PICK_UP_QUESTION_MAX) q = q.slice(0, PICK_UP_QUESTION_MAX - 1).trimEnd() + "…";
+    return q;
+  }
+
   /** The one line, in plain words. */
-  function pickUpWords(title) {
-    return "Pick up where we left off: “" + text(title) + "”?";
+  function pickUpWords(question) {
+    return "Atlas asked: “" + text(question) + "”";
   }
 
   /**
@@ -2060,7 +2081,7 @@ import {
       pickUpEl = null;
     }
 
-    function drawPickUp(row) {
+    function drawPickUp(row, question) {
       clearPickUp();
       if (!logBox || !logBox.parentNode || logBox.children.length) return;
       var line = doc.createElement("div");
@@ -2073,7 +2094,7 @@ import {
       var go = doc.createElement("button");
       go.type = "button";
       go.className = "ghost";
-      go.textContent = pickUpWords(row.title);
+      go.textContent = pickUpWords(question);
       go.addEventListener("click", function () {
         clearPickUp();
         openChat({ id: row.id, archived: false });
@@ -2093,8 +2114,9 @@ import {
       pickUpEl = line;
     }
 
-    /** Offer the last chat, when this window shows an empty, new chat. Two
-     *  reads; any failure, a hidden history or the switch off means no line. */
+    /** Offer the last chat, when this window shows an empty, new chat and
+     *  Atlas is waiting on an answer in it. Three reads; any failure, a hidden
+     *  history or the switch off means no line. */
     function offerPickUp() {
       if (!logBox || logBox.children.length) return;
       var seq = ++pickUpSeq;
@@ -2108,7 +2130,11 @@ import {
           : root.hudHistoryHost && typeof root.hudHistoryHost.current === "function"
             ? text(root.hudHistoryHost.current()) : "";
         var row = pickUpRow(list.conversations, current, Math.floor(Date.now() / 1000));
-        if (row && !pickUpSkipped[row.id]) drawPickUp(row);
+        if (!row || pickUpSkipped[row.id]) return;
+        return readJson("/api/history/conversation?id=" + encodeURIComponent(row.id)).then(function (conv) {
+          var question = pickUpQuestion(turnsOf(conv));
+          if (question && seq === pickUpSeq && !logBox.children.length) drawPickUp(row, question);
+        });
       }).catch(function () { /* an offer that cannot be read is simply not made */ });
     }
 
@@ -2215,6 +2241,7 @@ import {
     // "Offer to pick up where we left off" (2026-12-12), pure.
     touchOn: touchOn,
     pickUpRow: pickUpRow,
+    pickUpQuestion: pickUpQuestion,
     pickUpWords: pickUpWords,
     mount: mount,
     /** Open the ONE panel through the ONE open routine - what the main strip's

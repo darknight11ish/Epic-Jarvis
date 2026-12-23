@@ -1,0 +1,1 @@
+- **"Pick up where we left off" shows far less:** both apps now offer the last chat only when it is under half an hour old and Atlas asked you something you have not answered, and the line quotes that question. Finished chats are never offered.

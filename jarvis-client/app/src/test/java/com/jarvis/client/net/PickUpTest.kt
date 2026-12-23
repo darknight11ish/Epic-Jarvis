@@ -21,17 +21,22 @@ class PickUpTest {
         hasVoice = false, tainted = false, kind = kind, archived = archived,
     )
 
+    private fun turn(text: String, role: String = "assistant") =
+        ChatLog.Turn(role = role, text = text, at = null, provenance = null, readOutside = false)
+
+    private fun said(text: String, role: String = "assistant") =
+        PickUp.question(listOf(turn("hi", "user"), turn(text, role)))
+
     @Test
-    fun `offers the newest chat that is not the one open`() {
-        val offer = PickUp.pick(listOf(row("here"), row("last"), row("older")), current = "here", skipped = null, nowSeconds = now)
-        assertEquals("last", offer?.id)
-        assertEquals("Pick up where we left off: “Planning the trip”?", offer?.words)
+    fun `picks the newest chat that is not the one open`() {
+        val row = PickUp.pick(listOf(row("here"), row("last"), row("older")), current = "here", skipped = null, nowSeconds = now)
+        assertEquals("last", row?.id)
+        assertEquals("Atlas asked: “Which day?”", PickUp.Offer("last", "Which day?").words)
     }
 
     @Test
-    fun `only the last chat is ever offered`() {
-        // The newest is too old: an older row is never offered in its place.
-        assertNull(PickUp.pick(listOf(row("a", updated = now - 9 * 86_400), row("b")), null, null, now))
+    fun `only the last chat, and only from the last half hour`() {
+        assertNull(PickUp.pick(listOf(row("a", updated = now - 31 * 60), row("b")), null, null, now))
         assertNull(PickUp.pick(listOf(row("a", archived = true), row("b")), null, null, now))
         assertNull(PickUp.pick(listOf(row("a", kind = "support"), row("b")), null, null, now))
     }
@@ -49,11 +54,15 @@ class PickUpTest {
     }
 
     @Test
-    fun `titles stay one short line`() {
-        assertEquals("(no title)", PickUp.shortTitle("   "))
-        assertEquals("(no title)", PickUp.shortTitle(ChatLog.UNTITLED))
-        assertEquals("a b", PickUp.shortTitle("a\n  b"))
-        assertTrue(PickUp.shortTitle("x".repeat(200)).length <= PickUp.TITLE_MAX)
+    fun `offered only when Atlas is waiting on an answer`() {
+        assertEquals("Which one should I use?", said("I found two dates. Which one should I use?"))
+        assertEquals("Which day suits you?", said("Here they are:\n- **Monday**\n\nWhich day suits you?"))
+        assertNull(said("5 miles is 8.05 km, and 180 F is 82.2 C."))
+        assertNull(said("Done. Anything else I can help with?"))
+        assertNull(said("Shall I book it? I can also wait."))
+        assertNull(said("Which one?", role = "user"))
+        assertNull(PickUp.question(emptyList()))
+        assertTrue(said("x ".repeat(200) + "?")!!.length <= PickUp.QUESTION_MAX)
     }
 
     @Test

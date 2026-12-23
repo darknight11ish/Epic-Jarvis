@@ -15275,10 +15275,11 @@ object JarvisRuntime {
 
     /**
      * "Pick up where we left off" (a personal touch, 2026-12-12): the last
-     * chat to offer on an empty Home, or null. Two reads and nothing else -
-     * the touch's switch from `GET /api/manner`, then the newest few rows of
-     * `GET /api/history` - and null whenever either fails, the switch is off,
-     * or the private lists are hidden (a title is the owner's own words).
+     * chat to offer on an empty Home, or null. Three reads and nothing else -
+     * the touch's switch from `GET /api/manner`, the newest few rows of
+     * `GET /api/history`, then that one chat, to see whether Atlas is waiting
+     * on an answer - and null whenever one fails, the switch is off, or the
+     * private lists are hidden (the question is from the owner's own chat).
      * [skipped] is a chat the owner said "Not now" to.
      */
     suspend fun pickUpOffer(skipped: String?): com.jarvis.client.net.PickUp.Offer? {
@@ -15287,12 +15288,16 @@ object JarvisRuntime {
         if (!com.jarvis.client.net.PickUp.on(com.jarvis.client.net.Manner.parse(manner))) return null
         val list = (api.history() as? ApiResult.Ok)?.value ?: return null
         val rows = com.jarvis.client.net.ChatLog.page(list).conversations
-        return com.jarvis.client.net.PickUp.pick(
+        val row = com.jarvis.client.net.PickUp.pick(
             rows.take(com.jarvis.client.net.PickUp.LIMIT),
             current = homeKeptChatId(),
             skipped = skipped,
             nowSeconds = System.currentTimeMillis() / 1000,
-        )
+        ) ?: return null
+        val body = (api.historyConversation(row.id) as? ApiResult.Ok)?.value ?: return null
+        val chatTurns = com.jarvis.client.net.ChatLog.transcript(body)?.turns ?: return null
+        val question = com.jarvis.client.net.PickUp.question(chatTurns) ?: return null
+        return com.jarvis.client.net.PickUp.Offer(row.id, question)
     }
 
     /** The chat Home is in, when it was kept on the PC (so History can say "this is the one you are in"). */

@@ -1117,24 +1117,35 @@ check("pick up where we left off: the LAST chat only, never an old or archived o
   const now = 1_800_000_000;
   const rows = [
     { id: "here", title: "This one", updated: now },
-    { id: "last", title: "Planning the trip", updated: now - 3600 },
-    { id: "older", title: "Older chat", updated: now - 7200 },
+    { id: "last", title: "Planning the trip", updated: now - 600 },
+    { id: "older", title: "Older chat", updated: now - 1200 },
   ];
-  assert.deepEqual(H.pickUpRow(rows, "here", now), { id: "last", title: "Planning the trip" });
+  assert.deepEqual(H.pickUpRow(rows, "here", now), { id: "last" });
   // The chat on screen is skipped, then the newest one decides alone.
-  assert.equal(H.pickUpRow([{ id: "a", updated: now - 9 * 86400 }, { id: "b", updated: now }], "", now), null);
+  assert.equal(H.pickUpRow([{ id: "a", updated: now - 31 * 60 }, { id: "b", updated: now }], "", now), null);
   assert.equal(H.pickUpRow([{ id: "a", archived: true, updated: now }, { id: "b", updated: now }], "", now), null);
   assert.equal(H.pickUpRow([{ id: "a", continuable: false, updated: now }], "", now), null);
   assert.equal(H.pickUpRow([], "", now), null);
   assert.equal(H.pickUpRow([{ id: "a", kind: "support", updated: now }], "", now), null);
   assert.equal(H.pickUpRow([{ id: "a", kind: "live", title: "Live", updated: now }], "", now).id, "a");
   assert.equal(H.pickUpRow(null, "", now), null);
-  assert.equal(H.pickUpRow([{ id: "a", title: "  ", updated: now }], "", now).title, "(no title)");
-  assert.ok(H.pickUpRow([{ id: "a", title: "x".repeat(200), updated: now }], "", now).title.length <= 60);
+});
+
+check("pick up where we left off: only when Atlas is waiting on an answer", () => {
+  const said = (text, role = "assistant") => H.pickUpQuestion([{ role: "user", text: "hi" }, { role, text }]);
+  assert.equal(said("I found two dates. Which one should I use?"), "Which one should I use?");
+  assert.equal(said("Here they are:\n- **Monday**\n\nWhich day suits you?"), "Which day suits you?");
+  assert.equal(said("5 miles is 8.05 km, and 180 F is 82.2 C."), "", "a finished one-off is never offered");
+  assert.equal(said("Done. Anything else I can help with?"), "");
+  assert.equal(said("Shall I book it? I can also wait."), "");
+  assert.equal(said("Which one?", "user"), "");
+  assert.equal(H.pickUpQuestion([]), "");
+  assert.equal(H.pickUpQuestion(null), "");
+  assert.ok(said("x ".repeat(200) + "?").length <= 90);
 });
 
 check("pick up where we left off: one plain line, drawn as text", () => {
-  assert.equal(H.pickUpWords("Planning the trip"), "Pick up where we left off: \u201cPlanning the trip\u201d?");
+  assert.equal(H.pickUpWords("Which day?"), "Atlas asked: \u201cWhich day?\u201d");
   assert.match(MODULE, /readJson\("\/api\/manner"\)/);
   assert.match(MODULE, /readJson\("\/api\/history\?limit=3"\)/);
 });
