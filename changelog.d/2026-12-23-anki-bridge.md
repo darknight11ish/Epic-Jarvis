@@ -1,0 +1,1 @@
+- **Send a study deck to Anki (2026-12-23).** A deck can be exported as an Anki file (PC only; the file is not encrypted) or sent straight into Anki on your PC after one approval card (AnkiConnect add-on needed). Importing from Anki is not built yet, and none of it has been tried against a real Anki.

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-decks-export"
+description = "Enables the brain_decks_export command without any pre-configured scope."
+commands.allow = ["brain_decks_export"]
+
+[[permission]]
+identifier = "deny-brain-decks-export"
+description = "Denies the brain_decks_export command without any pre-configured scope."
+commands.deny = ["brain_decks_export"]

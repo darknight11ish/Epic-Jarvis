@@ -10969,6 +10969,21 @@ object JarvisRuntime {
         return out
     }
 
+    /** Whether the PC's Anki answers, and how the last send went. A read. */
+    suspend fun ankiStatus(): com.jarvis.client.net.Decks.Outcome<com.jarvis.client.net.Decks.Anki> =
+        decksRead(
+            com.jarvis.client.net.Decks.ANKI_STATUS_PATH, "Not read.",
+            com.jarvis.client.net.Decks::ankiSaid,
+        )
+
+    /** "Send to Anki": the PC raises one approval card. Held on a stale link. */
+    suspend fun ankiSend(deck: String): com.jarvis.client.net.Decks.Outcome<Unit> =
+        decksWrite(
+            com.jarvis.client.net.Decks.ANKI_SEND_PATH,
+            com.jarvis.client.net.Decks.ankiSendBody(deck), "Not sent.",
+            com.jarvis.client.net.Decks::ankiSentSaid,
+        )
+
     /** `GET /api/decks`: the deck list, the day's counts and the `line`. A read: never held. */
     suspend fun decksList(): com.jarvis.client.net.Decks.Outcome<com.jarvis.client.net.Decks.DeckList> =
         decksRead("/api/decks", "Not read.", com.jarvis.client.net.Decks::listSaid)

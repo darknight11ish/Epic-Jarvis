@@ -4818,3 +4818,14 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "live_cloud_tool_result": ("no", "outbound", "sends exactly the text shown on the card - one tool's result, cut to at most 3,500 characters, which can be a file's text or an email - to Live's free cloud service so it can finish answering your Live question; anything that looks like a password, key or card number is never sent, and what is sent cannot be taken back"),
 })
+
+# --------------------------------------------------------------------------
+#   Sending a review deck to Anki (jarvis_anki.py, 2026-12-23)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE, for the reason the blocks above give.
+_RISK.update({
+    "anki_add_cards": ("hard", "outbound", "adds the cards shown on the card to Anki on this PC, which keeps them unencrypted and may sync them to AnkiWeb; you can delete them in Anki, but what has synced has already left"),
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "anki_add_cards",  # jarvis_anki.py acts only on tier "ask": ONE card per send; a denial answers that one card and must not become a standing rule (2026-12-23)
+}

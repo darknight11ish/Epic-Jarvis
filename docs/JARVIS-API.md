@@ -46612,3 +46612,35 @@ What a typed sentence **would** change, for the Settings search box's "Change it
 ## Scheduled modes (2026-12-22)
 
 A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no new gate row). Set up by chat, or `POST /api/schedule/add {"kind": "mode", "text": "switch to the coding preset; turn on quiet hours", "repeat": {"every": "day", "at": "09:00"}}` (202 `waiting` until its one `schedule_repeat` card is approved; 400 for a step that is not allowed). Listed, paused, resumed and deleted through `GET /api/schedule` and `POST /api/schedule/act`; `edit` answers 409. Internet steps raise `schedule_action` at run time. After a run, a `schedule` event `{"id", "kind": "mode", "state": "fired", "notify": true, "text"}`. Chat's `quick` is `mode_set`, `mode_list` or `mode_act`. Design: `docs/SCHEDULED-MODES.md`.
+
+## 263. The Anki bridge: export a review deck, and send it to Anki (added 2026-12-23)
+
+Backend `jarvis_anki.py`; the routes are answered by `jarvis_decks.py`'s handler
+(section 102), so there is no patch. All routes need the usual
+`X-Jarvis-Token`. Atlas only speaks to Anki through the **AnkiConnect** add-on at
+`http://127.0.0.1:8765`; every other address is refused before anything is
+opened, redirects and proxies are off. Importing a `.apkg` into Atlas is **not
+built** (see below).
+
+| Route | Who | What |
+|---|---|---|
+| `GET /api/anki` | both apps | `{"ok": true, "available", "why", "key_set", "address", "job"}`. `available` is false with a plain `why` when Anki is closed, the key is wrong, or something that is not AnkiConnect answers. `job` is null or `{"state": "waiting" \| "sending" \| "done" \| "refused" \| "failed", "words", "deck"}` for the last send; it never holds card words. |
+| `POST /api/anki/send {"deck": "<id>"}` | both apps | `202 {"ok": true, "pending": true, "job"}` once ONE approval card is up (action `anki_add_cards`, tier `ask`, must stay `ask`). The card lists every card word for word and says Anki keeps them unencrypted and may sync them to AnkiWeb. Errors: `anki_closed` (503), `anki_key_refused`, `anki_busy` (409), `anki_tier` (409), `nothing_to_send` (400), and the deck errors of section 102. A closed Anki is said **before** any card is raised. |
+| `POST /api/anki/key {"key"}` | this PC only (403 `pc_only` otherwise) | Saves the AnkiConnect API key in Credential Manager (`Jarvis Backend/AnkiConnect key`), or removes it when empty. Never returned, never logged. |
+| `POST /api/decks/<id>/export` | this PC only | `{"ok": true, "filename": "atlas-<name>.apkg", "cards", "data": "<base64>"}`. The file is **not encrypted**; the desktop saves it with a Save as dialog. |
+
+**What is sent.** The deck becomes `Atlas::<deck name>` in Anki, with its own
+note type "Atlas card" (Front, Back), tag `atlas`. Back is the card's answer and
+then its passage. Every character is HTML-escaped, so a card's words cannot
+become markup or script in Anki. Cards already in that deck are skipped. A note
+id is derived from the card id, so exporting again updates rather than copies.
+The schedule is **not** sent either way: Anki keeps its own.
+
+**Licences.** genanki (MIT) is installed by pip and builds the file (its
+`write_to_file` is not used: it leaves a plain SQLite copy in the temp folder).
+Anki is AGPL-3.0-or-later and AnkiConnect GPL-3.0; none of their code is copied,
+shipped or installed by Atlas.
+
+**Not built: import.** Reading a `.apkg` into Atlas would put somebody else's
+text in the review decks, which today's rule refuses (the YouTube-quiz rule,
+section 102 `outside_keep_refused`). It waits for the owner's decision.

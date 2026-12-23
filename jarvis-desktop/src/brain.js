@@ -14376,6 +14376,8 @@ if (dom.quizStart) {
 
 const dk = {
   view: null, error: "", loading: false, again: false, at: 0,
+  // The Anki bridge: the PC's last answer, a plain line, and a pending re-read.
+  anki: null, ankiLine: "", ankiTimer: 0,
   // The deck whose cards are open, and the cards read for it.
   opening: "", cards: null, cardsError: "", cardsLoading: false,
   // What is being renamed / edited / confirmed / added (ids only, no words).
@@ -14425,6 +14427,79 @@ async function loadDecks() {
   }
   if (dk.opening && !dk.cardsLoading) await loadDeckCards(dk.opening, false);
   if (state.view === "work") paintDecks();
+  loadAnki();
+}
+
+/** Whether Anki answers, and how the last send went. A backend without the
+ *  bridge just shows no Anki block. */
+async function loadAnki() {
+  if (!IS_TAURI) return;
+  try {
+    dk.anki = Decks.readAnki(await invoke("brain_anki"));
+  } catch {
+    dk.anki = null;
+  }
+  clearTimeout(dk.ankiTimer);
+  if (dk.anki && (dk.anki.state === "waiting" || dk.anki.state === "sending")) {
+    dk.ankiTimer = setTimeout(loadAnki, 3000);
+  }
+  if (state.view === "work") paintDecks();
+}
+
+async function sendToAnki(id) {
+  dk.ankiLine = "";
+  const out = await decksCall("brain_anki_send", { id });
+  if (out) await loadAnki();
+}
+
+async function exportForAnki(id) {
+  dk.ankiLine = "";
+  const out = await decksCall("brain_decks_export", { id });
+  if (!out) return;
+  if (out.saved) dk.ankiLine = `${Decks.EXPORT_SAVED} ${out.saved}`;
+  paintDecks();
+}
+
+async function saveAnkiKey(input) {
+  const key = input.value;
+  input.value = "";
+  const out = await decksCall("brain_anki_key", { key });
+  if (!out) return;
+  dk.ankiLine = out.key_set ? Decks.ANKI_KEY_SAVED : Decks.ANKI_KEY_REMOVED;
+  await loadAnki();
+}
+
+function ankiBlock() {
+  const a = dk.anki;
+  const box = el("div", "goal-block");
+  box.append(el("h3", "subhead", Decks.ANKI_HEADING));
+  box.append(el("p", "note", Decks.ANKI_NOTE));
+  if (!a.available) box.append(el("p", "note", a.why));
+  if (a.words) box.append(el("p", "", a.words));
+  if (dk.ankiLine) box.append(el("p", "note", dk.ankiLine));
+  const form = el("form", "todo-form");
+  form.autocomplete = "off";
+  const label = el("label", "quiz-lab", Decks.ANKI_KEY_LABEL);
+  label.htmlFor = "anki-key";
+  const input = document.createElement("input");
+  input.type = "password";
+  input.id = "anki-key";
+  input.className = "field todo-text";
+  input.maxLength = 200;
+  input.dataset.fkey = "anki-key";
+  const save = el("button", "btn small", Decks.ANKI_KEY_SAVE);
+  save.type = "submit";
+  liveButtons.add(save);
+  syncLiveButton(save);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    saveAnkiKey(input);
+  });
+  form.append(input, save);
+  box.append(label);
+  if (a.keySet) box.append(el("p", "note", Decks.ANKI_KEY_SET));
+  box.append(form);
+  return box;
 }
 
 async function loadDeckCards(id, repaint = true) {
@@ -14857,6 +14932,13 @@ function deckRow(deck, view) {
   pause.dataset.fkey = `pause:${deck.id}`;
   actions.append(pause);
   if (!hidden) {
+    if (dk.anki && deck.cards > 0) {
+      const send = labelled(button(Decks.SEND_ANKI, () => sendToAnki(deck.id), { live: true }), Decks.SEND_ANKI, name);
+      send.dataset.fkey = `anki:${deck.id}`;
+      const save = labelled(button(Decks.EXPORT_ANKI, () => exportForAnki(deck.id), { live: true }), Decks.EXPORT_ANKI, name);
+      save.dataset.fkey = `apkg:${deck.id}`;
+      actions.append(send, save);
+    }
     const cards = labelled(button(Decks.CARDS_LINK, async () => {
       if (dk.opening === deck.id) {
         dk.opening = "";
@@ -15094,6 +15176,7 @@ function paintDecks() {
     // cards are shared, so the rows can add up to more than the total above.
     if (Decks.perDeckNoteShown(view)) parts.push(el("p", "note", Decks.PER_DECK_NOTE));
   }
+  if (view.available && !view.hidden && dk.anki && view.decks.length) parts.push(ankiBlock());
   // The PC's own fading-card sentences (slice 22B). Its rows name decks, so it
   // is withheld with the private lists - Rust drops the field too, and this
   // gate keeps the promise even if an older PC sends one.

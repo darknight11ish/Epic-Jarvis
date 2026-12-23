@@ -1430,20 +1430,63 @@ except Exception:  # pragma: no cover - the scheduler ships beside it
 PATH_DECKS = "/api/decks"
 PATH_REVIEW = "/api/review"
 PATH_STUDY = "/api/study"  # the Study tab: finished quizzes and advice (jarvis_study_record)
-_DECK_RX = re.compile(r"^/api/decks/([^/]+)(?:/(act|cards)|/cards/([^/]+)/act)$")
+# The Anki bridge (2026-12-23; jarvis_anki.py, JARVIS-API section 263).
+PATH_ANKI = "/api/anki"
+_DECK_RX = re.compile(r"^/api/decks/([^/]+)(?:/(act|cards|export)|/cards/([^/]+)/act)$")
+#: Answered only to a request from this PC: the file holds the cards' words
+#: unsealed, and the key is Anki's.
+PC_ONLY_WORDS = "Do this on the PC where Atlas runs."
 
 
 def owns(method: str, route: str) -> bool:
     if method == "GET":
-        if route in (PATH_DECKS, PATH_REVIEW, PATH_STUDY):
+        if route in (PATH_DECKS, PATH_REVIEW, PATH_STUDY, PATH_ANKI):
             return True
         m = _DECK_RX.match(route)
         return bool(m and m.group(2) == "cards")
     if route in (PATH_DECKS, PATH_DECKS + "/settings", PATH_REVIEW + "/reveal",
-                 PATH_REVIEW + "/rate", PATH_REVIEW + "/more"):
+                 PATH_REVIEW + "/rate", PATH_REVIEW + "/more",
+                 PATH_ANKI + "/key", PATH_ANKI + "/send"):
         return True
     m = _DECK_RX.match(route)
-    return bool(m and (m.group(2) == "act" or m.group(3)))
+    return bool(m and (m.group(2) in ("act", "export") or m.group(3)))
+
+
+def pc_only(method: str, route: str) -> bool:
+    if method != "POST":
+        return False
+    m = _DECK_RX.match(route)
+    return route == PATH_ANKI + "/key" or bool(m and m.group(2) == "export")
+
+
+def _from_this_pc(handler) -> bool:
+    """Only this PC's own apps. Fails closed: no way to tell means no."""
+    try:
+        import jarvis_owner_check
+        peer = (getattr(handler, "client_address", None) or ("",))[0]
+        try:
+            local = handler.connection.getsockname()[0]
+        except Exception:
+            local = None
+        return bool(jarvis_owner_check.from_this_pc(peer, local))
+    except Exception:
+        return False
+
+
+def _anki(route: str, body: dict):
+    """The Anki bridge's POSTs, with its own plain-words errors."""
+    import jarvis_anki
+    try:
+        if route == PATH_ANKI + "/key":
+            return 200, jarvis_anki.set_key(body.get("key"))
+        if route == PATH_ANKI + "/send":
+            deck = body.get("deck")
+            if not isinstance(deck, str) or not deck:
+                raise DeckError("deck_not_found")
+            return jarvis_anki.send(deck)
+        return 200, jarvis_anki.export(_DECK_RX.match(route).group(1))
+    except jarvis_anki.AnkiError as e:
+        return e.status, {"ok": False, "error": e.code, "message": e.message}
 
 
 def handle_get(route: str, query: Optional[dict] = None):
@@ -1451,6 +1494,9 @@ def handle_get(route: str, query: Optional[dict] = None):
     try:
         if route == PATH_DECKS:
             return 200, get().list_decks()
+        if route == PATH_ANKI:
+            import jarvis_anki
+            return 200, jarvis_anki.status()
         if route == PATH_STUDY:
             import jarvis_study_record
             return 200, jarvis_study_record.summary_view()
@@ -1482,6 +1528,8 @@ def handle_post(route: str, body):
             deck = body.get("deck")
             return 200, d.more(deck if isinstance(deck, str) and deck else None)
         m = _DECK_RX.match(route)
+        if route.startswith(PATH_ANKI + "/") or (m and m.group(2) == "export"):
+            return _anki(route, body)
         if m and m.group(2) == "act":
             out = d.deck_act(m.group(1), body.get("do"), body.get("name"))
         elif m and m.group(3):
@@ -1543,6 +1591,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             return post0(self)
         if not _allowed(self):
             return None
+        if pc_only("POST", route) and not _from_this_pc(self):
+            return self._send(403, {"ok": False, "error": "pc_only", "message": PC_ONLY_WORDS})
         try:
             body = json.loads(read_body(self) or b"{}")
         except Exception as exc:

@@ -1395,6 +1395,8 @@ HARD_LIMITS = frozenset({
     # the only consent for outbound page reads), the same shape as
     # web_search_enable above - so it is never loosened from an app.
     "price_radar_enable",
+    # Sending a review deck to Anki (jarvis_anki.py, 2026-12-23): the words leave Atlas, so never loosened.
+    "anki_add_cards",
     # The product check's ONE switch (2026-12-03): the module refuses to raise
     # the card at any tier but "ask", so the page never offers to loosen it.
     "product_check_enable",
@@ -1538,6 +1540,9 @@ MUST_ASK = frozenset({
     # card is raised at `begin`, before a byte is written, and `request_begin`
     # refuses anything but tier "ask" rather than take a looser line as consent.
     "receive_uploaded_document",
+    # Sending a review deck to Anki (jarvis_anki.py, 2026-12-23): ONE card per send; the
+    # module refuses any tier but "ask".
+    "anki_add_cards",
     # Picture conversion (jarvis_image_convert.py, 2026-11-18; the owner's "to
     # pdf from an image"): ONE new file per conversion, and prepare() refuses
     # any tier but "ask" before the card, so it really does ask every time.
@@ -1883,7 +1888,10 @@ GROUPS = (
                                 # whether the copy is lossless. Its one tier line
                                 # is "ask" and the module refuses any other tier,
                                 # so the page says "Always asks" honestly.
-                                "convert_images"]),
+                                "convert_images",
+                                # Sending a review deck to Anki (jarvis_anki.py,
+                                # 2026-12-23): ONE card per send, listing every card.
+                                "anki_add_cards"]),
     ("AI models and graphics cards", ["browse_model_catalog", "download_model",
                                       "switch_model", "rollback_model", "models_create", "model_compare_run", "model_test_run",
                                       # The owner's uncensored opt-ins (2026-10-10,

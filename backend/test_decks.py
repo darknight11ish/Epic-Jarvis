@@ -985,9 +985,11 @@ def t_purity():
     jarvis_mods = sorted(m for m in mods if m.startswith("jarvis_"))
     check("it imports only jarvis_framework (settings folder), jarvis_chat_log (the key helper), "
           "jarvis_schedule, jarvis_quiz (to hand in `keep`), and jarvis_receipts (the one-tap undo "
-          "of a voice grade), and jarvis_study_record (the Study tab's own read-only route)",
+          "of a voice grade), jarvis_study_record (the Study tab's own read-only route), and the Anki "
+          "bridge's two (jarvis_anki, and jarvis_owner_check for its this-PC-only routes)",
           set(jarvis_mods) <= {"jarvis_framework", "jarvis_chat_log", "jarvis_schedule",
-                               "jarvis_quiz", "jarvis_receipts", "jarvis_study_record"}, jarvis_mods)
+                               "jarvis_quiz", "jarvis_receipts", "jarvis_study_record",
+                               "jarvis_anki", "jarvis_owner_check"}, jarvis_mods)
     banned = ("jarvis_learner", "jarvis_memory", "jarvis_auto_learn", "jarvis_extract", "jarvis_gate",
               "jarvis_agent", "jarvis_facts", "jarvis_history", "urllib.request", "socket", "http.client",
               "jarvis_local_http", "requests", "subprocess", "ollama")
@@ -1010,6 +1012,7 @@ def t_purity():
     # model tool, a voice command or the learner still may not.
     allowed = {"jarvis_schedule.py", "jarvis_backup.py",
                "jarvis_pulse_sources.py",    # #767, 2026-10-23: read-only study source
+               "jarvis_anki.py",             # 2026-12-23: the Anki bridge, the owner's tap only, no model
                "jarvis_study_record.py"}     # 2026-12-02: the Study tab's record rides in study.db under the decks' key
     check("no other module (no model tool, no voice command, no learner) reaches the decks: only the "
           "scheduler's kind list, the locked backup (for its key's name), the Daily Pulse's read-only "

@@ -470,6 +470,166 @@ pub async fn brain_review_more(
     post(&app, "/api/review/more", body, Some("state")).await
 }
 
+// ── The Anki bridge (2026-12-23; backend jarvis_anki.py, JARVIS-API section 263) ──
+
+/// A PC whose backend has no Anki bridge yet.
+const ANKI_MISSING: &str =
+    "Your PC's Jarvis does not have the Anki bridge yet - run apply-patches.ps1 on the PC.";
+
+/// The longest an AnkiConnect key may be (jarvis_anki.KEY_MAX).
+const KEY_MAX: usize = 200;
+
+/// An answer of the Anki routes. A refusal the PC worded comes back as `Ok`
+/// with `ok: false`; a backend without the routes says so.
+pub(crate) fn anki_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return parsed(body)
+            .filter(|v| v.get("ok").and_then(|o| o.as_bool()) == Some(true))
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if let Some(refusal) = backend_refusal_body(body) {
+        return Ok(refusal);
+    }
+    if status == 404 || status == 501 {
+        return Err(ANKI_MISSING.to_string());
+    }
+    Err(commands::backend_refusal(status, body))
+}
+
+/// The deck name in the last send's note, taken out while the lists are hidden.
+pub(crate) fn redact_anki(mut answer: serde_json::Value) -> serde_json::Value {
+    if let Some(job) = answer.get_mut("job").and_then(|j| j.as_object_mut()) {
+        blank(job, &["deck"]);
+    }
+    answer
+}
+
+async fn anki_call(
+    app: &AppHandle,
+    path: &str,
+    body: Option<serde_json::Value>,
+) -> Result<serde_json::Value, String> {
+    let base = commands::jarvis_base(app);
+    let client = commands::jarvis_client(Some(WRITE_TIMEOUT))?;
+    let url = format!("{base}{path}");
+    let request = match body {
+        Some(body) => client.post(url).json(&body),
+        None => client.get(url),
+    };
+    let response = request
+        .headers(commands::jarvis_headers(app)?)
+        .send()
+        .await
+        .map_err(|e| commands::backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let text = response.text().await.unwrap_or_default();
+    anki_answer(status, &text)
+}
+
+/// Whether Anki is answering, whether a key is saved, and the last send. A read.
+#[tauri::command]
+pub async fn brain_anki(app: AppHandle) -> Result<serde_json::Value, String> {
+    let answer = anki_call(&app, "/api/anki", None).await?;
+    Ok(if crate::lock::private_hidden(&app) {
+        redact_anki(answer)
+    } else {
+        answer
+    })
+}
+
+/// Save the AnkiConnect key on the PC, or remove it (empty). The key is sent to
+/// the PC once and never read back.
+#[tauri::command]
+pub async fn brain_anki_key(app: AppHandle, key: String) -> Result<serde_json::Value, String> {
+    require_link_live(&app)?;
+    if chars(&key) > KEY_MAX {
+        return bad_input("A key is at most 200 characters.");
+    }
+    anki_call(
+        &app,
+        "/api/anki/key",
+        Some(serde_json::json!({ "key": key })),
+    )
+    .await
+}
+
+/// "Send to Anki": the PC raises one approval card. Held on a stale link.
+#[tauri::command]
+pub async fn brain_anki_send(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
+    require_link_live(&app)?;
+    crate::lock::require_private_shown(&app)?;
+    if !valid_id(&id) {
+        return Err(NO_SUCH_DECK.to_string());
+    }
+    let answer = anki_call(
+        &app,
+        "/api/anki/send",
+        Some(serde_json::json!({ "deck": id })),
+    )
+    .await?;
+    Ok(answer)
+}
+
+/// The name the dialog suggests: the PC's, when it is a plain `.apkg` name.
+pub(crate) fn apkg_name(suggested: &str) -> String {
+    let ok = !suggested.is_empty()
+        && suggested.len() <= 80
+        && suggested.ends_with(".apkg")
+        && suggested
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.' || c == '_');
+    if ok {
+        suggested.to_string()
+    } else {
+        "atlas-deck.apkg".to_string()
+    }
+}
+
+/// "Export for Anki": the PC's `.apkg`, saved where the owner picks. Returns
+/// `{"ok": true, "saved": <path>}` or `{"ok": true, "cancelled": true}`. The
+/// file is NOT encrypted, and the page says so.
+#[tauri::command]
+pub async fn brain_decks_export(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
+    use base64::Engine as _;
+    require_link_live(&app)?;
+    crate::lock::require_private_shown(&app)?;
+    if !valid_id(&id) {
+        return Err(NO_SUCH_DECK.to_string());
+    }
+    let got = anki_call(
+        &app,
+        &format!("/api/decks/{id}/export"),
+        Some(serde_json::json!({})),
+    )
+    .await?;
+    if got.get("ok").and_then(|o| o.as_bool()) != Some(true) {
+        return Ok(got);
+    }
+    let bytes = got
+        .get("data")
+        .and_then(|d| d.as_str())
+        .and_then(|d| base64::engine::general_purpose::STANDARD.decode(d).ok())
+        .filter(|b| b.starts_with(b"PK"))
+        .ok_or_else(|| UNREADABLE.to_string())?;
+    let name = apkg_name(got.get("filename").and_then(|f| f.as_str()).unwrap_or(""));
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    // Its own thread: the dialog needs a single-threaded COM apartment.
+    std::thread::spawn(move || {
+        let _ = tx.send(super::save_dialog::pick_as(
+            &name,
+            &super::save_dialog::APKG_FILE,
+        ));
+    });
+    let picked = rx
+        .await
+        .map_err(|_| "the save dialog closed unexpectedly".to_string())??;
+    let Some(path) = picked else {
+        return Ok(serde_json::json!({ "ok": true, "cancelled": true }));
+    };
+    std::fs::write(&path, bytes).map_err(|e| format!("could not save {}: {e}", path.display()))?;
+    Ok(serde_json::json!({ "ok": true, "saved": path.display().to_string() }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

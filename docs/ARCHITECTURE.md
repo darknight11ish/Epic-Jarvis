@@ -2492,6 +2492,14 @@ card - only an app's tap does. The invariants:
 - **No approval card**: every write is the owner's own tap on the owner's own
   words on this PC; the apps hold every write on a stale link (rule 4) and hide
   the words under "Hide memory lists and chat history".
+- **Leaving Atlas for Anki** (2026-12-23, `jarvis_anki.py`, JARVIS-API §263).
+  Two doors, both the owner's tap. "Send to Anki" raises one card
+  (`anki_add_cards`, tier `ask`) listing every card, then talks to the
+  AnkiConnect add-on at `127.0.0.1:8765` and nowhere else; Anki keeps the words
+  unencrypted and may sync them to AnkiWeb, and the card says so. "Export for
+  Anki" writes an unencrypted `.apkg` through a Save as dialog, on the PC only.
+  Nothing is read back from Anki into Atlas; no model tool or voice command
+  starts either one.
 
 ---
 
@@ -3099,6 +3107,15 @@ and in this paragraph.
 ### One-sided on purpose
 
 **Offline mode (2026-12-22, JARVIS-API §262): both apps switch it; two parts are the PC's.** The optional firewall script is Windows-only. The guard covers the PC's backend; the phone only holds its own update check while the PC's offline mode is on (as last heard). The phone's own on-phone model download, which you start by hand, is not held.
+
+**The Anki bridge: export and the key are desktop only** (2026-12-23). "Export
+for Anki" writes the deck's words unencrypted to a file: the existing named
+exception (docs/QUIZ-DECKS-DESIGN.md, "Export") is the owner's tap on the PC with
+a Save as dialog, so the phone has no export and the PC refuses the route from
+any other device. An AnkiDroid user opens that file on the phone, or gets the
+cards through Anki's own sync after "Send to Anki". The AnkiConnect key is
+likewise typed on the PC only (never sent over the link from a phone), like the
+web search keys. "Send to Anki" and its status are on both apps.
 
 **Cloud answer check and "what leaves" card (2026-12-11), on both sides.** The owner chose "local self-check first" and "always show the exact words". The router (`jarvis_cloud_check.py`, `choose(local_answer=, words_shown=)`) holds an automatic yes (standing switch, "send this to the cloud", GitHub mode) as an offer with `show_words: true`; the desktop bar (`cloud-check.js`, `main.js`), the HUD page (`offerCloud`) and the phone (`CloudCheck.kt`, `HomeScreen.kt`) show the card with the question word for word and the "Not sent" list, and only "Send it" sets `cloud_yes`. The check itself is ported three times and held to one set of cases (`backend/cloud_check_cases.json`). Two things are one-sided on purpose: the HUD page shows the strip only for a held send (it has never had the per-question strip, and it cannot import `cloud-check.js` from the backend folder), and neither app runs the check on a turn the PC did not mark as an offer, because a short question that failed locally is not offered at all. `[routing] show_words_first = false` on the PC turns the hold off.
 

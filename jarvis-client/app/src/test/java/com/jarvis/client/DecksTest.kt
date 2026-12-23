@@ -660,4 +660,21 @@ class DecksTest {
         }
         error("$rel not found above ${System.getProperty("user.dir")}")
     }
+
+    @Test
+    fun `the Anki send carries only the deck id, and the status reads the PC's words`() {
+        assertEquals("{\"deck\":\"d1\"}", Decks.ankiSendBody("d1"))
+        assertNull(Decks.ankiSendBody("../d1"))
+        val body = JarvisJson.parseToJsonElement(
+            """{"ok":true,"available":false,"why":"Anki is not answering.","key_set":false,""" +
+                """"job":{"state":"waiting","words":"Waiting for your yes."}}""",
+        ) as JsonObject
+        val out = Decks.ankiSaid(Decks.Reply(200, body))
+        assertTrue(out.ok)
+        assertTrue(out.value!!.busy)
+        assertEquals("Anki is not answering.", out.value!!.why)
+        assertFalse(Decks.ankiSaid(Decks.Reply(404, null)).ok)
+        assertEquals("/api/anki", Decks.ANKI_STATUS_PATH)
+        assertEquals("/api/anki/send", Decks.ANKI_SEND_PATH)
+    }
 }

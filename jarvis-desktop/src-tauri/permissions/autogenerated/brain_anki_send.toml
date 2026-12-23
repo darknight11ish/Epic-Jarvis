@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-anki-send"
+description = "Enables the brain_anki_send command without any pre-configured scope."
+commands.allow = ["brain_anki_send"]
+
+[[permission]]
+identifier = "deny-brain-anki-send"
+description = "Denies the brain_anki_send command without any pre-configured scope."
+commands.deny = ["brain_anki_send"]

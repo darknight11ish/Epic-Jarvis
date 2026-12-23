@@ -821,6 +821,14 @@ pub(crate) mod save_dialog {
         SIGDN_FILESYSPATH,
     };
 
+    /// A review deck as an Anki package ("Export for Anki", brain/decks.rs).
+    pub(crate) const APKG_FILE: SaveAs = SaveAs {
+        name: "Anki deck package",
+        spec: "*.apkg",
+        ext: "apkg",
+        title: "Save this deck for Anki",
+    };
+
     /// A support chat's transcript ("Export transcript", brain/support.rs).
     pub(crate) const TEXT_FILE: SaveAs = SaveAs {
         name: "Text file",
@@ -894,6 +902,14 @@ pub(crate) mod save_dialog {
 #[cfg(not(windows))]
 pub(crate) mod save_dialog {
     use super::SaveAs;
+
+    /// A review deck as an Anki package ("Export for Anki", brain/decks.rs).
+    pub(crate) const APKG_FILE: SaveAs = SaveAs {
+        name: "Anki deck package",
+        spec: "*.apkg",
+        ext: "apkg",
+        title: "Save this deck for Anki",
+    };
 
     pub(crate) const TEXT_FILE: SaveAs = SaveAs {
         name: "Text file",

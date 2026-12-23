@@ -418,6 +418,8 @@ TITLES = {
     # --- picture conversion (jarvis_image_convert.py, 2026-11-18): ONE card per
     # file written - pictures into one PDF, or one picture into another format.
     "convert_images": "make a PDF from pictures, or change a picture's format",
+    # --- the Anki bridge (jarvis_anki.py, 2026-12-23): ONE card per send
+    "anki_add_cards": "add a review deck's cards to Anki",
     # --- helpers and anything else a tool asks for
     # A saved website login, the first time it is used on its site
     # (jarvis_web_tasks.py part 2, 2026-12-20). ONE card per site, ever.
@@ -738,6 +740,7 @@ SUMMARY = {
     # one card. The title says which way in the full card; the glance stays at
     # nine words.
     "convert_images": "convert pictures to a PDF or another format",
+    "anki_add_cards": "send review cards to Anki",
     # jarvis_self_portrait.py (2026-11-03): ONE kept conversation from this PC,
     # after ONE card; the learned facts are kept.
     "conversation_clear": "delete one conversation",

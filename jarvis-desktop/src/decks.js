@@ -72,6 +72,34 @@ export const RATINGS = Object.freeze([
   { id: "easy", label: "Easy" },
 ]);
 
+/** The Anki bridge (JARVIS-API section 263). Sending is one approval card on
+ *  the PC; the export is the desktop's alone and says it is not encrypted. */
+export const SEND_ANKI = "Send to Anki";
+export const EXPORT_ANKI = "Export for Anki (not encrypted)";
+export const EXPORT_SAVED = "Saved. The file is not encrypted.";
+export const ANKI_HEADING = "Anki";
+export const ANKI_NOTE =
+  "Send to Anki needs Anki open on this PC with the AnkiConnect add-on. " +
+  "You approve each send on a card. A deck file also opens in AnkiDroid.";
+export const ANKI_KEY_LABEL = "AnkiConnect key (only if you set one in the add-on)";
+export const ANKI_KEY_SAVE = "Save key";
+export const ANKI_KEY_SET = "A key is saved.";
+export const ANKI_KEY_SAVED = "Key saved on the PC.";
+export const ANKI_KEY_REMOVED = "Key removed.";
+
+/** The PC's answer about Anki, kept to the fields the page uses. */
+export function readAnki(raw) {
+  if (!raw || typeof raw !== "object" || raw.ok !== true) return null;
+  const job = raw.job && typeof raw.job === "object" ? raw.job : null;
+  return {
+    available: raw.available === true,
+    why: typeof raw.why === "string" ? raw.why : "",
+    keySet: raw.key_set === true,
+    state: job && typeof job.state === "string" ? job.state : "",
+    words: job && typeof job.words === "string" ? job.words : "",
+  };
+}
+
 /** The desktop's own words (not in the shared list). */
 export const HIDDEN_NAME = "(hidden)";
 export const DECKS_INTRO =

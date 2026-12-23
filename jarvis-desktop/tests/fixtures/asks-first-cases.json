@@ -2721,6 +2721,24 @@
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
        "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
+       "windows_hello": false
       }
      ],
      "title": "This PC and your phone"
@@ -7706,6 +7724,24 @@
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
        "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
+       "windows_hello": false
       }
      ],
      "title": "This PC and your phone"
@@ -12686,6 +12722,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
+       "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
        "windows_hello": false
       }
      ],
@@ -17679,6 +17733,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
+       "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
        "windows_hello": false
       }
      ],
@@ -22674,6 +22746,24 @@
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
        "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
+       "windows_hello": false
       }
      ],
      "title": "This PC and your phone"
@@ -27663,6 +27753,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
+       "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
        "windows_hello": false
       }
      ],
@@ -32655,6 +32763,24 @@
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
        "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
+       "windows_hello": false
       }
      ],
      "title": "This PC and your phone"
@@ -37643,6 +37769,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
+       "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
        "windows_hello": false
       }
      ],
@@ -42644,6 +42788,24 @@
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
        "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
+       "windows_hello": false
       }
      ],
      "title": "This PC and your phone"
@@ -47640,6 +47802,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
+       "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
        "windows_hello": false
       }
      ],
@@ -52638,6 +52818,24 @@
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
        "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
+       "windows_hello": false
       }
      ],
      "title": "This PC and your phone"
@@ -57627,6 +57825,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a PDF from pictures, or change a picture's format",
+       "windows_hello": false
+      },
+      {
+       "action": "anki_add_cards",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "anki_add_cards",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Add a review deck's cards to Anki",
        "windows_hello": false
       }
      ],

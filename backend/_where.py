@@ -996,6 +996,9 @@ SHIPPED = (
     # "Review decks" (2026-09-30; decks.patch): kept quiz questions, spaced
     # review with py-fsrs, sealed in study.db.
     "jarvis_decks.py",
+    # The Anki bridge (2026-12-23): export a deck as .apkg, and send it to Anki through
+    # AnkiConnect on 127.0.0.1. No patch: jarvis_decks.py's handler calls it.
+    "jarvis_anki.py",
     "jarvis_study_record.py",
     # "Spending summaries" (2026-09-30; spending.patch): totals from a bank
     # export, and the money/date reader it and the retirement what-if share.

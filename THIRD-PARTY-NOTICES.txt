@@ -1000,6 +1000,20 @@ py-fsrs (the `fsrs` package, version 6.3.2), MIT - https://github.com/open-space
   line its LICENSE file gives: Copyright (c) 2022 Open Spaced Repetition. It brings, also by pip,
   typing-extensions (PSF-2.0), named as its installed metadata names it.
 
+ANKI BRIDGE (not generated - keep when regenerating)
+---------------------------------------------------------------------------
+genanki (version 0.13.1), MIT - https://github.com/kerrickstaley/genanki
+  Used by backend/jarvis_anki.py to lay out a review deck as an .apkg file
+  Anki and AnkiDroid open. Installed on the PC by pip from
+  backend/requirements.txt (genanki==0.13.1); not shipped here and none of its
+  code is copied. It brings, also by pip, frozendict (LGPL-3.0), chevron (MIT),
+  cached-property (BSD) and PyYAML.
+Anki (AGPL-3.0-or-later) - https://github.com/ankitects/anki - and the
+  AnkiConnect add-on (GPL-3.0) - https://github.com/FooSoft/anki-connect
+  Not installed, shipped or copied by Atlas. The owner installs them; Atlas
+  talks to AnkiConnect over plain HTTP on 127.0.0.1:8765 and contains none of
+  either project's code.
+
 QUOTES (not generated - keep when regenerating)
 ---------------------------------------------------------------------------
 backend/quotes_corpus.json, 2026-11-05 - the words, author, work, year, source
@@ -2472,7 +2486,7 @@ zune-jpeg 0.5.15 - followed: MIT (offered: MIT OR Apache-2.0 OR Zlib)
 3. PYTHON PACKAGES THE BACKEND INSTALLS (generated)
 ====================================================
 
-81 pinned releases, from backend/requirements.lock (every one pinned exactly,
+85 pinned releases, from backend/requirements.lock (every one pinned exactly,
 with the sha256 of each file PyPI publishes for it). A licence here is the one
 the package's own published metadata declares for exactly that version, read
 from PyPI's JSON API - the same source tools/check_python_advisories.py reads.
@@ -2487,15 +2501,16 @@ Apache licensed, as found in the LICENSE file (1): sherpa-onnx
 Apache-2.0 (12): flatbuffers, hf-xet, huggingface-hub, magika, ml-dtypes, onnx, opencv-python-headless, rapidocr, requests, sherpa-onnx-core, tzdata, uiautomation
 Apache-2.0 OR BSD-2-Clause (1): packaging
 Apache-2.0 OR BSD-3-Clause (1): cryptography
-BSD (1): antlr4-python3-runtime
+BSD (2): antlr4-python3-runtime, cached-property
 BSD License (3): cobble, colorama, omegaconf
 BSD-2-Clause (2): mammoth, xlsxwriter
 BSD-3-Clause (11): click, fsspec, httpcore, httpx, idna, lxml, pandas, protobuf, pycparser, python-dotenv, shapely
 BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 (1): numpy
 BSD-3-Clause, Apache-2.0, dependency licenses (1): pypdfium2
 Dual License (1): python-dateutil
+LGPL v3 (1): frozendict
 LGPL-3.0 (1): img2pdf
-MIT (32): anyio, beautifulsoup4, charset-normalizer, colorlog, comtypes, ddgs, et-xmlfile, filelock, fsrs, h11, markdownify, markitdown, onnxruntime, openpyxl, pdfminer-six, pdfplumber, primp, pyclipper, python-pptx, pyyaml, six, soupsieve, urllib3, winrt-runtime, winrt-windows-foundation, winrt-windows-foundation-collections, winrt-windows-globalization, winrt-windows-graphics-imaging, winrt-windows-media-control, winrt-windows-media-ocr, winrt-windows-storage-streams, youtube-transcript-api
+MIT (34): anyio, beautifulsoup4, charset-normalizer, chevron, colorlog, comtypes, ddgs, et-xmlfile, filelock, fsrs, genanki, h11, markdownify, markitdown, onnxruntime, openpyxl, pdfminer-six, pdfplumber, primp, pyclipper, python-pptx, pyyaml, six, soupsieve, urllib3, winrt-runtime, winrt-windows-foundation, winrt-windows-foundation-collections, winrt-windows-globalization, winrt-windows-graphics-imaging, winrt-windows-media-control, winrt-windows-media-ocr, winrt-windows-storage-streams, youtube-transcript-api
 MIT License, Apache License, Version 2.0 (1): sqlite-vec
 MIT-0 (1): cffi
 MIT-CMU (1): pillow
@@ -2509,9 +2524,11 @@ FULL LIST
 antlr4-python3-runtime 4.9.3 - BSD
 anyio 4.15.1 - MIT
 beautifulsoup4 4.15.0 - MIT (declared: "MIT License")
+cached-property 2.0.1 - BSD
 certifi 2026.10.19 - MPL-2.0
 cffi 2.1.1 - MIT-0
 charset-normalizer 3.5.1 - MIT
+chevron 0.14.0 - MIT
 click 8.5.0 - BSD-3-Clause
 cobble 0.1.4 - BSD License
 colorama 0.4.6 - BSD License
@@ -2524,8 +2541,10 @@ espeakng-loader 0.2.4 - unknown
 et-xmlfile 2.0.0 - MIT
 filelock 4.3.0 - MIT
 flatbuffers 25.12.19 - Apache-2.0 (declared: "Apache 2.0")
+frozendict 2.4.7 - LGPL v3
 fsrs 6.3.2 - MIT (declared: "MIT License")
 fsspec 2026.9.0 - BSD-3-Clause
+genanki 0.13.1 - MIT
 h11 0.16.0 - MIT
 hf-xet 1.6.0 - Apache-2.0
 httpcore 1.0.9 - BSD-3-Clause
@@ -2596,6 +2615,11 @@ LICENCES A PERSON MUST CONFIRM
     file can write down. A person has to read the package's own licence file
     and record what it says.
     https://pypi.org/project/antlr4-python3-runtime/4.9.3/
+  cached-property 2.0.1 - "BSD"
+    Too vague to state as a fact here: it does not name a single licence this
+    file can write down. A person has to read the package's own licence file
+    and record what it says.
+    https://pypi.org/project/cached-property/2.0.1/
   cobble 0.1.4 - "BSD License"
     Too vague to state as a fact here: it does not name a single licence this
     file can write down. A person has to read the package's own licence file
@@ -2611,6 +2635,11 @@ LICENCES A PERSON MUST CONFIRM
     licence field and no OSI classifier. This has to be found out before the
     package can be relied on.
     https://pypi.org/project/espeakng-loader/0.2.4/
+  frozendict 2.4.7 - "LGPL v3"
+    Too vague to state as a fact here: it does not name a single licence this
+    file can write down. A person has to read the package's own licence file
+    and record what it says.
+    https://pypi.org/project/frozendict/2.4.7/
   omegaconf 2.3.1 - "BSD License"
     Too vague to state as a fact here: it does not name a single licence this
     file can write down. A person has to read the package's own licence file

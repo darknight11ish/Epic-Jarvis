@@ -1699,6 +1699,39 @@ PRICE_RADAR_NO_RULE = Repair(
 )
 
 
+#: Sending a review deck to Anki (jarvis_anki.py, 2026-12-23). The published
+#: base carries the row in its end-of-file blocks; a live install predates
+#: both, and without them `risk_for("anki_add_cards")` answers the unclassified
+#: fallback and a denial could become a standing rule. Copied byte for byte.
+ANKI_RISK = Repair(
+    name="anki-risk",
+    filename="jarvis_gate.py",
+    probes=('"anki_add_cards": ("hard", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-23): sending a review\n"
+        "    # deck to Anki. Copied from jarvis-backend/jarvis_gate.py.\n"
+        '    "anki_add_cards": ("hard", "outbound", "adds the cards shown on the card to Anki on this PC, which keeps them unencrypted and may sync them to AnkiWeb; you can delete them in Anki, but what has synced has already left"),\n'
+    ),
+    why="without the row the card calls the send an unclassified action",
+)
+
+ANKI_NO_RULE = Repair(
+    name="anki-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"anki_add_cards",  # jarvis_anki.py acts only on tier "ask"',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-23): a denial answers\n"
+        "    # that ONE card, never a standing rule.\n"
+        '    "anki_add_cards",  # jarvis_anki.py acts only on tier "ask": ONE card per send; a denial answers that one card and must not become a standing rule (2026-12-23)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+
 #: The phone's "send a file" card (2026-11-29; the field test of that day
 #: measured the card rendering as UNCLASSIFIED on the phone). The published
 #: base carries the action's `_RISK` row and its `_NO_RULE_FROM_DENIAL` entry
@@ -2737,6 +2770,7 @@ REPAIRS = {r.name: r for r in (OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_
                               CANCEL_SCHEDULED_TOOL_ACTION,
                               CONNECT_MAIL_RISK,
                               PRICE_RADAR_RISK, PRICE_RADAR_NO_RULE,
+                              ANKI_RISK, ANKI_NO_RULE,
                               PRODUCT_CHECK_ENABLE_RISK, PRODUCT_CHECK_ENABLE_NO_RULE,
                               OFFICE_FILE_TOOL_ACTION, OFFICE_FILE_RISK, OFFICE_FILE_NO_RULE,
                               TRANSCRIPT_TOOL_ACTION, TRANSCRIPT_RISK, TRANSCRIPT_NO_RULE,

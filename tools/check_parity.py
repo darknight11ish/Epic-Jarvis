@@ -862,6 +862,11 @@ CLASSIFICATION = {
     "/api/review/reveal": ("ported", "Show a card's back (the answer and its source passage, with the label for a model-written key). A card can be rated only after this. Desktop: brain/decks.rs. Phone: net/Decks.kt."),
     "/api/review/rate": ("ported", "The owner's own rating (Didn't remember / Remembered, with effort / Remembered / Easy); py-fsrs works out when the card comes back. Held on a stale link. Desktop: brain/decks.rs. Phone: net/Decks.kt."),
     "/api/review/more": ("ported", "\"Do 10 more\": raises the current run's limit of 20 by 10. Desktop: brain/decks.rs. Phone: net/Decks.kt."),
+    # The Anki bridge (2026-12-23; JARVIS-API section 263; jarvis_anki.py, no patch).
+    "/api/anki": ("ported", "Whether Anki answers on the PC (AnkiConnect, 127.0.0.1:8765 only) and how the last send went. Desktop: brain/decks.rs. Phone: net/Decks.kt."),
+    "/api/anki/send": ("ported", "Send one deck to Anki on the PC: ONE approval card listing every card. Held on a stale link. Desktop: brain/decks.rs. Phone: net/Decks.kt."),
+    "/api/anki/key": ("deliberate", "The AnkiConnect API key, typed on the PC only and kept in Credential Manager; the PC refuses the route from any other device. ARCHITECTURE section 8."),
+    "/api/decks/{id}/export": ("deliberate", "Export for Anki writes the deck's words unencrypted to a file, which is the PC owner's own tap with a Save as dialog (docs/QUIZ-DECKS-DESIGN.md, the named export exception); the PC refuses the route from any other device, so AnkiDroid users open the file the PC made, or sync it from Anki. ARCHITECTURE section 8."),
     # Topic controls (the owner's decision of 2026-09-30; JARVIS-API.md section
     # 107; backend jarvis_topics.py, topics.patch, rebuilt/jarvis_memory.py;
     # docs/TOPIC-CONTROLS-DESIGN.md, "Slice contract (frozen)"). Built on the

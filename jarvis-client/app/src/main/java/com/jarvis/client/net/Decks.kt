@@ -609,6 +609,45 @@ object Decks {
         return failed(reply, "Not shown.")
     }
 
+    // --------------------------------------------------------------- Anki ----
+    // "Send to Anki" (docs/JARVIS-API.md section 263). The PC talks to Anki and
+    // raises one approval card; the phone only asks and shows how it went. The
+    // .apkg export and the AnkiConnect key are the PC's own (ARCHITECTURE 8).
+
+    const val SEND_ANKI = "Send to Anki"
+    const val ANKI_NOTE = "Send to Anki needs Anki open on your PC with the AnkiConnect add-on. " +
+        "You approve each send on a card. To get an Anki file, export the deck on the PC."
+    const val ANKI_STATUS_PATH = "/api/anki"
+    const val ANKI_SEND_PATH = "/api/anki/send"
+
+    /** `GET /api/anki`. [state] is the last send's: "", waiting, sending, done, refused or failed. */
+    data class Anki(val available: Boolean, val why: String, val state: String, val words: String) {
+        val busy: Boolean get() = state == "waiting" || state == "sending"
+    }
+
+    fun ankiSendBody(deck: String): String? =
+        if (validId(deck)) buildJsonObject { put("deck", deck) }.toString() else null
+
+    fun ankiSaid(reply: Reply): Outcome<Anki> {
+        if (!succeeded(reply)) return failed(reply, "Not read.")
+        val body = reply.body ?: return unreadable("Not read.")
+        val job = body["job"] as? JsonObject
+        return Outcome(
+            true,
+            Anki(
+                available = body.flag("available") == true,
+                why = body.text("why").orEmpty(),
+                state = job?.text("state").orEmpty(),
+                words = job?.text("words").orEmpty(),
+            ),
+            "",
+        )
+    }
+
+    /** `POST /api/anki/send`: 202 once the card is up. */
+    fun ankiSentSaid(reply: Reply): Outcome<Unit> =
+        if (succeeded(reply)) Outcome(true, Unit, "") else failed(reply, "Not sent.")
+
     // ------------------------------------------------------------- display ----
 
     /** "8 cards" / "1 card". */

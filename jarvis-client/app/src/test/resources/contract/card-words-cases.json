@@ -23,6 +23,10 @@
       "title": "Atlas wants to start a helper task"
     },
     {
+      "action": "anki_add_cards",
+      "title": "Atlas wants to add a review deck's cards to Anki"
+    },
+    {
       "action": "app_build_android",
       "title": "Atlas wants to build its Android app with Gradle"
     },
@@ -813,6 +817,18 @@
       "notice": {
         "title": "Atlas wants to start a helper task",
         "summary": "Atlas wants to start a helper task.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "anki_add_cards",
+      "notice": {
+        "title": "Atlas wants to add a review deck's cards to Anki",
+        "summary": "Atlas wants to send review cards to Anki.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

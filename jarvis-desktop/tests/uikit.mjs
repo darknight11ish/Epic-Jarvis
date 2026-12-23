@@ -2644,6 +2644,22 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           // its deck is not paused; a run shows `limit` cards; a rating needs a
           // reveal first. Words come out while the private lists are hidden and
           // review is not asked at all, as brain/decks.rs does.
+          // The Anki bridge (JARVIS-API section 263). `window.__anki` is
+          // null (a PC without the bridge: no Anki block) unless the scenario
+          // names `anki: {...}` in its decks data.
+          case "brain_anki":
+          case "brain_anki_key":
+          case "brain_anki_send":
+          case "brain_decks_export": {
+            const a = window.__decks && window.__decks.anki;
+            if (!a) throw new Error("Your PC's Jarvis does not have the Anki bridge yet - run apply-patches.ps1 on the PC.");
+            window.__decks.calls.push({ cmd, ...args });
+            if (cmd !== "brain_anki" && state.stale) throw new Error("the event stream is stale");
+            if (cmd === "brain_anki_key") return { ok: true, key_set: Boolean(args.key) };
+            if (cmd === "brain_anki_send") { a.job = { state: "waiting", words: "Waiting for your yes on the approval card." }; return { ok: true, pending: true }; }
+            if (cmd === "brain_decks_export") return { ok: true, saved: "C:\\x\\atlas-plants.apkg" };
+            return { ok: true, available: a.available !== false, why: a.why || "", key_set: false, job: a.job || null };
+          }
           case "brain_decks":
           case "brain_decks_create":
           case "brain_decks_settings":

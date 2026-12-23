@@ -468,13 +468,20 @@ await check("CONTROL: the commands are held on a stale link, redact, are registe
     assert.ok(body.includes("review_hidden_answer"), `${cmd} does not stop while hidden`);
   }
   // Nothing is logged: the words and the token never reach a log line.
-  assert.doesNotMatch(code, /println!|eprintln!|tracing::|log::|dbg!/);
+  assert.doesNotMatch(code, /println!|eprintln!|tracing::|\blog::|dbg!/);
   // Literal route strings, so tools/check_parity.py sees every call.
   for (const route of ['"/api/decks"', '"/api/decks/settings"', "/api/decks/{id}/act", "/api/decks/{id}/cards\"",
     "/api/decks/{id}/cards/{cid}/act", '"/api/review"', '"/api/review/reveal"', '"/api/review/rate"', '"/api/review/more"']) {
     assert.ok(code.includes(route), `decks.rs does not spell out ${route}`);
   }
-  const all = ["brain_decks", "brain_decks_create", "brain_decks_settings", "brain_decks_act", "brain_decks_cards",
+  for (const route of ['"/api/anki"', '"/api/anki/key"', '"/api/anki/send"', "/api/decks/{id}/export"]) {
+    assert.ok(code.includes(route), `decks.rs does not spell out ${route}`);
+  }
+  for (const cmd of ["brain_anki_key", "brain_anki_send", "brain_decks_export"]) {
+    const f = code.slice(code.indexOf(`pub async fn ${cmd}(`));
+    assert.ok(f.slice(0, f.indexOf("\n}\n")).includes("require_link_live(&app)?"), `${cmd} is not held on a stale link`);
+  }
+  const all = ["brain_anki", "brain_anki_key", "brain_anki_send", "brain_decks_export", "brain_decks", "brain_decks_create", "brain_decks_settings", "brain_decks_act", "brain_decks_cards",
     "brain_decks_card_act", "brain_review", "brain_review_reveal", "brain_review_rate", "brain_review_more"];
   const buildRs = read("src-tauri/build.rs");
   const libRs = read("src-tauri/src/lib.rs");
@@ -591,6 +598,34 @@ if (K) {
     const gone = await text(none, "#decks-card");
     await none.close();
     assert.match(gone, /does not have study decks yet/);
+  });
+
+  await check("Anki: a deck offers Send and Export, the send says it waits for a card, and the key box sends the key once", async () => {
+    const data = decksData();
+    data.decks.anki = {};
+    const page = await workTab(data);
+    await fkey(page, "anki:d1a2b3c4d5e6").click();
+    await settle(page, 500);
+    await fkey(page, "apkg:d1a2b3c4d5e6").click();
+    await settle(page, 500);
+    await page.locator("#anki-key").fill("abc123");
+    await page.locator("#anki-key").press("Enter");
+    await settle(page, 500);
+    const calls = (await dcalls(page)).filter((c) => /anki|export/.test(c.cmd) && c.cmd !== "brain_anki");
+    const words = await text(page, "#decks-card");
+    const left = await page.locator("#anki-key").inputValue();
+    await page.close();
+    assert.deepEqual(calls.map((c) => [c.cmd, c.id || c.key]),
+      [["brain_anki_send", "d1a2b3c4d5e6"], ["brain_decks_export", "d1a2b3c4d5e6"], ["brain_anki_key", "abc123"]]);
+    assert.match(words, /Waiting for your yes/);
+    assert.equal(left, "", "the key stayed in the box");
+  });
+
+  await check("Anki: a PC without the bridge shows no Anki buttons", async () => {
+    const page = await workTab(decksData());
+    const n = await page.locator('[data-fkey^="anki:"], [data-fkey^="apkg:"], #anki-key').count();
+    await page.close();
+    assert.equal(n, 0);
   });
 
   await check("New cards a day sends the number; a bad number is refused before anything is sent", async () => {

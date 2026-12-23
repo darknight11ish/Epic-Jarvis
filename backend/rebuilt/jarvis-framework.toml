@@ -654,6 +654,12 @@ delete_vault_notes        = "ask"
 # makes it ask. Must stay "ask".
 convert_images            = "ask"
 
+# --- Sending a review deck to Anki (jarvis_anki.py, 2026-12-23) ------
+# ONE card per send, listing every card word for word: the words leave Atlas
+# for Anki on this PC (127.0.0.1:8765 only), and Anki may sync them to
+# AnkiWeb. The module refuses any tier but "ask". Must stay "ask".
+anki_add_cards            = "ask"
+
 # --- Models: three separate decisions, deliberately not bundled --------
 # Reading public catalogues says nothing about you (see the privacy note in
 # jarvis_models.py) so it is free. A download spends bandwidth and disk. A

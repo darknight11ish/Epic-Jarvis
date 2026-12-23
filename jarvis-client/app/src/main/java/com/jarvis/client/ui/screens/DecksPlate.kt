@@ -35,6 +35,7 @@ import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.parts.TextInput
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.theme.LocalChrome
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -102,6 +103,18 @@ internal fun DecksSection(
     var editFront by remember { mutableStateOf("") }
     var editBack by remember { mutableStateOf("") }
     var confirmCard by remember { mutableStateOf<String?>(null) }
+    // The Anki bridge: null on a PC without it, and then nothing about it is drawn.
+    var anki by remember { mutableStateOf<Decks.Anki?>(null) }
+    var ankiReads by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(reads, tick, ankiReads) {
+        anki = JarvisRuntime.ankiStatus().value
+        // While a send waits for its card, look again every few seconds.
+        while (anki?.busy == true) {
+            delay(3000)
+            anki = JarvisRuntime.ankiStatus().value
+        }
+    }
 
     LaunchedEffect(reads, tick) {
         val out = JarvisRuntime.decksList()
@@ -191,6 +204,20 @@ internal fun DecksSection(
                     said = out.said
                     if (out.code == Decks.E_NOT_FOUND) reads += 1
                 }
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun sendToAnki(id: String) {
+        if (!canAct || busy) return
+        busy = true
+        said = null
+        scope.launch {
+            try {
+                val out = JarvisRuntime.ankiSend(id)
+                if (out.ok) ankiReads += 1 else said = out.said
             } finally {
                 busy = false
             }
@@ -496,11 +523,24 @@ internal fun DecksSection(
                             onAskDelete = { confirmDeck = d.id },
                             onCancelDelete = { confirmDeck = null },
                             onDelete = { act(d.id, "delete") },
+                            onSendAnki = if (anki != null && d.cards > 0) ({ sendToAnki(d.id) }) else null,
                         )
                     }
                     if (shown.decks.isNotEmpty() && Decks.perDeckNoteShown(shown)) {
                         Gap(6)
                         Text(Decks.PER_DECK_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                    }
+                    val link = anki
+                    if (link != null && !privateHidden && shown.decks.isNotEmpty()) {
+                        Gap(6)
+                        Text(Decks.ANKI_NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                        val line = link.words.ifEmpty { if (link.available) "" else link.why }
+                        if (line.isNotEmpty()) {
+                            Text(
+                                line, style = MaterialTheme.typography.labelSmall, color = chrome.textMid,
+                                modifier = Modifier.liveStatus(),
+                            )
+                        }
                     }
                     // Slice 22B: the PC's own fading-card sentences. Its rows name
                     // decks, so it is withheld with the private lists (hidden means
@@ -617,6 +657,7 @@ private fun DeckRow(
     onAskDelete: () -> Unit,
     onCancelDelete: () -> Unit,
     onDelete: () -> Unit,
+    onSendAnki: (() -> Unit)?,
 ) {
     val chrome = LocalChrome.current
     val name = if (hidden) Decks.HIDDEN_TEXT else deck.name
@@ -664,6 +705,14 @@ private fun DeckRow(
                 enabled = !hidden,
                 onClick = onCards,
             )
+            if (onSendAnki != null && !hidden) {
+                Quiet(
+                    Decks.SEND_ANKI,
+                    modifier = Modifier.semantics { contentDescription = "${Decks.SEND_ANKI}: $name" },
+                    enabled = enabled,
+                    onClick = onSendAnki,
+                )
+            }
             Quiet(
                 Decks.EDIT,
                 modifier = Modifier.semantics { contentDescription = "${Decks.EDIT}: $name" },
