@@ -232,6 +232,11 @@ an approval card; turning it off is immediate. **Chat history, including
 voice transcripts, is kept on the PC by default**, encrypted, with a switch
 to turn it off. Background learning stays on by default.
 
+Amended by the owner on 2026-12-22: **scheduled modes run under one standing
+approval.** One card lists every step; the steps it marks then run unattended.
+Internet steps still ask each time. This is the only such case; ask before
+loosening it (`docs/SCHEDULED-MODES.md`).
+
 Amended by the owner on 2026-10-26: **the phone may show a READ-ONLY Galaxy
 picture** of stored memory - the names it holds and the links a shared saved
 fact already makes between them, drawn with the desktop's deterministic
