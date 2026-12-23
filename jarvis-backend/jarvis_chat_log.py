@@ -2371,6 +2371,9 @@ class ChatLog:
         # actually shown this turn), and only now, right before the words
         # are written to the encrypted database for good.
         crisis = _crisis_turn(rows, turn)
+        # The answer is kept too: it must not repeat what the guard takes out.
+        if answer_kept and _paste_guard is not None:
+            answer = _paste_guard.scrub_reply(answer, *[text for text, _p, _v in rows])
         rows = [(self._mask_for_storage(text), prov,
                  None if vc is None else json.dumps(vc, sort_keys=True))
                 for text, prov, vc in rows]

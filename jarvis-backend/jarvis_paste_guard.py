@@ -67,6 +67,8 @@ WHAT IT CANNOT CATCH - said plainly, the same as jarvis_mail_mask.py does
     no "password"/"pin"/etc in the same message).
   * A secret split across two separate messages, or written in words
     ("four eight two one"), or inside a picture.
+  * A spaced passphrase that STARTS with a word that follows "password is"
+    in ordinary talk ("my password is correct horse battery staple").
 A pattern list never catches everything. This lowers what a stolen or
 exported chat-history file can carry; it does not make pasting a real
 password into chat a safe habit.
@@ -119,6 +121,9 @@ _LABEL_WORD = re.compile(r"\b(?:" + _LABEL + r")\b", re.I)
 #: "today" masked, because a `*`-only separator can match zero characters).
 _SEP = r"(?:\s*[:#=\-]+\s*|\s+(?:is|are|was|were|will\s+be)\s+)"
 
+#: "my password for gmail is X": what it is for, before the separator.
+_FOR = r"(?:[ \t]+(?:for|to|on)(?:[ \t]+[\w.@'-]+){1,3}?(?=[ \t]*[:=]|[ \t]+(?:is|was)[ \t]))?"
+
 #: A value token: no whitespace, sentence punctuation, or square bracket -
 #: brackets are excluded so a value can never partially match INTO an
 #: already-written MASK marker (which is itself bracketed), the same "a
@@ -129,7 +134,7 @@ _VALUE = r"[^\s\"'.,;:!?\[\]]{2,}"
 
 #: "password is X", "pw: X", "PIN = X" - label, then value.
 _LABEL_THEN_VALUE = re.compile(
-    r"\b(?P<label>" + _LABEL + r")\b" + _SEP + r"(?P<value>" + _VALUE + r")", re.I)
+    r"\b(?P<label>" + _LABEL + r")\b" + _FOR + _SEP + r"(?P<value>" + _VALUE + r")", re.I)
 
 #: "X is my password", "X is the PIN" - value, then label.
 _VALUE_THEN_LABEL = re.compile(
@@ -181,64 +186,135 @@ def _strip_trailing_punct(value: str) -> tuple:
     return value, tail
 
 
-def _mask_labelled(text: str) -> tuple:
-    """One pass over `text` masking every LABEL-THEN-VALUE and
-    VALUE-THEN-LABEL pair. Returns (text, changed)."""
-    changed = [False]
+#: A password or passphrase, which may have spaces in it. A PIN or one-time
+#: code does not: only further groups of digits belong to it.
+_PASS_LABEL = re.compile(r"pass(?:word|wd|phrase|code)s?|pw", re.I)
 
-    def swap_after(m):
-        value, tail = _strip_trailing_punct(m.group("value"))
-        if not value or value.lower() in _NOT_A_VALUE:
-            return m.group(0)
-        changed[0] = True
-        # Everything up to where "value" starts (the label and the
-        # separator between it and the value) is kept verbatim; only the
-        # value itself, plus the sentence punctuation _strip_trailing_punct
-        # peeled off it, is replaced.
-        prefix_len = m.start("value") - m.start(0)
-        return m.group(0)[:prefix_len] + MASK + tail
+#: An app password as Google and others show it: four groups of four letters.
+_GROUPS4 = r"(?<![\w-])[A-Za-z]{4}(?:[ \t]+[A-Za-z]{4}){3}(?![\w-])"
+_LABEL_THEN_GROUPS = re.compile(
+    r"\b(?:" + _LABEL + r")\b" + _FOR + _SEP + r"(?P<value>" + _GROUPS4 + r")", re.I)
+_GROUPS_THEN_LABEL = re.compile(
+    r"(?P<value>" + _GROUPS4 + r")\s+(?:is|are|was|were)\s+"
+    r"(?:my|the|your|our|his|her|their)?\s*(?:[\w-]+\s+){0,2}(?:" + _LABEL + r")\b", re.I)
+_GROUPS_ALONE = re.compile(r"^[ \t]*(?P<value>" + _GROUPS4 + r")[ \t]*[.!]?[ \t]*$", re.M)
 
-    def swap_before(m):
-        value = m.group("value")
-        if not value or value.lower() in _NOT_A_VALUE:
-            return m.group(0)
-        changed[0] = True
-        # Everything from where "value" ends (the rest of the match: "is
-        # my password", etc.) is kept verbatim; only the value is replaced.
-        suffix_start = m.end("value") - m.start(0)
-        return MASK + m.group(0)[suffix_start:]
+#: "password is 'blue sky now'": everything between the quotes.
+_LABEL_THEN_QUOTED = re.compile(
+    r"\b(?:" + _LABEL + r")\b" + _FOR + _SEP
+    + r"(?P<q>[\"'\u201c\u2018])(?P<value>[^\"'\u201c\u201d\u2018\u2019\n\[\]]{2,80})"
+    r"(?=[\"'\u201d\u2019])", re.I)
 
-    out = _LABEL_THEN_VALUE.sub(swap_after, text)
-    out = _VALUE_THEN_LABEL.sub(swap_before, out)
-    return out, changed[0]
+#: The next word of a password with spaces in it.
+_MORE = re.compile(r"[ \t]+([^\s\"'.,;:!?\[\]][^\s\[\]]*)")
+_MORE_DIGITS = re.compile(r"[ \t]+(\d{2,4})(?![\w])")
+#: Words that end a password rather than belong to it.
+_AFTER_PASSWORD = _NOT_A_VALUE | frozenset("""
+and but or so then for on at to from in with of by please pls can could would
+will should what how why when where which who is are was were be if because i
+we you they he she me us now today tomorrow yesterday tonight again too also
+thanks thank remember remind tell save keep write note delete change update
+reset make sure dont don't do does did help think lol btw ok
+""".split())
+#: A password this long in words is already past anything real.
+_MORE_WORDS = 8
 
 
-def _mask_bare_codes(text: str) -> tuple:
-    """A code-shaped token within NEAR characters of a label word, with no
-    separator at all. Only runs on text _mask_labelled has already left
-    alone in that neighbourhood - see guard()'s docstring for why the two
-    passes are separate rather than one shared scan."""
-    labels = [m.span() for m in _LABEL_WORD.finditer(text)]
-    if not labels:
-        return text, False
-    changed = False
+def _is_plain_word(value: str) -> bool:
+    """"fine", "it's", "set,then": words that follow "password is" and are
+    not a password."""
+    low = value.lower()
+    return low in _NOT_A_VALUE or re.split(r"[\u2019',]", low)[0] in _NOT_A_VALUE
+
+
+def _mask_spans(text: str, spans: list, found: list) -> str:
+    """`text` with each (start, end) replaced by MASK; what was there is added
+    to `found`."""
     out, last = [], 0
-    for m in _CODEY.finditer(text):
-        s, e = m.start(), m.end()
-        near = any(s - hi <= NEAR and lo - e <= NEAR for lo, hi in labels)
-        if not near:
+    for s, e in sorted(spans):
+        if s < last:
             continue
-        # Already inside a MASK marker this same call already wrote - never
-        # mask a mask (the same "a marker can never be matched again" rule
-        # jarvis_scrub.py and crash_notes.rs's own MARK document).
-        if MASK in text[max(0, s - len(MASK)):e + len(MASK)]:
-            continue
+        found.append(text[s:e])
         out.append(text[last:s])
         out.append(MASK)
         last = e
-        changed = True
     out.append(text[last:])
-    return ("".join(out) if changed else text), changed
+    return "".join(out)
+
+
+def _mask_shapes(text: str, found: list) -> str:
+    """App passwords in groups, and quoted passwords."""
+    for rx in (_LABEL_THEN_GROUPS, _GROUPS_THEN_LABEL, _GROUPS_ALONE, _LABEL_THEN_QUOTED):
+        text = _mask_spans(text, [m.span("value") for m in rx.finditer(text)], found)
+    return text
+
+
+def _mask_after_label(text: str, found: list) -> str:
+    """"password is X": X, and for a password the words after it that are
+    part of it ("correct horse battery staple")."""
+    spans, at = [], 0
+    while True:
+        m = _LABEL_THEN_VALUE.search(text, at)
+        if not m:
+            break
+        at = m.end()
+        strong = _PASS_LABEL.fullmatch(m.group("label"))
+        start = m.start("value")
+        # A password may hold "." or ","; a code does not.
+        raw = re.compile(r"[^\s\[\]]+" if strong else _VALUE).match(text, start).group(0)
+        value, tail = _strip_trailing_punct(raw)
+        if len(value) < 2 or _is_plain_word(value):
+            continue
+        end = start + len(value)
+        more = _MORE if strong else _MORE_DIGITS if value.isdigit() else None
+        for _ in range(_MORE_WORDS if more else 0):
+            if tail:
+                break
+            n = more.match(text, end)
+            if not n:
+                break
+            word, tail = _strip_trailing_punct(n.group(1))
+            if strong and word.lower() in _AFTER_PASSWORD:
+                break
+            end = n.start(1) + len(word)
+        spans.append((start, end))
+        at = max(at, end)
+    return _mask_spans(text, spans, found)
+
+
+def _mask_before_label(text: str, found: list) -> str:
+    """"X is my password": X."""
+    spans = [m.span("value") for m in _VALUE_THEN_LABEL.finditer(text)
+             if not _is_plain_word(m.group("value"))]
+    return _mask_spans(text, spans, found)
+
+
+def _mask_bare_codes(text: str, found: list) -> str:
+    """A code-shaped token within NEAR characters of a label word, with no
+    separator at all."""
+    labels = [m.span() for m in _LABEL_WORD.finditer(text)]
+    spans = []
+    for m in _CODEY.finditer(text):
+        s, e = m.start(), m.end()
+        if not any(s - hi <= NEAR and lo - e <= NEAR for lo, hi in labels):
+            continue
+        # Never mask a mask.
+        if MASK in text[max(0, s - len(MASK)):e + len(MASK)]:
+            continue
+        spans.append((s, e))
+    return _mask_spans(text, spans, found)
+
+
+def _run(text: str) -> tuple:
+    """(masked text, what was taken out of it)."""
+    found: list = []
+    if not text or not _LABEL_WORD.search(text):
+        return text, found
+    out = _mask_shapes(text, found)
+    out = _mask_after_label(out, found)
+    out = _mask_before_label(out, found)
+    out = _mask_bare_codes(out, found)
+    return out, found
 
 
 def guard(text) -> tuple:
@@ -249,10 +325,26 @@ def guard(text) -> tuple:
     False)` unchanged."""
     try:
         t = str(text or "")
-        if not t or not _LABEL_WORD.search(t):
-            return t, False
-        out, changed1 = _mask_labelled(t)
-        out, changed2 = _mask_bare_codes(out)
-        return out, (changed1 or changed2)
+        out, found = _run(t)
+        return out, bool(found)
     except Exception:
         return text if isinstance(text, str) else str(text or ""), False
+
+
+def scrub_reply(reply, *asked) -> str:
+    """`reply` with every password that guard() takes out of the owner's
+    messages `asked` taken out too, so an answer that repeats one does not
+    keep it. Never raises."""
+    try:
+        out = str(reply or "")
+        for text in asked:
+            for secret in _run(str(text or ""))[1]:
+                if len(secret) < 4:
+                    continue
+                # As written, or with its spaces left out or changed.
+                parts = [re.escape(p) for p in secret.split()]
+                out = re.sub(r"(?<![\w])" + r"[\s-]*".join(parts) + r"(?![\w])",
+                             lambda _m: MASK, out, flags=re.I)
+        return out
+    except Exception:
+        return reply if isinstance(reply, str) else str(reply or "")
