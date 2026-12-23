@@ -477,6 +477,8 @@ data class HomeState(
      * off or no tool was used, and then nothing is drawn.
      */
     val answerSteps: List<String> = emptyList(),
+    /** Tokens and speed under the answer (net/AnswerUsage.kt); "" shows nothing. */
+    val usageLine: String = "",
     /** The job card under this answer (net/JobCard.kt); null while off or for a quick answer. */
     val jobCard: com.jarvis.client.JarvisRuntime.JobShown? = null,
     /**
@@ -2201,6 +2203,7 @@ private fun ConversationList(
                 onMark = actions.onMarkAnswer,
                 answerThumbs = state.answerThumbs,
                 answerSteps = state.answerSteps,
+                usageLine = state.usageLine,
                 jobCard = state.jobCard,
                 onSaveTestDraft = actions.onSaveTestDraft,
                 conversationTurns = state.conversationTurns,
@@ -4369,6 +4372,7 @@ private fun Reply(
     answerThumbs: Boolean = false,
     // Steps under answers (2026-12-19): worded lines, empty for none.
     answerSteps: List<String> = emptyList(),
+    usageLine: String = "",
     // The job card (2026-12-19): what the PC is doing for a long answer.
     jobCard: com.jarvis.client.JarvisRuntime.JobShown? = null,
     onSaveTestDraft: suspend (String, String?, String?) -> Pair<Boolean, String> = { _, _, _ -> false to "" },
@@ -4882,6 +4886,13 @@ private fun Reply(
                 }
                 if (answerSteps.isNotEmpty()) {
                     AnswerStepsList(answerSteps)
+                }
+                if (!streaming && usageLine.isNotEmpty()) {
+                    Text(
+                        usageLine,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LocalChrome.current.textLo,
+                    )
                 }
             }
             // Follow-ups carry the conversation so far, so there has to be a

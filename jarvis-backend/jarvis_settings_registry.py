@@ -5055,6 +5055,14 @@ APP_SETTINGS: tuple = (
                 "the answer steps", "steps on answers", "the steps on answers",
                 "the step checklist", "step checklist", "the steps checklist"),
                noun="steps under answers"),
+    # Tokens and speed under answers (2026-12-22, the owner's ask): the
+    # answer's token counts and tokens per second, from `: jarvis-usage`.
+    AppSetting("answer_usage", "Tokens and speed under answers", (APP_PC, APP_PHONE),
+               ("tokens and speed under answers", "tokens and speed", "the token count",
+                "token count", "token counts", "the token counts", "tokens under answers",
+                "the tokens under answers", "tokens per second", "speed under answers",
+                "answer speed", "the answer speed"),
+               noun="tokens and speed under answers"),
     # The task board (2026-12-19, another Duet pick): lanes with counts over
     # the background jobs - Needs you, Working, Stopped, Done. A view only.
     AppSetting("task_board", "Task board", (APP_PC, APP_PHONE),

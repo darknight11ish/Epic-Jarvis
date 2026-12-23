@@ -488,6 +488,11 @@ class ChatSession(
         _choices.value = emptyList()
     }
 
+    private val _answerUsage = MutableStateFlow<AnswerUsage.Usage?>(null)
+
+    /** This answer's token counts and speed; null until the PC sends them. */
+    val answerUsage: StateFlow<AnswerUsage.Usage?> = _answerUsage.asStateFlow()
+
     private val _answerButtons = MutableStateFlow<AnswerButtons.Buttons?>(null)
 
     /** Buttons for the question the answer on screen ends on
@@ -497,6 +502,7 @@ class ChatSession(
 
     fun dismissAnswerButtons() {
         _answerButtons.value = null
+        _answerUsage.value = null
     }
 
     /** A tap on one of [answerButtons]: its words, sent as typed words. It
@@ -891,6 +897,7 @@ class ChatSession(
         _cloudCard.value = null
         _choices.value = emptyList()
         _answerButtons.value = null
+        _answerUsage.value = null
         // A temporary question goes only to a PC that says it can hold one -
         // asked again now, since the PC may have changed since it was turned on.
         val asTemporary = _temporary.value
@@ -1271,6 +1278,10 @@ class ChatSession(
                                 if (call === c) _answerButtons.value = result.buttons
                                 false
                             }
+                            is ChatChunkParser.Result.Usage -> {
+                                if (call === c) _answerUsage.value = result.usage
+                                false
+                            }
                             is ChatChunkParser.Result.Undo -> {
                                 // A change this answer made: its Undo button
                                 // reads the receipt. Same guard as above.
@@ -1568,6 +1579,7 @@ class ChatSession(
         _cloudCard.value = null
         _choices.value = emptyList()
         _answerButtons.value = null
+        _answerUsage.value = null
         // A project chat is one conversation's: a new one starts ordinary.
         _project.value = null
     }

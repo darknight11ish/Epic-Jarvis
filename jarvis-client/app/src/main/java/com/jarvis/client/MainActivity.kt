@@ -2315,6 +2315,7 @@ class MainActivity : FragmentActivity() {
         val cloudCard by chat.cloudCard.collectAsState()
         val answerChoices by chat.choices.collectAsState()
         val answerButtons by chat.answerButtons.collectAsState()
+        val answerUsage by chat.answerUsage.collectAsState()
         // "Inbox tidy by voice" (2026-09-28; docs/JARVIS-API.md section 95):
         // the newest tidy still open to Undo, as the PC last said - its
         // minutes run down on the runtime's clock, and an Undo whose ten
@@ -2498,6 +2499,11 @@ class MainActivity : FragmentActivity() {
                     val nowLook = appearance.look.value
                     if (nowLook.answerSteps == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(answerSteps = on))
+                }
+                "answer_usage" -> {
+                    val nowLook = appearance.look.value
+                    if (nowLook.answerUsage == on) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(answerUsage = on))
                 }
                 "needs_you_card" -> {
                     val nowLook = appearance.look.value
@@ -5016,6 +5022,11 @@ class MainActivity : FragmentActivity() {
                             ),
                             answerThumbs = look.answerThumbs,
                             jobCard = if (look.jobCard) jobCardShown else null,
+                            usageLine = if (look.answerUsage) {
+                                answerUsage?.let { com.jarvis.client.net.AnswerUsage.text(it) }.orEmpty()
+                            } else {
+                                ""
+                            },
                             answerSteps = if (look.answerSteps) {
                                 com.jarvis.client.net.AnswerSteps.lines(answerStepRows)
                             } else {
