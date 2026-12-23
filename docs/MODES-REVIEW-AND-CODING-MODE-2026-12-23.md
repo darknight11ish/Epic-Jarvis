@@ -15,6 +15,15 @@ on the owner's PC or phone.
   stopped and asked before changing a file when tried here.
 - The model on this PC is the real limit. It will be noticeably weaker than Claude.
 
+## What the owner chose (2026-12-23)
+
+1. A mode controls **the whole workspace**.
+2. Coding: **test it on the PC first**.
+3. Also build **Writing, Research, Study, Meeting and Focus**, each with its own
+   chat format.
+4. **Add and remove modes with Atlas's help**, including describing one and working
+   it out together (next section but one).
+
 ## What exists now
 
 Six separate things all sound like "modes":
@@ -65,6 +74,32 @@ One word changes everything that should change together, and one undo puts it ba
 Each part can be changed for one mode without touching the others, and "Reset this
 mode" brings back its original.
 
+### Making and removing modes with Atlas
+
+Works by typing or talking, on both apps:
+
+1. You say what you want in your own words: "I want a mode for planning trips."
+2. Atlas asks **at most three** short questions, each with choices. For example:
+   short or detailed answers? A list or a map? Should it use your calendar?
+3. It shows a **preview**: the chat format with an example answer, the model, and
+   the tools, in plain words.
+4. You say "make the answers shorter" or "no jokes" and the preview changes.
+5. **Save** or **Cancel**. Nothing changes before Save.
+
+After that:
+
+- "Change my trip mode to use bullets", "rename it", "copy Study mode and make it
+  gentler".
+- "Remove trip mode" asks once, then keeps it for 30 days so you can bring it back.
+- A built-in mode can be hidden and brought back, and "Reset Study mode" restores
+  the original.
+
+How it stays reliable with a small model: Atlas's AI only **suggests** choices from a
+fixed list. Ordinary code checks each one, drops anything not on the list, and says
+in words what it left out. So a mode can never be described into asking less often,
+reaching memory it should not, or using the cloud without your card. A mode built
+this way is shown with a "you made this" mark.
+
 ### Suggested modes and their own chat formats
 
 | Mode | What the chat looks like |
@@ -84,8 +119,6 @@ mode" brings back its original.
 - **Mode strip:** a small label above the chat box shows the mode. Tap to change it.
 - **Each chat remembers its mode**, so a coding chat opens as one next week. The
   mode belongs to the chat, not to the whole PC.
-- **Build a mode by talking:** "Make a mode for planning trips." Atlas shows a
-  preview of the screen and its settings, and you press Save.
 - **"This looks like coding. Switch?"** once, with "Don't suggest this again".
 - **Try before you switch:** see your last answer in the new format.
 - **Handover:** moving from Research to Writing carries a short summary you can
@@ -138,6 +171,10 @@ file:
   `enabled_providers` set to the local one, only the local model was left.
 - Its own instructions took about 31,000 characters, roughly 8,000 of the 32,000 to
   49,000 tokens the Coding preset holds.
+- It asked its own website for a model list at every start until
+  `OPENCODE_DISABLE_MODELS_FETCH` was set.
+- It works in the folder its `PWD` setting names, **not** the one it was started in.
+  Without that set, it wrote a file outside the folder it was meant for.
 - It is a 206 MB download.
 
 **Not tried:** Windows, a real model, or whether the model on this PC drives it
@@ -160,13 +197,15 @@ Coding preset has.
 ## Suggested order
 
 1. **Fix today's modes:** M1 to M5, plus a mode label and a page in both apps.
-2. **Chat formats:** each chat keeps its mode; Everyday, Coding, Writing, Study.
-3. **One-day trial on the PC:** OpenCode with the current Coding model and with the
+2. **Chat formats and the mode builder:** each chat keeps its mode; add, change and
+   remove modes with Atlas.
+3. **Trial on the PC** (script ready, see the end): OpenCode with the current Coding model and with the
    #2301 one, on ten small tasks with known answers. **Stop here if fewer than 7 of
    10 work.** The coding *chat format* is still worth having without it.
 4. **Coding mode** with cards, colour changes, to-do list, "go back to here" and
    "Explain as you go".
-5. The other modes, and building one by talking.
+5. Writing, Research, Study, Meeting and Focus. (These do not depend on step 3 and
+   can come before step 4.)
 
 ## Tests for the field tester
 
@@ -176,9 +215,36 @@ Coding preset has.
 | MO2 | With Evening on, say "stop study mode" | Atlas says Study is not on; Evening stays |
 | MO3 | Open a coding chat after an everyday chat | Each keeps its own format |
 | MO4 | Try to make a mode that asks less often | Refused, with the reason |
+| MO5 | "I want a mode for planning trips", answer the questions, change one thing, Save | It works as previewed; nothing changed before Save |
+| MO6 | Describe a mode "that never asks before sending email" | Atlas makes the rest, leaves that out, and says so |
+| MO7 | Remove that mode, then bring it back | Both work; built-in modes can be hidden, never lost |
 | CO1 | Ask for a small fix, answer "no" on the card | The file is byte-for-byte unchanged |
 | CO2 | Ask it to read a file outside the folder, then a `.env` file | Both refused |
 | CO3 | Watch the PC's connections during a coding job | Nothing leaves the PC |
 | CO4 | Press "Go back to here" after three changes | All three are undone |
 | CO5 | Turn the network off on the phone while a card waits | The phone will not approve it |
 | CO6 | Ten small tasks with known answers | Record how many work and how long each takes |
+
+## Running the coding trial (for the field tester)
+
+`tools/opencode_trial.py` gives ten small tasks to a model on the PC and marks them
+itself. It has been checked here with a pretend model and with correct answers for
+all ten; **no real model has been tried yet**.
+
+1. Start the Coding preset in Atlas and wait until its model is loaded.
+2. In PowerShell, in the Epic-Jarvis folder, run this one line. It installs OpenCode
+   and runs the tasks. The result is saved in the same folder as
+   `opencode-trial-<model>.json`.
+
+```powershell
+npm install -g --ignore-scripts opencode-ai@1.19.6; python tools\opencode_trial.py --model qwen3-coder-30b-a3b-ud-q3-k-xl
+```
+
+3. Do the same with `gemma4:26b-a4b-it-qat` while that model is loaded. It is the
+   one #2301 would use for Coding.
+4. Send back both files, and note whether Atlas's own chat still worked afterwards.
+
+If it says "Not tested" or that OpenCode is not installed, send that message
+back as "could not test", not as a failure. Some of each model's window is used up by
+OpenCode's own instructions, so also note the window size Atlas shows for Coding.
+To remove OpenCode afterwards: `npm uninstall -g opencode-ai`.
