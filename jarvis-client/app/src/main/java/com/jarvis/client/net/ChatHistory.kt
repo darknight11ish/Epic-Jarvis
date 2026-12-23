@@ -169,7 +169,8 @@ object ChatHistory {
     ): List<UserTurn> = buildList {
         if (!shared.isNullOrBlank()) add(UserTurn(shared, Provenance.SHARED))
         if (question.isNotBlank() || picture || file || isEmpty()) {
-            val own = provenance == Provenance.TYPED || provenance == Provenance.VOICE
+            val own = provenance == Provenance.TYPED || provenance == Provenance.VOICE ||
+                provenance == Provenance.SUGGESTION
             add(UserTurn(question, if (picture && own) Provenance.PICTURE_CAPTION else provenance))
         }
     }
@@ -708,7 +709,8 @@ object ChatHistory {
         return (t - minOf(t, w)).coerceAtLeast(0)
     }
 
-    private val KNOWN = setOf("typed", "voice", "shared", "clipboard", "pasted", "picture_caption")
+    private val KNOWN =
+        setOf("typed", "voice", "shared", "clipboard", "pasted", "picture_caption", "suggestion")
 
     /**
      * "Continue this chat": the kept messages of a History conversation

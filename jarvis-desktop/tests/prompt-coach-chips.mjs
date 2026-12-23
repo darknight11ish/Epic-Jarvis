@@ -48,7 +48,7 @@ check("... his words are still first, in his own order", () => {
 });
 
 check("CONTROL: the suggestion path still REPLACES (a different button)", () => {
-  assert.match(MAIN, /sendSuggestion: async \(text\) => \{\s*dom\.prompt\.value = text;/);
+  assert.match(MAIN, /sendSuggestion: \(text\) => \{[\s\S]{0,400}?dom\.prompt\.value = text;/);
 });
 
 check("the chip is a button of its own, with its own words", () => {

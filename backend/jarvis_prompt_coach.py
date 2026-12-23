@@ -46,10 +46,11 @@ WHAT IT IS NOT, and this is the part that must not drift:
   own words or the suggestion, by pressing a button. There is no
   improve-and-send, and no mode where the coach is in the path of every
   message - the owner chose the button, with this switch as the master switch.
-* **It approves nothing and acts on nothing.** No tool runs, no file is
-  touched, no approval card is raised, and this module does not import
-  `jarvis_gate`. A critique is advice, never a decision, and the score is never
-  a gate: a 1 out of 10 is still sendable.
+* **It approves nothing and acts on nothing.** No tool runs and no file of
+  the owner's is touched. A critique is advice, never a decision, and the score
+  is never a gate: a 1 out of 10 is still sendable. The ONE card this module can
+  raise is for `counts_as_mine` (2026-12-23): turning on "a sent suggestion
+  counts as my words" lets Atlas learn from words the coach wrote, so it asks.
 * **It never leaves the PC.** The model is found the house way, and the address
   is checked with `jarvis_auto_learn.check_local_model()` **before** the
   request is built - `jarvis_entities.py`'s shape, and the check fails closed.
@@ -126,20 +127,10 @@ SETTINGS_NAME = "prompt-coach.json"
 #: local model anyway, takes no action, and opens no way out of the PC.
 LABEL = "Prompt coach"
 DETAIL = (
-    "Off (the default): nothing is read and there is no Coach this button. "
-    "On: a Coach this button appears beside the box where you type. Pressing it "
-    "asks the model on your own PC what is missing from your question - a score, "
-    "up to four gaps, and a rewritten version you can send instead of yours. It "
-    "never sends anything by itself, it never changes your words unless you pick "
-    "the rewritten one, and it is only ever advice: a low score does not stop you "
-    "sending what you wrote. The model on this PC is small, so its advice is "
-    "sometimes wrong and it misses things a bigger model would catch. Turning "
-    "this on or off happens at once - no approval card, because nothing here "
-    "leaves the PC and nothing is acted on. Beside this switch are four more: "
-    "when it speaks up, how blunt it is, what it coaches on, and whether your "
-    "phone behaves the same. It also coaches for the AI you are sending to - the "
-    "model on this PC, or a cloud service - using what Jarvis knows about that "
-    "one; when it does not know an AI it says so instead of guessing.")
+    "Off (the default): nothing is read and there is no Coach this button. On: "
+    "Coach this suggests a better version of your question. It never sends or "
+    "changes anything by itself. It runs on your PC with a small model, so its "
+    "advice can be wrong. Switching it on or off needs no approval card.")
 
 HEADING = "Prompt coach"
 BUTTON = "Coach this"
@@ -197,10 +188,34 @@ SETTINGS: tuple = (
                "One setting, both apps, the same advice. This is how it has "
                "always worked."),
       "quieter_phone": ("Quieter on the phone",
-                        "On the phone the coach only answers a press of Coach this "
-                        "and never offers more than the two most important gaps; the "
-                        "PC is unchanged.")}),
+                        "On the phone the coach shows at most the two most important "
+                        "gaps and two questions; the PC is unchanged.")}),
+    # The owner's answer of 2026-12-23: whether a sent suggestion counts as
+    # their own words is a choice of theirs. Turning it ON raises one approval
+    # card (`request_learn`); OFF is immediate.
+    ("counts_as_mine", ("does a sent suggestion count as your words",
+                        "learn from suggestions"),
+     "no",
+     {"no": ("No - nothing is learned from it",
+             "Words the coach wrote are never treated as yours, so Atlas learns "
+             "nothing about you from them."),
+      "yes": ("Yes - treat it as your own words (asks first)",
+              "Atlas may learn facts from a suggestion you chose to send, though the "
+              "coach wrote it. It never does when the question held pasted or shared "
+              "text. Turning this on asks you to approve a card.")}),
 )
+
+#: The one setting that changes what Atlas may LEARN from.
+LEARN_KEY = "counts_as_mine"
+#: The gate's name for turning it on (jarvis-framework.toml: "ask").
+LEARN_ACTION = "learning_suggestions_enable"
+LEARN_CARD = (
+    "Count a sent suggestion as your own words? The prompt coach wrote those words, "
+    "not you. If you approve, Atlas may learn facts about you from a suggestion you "
+    "chose to send. Text you pasted or shared still never counts, sensitive topics "
+    "still wait for your yes, and turning this off again is instant.")
+LEARN_WAITING = ("Waiting for your approval. It turns on only if you approve the card, "
+                 "on your PC or phone.")
 
 #: The value a setting falls back to when its file entry is missing or is not
 #: one of the values above. Never a guess at what the owner meant.
@@ -235,6 +250,25 @@ TIMEOUT_SECONDS = 120.0
 #: A question shorter than this is not worth a model call, and coaching "hi"
 #: would only ever produce invented complaints.
 MIN_WORDS = 3
+
+#: The smallest context window Ollama gives a model that nothing told otherwise.
+#: Used only when the PC cannot say what the loaded model has. A request longer
+#: than the window is cut from the START, which is where the instructions are.
+FALLBACK_WINDOW = 4096
+#: Never plan for more than this, whatever is loaded: the coach needs no more.
+MAX_WINDOW = 32768
+#: Room for the answer: this much, plus about the length of the question (the
+#: rewrite repeats it), up to the second number.
+REPLY_TOKENS = 700
+MAX_REPLY_TOKENS = 2000
+#: The most of any ONE earlier turn that is sent, in characters.
+MAX_TURN_CHARS = 1500
+TOO_LONG = ("That question is too long for the coach on this PC's model. Send it as "
+            "it is, or coach a shorter part of it.")
+CUT_OFF = ("The answer was cut off before the coach finished, so there is nothing to "
+           "show. Try a shorter question.")
+REWRITE_DROPPED = ("The rewrite did not stick to your question, so it is not offered. "
+                   "The advice above is still here.")
 
 #: Ollama is given this as `format`, so the shape is constrained while it
 #: decodes rather than parsed hopefully afterwards. This is the house norm -
@@ -308,24 +342,18 @@ STALE_DAYS = 180
 #: `quirks` are what it handles badly; `style` is what suits it.
 DEFAULT_TARGETS: tuple = (
     dict(id="local", name="the model on this PC (Ollama)",
-         kind="local", context="Deployed context is 4096 tokens unless the "
-                               "jarvis-primary Modelfile is loaded "
-                               "(docs/MODEL-TOPOLOGY.md).",
-         quirks=("Loses the start of a long conversation when the context fills, "
-                 "because nothing in the request chooses the window.",
-                 "An 8B model is a mediocre judge and will confidently 'improve' "
-                 "a prompt that was already fine.",
-                 "Follows a schema more reliably than prose instructions, which "
-                 "is why this module sends Ollama a JSON `format`."),
+         kind="local", context="Which model it is, and how much it can hold at "
+                               "once, depend on the preset you chose.",
+         quirks=("Can lose the start of a very long conversation when it fills up.",
+                 "A model that runs on one PC can miss things, or 'improve' a "
+                 "question that was already fine."),
          style=("Name the file, the number and the shape of the answer.",
                 "One job per question; a question with two jobs in it gets one "
                 "of them answered and the other forgotten.",
                 "Say what to do when the answer is empty or missing."),
-         checked="2026-10-09", source="docs/MODEL-TOPOLOGY.md and this repo's "
-                                      "own measurements"),
+         checked="2026-12-23", source="the built-in notes"),
     dict(id="openai_api", name="ChatGPT (OpenAI API, gpt-5-mini)",
-         kind="api", context="gpt-5-mini is the preset's default model "
-                             "(jarvis_chatbot_api.PRESETS).",
+         kind="api", context="gpt-5-mini is the preset's default model.",
          quirks=("Hidden reasoning can shorten the visible answer near the "
                  "reply cap, so a tight token budget shows up as a truncated "
                  "answer rather than an error.",
@@ -333,7 +361,7 @@ DEFAULT_TARGETS: tuple = (
                  "chooses its own length."),
          style=("State the deliverable and its shape in the first sentence.",
                 "For anything with steps, ask for them numbered."),
-         checked="2026-09-28", source="preset notes in jarvis_chatbot_api.py"),
+         checked="2026-09-28", source="the built-in notes"),
     dict(id="deepseek_api", name="DeepSeek (API, deepseek-flash)",
          kind="api", context="Thinking mode is on by default, so an answer can "
                              "be slower and cost more than its words suggest.",
@@ -343,7 +371,7 @@ DEFAULT_TARGETS: tuple = (
                  "make it fast."),
          style=("Say the answer's length in words or bullets, not just 'short'.",
                 "Ask for the conclusion first if the reasoning is not wanted."),
-         checked="2026-10-06", source="preset notes in jarvis_chatbot_api.py"),
+         checked="2026-10-06", source="the built-in notes"),
     dict(id="mistral_api", name="Mistral (API, mistral-small-latest)",
          kind="api", context="mistral-small-latest is the preset's default.",
          quirks=("Handles long pasted context well but drifts off a long list "
@@ -352,7 +380,7 @@ DEFAULT_TARGETS: tuple = (
                  "when the service says so."),
          style=("Keep constraints to the few that matter and put them last.",
                 "Ask for the format explicitly; it defaults to prose."),
-         checked="2026-09-28", source="preset notes in jarvis_chatbot_api.py"),
+         checked="2026-09-28", source="the built-in notes"),
     dict(id="xai_api", name="Grok (xAI API, grok-4.6)",
          kind="api", context="grok-4.6 is the preset's default.",
          quirks=("Its base URL came from xAI's own client code rather than its "
@@ -362,7 +390,7 @@ DEFAULT_TARGETS: tuple = (
          style=("Say the register you want if it matters.",
                 "Give it the data in the question rather than expecting it to "
                 "look anything up."),
-         checked="2026-09-28", source="preset notes in jarvis_chatbot_api.py"),
+         checked="2026-09-28", source="the built-in notes"),
     dict(id="openrouter_api", name="OpenRouter (API, openai/gpt-5-mini)",
          kind="api", context="OpenRouter passes each message on to the company "
                              "that runs the model you chose.",
@@ -372,7 +400,7 @@ DEFAULT_TARGETS: tuple = (
                  "words reach a different model if the default changes."),
          style=("Name the model you want in the question if it matters.",
                 "As for the routed company's own quirks - see that row."),
-         checked="2026-09-28", source="preset notes in jarvis_chatbot_api.py"),
+         checked="2026-09-28", source="the built-in notes"),
     dict(id="groq_api", name="Groq (API, openai/gpt-oss-20b)",
          kind="api", context="Groq serves open models very fast; "
                              "openai/gpt-oss-20b is the preset's default.",
@@ -383,7 +411,7 @@ DEFAULT_TARGETS: tuple = (
          style=("Put every detail in the one question; there is no follow-up.",
                 "Ask for short answers explicitly - the latency makes long ones "
                 "cheap to produce and expensive to read."),
-         checked="2026-09-28", source="preset notes in jarvis_chatbot_api.py"),
+         checked="2026-09-28", source="the built-in notes"),
     dict(id="gemini_web", name="Gemini (website)",
          kind="website", context="Driven in a visible browser window, at human "
                                  "pace (docs/CHATBOT-DRIVER-DESIGN.md).",
@@ -470,9 +498,9 @@ DEFAULT_TARGETS: tuple = (
          checked="2026-09-28", source="the shipped adapter's own notes"),
 )
 
-UNKNOWN_TARGET = ("Jarvis does not know this AI yet, so it cannot say what this "
+UNKNOWN_TARGET = ("Atlas does not know this AI yet, so it cannot say what this "
                   "one handles badly or what style suits it. Add it to "
-                  f"{TARGETS_NAME} in the Jarvis settings folder to teach it.")
+                  f"{TARGETS_NAME} in the Atlas settings folder to teach it.")
 
 #: The aliases the API presets' own ids and the website adapters' ids are
 #: matched by. These are the chatbot driver's own names, so nothing here is a
@@ -698,9 +726,9 @@ def advice_for(target: object) -> dict:
     if not row:
         said = UNKNOWN_TARGET
         if str(target or "").strip():
-            said = f"Jarvis does not know \"{str(target).strip()}\" yet, so it " \
+            said = f"Atlas does not know \"{str(target).strip()}\" yet, so it " \
                    "cannot say what that one handles badly or what style suits " \
-                   f"it. Add it to {TARGETS_NAME} in the Jarvis settings folder " \
+                   f"it. Add it to {TARGETS_NAME} in the Atlas settings folder " \
                    "to teach it."
         return {"known": False, "id": "", "name": "", "advice": said,
                 "quirks": (), "style": (), "context": "", "checked": "",
@@ -915,11 +943,105 @@ def set_enabled(on: bool) -> dict:
     return dict(setting(), ok=True)
 
 
+# --------------------------------------------------------------------------
+#   "Does a sent suggestion count as your words?" - ON is one approval card
+# --------------------------------------------------------------------------
+# The shape of jarvis_auto_learn's three switches: ON raises one card and
+# answers "waiting" at once; only a person's yes on tier "ask" turns it on.
+# OFF is immediate, never a card, and withdraws a waiting one.
+_CARD_LOCK = threading.Lock()
+_CARD: dict = {"pending": None}
+
+
+def suggestions_count_as_mine() -> bool:
+    """What jarvis_auto_learn asks about a turn tagged "suggestion". Fails to
+    False - the coach's words are not the owner's unless they said so."""
+    try:
+        return choices().get(LEARN_KEY) == "yes"
+    except Exception:
+        return False
+
+
+def _gate(action: str, detail: dict, prompt: str):
+    import jarvis_gate
+    return jarvis_gate.check(action, detail, prompt=prompt)
+
+
+def _tier(action: str) -> str:
+    try:
+        import jarvis_framework
+        return str(jarvis_framework.action_tier(action))
+    except Exception as exc:
+        return f"unreadable ({type(exc).__name__})"
+
+
+def _spawn(fn: Callable[[], None]) -> None:
+    threading.Thread(target=fn, name="jarvis-coach-card", daemon=True).start()
+
+
+def _save_choice(name: str, want: str) -> None:
+    doc = _on_disk()
+    doc[name] = want
+    doc["changed"] = time.time()
+    _write(doc)
+
+
+def _decide_learn(card: object, gate: Callable, tier_of: Callable) -> None:
+    try:
+        v = gate(LEARN_ACTION, {"text": LEARN_CARD, "what":
+                                "count a sent suggestion as your own words",
+                                "leaves_this_pc": False}, LEARN_CARD)
+        yes = (getattr(v, "tier", "") == "ask" and tier_of(LEARN_ACTION) == "ask"
+               and getattr(v, "allowed", False) is True
+               and getattr(v, "outcome", "approved") in (None, "approved"))
+    except Exception:
+        yes = False
+    with _CARD_LOCK:
+        # Turned off (or asked again) while the card waited: it changes nothing.
+        if _CARD["pending"] is not card:
+            return
+        _CARD["pending"] = None
+        if yes:
+            try:
+                _save_choice(LEARN_KEY, "yes")
+            except Refused:
+                pass
+
+
+def set_learn(on: bool, *, gate: Optional[Callable] = None,
+              tier_of: Optional[Callable] = None,
+              spawn: Optional[Callable] = None) -> dict:
+    tier_of = tier_of or _tier
+    if not on:
+        with _CARD_LOCK:
+            _CARD["pending"] = None
+            _save_choice(LEARN_KEY, "no")
+        return dict(status(), ok=True)
+    if suggestions_count_as_mine():
+        return dict(status(), ok=True, message="It is already on.")
+    tier = tier_of(LEARN_ACTION)
+    if tier != "ask":
+        raise Refused(f"{LEARN_ACTION} is tier {tier!r} in jarvis-framework.toml; "
+                      "turning this on needs a person to say yes, so it must be 'ask'")
+    with _CARD_LOCK:
+        card = None if _CARD["pending"] else object()
+        if card is not None:
+            _CARD["pending"] = card
+    if card is not None:
+        try:
+            (spawn or _spawn)(lambda: _decide_learn(card, gate or _gate, tier_of))
+        except Exception:
+            with _CARD_LOCK:
+                _CARD["pending"] = None
+            raise Refused("The approval card could not be raised, so it stayed off.")
+    return dict(status(), ok=True, waiting=True, message=LEARN_WAITING)
+
+
 def set_choice(key: object, value: object) -> dict:
-    """Write ONE of the four settings. Same rules as the master switch: at
+    """Write ONE of the settings. Same rules as the master switch: at
     once, no card, either direction - none of the four opens a way out of the
-    PC, takes an action, or changes what the coach is allowed to READ (it reads
-    the same question either way; they change only what it says about it).
+    PC, takes an action, or changes what the coach is allowed to READ. The one
+    exception is `LEARN_KEY`: turning it ON goes through `set_learn`.
 
     A key that is not one of the four, or a value that is not one of that key's
     values, is REFUSED in words rather than guessed at: guessing here would
@@ -935,10 +1057,9 @@ def set_choice(key: object, value: object) -> dict:
     if want not in values:
         raise Refused(f"\"{want}\" is not one of the choices for {row[0]}; it "
                       f"has: {', '.join(values)}.")
-    doc = _on_disk()
-    doc[name] = want
-    doc["changed"] = time.time()
-    _write(doc)
+    if name == LEARN_KEY:
+        return set_learn(want == "yes")
+    _save_choice(name, want)
     return dict(status(), ok=True)
 
 
@@ -958,26 +1079,58 @@ def _model() -> tuple:
     return (str(url), str(model))
 
 
+NOT_HERE = ("Atlas could not confirm the coach's model is on this PC, so nothing was "
+            "sent.")
+
+
 def _local_check(url: str, model: str) -> str:
     """The mandatory gate before anything is sent. "" means the address is
     this PC; anything else is the plain sentence to show instead. Fails closed:
     if the checker cannot be imported, nothing is sent."""
     try:
         import jarvis_auto_learn
-        return jarvis_auto_learn.check_local_model(url, model)
+        why = jarvis_auto_learn.check_local_model(url, model)
+        return NOT_HERE if why else ""
     except Exception:
-        return ("Jarvis could not confirm the model is on this PC, so the prompt "
-                "coach did not send anything.")
+        return NOT_HERE
 
 
-def _ask(url: str, model: str, prompt: str) -> Optional[str]:
+def _loaded_window(url: str, model: str) -> int:
+    """The context window the model is loaded with now, from Ollama on this PC
+    (/api/ps). FALLBACK_WINDOW when it cannot say. Never raises."""
+    import urllib.request
+    try:
+        req = urllib.request.Request(str(url).rstrip("/") + "/api/ps")
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(req, timeout=2.0) as r:
+            doc = json.loads(r.read().decode("utf-8") or "{}")
+        wanted = {str(model), f"{model}:latest"}
+        for row in doc.get("models") or ():
+            got = row.get("context_length")
+            if isinstance(got, int) and got > 0 and (
+                    row.get("name") in wanted or row.get("model") in wanted):
+                return min(got, MAX_WINDOW)
+    except Exception:
+        pass
+    return FALLBACK_WINDOW
+
+
+def _tokens(text: str) -> int:
+    """A careful guess at how many tokens `text` is: three English characters
+    each, and one for every character outside ASCII."""
+    other = sum(1 for c in text if ord(c) > 127)
+    return (len(text) - other) // 3 + other + 1
+
+
+def _ask(url: str, model: str, prompt: str,
+         num_predict: int = REPLY_TOKENS) -> Optional[str]:
     """One non-streamed answer from the local model, or None. Standard library
     plus jarvis_local_http (which is the helper that ignores a proxy)."""
     import urllib.error
     import urllib.request
 
     body = {"model": model, "prompt": prompt, "stream": False, "format": SCHEMA,
-            "think": False, "options": {"temperature": 0.1, "num_predict": 700}}
+            "think": False, "options": {"temperature": 0.1, "num_predict": num_predict}}
     req = urllib.request.Request(str(url).rstrip("/") + "/api/generate",
                                  data=json.dumps(body).encode("utf-8"), method="POST",
                                  headers={"Content-Type": "application/json"})
@@ -1009,6 +1162,8 @@ def _ask(url: str, model: str, prompt: str) -> Optional[str]:
             return None
     except Exception:
         return None
+    if isinstance(out, dict) and out.get("done_reason") == "length":
+        raise Refused(CUT_OFF)
     text = out.get("response") if isinstance(out, dict) else None
     return text if isinstance(text, str) else None
 
@@ -1052,6 +1207,8 @@ def parse(raw: object, *, speaks_up: str = "any", bluntness: str = "gentle",
     try:
         doc = json.loads(_clean(raw))
     except Exception:
+        if raw.strip().startswith("{") and not raw.strip().endswith("}"):
+            raise Refused(CUT_OFF)
         raise Refused("The prompt coach's answer was not readable JSON.")
     if not isinstance(doc, dict):
         raise Refused("The prompt coach's answer was not the shape it should be.")
@@ -1102,13 +1259,51 @@ def parse(raw: object, *, speaks_up: str = "any", bluntness: str = "gentle",
     if speaks_up == "weak" and score >= WEAK_BELOW:
         issues, missing, advice_given = [], [], False
         clear = True
-        if not suggestion.strip():
-            suggestion = ""
+        suggestion = ""
 
     return {"score": score, "clear": clear, "issues": issues,
             "missing": missing, "suggestion": suggestion.strip(),
             "advice_given": advice_given,
             "said": "" if advice_given else NOTHING_WEAK}
+
+
+#: Words that say nothing about WHAT a question is about.
+_SMALL_WORDS = frozenset((
+    "the and for with that this these those what how why when where which who can "
+    "could would should will you your our their its from into about please tell "
+    "give make show does did are was were have has had not but any some all more "
+    "than then them they there here just like need want using use").split())
+_ANSWER_START = re.compile(
+    r"^\s*(sure\b|certainly\b|absolutely\b|yes[,.!]|no[,.!]|the answer\b|here(?:'s| is| are)\b|"
+    r"as an ai\b)", re.I)
+
+
+def _topic_words(text: str) -> set:
+    return {w[:5] for w in re.findall(r"\w+", text.lower())
+            if len(w) >= 3 and w not in _SMALL_WORDS and not w.isdigit()}
+
+
+def rewrite_problem(question: str, suggestion: str) -> str:
+    """Why a rewrite must not be offered, or "". Plain checks only: they catch a
+    rewrite that answers the question, changes the subject, loses a number or
+    balloons. They cannot catch a rewrite that quietly asks something a little
+    different - the owner still reads it before sending."""
+    said = str(suggestion or "").strip()
+    asked = str(question or "").strip()
+    if not said:
+        return ""
+    if _ANSWER_START.match(said) and not _ANSWER_START.match(asked):
+        return "it reads like an answer"
+    if len(said) > max(800, 5 * len(asked) + 400):
+        return "it is far longer than the question"
+    kept = said.replace(",", "")
+    for number in re.findall(r"\d+(?:\.\d+)?", asked.replace(",", "")):
+        if number not in kept:
+            return "it loses a number"
+    mine = _topic_words(asked)
+    if len(mine) >= 3 and len(mine & _topic_words(said)) * 3 < len(mine):
+        return "it is about something else"
+    return ""
 
 
 # --------------------------------------------------------------------------
@@ -1160,7 +1355,7 @@ def prompt_for(text: str, history: object = (), *, choices_in: Optional[dict] = 
             prompt += (f"NOTE: these notes were last checked {advice['checked']} and "
                        "may be out of date. Do not treat them as certain.\n")
     else:
-        prompt += ("Jarvis does NOT know this AI. Do not guess anything about it, "
+        prompt += ("Atlas does NOT know this AI. Do not guess anything about it, "
                    "and do not describe how it behaves. Judge the question only on "
                    "the checks above, and do not invent a claim about that AI.\n")
         prompt += f"({advice['advice']})\n"
@@ -1199,10 +1394,25 @@ def prompt_for(text: str, history: object = (), *, choices_in: Optional[dict] = 
     return prompt
 
 
+def fit_history(history: object, room: int) -> list:
+    """The newest turns that fit in `room` tokens, oldest first, each cut to
+    MAX_TURN_CHARS."""
+    out: list = []
+    for who, said in reversed(_turns(history)):
+        if len(said) > MAX_TURN_CHARS:
+            said = said[:MAX_TURN_CHARS].rstrip() + " [cut]"
+        room -= _tokens(f"{who}: {said}\n")
+        if room < 0:
+            break
+        out.append((who, said))
+    return out[::-1]
+
+
 def coach(text: str, history: object = (), *,
           ask: Optional[Callable[[str, str, str], Optional[str]]] = None,
           url: Optional[str] = None, model: Optional[str] = None,
-          target: object = None) -> dict:
+          target: object = None, asker: object = None,
+          window: Optional[int] = None) -> dict:
     """Critique one prompt.
 
     `ask` is injectable so every test in test_prompt_coach.py runs with no
@@ -1221,16 +1431,17 @@ def coach(text: str, history: object = (), *,
         raise Refused(OFF_LINE)
 
     sets = choices()
-    # "Quieter on the phone" belongs to the app that asked. The PC prints it as
-    # its own sentence so the caller never has to work it out: PC means "same".
-    platform = "quieter_phone" if sets.get("platform") == "quieter_phone" else "same"
+    # "Quieter on the phone" applies only when the PHONE asked: the phone says so
+    # in its request (`asker`), and the PC's app says nothing.
+    platform = ("quieter_phone" if sets.get("platform") == "quieter_phone"
+                and asker == "phone" else "same")
 
     if url is None or model is None:
         found_url, found_model = _model()
         url = url or found_url
         model = model or found_model
     if not url or not model:
-        raise Refused("Jarvis could not find the model on this PC, so there is "
+        raise Refused("Atlas could not find the model on this PC, so there is "
                       "nothing to coach with.")
 
     why = _local_check(str(url), str(model))
@@ -1243,16 +1454,30 @@ def coach(text: str, history: object = (), *,
     wanted = "local" if target is None or not str(target).strip() else target
     advice = advice_for(wanted)
 
-    prompt = prompt_for(words, history, choices_in=sets, target=wanted,
-                        platform=platform)
+    # The request must fit the model's window, answer included: Ollama cuts an
+    # over-long request from the start, which is where the instructions are.
+    size = window or (_loaded_window(str(url), str(model)) if ask is None
+                      else FALLBACK_WINDOW)
+    reply = min(MAX_REPLY_TOKENS, REPLY_TOKENS + _tokens(words))
+    bare = _tokens(prompt_for(words, (), choices_in=sets, target=wanted,
+                              platform=platform))
+    room = size - reply - bare - 100
+    if room < 0:
+        raise Refused(TOO_LONG)
+    prompt = prompt_for(words, fit_history(history, room), choices_in=sets,
+                        target=wanted, platform=platform)
 
-    caller = ask or _ask
+    caller = ask or (lambda u, m, p: _ask(u, m, p, num_predict=reply))
     raw = caller(str(url), str(model), prompt)
     if raw is None:
         raise Refused("The model on this PC did not answer, so there is no "
                       "coaching to show. Nothing was sent anywhere.")
     out = parse(raw, speaks_up=sets["speaks_up"], bluntness=sets["bluntness"],
                 coaches_on=sets["coaches_on"], platform=platform)
+    out["suggestion_note"] = ""
+    if rewrite_problem(words, out["suggestion"]):
+        out["suggestion"] = ""
+        out["suggestion_note"] = REWRITE_DROPPED
     out["target"] = advice
     out["settings"] = {k: sets[k] for k in SETTING_KEYS}
     return out
@@ -1270,7 +1495,7 @@ def handle_post(body: object) -> tuple:
         out = coach(body.get("text") or "",
                     body.get("history") or (),
                     ask=None, url=body.get("url"), model=body.get("model"),
-                    target=body.get("target"))
+                    target=body.get("target"), asker=body.get("platform"))
     except Refused as exc:
         return 409, {"ok": False, "error": str(exc)}
     return 200, {"ok": True, "coach": out}
@@ -1306,7 +1531,8 @@ def handle_setting(body: object) -> tuple:
             return 409, {"ok": False, "error": str(exc)}
     if "key" in body:
         try:
-            return 200, set_choice(body.get("key"), body.get("value"))
+            out = set_choice(body.get("key"), body.get("value"))
+            return (202 if out.get("waiting") else 200), out
         except Refused as exc:
             return 409, {"ok": False, "error": str(exc)}
     return 200, status()
@@ -1332,7 +1558,7 @@ def status() -> dict:
 
 
 def settings_rows() -> list:
-    """The four settings as the screens draw them: one row each, with the
+    """The settings as the screens draw them: one row each, with the
     value it has now, its own name, and every choice with the words that
     explain it. The ONLY copy of those words - both apps render this."""
     now = choices()

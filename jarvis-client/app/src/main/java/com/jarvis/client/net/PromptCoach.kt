@@ -55,9 +55,10 @@ object PromptCoach {
     const val LABEL = "Prompt coach"
     const val HEADING = "Prompt coach"
     const val DETAIL =
-        "Off by default. Adds a \"Coach this\" button that suggests a better version of " +
-        "your question. It never sends or changes anything by itself. It runs on your " +
-        "PC, and its advice can be wrong."
+        "Off (the default): nothing is read and there is no Coach this button. On: " +
+        "Coach this suggests a better version of your question. It never sends or " +
+        "changes anything by itself. It runs on your PC with a small model, so its " +
+        "advice can be wrong. Switching it on or off needs no approval card."
     const val BUTTON = "Coach this"
     const val SEND_MINE = "Send mine"
     const val SEND_SUGGESTION = "Send the suggestion"
@@ -110,7 +111,7 @@ object PromptCoach {
      * same words.
      */
     const val MISSING =
-        "Your PC's Jarvis cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
+        "Your PC's Atlas cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
 
     // ---- The four settings (the owner's answers, 2026-10-09) ----------------
     //
@@ -229,7 +230,7 @@ object PromptCoach {
      * own `known`, never guessed here.
      */
     const val TARGET_TITLE = "The AI this is going to"
-    const val UNKNOWN_TITLE = "Jarvis does not know this AI yet"
+    const val UNKNOWN_TITLE = "Atlas does not know this AI yet"
 
     /** The line under the target's own sentence, naming where it came from. */
     fun sourceLine(source: String): String = "What Atlas knows, from $source"
@@ -286,6 +287,11 @@ object PromptCoach {
      * side.
      */
     const val MAX_TURNS = 6
+
+    /** How long the phone waits for a critique. The PC itself waits 120 s for
+     *  its model (`TIMEOUT_SECONDS`), so this is a little longer - the same as
+     *  the desktop - and the PC's own sentence arrives before the phone gives up. */
+    const val WAIT_SECONDS = 150L
 
     /** Who said one earlier turn. The PC reads `who` as free text and only prints it. */
     const val OWNER = "owner"
@@ -444,6 +450,8 @@ object PromptCoach {
     fun coachBody(text: String, history: List<Turn>): String = JsonObject(
         mapOf(
             "text" to JsonPrimitive(text),
+            // Who is asking: "Quieter on the phone" applies only to this.
+            "platform" to JsonPrimitive("phone"),
             "history" to JsonArray(
                 history.map { t ->
                     JsonObject(mapOf("who" to JsonPrimitive(t.who), "text" to JsonPrimitive(t.text)))
@@ -511,6 +519,8 @@ object PromptCoach {
         val said: String = "",
         /** Which AI this was coached for, and what Jarvis knows about it. */
         val target: Target? = null,
+        /** Why no rewrite is offered, in the PC's words; "" otherwise. */
+        val suggestionNote: String = "",
     )
 
     /**
@@ -562,6 +572,7 @@ object PromptCoach {
             // absent `advice_given` is true, never false.
             adviceGiven = coach.flag("advice_given") != false,
             said = coach.text("said") ?: "",
+            suggestionNote = coach.text("suggestion_note") ?: "",
             target = target?.let {
                 Target(
                     known = it.flag("known") == true,

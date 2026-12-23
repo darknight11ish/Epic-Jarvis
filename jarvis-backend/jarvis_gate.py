@@ -4818,3 +4818,16 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "live_cloud_tool_result": ("no", "outbound", "sends exactly the text shown on the card - one tool's result, cut to at most 3,500 characters, which can be a file's text or an email - to Live's free cloud service so it can finish answering your Live question; anything that looks like a password, key or card number is never sent, and what is sent cannot be taken back"),
 })
+
+# --------------------------------------------------------------------------
+#   "A sent suggestion counts as your words" (jarvis_prompt_coach.py,
+#   2026-12-23)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "learning_suggestions_enable",  # jarvis_prompt_coach.py acts only on tier "ask": ONE card to turn the setting on; a denial answers that one card (2026-12-23)
+}
+_RISK.update({
+    "learning_suggestions_enable": ("yes", "local", "lets Jarvis save facts about you from a prompt coach suggestion you chose to send, although the coach wrote the words; pasted or shared text still never counts, sensitive topics still wait for your yes, nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate"),
+})

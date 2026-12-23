@@ -1377,7 +1377,7 @@ HARD_LIMITS = frozenset({
     # would make "stop asking" cardless, which is the whole rule inverted.
     "change_approval_policy",
     "learning_auto_enable", "learning_sensitive_enable",
-    "learning_paraphrase_enable", "history_enable",
+    "learning_paraphrase_enable", "learning_suggestions_enable", "history_enable",
     "second_card_enable", "second_card_browser_enable", "second_card_combined_enable",
     "second_card_third_assign", "chat_card_pin", "screen_picture_enable", "obscura_enable",
     "big_model_enable", "custom_voice",
@@ -1502,7 +1502,7 @@ MUST_ASK = frozenset({
     "second_card_combined_enable", "second_card_third_assign", "chat_card_pin",
     "screen_picture_enable",
     "obscura_enable", "big_model_enable", "learning_enable", "learning_auto_enable", "learning_sensitive_enable",
-    "learning_paraphrase_enable", "history_enable",
+    "learning_paraphrase_enable", "learning_suggestions_enable", "history_enable",
     "custom_voice", "better_voice_enable", "change_own_config", "modify_own_code",
     "wiki_update", LOOSEN_ACTION, "watch_notifications_enable", ENABLE_TOOL_ACTION,
     # The card that loosens one of the three policy dimensions
@@ -1914,7 +1914,7 @@ GROUPS = (
     ("Jarvis's own settings, memory and voice", [
         "change_own_config", "stop_asking_before_every_web_search", "learning_enable",
         "learning_auto_enable", "learning_sensitive_enable",
-        "learning_paraphrase_enable", "history_enable",
+        "learning_paraphrase_enable", "learning_suggestions_enable", "history_enable",
         "memory_manage", "memory_forget_range", "conversation_clear",
         # Clearing old chats by date (jarvis_history_purge.py, 2026-11-04): it
         # deletes the chats in a range from this PC and erases the words of the

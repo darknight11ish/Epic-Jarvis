@@ -1644,6 +1644,8 @@ class MainActivity : FragmentActivity() {
         // Sent as the question's `provenance` - chat history, JARVIS-API.md
         // section 18. Saveable alongside the draft it describes.
         var draftPasted by rememberSaveable { mutableStateOf(false) }
+        // Whether the prompt coach wrote or added to the words in the box.
+        var draftCoached by rememberSaveable { mutableStateOf(false) }
         // Text shared from another app, held apart from the draft as the
         // "Shared text" chip above the box, and sent as its OWN message,
         // tagged "shared", right before the owner's typed one (section 18).
@@ -4321,6 +4323,7 @@ class MainActivity : FragmentActivity() {
                             // Reminders' "Help with this". Nothing is sent.
                             onBenchInChat = { words ->
                                 draftPasted = false
+                                draftCoached = false
                                 draft = words
                                 nav.resetTo(Screen.HOME)
                             },
@@ -4371,6 +4374,7 @@ class MainActivity : FragmentActivity() {
                                     draft = got.text
                                     // Copied words are never learned as typed ones.
                                     draftPasted = true
+                                    draftCoached = false
                                 }
                                 nav.resetTo(Screen.HOME)
                             }
@@ -4490,6 +4494,7 @@ class MainActivity : FragmentActivity() {
                         // the chat box and Home opens. Nothing is sent.
                         onHelp = { words ->
                             draftPasted = false
+                            draftCoached = false
                             draft = words
                             nav.resetTo(Screen.HOME)
                         },
@@ -5246,7 +5251,20 @@ class MainActivity : FragmentActivity() {
                             HomeActions(
                                 onDraftChange = {
                                     draftPasted = Provenance.pastedAfter(draftPasted, draft, it)
+                                    draftCoached = Provenance.coachedAfter(draftCoached, draft, it)
                                     draft = it
+                                },
+                                onCoachDraft = { words ->
+                                    // Read BEFORE the box changes: what was there,
+                                    // and what the coach was shown of the chat.
+                                    val tag = Provenance.coachedTag(
+                                        Provenance.forComposer(draftPasted, draftCoached && draft.isNotEmpty()),
+                                        chat.thread.value.takeLast(PromptCoach.MAX_TURNS)
+                                            .flatMap { ex -> ex.asked.map { it.provenance } },
+                                    )
+                                    draftPasted = tag == Provenance.PASTED
+                                    draftCoached = tag == Provenance.SUGGESTION
+                                    draft = words
                                 },
                                 onDropShared = { sharedHeld = null },
                                 // The standing model line's ONE action
@@ -5284,7 +5302,7 @@ class MainActivity : FragmentActivity() {
                                     // Where the words came from, and any shared
                                     // text held beside them - both read NOW,
                                     // as the question goes (section 18).
-                                    val tag = Provenance.forComposer(draftPasted)
+                                    val tag = Provenance.forComposer(draftPasted, draftCoached)
                                     val shared = sharedHeld
                                     // `#log`, `#obs`, `#joplin` ... at the start
                                     // files the rest as a note instead of asking
@@ -5317,6 +5335,7 @@ class MainActivity : FragmentActivity() {
                                             if (draft == text) {
                                                 draft = ""
                                                 draftPasted = false
+                                                draftCoached = false
                                             }
                                         }
                                     } else if (note != null) {
@@ -5324,11 +5343,13 @@ class MainActivity : FragmentActivity() {
                                             if (JarvisRuntime.fileChatNote(note) && draft == text) {
                                                 draft = ""
                                                 draftPasted = false
+                                                draftCoached = false
                                             }
                                         }
                                     } else if (pic == null) {
                                         draft = ""
                                         draftPasted = false
+                                        draftCoached = false
                                         sharedHeld = null
                                         // The chip goes as the bytes leave: a
                                         // name left behind would look attached
@@ -5359,6 +5380,7 @@ class MainActivity : FragmentActivity() {
                                             } else {
                                                 draft = ""
                                                 draftPasted = false
+                                                draftCoached = false
                                                 if (sharedHeld == shared) sharedHeld = null
                                                 picture.value = null
                                                 attachedFile.value = null
@@ -5397,17 +5419,19 @@ class MainActivity : FragmentActivity() {
                                             taskRunning = JarvisRuntime.taskProgress.value.taskRunning,
                                             sideInFlight = JarvisRuntime.sideQuestions.inFlight(),
                                         ) &&
-                                        JarvisRuntime.askOnTheSide(text, Provenance.forComposer(draftPasted))
+                                        JarvisRuntime.askOnTheSide(text, Provenance.forComposer(draftPasted, draftCoached))
                                     if (aside) {
                                         draft = ""
                                         draftPasted = false
+                                        draftCoached = false
                                     } else if (!plain) {
                                         JarvisRuntime.setNotice(com.jarvis.client.net.FollowUpQueue.ONLY_WORDS)
                                     } else {
-                                        when (JarvisRuntime.followUps.add(text, Provenance.forComposer(draftPasted))) {
+                                        when (JarvisRuntime.followUps.add(text, Provenance.forComposer(draftPasted, draftCoached))) {
                                             com.jarvis.client.net.FollowUpQueue.Add.ADDED -> {
                                                 draft = ""
                                                 draftPasted = false
+                                                draftCoached = false
                                                 JarvisRuntime.kickFollowUps()
                                             }
                                             com.jarvis.client.net.FollowUpQueue.Add.FULL ->
@@ -5425,7 +5449,9 @@ class MainActivity : FragmentActivity() {
                                         val from = chat.thread.value.lastOrNull { it.question == words }
                                             ?.asked?.lastOrNull()?.provenance
                                         draft = words
-                                        draftPasted = from != Provenance.TYPED && from != Provenance.VOICE
+                                        draftCoached = from == Provenance.SUGGESTION
+                                        draftPasted = !draftCoached &&
+                                            from != Provenance.TYPED && from != Provenance.VOICE
                                     } else {
                                         android.widget.Toast.makeText(
                                             this@MainActivity, "Clear the box first.", android.widget.Toast.LENGTH_SHORT,
@@ -5438,6 +5464,7 @@ class MainActivity : FragmentActivity() {
                                         JarvisRuntime.followUps.remove(id)?.let {
                                             draft = it.text
                                             draftPasted = it.provenance == Provenance.PASTED
+                                            draftCoached = it.provenance == Provenance.SUGGESTION
                                         }
                                     }
                                 },

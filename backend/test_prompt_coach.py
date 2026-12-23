@@ -100,7 +100,8 @@ def t_the_words_the_apps_show():
           PC.DETAIL.startswith("Off (the default)"), PC.DETAIL[:40])
     check("...and says plainly that the model is small",
           "small" in PC.DETAIL and "wrong" in PC.DETAIL)
-    check("...and says no card is raised either way", "no approval card" in PC.DETAIL)
+    check("...and says switching it on or off needs no card", "no approval card" in PC.DETAIL)
+    check("...and is short enough to read", len(PC.DETAIL) < 400, len(PC.DETAIL))
     check("the four button words are the ones both apps use",
           (PC.BUTTON, PC.SEND_MINE, PC.SEND_SUGGESTION)
           == ("Coach this", "Send mine", "Send the suggestion"))
@@ -304,8 +305,32 @@ def t_it_approves_nothing_and_keeps_nothing():
     """The fences. Each one is a promise the design makes in words; this is
     what makes it a promise the code keeps."""
     code = _code_only((HERE / "jarvis_prompt_coach.py").read_text(encoding="utf-8"))
-    check("no part of the gate is imported or reached",
-          not re.search(r"jarvis_gate|owner_check|approve|deny|allowed\s*=", code, re.I))
+    # Only the learning switch may reach the gate. Run a real critique with a
+    # gate that records any use of it.
+    used = []
+
+    class _Gate:
+        def __getattr__(self, name):
+            used.append(name)
+            raise AssertionError("coaching reached the approval gate")
+
+    had = sys.modules.get("jarvis_gate")
+    real = PC._local_check
+    PC._local_check = lambda url, model: ""
+    sys.modules["jarvis_gate"] = _Gate()
+    PC.set_enabled(True)
+    try:
+        PC.coach("how do I fix my sink drain", url="http://127.0.0.1:11434", model="m",
+                 ask=lambda u, m, p: '{"score": 8, "issues": [], "missing": [], '
+                                     '"suggestion": ""}')
+    finally:
+        PC.set_enabled(False)
+        PC._local_check = real
+        if had is None:
+            del sys.modules["jarvis_gate"]
+        else:
+            sys.modules["jarvis_gate"] = had
+    check("coaching never reaches the approval gate", not used, used)
     check("no subprocess and no shell", 
           not re.search(r"\b(subprocess|os\.system|popen|eval\(|exec\()", code))
     check("it writes no memory, no history and no fact",
@@ -346,9 +371,9 @@ def t_both_paths_end_in_one_writer():
 # a test that passes either way proves nothing.
 
 def t_four_settings_exist_and_all_default_to_todays_behaviour():
-    check("exactly the four the owner chose, in their words",
+    check("the four the owner chose plus the learning choice",
           tuple(k for k, _n, _d, _v in PC.SETTINGS)
-          == ("speaks_up", "bluntness", "coaches_on", "platform"),
+          == ("speaks_up", "bluntness", "coaches_on", "platform", "counts_as_mine"),
           tuple(k for k, _n, _d, _v in PC.SETTINGS))
     check("each carries a name and at least two choices",
           all(len(r[1]) >= 1 and len(r[3]) >= 2 for r in PC.SETTINGS))
@@ -364,7 +389,8 @@ def t_four_settings_exist_and_all_default_to_todays_behaviour():
           all(PC.SETTING_DEFAULTS[k] in PC.SETTING_CHOICES[k] for k in PC.SETTING_KEYS))
     check("...and the defaults are what the coach already did",
           PC.SETTING_DEFAULTS == {"speaks_up": "any", "bluntness": "gentle",
-                                  "coaches_on": "shape", "platform": "same"},
+                                  "coaches_on": "shape", "platform": "same",
+                                  "counts_as_mine": "no"},
           PC.SETTING_DEFAULTS)
 
 
@@ -516,9 +542,9 @@ def t_the_quieter_phone_shows_less_and_says_so_in_the_prompt():
         seen["prompt"] = prompt
         return json.dumps(MANY)
 
-    def run():
+    def run(asker="phone"):
         return _with_gate_stubbed(lambda: PC.coach(
-            "summarise the quarterly report please", ask=fake,
+            "summarise the quarterly report please", ask=fake, asker=asker,
             url="http://127.0.0.1:11434", model="m"))
 
     out = run()
@@ -596,7 +622,7 @@ def t_the_screens_read_every_choice_from_the_pc():
               and all(c["name"] and c["detail"] for c in row["choices"]))
     st = PC.status()
     check("status() carries them, so both apps get them with the switch",
-          isinstance(st.get("settings"), list) and len(st["settings"]) == 4)
+          isinstance(st.get("settings"), list) and len(st["settings"]) == 5)
     check("...and the list of AIs Jarvis knows, for the same reason",
           isinstance(st.get("targets"), list) and "local" in st["targets"])
     check("...and the staleness line, so 'out of date' has a number behind it",
@@ -647,7 +673,7 @@ def t_an_unknown_ai_is_reported_and_never_guessed_at():
     check("a target that was not named at all still says it does not know",
           PC.advice_for("")["known"] is False)
     check("...and that sentence does not pretend an AI was named",
-          "Jarvis does not know this AI yet" in PC.advice_for("")["advice"])
+          "Atlas does not know this AI yet" in PC.advice_for("")["advice"])
 
 
 def t_the_model_is_told_either_the_quirks_or_that_they_are_unknown():
@@ -707,7 +733,7 @@ def t_an_owner_row_can_correct_or_add_a_target_without_a_new_build():
     check("...and the fields the owner did not type are kept from the shipped row",
           a["name"] == "ChatGPT (OpenAI API, gpt-5-mini)" and a["style"], a)
     check("...including the shipped `source`, unless the owner gave one",
-          a["source"] == "preset notes in jarvis_chatbot_api.py", a["source"])
+          a["source"] == "the built-in notes", a["source"])
     b = PC.advice_for("brand_new_api")
     check("a target the shipped table never heard of works at once",
           b["known"] is True and b["name"] == "Some New AI", b)
@@ -798,6 +824,182 @@ def t_the_target_and_the_settings_ride_back_with_the_critique():
     _reset()
 
 
+# --------------------------------------------------------------------------
+#   The review of 2026-12-23:
+# --------------------------------------------------------------------------
+_URL = {"url": "http://127.0.0.1:11434", "model": "m"}
+
+
+def _answer(**over):
+    doc = {"score": 4, "clear": False,
+           "issues": [{"what": f"gap {i}", "why": "y", "fix": "z"} for i in range(4)],
+           "missing": ["q1"], "suggestion": "Summarise the quarterly report as five bullets."}
+    doc.update(over)
+    return json.dumps(doc)
+
+
+def _run(text="summarise the quarterly report please", history=(), reply=None,
+         seen=None, **kw):
+    def fake(url, model, prompt):
+        if seen is not None:
+            seen["prompt"] = prompt
+        return reply or _answer()
+    return _with_gate_stubbed(lambda: PC.coach(text, history, ask=fake, **_URL, **kw))
+
+
+def _refusal(fn):
+    try:
+        fn()
+    except PC.Refused as exc:
+        return str(exc)
+    return ""
+
+
+def t_quieter_on_the_phone_leaves_the_pc_alone():
+    _reset()
+    PC.set_enabled(True)
+    PC.set_choice("platform", "quieter_phone")
+    check("the PC's own request still shows four gaps", len(_run()["issues"]) == 4)
+    check("the phone's shows two", len(_run(asker="phone")["issues"]) == 2)
+    seen = {}
+
+    def ask_of(body):
+        real = PC.coach
+        PC.coach = lambda *a, **k: seen.update(k) or {"score": 1}
+        try:
+            PC.handle_post(body)
+        finally:
+            PC.coach = real
+    ask_of({"text": "a b c", "platform": "phone"})
+    check("the route passes on who asked", seen.get("asker") == "phone", seen)
+
+
+def t_only_when_weak_offers_no_rewrite():
+    _reset()
+    PC.set_enabled(True)
+    PC.set_choice("speaks_up", "weak")
+    out = _run(reply=_answer(score=8))
+    check("no rewrite for a fine question", out["suggestion"] == "", out["suggestion"])
+    check("...and it says why there is nothing", out["said"] == PC.NOTHING_WEAK)
+
+
+def t_long_chats_are_trimmed_to_the_window():
+    _reset()
+    PC.set_enabled(True)
+    history = [{"who": "owner", "text": f"turn{i} " + "word " * 900} for i in range(6)]
+    seen = {}
+    _run(history=history, seen=seen)
+    size = PC._tokens(seen["prompt"])
+    check("the whole request plus its answer fits 4096", size + PC.REPLY_TOKENS < 4096, size)
+    check("the newest turn is kept", "turn5 " in seen["prompt"])
+    check("the oldest is dropped first", "turn0 " not in seen["prompt"])
+    check("the instructions are still there", seen["prompt"].startswith("You are checking"))
+    wide = {}
+    _run(history=history, seen=wide, window=32768)
+    check("a bigger window keeps them all", "turn0 " in wide["prompt"])
+    said = _refusal(lambda: _run(text="word " * 3000))
+    check("a question too long for the window is refused in words", said == PC.TOO_LONG, said)
+
+
+def t_a_cut_off_answer_says_so():
+    _reset()
+    PC.set_enabled(True)
+    said = _refusal(lambda: _run(reply=_answer()[:80]))
+    check("an answer cut off in the middle is named", said == PC.CUT_OFF, said)
+
+    import urllib.request
+    real = urllib.request.build_opener
+    sent = {}
+
+    class _R:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return json.dumps({"response": "{", "done_reason": "length"}).encode()
+
+    class _O:
+        def open(self, req, timeout=None):
+            sent.update(json.loads(req.data))
+            return _R()
+    urllib.request.build_opener = lambda *a: _O()
+    had = sys.modules.pop("jarvis_local_http", None)
+    sys.modules["jarvis_local_http"] = None
+    try:
+        said = _refusal(lambda: PC._ask("http://127.0.0.1:11434", "m", "p", num_predict=900))
+    finally:
+        urllib.request.build_opener = real
+        del sys.modules["jarvis_local_http"]
+        if had is not None:
+            sys.modules["jarvis_local_http"] = had
+    check("Ollama saying it hit the limit is the same sentence", said == PC.CUT_OFF, said)
+    check("the reply limit is the one asked for", sent["options"]["num_predict"] == 900, sent)
+
+
+def t_a_rewrite_that_strays_is_not_offered():
+    q = "summarise the 2025 sales report for the Leeds office"
+    good = "Summarise the 2025 sales report for the Leeds office as five bullets."
+    check("a faithful rewrite is kept", PC.rewrite_problem(q, good) == "")
+    for bad, why in (("Sure! The sales rose by ten percent in Leeds in 2025.", "an answer"),
+                     ("What is a good recipe for tomato soup tonight 2025?", "another subject"),
+                     ("Summarise the sales report for the Leeds office.", "a lost number"),
+                     ("Summarise the 2025 Leeds office sales report. " + "More detail. " * 80,
+                      "far too long")):
+        check(f"a rewrite that is {why} is dropped", PC.rewrite_problem(q, bad) != "", bad)
+    _reset()
+    PC.set_enabled(True)
+    out = _run(reply=_answer(suggestion="Here is the answer: forty two."))
+    check("coach() offers no rewrite then", out["suggestion"] == "")
+    check("...and says so", out["suggestion_note"] == PC.REWRITE_DROPPED)
+
+
+def t_the_local_notes_claim_no_size_and_nothing_says_jarvis():
+    _reset()
+    local = PC.advice_for("local")
+    words = json.dumps(local)
+    check("no 4096, no 8B, no file names", not re.search(r"4096|8B|MODEL-TOPOLOGY|\.py", words), words)
+    st = PC.status()
+    shown = json.dumps([st["label"], st["detail"], st["settings"], PC.OFF_LINE, PC.TOO_LONG,
+                        PC.NOT_HERE, PC.UNKNOWN_TARGET, PC.advice_for("x")["advice"],
+                        [PC.advice_for(t) for t in st["targets"]]])
+    got = re.findall(r".{20}Jarvis(?!_).{10}", shown)
+    check("nothing the owner reads calls it Jarvis", not got, got)
+
+
+def t_counting_a_suggestion_as_yours_takes_one_card():
+    _reset()
+
+    class V:
+        def __init__(self, allowed, outcome="approved", tier="ask"):
+            self.allowed, self.outcome, self.tier = allowed, outcome, tier
+
+    ask = lambda action: "ask"
+    held = []
+    check("off by default", PC.suggestions_count_as_mine() is False)
+    out = PC.set_learn(True, gate=lambda *a, **k: V(True), tier_of=ask, spawn=held.append)
+    check("turning it on waits for a card", out["waiting"] is True and not PC.suggestions_count_as_mine())
+    held.pop()()
+    check("...and a yes turns it on", PC.suggestions_count_as_mine() is True)
+    out = PC.set_choice(PC.LEARN_KEY, "no")
+    check("off is immediate, with no card", not out.get("waiting") and not PC.suggestions_count_as_mine())
+    for verdict in (V(False, "denied"), V(False, "timed_out"), V(True, "approved", "auto")):
+        PC.set_learn(True, gate=lambda *a, _v=verdict, **k: _v, tier_of=ask, spawn=held.append)
+        held.pop()()
+        check(f"{verdict.outcome}/{verdict.tier} leaves it off", not PC.suggestions_count_as_mine())
+    PC.set_learn(True, gate=lambda *a, **k: V(True), tier_of=ask, spawn=held.append)
+    PC.set_learn(False)
+    held.pop()()
+    check("approving a withdrawn card changes nothing", not PC.suggestions_count_as_mine())
+    said = _refusal(lambda: PC.set_learn(True, tier_of=lambda a: "auto"))
+    check("any tier but ask refuses to raise it", "must be 'ask'" in said, said)
+    code, body = PC.handle_setting({"key": PC.LEARN_KEY, "value": "no"})
+    check("the route answers 200 for off", code == 200, body)
+
+
+
 def main():
     _reset()
     for fn in (t_off_by_default_and_fails_closed,
@@ -831,7 +1033,14 @@ def main():
                t_the_model_is_told_either_the_quirks_or_that_they_are_unknown,
                t_an_owner_row_can_correct_or_add_a_target_without_a_new_build,
                t_notes_that_are_old_say_so_rather_than_reading_as_fresh,
-               t_the_target_and_the_settings_ride_back_with_the_critique):
+               t_the_target_and_the_settings_ride_back_with_the_critique,
+               t_quieter_on_the_phone_leaves_the_pc_alone,
+               t_only_when_weak_offers_no_rewrite,
+               t_long_chats_are_trimmed_to_the_window,
+               t_a_cut_off_answer_says_so,
+               t_a_rewrite_that_strays_is_not_offered,
+               t_the_local_notes_claim_no_size_and_nothing_says_jarvis,
+               t_counting_a_suggestion_as_yours_takes_one_card):
         print(f"\n--- {fn.__name__} ---")
         fn()
     _reset()

@@ -193,7 +193,8 @@ object PcWaitRules {
     /** Only words the owner typed or pasted wait; anything else is not resent as if typed. */
     fun keeps(provenance: String, hasPicture: Boolean, hasFile: Boolean, hasShared: Boolean): Boolean =
         !hasPicture && !hasFile && !hasShared &&
-            (provenance == com.jarvis.client.net.Provenance.TYPED || provenance == com.jarvis.client.net.Provenance.PASTED)
+            (provenance == com.jarvis.client.net.Provenance.TYPED || provenance == com.jarvis.client.net.Provenance.PASTED ||
+                provenance == com.jarvis.client.net.Provenance.SUGGESTION)
 
     /** Send may be pressed with the link down while the list is on, so a message can be kept. */
     fun sendsWithoutLink(linkUp: Boolean, keepOn: Boolean): Boolean = !linkUp && keepOn

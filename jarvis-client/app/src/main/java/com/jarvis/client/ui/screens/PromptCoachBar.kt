@@ -272,7 +272,11 @@ internal fun PromptCoachBar(
                 // can press Send the suggestion, another chip, or dismiss.
                 // "Send the suggestion" above is the only control that
                 // replaces the box.
-                onAddFix = onAddFix,
+                onAddFix = { fix ->
+                    // This edit is the panel's own, so the advice stays open.
+                    coachedText = PromptCoach.withClarification(draft().trimEnd(), fix)
+                    onAddFix(fix)
+                },
                 onDismiss = { close() },
             )
         }
@@ -420,6 +424,15 @@ private fun PromptCoachAdvice(
                     .fillMaxWidth()
                     .heightIn(max = SUGGESTION_MAX_HEIGHT)
                     .verticalScroll(rememberScrollState()),
+            )
+        }
+
+        if (critique.suggestionNote.isNotEmpty()) {
+            Gap(10)
+            Text(
+                critique.suggestionNote,
+                style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
             )
         }
 

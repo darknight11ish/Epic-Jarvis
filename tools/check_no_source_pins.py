@@ -269,7 +269,7 @@ SOURCE_PIN_CEILING: dict[str, int] = {
     "backend/test_power_switch.py": 2,
     "backend/test_progress.py": 2,
     "backend/test_projects.py": 9,
-    "backend/test_prompt_coach.py": 11,
+    "backend/test_prompt_coach.py": 10,
     # 2026-10-31: the protection suite pins the source markers of the 13
     # modules it hooks (four pins, also measured by the enforcement table
     # check). Recorded debt, not an approval; the ratchet only turns DOWN.

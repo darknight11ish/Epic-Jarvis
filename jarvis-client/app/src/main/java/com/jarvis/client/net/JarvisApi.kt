@@ -335,6 +335,12 @@ class JarvisApi(
         .callTimeout(20, TimeUnit.SECONDS)
         .build()
 
+    /** "Coach this" is one model call on the PC, which can take a minute or two. */
+    internal val coachCall: OkHttpClient = client.newBuilder()
+        .readTimeout(PromptCoach.WAIT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(PromptCoach.WAIT_SECONDS, TimeUnit.SECONDS)
+        .build()
+
     /**
      * The preset apply POST waits for the owner's ONE approval card. The
      * backend's default approval timeout is 900 s, so the call must outlast it
@@ -3060,7 +3066,7 @@ class JarvisApi(
                 .toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
-                shortCall.newCall(req).execute().use { resp ->
+                coachCall.newCall(req).execute().use { resp ->
                     val text = resp.body?.string().orEmpty()
                     val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
                         .getOrNull()

@@ -25,8 +25,9 @@
 //!   model - and nothing is kept by the PC (jarvis_prompt_coach.py: no chat
 //!   history, no fact, no count).
 //!
-//! NONE OF THE THREE IS HELD ON A STALE LINK, and no approval card is raised
-//! by any of them - unlike every other setting in this app that trusts more.
+//! NONE OF THE THREE IS HELD ON A STALE LINK (the one exception is turning on
+//! "a suggestion counts as your words", [`loosens`]), and no approval card is
+//! raised by any of them - unlike every other setting in this app that trusts more.
 //! That is written down here because it must stay a decision and never become
 //! an oversight (docs/PROMPT-COACH-DESIGN.md, choice B): nothing in this
 //! feature opens a way out of the PC, takes an action or loosens a rule. It
@@ -54,7 +55,7 @@ const SETTING_PATH: &str = "/api/prompt/coach/setting";
 /// What a backend without `jarvis_prompt_coach.py` is told. The phone says
 /// the same, and so does this app's own copy of it
 /// (`prompt-coach-settings.js`, `MISSING`), byte for byte.
-pub(crate) const PROMPT_COACH_MISSING: &str = "Your PC's Jarvis cannot show the prompt \
+pub(crate) const PROMPT_COACH_MISSING: &str = "Your PC's Atlas cannot show the prompt \
      coach yet - run apply-patches.ps1 on the PC.";
 
 const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Update the \
@@ -219,9 +220,15 @@ pub struct CoachChange {
     pub value: Option<String>,
 }
 
+/// Whether this change lets Atlas learn from words the coach wrote
+/// (`jarvis_prompt_coach.LEARN_KEY`).
+pub(crate) fn loosens(change: &CoachChange) -> bool {
+    change.key.as_deref() == Some("counts_as_mine") && change.value.as_deref() == Some("yes")
+}
+
 /// The switch, or ONE of the four settings beside it. BOTH directions apply at
-/// once, and none of them asks for a card (see this module's own note at the
-/// top): no stale-link check, on purpose.
+/// once. The one exception is [`loosens`]: it raises an approval card on the PC
+/// and is held on a stale link.
 ///
 /// One command carries both jobs, the way `set_web_search` carries its four
 /// fields, so the page still calls it by name (no dynamic invoke for
@@ -233,6 +240,11 @@ pub async fn set_prompt_coach(
     app: AppHandle,
     change: CoachChange,
 ) -> Result<serde_json::Value, String> {
+    // Turning on "a suggestion counts as your words" loosens a rule, so it is
+    // held on a stale link like every other learning switch. All else applies.
+    if loosens(&change) {
+        crate::brain::require_link_live(&app)?;
+    }
     let base = jarvis_base(&app);
     let mut body = serde_json::Map::new();
     if let Some(name) = change.key {
@@ -260,9 +272,22 @@ pub async fn set_prompt_coach(
 #[cfg(test)]
 mod tests {
     use super::{
-        change_answer, coach_answer, coach_prompt_answer, PROMPT_COACH_MISSING, PROMPT_COACH_PATH,
-        SETTING_PATH,
+        change_answer, coach_answer, coach_prompt_answer, loosens, CoachChange,
+        PROMPT_COACH_MISSING, PROMPT_COACH_PATH, SETTING_PATH,
     };
+
+    #[test]
+    fn only_turning_on_the_learning_choice_is_held_on_a_stale_link() {
+        let change = |key: &str, value: &str| CoachChange {
+            enabled: None,
+            key: Some(key.to_string()),
+            value: Some(value.to_string()),
+        };
+        assert!(loosens(&change("counts_as_mine", "yes")));
+        assert!(!loosens(&change("counts_as_mine", "no")));
+        assert!(!loosens(&change("bluntness", "direct")));
+        assert!(!loosens(&CoachChange::default()));
+    }
 
     /// The PC's own answer, word for word (jarvis_prompt_coach.py's `status()`,
     /// which the route forwards). Nothing here repaints or renames a word of
@@ -317,7 +342,7 @@ mod tests {
         }
         assert_eq!(
             PROMPT_COACH_MISSING,
-            "Your PC's Jarvis cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
+            "Your PC's Atlas cannot show the prompt coach yet - run apply-patches.ps1 on the PC."
         );
     }
 

@@ -1436,6 +1436,7 @@ _PROVENANCE_WHY = {
     "clipboard": "from the clipboard",
     "pasted": "from pasted text",
     "picture_caption": "from words sent with a picture",
+    "suggestion": "written by the prompt coach, not by you",
     "voice_unverified": "said aloud, but this PC could not check it was your voice",
     # temporary-chat.patch (2026-09-25): a turn of a temporary chat is noted
     # in the live-turn registry (a hash, never the words, so the
@@ -1446,11 +1447,23 @@ _PROVENANCE_WHY = {
 }
 
 
+def _suggestions_count() -> bool:
+    try:
+        import jarvis_prompt_coach
+        return jarvis_prompt_coach.suggestions_count_as_mine() is True
+    except Exception:
+        return False
+
+
 def check_provenance(entry: Optional[dict]) -> str:
     if entry is None:
         return "from a message this PC did not see arrive (re-sent or older history)"
     prov = entry.get("provenance")
     if prov in ("typed", "voice"):
+        return ""
+    # The owner's choice (2026-12-23): a sent suggestion counts as their words
+    # only if they turned that on. Anything that cannot be read is "no".
+    if prov == "suggestion" and _suggestions_count():
         return ""
     return _PROVENANCE_WHY.get(prov, _PROVENANCE_WHY["unknown"])
 
@@ -2906,7 +2919,10 @@ def _save_fact(pid: int, meta: dict, extract=None) -> Optional[int]:
 
 
 def _provenance_of(entries: list) -> str:
-    return "voice" if any(e.get("provenance") == "voice" for e in entries) else "typed"
+    kinds = {e.get("provenance") for e in entries}
+    if "voice" in kinds:
+        return "voice"
+    return "suggestion" if "suggestion" in kinds else "typed"
 
 
 def _meta(source: str, entries: list, conversation_id: str) -> dict:
@@ -3628,7 +3644,8 @@ def list_auto(limit=LIST_DEFAULT, before=None, *, store=None, now=None,
             m = m if isinstance(m, dict) else {}
         except Exception:
             m = {}
-        prov = m.get("provenance") if m.get("provenance") in ("typed", "voice") else "typed"
+        prov = (m.get("provenance") if m.get("provenance") in ("typed", "voice", "suggestion")
+                else "typed")
         row = {"id": int(fid), "text": text, "saved_at": int(created or 0),
                "provenance": prov, "device": str(m.get("device") or "unknown")}
         # The 2026-11-02 mark: this fact's words are Jarvis's, not the owner's.

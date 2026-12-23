@@ -358,6 +358,7 @@ export const PROVENANCE_WORDS = Object.freeze({
   pasted: "pasted",
   clipboard: "from clipboard",
   picture_caption: "sent with a picture",
+  suggestion: "written by the prompt coach",
   voice_unverified: "said aloud, but not confirmed by this PC",
   unknown: "not known where from",
 });

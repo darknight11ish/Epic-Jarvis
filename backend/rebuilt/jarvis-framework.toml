@@ -897,6 +897,10 @@ learning_sensitive_enable = "ask"
 # turning it off never asks. Must stay "ask": jarvis_auto_learn.py refuses any
 # other tier rather than let a line here become your yes.
 learning_paraphrase_enable = "ask"
+# "A sent suggestion counts as your words" (2026-12-23, prompt coach). Off by
+# default. The coach wrote those words, so learning from them asks first.
+# Turning it off never asks. Must stay "ask".
+learning_suggestions_enable = "ask"
 # "Forget a time frame" (docs/JARVIS-API.md section 64, the owner's decision
 # of 2026-09-28): forgetting what Jarvis learned, and deleting your chats,
 # from the days you chose - ONE card carrying their count and the days, with
