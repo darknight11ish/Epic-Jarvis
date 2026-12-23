@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** A headset press starts Live with no tap only when every condition holds. */
+// Locked and unlocked phones have their own rule (the owner's choice of 2026-12-22).
 class HeadsetStartTest {
 
     private val headset = listOf(LiveAudioRoute.TYPE_BLUETOOTH_SCO)
@@ -35,6 +36,21 @@ class HeadsetStartTest {
         assertFalse(may(devices = emptyList()))
         // The phone's own speaker (2) and a wired headset (3) are not Bluetooth headsets.
         assertFalse(may(devices = listOf(2, 3)))
+    }
+
+    @Test
+    fun `on a locked phone it needs the switch, a headset and App lock off`() {
+        assertTrue(HeadsetStart.mayStartLocked(true, false, headset))
+        assertFalse(HeadsetStart.mayStartLocked(false, false, headset))
+        assertFalse(HeadsetStart.mayStartLocked(true, true, headset))
+        assertFalse(HeadsetStart.mayStartLocked(true, false, emptyList()))
+        assertFalse(HeadsetStart.mayStartLocked(true, false, listOf(2, 3)))
+    }
+
+    @Test
+    fun `the words say what is left to worry about`() {
+        assertTrue("recording of your voice" in HeadsetStart.DETAIL)
+        assertTrue("need you to unlock" in HeadsetStart.DETAIL)
     }
 
     @Test
