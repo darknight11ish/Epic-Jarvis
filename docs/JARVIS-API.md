@@ -9383,6 +9383,17 @@ for scheduled searches and watches, under Lockdown, when
 warning card, or with `"read_pages": false` in `web-search.json` (there is
 no switch in the apps yet).
 
+**"Near me" and the town** (the owner, 2026-12-22: "Type it once").
+`GET /api/search` adds `town`, `town_label`, `town_detail`;
+`POST /api/search/settings {"town": "..."}` saves it (immediate, no card;
+up to 60 letters, numbers, spaces, commas, full stops, hyphens; `""` removes
+it). Chat: "set my town to ...", "forget my town", "what town do you use".
+`jarvis_search.with_town` adds it to a chat search only when the owner's own
+newest message asks for something near them ("near me", "nearby", "the
+nearest ..."), never in a temporary chat, and never to scheduled searches.
+The search service sees it in those searches, and a search card shows the
+words with the town in them.
+
 ### 23.4 The keys (rule 3)
 
 The Exa, Tavily, Brave and DeepSeek keys live in **Windows Credential Manager**

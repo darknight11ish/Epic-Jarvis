@@ -114,6 +114,9 @@
    "searxng_default": "http://127.0.0.1:8888",
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
+   "town": "",
+   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_label": "Your town",
    "waiting": false,
    "why": ""
   },
@@ -231,6 +234,9 @@
    "searxng_default": "http://127.0.0.1:8888",
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
+   "town": "",
+   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_label": "Your town",
    "waiting": false,
    "why": "the web search settings file is damaged, so Jarvis does not know which search you chose and searches nothing. Choose a search again in Settings, Web search, to rewrite it"
   },
@@ -348,6 +354,9 @@
    "searxng_default": "http://127.0.0.1:8888",
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
+   "town": "",
+   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_label": "Your town",
    "waiting": false,
    "why": ""
   },
@@ -465,6 +474,9 @@
    "searxng_default": "http://127.0.0.1:8888",
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
+   "town": "",
+   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_label": "Your town",
    "waiting": false,
    "why": ""
   },
@@ -582,6 +594,9 @@
    "searxng_default": "http://127.0.0.1:8888",
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
+   "town": "",
+   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_label": "Your town",
    "waiting": false,
    "why": ""
   },
@@ -702,6 +717,9 @@
     "searxng_default": "http://127.0.0.1:8888",
     "searxng_url": "http://192.168.1.20:8888",
     "test_query": "wikipedia",
+    "town": "",
+    "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+    "town_label": "Your town",
     "waiting": false,
     "why": ""
    },
@@ -832,6 +850,9 @@
     "searxng_default": "http://127.0.0.1:8888",
     "searxng_url": "http://127.0.0.1:8888",
     "test_query": "wikipedia",
+    "town": "",
+    "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+    "town_label": "Your town",
     "waiting": false,
     "why": ""
    },
@@ -961,6 +982,9 @@
     "searxng_default": "http://127.0.0.1:8888",
     "searxng_url": "http://127.0.0.1:8888",
     "test_query": "wikipedia",
+    "town": "",
+    "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+    "town_label": "Your town",
     "waiting": false,
     "why": ""
    },
@@ -1091,6 +1115,9 @@
     "searxng_default": "http://127.0.0.1:8888",
     "searxng_url": "http://127.0.0.1:8888",
     "test_query": "wikipedia",
+    "town": "",
+    "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+    "town_label": "Your town",
     "waiting": false,
     "why": ""
    },
@@ -1210,6 +1237,9 @@
    "searxng_default": "http://127.0.0.1:8888",
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
+   "town": "",
+   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_label": "Your town",
    "waiting": false,
    "why": ""
   },
@@ -1327,6 +1357,9 @@
    "searxng_default": "http://127.0.0.1:8888",
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
+   "town": "",
+   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_label": "Your town",
    "waiting": false,
    "why": ""
   },
@@ -1444,6 +1477,9 @@
    "searxng_default": "http://127.0.0.1:8888",
    "searxng_url": "http://127.0.0.1:8888",
    "test_query": "wikipedia",
+   "town": "",
+   "town_detail": "Added to \"near me\" searches, so the search service you chose sees it in those searches. Never added to other searches or in a temporary chat. Leave it empty to remove it.",
+   "town_label": "Your town",
    "waiting": false,
    "why": ""
   },

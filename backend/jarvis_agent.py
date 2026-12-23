@@ -29087,7 +29087,12 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
         return reply({"ok": False, "error": WEB_SEARCH_OFF})
     try:
         s = WS.settings()
-        p = WS.plan(args.get("query", ""), s=s)
+        # "Near me": the owner's saved town, when their own message asks
+        # (jarvis_search.with_town). Never in a temporary chat.
+        asked = args.get("query", "")
+        query = WS.with_town(asked, getattr(watch, "newest_own_words", ""),
+                             bool(getattr(watch, "off_record", True)), s=s)
+        p = WS.plan(query, s=s)
     except Exception as exc:
         steps.append({"tool": name, "ran": False, "ok": False, "outcome": "unknown"})
         say_step("tool_finished", name, ok=False)
@@ -29100,7 +29105,10 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
         steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
         say_step("tool_refused", name)
         return reply(WS.tool_result(WS.run(p, approved=True)))
-    lines = web_search_card_lines(watch, bool(s.get("ask_every_time")), p.query)
+    # The town is the owner's own choice, so it does not count as a saved fact
+    # slipping in: the checks read the words without it. A card shows them all.
+    lines = web_search_card_lines(watch, bool(s.get("ask_every_time")),
+                                  p.query if query == asked else str(asked))
     # THE CONVERSATION-SCOPED APPROVAL (WEB_SEARCH_GRANT above): while one is
     # live for THIS chat, the search's own card is not raised and the search
     # runs - that is the one thing the owner approved, in this one chat.

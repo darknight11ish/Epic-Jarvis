@@ -354,11 +354,11 @@ def settings() -> dict:
     except FileNotFoundError:
         return {"provider": DEFAULT_PROVIDER, "searxng_url": DEFAULT_SEARXNG_URL,
                 "ask_every_time": False, "enabled": True, "archive": True,
-                "read_pages": True, "why": ""}
+                "read_pages": True, "town": "", "why": ""}
     except OSError as exc:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
                 "ask_every_time": True, "enabled": True, "archive": False, "read_pages": False,
-                "why": f"the web search settings file could not be read "
+                "town": "", "why": f"the web search settings file could not be read "
                        f"({type(exc).__name__}), so Jarvis searches nothing"}
     try:
         doc = json.loads(raw)
@@ -367,7 +367,7 @@ def settings() -> dict:
     except Exception:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
                 "ask_every_time": True, "enabled": True, "archive": False, "read_pages": False,
-                "why": _DAMAGED}
+                "town": "", "why": _DAMAGED}
     provider = doc.get("provider", DEFAULT_PROVIDER)
     url = doc.get("searxng_url", DEFAULT_SEARXNG_URL)
     ask = doc.get("ask_every_time", False)
@@ -392,8 +392,11 @@ def settings() -> dict:
     read_pages = doc.get("read_pages", True)
     if not isinstance(read_pages, bool):
         read_pages, why = False, why or _DAMAGED
+    # The owner's town, for "near me" searches. Anything odd reads as none.
+    town, problem = clean_town(doc.get("town", ""))
     return {"provider": provider, "searxng_url": url, "ask_every_time": ask,
-            "enabled": enabled, "archive": archive, "read_pages": read_pages, "why": why}
+            "enabled": enabled, "archive": archive, "read_pages": read_pages,
+            "town": "" if problem else town, "why": why}
 
 
 def _save(**changes) -> dict:
@@ -406,7 +409,8 @@ def _save(**changes) -> dict:
                "ask_every_time": cur["ask_every_time"],
                "enabled": cur["enabled"],
                "archive": cur["archive"],
-               "read_pages": cur["read_pages"]}
+               "read_pages": cur["read_pages"],
+               "town": cur["town"]}
         new.update(changes)
         new["changed"] = time.time()
         p = settings_path()
@@ -2039,6 +2043,82 @@ def read_top(results, *, seconds: float = READ_SECONDS) -> list:
 
 
 # --------------------------------------------------------------------------
+#   "Near me" (the owner, 2026-12-22: "Type it once")
+# --------------------------------------------------------------------------
+# The owner types a town once; it is kept in web-search.json and added to a
+# chat search only when their own newest message asks for something near
+# them. The search service sees it in those searches, and only those. Never in
+# a temporary (Incognito) chat. Never guessed from anything.
+
+TOWN_LABEL = "Your town"
+TOWN_DETAIL = ("Added to \"near me\" searches, so the search service you chose sees it in "
+               "those searches. Never added to other searches or in a temporary chat. Leave "
+               "it empty to remove it.")
+TOWN_MAX = 60
+_TOWN_OK = re.compile(r"(?:[^\W_]|[ ,.'\u2019-])+\Z")
+
+_NEAR_ME = re.compile(
+    r"\b(?:near\s?by|near\s+(?:me|us|here|my\s+(?:house|home|place))|around\s+(?:me|us|here)"
+    r"|close\s+(?:to\s+(?:me|us|here)|by)|in\s+my\s+(?:area|town|city|neighbou?rhood)"
+    r"|(?:nearest|closest)(?!\s+(?:to\s+(?!me\b|us\b|here\b)|match|thing|equivalent|relative"
+    r"|star|planet|galaxy)))\b", re.I)
+
+
+def clean_town(text) -> tuple:
+    """(town, "") or ("", why not). "" in is "" out: no town."""
+    if not isinstance(text, str):
+        return "", "the town must be text"
+    town = " ".join(text.split()).strip(" ,.")
+    if not town:
+        return "", ""
+    if len(town) > TOWN_MAX:
+        return "", f"that is longer than {TOWN_MAX} letters - just the town and state is enough"
+    if not _TOWN_OK.match(town):
+        return "", "use only letters, numbers, spaces, commas, full stops and hyphens"
+    return town, ""
+
+
+def set_town(text) -> tuple:
+    """Save, change or ("" ) remove the town. Immediate: the owner typed it."""
+    town, why = clean_town(text)
+    if why:
+        return 400, {"ok": False, "error": f"That town was not saved: {why}."}
+    try:
+        _save(town=town)
+    except Exception as exc:
+        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+    _audit("web_search.town", {"set": bool(town)})
+    said = (f"Saved. \"Near me\" searches will add {town}, so the search service will see it "
+            f"in those searches." if town else
+            "Removed. \"Near me\" searches no longer add a town.")
+    return 200, {"ok": True, "waiting": False, "said": said, **view()}
+
+
+def with_town(query, own_words: str, temporary: bool, s: Optional[dict] = None):
+    """`query` with the town in it, when the owner's own newest message
+    (`own_words`, "" for pasted or shared text) asks for something near them.
+    Otherwise `query` unchanged."""
+    if temporary or not isinstance(query, str) or not query.strip():
+        return query
+    if not own_words or not _NEAR_ME.search(own_words):
+        return query
+    town = (s if s is not None else settings()).get("town") or ""
+    first = town.split(",")[0].strip().lower()
+    if not first or re.search(rf"\b{re.escape(first)}\b", query.lower()):
+        return query
+    def put(m):
+        word = m.group(0)
+        if word.lower() in ("nearest", "closest"):
+            return word            # "nearest pharmacy": the town goes on the end
+        return "near " + town
+
+    said = _NEAR_ME.sub(put, query, count=1)
+    if said == query:
+        return f"{query.rstrip(' ?.!')} near {town}"
+    return said
+
+
+# --------------------------------------------------------------------------
 #   The apps: GET /api/search, POST /api/search/settings, /api/search/test
 # --------------------------------------------------------------------------
 
@@ -2105,6 +2185,9 @@ def view() -> dict:
         "ask_every_time": s["ask_every_time"],
         "ask_every_time_label": ASK_EVERY_TIME_LABEL,
         "ask_every_time_detail": ASK_EVERY_TIME_DETAIL,
+        "town": s["town"],
+        "town_label": TOWN_LABEL,
+        "town_detail": TOWN_DETAIL,
         "key_entry": KEY_ENTRY,
         "test_query": TEST_QUERY,
         **card_state(),
@@ -2123,16 +2206,20 @@ def handle_settings(body) -> tuple:
        {"ask_every_time": false}   202, ONE approval card (ACTION_ASK_LESS)
        {"enabled": false}          immediate (web search off)
        {"enabled": true}           202, ONE approval card (ACTION_ENABLE)
-       {"archive": true|false}     immediate (the web-archive switch)"""
+       {"archive": true|false}     immediate (the web-archive switch)
+       {"town": "name"}            immediate; "" removes it"""
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "the request must be a JSON object"}
-    keys = [k for k in ("provider", "searxng_url", "ask_every_time", "enabled", "archive")
+    keys = [k for k in ("provider", "searxng_url", "ask_every_time", "enabled", "archive",
+                        "town")
             if k in body]
     if len(keys) != 1:
         return 400, {"ok": False, "error": ('send exactly one of {"provider": ...}, '
                                             '{"searxng_url": ...}, {"ask_every_time": ...} '
-                                            '{"enabled": ...} or {"archive": ...}')}
+                                            '{"enabled": ...}, {"archive": ...} or {"town": ...}')}
     k = keys[0]
+    if k == "town":
+        return set_town(body["town"])
     if k == "archive":
         if not isinstance(body["archive"], bool):
             return 400, {"ok": False, "error": "archive must be true or false"}

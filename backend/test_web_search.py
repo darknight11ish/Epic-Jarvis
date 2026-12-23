@@ -1297,7 +1297,7 @@ def t_settings_and_the_card_to_ask_less():
     check("no file: SearXNG on this PC, asking only when private things could slip in",
           s == {"provider": "searxng", "searxng_url": "http://127.0.0.1:8888",
                 "ask_every_time": False, "enabled": True, "archive": True,
-                "read_pages": True, "why": ""}, s)
+                "read_pages": True, "town": "", "why": ""}, s)
     WS.settings_path().parent.mkdir(parents=True, exist_ok=True)
     WS.settings_path().write_text("{nope", encoding="utf-8")
     s = WS.settings()
@@ -1770,6 +1770,52 @@ def t_the_top_pages_are_read():
     time.sleep(1.5)     # let the slow thread finish before later tests count asks
 
 
+def t_near_me_town():
+    reset()
+    check("no town saved: the words are left alone",
+          WS.with_town("pizza near me", "pizza near me", False) == "pizza near me")
+    code, out = WS.handle_settings({"town": "  Ann Arbor,  MI "})
+    check("the town is saved tidied, and the answer says who sees it",
+          code == 200 and out["town"] == "Ann Arbor, MI" and "search service" in out["said"], out)
+    cases = (("pizza near me", "pizza near me", "pizza near Ann Arbor, MI"),
+             ("pizza places", "any good pizza nearby?", "pizza places near Ann Arbor, MI"),
+             ("nearest pharmacy", "where is the nearest pharmacy", "nearest pharmacy near Ann Arbor, MI"),
+             ("pizza near Ann Arbor", "pizza near me", "pizza near Ann Arbor"),
+             ("tallest mountain", "what is the tallest mountain", "tallest mountain"),
+             ("closest star", "what is the closest star", "closest star"),
+             ("pizza near me", "", "pizza near me"))
+    for query, words, want in cases:
+        got = WS.with_town(query, words.lower(), False)
+        check(f"near me: {words or '(not the owner)'} -> {want}", got == want, got)
+    check("never in a temporary chat",
+          WS.with_town("pizza near me", "pizza near me", True) == "pizza near me")
+    gates, told, summary, seen = _turn("pizza near me", query="pizza near me")
+    sent = urllib.parse.unquote_plus(str(seen))
+    check("a chat search sends the town, with no card for it",
+          not gates and "near Ann Arbor, MI" in sent, (gates, sent[:300]))
+    reset(town="Ann Arbor")
+    gates, told, summary, seen = _turn("walking boots", query="walking boots")
+    check("another search never carries the town", "Ann Arbor" not in urllib.parse.unquote_plus(str(seen)))
+    code, out = WS.handle_settings({"town": "http://x.example"})
+    check("an address is not a town", code == 400 and WS.settings()["town"] == "Ann Arbor", out)
+    code, out = WS.handle_settings({"town": ""})
+    check("emptied: removed", code == 200 and WS.settings()["town"] == "", out)
+    import jarvis_quick as Q
+    for words, name, town in (("Set my town to Ann Arbor, MI", "town_set", "Ann Arbor, MI"),
+                              ("hey atlas, change my town to Flint please", "town_set", "Flint"),
+                              ("forget my town", "town_set", ""),
+                              ("what town do you use for near me searches?", "town_status", None)):
+        got = Q._town_intent(words)
+        check(f"chat: {words}", got is not None and got.name == name
+              and (town is None or got.f.get("town") == town), got)
+    for words in ("my town is so boring", "what is the oldest town in Ohio", "set a timer"):
+        check(f"chat: {words} is not a town command", Q._town_intent(words) is None)
+    Q._run_town(Q._town_intent("set my town to Flint"))
+    check("... set by chat", WS.settings()["town"] == "Flint")
+    Q._run_town(Q._town_intent("forget my town"))
+    check("... removed by chat", WS.settings()["town"] == "")
+
+
 def t_a_chat_search_reads_pages():
     reset()
     gates, told, summary, seen = _turn()
@@ -2170,7 +2216,7 @@ if __name__ == "__main__":
                t_choosing_a_provider_tests_it_first_and_keeps_the_old_one,
                t_test_search_reports_plainly, t_no_card_for_the_owners_own_question,
                t_a_card_when_private_things_could_slip_in, t_only_a_person_s_yes_runs_it,
-               t_the_top_pages_are_read, t_a_chat_search_reads_pages,
+               t_the_top_pages_are_read, t_near_me_town, t_a_chat_search_reads_pages,
                t_refusals_that_never_ask, t_recalled_memory_is_read_off_the_facts_block,
                t_saved_facts_ask_only_when_repeated_or_sensitive, t_when_in_doubt_it_asks,
                t_the_word_comparison, t_recalled_facts_are_read_off_the_block,

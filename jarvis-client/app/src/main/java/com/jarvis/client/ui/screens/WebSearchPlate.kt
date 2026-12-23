@@ -63,6 +63,7 @@ internal fun WebSearchSection(canAct: Boolean) {
     var testing by remember { mutableStateOf(false) }
     var tested by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var address by remember { mutableStateOf<String?>(null) }
+    var town by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(reads) {
         when (val r = JarvisRuntime.webSearch()) {
@@ -248,6 +249,26 @@ internal fun WebSearchSection(canAct: Boolean) {
                             color = chrome.textLo)
                         Quiet(WebSearch.ADDRESS_SAVE, enabled = canAct && !busy,
                             onClick = { change(WebSearch.addressBody(address ?: v.address)) })
+                    }
+
+                    // ---- "Near me": the owner's town ----
+                    v.town?.let { saved ->
+                        Gap(14)
+                        Column(Modifier.fillMaxWidth()) {
+                            TextInput(
+                                value = town ?: saved,
+                                onValueChange = { town = it.take(WebSearch.TOWN_MAX) },
+                                label = v.townLabel,
+                            )
+                            Text(v.townDetail, style = MaterialTheme.typography.labelSmall,
+                                color = chrome.textLo)
+                            Quiet(WebSearch.TOWN_SAVE, enabled = canAct && !busy,
+                                onClick = {
+                                    change(WebSearch.townBody(town ?: saved))
+                                    // Read back what the PC saved.
+                                    town = null
+                                })
+                        }
                     }
 
                     // ---- Keys: where they are entered (never here) ----

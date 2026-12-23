@@ -141,4 +141,11 @@ class WebSearchTest {
     fun `the phone never asks for a key`() {
         assertTrue(WebSearch.KEY_ENTRY.contains("The phone never asks for one"))
     }
+
+    @Test
+    fun theTownForNearMeIsOneChange() {
+        assertEquals("""{"town":"Flint, MI"}""", WebSearch.townBody("  Flint, MI "))
+        assertEquals("""{"town":""}""", WebSearch.townBody(""))
+        assertNull(WebSearch.townBody("x".repeat(WebSearch.TOWN_MAX + 1)))
+    }
 }
