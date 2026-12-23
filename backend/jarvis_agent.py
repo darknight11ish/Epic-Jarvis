@@ -25604,6 +25604,7 @@ class _ClaimGate:
         try:
             import jarvis_claims as _JC_cloud
             kept, _ = _JC_cloud.strip_cloud_promise(kept)
+            kept, _ = _JC_cloud.strip_task_recap(kept)
         except Exception:                                  # noqa: BLE001
             pass
         try:

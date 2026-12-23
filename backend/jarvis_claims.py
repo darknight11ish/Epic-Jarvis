@@ -1216,6 +1216,32 @@ def strip_cloud_promise(chunk: str) -> tuple:
     return _SENTENCE.sub(drop, str(chunk or "")), len(taken)
 
 
+#: "I calculated the percentage, answered your question about cats, and
+#: provided the current date." - a list of what the answer above just did (field
+#: test 2026-12-23). Only verbs about answering: "I added" and "I sent" are
+#: claims about actions and are judged elsewhere.
+_ANSWER_VERB = (r"(?:calculated|computed|worked\s+out|answered|provided|explained|"
+                r"gave|told|shared|addressed)")
+_TASK_RECAP = re.compile(
+    r"\s*(?:(?:so|in\s+short|in\s+summary|to\s+recap)[,:]?\s+)?"
+    r"(?:i(?:'ve|\u2019ve|\s+have)?\s+)" + _ANSWER_VERB +
+    r"\b[^.!?\n]*?(?:,|\band\b)\s*(?:then\s+|also\s+)?" + _ANSWER_VERB +
+    r"\b[^.!?\n]*[.!]?\s*", re.I)
+
+
+def strip_task_recap(chunk: str) -> tuple:
+    """(`chunk` without a sentence that only recaps the answer, how many)."""
+    taken = []
+
+    def drop(m):
+        if _TASK_RECAP.fullmatch(m.group(0)):
+            taken.append(1)
+            return ""
+        return m.group(0)
+
+    return _SENTENCE.sub(drop, str(chunk or "")), len(taken)
+
+
 #: A sentence that says it was NOT sent is not a claim that it was ("nothing
 #: was sent to the cloud", "I can't send it to DeepSeek") - this module's own
 #: correction line is one of these.

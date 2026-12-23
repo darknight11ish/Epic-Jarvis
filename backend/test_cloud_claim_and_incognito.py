@@ -28,6 +28,16 @@ for fine in ("I can send this to the cloud if you like.",
              "I'll send you the three designs."):
     check(f"left alone: {fine}", C.strip_cloud_promise(fine) == (fine, 0))
 
+RECAP = ("I calculated the percentage, answered your question about cats, and "
+         "provided the current date.")
+kept, n = C.strip_task_recap("12. Cats purr to settle. " + RECAP)
+check("a recap of the answer is taken out", n == 1 and kept.strip() == "12. Cats purr to settle.",
+      (kept, n))
+for fine in ("I calculated 12.", "I explained it above.",
+             "I added the reminder and sent the note.",
+             "Cats purr, and I answered quickly."):
+    check(f"left alone: {fine}", C.strip_task_recap(fine) == (fine, 0))
+
 for words in ("start an incognito chat", "open incognito chat", "go incognito",
               "turn on incognito mode"):
     got = Q.match(words)
