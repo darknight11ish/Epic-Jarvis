@@ -113,6 +113,13 @@ IMAP_PASSWORD_TARGET = "Jarvis Backend/IMAP password"
 _DEFAULT_PORT = 993
 _DEFAULT_MAILBOX = "INBOX"
 
+#: A Gmail address needs no typed mail server: this is it (2026-12-23). The
+#: connect card saves an address and an app password only, and its test filled
+#: this in by itself - so it said "connected" while every reader below said
+#: there was no mail server.
+GMAIL_IMAP_HOST = "imap.gmail.com"
+GMAIL_DOMAINS = ("gmail.com", "googlemail.com")
+
 _MAX_MESSAGES = 25
 _MAX_HEADER_CHARS = 300
 _MAX_PREVIEW_CHARS = 400
@@ -154,7 +161,9 @@ def imap_address(key: str, env_name: str) -> str:
       2. otherwise the address saved on this PC in `accounts.json`
          (`jarvis_accounts.py`, `value()`), which the desktop's Settings ->
          Accounts card writes;
-      3. otherwise "" - simply not configured.
+      3. otherwise, for the mail server only, Gmail's own when the saved
+         address is a Gmail one (`default_host`);
+      4. otherwise "" - simply not configured.
 
     The environment variable is checked here as well as inside
     `jarvis_accounts.value()` on purpose: if that module is not on this PC at
@@ -166,11 +175,27 @@ def imap_address(key: str, env_name: str) -> str:
     from_env = os.environ.get(env_name, "").strip()
     if from_env:
         return from_env
+    saved = ""
     try:
         import jarvis_accounts
-        return jarvis_accounts.value(key)
+        saved = jarvis_accounts.value(key)
     except Exception:
+        pass
+    if saved or key != "imap_host":
+        return saved
+    try:
+        return default_host(imap_user())
+    except Exception:                       # no store: simply not configured
         return ""
+
+
+def default_host(address: object) -> str:
+    """The mail server to use for `address` when none is set: Gmail's for a
+    Gmail address, else "" (never a guess at another provider's)."""
+    text = str(address or "").strip().lower()
+    if "@" in text and text.rsplit("@", 1)[-1] in GMAIL_DOMAINS:
+        return GMAIL_IMAP_HOST
+    return ""
 
 
 def _configured() -> bool:

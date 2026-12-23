@@ -1,0 +1,1 @@
+- **Connecting Gmail now really lets Atlas read it.** "Connect my Gmail" could say it worked while every mail feature said there was no mail server. Tidying your inbox and the morning briefing also now use the mail server saved in Settings, not only a Windows environment variable.

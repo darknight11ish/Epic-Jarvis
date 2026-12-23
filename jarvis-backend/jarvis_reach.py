@@ -512,6 +512,11 @@ def _env(name: str) -> str:
             import jarvis_email as _E
             return str((_E.imap_user() if name == "JARVIS_IMAP_USER" else _E.imap_password())
                        or "").strip()
+        if name == "JARVIS_IMAP_HOST":
+            # jarvis_email's own answer, so a Gmail account with no typed mail
+            # server reads "set up" here too (2026-12-23).
+            import jarvis_email as _E
+            return str(_E.imap_address("imap_host", _E.HOST_ENV) or "").strip()
         if name == "JARVIS_CALENDAR_ICS_SECRET_URL":
             import jarvis_calendar as _C
             return str(_C._feed_url() or "").strip()

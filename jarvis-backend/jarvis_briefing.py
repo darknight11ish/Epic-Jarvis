@@ -546,6 +546,18 @@ def _calendar_configured() -> bool:
         return False
 
 
+def _email_configured() -> bool:
+    """Whether there is a mail server to read - jarvis_email's own answer (the
+    environment, else Settings, Accounts, else Gmail's for a Gmail address).
+    Checking `JARVIS_IMAP_HOST` alone said "not set up" for an account set up
+    in the app (2026-12-23)."""
+    try:
+        import jarvis_email as MAIL
+        return MAIL._configured()
+    except Exception:
+        return False
+
+
 def sources(deps: Optional[Deps] = None) -> dict:
     """What a briefing would include, without reading anything: for the
     apps' settings ("Your calendar: included"). Opens no socket."""
@@ -580,7 +592,7 @@ def sources(deps: Optional[Deps] = None) -> dict:
         # never the link itself.
         "calendar": one(CALENDAR_TOOL, CALENDAR_ACTION, _calendar_configured,
                         _calendar_words()),
-        "email": _email_source(one(EMAIL_TOOL, EMAIL_ACTION, "JARVIS_IMAP_HOST",
+        "email": _email_source(one(EMAIL_TOOL, EMAIL_ACTION, _email_configured,
                                    "how many unread emails you have"), deps),
         "weather": _weather_source(deps, enabled),
         "news": _news_source(deps),

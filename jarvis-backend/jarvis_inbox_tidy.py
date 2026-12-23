@@ -129,7 +129,7 @@ from urllib.parse import urlsplit
 #: The account is the one jarvis_email.py reads with - one place for the names
 #: and the functions that resolve the username and password.
 from jarvis_email import (HOST_ENV, MAILBOX_ENV, PASSWORD_ENV, PORT_ENV, USER_ENV,
-                          _decode, _hide, imap_password, imap_user, sender_name,
+                          _decode, _hide, imap_address, imap_password, imap_user, sender_name,
                           tls_context)
 
 try:
@@ -285,12 +285,14 @@ def settings() -> Settings:
     """How the mailbox would be reached, from the environment or Windows
     Credential Manager (jarvis_email.imap_user/imap_password). Never the
     password - only whether one is set. Opens nothing."""
-    import os
     user = imap_user()
     has_password = bool(imap_password())
-    host = os.environ.get(HOST_ENV, "").strip()
-    mailbox = os.environ.get(MAILBOX_ENV, "").strip() or "INBOX"
-    raw_port = os.environ.get(PORT_ENV, "").strip()
+    # The same three places reading email looks (2026-12-23): this read only
+    # the environment, so tidying said "not set up" for an account set up in
+    # Settings or with the connect card.
+    host = imap_address("imap_host", HOST_ENV)
+    mailbox = imap_address("imap_mailbox", MAILBOX_ENV) or "INBOX"
+    raw_port = imap_address("imap_port", PORT_ENV).strip()
     port, port_problem = 993, ""
     if raw_port:
         try:

@@ -6,6 +6,7 @@
 import os
 import socket
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -438,6 +439,36 @@ with with_env(host="imap.example.com", user="me@example.com", password="pw"):
     check("_preview falls back to UTF-8 instead of returning nothing",
           "still readable" in E._preview(_email.message_from_bytes(_odd)),
           repr(E._preview(_email.message_from_bytes(_odd))))
+
+# ── a Gmail address needs no typed mail server (2026-12-23) ───────────────
+# The connect card saves an address and an app password only. Its own test
+# filled in imap.gmail.com, so it said "connected" while every reader said
+# there was no mail server.
+
+_cfg = tempfile.mkdtemp()
+_before = os.environ.get("OPENJARVIS_CONFIG_DIR")
+os.environ["OPENJARVIS_CONFIG_DIR"] = _cfg
+try:
+    with with_env(user="someone@gmail.com", password="pw"):
+        check("a Gmail address reads from Gmail's own server with none typed",
+              E.plan().host == "imap.gmail.com" and E._configured(), E.plan().reason_empty)
+    with with_env(user="someone@example.com", password="pw"):
+        check("another provider's address is never guessed at",
+              not E.plan().configured, E.plan().host)
+    with with_env(host="mail.example.com", user="someone@gmail.com", password="pw"):
+        check("a mail server the owner set still wins",
+              E.plan().host == "mail.example.com", E.plan().host)
+    import jarvis_briefing as B
+    import jarvis_inbox_tidy as T
+    with with_env(user="someone@gmail.com", password="pw"):
+        check("tidying finds that same account",
+              T.settings().host == "imap.gmail.com" and T.settings().ready, T.settings().problem)
+        check("the morning briefing counts it as set up", B._email_configured())
+finally:
+    if _before is None:
+        os.environ.pop("OPENJARVIS_CONFIG_DIR", None)
+    else:
+        os.environ["OPENJARVIS_CONFIG_DIR"] = _before
 
 print()
 if FAILED:

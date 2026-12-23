@@ -30215,8 +30215,8 @@ def _run_accounts_email() -> Result:
     """The email answer: this PC's saved state, then the boxes for Gmail."""
     lead = ACCOUNTS_EMAIL_LEAD_OFF
     try:
-        import jarvis_accounts as A
-        if A.value("imap_host"):
+        import jarvis_email as MAIL
+        if MAIL._configured():
             lead = ACCOUNTS_EMAIL_LEAD_ON
     except Exception:                       # noqa: BLE001 - module absent
         pass
