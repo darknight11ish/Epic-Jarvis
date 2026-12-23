@@ -1084,7 +1084,13 @@ mod tests {
 
     #[test]
     fn a_quiet_time_holds_what_quiet_hours_hold_and_ends_by_itself() {
-        for kind in [Kind::Reminder, Kind::Briefing, Kind::Handoff, Kind::Setup, Kind::Choice] {
+        for kind in [
+            Kind::Reminder,
+            Kind::Briefing,
+            Kind::Handoff,
+            Kind::Setup,
+            Kind::Choice,
+        ] {
             assert!(held_by_quiet_time(1_000, 999, kind), "{kind:?}");
             assert!(
                 !held_by_quiet_time(1_000, 1_000, kind),
