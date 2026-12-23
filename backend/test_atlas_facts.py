@@ -189,7 +189,11 @@ def test_kept_facts_do_not_need_their_change_note():
         for title, what, _where_, _asks, _limit, other in F.EXTRA_FACTS:
             said = "can atlas " + other.split(", ")[0]
             note = F.note_for(said)
-            assert what in note or title in note, (title, said, note[len(F.HEAD):][:200])
+            # A question about the rules themselves is answered by the rule
+            # list (jarvis_rules), which comes first and is the fuller answer.
+            by_rules = (title == "Ask about Atlas's own rules"
+                        and "From your own rule list" in note)
+            assert by_rules or what in note or title in note, (title, said, note[len(F.HEAD):][:200])
     finally:
         RC.ENTRIES = kept
 
