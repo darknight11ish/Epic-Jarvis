@@ -457,9 +457,9 @@ await check("faceSignal and surfaceState: the rules in one place", async () => {
                  attention: { pending: 2, banked: false } };
   const down = { ...live, connected: false, stale: true };
   assert.equal(L.OFFLINE_GRACE_MS, 12000, "the phone's grace is 12 s");
-  assert.deepEqual(L.faceSignal(live), { state: "approval", offline: false, waiting: 2, serious: false, focus: false });
+  assert.deepEqual(L.faceSignal(live), { state: "approval", offline: false, waiting: 2, serious: false, watch: null, focus: false });
   // A link object that is not the window's own has no history: down is offline.
-  assert.deepEqual(L.faceSignal(down), { state: "standby", offline: true, waiting: 2, serious: false, focus: false });
+  assert.deepEqual(L.faceSignal(down), { state: "standby", offline: true, waiting: 2, serious: false, watch: null, focus: false });
   assert.equal(L.surfaceState({ ...live, stale: true }), "standby");
   assert.equal(L.surfaceState(live), "approval");
 });

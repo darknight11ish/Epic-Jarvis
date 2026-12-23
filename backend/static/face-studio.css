@@ -50,3 +50,12 @@
 }
 @media(prefers-reduced-motion:reduce){.studio-switch,.studio-switch::after{transition:none}}
 @media(forced-colors:active){.studio-switch{border:1px solid ButtonText}.studio-switch::after{background:ButtonText}.studio-tile[aria-pressed="true"],.studio-tabs button[aria-selected="true"]{outline:2px solid Highlight}}
+
+/* A short heading, so the faces are near the top of the window (the Face
+   studio's heading and tabs pushed the first face below 470 px). */
+header{padding-block:16px 10px}
+header .skip{float:right;margin:0}
+header h1{font-size:28px;margin-top:4px}
+header .lede{margin-top:6px}
+.studio-tabs{padding-block:8px}
+#studio-face>p{margin-block:6px}
