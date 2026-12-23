@@ -6455,9 +6455,9 @@ what is missing is only the Settings screen agreeing about who turned it off.
   install now gets `hey_atlas`, but **an existing PC is never re-pointed**
   (`scripts/apply-patches.ps1` does not overwrite `jarvis-framework.toml`), so
   that one line is still changed by hand; (2)
-  the phone's copy of openWakeWord's `hey_jarvis_v0.1.onnx` stays in the APK
-  although no phone code loads it - it is this repository's only real copy of
-  those bytes and the two wake-word suites build a fake PC model folder from it.
+  the phone's copy of openWakeWord's `hey_jarvis_v0.1.onnx` left the APK on
+  2026-12-22 (1.2 MB no phone code loaded); it is kept with the phone's test
+  files, because the two wake-word suites build a fake PC model folder from it.
   `tools/check_parity.py` has nothing to classify: no route, no control and no
   permission changed on either side. **NOT measured:** no phone microphone was
   driven, so this is the model, the asset and the code path proven by tests -

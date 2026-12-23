@@ -89,7 +89,11 @@ def connect(path, timeout: float = 30) -> sqlite3.Connection:
     # the owner locks one - takes the line below exactly as before. A locked
     # file whose key is missing raises `Locked` in plain words, never an empty
     # database.
-    conn = _open_locked(path, timeout=timeout)
+    try:
+        import jarvis_sealed_db as _sealed
+    except Exception:                                      # noqa: BLE001 - optional
+        _sealed = None
+    conn = _sealed.locked_connect(path, timeout=timeout) if _sealed is not None else None
     if conn is None:
         conn = sqlite3.connect(path, timeout=timeout, factory=_ClosingConnection)
     apply_pragmas(conn)
@@ -99,17 +103,28 @@ def connect(path, timeout: float = 30) -> sqlite3.Connection:
 def _open_locked(path, **kwargs):
     """The keyed connection when `path` is a LOCKED file, else None.
 
-    EVERY open in this module asks here first (2026-12-22). `ensure_schema` and
-    `session` used to call `sqlite3.connect` straight, so once the owner locked
-    Habits, Mood notes, Receipts or Corrections and the PC restarted, the first
-    read failed with "file is not a database" - the schema step runs once per
-    process, which is why locking looked fine until the next start.
+    `ensure_schema` and `session` ask here first (2026-12-22). They used to call
+    `sqlite3.connect` straight, so once the owner locked Habits, Mood notes,
+    Receipts or Corrections and the PC restarted, the first read failed with
+    "file is not a database" - the schema step runs once per process, which is
+    why locking looked fine until the next start.
+
+    Two limits, because a DAMAGED file looks exactly like a locked one (neither
+    starts with SQLite's header). Only a file that can be locked at all is asked
+    about, so a damaged calendar is still called damaged. And a locked file that
+    cannot be opened raises sqlite3's own error with the plain-words reason: it
+    is the class every store here already turns into a proper answer.
     """
     try:
         import jarvis_sealed_db as _sealed
     except Exception:                                      # noqa: BLE001 - optional
         return None
-    return _sealed.locked_connect(path, **kwargs)
+    if not _sealed.can_be_locked(path):
+        return None
+    try:
+        return _sealed.locked_connect(path, **kwargs)
+    except _sealed.Locked as exc:
+        raise sqlite3.DatabaseError(str(exc)) from exc
 
 
 # --------------------------------------------------------------------------

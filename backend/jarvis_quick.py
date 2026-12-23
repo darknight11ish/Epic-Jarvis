@@ -8117,6 +8117,8 @@ _STORAGE_CLEANUP = re.compile(
     r"(?P<cache>(?:python\s+|\.?pyc\s+)?cache(?:\s+files)?|pycache)|"
     r"(?P<logs>(?:old\s+)?(?:jarvis|atlas)?\s*log\s+files|old\s+logs)|"
     r"(?P<snaps>old\s+(?:update\s+|deploy\s+)?backups)|"
+    r"(?P<aside>set[-\s]aside\s+(?:files|folders?|logs|backups)|"
+    r"(?:storage|cleanup)\s+quarantine(?:\s+folder)?)|"
     r"(?P<all>(?:jarvis|atlas)\s+(?:storage|junk|clutter)|junk\s+files))"
     r"(?:\s+(?:please|now))?")
 
@@ -8136,6 +8138,8 @@ def _storage_cleanup(s: str) -> Optional[Intent]:
         cats.append("logs")
     if m.group("snaps"):
         cats.append("old_deploy_snapshots")
+    if m.group("aside"):
+        cats.append("set_aside")
     if m.group("all"):
         cats = ["pycache", "temp_files"]
     return Intent("storage_cleanup", {"categories": cats}) if cats else None
@@ -8157,7 +8161,9 @@ def _run_storage_cleanup(intent: Intent) -> Result:
                  "{1}, with their exact paths. Nothing is deleted or moved unless "
                  "you tap approve on it.".format(n, SH._size(out.get("bytes") or 0)))
         if out.get("quarantine_dir"):
-            reply += " Logs and old backups are set aside, not deleted, so you can put them back."
+            reply += (" Logs and old backups are set aside, not deleted, so you can put "
+                      "them back. That frees no space yet: say \"empty the set-aside "
+                      "files\" when you no longer need them.")
         return Result(reply, "storage_cleanup")
     if status == 200:
         return Result("There is nothing safe to clear there right now. "

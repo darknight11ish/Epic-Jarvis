@@ -824,6 +824,16 @@ def path_of(file_id) -> Optional[Path]:
     return None
 
 
+def can_be_locked(path) -> bool:
+    """Is this one of the files in `LOCKABLE`, by name or by its real place?"""
+    p = Path(path)
+    if p.name.lower() in {x[2] for x in LOCKABLE}:
+        return True
+    here = os.path.normcase(os.path.abspath(p))
+    return any(q is not None and os.path.normcase(os.path.abspath(q)) == here
+               for q in map(path_of, lockable_ids()))
+
+
 def _read_json(p: Path) -> dict:
     try:
         import json

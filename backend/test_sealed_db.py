@@ -528,6 +528,36 @@ def t_a_power_cut_while_locking_never_leaves_an_empty_file():
               there and all(there), str(there))
 
 
+def t_a_damaged_file_is_not_called_locked():
+    """2026-12-23: a damaged file and a locked one start the same way. Only a
+    file that CAN be locked is treated as locked, and one that cannot be opened
+    raises the sqlite3 error its store already answers for."""
+    import sqlite3
+    import jarvis_sqlite as JS
+    d = Path(tempfile.mkdtemp())
+    for name, want in (("calendar.db", ("not a database",)),
+                       # No key store here, or a key that does not fit: both honest.
+                       ("habits.db", ("Habits", "Credential Manager"))):
+        f = d / name
+        f.write_bytes(b"this is not a database, and it is not locked either")
+        for how in ("ensure_schema", "session"):
+            JS.forget_initialized()
+            try:
+                if how == "session":
+                    with JS.session(f) as c:
+                        c.execute("SELECT 1 FROM sqlite_master").fetchall()
+                else:
+                    JS.ensure_schema(f, lambda c: c.execute("CREATE TABLE t(x)"))
+                said = "nothing was raised"
+            except sqlite3.Error as exc:
+                said = str(exc)
+            except Exception as exc:                       # noqa: BLE001
+                said = "wrong class: " + type(exc).__name__
+            check(f"{how} on a damaged {name} says so as a sqlite3 error", any(w in said for w in want), said)
+        check(f"the damaged {name} is untouched",
+              f.read_bytes().startswith(b"this is not a database"))
+
+
 def t_no_library_says_so_plainly():
     """Runs WITHOUT sqlcipher3: a locked-looking file is refused in plain words."""
     d = fresh("nolib")
@@ -573,7 +603,7 @@ def t_the_key_is_read_from_windows_once():
         S._KEY_CACHE.clear()
 
 
-TESTS = [t_the_key_is_read_from_windows_once, t_state_reads_the_header_only, t_no_library_says_so_plainly, t_seal_an_empty_or_missing_file,
+TESTS = [t_the_key_is_read_from_windows_once, t_a_damaged_file_is_not_called_locked, t_state_reads_the_header_only, t_no_library_says_so_plainly, t_seal_an_empty_or_missing_file,
          t_lock_hides_every_word, t_the_store_works_on_a_locked_file, t_fail_closed,
          t_swap_back_when_the_new_file_will_not_open,
          t_failure_before_the_swap_changes_nothing, t_unlock_gives_the_rows_back,

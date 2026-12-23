@@ -38195,7 +38195,7 @@ not overlap and the new module imports nothing from the old one.
   rather than being silently dropped;
 - `summary` - one plain-words line, and `wrote_anything: false`.
 
-The four categories, and what each does when cleared:
+The five categories, and what each does when cleared:
 
 | Category | What it is | Action | Planned by default |
 |---|---|---|---|
@@ -38203,6 +38203,7 @@ The four categories, and what each does when cleared:
 | `logs` | Jarvis's own `_jarvis-logs` folder | **move to quarantine** - never deleted | no; ask for it by name |
 | `old_deploy_snapshots` | `_jarvis-deploy-backup-*` folders and `.before-*`/`.backup-*`/`.old-*` copies an update left behind (a plain `.bak` is deliberately NOT on the list: it may be the only copy of something) | **move to quarantine** - never deleted | no; ask for it by name |
 | `temp_files` | scratch files with Jarvis's own prefixes (`jarvis-`, `f6-`, `openjarvis-`) in `%TEMP%` | **delete** | no; ask for it by name |
+| `set_aside` | what earlier cleanups moved aside: the `jarvis-quarantine--<date>` folders in `storage-quarantine` (2026-12-22) | **delete** - this is what frees the space | no; ask for it by name |
 
 **The dry run names every path.** `GET /api/storage/cleanup/plan?categories=`
 builds the exact list of absolute paths, bytes and per-category totals, one
@@ -38211,7 +38212,14 @@ and every candidate it refused with the reason. It writes nothing at all
 (`plan_cleanup()`'s docstring and the tests). A plan of more than 60 items is
 refused rather than summarised - "clear one category at a time" - because a card
 that cannot list what it authorises is not a card. Only Python cache is planned
-when no category is named: the other three are offered, never assumed.
+when no category is named: the others are offered, never assumed.
+
+**Emptying what was set aside** (`set_aside`, 2026-12-22; in chat: "empty the
+set-aside files"). It is the one thing under `~/.openjarvis` a cleanup may touch,
+and only this far: a folder directly inside `storage-quarantine`, named
+`jarvis-quarantine--<date>`, holding only what a cleanup puts there, with no link
+or junction anywhere in it. Anything else is refused with the reason. The same
+one card, the same re-check, and a folder with a file in use is left whole.
 
 **Nothing happens without ONE card.** `POST /api/storage/cleanup` builds a fresh
 plan and raises ONE approval card under the action `storage_cleanup`, which is
@@ -38459,9 +38467,9 @@ asks Ollama one question, reads Ollama's own counters out of the reply, samples
 the graphics cards, and writes ONE row; the run then writes a second row with
 the setup and the median/min/max over its repeats. Every row goes to
 `~/.openjarvis/bench.jsonl` - a NEW file with its own allowlist, its own 500-run
-cap and a 2 MB ceiling. **`speed.jsonl` is never opened**: that file's promise
-is that rows are never deleted or rewritten, and this feature has a DELETE in a
-later phase, so mixing them would widen the allowlist that currently guarantees
+cap and a 2 MB ceiling. **`speed.jsonl` is never opened**: in that file only the
+oldest rows are ever dropped, past 10 MB (2026-12-22), and this feature has a
+DELETE in a later phase, so mixing them would widen the allowlist that currently guarantees
 no conversation text can be written and would overload `speed.jsonl`'s
 `view()`.
 
