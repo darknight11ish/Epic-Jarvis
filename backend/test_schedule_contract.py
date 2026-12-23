@@ -279,10 +279,10 @@ def t_contract_is_one_complete_table():
           set((management.get("verbs") or {})) == {"edit", "move", "reorder"}
           and len(management.get("cases") or []) >= 20
           and management.get("owner") and management.get("reason"), management)
-    check("authority.verbs names all nine real verbs, including the Phase-2 three",
+    check("authority.verbs names all ten real verbs, including the Phase-2 three",
           contract["authority"].get("verbs") == [
               "pause", "resume", "delete", "done", "add_time", "snooze",
-              "edit", "move", "reorder"], contract["authority"].get("verbs"))
+              "edit", "move", "reorder", "stop"], contract["authority"].get("verbs"))
     check("the Phase-2 words are the open UI's exact words",
           (management.get("labels") or {}).get("edit") == "Edit"
           and (management.get("labels") or {}).get("save") == "Save changes"
@@ -469,9 +469,9 @@ def t_act_verb_set_matches_the_contract():
     contract = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
     real = _act_verbs_from_act_source()
     declared = sorted(contract["authority"]["verbs"])
-    check("the AST read of Scheduler.act finds exactly the nine real verbs",
+    check("the AST read of Scheduler.act finds exactly the ten real verbs",
           real == {"pause", "resume", "delete", "done", "add_time", "snooze",
-                   "edit", "move", "reorder"}, sorted(real))
+                   "edit", "move", "reorder", "stop"}, sorted(real))
     check("the contract's authority.verbs is EXACTLY Scheduler.act's accepted set",
           sorted(real) == declared, (sorted(real), declared))
     check("the checker's own AST read agrees (contract and tool use one truth)",
