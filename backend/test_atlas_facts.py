@@ -161,10 +161,10 @@ NOT_ABOUT_ATLAS = (
 
 
 def _record() -> list:
-    """The repository's own record as it stood for these questions, saved in
-    test_atlas_facts_record.json. Reading the live record instead let every later
-    changelog entry push an old one out and fail this on an unrelated change."""
-    rows = json.loads((HERE / "test_atlas_facts_record.json").read_text(encoding="utf-8"))
+    """The record as it stood when these questions were written, saved beside
+    this test. Built live from changelog.d, newer changes pushed the entries
+    these questions are about past the KEEP_ENTRIES limit and failed it."""
+    rows = json.loads((HERE / "atlas_facts_record.json").read_text(encoding="utf-8"))
     return [tuple(row) for row in rows]
 
 

@@ -782,7 +782,7 @@ SUBSYSTEMS = (
                   "backend/decks_fsrs_golden.json",
                   "backend/notes-edit-cases.json",
                   "backend/catalogue_phrasing_cases.json",
-                  "backend/quiz_grader_cases.json", "backend/patch-stamps.json",
+                  "backend/quiz_grader_cases.json", "backend/atlas_facts_record.json", "backend/patch-stamps.json",
                   "contract/*"),
         "key_modules": ("_where", "run_suites", "_stack", "_gitapply"),
         "tests": ("backend/test_suite_report.py", "backend/test_base_matches_repo.py",
