@@ -4215,7 +4215,7 @@ def _execute_change_setting(args: dict, state):
 ESCALATION_TOOL = "cloud_escalation"
 
 #: Tools that ride along with another tool's being switched on, rather than
-#: being a Settings -> Tools switch of their own. `cloud_escalation` is the
+#: being a Settings -> What asks first switch of their own. `cloud_escalation` is the
 #: only door in chat to a PRESETS switch, so it cannot be gated behind a hand
 #: edit of `[tools].enabled`: wherever `change_setting` is offered, this is
 #: offered too - the same ride-along rule GRANT_ASK_TOOLS follows with
@@ -6335,7 +6335,7 @@ REVOKE_ACTION = "revoke_web_search_grant"
 #: alone. So they ride with web search: offered whenever `web_search` itself is
 #: offered, gone when the owner switches web search off (the one switch that
 #: decides whether any of this can happen). They are no longer rows in
-#: Settings -> Tools ("Safety and sharing"), because a switch whose state the
+#: Settings -> What asks first ("Safety and sharing"), because a switch whose state the
 #: turn ignored would be a lie - see jarvis_asks_first.py's own note.
 GRANT_ASK_TOOLS = (GRANT_TOOL, REVOKE_TOOL)
 
@@ -9619,7 +9619,7 @@ def expand_combined_call(call: dict, names) -> tuple:
     member, renames, fixed = spec[do]
     if member not in set(names or ()):
         return None, (f"{name} cannot {do.replace('_', ' ')} here: that part is "
-                      f"switched off in Settings -> Tools. Nothing ran; tell the "
+                      f"switched off in Settings -> What asks first. Nothing ran; tell the "
                       f"owner it is off.")
     margs = {renames[k]: v for k, v in args.items() if k in renames}
     margs.update(fixed)
@@ -26197,7 +26197,7 @@ def _setting_denial_line(text: str, owner_words: str) -> str:
 # The other three DO have a gating door, and the rule for them is the prompt's
 # (LANE_SYSTEM) and the tools' own texts: call it. When the tool is switched off
 # in `[tools].enabled` - the email and skill-pack tools ship off - the honest
-# answer is the switch's name in Settings -> Tools, never "Jarvis cannot".
+# answer is the switch's name in Settings -> What asks first, never "Jarvis cannot".
 #
 # EVERY LINE HERE IS DRIVEN BY THE OWNER'S OWN NEWEST WORDS, not by the model's
 # answer, and every one is skipped once the tool really ran: a wrong line after
@@ -26234,13 +26234,13 @@ def _phone_only_switch_line(owner_words: str) -> str:
 
 
 #: A request that names one of the doors that ship switched off, with the
-#: switch's own name in Settings -> Tools. `enabled_tools_for_turn` is what
+#: switch's own name in Settings -> What asks first. `enabled_tools_for_turn` is what
 #: decides whether it is off - never a guess about the answer.
 _OFF_TOOL_ASKS = (
-    # (request pattern, tool, what the switch is called in Settings -> Tools)
+    # (request pattern, tool, what the switch is called in Settings -> What asks first)
     # SEND, not "write": a request to WRITE an email is `draft_email`'s own door,
     # and this line's "nothing ran" is false once a draft really ran. The label
-    # below is only a fallback - the real Settings -> Tools row is quoted at
+    # below is only a fallback - the real Settings -> What asks first row is quoted at
     # answer time by `_settings_tool_label` (2026-11-07, #1209 audit).
     (re.compile(r"\b(?:send|sending|sent)\b(?:[^.!?\n]|\.(?=\S)){0,80}?"
                 r"\b(?:e-?mail|mail)\b"
@@ -26304,12 +26304,12 @@ _HOW_TO_ASK = re.compile(r"^\s*(?:how\b|what\b|why\b|where\b|when\b)", re.I)
 
 
 def _settings_tool_label(tool: str, fallback: str) -> str:
-    """The tool's own row label in Settings -> Tools, or `fallback` when that
+    """The tool's own row label in Settings -> What asks first, or `fallback` when that
     page's module cannot be imported here.
 
     Quoted, never paraphrased: the settings page builds each row's title with
     `jarvis_asks_first.tool_label`, which reads its words from
-    `jarvis_reach.TOOL_NAMES`, so a correction that says "Settings, Tools,
+    `jarvis_reach.TOOL_NAMES`, so a correction that says "Settings, What asks first,
     \"<label>\"" names the row the owner will actually look for.
     """
     try:
@@ -26324,7 +26324,7 @@ def _settings_tool_label(tool: str, fallback: str) -> str:
 
 OFF_TOOL_CORRECTION = (
     "(The {what} tool is switched off on this PC, so nothing ran and no approval "
-    "card was raised. Settings, Tools, \"{label}\" turns it on - then ask me again "
+    "card was raised. Settings, What asks first, \"{label}\" turns it on - then ask me again "
     "and I will raise its card.)")
 
 #: A skill pack or a plugin is added from a file on this PC; there is no URL
@@ -26421,7 +26421,7 @@ def _off_tool_hint(owner_words: str, enabled=None) -> str:
                 f"\"{_settings_tool_label(tool, label)}\" tool, and that tool is "
                 "switched off on this PC right now, so you cannot do it this turn. "
                 "Your FIRST sentence must say that plainly: it is switched off, and "
-                "Settings, Tools, "
+                "Settings, What asks first, "
                 f"\"{_settings_tool_label(tool, label)}\" turns it on. Do not "
                 "open with \"I cannot\", \"I can't\" or \"I am unable\", and do not "
                 "say Atlas lacks the ability - it is only switched off.")

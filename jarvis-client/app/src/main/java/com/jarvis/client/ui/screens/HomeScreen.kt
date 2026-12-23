@@ -4354,15 +4354,23 @@ private fun NavItem(
             }
         }
         Gap(2)
-        Text(
-            label,
-            // No letter spacing: six buttons share the width, and the tracked
-            // label cut "Reminders" short on a phone (the 2026-11-30 audit).
-            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
-            color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // These labels stop growing at 1.15: the buttons share one width, and
+        // bigger text cut "Reminders" short (field test of 2026-12-22).
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides
+                androidx.compose.ui.unit.Density(density.density, density.fontScale.coerceAtMost(1.15f)),
+        ) {
+            Text(
+                label,
+                // No letter spacing: six buttons share the width, and the tracked
+                // label cut "Reminders" short on a phone (the 2026-11-30 audit).
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
