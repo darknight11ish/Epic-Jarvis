@@ -73,6 +73,13 @@ _TOPIC_WORDS = {
     "home": r"\b(?:lock|unlock|alarm|thermostat|heating|oven|garage|door)\b",
 }
 _LOOKUP_TOOLS = ("web_search", "fetch_page", "read_page", "browse", "search")
+#: A sum of plain numbers needs no looking up (field test of 2026-12-22:
+#: "12x13" was answered and tagged "from memory, I didn't look it up").
+_PLAIN_ARITHMETIC = re.compile(
+    r"\s*(?:(?:what(?:'s|s| is)|calculate)\s+)?\d[\d,.]*"
+    r"(?:\s*(?:[-+*/x\u00d7\u00f7]|times|plus|minus|divided by|multiplied by)\s*\d[\d,.]*)+"
+    r"\s*[=?.!]*\s*", re.I)
+
 _NEEDS_FACTS = re.compile(
     r"\b(?:who|when|where|how (?:many|much|old|long|far)|what(?:'s| is| was| are)|"
     r"latest|current|today|price|population|capital|date)\b", re.I)
@@ -275,7 +282,8 @@ def evidence(question: str, answer: str, steps=(), facts=(), verdict=None,
     sig.extend(web)
     if looked:
         sig.append((+20, "looked_up", "I looked it up"))
-    elif not web and _NEEDS_FACTS.search(str(question or "")) and not good:
+    elif (not web and _NEEDS_FACTS.search(str(question or "")) and not good
+          and not _PLAIN_ARITHMETIC.fullmatch(str(question or ""))):
         sig.append((-25, "memory_only", "from memory, I didn't look it up"))
     # A tool that worked says nothing for an answer that never did the job.
     if good and not web:

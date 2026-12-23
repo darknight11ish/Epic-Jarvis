@@ -1034,7 +1034,15 @@ class ChatSession(
             // last half-line of text over the empty reply - so the new question
             // appeared on screen already carrying the old one's error, or the
             // old one's tail.
-            fun failWith(p: PlainErrors.Shown) {
+            // The owner said No to a card in this turn: a failure after that
+            // says so, rather than "took too long" (field test, 2026-12-22).
+            var cardDenied = false
+            fun failWith(failure: PlainErrors.Shown) {
+                val p = if (cardDenied) {
+                    PlainErrors.shown("pc_said", DECLINED_THEN_FAILED, failure.details)
+                } else {
+                    failure
+                }
                 if (call === c) {
                     _problem.value = p.copy(chat = true)
                     _error.value = p.text
@@ -1251,6 +1259,7 @@ class ChatSession(
                                 // Every word, words or not: a card can be raised
                                 // after the answer has started. Not guarded, like
                                 // `onDelta`: it belongs to this call alone.
+                                if (result.word == "denied") cardDenied = true
                                 onStatus?.invoke(result.word)
                                 false
                             }
@@ -1851,6 +1860,10 @@ class ChatSession(
 
         /** Longest server sentence shown, in characters. */
         const val ERROR_DETAIL_MAX = 300
+
+        /** Shown when an answer fails after the owner denied its card. */
+        const val DECLINED_THEN_FAILED =
+            "You declined the card, so that step was not run. The answer did not finish."
 
         /**
          * The one useful sentence out of a failed response, or null.

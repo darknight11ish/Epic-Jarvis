@@ -86,6 +86,12 @@ _CODE = re.compile(
 _PICTURE = re.compile(
     r"\b(?:screenshot|screen ?shot|photo|picture|image|this (?:chart|graph|diagram)|"
     r"look at (?:this|the) (?:screen|page|image|picture))\b", re.I)
+#: A request to MAKE a picture is not one to read (field test of 2026-12-22:
+#: "create a photo of a red fox" offered the Pictures & Screens preset).
+_MAKE_PICTURE = re.compile(
+    r"\b(?:create|make|draw|generate|paint|design|render)\b(?:\s+(?:me|us))?\s+"
+    r"(?:(?:a|an|some|another)\s+)?(?:\w+\s+){0,2}?(?:photo|picture|image)s?\b", re.I)
+
 _MEDICAL = re.compile(
     r"\b(?:symptom|symptoms|diagnosis|prescription|lab result|lab results|blood test|"
     r"medication|dosage|clinical|patient|my doctor|medical)\b", re.I)
@@ -194,7 +200,7 @@ def signals(text, context_tokens: int = 0, active: Optional[dict] = None) -> lis
     out = set()
     if _MEDICAL.search(t):
         out.add("medical")
-    if _PICTURE.search(t):
+    if _PICTURE.search(t) and not _MAKE_PICTURE.search(t):
         out.add("pictures")
     if _CODE.search(t):
         out.add("coding")
@@ -607,7 +613,13 @@ _ASK = re.compile(
     r"|which preset (?:fits|suits|is (?:right|best)) (?:for )?(?:this|that|it)"
     r"|(?:am i|are we) on the right (?:preset|model))",
     re.I)
-_OFF = re.compile(r"(?:stop|quit|don't|do not|no more) (?:suggesting|recommending|offering) (?:presets?|models?)(?: to me)?", re.I)
+# Field test 2026-12-22: "stop suggesting that i switch presets" reached the model,
+# which said it would and saved nothing.
+_OFF = re.compile(
+    r"(?:please )?(?:stop|quit|don't|do not|no more) "
+    r"(?:suggesting|recommending|offering|(?:telling|asking) me to (?:switch|change|swap)(?: to)?) "
+    r"(?:(?:that )?i (?:should )?(?:switch|change|swap)(?: to)? |(?:switching|changing|swapping) )?"
+    r"(?:the |my |a )?(?:another |different )?(?:presets?|models?)(?: to me)?(?: please)?", re.I)
 _ON = re.compile(r"(?:start|resume|keep|begin) (?:suggesting|recommending|offering) (?:presets?|models?)(?: again| to me)?|"
                  r"(?:suggest|recommend) (?:presets?|models?) (?:to me )?again", re.I)
 

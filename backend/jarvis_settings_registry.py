@@ -5075,7 +5075,9 @@ APP_SETTINGS: tuple = (
     AppSetting("answer_steps", "Steps under answers", (APP_PC, APP_PHONE),
                ("steps under answers", "the steps under answers", "answer steps",
                 "the answer steps", "steps on answers", "the steps on answers",
-                "the step checklist", "step checklist", "the steps checklist"),
+                "the step checklist", "step checklist", "the steps checklist",
+                "tool steps under answers", "the tool steps under answers",
+                "tool steps under the answers", "the tool steps under the answers"),
                noun="steps under answers"),
     # Tokens and speed under answers (2026-12-22, the owner's ask): the
     # answer's token counts and tokens per second, from `: jarvis-usage`.
@@ -5714,6 +5716,41 @@ def set_my_voice(value: str, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+def _set_face_through_older_server():
+    """`_appearance_set_face` for a server that can save the appearance but is
+    too old to have it, or None.
+
+    Field test of 2026-12-22: updates deliver this file, but a server already
+    patched kept the older appearance code, so asking for a face told the owner
+    to run a script. That older save REPLACES the whole document, so the stored
+    state colours are sent back with the new face; if they cannot be read,
+    nothing is saved.
+    """
+    save = _hud_function("_appearance_save")
+    view = _hud_function("_appearance_view")
+    if save is None or view is None:
+        return None
+
+    def set_face_now(face_id: str):
+        rows = _face_rows()
+        if not rows:
+            return 503, {"reason": "The list of faces was not found on this PC, so "
+                                   "nothing was changed."}
+        if face_id not in {row["id"] for row in rows}:
+            return 400, {"faces": [row["name"] for row in rows]}
+        stored = view()
+        if (not isinstance(stored, dict) or stored.get("available") is False
+                or stored.get("error")):
+            return 503, {"reason": "The saved appearance could not be read, so "
+                                   "nothing was changed."}
+        body = {"face": face_id, "bindings": dict(stored.get("bindings") or {})}
+        if stored.get("galaxy"):
+            body["galaxy"] = stored["galaxy"]
+        return save(body)
+
+    return set_face_now
+
+
 def set_face(value: str, *, peer=None, local=None) -> Outcome:
     """ONE face, at once, from either app or by asking - cosmetic, no card.
 
@@ -5726,13 +5763,13 @@ def set_face(value: str, *, peer=None, local=None) -> Outcome:
     animal-voice question belongs to the Faces window, not to a chat turn that
     would be answering it for the owner.
     """
-    fn = _hud_function("_appearance_set_face")
+    fn = _hud_function("_appearance_set_face") or _set_face_through_older_server()
     if fn is None:
-        # Honesty path: the repo ships patches, and this PC may not have run
-        # this one. Words, never a traceback and never a silent success.
-        return Outcome(False, "This PC's Jarvis cannot change the face by "
-                              "asking yet - run apply-patches.ps1. Nothing was "
-                              "changed.")
+        # A server with no way to save a face at all. Words, never a traceback
+        # and never a silent success.
+        return Outcome(False, "This PC's copy of Atlas is too old to change the "
+                              "face by asking. Pick it in the Faces window "
+                              "instead. Nothing was changed.")
     code, out = fn(str(value))
     if code >= 400:
         out = out if isinstance(out, dict) else {}

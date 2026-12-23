@@ -275,6 +275,10 @@ def t_a_real_question_starts_the_same_way():
         real = json.loads(real_turn(fake, "what is on my calendar tomorrow", enabled=EVERY))
         _out, sent = warm(fake, enabled=EVERY)
         w = json.loads(sent)
+        # A date question gets one line about today just before it; the warm-up
+        # has no date in its word, and everything before that line still matches.
+        real["messages"] = [m for m in real["messages"] if not str(
+            m.get("content", "")).startswith("Right now on this PC it is ")]
         check("a real first question: every message before the question is the same",
               real["messages"][:-1] == w["messages"][:-1] and len(w["messages"]) >= 2,
               (real["messages"][:-1], w["messages"][:-1]))

@@ -4010,6 +4010,7 @@ _TIER_SENTENCE = {
 
 #: Nicknames the owner actually uses, mapped to the real tool id.
 _ALIASES = (
+    ("send_file_to_phone", ("file sending", "file sender", "send a file to my phone")),
     ("calculator", ("calculator", "arithmetic", "maths", "math", "sum")),
     ("memory_search", ("what do you know about me", "what you know about me",
                        "what do you remember", "do you remember", "memory",
@@ -4266,41 +4267,83 @@ def _combos_in_family(family) -> list:
     return pairs
 
 
-def _tool_answer(item) -> str:
-    bits = ["%s (%s)." % (item["title"], item["id"]), item["what"]]
-    bits.append("That gives you: " + "; ".join(item["gives"]) + ".")
-    combos = item["combines"]
-    if combos:
-        bits.append("It works with other tools - " + " ".join(
-            "%s: %s" % (other, why) for other, why in combos.items()))
-    bits.append("Its honest limits: " + "; ".join(item["limits"]) + ".")
-    bits.append(_TIER_SENTENCE[item["tier"]] + " " + item["enable_hint"])
-    return " ".join(bits)
+#: A sentence with a code name in it is for the model's notes, not the owner.
+_JARGON = re.compile(r"[`_\[\]{}]|\.(?:py|toml|json|kt|rs)\b|\bAPI\b")
 
 
-def _family_answer(item) -> str:
-    members = ", ".join("%s (%s)" % (PROFILES[t]["title"], t)
-                        for t in item["tools"])
-    bits = ["%s." % item["title"], item["what"], "The tools in it are " + members + "."]
-    pairs = _combos_in_family(item)
-    if pairs:
-        bits.append("They work together like this - " + " ".join(
-            "%s + %s: %s" % (a, b, why) for a, b, why in pairs[:3]))
-    bits.append("What it changes for you: " + item["impact"])
-    bits.append("Watch for: " + "; ".join(item["limits"]) + ".")
-    return " ".join(bits)
+def _plain(text) -> str:
+    """A dossier sentence in the second person, as it is said to the owner."""
+    t = str(text).strip()
+    for pattern, said in ((r"\b[Tt]he owner's own\b", "your own"), (r"\b[Tt]he owner's\b", "your"),
+                          (r"\b[Tt]he owner is\b", "you are"), (r"\b[Tt]he owner has\b", "you have"),
+                          (r"\b[Tt]he owner (approve|choose|say|type|name|ask|pick)s\b", r"you \1"),
+                          (r"\b[Tt]he owner\b", "you"), (r"\bJarvis\b", "Atlas")):
+        t = re.sub(pattern, said, t)
+    t = t.rstrip(". ")
+    return t[:1].upper() + t[1:]
 
 
-def answer_about(text):
+def _first_plain_sentence(text) -> str:
+    return _plain(re.split(r"(?<=[.!?])\s+(?=[A-Z])", str(text).strip())[0]) + "."
+
+
+def _plain_limits(item, at_most: int = 2) -> list:
+    said = [_plain(l) + "." for l in item["limits"] if not _JARGON.search(l) and len(l) <= 160]
+    return said[:at_most]
+
+
+def _state_words(name, item, enabled) -> str:
+    """On or off RIGHT NOW when the caller knows; otherwise how it starts."""
+    if enabled is None:
+        return _TIER_SENTENCE[item["tier"]]
+    if name in enabled:
+        return "It is switched on."
+    hint = str(item.get("enable_hint") or "")
+    if _JARGON.search(hint) or len(hint) > 120:
+        hint = "Its switch is in Settings, What asks first."
+    return "It is switched OFF right now. " + _plain(hint) + "."
+
+
+def _tool_answer(item, enabled=None) -> str:
+    """What it does, on or off, one example, its limits. Short and plain (the
+    field test of 2026-12-21: the whole dossier, code names and all, was pasted
+    into the chat)."""
+    bits = [_plain(item["title"]) + ". " + _state_words(item["id"], item, enabled),
+            _first_plain_sentence(item["what"])]
+    if item["gives"]:
+        bits.append("For example: " + _plain(item["gives"][0]) + ".")
+    limits = _plain_limits(item)
+    if limits:
+        bits.append("Limits: " + " ".join(limits))
+    return "\n".join(bits)
+
+
+def _family_answer(item, enabled=None) -> str:
+    bits = [_plain(item["title"]) + ". " + _first_plain_sentence(item["what"])]
+    names = []
+    for tool in item["tools"]:
+        title = _plain(PROFILES[tool]["title"])
+        if enabled is not None:
+            title += " (on)" if tool in enabled else " (off)"
+        names.append(title)
+    bits.append("It covers: " + "; ".join(names) + ".")
+    limits = _plain_limits(item)
+    if limits:
+        bits.append("Limits: " + " ".join(limits))
+    return "\n".join(bits)
+
+
+def answer_about(text, enabled=None):
     """A plain, deterministic answer about the tool or family `text` names.
 
+    `enabled`: the names of the tools switched on now, or None when unknown.
     Returns None when no tool or family is clearly named, so the caller lets
     the model answer instead of putting words in its mouth."""
     kind, name = _match(text)
     if kind == "tool":
-        return _tool_answer(PROFILES[name])
+        return _tool_answer(PROFILES[name], enabled)
     if kind == "family":
-        return _family_answer(FAMILIES[name])
+        return _family_answer(FAMILIES[name], enabled)
     return None
 
 

@@ -17,6 +17,7 @@ import android.provider.Settings
 import android.util.Rational
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -1004,7 +1005,13 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         // An NFC tag that opened Atlas reads as the app's own action from here on.
         intent?.let { setIntent(fromNfcTag(it, announce = savedInstanceState == null)) }
-        enableEdgeToEdge()
+        // The app is dark whatever the phone is set to. The automatic bar style
+        // drew black icons on it, and a white strip at the bottom, on a phone in
+        // light mode (field test, 2026-12-22).
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         // Restored BEFORE the first composition, so the sheet is composed on
         // the first frame and its `rememberSaveable` note text is found again.
         quickNoteOpen.value = savedInstanceState?.getBoolean(STATE_QUICK_NOTE_OPEN) == true

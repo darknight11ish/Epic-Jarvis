@@ -1874,10 +1874,9 @@ function renderModels() {
     // `rows()` calls replaceChildren on whatever it is given, and the
     // rollback button below appends to the same element.
     const off = body.offload || {};
-    if (off.status === "cpu" || off.status === "partial") {
-      dom.models.prepend(
-        el("p", "banner", offloadNote(off.note || "The model is not on the graphics card."))
-      );
+    const spill = offloadNote(off.note || "The model is not on the graphics card.");
+    if (spill && (off.status === "cpu" || off.status === "partial")) {
+      dom.models.prepend(el("p", "banner", spill));
     }
 
     // How fast answers have been (speed-record.patch). docs/JARVIS-API.md
@@ -8351,6 +8350,17 @@ function paintHistory() {
   }
   giveBackTagFocus();
 }
+
+// Nothing tells this window that a chat was written on the phone, so while
+// the History tab is on screen the list re-reads itself, and again the moment
+// the window is looked at (field test of 2026-12-21: a phone chat was still
+// missing two minutes later, and the list said "read 7 h ago").
+function rereadHistoryIfShowing() {
+  if (state.view === "history" && !document.hidden) renderHistory();
+}
+setInterval(rereadHistoryIfShowing, HISTORY_READ_MS);
+window.addEventListener("focus", rereadHistoryIfShowing);
+document.addEventListener("visibilitychange", rereadHistoryIfShowing);
 
 function renderHistory() {
   // A tag menu or the editor in use is not repainted under the owner's hand.

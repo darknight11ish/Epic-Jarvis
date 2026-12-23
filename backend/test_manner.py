@@ -327,7 +327,7 @@ HISTORY = [{"role": "user", "content": "what is the weather tomorrow"},
 
 def t_just_before_the_question_never_first():
     # "Match my style" (2026-12-12) adds its own line above a short follow-up
-    # such as "and Sunday?", and "Read the moment" one late at night or in the
+    # such as "and after that?", and "Read the moment" one late at night or in the
     # morning. This check pins the MANNER line's place, so both touches are
     # switched off for it (which also keeps it independent of the clock);
     # test_match_style.py and test_read_moment.py pin the touches themselves.
@@ -335,7 +335,7 @@ def t_just_before_the_question_never_first():
         M.handle_set({"match_style": False, "read_moment": False})
         _manner_line_place()
     with Folder():
-        msgs, passed = turn(HISTORY + [{"role": "user", "content": "and Sunday?"}], manner="warm")
+        msgs, passed = turn(HISTORY + [{"role": "user", "content": "and after that?"}], manner="warm")
         check("with Match my style on (the default), its line sits between the manner "
               "line and the question",
               msgs.index(manner_msg("warm")) < len(msgs) - 2
@@ -347,7 +347,7 @@ def _manner_line_place():
         msgs, passed = turn([{"role": "user", "content": "hi"}], manner=m)
         check(f"{m}, first question: the rules first, word for word, then the line",
               msgs == [BLOCK, manner_msg(m)] + passed, json.dumps(msgs)[:400])
-        msgs, passed = turn(HISTORY + [{"role": "user", "content": "and Sunday?"}], manner=m)
+        msgs, passed = turn(HISTORY + [{"role": "user", "content": "and after that?"}], manner=m)
         # Since 2026-10-14 the rules are sent in EVERY local request, not only
         # when something else would be first (jarvis_agent.with_rules_first) -
         # the owner's everyday model has no Modelfile SYSTEM of its own. So the
@@ -374,7 +374,7 @@ def _manner_line_place():
 
 
 def t_spoken_answers_keep_their_rules():
-    q = {"role": "user", "content": "what's the time in Tokyo"}
+    q = {"role": "user", "content": "tell me about Tokyo"}
     msgs, _ = turn(HISTORY + [q], manner="warm",
                    request={"model": "jarvis-primary", "stream": True,
                             "messages": HISTORY + [dict(q, provenance="voice")]})

@@ -1240,8 +1240,8 @@ def t_the_models_tools():
         def set_status(self, *_):
             pass
 
-    def call(name, args, watch):
-        convo = [{"role": "user", "content": "please sort this out"}]
+    def call(name, args, watch, words="please sort this out"):
+        convo = [{"role": "user", "content": words}]
         steps = []
         AG._one_call({"id": "c1", "function": {"name": name, "arguments": json.dumps(args)}},
                      list(AG.SCHEDULE_TOOLS), convo, steps, checker, None, Out(),
@@ -1257,7 +1257,7 @@ def t_the_models_tools():
         check("set_reminder once: no card", res.get("ok") is True and gated == [] and
               w.cards == [], res)
         res, _ = call("set_reminder", {"text": "pills", "repeat": {"every": "day", "at": "08:00"}},
-                      clean)
+                      clean, "remind me to take my pills every day at 8")
         check("set_reminder repeating: no card (2026-09-26), set up at once, and the model is "
               "told the next times", w.cards == [] and gated == [] and res.get("ok") is True
               and "Next: " in str(res.get("said")), (w.cards, gated, res))

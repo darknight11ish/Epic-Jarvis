@@ -10432,6 +10432,19 @@ def _picture_look_call(args: dict, call: dict, convo: list, steps: list, say_ste
                   "content": _tool_content(result)})
 
 
+#: The owner's words for "more than once" (field test 2026-12-22: the typo
+#: "remind me times at 9" became a silent weekday reminder).
+_SAID_REPEAT = re.compile(
+    r"\b(?:every|each|daily|nightly|hourly|weekly|monthly|fortnightly|repeat\w*|"
+    r"recurring|weekdays|weekends|workdays|work days|(?:mon|tues|wednes|thurs|fri|"
+    r"satur|sun)days|mornings|afternoons|evenings|of (?:the|each) month|(?:once|twice) (?:a|an|per) \w+)\b", re.I)
+
+#: What the model is told when it adds a repeat nobody asked for.
+REPEAT_NOT_ASKED = (
+    "the owner did not say this repeats, so nothing was set. Ask them: just once, "
+    "or how often?")
+
+
 def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, say_step,
                    watch) -> None:
     """A scheduler tool: straight to jarvis_schedule, no gate (SCHEDULE_TOOLS)."""
@@ -10448,6 +10461,11 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
         say_step("tool_refused", name)
         step["outcome"] = "refused"
         result = {"ok": False, "error": SCHEDULE_AFTER_OUTSIDE}
+    elif (name == "set_reminder" and isinstance(args.get("repeat"), dict)
+          and not any(_SAID_REPEAT.search(t) for t in _newest_user_texts(convo, 3))):
+        say_step("tool_refused", name)
+        step["outcome"] = "refused"
+        result = {"ok": False, "error": REPEAT_NOT_ASKED}
     else:
         say_step("tool_started", name)
         step["ran"] = True
@@ -16658,7 +16676,15 @@ TOOL_HINTS = {
                    r"\bgoogle\b",
                    # Spoken (2026-12-13): "look up when the store closes".
                    r"\blook\s+(?:it\s+|that\s+|this\s+)?up\b",
-                   r"\bsearch\s+for\b"),
+                   r"\bsearch\s+for\b",
+                   # Current facts asked without "search" (field test 2026-12-22):
+                   # opening hours, prices, deals and "what's new".
+                   r"\bwhat time (?:does|do|is)\b(?!.*\b(?:my|i|we)\b).*\b(?:open|close|closing)",
+                   r"\b(?:opening|store|holiday) hours\b",
+                   r"\b(?:open|closed?) (?:on )?(?:christmas|thanksgiving|new year|easter)",
+                   r"\b(?:good|best|cheap\w*) (?:deal|price)s?\b", r"\bdeals? on\b",
+                   r"(?<!track the )(?<!watch the )\bprice of\b", r"\bhow much (?:is|are|does|do) (?:a|an|the)\b",
+                   r"\bwhat(?:'?s| is) new (?:with|in)\b(?! (?:my|our)\b)"),
     "read_web_page": (r"web ?page", r"\burl\b", r"https?://", r"\blink\b", r"\barticle\b"),
     "read_web_pages": (r"web ?pages", r"look into", r"research", r"\barticles\b"),
     "web_archive": (r"web ?archive", r"way ?back", r"\bold(er)? (version|copy)\b",
@@ -17088,7 +17114,13 @@ CASUAL_HINTS = {
                           r"banging on|discussing)\b",
                           r"\b(?:talked|chatted|spoke) (?:about|with you)\b",
                           r"\blast (?:time|week|month) (?:we|i) (?:talked|chatted|spoke)\b",
-                          r"\bour (?:last|earlier|old) (?:chat|talk|conversation)\b"),
+                          r"\bour (?:last|earlier|old) (?:chat|talk|conversation)\b",
+                          # 2026-12-22: "summarize what you told me yesterday"
+                          # was told there was no record of past messages.
+                          r"\b(?:you|we|i)\s+(?:told|tell|said|say|sent)\b[\s\S]{0,30}\b(?:yesterday|last week)\b",
+                          r"\b(?:yesterday|last week)\b[\s\S]{0,30}\b(?:you|we)\s+(?:told|tell|said|say|sent|talked)\b"),
+    "conversation_open": (r"\b(?:you|we|i)\s+(?:told|tell|said|say|sent)\b[\s\S]{0,30}\b(?:yesterday|last week)\b",
+                          r"\b(?:yesterday|last week)\b[\s\S]{0,30}\b(?:you|we)\s+(?:told|tell|said|say|sent|talked)\b"),
     "goal_add": (r"\bambitions?\b", r"\baspirations?\b", r"\bresolutions?\b",
                  r"\b(?:new|a) (?:goal|target|ambition)\b",
                  r"\bby (?:spring|summer|autumn|fall|winter|the end of|next year)\b"),
@@ -19211,12 +19243,20 @@ CLOUD_MODEL_ADVICE = ("Switch the everyday model to one that runs on this PC "
 #: never silently redirected, because pointing chat at a lane without starting
 #: its server is how the "local model is not running" outage happened.
 POOLED_MODEL_REFUSAL = (
-    'Jarvis did not answer: "{model}" is a pooled three-card model (the 30B/27B '
-    'class), and it cannot run on the one-card lane at {port} - it would be '
-    'spilled into system RAM and slow everything else down. Nothing was sent '
-    'there. It belongs on the pooled lane at port {pooled} (the Coding or '
-    'Medical preset starts it); pick that preset, or pick a model that fits one '
-    'card.')
+    'Atlas did not answer because "{model}" needs the big model server, which '
+    'is not running: open Presets and pick {preset} again.')
+
+
+def _applied_preset_words() -> str:
+    """"the General preset", or "your preset" when none can be named."""
+    try:
+        import jarvis_presets
+        p = jarvis_presets.by_id(jarvis_presets.choice())
+        if p is not None and p.title:
+            return f"the {p.title} preset"
+    except Exception:                                   # noqa: BLE001
+        pass
+    return "your preset"
 
 
 def _lane_port(ollama_url) -> Optional[int]:
@@ -19282,9 +19322,8 @@ def _pooled_model_on_the_wrong_lane(ollama_url, model) -> str:
     allowed = _heavy_model_lane_ports()
     if port is not None and port in allowed:
         return ""
-    return POOLED_MODEL_REFUSAL.format(
-        model=model, port=port if port is not None else str(ollama_url),
-        pooled=allowed[0] if 11450 not in allowed else 11450)
+    return POOLED_MODEL_REFUSAL.format(model=model,
+                                       preset=_applied_preset_words())
 
 
 def local_model_refusal(ollama_url, model) -> str:
@@ -22369,7 +22408,7 @@ def runtime_identity_line(*, probes: Optional[dict] = None) -> str:
         ("vault", f.get("vault") or "unknown"),
         ("devices", f.get("devices") or "unknown"),
     ]
-    runtime = ("Runtime: Jarvis on " + values[0][1] + " (local model: " + values[1][1]
+    runtime = ("Runtime: Atlas on " + values[0][1] + " (local model: " + values[1][1]
                + ", preset: " + values[2][1] + ", cloud escalation: " + values[3][1]
                + ", vault: " + values[4][1] + ", devices: " + values[5][1] + ").")
     return runtime + "\n" + RUNTIME_RULE
@@ -22411,6 +22450,133 @@ def with_grant_note(msgs: list, note: str) -> list:
         return list(msgs)
     at = users[-1]
     msg = {"role": "system", "content": note}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
+#: A question that needs today's date or the time to answer.
+_DATE_WORDS = re.compile(
+    r"\b(?:today|tonight|tomorrow|yesterday|date|what\s+time|the\s+time|week(?:s|day|end)?|months?"
+    r"|days?|year|how\s+long\s+(?:until|till|since)|until|ago|age|birthday|christmas|easter"
+    r"|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+    r"|january|february|march|april|june|july|august|september|october|november|december)\b",
+    re.I)
+
+
+#: Chats whose last file has been read, so the next question can be told the
+#: file is gone. Names only, in memory, newest 50.
+_FILE_GONE: dict = {}
+_FILE_GONE_NOTE = ("The file the owner attached earlier in this chat (%s) is NOT attached to "
+                   "this message and you cannot read it any more. If the question needs what "
+                   "was in it, say so and ask them to attach it again. Never guess or make up "
+                   "what it said.")
+
+
+def note_file_read(conversation_id, name: str) -> None:
+    if conversation_id:
+        _FILE_GONE.pop(conversation_id, None)
+        _FILE_GONE[conversation_id] = str(name or "a file")[:80]
+        while len(_FILE_GONE) > 50:
+            _FILE_GONE.pop(next(iter(_FILE_GONE)))
+
+
+def with_file_gone_note(msgs: list, conversation_id) -> list:
+    """A copy with that note before the newest user message, in a chat that had
+    a file (field test of 2026-12-21: a follow-up was told "the file says to
+    water the beans every two days"; it said once a week)."""
+    name = _FILE_GONE.get(conversation_id) if conversation_id else None
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not name or not users:
+        return list(msgs)
+    at = users[-1]
+    msg = {"role": "system", "content": _FILE_GONE_NOTE % name}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
+def with_date_note(msgs: list, now: Optional[float] = None) -> list:
+    """A copy with one line saying what day and time it is, before a question
+    that needs it (field test of 2026-12-21: "how many weeks until March 1st"
+    was answered "I don't know the current date"). Any other turn keeps the
+    exact bytes it had."""
+    text = _newest_user_text(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not text or not _DATE_WORDS.search(text):
+        return list(msgs)
+    lt = time.localtime(time.time() if now is None else now)
+    note = ("Right now on this PC it is "
+            f"{time.strftime('%A', lt)} {lt.tm_mday} {time.strftime('%B %Y, %H:%M', lt)} "
+            f"(UTC{time.strftime('%z', lt)}). Use this for any date or time sum.")
+    at = users[-1]
+    msg = {"role": "system", "content": note}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
+#: A request to sum up THIS chat (field test of 2026-12-22: after three turns,
+#: "a summary of all the messages you sent me since we started" was answered
+#: "I don't have access to a log of our past messages").
+_RECAP_CHAT = re.compile(
+    r"\b(?:summari[sz]e|summary|recap|sum\s+up)\b[\s\S]{0,80}?"
+    r"(?:\bsince we (?:started|began)\b|\b(?:this|our) (?:chat|conversation)\b"
+    r"|\b(?:messages?|everything|all)\b[\s\S]{0,20}?\byou(?:'ve| have)? (?:sent|said|told)\b"
+    r"|\bwhat (?:you|we)(?:'ve| have)? (?:said|told|talked|discussed)\b)", re.I)
+_RECAP_OTHER_DAY = re.compile(r"\b(?:yesterday|last (?:week|month|night|time)|(?:other|past|old|"
+                              r"previous|earlier) (?:chats?|conversations?|day))\b", re.I)
+_RECAP_NOTE = ("Your earlier replies in this chat are in the messages above, and you can read "
+               "them. Answer from them. Do not say you have no log or access to them.")
+
+
+def with_recap_note(msgs: list) -> list:
+    """A copy with that note, only when the chat really holds earlier replies."""
+    text = _newest_user_text(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if (not users or not text or not _RECAP_CHAT.search(text) or _RECAP_OTHER_DAY.search(text)
+            or not any(isinstance(m, dict) and m.get("role") == "assistant" and m.get("content")
+                       for m in msgs[:users[-1]])):
+        return list(msgs)
+    at = users[-1]
+    return list(msgs[:at]) + [{"role": "system", "content": _RECAP_NOTE}] + list(msgs[at:])
+
+
+#: The "how sure" line this PC adds under an answer, at the end of an earlier one.
+_OLD_SURE_LINES = re.compile(
+    r"(?:\s*\b(?:Unsure|Not sure|Fairly sure): from memory, I didn't look it up\.)+\s*$")
+
+
+def without_old_sure_lines(msgs: list) -> list:
+    """Earlier answers without that line, so the model does not learn to write
+    it itself and have it appear twice (field test of 2026-12-22)."""
+    out = []
+    for m in msgs:
+        if (isinstance(m, dict) and m.get("role") == "assistant"
+                and isinstance(m.get("content"), str) and _OLD_SURE_LINES.search(m["content"])):
+            m = dict(m, content=_OLD_SURE_LINES.sub("", m["content"]))
+        out.append(m)
+    return out
+
+
+#: The owner mentions asking the cloud. A wording the router did not take as a
+#: request reaches this PC's model, which said "sending" and was then corrected
+#: (field test of 2026-12-22). Nothing about the routing changes.
+_CLOUD_MENTION = re.compile(r"\b(?:ask|send|get|use|try)\b[^.!?\n]{0,40}\bcloud\b", re.I)
+_CLOUD_LOCAL_NOTE = ("You are running on this PC and nothing has been sent to any cloud "
+                     "service for this message. Never say you are sending or asking. If the "
+                     "owner wants the cloud, tell them to say: send this to the cloud, "
+                     "followed by the question.")
+
+
+def with_cloud_mention_note(msgs: list) -> list:
+    """A copy with that note before the newest user message, when it names the cloud."""
+    text = _newest_user_text(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not text or not _CLOUD_MENTION.search(text):
+        return list(msgs)
+    at = users[-1]
+    msg = {"role": "system", "content": _CLOUD_LOCAL_NOTE}
     if at == 0:
         return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
     return list(msgs[:at]) + [msg] + list(msgs[at:])
@@ -22472,12 +22638,17 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # See the block above tidy_assistant_whitespace - the warm-up and the real
     # turn must both go through here, or their prefixes differ.
     out = tidy_assistant_whitespace(msgs)
+    out = without_old_sure_lines(out)
     # The real cloud connection state, so the local model cannot deny an API
     # that is chosen and has a saved key (owner-reported bug, 2026-10-31).
     out = with_cloud_state_note(out)
     # The PC-facts line is only for a question about this PC (2026-10-31): the
     # model otherwise denied it could read disk/RAM/CPU facts.
     out = with_pc_facts_note(out)
+    # Today's date and the time, only for a question that needs them.
+    out = with_date_note(out)
+    out = with_recap_note(out)
+    out = with_cloud_mention_note(out)
     # The tool dossier (2026-11-04): only for a turn about one of its own tools,
     # and "" on every other turn - so this adds nothing and the warm-up sends
     # exactly what it sent before. Reference material, not instruction, so it
@@ -24998,6 +25169,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 read=(None if not gate_why else
                       (lambda att, limit, why=gate_why: {"ok": False, "why": why})))
             if file_text.get("read"):
+                note_file_read(_seen_id, file_text.get("name"))
                 say_step("tool_started", FILE_TEXT_TOOL)
                 # Exactly as a reading tool's result: counted, flagged (the
                 # injection advisory reads it), and what a card's arguments are
@@ -25014,6 +25186,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 tell_owner(file_text["said"])
                 said["gap"] = True
                 say_step("tool_finished", FILE_TEXT_TOOL, ok=False)
+        else:
+            convo = with_file_gone_note(convo, _seen_id)
         # Is the model still to be loaded (after standby, or the first
         # question of the day)? Asked once, after the refusal check, so
         # nothing is asked of a machine that is not this PC.
@@ -25446,7 +25620,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 _jc_line = _JC.after_answer(
                     _newest_user_text(messages), "".join(model_words), steps,
                     getattr(watch, "facts", ()), _conf_verdict)
-                if _jc_line:
+                if _jc_line and _jc_line not in "".join(model_words):
                     tell_owner(_jc_line)
             except ClientGone:
                 raise
@@ -26210,6 +26384,15 @@ CALC_CLAIM_CORRECTION = (
     "(Correction - that figure was not worked out by the calculator: no calculation "
     "tool ran in this answer. Ask me to calculate it and I will use the calculator.)")
 
+#: An answer that says it looked at the calendar (field test of 2026-12-22:
+#: "I calculated the sum and checked the calendar" after a date from memory).
+#: "I ... checked" only, and never across a "not".
+_CALENDAR_CLAIM = re.compile(
+    r"\bi(?:'ve|\s+have|\s+just|\s+also)?\s+(?:(?!not\b|never\b)[^.!?\n]){0,40}?"
+    r"(?<!n't )\bchecked\s+(?:the|your|my)\s+calendar\b", re.I)
+CALENDAR_CLAIM_CORRECTION = (
+    "(Correction - I did not check a calendar in this answer: no calendar was read.)")
+
 #: An answer that says a web-search approval is in force. THE FIELD TEST OF
 #: 2026-11-02 is the reason this exists: asked in two natural ways, the model
 #: answered "Understood. Search is approved for this conversation" with NO card
@@ -26298,6 +26481,12 @@ def _guide_claim_line(text: str, steps: list) -> str:
     with no feature_guide step behind it, or "". D1c."""
     if _GUIDE_CLAIM.search(text or "") and not _ran_any(steps, (FEATURE_GUIDE_TOOL,)):
         return GUIDE_CLAIM_CORRECTION
+    return ""
+
+
+def _calendar_claim_line(text: str, steps: list) -> str:
+    if _CALENDAR_CLAIM.search(text or "") and not _ran_any(steps, ("calendar_read",)):
+        return CALENDAR_CLAIM_CORRECTION
     return ""
 
 
@@ -26703,6 +26892,16 @@ def _off_tool_hint(owner_words: str, enabled=None) -> str:
     return ""
 
 
+def _already_said_off(answer: str, line: str) -> bool:
+    """The answer itself already says this tool is switched off and where to turn
+    it on, so the same line under it would say it twice (field test of
+    2026-12-22)."""
+    m = re.search(r'Settings, (?:Tools|What asks first), "([^"]+)" turns it on', line)
+    said = str(answer or "").lower()
+    return bool(m and "switched off" in said and "settings" in said
+                and m.group(1).lower() in said)
+
+
 def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
     """The switch lines for a request whose tool ships switched off, or [].
 
@@ -26846,7 +27045,8 @@ def _claim_corrections(text: str, steps: list, watch, enabled=None) -> list:
     phone-switch and switched-off checks need. Never raises.
     """
     out: list = []
-    for fn in (_search_claim_line, _guide_claim_line, _calc_claim_line):
+    for fn in (_search_claim_line, _guide_claim_line, _calc_claim_line,
+               _calendar_claim_line):
         try:
             line = fn(text, steps)
         except Exception:
@@ -26900,7 +27100,8 @@ def _claim_corrections(text: str, steps: list, watch, enabled=None) -> list:
         out.append(line)
     try:
         for line in _off_tool_lines(words, steps, enabled=enabled):
-            out.append(line)
+            if not _already_said_off(text, line):
+                out.append(line)
     except Exception:
         pass
     return out

@@ -2826,6 +2826,79 @@ SUGGESTIONS_NO_RULE = Repair(
 )
 
 
+#: Rows the 2026-12-22 comparison of the owner's gate with the published base
+#: still found missing after every other repair.
+IMAGE_AND_CALL_ROWS = Repair(
+    name="image-and-call-rows",
+    filename="jarvis_gate.py",
+    probes=('"convert_images": ("yes"', '"delete_call_recording": (',
+            '"convert_images",  # jarvis_image_convert.py', '"convert_images": "convert_images"'),
+    pieces=(
+        Piece(
+            anchor='_RISK: dict[str, tuple[str, str, str]] = {\n',
+            replace_with=(
+                '_RISK: dict[str, tuple[str, str, str]] = {\n'
+                "    # tools/repair_live_backend_gaps.py (2026-12-22): copied from\n"
+                "    # jarvis-backend/jarvis_gate.py.\n"
+                '    "convert_images": ("yes", "local", "writes ONE new file beside your pictures on this PC - one PDF made from them, or one picture saved in another format; no picture and no existing file is changed or overwritten (a new name is used instead), nothing is deleted and nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),\n'
+                '    "delete_call_recording": ("no", "local", "deletes one recorded call from this PC - its audio, its transcript and its receipt, which is also its row in the list of recordings; the Obsidian note it was filed into is a separate document and stays; nothing is sent anywhere, and it cannot be undone"),\n'
+            ),
+        ),
+        Piece(
+            anchor='_NO_RULE_FROM_DENIAL = frozenset({\n',
+            replace_with=(
+                '_NO_RULE_FROM_DENIAL = frozenset({\n'
+                "    # tools/repair_live_backend_gaps.py (2026-12-22): copied from\n"
+                "    # jarvis-backend/jarvis_gate.py.\n"
+                '    "convert_images",  # jarvis_image_convert.py acts only on tier "ask": ONE card per new file (2026-11-18)\n'
+            ),
+        ),
+        Piece(
+            anchor='_TOOL_ACTIONS: dict[str, str] = {\n',
+            replace_with=(
+                '_TOOL_ACTIONS: dict[str, str] = {\n'
+                "    # tools/repair_live_backend_gaps.py (2026-12-22): copied from\n"
+                "    # jarvis-backend/jarvis_gate.py.\n"
+                '    "convert_images": "convert_images",\n'
+            ),
+        ),
+    ),
+    why="without these rows the picture and call-recording cards read as "
+        "unclassified actions",
+)
+
+PHONE_NO_RULE_ROWS = Repair(
+    name="phone-no-rule-rows",
+    filename="jarvis_gate.py",
+    probes=('"app_build_android",  # jarvis_android_builder.py',
+            '"app_install_android",  # jarvis_android_builder.py',
+            '"send_file_to_phone",  # jarvis_send_file.py'),
+    pieces=(
+        Piece(
+            anchor='_NO_RULE_FROM_DENIAL = frozenset({\n',
+            replace_with=(
+                '_NO_RULE_FROM_DENIAL = frozenset({\n'
+                "    # tools/repair_live_backend_gaps.py (2026-12-22): copied from\n"
+                "    # jarvis-backend/jarvis_gate.py.\n"
+                '    "app_build_android",  # jarvis_android_builder.py acts only on tier "ask": ONE card per Gradle build, naming the exact command (2026-10-30)\n'
+                '    "app_install_android",  # jarvis_android_builder.py acts only on tier "ask": ONE card per install, naming the exact adb command (2026-10-30)\n'
+                '    "send_file_to_phone",  # jarvis_send_file.py acts only on tier "ask": ONE card per file, and its own prepare_route refuses any other tier; a denial is about that one file, not a standing rule (2026-11-14)\n'
+            ),
+        ),
+    ),
+    why="without these entries a denied app-build or send-to-phone card would "
+        "offer to remember 'no' as a standing rule",
+)
+
+MODEL_CARD_NAME = Repair(
+    name="model-card-name",
+    filename="jarvis_gate.py",
+    probes=("jarvis_card_words.name_the_model(item, notice)",),
+    anchor='        "approve_ok": False,\n    }\n',
+    replace_with='        "approve_ok": False,\n    }\n\n\n# --------------------------------------------------------------------------\n#   The model-switch card names the new model (the owner\'s choice, 2026-12-22)\n# --------------------------------------------------------------------------\n# The second card that names its subject (see notice_for\'s own note on the\n# first). jarvis_card_words.name_the_model takes only a plain model name.\n_notice_without_model = notice_for\n\n\ndef notice_for(item: dict) -> dict:\n    notice = _notice_without_model(item)\n    try:\n        import jarvis_card_words\n        return jarvis_card_words.name_the_model(item, notice)\n    except Exception:\n        return notice\n',
+    why="the model-switch card does not name the new model",
+)
+
 REPAIRS = {r.name: r for r in (SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
@@ -2855,6 +2928,7 @@ REPAIRS = {r.name: r for r in (SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPD
                               GATE_TOOL_ACTIONS, VAULT_TOOL_ACTIONS,
                               READ_WEB_PAGES_GATE_ROWS, WEB_ARCHIVE_GATE_ROWS, QUIZ_ME_TOOL_ACTION,
                               SKILL_IMPORT_RISK, SKILL_IMPORT_NO_RULE,
+                              IMAGE_AND_CALL_ROWS, PHONE_NO_RULE_ROWS, MODEL_CARD_NAME,
                               HISTORY_ROUTES, CARD_TIMER,
                               UNKNOWN_RISK)}
 
@@ -3061,7 +3135,21 @@ def _live_lineage_state(repair: Repair, text: str) -> Optional[tuple]:
 
 
 def read(path: Path) -> str:
-    return path.read_bytes().decode("utf-8", errors="strict")
+    """The file's text, with Windows line endings read as plain ones.
+
+    Every anchor here is written with "\n". A live file saved with CRLF on every
+    line matched NONE of them, and each repair said the install had drifted
+    (the owner's jarvis_gate.py, 2026-12-22: 3,995 CRLF lines, no bare LF).
+    A file that MIXES the two is left exactly as it is, so nothing is rewritten
+    that the repair did not mean to touch."""
+    text = path.read_bytes().decode("utf-8", errors="strict")
+    return text.replace("\r\n", "\n") if _newline_of(text) == "\r\n" else text
+
+
+def _newline_of(text: str) -> str:
+    """"\r\n" when EVERY line ends that way, else "\n"."""
+    crlf = text.count("\r\n")
+    return "\r\n" if crlf and crlf == text.count("\n") else "\n"
 
 
 def _anchor_problem(repair: Repair, text: str) -> str:
@@ -3144,6 +3232,7 @@ def apply_one(live: Path, repair: Repair, *, stamp: str) -> str:
             new = new.replace(piece.anchor, piece.replace_with, 1)
         for old, replacement in repair.extra_edits:
             new = new.replace(old, replacement, 1)
+    newline = _newline_of(p.read_bytes().decode("utf-8", errors="strict"))
     backup = p.with_name(p.name + f".before-repair-{stamp}")
     # ONE backup per file per run, holding the file as it was BEFORE this run's
     # first write. This matters now that two repairs write the same file
@@ -3154,7 +3243,7 @@ def apply_one(live: Path, repair: Repair, *, stamp: str) -> str:
         shutil.copy2(p, backup)
     fd, tmpname = tempfile.mkstemp(prefix=p.name + ".", suffix=".tmp", dir=str(live))
     try:
-        with open(fd, "w", encoding="utf-8", newline="\n") as fh:
+        with open(fd, "w", encoding="utf-8", newline=newline) as fh:
             fh.write(new)
         if lineage is not None:
             wrote = Path(tmpname).read_text(encoding="utf-8").replace("\r\n", "\n")
