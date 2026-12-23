@@ -2252,7 +2252,10 @@ def backup_now(folder, *, code: Optional[str] = None) -> dict:
         except OSError:
             pass
         raise
-    _retain(real, keep_name=name)
+    if not manifest.get("excluded_dbs"):
+        # A backup with a database left out never pushes out an older one: that
+        # older file may hold the only copy of what is missing (2026-12-22).
+        _retain(real, keep_name=name)
     return {"name": name, "at": at, "counts": manifest, "recovery_code": made_code,
             "size": dest.stat().st_size}
 
@@ -2774,6 +2777,12 @@ DELETE_LAST_WORDS = {
 }
 
 
+KEPT_OLDER_WORDS = (
+    "Your older backups were NOT deleted. The fresh backup is missing something, so an "
+    "older one may be the only copy of it. Write down the new backup's recovery code now "
+    "- it is shown once.")
+
+
 def delete_older_card(names: list) -> str:
     return "\n".join([
         "Delete your older backups?",
@@ -2828,6 +2837,10 @@ def _delete_older_now(folder: str) -> dict:
     deleted. {"fresh": backup_now's answer, "deleted": n}."""
     fresh = backup_now(folder)
     deleted = 0
+    if (fresh.get("counts") or {}).get("excluded_dbs"):
+        # The fresh one is not whole, so an older file may be the only copy of
+        # what it lacks. Deleting cannot be undone; the owner is told instead.
+        return {"fresh": fresh, "deleted": 0, "kept_older": True}
     for row in list_backups(folder):
         if row["name"] == fresh["name"]:
             continue
@@ -2874,7 +2887,7 @@ def _decide_delete(pid: str, names: list, folder: str, gate: Callable, tier_of: 
     # if a database was left out of it, this "done" sentence says so rather
     # than leaving the owner with a backup they believe is complete.
     warns = manifest_warnings(fresh.get("counts"))
-    message = DELETE_LAST_WORDS["deleted"]
+    message = KEPT_OLDER_WORDS if done.get("kept_older") else DELETE_LAST_WORDS["deleted"]
     if warns:
         message = message + " WARNING: " + "; and ".join(warns) + "."
     _delete_finish(pid, "deleted", deleted=done["deleted"],
@@ -3702,6 +3715,15 @@ def _apply_restore(zip_bytes: bytes) -> dict:
             # listed first: cleaned up even if half-written
             staged.append((dest, tmp, is_db, group, shown))
             tmp.write_bytes(data)
+            if is_db or group in ("settings_files", "notes_files"):
+                # On the disk before it takes a real file's name, so a power cut
+                # cannot leave the owner's data as an empty file. A folder that
+                # refuses fsync (some network shares) must not stop a restore.
+                try:
+                    with open(tmp, "rb+") as fh:
+                        os.fsync(fh.fileno())
+                except OSError:
+                    pass
     except BaseException as exc:
         _remove_all([t for _d, t, _i, _g, _s in staged])
         raise RestoreError(f"could not prepare the files ({type(exc).__name__})") from exc
@@ -3761,6 +3783,20 @@ def _apply_restore(zip_bytes: bytes) -> dict:
             if history_refused and is_db and dest.name == CHAT_HISTORY_DB:
                 # Refused just above: the live file (and its key) is untouched.
                 continue
+            if is_db:
+                # The old write log goes BEFORE the new database arrives. SQLite
+                # replays any -wal it finds beside a database, so a power cut
+                # between the two steps, taken the other way round, wrote the old
+                # rows over the restored ones and still passed its own check.
+                sides = [dest.parent / (dest.name + suffix) for suffix in ("-wal", "-shm")]
+                for side in sides:
+                    if side.exists():
+                        moved = dest.parent / f".{side.name}.{tag}.old"
+                        shutil.copyfile(side, moved)
+                        aside.append((side, moved))
+                _fold_in_wal(dest)
+                for side in sides:
+                    side.unlink(missing_ok=True)
             old = None
             if dest.exists():
                 old = dest.parent / f".{dest.name}.{tag}.old"
@@ -3769,14 +3805,6 @@ def _apply_restore(zip_bytes: bytes) -> dict:
             os.replace(tmp, dest)
             if shown:
                 done[group].append(shown)
-            if is_db:
-                for suffix in ("-wal", "-shm"):
-                    side = dest.parent / (dest.name + suffix)
-                    if side.exists():
-                        moved = dest.parent / f".{side.name}.{tag}.old"
-                        shutil.copyfile(side, moved)
-                        aside.append((side, moved))
-                        side.unlink()
     except BaseException as exc:
         problems = _put_back(swapped, aside)
         _remove_all([t for _d, t, _i, _g, _s in staged])
@@ -3865,6 +3893,23 @@ def _apply_restore(zip_bytes: bytes) -> dict:
     elif applied["voice_needs_re_enrolment"]:
         applied["voice_note"] = VOICE_REENROL_NOTE
     return applied
+
+
+def _fold_in_wal(path: Path) -> None:
+    """Best effort: move what is in a database's -wal into the database itself,
+    so the live file is whole on its own once the -wal is taken away. A file
+    that cannot be opened is left for the caller, which keeps a copy of both."""
+    if not path.is_file():
+        return
+    try:
+        import jarvis_sqlite
+        conn = jarvis_sqlite.connect(str(path), timeout=2)
+        try:
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        finally:
+            conn.close()
+    except Exception:                              # noqa: BLE001 - best effort
+        pass
 
 
 def _remove_all(paths) -> None:

@@ -962,7 +962,7 @@ its own Settings code. A switch's value is `"on"` or `"off"`; `theme` is `"react
 `"daylight"` or `"contrast"`; `pip` is `"off"`, `"face"`, `"thread"` or `"live"`. The
 PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 `follow_system`, `heard_sound`, `open_bar_button` and `theme`; the phone reads
-`follow_system`, `heard_sound`, `theme`, `floating_bubble`, `pip`, `app_lock`,
+`follow_system`, `heard_sound`, `keep_reading`, `theme`, `floating_bubble`, `pip`, `app_lock`,
 `private_lists` and `swipe_to_decide`. A key the app does not keep is never sent to it
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint
@@ -1190,6 +1190,10 @@ so its marks say nothing about it.
 any other - the same tools, the same approval cards, the same local-first
 routing - except that:
 
+- **it never uses the cloud** (the owner's decision, 2026-12-22): no cloud
+  lane, no offer of one, the standing switch reads as off, and nothing goes to
+  an AI service. A message that asks for the cloud is told so. A web search is
+  not the cloud and is unchanged.
 - **no fact is recalled**: no search, no pinned list, and nothing the older
   word list over the jsonl might find. In place of the FACTS block the model
   gets one fixed system line, in the same place: "This is a temporary chat.
@@ -16460,6 +16464,15 @@ each uses the ones above.
   button to the app that played sound last, and some phones open their
   assistant on a hold; the screen no longer explains this (removed
   2026-10-26 at the owner's request).
+- **A headset's voice-command press** (Android `VOICE_COMMAND`, 2026-12-22):
+  opens the Live screen, where the owner taps Start. With the phone's own
+  switch "Start Atlas Live from my headphone button" (Settings, Security; off
+  by default, turning it on asks for the fingerprint or PIN) the press starts
+  Live with no tap, only while the phone is unlocked, a Bluetooth headset with
+  a microphone is connected and App lock is not asking
+  (`voice/HeadsetStart.kt`). Any app can send that signal, so another app
+  could start it too while the switch is on. It starts through the same route
+  and voice check as the Start button; no route changed.
 - **"Live ended - Resume"** (phone): after Live ended here and the PC says
   `resumable`, a notification kept on the phone offers Resume Live for the
   rest of `limits.resume_s`; Resume opens the app and starts Live in the
@@ -38195,7 +38208,7 @@ not overlap and the new module imports nothing from the old one.
   rather than being silently dropped;
 - `summary` - one plain-words line, and `wrote_anything: false`.
 
-The four categories, and what each does when cleared:
+The five categories, and what each does when cleared:
 
 | Category | What it is | Action | Planned by default |
 |---|---|---|---|
@@ -38203,6 +38216,7 @@ The four categories, and what each does when cleared:
 | `logs` | Jarvis's own `_jarvis-logs` folder | **move to quarantine** - never deleted | no; ask for it by name |
 | `old_deploy_snapshots` | `_jarvis-deploy-backup-*` folders and `.before-*`/`.backup-*`/`.old-*` copies an update left behind (a plain `.bak` is deliberately NOT on the list: it may be the only copy of something) | **move to quarantine** - never deleted | no; ask for it by name |
 | `temp_files` | scratch files with Jarvis's own prefixes (`jarvis-`, `f6-`, `openjarvis-`) in `%TEMP%` | **delete** | no; ask for it by name |
+| `set_aside` | what earlier cleanups moved aside: the `jarvis-quarantine--<date>` folders in `storage-quarantine` (2026-12-22) | **delete** - this is what frees the space | no; ask for it by name |
 
 **The dry run names every path.** `GET /api/storage/cleanup/plan?categories=`
 builds the exact list of absolute paths, bytes and per-category totals, one
@@ -38211,7 +38225,14 @@ and every candidate it refused with the reason. It writes nothing at all
 (`plan_cleanup()`'s docstring and the tests). A plan of more than 60 items is
 refused rather than summarised - "clear one category at a time" - because a card
 that cannot list what it authorises is not a card. Only Python cache is planned
-when no category is named: the other three are offered, never assumed.
+when no category is named: the others are offered, never assumed.
+
+**Emptying what was set aside** (`set_aside`, 2026-12-22; in chat: "empty the
+set-aside files"). It is the one thing under `~/.openjarvis` a cleanup may touch,
+and only this far: a folder directly inside `storage-quarantine`, named
+`jarvis-quarantine--<date>`, holding only what a cleanup puts there, with no link
+or junction anywhere in it. Anything else is refused with the reason. The same
+one card, the same re-check, and a folder with a file in use is left whole.
 
 **Nothing happens without ONE card.** `POST /api/storage/cleanup` builds a fresh
 plan and raises ONE approval card under the action `storage_cleanup`, which is
@@ -38459,9 +38480,9 @@ asks Ollama one question, reads Ollama's own counters out of the reply, samples
 the graphics cards, and writes ONE row; the run then writes a second row with
 the setup and the median/min/max over its repeats. Every row goes to
 `~/.openjarvis/bench.jsonl` - a NEW file with its own allowlist, its own 500-run
-cap and a 2 MB ceiling. **`speed.jsonl` is never opened**: that file's promise
-is that rows are never deleted or rewritten, and this feature has a DELETE in a
-later phase, so mixing them would widen the allowlist that currently guarantees
+cap and a 2 MB ceiling. **`speed.jsonl` is never opened**: in that file only the
+oldest rows are ever dropped, past 10 MB (2026-12-22), and this feature has a
+DELETE in a later phase, so mixing them would widen the allowlist that currently guarantees
 no conversation text can be written and would overload `speed.jsonl`'s
 `view()`.
 

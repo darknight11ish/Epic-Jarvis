@@ -97,6 +97,21 @@ with P._Loading("pictures", timed=True):
           got[0]["percent"] is None and got[0]["seconds_left"] is None, got)
 P.chosen_window = _orig_chosen
 P._times_path().unlink()
+
+# A slow load says when it ends; a quick one, or a card still waiting, says nothing.
+_told: list = []
+_real_tell, P._tell_loaded = P._tell_loaded, _told.append
+_real_after, P.TELL_AFTER_SECONDS = P.TELL_AFTER_SECONDS, 0.0
+for _code, _body in ((200, {"changed": True}), (409, {"ok": False}), (202, {"ok": True})):
+    with P._Loading("general", timed=False) as _mark:
+        _mark.result((_code, _body))
+check("a slow load is announced: ready, then did not load, and nothing for a waiting card",
+      len(_told) == 2 and _told[0].endswith("is ready.") and "did not load" in _told[1], _told)
+P.TELL_AFTER_SECONDS = _real_after
+with P._Loading("general", timed=False) as _mark:
+    _mark.result((200, {"changed": True}))
+check("... and a quick load is not", len(_told) == 2, _told)
+P._tell_loaded = _real_tell
 with P._Loading("fast", timed=True):
     got = TC.now_items()
     check("no earlier load and no measured cold load means no percent",

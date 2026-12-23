@@ -613,8 +613,7 @@ export const UPDATE_BOTH = {
           "top of it." },
       { step: "desktop", state: "skipped", logDir: null, tail: "",
         detail: "Not installed. The backend step did not finish, so nothing was put on top " +
-          "of it. Fix what the log above says, then run this again - and Install on its own " +
-          "below still works if you only want the desktop half." },
+          "of it. Fix what the log above says, then press Update everything again." },
     ],
     updatedBoth: false,
     restartNeeded: true,
@@ -4472,6 +4471,12 @@ export async function open(browser, base, file, data, viewport) {
         else localStorage.setItem(k, v);
       }
     }, data.storage);
+  }
+  // Settings opens short ("More settings", settings-more.js). A test is about
+  // a card, not about that button, so it opens the whole page unless it asks
+  // for the short one with `short: true`.
+  if (file.startsWith("settings.html") && !(data && data.short)) {
+    await page.addInitScript(() => sessionStorage.setItem("jarvis.settings.more", "1"));
   }
   await page.goto(`${base}/${file}`);
   await page.waitForTimeout(500);

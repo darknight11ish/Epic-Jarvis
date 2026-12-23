@@ -292,6 +292,7 @@ import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
 import { markLabels, thumbsOn } from "./answer-thumbs.js";
 import { addStep, finishSteps, paintSteps, stepsOn } from "./answer-steps.js";
+import { paintUsage, usageFromLine, usageOn } from "./answer-usage.js";
 import { cardFor, jobOn, paintJobCard } from "./job-card.js";
 import { saveOpenBarShown } from "./hud-window.js";
 import { askOnTheSide, planRunning, shouldAskOnTheSide, sideQuestionBusy } from "./task-progress.js";
@@ -457,6 +458,7 @@ const dom = {
   answerMemoryNote: $("answer-memory-note"),
   answerSources: $("answer-sources"),
   answerSteps: $("answer-steps"),
+  answerUsage: $("answer-usage"),
   jobCard: $("job-card"),
   answerSourcesLine: $("answer-sources-line"),
   answerSourcesList: $("answer-sources-list"),
@@ -681,6 +683,8 @@ const state = {
   phase: "idle",
   /** Steps under answers (answer-steps.js): this answer's tool rows. */
   answerSteps: [],
+  /** Tokens and speed (answer-usage.js): this answer's numbers, or null. */
+  answerUsage: null,
   /** The job card (job-card.js): the last card seen for this answer, or null. */
   jobCard: null,
   /** This turn was sent by voice, so its reply gets spoken back too - set
@@ -4087,6 +4091,9 @@ function consumeLine(rawLine) {
     // drawn once the answer is done (answer-buttons.js).
     const buttons = buttonsFromLine(line);
     if (buttons) state.answerButtons = buttons;
+    // `: jarvis-usage {json}`: token counts and speed, shown when done.
+    const usage = usageFromLine(line);
+    if (usage) state.answerUsage = usage;
     // `: jarvis-undo <id>`: a change this answer made, for its Undo button.
     const undoId = idFromLine(line);
     if (undoId && undoChangeView) undoChangeView.offer([undoId]);
@@ -4773,6 +4780,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // Steps under answers (answer-steps.js): a new question starts its own list.
   state.answerSteps = [];
   paintSteps(dom.answerSteps, [], false);
+  state.answerUsage = null;
+  paintUsage(dom.answerUsage, null, false);
   // The job card (job-card.js): a new question has none until the PC says.
   state.jobCard = null;
   paintJobCard(dom.jobCard, null);
@@ -5275,6 +5284,7 @@ function finishStream(phase, statusText) {
   paintAnswerMark();
   state.answerSteps = finishSteps(state.answerSteps);
   paintSteps(dom.answerSteps, state.answerSteps, stepsOn());
+  paintUsage(dom.answerUsage, state.answerUsage, usageOn());
   // A long answer's job card closes to "Done · took 48 s".
   paintJobCard(dom.jobCard, null, jobOn() ? state.jobCard : null);
   // "Used 2 memories" on an answer that came back, and whether a temporary

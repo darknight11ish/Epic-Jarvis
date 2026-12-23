@@ -353,6 +353,25 @@ def t_the_owner_can_be_found_by_identity_and_address_words():
               repr(RT._PRIVATE.search(q)))
 
 
+def t_a_social_security_number_said_the_everyday_way():
+    """Found in the 2026-12-22 security review: "my social is 123 45 6789" (with
+    spaces, or with no separator) matched nothing, so Atlas Live's cloud brain
+    could be sent it. Every spelling below stays on this PC."""
+    for q in ("my social is 123 45 6789", "my social is 123456789",
+              "my social number is 123-45-6789", "is 123 45 6789 valid",
+              "my national insurance number is QQ 12 34 56 C",
+              "my NI number is QQ123456C"):
+        d = RT.choose(q + PAD, local_model="local", lanes=LANES,
+                      budget=RT.Budget(path=None), owner_said_yes=True)
+        check(f"{q!r} stays on the local model",
+              d.lane == "local" and d.gate in ("private", "secret"), repr(d))
+    for q in ("my social life is quiet lately", "is my social media post any good",
+              "add 123 45 678 and 12", "the range 900 12 3456 is not one",
+              "the part is 123-45 6789"):
+        check(f"CONTROL: {q!r} is not private",
+              not RT.is_private(q) and not RT.looks_like_a_secret(q))
+
+
 def t_diagnos_is_private_only_in_a_medical_context():
     """Q7 P0 (the owner's ruling, 2026-11-07): the backstop matched
     `\\bdiagnos\\w*`, so "diagnose this test failure" was kept on the local
@@ -477,6 +496,7 @@ if __name__ == "__main__":
                t_the_answering_loop_says_it_itself,
                t_health_medicine_and_pregnancy_words,
                t_the_owner_can_be_found_by_identity_and_address_words,
+               t_a_social_security_number_said_the_everyday_way,
                t_diagnos_is_private_only_in_a_medical_context,
                t_personal_life_stays_local_but_ordinary_tech_does_not,
                t_an_ollama_cloud_model_is_never_local,

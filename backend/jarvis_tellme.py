@@ -1212,8 +1212,11 @@ _LOCK = threading.RLock()
 
 def _db(sched=None):
     import sqlite3
+    import jarvis_sqlite
     path = (sched or _sched()).path
-    c = sqlite3.connect(path, timeout=30)
+    # The scheduler's own file, so it is opened the scheduler's way: a locked
+    # schedule.db needs its key, and plain sqlite3 says "file is not a database".
+    c = jarvis_sqlite.connect(path, timeout=30)
     c.row_factory = sqlite3.Row
     c.executescript(_SCHEMA)
     have = {r["name"] for r in c.execute("PRAGMA table_info(tellme)").fetchall()}

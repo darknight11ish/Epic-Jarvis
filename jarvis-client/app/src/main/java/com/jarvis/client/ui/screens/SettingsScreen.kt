@@ -445,8 +445,11 @@ fun SettingsScreen(
         var openGroup by rememberSaveable {
             mutableStateOf(target?.let { SettingsJump.groupOf(it)?.id })
         }
+        // Whether the rows behind "More settings" are showing, for this visit.
+        var moreOpen by rememberSaveable { mutableStateOf(target in SettingsJump.ADVANCED) }
         fun openFor(key: String) {
             SettingsJump.groupOf(key)?.let { openGroup = it.id }
+            if (key in SettingsJump.ADVANCED) moreOpen = true
         }
         ScrollToKeyOnce(
             listState,
@@ -498,7 +501,8 @@ fun SettingsScreen(
             if (searching) {
                 key in matching || key == SettingsJump.SEARCH_KEY
             } else {
-                SettingsJump.groupOf(key)?.id == openGroup
+                SettingsJump.groupOf(key)?.id == openGroup &&
+                    (moreOpen || key !in SettingsJump.ADVANCED)
             }
         }
 
@@ -534,6 +538,8 @@ fun SettingsScreen(
                     open = openGroup == group.id,
                     inside = inside,
                     onToggle = { toggle(group) },
+                    moreOpen = moreOpen,
+                    onMore = { moreOpen = !moreOpen },
                 )
             }
         }
@@ -1372,6 +1378,8 @@ private fun SettingsGroupHeading(
     open: Boolean,
     inside: Int,
     onToggle: () -> Unit,
+    moreOpen: Boolean,
+    onMore: () -> Unit,
 ) {
     val chrome = LocalChrome.current
     // Turned in the draw phase, so the short turn redraws one small box.
@@ -1407,6 +1415,9 @@ private fun SettingsGroupHeading(
             )
             Spacer(Modifier.width(6.dp))
             Chevron(tint = chrome.textMid, modifier = Modifier.graphicsLayer { rotationZ = turn })
+        }
+        if (open && group.rows.any { it in SettingsJump.ADVANCED }) {
+            Quiet(if (moreOpen) SettingsJump.FEWER else SettingsJump.MORE, onClick = onMore)
         }
         if (!open) {
             Text(

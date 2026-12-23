@@ -88,6 +88,9 @@ _PRIVATE_TERMS = [
     r"\bpassword\b", r"\bpassphrase\b", r"\bapi[ _-]?key\b", r"\bsecret\b",
     r"\btoken\b", r"\bcredential\b", r"\bprivate key\b", r"\bseed phrase\b",
     r"\bssn\b", r"\bsocial security\b", r"\bpassport\b",
+    # The same numbers as people say them (2026-12-22): "my social is ...",
+    # and the UK's own. Not a bare "social", which is an everyday word.
+    r"\bmy social (?:is|number)\b", r"\bnational insurance\b", r"\bni number\b",
     # Both spellings. The list otherwise uses American terms (ssn,
     # social security) and only had the British "licence" - so "what's
     # my driver's license number" typed in the owner's own words missed
@@ -399,13 +402,14 @@ def _mask(excerpt: str) -> str:
 # one the cloud card could not catch. These two are checked HERE and not added
 # to `_SECRET_PATTERNS`, because that table is also jarvis_scrub.py's
 # backend.log scrubber, and a bare digit run would scrub every millisecond
-# timestamp in the log. A card number must also pass the Luhn check and start
+# timestamp in the log. The Social Security number may be written with dashes or
+# with spaces (spaces since 2026-12-22). A card number must also pass the Luhn check and start
 # with a card network's first digit (3, 4, 5 or 6), so an order number, a
 # phone number or a timestamp is not one. A false positive keeps a safe
 # question on this PC, which costs quality, never privacy - the same trade the
 # table above makes. Neither finding repeats a digit of the number.
 _CARD_RUN = re.compile(r"(?<![\d.-])[3-6](?:[ -]?\d){12,18}(?![\d.-])")
-_SSN = re.compile(r"(?<![\d-])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\d-])")
+_SSN = re.compile(r"(?<![\d-])(?!000|666|9\d\d)\d{3}([- ])(?!00)\d{2}\1(?!0000)\d{4}(?![\d-])")
 
 
 def _luhn_ok(digits: str) -> bool:
@@ -1303,6 +1307,16 @@ def take_held_ask_reply(messages) -> str:
             f"the cloud and I will answer here.")
 
 
+def _incognito_turn() -> bool:
+    """Is this an Incognito chat? Only chooses the words of the kept-here
+    reply: the cloud lane is already gone (jarvis_presets.cloud_lanes)."""
+    try:
+        import jarvis_private_chat as _pc
+        return bool(_pc.in_incognito_turn())
+    except Exception:
+        return False
+
+
 def explicit_escalation(query) -> bool:
     """Did the owner ask for the cloud in the message itself?
 
@@ -1744,7 +1758,10 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         # "unavailable", not "no-lanes": jarvis_hud.py:1717 tests for exactly
         # this string to rewrite the reason when Jarvis is injecting memory
         # itself. A different name left that branch dead.
-        return local_decision("unavailable", "no cloud lane was offered")
+        kept = local_decision("unavailable", "no cloud lane was offered")
+        if asked and _incognito_turn():
+            _hold_ask(query, "incognito", "an Incognito chat never uses the cloud")
+        return kept
     # Gate 0b (2026-09-28, jarvis_asks_first.py's Lockdown): every way out of
     # this PC asks first or stops - and a cloud model is one. No lane, and no
     # offer to ask about one either: Lockdown means "not now", not "ask me".

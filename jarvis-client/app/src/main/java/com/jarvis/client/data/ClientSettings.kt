@@ -138,6 +138,21 @@ class ClientSettings(context: Context) : HostSource {
         _heardSound.value = value
     }
 
+    private val _keepReading = MutableStateFlow(prefs.getBoolean(KEY_KEEP_READING, false))
+
+    /**
+     * "When I send a new message, keep reading aloud" on this phone, OFF by
+     * default (the owner's ask, 2026-12-22). Off: a new typed message stops
+     * the reading. On: the reading runs to its end. Speaking by voice stops it
+     * either way. This phone's own; the desktop keeps reading already.
+     */
+    val keepReading: StateFlow<Boolean> = _keepReading.asStateFlow()
+
+    fun setKeepReading(value: Boolean) {
+        prefs.edit { putBoolean(KEY_KEEP_READING, value) }
+        _keepReading.value = value
+    }
+
     private val _micPress = MutableStateFlow(MicPress.of(prefs.getString(KEY_MIC_PRESS, null)))
 
     /**
@@ -607,6 +622,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_BARGE_IN = "barge_in"
         const val KEY_ONE_MOMENT = "one_moment"
         const val KEY_HEARD_SOUND = "heard_sound"
+        const val KEY_KEEP_READING = "keep_reading"
         const val KEY_HAPTIC_LEVEL = "haptic_level"
 
         /** The last "Mic button while Atlas is busy" choice the PC told us. */

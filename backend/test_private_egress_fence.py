@@ -9,9 +9,16 @@ the gate reads it when its caller did not say, and `ApiChatbot` carries the
 fact across the thread it sends on. It goes THROUGH the live wrapper
 (`_egress_refusal`), not just the gate, as the register row asked.
 """
+import os
 import sys
+import tempfile
 import threading
 from pathlib import Path
+
+# The router is called below: keep it away from this PC's own config folder.
+_SCRATCH = tempfile.mkdtemp(prefix="jarvis-fence-")
+os.environ["OPENJARVIS_CONFIG_DIR"] = os.environ["JARVIS_CONFIG_DIR"] = _SCRATCH
+os.environ["JARVIS_SUITE_RUNNING"] = "1"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jarvis_private_chat as PC  # noqa: E402
@@ -29,6 +36,40 @@ def check(name, ok, detail=""):
 
 CLOUD = "https://api.deepseek.com/chat/completions"
 LOCAL = "http://127.0.0.1:11434/v1/chat/completions"
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "rebuilt"))
+import jarvis_presets as PR
+import jarvis_router as RT
+import jarvis_chatbot_api as CA
+
+# Incognito ("temporary": true) keeps the turn off the cloud (2026-12-22).
+_msgs = [{"role": "user", "content": "hi"}]
+# A PC with a cloud service chosen and the standing switch on.
+_switch = Path(tempfile.mkdtemp()) / "escalate.json"
+_switch.write_text('{"on": true}', encoding="utf-8")
+_real = (PR.cloud_chosen, PR._escalate_path)
+PR.cloud_chosen, PR._escalate_path = (lambda: True), (lambda: _switch)
+PC.is_private({"messages": _msgs})
+check("control: an ordinary turn has a cloud lane and the switch",
+      PR.cloud_lanes() == [PR.CLOUD_LANE] and PR.escalate_on() is True)
+PC.is_private({"messages": _msgs, "temporary": True})
+check("an Incognito turn is not a private turn", PC.in_private_turn() is False)
+check("an Incognito turn has no cloud lane", PR.cloud_lanes() == [])
+check("an Incognito turn reads the standing switch as off", PR.escalate_on() is False)
+check("an Incognito turn sends nothing to an AI service", CA._in_private_turn() is True)
+PC.is_private({"messages": _msgs, "temporary": "yes"})
+check("only JSON true is Incognito", PC.in_incognito_turn() is False)
+PC.is_private({"messages": _msgs})
+check("the next ordinary turn is not Incognito", PC.in_incognito_turn() is False)
+PR.cloud_chosen, PR._escalate_path = _real
+
+PC.is_private({"messages": _msgs, "temporary": True})
+_ask = "send this to the cloud: how does a heat pump work?"
+RT.choose(_ask, local_model="qwen3:8b", lanes=PR.cloud_lanes())
+_said = RT.take_held_ask_reply([{"role": "user", "content": _ask}])
+check("an ask for the cloud in Incognito says why it was kept here",
+      "Incognito chat never uses the cloud" in _said, _said)
+PC.is_private({"messages": _msgs})
 
 check("outside any turn nothing is private", PC.in_private_turn() is False)
 with PC.turn({"private": True}):
