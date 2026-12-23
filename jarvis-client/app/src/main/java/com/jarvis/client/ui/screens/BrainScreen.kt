@@ -1959,7 +1959,7 @@ private fun ModelsPlate(
                 "stops first, then the new one loads: measured cold loads on " +
                 "this PC ran from about 12 seconds for the smallest model to " +
                 "about 50 seconds for the 26B, and about a minute at worst. " +
-                "Fine once per job, wrong for every question. The model you " +
+                "The model you " +
                 "were on is one line above as \"Roll back to…\", so coming " +
                 "back is one tap.",
             style = MaterialTheme.typography.bodySmall,

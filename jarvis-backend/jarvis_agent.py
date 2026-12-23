@@ -23629,6 +23629,18 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     if not watch.crisis and _phone_open_applies(_newest_user_text(messages),
                                                 live=bool(live_turn)):
         convo = list(convo) + [{"role": "system", "content": PHONE_OPEN_NOTE}]
+    # A question about Atlas itself - its features, what is new, a setting, a
+    # model or an update - gets the facts it is about, looked up in code
+    # (jarvis_atlas_facts.py, 2026-12-22): typed chat and Atlas Live alike.
+    # Nothing of the owner's is in them; a cloud model is not sent them.
+    if not watch.crisis and not _is_cloud_model(model):
+        try:
+            import jarvis_atlas_facts
+            _facts = jarvis_atlas_facts.note_for(_newest_user_text(messages))
+        except Exception:                                  # noqa: BLE001
+            _facts = ""
+        if _facts:
+            convo = list(convo) + [{"role": "system", "content": _facts}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok:

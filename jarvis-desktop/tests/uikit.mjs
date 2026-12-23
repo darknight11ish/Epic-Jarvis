@@ -4450,6 +4450,12 @@ export async function open(browser, base, file, data, viewport) {
       }
     }, data.storage);
   }
+  // Settings opens short ("More settings", settings-more.js). A test is about
+  // a card, not about that button, so it opens the whole page unless it asks
+  // for the short one with `short: true`.
+  if (file.startsWith("settings.html") && !(data && data.short)) {
+    await page.addInitScript(() => sessionStorage.setItem("jarvis.settings.more", "1"));
+  }
   await page.goto(`${base}/${file}`);
   await page.waitForTimeout(500);
   page.__errors = errors;

@@ -27,6 +27,7 @@
  * the storage look stronger than it is.
  */
 
+import { revealAdvanced } from "./settings-more.js";
 import {
   announce,
   applyTheme,
@@ -1616,6 +1617,8 @@ function applyPlace(place) {
   }
   const details = target.closest("details");
   if (details && !details.open) details.open = true;
+  // Behind "More settings": open it, or there is nothing to scroll to.
+  revealAdvanced(place);
   // After the page has loaded and laid out: a scroll made earlier is undone
   // by the browser putting the page back where it was.
   const go = () => requestAnimationFrame(() => {

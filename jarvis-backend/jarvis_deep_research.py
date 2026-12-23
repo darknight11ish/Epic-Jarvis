@@ -487,11 +487,19 @@ def _work(question: str, deps: dict) -> None:
                                        + (f" ({v['why']})." if v["why"] else "."))
             return
         _set(state="searching")
-        results = []
+        results, worked, why = [], 0, ""
         for p in plans:
             out = (search or (lambda pl: JS.run(pl, approved=True)))(p)
             if isinstance(out, dict) and out.get("ok"):
+                worked += 1
                 results += list(out.get("results") or [])
+            elif isinstance(out, dict):
+                why = why or str(out.get("error") or "")
+        if not worked:
+            # Every search failed (no internet, say): that is not "nothing found".
+            _set(state="failed", note="The searches did not work, so there is no report. "
+                                      + (why or "Nothing came back."))
+            return
         urls, by_url = pick_pages(results, resolve=resolve)
         if not urls:
             _set(state="failed", note="The searches ran but found no web pages I could read safely, so "

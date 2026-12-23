@@ -225,6 +225,9 @@ class MainActivity : FragmentActivity() {
      */
     private val startLiveRequested = mutableStateOf<String?>(null)
 
+    /** A headset press that may start Live (voice/HeadsetStart.kt). Never kept behind a lock. */
+    private val headsetStartRequested = mutableStateOf(false)
+
     /**
      * Text shared with "Talk about this in Live" (the Share sheet's second
      * Jarvis entry, the activity-alias ShareToLive): held for the Live
@@ -1255,10 +1258,33 @@ class MainActivity : FragmentActivity() {
         )
         when (what) {
             InternalLaunch.Launch.OPEN_LIVE_SCREEN -> openLiveRequested.value = true
+            InternalLaunch.Launch.HEADSET_PRESS -> {
+                openLiveRequested.value = true
+                // Decided at the press: locked now means never, not "after
+                // you unlock". Reopening from Recents replays the old intent.
+                val replay = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
+                if (replay == 0 && headsetMayStart()) headsetStartRequested.value = true
+            }
             InternalLaunch.Launch.START_LIVE -> startLiveRequested.value = "start"
             InternalLaunch.Launch.RESUME_LIVE -> startLiveRequested.value = "resume"
             else -> Unit
         }
+    }
+
+    /** voice/HeadsetStart.kt's rule, read from this phone now. */
+    private fun headsetMayStart(): Boolean {
+        val security = JarvisRuntime.settings.security.value
+        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
+        val devices = runCatching {
+            getSystemService(android.media.AudioManager::class.java)
+                .availableCommunicationDevices.map { it.type }
+        }.getOrDefault(emptyList())
+        return com.jarvis.client.voice.HeadsetStart.mayStart(
+            settingOn = security.headsetStartsLive,
+            phoneLocked = keyguard?.let { it.isKeyguardLocked || it.isDeviceLocked },
+            appWouldLock = lockSession.wouldLock(android.os.SystemClock.elapsedRealtime(), security),
+            deviceTypes = devices,
+        )
     }
 
     /** The "a website needs you" alert: the Solve it here screen (behind the app lock, as ever). Needs this app's own proof. */
@@ -3035,6 +3061,24 @@ class MainActivity : FragmentActivity() {
             // In the runtime's own scope: clearing the request above restarts
             // this effect, which would cut a start off half-way.
             if (!JarvisRuntime.liveOnHere()) JarvisRuntime.liveStartSoon(resume = how == "resume")
+        }
+
+        // A headset press with the switch on: start Live, no tap. The link may
+        // still be coming up if the press started the app, so it gets a few
+        // seconds; then everything is checked again, with the app in front.
+        LaunchedEffect(headsetStartRequested.value) {
+            if (!headsetStartRequested.value) return@LaunchedEffect
+            headsetStartRequested.value = false
+            // The activity's scope: clearing the request above cancels this effect.
+            lifecycleScope.launch {
+                kotlinx.coroutines.withTimeoutOrNull(RESUME_LINK_WAIT_MS) {
+                    JarvisRuntime.link.first { it == LinkState.CONNECTED }
+                }
+                if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return@launch
+                if (!headsetMayStart() || !JarvisRuntime.isPaired() || JarvisRuntime.liveOnHere()) return@launch
+                val why = JarvisRuntime.actionBlocker()
+                if (why != null) JarvisRuntime.liveNotice(why) else JarvisRuntime.liveStartSoon()
+            }
         }
 
         // "Talk about this in Live": the shared text waits on the Live

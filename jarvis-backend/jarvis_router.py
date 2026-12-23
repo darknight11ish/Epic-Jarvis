@@ -1307,6 +1307,16 @@ def take_held_ask_reply(messages) -> str:
             f"the cloud and I will answer here.")
 
 
+def _incognito_turn() -> bool:
+    """Is this an Incognito chat? Only chooses the words of the kept-here
+    reply: the cloud lane is already gone (jarvis_presets.cloud_lanes)."""
+    try:
+        import jarvis_private_chat as _pc
+        return bool(_pc.in_incognito_turn())
+    except Exception:
+        return False
+
+
 def explicit_escalation(query) -> bool:
     """Did the owner ask for the cloud in the message itself?
 
@@ -1748,7 +1758,10 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         # "unavailable", not "no-lanes": jarvis_hud.py:1717 tests for exactly
         # this string to rewrite the reason when Jarvis is injecting memory
         # itself. A different name left that branch dead.
-        return local_decision("unavailable", "no cloud lane was offered")
+        kept = local_decision("unavailable", "no cloud lane was offered")
+        if asked and _incognito_turn():
+            _hold_ask(query, "incognito", "an Incognito chat never uses the cloud")
+        return kept
     # Gate 0b (2026-09-28, jarvis_asks_first.py's Lockdown): every way out of
     # this PC asks first or stops - and a cloud model is one. No lane, and no
     # offer to ask about one either: Lockdown means "not now", not "ask me".

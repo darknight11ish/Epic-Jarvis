@@ -55,6 +55,13 @@ class InternalLaunchTest {
         assertEquals(Launch.IGNORE, InternalLaunch.decide(null, secret, secret, true))
     }
 
+    @Test
+    fun `a headset press is only a press, never a start on its own`() {
+        val press = android.content.Intent.ACTION_VOICE_COMMAND
+        assertEquals(Launch.HEADSET_PRESS, InternalLaunch.decide(press, null, secret, true))
+        assertEquals(Launch.OPEN_LIVE_SCREEN, InternalLaunch.decide(press, null, secret, false))
+    }
+
     /** Static shortcuts cannot carry a secret, so none may use an action that needs one. */
     @Test
     fun `static shortcuts use none of the proof-only actions`() {
