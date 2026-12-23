@@ -1,13 +1,13 @@
 # The documents, and which ones are current
 
-There are **477 markdown documents** here, adding up to about **15.0 MB**. Neither
+There are **479 markdown documents** here, adding up to about **15.0 MB**. Neither
 number is a guess, and neither is asked to stay still: the documents are written
 to all day, so the count and the size both move. Both were measured on 2026-12-14
 with the two lines below, run from the top of the repository - so run them again
 whenever you want today's numbers rather than this page's:
 
 ```powershell
-(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 477 documents
+(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 479 documents
 "{0:N0}" -f (Get-ChildItem docs -Recurse -Filter *.md |
   Measure-Object -Property Length -Sum).Sum                             # about 15,020,210 bytes
 ```
@@ -92,6 +92,7 @@ Also current, for one area each:
 | [SETTINGS-MERGE-FINDINGS-2026-10-05.md](SETTINGS-MERGE-FINDINGS-2026-10-05.md) | Why the plan to merge the desktop Settings page from 33 cards to about 20 was **parked**, and what a correct retry must satisfy - read from the test suites, not guessed. The page on disk is the unchanged one, so the owner sees no difference. |
 | [ACCOUNT-KEYS-DESIGN.md](ACCOUNT-KEYS-DESIGN.md) | **Keys and accounts set up inside Atlas — a design note to approve.** Status: the owner approved it, and parts A, B and C are built (branch next-account-keys-design, 2026-10-06). |
 | [APP-BUILDER-DESIGN.md](APP-BUILDER-DESIGN.md) | **The app builder - design and milestones (2026-09-28).** Status (2026-09-29): milestone A is built (backend/jarvis_app_workspace.py). |
+| [ANALYTICS-ACTIVITY-DESIGN.md](ANALYTICS-ACTIVITY-DESIGN.md) | An Analytics menu and a plain-words list of what Atlas did, with details and save to a file (**design only, 2026-12-23; the owner's choices are open**). |
 | [APPS-IN-PROJECTS-DESIGN.md](APPS-IN-PROJECTS-DESIGN.md) | **Apps in Projects: design (2026-09-29).** Status (2026-09-29): the backend half is built - backend/jarvis_apps.py, apps-in-projects.patch, the app column, the shared contract file (tools/gen_projects_cases.py), and backend/test_apps.py. |
 | [CAR-MODE-DESIGN.md](CAR-MODE-DESIGN.md) | **Car mode, and changing any setting by asking.** Written 2026-10-09, from the owner's own words: "a phone based car mode with the screen mostly off, voice first, big targets when a glance is safe. and also a phone screen on mode that is specifically designed for being interactive while im in the car." "make sure I can ask jarvis to change any and all settings in chat, with an additional approval card for more intense settings changes that appears when appropriate." |
 | [CHAT-TAGS-DESIGN.md](CHAT-TAGS-DESIGN.md) | **Chat tags and sections in History: design (2026-09-30).** Status: built (re-checked 2026-10-05: backend/jarvis_chat_log.py holds the tags from line 455, backend/jarvis_quick.py the asking, and JARVIS-API section 99 the shapes and words both apps build from; this page called itself a design until the claims register re-checked it). |
