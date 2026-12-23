@@ -1,0 +1,1 @@
+- **A password with spaces is now kept out of saved history whole.** Before, only the first group of an app password like "abcd efgh ijkl mnop" was hidden. The same now covers passwords of several words or in quotes, Atlas's own saved reply, and what memory learning reads. Chats saved before this are not changed: delete any that hold a real password.

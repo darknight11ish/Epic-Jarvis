@@ -192,6 +192,16 @@ def jarvis_turn(text: str) -> dict:
     return {"role": "user", "content": text, "origin": ORIGIN_JARVIS}
 
 
+def _without_passwords(text: str) -> str:
+    """The words the learner reads, with any password, PIN or code taken out,
+    so none can reach a fact or a "remember this?" card."""
+    try:
+        import jarvis_paste_guard
+        return jarvis_paste_guard.guard(text)[0]
+    except Exception:
+        return text
+
+
 def owner_turns(messages: Iterable, origin: str) -> list[dict]:
     """The turns the learner may read: the owner's own words, and only those.
 
@@ -243,7 +253,7 @@ def owner_turns(messages: Iterable, origin: str) -> list[dict]:
         # the model said were not meant for Jarvis - never learned from.
         if live_side_talk(text):
             continue
-        out.append({"role": "user", "content": text})
+        out.append({"role": "user", "content": _without_passwords(text)})
     return out
 
 

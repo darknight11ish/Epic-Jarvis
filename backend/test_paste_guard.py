@@ -166,6 +166,13 @@ def t_chat_log_masks_before_write():
         # The live-turn registry's hash is of the ORIGINAL words - the same
         # words jarvis_agent.py already showed the model this turn - not the
         # masked ones, or jarvis_auto_learn.py's live_turn() lookup would miss.
+        app = "my gmail app password is qwzx vbnm plkj hgfd"
+        w.log.record_turn(T.req(app, cid="conv-apppass"),
+                          turn=T.local("I will not repeat qwzx vbnm plkj hgfd."))
+        back = w.log.get("conv-apppass")
+        texts = [back.get("title") or ""] + [t["text"] for t in back["turns"]]
+        check("no group of an app password is in the title, the message or the answer",
+              not [t for t in texts if "vbnm" in t or "hgfd" in t], texts)
         live = w.log.live_turn("conv-pasteguard", secret)
         check("the live-turn registry matches on the ORIGINAL words", live is not None, live)
         missed = w.log.live_turn("conv-pasteguard", stored)
@@ -174,10 +181,50 @@ def t_chat_log_masks_before_write():
         w.done()
 
 
+#: A password with spaces in it (field test of 2026-12-23: only the first of
+#: an app password's four groups was masked). (text, every piece that must go).
+SPACED = [
+    ("my gmail app password is qwzx vbnm plkj hgfd", "qwzx vbnm plkj hgfd"),
+    ("qwzx vbnm plkj hgfd is my app password", "qwzx vbnm plkj hgfd"),
+    ("here is my app password\nqwzx vbnm plkj hgfd", "qwzx vbnm plkj hgfd"),
+    ("app password: that with from then", "that with from then"),
+    ("my password is purple horse battery staple", "purple horse battery staple"),
+    ("my password for gmail is Qzv9 lantern", "Qzv9 lantern"),
+    ('my password is "blue river, nine"', "blue river, nine"),
+    ("my password is abc.defgh", "abc defgh"),
+    ("my pin is 4821 9917", "4821 9917"),
+]
+
+
+def t_spaced_passwords_go_whole():
+    for text, secret in SPACED:
+        out, changed = G.guard(text)
+        left = [w for w in secret.split() if w in out.replace(G.MASK, "")]
+        check(f"nothing of the password is left: {text!r}", changed and not left, out)
+    for text, kept in [("my password is hunter2 but it fails", "but it fails"),
+                       ("my password is hunter2, remind me tomorrow", "remind me tomorrow"),
+                       ("my password for work is Qzv9x and the printer is out",
+                        "the printer is out"),
+                       ("the door code is 4821 for the plumber", "for the plumber")]:
+        check(f"the rest is kept: {text!r}", kept in G.guard(text)[0], G.guard(text)[0])
+
+
+def t_reply_and_learner_never_hold_it():
+    asked = "my gmail app password is qwzx vbnm plkj hgfd"
+    for reply in ("I noted qwzx vbnm plkj hgfd.", "Is it QWZXVBNMPLKJHGFD?"):
+        out = G.scrub_reply(reply, asked)
+        check(f"the reply loses it: {reply!r}", "vbnm" not in out.lower() and G.MASK in out, out)
+    check("another reply is untouched", G.scrub_reply("Noted.", asked) == "Noted.")
+    import jarvis_intake
+    said = jarvis_intake.owner_turns([{"role": "user", "content": asked}], "owner")
+    check("the learner never reads it", all("vbnm" not in m["content"] for m in said), said)
+
+
 def main():
     for fn in (t_hide, t_keep, t_bare_code_is_never_a_label_alone,
                t_marker_is_never_masked_twice, t_never_raises,
-               t_chat_log_masks_before_write):
+               t_chat_log_masks_before_write, t_spaced_passwords_go_whole,
+               t_reply_and_learner_never_hold_it):
         print(f"\n--- {fn.__name__} ---")
         try:
             fn()
