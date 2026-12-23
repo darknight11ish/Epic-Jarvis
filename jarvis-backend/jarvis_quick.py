@@ -5098,6 +5098,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _self_answers(s)
     if got is not None:
         return got
+    got = _offline_mode_intent(s)
+    if got is not None:
+        return got
     if _offline_question(text):
         return Intent("offline_behaviour")
 
@@ -15656,9 +15659,19 @@ def _run_tool_updates_chat(f: dict) -> "Result":
                       "tool updates\" again in a minute and I will read you the "
                       "result.", "tool_updates_run")
     report = view.get("report") or None
+    if _offline_on():
+        # A saved list is not a new check, so it is read with its date.
+        said = "Offline mode is on, so I did not check online."
+        if report:
+            said += (" This list is from "
+                     + time.strftime("%d %B", time.localtime(float(report.get("checked_at") or 0)))
+                     + ". " + _tool_updates_words(report))
+        return Result(said, "tool_updates_run")
     if report and (time.time() - float(report.get("checked_at") or 0)
                    < TOOL_UPDATES_FRESH_SECONDS):
-        return Result(_tool_updates_words(report), "tool_updates_run")
+        return Result("This list is from "
+                      + time.strftime("%d %B", time.localtime(float(report["checked_at"])))
+                      + ". " + _tool_updates_words(report), "tool_updates_run")
     try:
         code, out = TU.request_check({})
     except Exception as exc:
@@ -24618,6 +24631,50 @@ _OFFLINE_ASK = re.compile(
     r"|(?:will|would)\s+you\s+pause\s+(?:my\s+|the\s+|a\s+)?downloads?")
 
 
+#: Offline mode (jarvis_offline.py): the switch, typed or said.
+_OFFLINE_MODE_ON = re.compile(
+    r"(?:(?:turn|switch|put)\s+(?:on\s+offline\s+mode|offline\s+mode\s+on)"
+    r"|(?:enable|activate|start)\s+offline\s+mode|offline\s+mode\s+on|go\s+offline"
+    r"|(?:stop|quit)\s+using\s+the\s+internet)")
+_OFFLINE_MODE_OFF = re.compile(
+    r"(?:(?:turn|switch)\s+(?:off\s+offline\s+mode|offline\s+mode\s+off)"
+    r"|(?:disable|deactivate|stop|end|leave)\s+offline\s+mode|offline\s+mode\s+off"
+    r"|go\s+back\s+online)")
+_OFFLINE_MODE_ASK = re.compile(
+    r"(?:is\s+offline\s+mode\s+(?:on|off)|(?:are\s+you|is\s+atlas)\s+in\s+offline\s+mode"
+    r"|offline\s+mode\s+status)")
+
+
+def _offline_mode_intent(s: str) -> Optional["Intent"]:
+    for pattern, name in ((_OFFLINE_MODE_ASK, "offline_status"),
+                          (_OFFLINE_MODE_OFF, "offline_off"),
+                          (_OFFLINE_MODE_ON, "offline_on")):
+        if pattern.fullmatch(s):
+            return Intent(name)
+    return None
+
+
+def _offline_on() -> bool:
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
+
+
+def _run_offline_mode(intent: Intent) -> Result:
+    try:
+        import jarvis_offline as OM
+    except Exception:
+        return Result("Offline mode is not on this PC yet. Updating Atlas brings it.",
+                      intent.name)
+    if intent.name == "offline_status":
+        return Result(OM.status()["says"], intent.name)
+    OM.install()
+    _code, out = OM.request(intent.name == "offline_on")
+    return Result(str(out.get("message") or out.get("error") or ""), intent.name)
+
+
 def _offline_question(raw: str) -> bool:
     # The raw words, not the normalised ones: normalise() strips "will you",
     # and "pause my download" on its own is a request, not this question.
@@ -24635,14 +24692,18 @@ OFFLINE_SAID = (
     "These need the internet: web search, reading web pages, email, online calendars, news, "
     "weather from outside your home, GitHub, cloud AI, update checks and downloads. When one "
     "fails I say so and do not guess the answer.\n\n"
-    "I do not pause everything and resume it for you. A model download on this PC that drops "
-    "keeps what it has and retries; after several failed tries it stops, and Continue carries on after "
-    "you approve again. A model download on the phone starts over. A \"tell me when\" watch looks again next time and tells you if it "
-    "could not look. Other jobs stop and say why, so ask again once you are back online.")
+    "A model download on this PC that drops keeps what it has and retries; after several "
+    "failed tries it stops, and Continue carries on after you approve again. A model "
+    "download on the phone starts over. A \"tell me when\" watch looks again next time.\n\n"
+    "You can also say \"turn on offline mode\": I then stop using the internet, pause "
+    "downloads, watches and research, and carry on when you turn it off.")
 
 
 def _run_offline_behaviour(intent: Intent) -> Result:
-    return Result(OFFLINE_SAID, intent.name)
+    said = OFFLINE_SAID
+    if _offline_on():
+        said = "Offline mode is on now.\n\n" + said
+    return Result(said, intent.name)
 
 
 #: THE THREE DATA-BACKED SELF-QUESTIONS docs/SELF-AWARENESS.md promised and the
@@ -49649,6 +49710,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_skills_connectors(intent)
     if n == "internet_access":
         return _run_internet_access(intent)
+    if n in ("offline_on", "offline_off", "offline_status"):
+        return _run_offline_mode(intent)
     if n == "offline_behaviour":
         return _run_offline_behaviour(intent)
     if n == "tools_inventory":
@@ -51095,6 +51158,7 @@ READ_ONLY_INTENTS = frozenset({
     # it must not take away what "cancel that" undoes.
     "internet_access",
     "offline_behaviour",
+    "offline_status",
     # The connect-card receipt answer (2026-11-08): it reads ONE non-secret
     # verdict file (service, timestamp, pass/fail words - never a value) and
     # changes nothing, so "cancel that" must not lose its record to it.

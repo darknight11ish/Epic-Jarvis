@@ -46536,3 +46536,19 @@ choices): `tools` (`on_pc` / `cloud_asks`) and `results` (`private_safe` /
 - Once a round is answered on the PC, the rest of that turn stays on the PC.
 
 Tests: `backend/test_live_cloud_tools.py`.
+
+## 262. Offline mode (added 2026-12-22)
+
+`jarvis_offline.py`. One switch: Atlas stops its own use of the internet. This PC, the home network and Meshnet/Tailscale stay.
+
+| Request | Who | Answer |
+|---|---|---|
+| `GET /api/asks_first` | either app | the view now carries `"offline": {"on", "waiting", "why", "last", "label", "detail", "says"}` |
+| `POST /api/asks_first/tier {"action": "offline", "ask": true}` | either app, chat ("go offline") | **200** at once, no card |
+| `POST /api/asks_first/tier {"action": "offline", "ask": false}` | either app, chat ("go back online") | **202** `{"waiting": true}` while ONE card (`loosen_what_asks_first`) waits; only a yes turns it off. That action is PC-only (Windows Hello), so a request from the phone is approved on the PC. Both apps hold it on a stale link. |
+
+A change publishes the `lockdown` event, with `"offline": true|false` beside Lockdown's `"on"`, so both apps reload the view.
+
+While on: a guard in the backend process refuses any connection, name lookup or internet program (git fetch, pip, npm, curl and the like) that would leave this PC or the private network, with "Offline mode is on, so Atlas did not use the internet." Web tools, GitHub tools and MCP tools are refused before any card (web search too, because the local SearXNG helper goes online itself). Cloud models are not offered. Model downloads and research pause and resume by themselves; news, watches and tool-update checks say they are paused. Both apps skip their own update checks. The state is `offline-mode.json` in the config folder; a file that cannot be read counts as on.
+
+**Not covered:** programs outside the backend process (Ollama, Docker, Home Assistant). The optional `scripts/offline-firewall.ps1` (-On / -Off, administrator, run by the owner) blocks python, Ollama and Docker from public addresses. It has not been run.

@@ -3357,6 +3357,8 @@ $SHIPPED = @(
     # attempt logged and reported. Its route is a drop-in plugin, so no patch.
     # The same entry, in the same position, is in backend/_where.py's SHIPPED.
     'jarvis_wifi.py'
+    # Offline mode (2026-12-22): Atlas stops its own internet use.
+    'jarvis_offline.py'
     # The manual-click rule's ONE allow-list (jarvis_reversible_ui.py,
     # 2026-11-09; Gemini's Q2 ruling on the owner's "if i manually choose
     # anything ... and its something that i can easily click and change back

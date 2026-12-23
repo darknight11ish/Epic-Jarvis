@@ -2047,6 +2047,8 @@ SHIPPED = (
     # calm line. Route GET/POST /api/wifi-reconnect comes from its own
     # install(), loaded by plugins/ready/wifi-reconnect - no patch.
     "jarvis_wifi.py",
+    # Offline mode (2026-12-22): the switch and the block that holds it.
+    "jarvis_offline.py",
     # The manual-click rule's ONE allow-list (jarvis_reversible_ui.py,
     # 2026-11-09; Gemini's Q2 ruling on the owner's "if i manually choose
     # anything in the jarvis app or deskstop program, and its something that i

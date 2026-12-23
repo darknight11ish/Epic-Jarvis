@@ -1810,6 +1810,14 @@ _PROVIDER_CALL = {"searxng": _searxng, "duckduckgo": _duckduckgo,
                   "deepseek": _deepseek}
 
 
+def _offline_mode() -> bool:
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
+
+
 def run(p: Plan, *, approved: bool = False) -> dict:
     """Send an allowed plan. Returns {"ok": True, "provider", "query",
     "results": [...]} or {"ok": False, "state", "error", "offer"} - and
@@ -1824,6 +1832,10 @@ def run(p: Plan, *, approved: bool = False) -> dict:
     # The card said whether a key goes with the words; the provider and the
     # SearXNG address are the ones the card named. If settings changed in
     # between, this is not the plan that was allowed.
+    if _offline_mode():
+        # Before any provider: SearXNG on this PC would go out for us.
+        return {"ok": False, "state": "offline",
+                "error": "Offline mode is on, so Atlas did not search the web."}
     now = settings()
     if now.get("enabled", True) is not True:
         return {"ok": False, "state": "turned_off", "error": OFF_SAID}
