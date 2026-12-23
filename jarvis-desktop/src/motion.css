@@ -6,6 +6,10 @@
 :root[data-motion="calm"] {
   --ease: ease-out;
   --ease-out: ease-out;
+  /* --pace scales the short changes written in each page's own stylesheet,
+     --loop-pace the repeating ones; both are 1 when no style is picked. */
+  --pace: 0.7;
+  --loop-pace: 1.6;
   --dur-instant: 70ms;
   --dur-quick: 110ms;
   --dur-settle: 160ms;
@@ -14,6 +18,7 @@
 :root[data-motion="lively"] {
   --ease: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-out: cubic-bezier(0.22, 1.4, 0.36, 1);
+  --pace: 1.2;
   --dur-quick: 190ms;
   --dur-settle: 320ms;
 }
@@ -21,6 +26,7 @@
 :root[data-motion="liquid"] {
   --ease: cubic-bezier(0.34, 1.3, 0.5, 1);
   --ease-out: cubic-bezier(0.25, 1.2, 0.4, 1);
+  --pace: 1.45;
   --dur-instant: 130ms;
   --dur-quick: 230ms;
   --dur-settle: 380ms;
@@ -29,6 +35,7 @@
 :root[data-motion="scifi"] {
   --ease: cubic-bezier(0.2, 0.9, 0.1, 1);
   --ease-out: cubic-bezier(0.1, 0.9, 0.1, 1);
+  --pace: 0.7;
   --dur-instant: 60ms;
   --dur-quick: 110ms;
   --dur-settle: 200ms;
@@ -55,6 +62,10 @@
 :root[data-motion-off~="pages"] :is([role="tabpanel"], [role="tab"], main, .page, .panel) {
   animation-duration: 1ms !important;
   transition-duration: 1ms !important;
+}
+
+:root[data-motion-off~="faces"] .reactor-orb {
+  animation: none !important;
 }
 
 /* A hidden or minimised window draws nothing (draw_sleep.rs): endless

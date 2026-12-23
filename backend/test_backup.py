@@ -709,9 +709,31 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
     check("every covered database is in SOURCE_DBS or in NOT_BACKED_UP",
           not ({n for n in B.SOURCE_DBS} & {n for n in B.NOT_BACKED_UP}),
           "a database is in both lists")
-    check("the databases this program names, split 24 + 13, are all accounted for",
-          len(B.SOURCE_DBS) == 24 and len(B.NOT_BACKED_UP) == 14,
+    # 25 + 13 since 2026-12-23: tracker.db moved from the exclusions to the
+    # databases carried, because the data removal tool writes it now.
+    check("the databases this program names, split 25 + 13, are all accounted for",
+          len(B.SOURCE_DBS) == 25 and len(B.NOT_BACKED_UP) == 13,
           f"{len(B.SOURCE_DBS)} backed up, {len(B.NOT_BACKED_UP)} excluded")
+
+
+def t_the_data_removal_tracker_travels_and_goes_back_to_its_own_folder():
+    conf, _backups = fresh_conf()
+    (conf / "privacy").mkdir()
+    live = conf / "privacy" / "tracker.db"
+    conn = sqlite3.connect(live)
+    conn.execute("CREATE TABLE requests (id INTEGER, status TEXT)")
+    conn.execute("INSERT INTO requests VALUES (1, 'sent')")
+    conn.commit()
+    conn.close()
+    zip_bytes, manifest = B.build_archive()
+    check("the tracker is in the archive, under its own folder",
+          "db/privacy/tracker.db" in zf_names(zip_bytes)
+          and manifest["databases"].get("tracker.db") == {"requests": 1}, manifest["databases"])
+    live.unlink()
+    B._apply_restore(zip_bytes)
+    check("...and a restore puts it back in privacy/, not beside memory.db",
+          _rows_in(live, "SELECT status FROM requests") == [("sent",)]
+          and not (conf / "tracker.db").exists())
 
 
 def t_the_guardian_store_is_an_explicit_exclusion_never_a_silent_one():

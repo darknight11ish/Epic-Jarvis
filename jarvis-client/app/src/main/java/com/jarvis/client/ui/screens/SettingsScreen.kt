@@ -1387,7 +1387,7 @@ private fun SettingsGroupHeading(
         animationSpec = LocalMotion.current.micro(),
         label = "settings-heading-chevron",
     )
-    Column(Modifier.fillMaxWidth().animateContentSize()) {
+    Column(Modifier.fillMaxWidth().animateContentSize(LocalMotion.current.size())) {
         Row(
             Modifier
                 .fillMaxWidth()

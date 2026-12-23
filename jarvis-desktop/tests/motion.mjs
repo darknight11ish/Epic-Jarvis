@@ -94,6 +94,27 @@ await check("every page with its own theme wears the setting", () => {
     assert.ok(read(f).includes('src="motion-on.js"'), `${f} has no motion-on.js`);
   }
 });
+await check("the main window wears it after its own styles, and Still stops the map", () => {
+  const hud = read("jarvis_hud.html");
+  // Its own copy: the page's server is asked for nothing new.
+  const last = [...hud.matchAll(/<style[^>]*>\r?\n([\s\S]*?)<\/style>/g)].at(-1)[1];
+  assert.equal(last.replace(/\r/g, ""), read("motion.css").replace(/\r/g, ""));
+  assert.ok(hud.includes(`"${M.MOTION_KEY}"`));
+  assert.match(hud, /get reduced\(\)\{[^}]*data-motion[^}]*"still"/);
+});
+await check("no page writes a speed the Motion setting cannot reach", () => {
+  for (const f of ["style.css", "widget.css", "jarvis_hud.html"]) {
+    const css = f.endsWith(".html")
+      ? [...read(f).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n") : read(f);
+    for (const m of css.replace(/\/\*[\s\S]*?\*\//g, "")
+      .matchAll(/(?:^|[;{\s])((?:transition|animation)(?:-duration)?):([^;{}]*)[;}]/g)) {
+      if (/!important|\bnone\b/.test(m[2])) continue;
+      const bare = m[2].replace(/calc\([\d.]+m?s \* var\(--(?:loop-)?pace, 1\)\)/g, "")
+        .match(/(?<![\w.])\d*\.?\d+m?s\b/);
+      assert.equal(bare, null, `${f}: ${m[1]}:${m[2].trim()} ignores the Motion setting`);
+    }
+  }
+});
 await check("the face page reads the same key", () => {
   assert.ok(read("faces.html").includes(`"${M.MOTION_KEY}"`));
 });

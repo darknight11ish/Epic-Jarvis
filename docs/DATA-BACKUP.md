@@ -278,6 +278,16 @@ made inconsistent by a running Jarvis, and Jarvis cannot be damaged by the
 snapshot: after the copy, the suite that proves this writes another row to the
 same live database and confirms it still commits.
 
+**Locked files (2026-12-23).** Atlas can lock `memory.db`, reminders, habits,
+mood, receipts and the corrections notebook. The weekly tool opens a locked file
+with its own key from Windows Credential Manager and writes a copy that is
+**still locked**. Before this, every weekly run after a lock was `-INCOMPLETE`
+and held no copy of the locked file. If the key or the lock library is missing,
+the file is copied unchecked and the run says INCOMPLETE. **An installed copy
+of the tool only gets this after `install` is run again** (last row below).
+`medical/health.db` and `privacy/tracker.db` now get the same consistent copy as
+the databases at the top level.
+
 ## Nothing is trusted: every snapshot is verified
 
 After the copy, every database is **opened again** and checked:
@@ -312,7 +322,8 @@ Settings, Backups (`C:\Users\alex\Documents\Jarvis Backups` on this PC), or
 | what exists, and when the next run is | `python "$env:LOCALAPPDATA\JarvisDataBackup\jarvis_data_backup.py" status` |
 | is this snapshot good? | `python "$env:LOCALAPPDATA\JarvisDataBackup\jarvis_data_backup.py" verify` |
 | put one back, into a spare folder | `python "$env:LOCALAPPDATA\JarvisDataBackup\jarvis_data_backup.py" restore --to-temp` |
-| set it up on another PC | `python "<a checkout>\tools\jarvis_data_backup.py" install --register-task` |
+| prove both kinds of backup really restore | `python "<a checkout>\tools\restore_drill.py"` (it asks for your `.jbak` recovery code; Enter skips it) |
+| set it up on another PC, or update the installed copy | `python "<a checkout>\tools\jarvis_data_backup.py" install --register-task` |
 
 ## The weekly timer
 

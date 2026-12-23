@@ -669,7 +669,11 @@ SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corre
               # check scanned backend/ and never the base-only modules. It
               # holds what Atlas recorded about the owner's world, so it is
               # carried. A PC without the file simply has nothing to copy.
-              "knowledge_graph.db")
+              "knowledge_graph.db",
+              # Which companies were asked to delete the owner's data, and what
+              # came back (2026-12-23). Left out until the tool began writing it;
+              # it has since. It lives in privacy/ and travels under db/privacy/.
+              "tracker.db")
 
 
 #: How long a snapshot/table-count connection waits for a lock before giving
@@ -782,26 +786,6 @@ NOT_BACKED_UP = {
     # be able to see that the name was considered: backing up somebody else's
     # browser key store is exactly what this archive must never do (2026-11-05).
     "key4.db": "not a Jarvis store - Firefox's own key database, named only as a credential target REA refuses",
-    # The personal data removal tool's tracker (2026-11-26, PR 1 of 3):
-    # <settings>/privacy/tracker.db. TWO reasons, and both are written down
-    # because the second one has an owner.
-    #
-    # FIRST, it is a SUBFOLDER: the archive copies `conf / name` as a flat
-    # file, so naming it in SOURCE_DBS today would put a database in the
-    # archive's list that the copy never found - "a backup that says it carries
-    # chats nothing can open" is the failure this module's CHAT_HISTORY_DB key
-    # check already refuses, one database over. `health.db` is the precedent
-    # for the fix: PR 2 gives it a `_medical_db()`-shaped reader and carries it
-    # under `db/privacy/tracker.db`.
-    #
-    # SECOND, and true today: NOTHING WRITES IT YET. PR 1 ships the schema and
-    # the reader; the broker directory and the carded batch sender that fill it
-    # are PR 2. So this exclusion loses nothing while it is in force, and PR 2
-    # - the pull request that starts writing rows the owner would miss - is the
-    # one that must either back it up properly or keep this line with its own
-    # reason. An exclusion with a name attached to it is a decision; a
-    # forgotten database is a bug.
-    "tracker.db": "the data removal tracker is a subfolder store (privacy/tracker.db) and nothing writes it until PR 2, which owns the decision to carry it",
 }
 
 #: Non-SQLite stores under the settings folder that are deliberately NOT
@@ -1100,6 +1084,17 @@ def _source_dir() -> Path:
 #: so a restore puts it back inside `medical/` and never beside memory.db.
 MEDICAL_DB = "health.db"
 MEDICAL_ARCHIVE_DB = "medical/health.db"
+
+
+#: The data-removal tracker, the other database with a folder of its own.
+TRACKER_DB = "tracker.db"
+TRACKER_ARCHIVE_DB = "privacy/tracker.db"
+
+
+def _tracker_db() -> Path:
+    """Where jarvis_privacy_removal.py keeps its tracker, under the same folder
+    every other database is read from and restored to."""
+    return _config_dir() / "privacy" / TRACKER_DB
 
 
 def _medical_db() -> Path:
@@ -1832,7 +1827,8 @@ def build_archive() -> tuple:
             medical_key_b64 = None
             chat_key_b64 = None
             for name in SOURCE_DBS:
-                src = _medical_db() if name == MEDICAL_DB else conf / name
+                src = (_medical_db() if name == MEDICAL_DB
+                       else _tracker_db() if name == TRACKER_DB else conf / name)
                 dest = tmp_path / name
                 if name == STUDY_DB:
                     # Sealed words are useless (and a restore of them would
@@ -1893,6 +1889,7 @@ def build_archive() -> tuple:
                 if made:
                     manifest["databases"][name] = _table_counts(dest)
                     arcname = (f"db/{MEDICAL_ARCHIVE_DB}" if name == MEDICAL_DB
+                               else f"db/{TRACKER_ARCHIVE_DB}" if name == TRACKER_DB
                                else f"db/{name}")
                     zf.write(dest, arcname=arcname)
                     if name == STUDY_DB:
@@ -3611,6 +3608,9 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                     # read. `flat=True` would refuse the folder on purpose for
                     # every other database, and is still what runs for them.
                     where = ("databases", _medical_db())
+                elif shown == TRACKER_ARCHIVE_DB:
+                    # Matched exactly too, with its own fixed place.
+                    where = ("databases", _tracker_db())
                 else:
                     where = ("databases", _inside(conf, shown, flat=True))
             elif name.startswith("settings/"):

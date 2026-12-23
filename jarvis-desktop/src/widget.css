@@ -371,10 +371,10 @@ body {
   background: var(--bad);
   box-shadow: 0 0 6px var(--bad-fill);
   transition:
-    background 200ms var(--ease),
-    border-radius 200ms var(--ease),
-    transform 200ms var(--ease),
-    box-shadow 200ms var(--ease);
+    background calc(200ms * var(--pace, 1)) var(--ease),
+    border-radius calc(200ms * var(--pace, 1)) var(--ease),
+    transform calc(200ms * var(--pace, 1)) var(--ease),
+    box-shadow calc(200ms * var(--pace, 1)) var(--ease);
 }
 
 .dot.online {
@@ -456,9 +456,9 @@ body {
   font-size: var(--text-2xs);
   cursor: pointer;
   transition:
-    color 140ms var(--ease),
-    border-color 140ms var(--ease),
-    background 140ms var(--ease);
+    color calc(140ms * var(--pace, 1)) var(--ease),
+    border-color calc(140ms * var(--pace, 1)) var(--ease),
+    background calc(140ms * var(--pace, 1)) var(--ease);
 }
 
 .icon-btn:hover {
@@ -498,7 +498,7 @@ body {
 }
 
 .toggle-btn svg {
-  transition: transform 200ms var(--ease);
+  transition: transform calc(200ms * var(--pace, 1)) var(--ease);
 }
 
 [data-state="expanded"] .toggle-btn svg {
@@ -609,7 +609,7 @@ body {
      frame also costs a DWM recomposite of the whole window rect. scaleX is
      compositor-only and free. */
   transform-origin: left center;
-  transition: transform 400ms var(--ease);
+  transition: transform calc(400ms * var(--pace, 1)) var(--ease);
 }
 
 /* The bar warms as the resource saturates — readable without the number. */
@@ -750,7 +750,7 @@ body {
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
-  transition: filter 140ms var(--ease), background 140ms var(--ease);
+  transition: filter calc(140ms * var(--pace, 1)) var(--ease), background calc(140ms * var(--pace, 1)) var(--ease);
 }
 
 .appr-option:hover:not(:disabled) {
@@ -931,8 +931,8 @@ body {
   font-weight: 650;
   cursor: pointer;
   transition:
-    filter 140ms var(--ease),
-    background 140ms var(--ease);
+    filter calc(140ms * var(--pace, 1)) var(--ease),
+    background calc(140ms * var(--pace, 1)) var(--ease);
 }
 
 .btn:focus-visible {
