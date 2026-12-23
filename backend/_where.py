@@ -2297,6 +2297,7 @@ SHIPPED = (
     "jarvis_pr_worker.py",  # the pull request worker: every open pull request, merged when all seven checks pass, fixed when they fail; off until one card (2026-12-15)
     "jarvis_ai_jobs.py",     # scheduled AI jobs (for example: every Monday at 8, summarize my week), read-only, local model, one card for a repeat (2026-12-12)
     "jarvis_scheduled_modes.py",  # scheduled modes: preset, setting and tool steps at set times under one approval card; Internet steps ask each time (2026-12-22)
+    "jarvis_saved_tasks.py",  # tasks you name and run by name: one card approves a task's websites and searches, then running it asks nothing more (2026-12-23)
     "jarvis_model_quiz.py",  # the quiz the Test this model flow scores, with strict answer reading (2026-12-21) - no patch
     "jarvis_model_talk.py",  # choosing what to test, asking about results, the owner's own test questions (2026-12-21) - no patch
     # Model downloads survive a dropped connection (2026-12-21): arm() wraps

@@ -619,6 +619,10 @@
       "title": "Atlas wants to run a small script that reads the files you listed"
     },
     {
+      "action": "saved_task_approve",
+      "title": "Atlas wants to approve a task you run by name"
+    },
+    {
       "action": "schedule_action",
       "title": "Atlas wants to do what a reminder asked for"
     },
@@ -2601,6 +2605,18 @@
       "notice": {
         "title": "Atlas wants to run a small script that reads the files you listed",
         "summary": "Atlas wants to run a script that reads your files.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "saved_task_approve",
+      "notice": {
+        "title": "Atlas wants to approve a task you run by name",
+        "summary": "Atlas wants to approve a task you run by name.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

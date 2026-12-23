@@ -4818,3 +4818,17 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "live_cloud_tool_result": ("no", "outbound", "sends exactly the text shown on the card - one tool's result, cut to at most 3,500 characters, which can be a file's text or an email - to Live's free cloud service so it can finish answering your Live question; anything that looks like a password, key or card number is never sent, and what is sent cannot be taken back"),
 })
+
+# --------------------------------------------------------------------------
+#   Approving a saved task (jarvis_saved_tasks.py, 2026-12-23)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE (the 2026-11-14 ruling: base + repair tool, never a
+# patch). The owner's choice of 2026-12-23: approve once per task. ONE card
+# lists the websites and exact searches; running the task by name then asks
+# nothing more. Never loosened, and a "no" answers that one card only.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "saved_task_approve",  # jarvis_saved_tasks.py acts only on tier "ask": a denial answers that one task, never a standing rule (2026-12-23)
+}
+_RISK.update({
+    "saved_task_approve": ("no", "outbound", "lets one saved task, every time you run it by name, send exactly the searches on this card to your web search provider and read pages on exactly the websites on this card, with no further card; nothing from memory, email, files or chat is sent, what is sent cannot be taken back, and changing the task needs a new card while deleting it ends this"),
+})

@@ -2572,6 +2572,31 @@ def _run_timeline_phrase(intent: Intent) -> Result:
                       intent.name)
 
 
+# --- saved tasks run by name (2026-12-23, jarvis_saved_tasks.py) -----------
+def _saved_task_phrase(s: str) -> Optional[Intent]:
+    try:
+        import jarvis_saved_tasks as ST
+        if ST.parse(s) is not None:
+            return Intent("saved_task", {"words": s})
+    except Exception:                                        # noqa: BLE001 - older PC
+        return None
+    return None
+
+
+def _run_saved_task(intent: Intent, kw: dict) -> Result:
+    import jarvis_saved_tasks as ST
+    words = intent.f.get("words", "")
+    got = ST.parse(words)
+    said = ST.handle(words, matcher=lambda t: match(t, kw.get("now")),
+                     temporary=bool(kw.get("temporary")))
+    if said is None:
+        return Result("I could not do that with your saved tasks. Nothing changed.", intent.name)
+    # A report quotes web pages: the conversation has read outside text, exactly
+    # as when the search tool runs.
+    read = ["web_search"] if got and got["act"] == "report" and ST.has_report(got["name"]) else []
+    return Result(said, intent.name, read=read)
+
+
 # --- routines you say once (2026-12-13, jarvis_routines.py) ----------------
 # "When I say movie night, turn on quiet hours, then set a timer for two
 # hours" saves the owner's own sentences under a name; saying the name later
@@ -4105,6 +4130,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # for a name the owner saved, and a saved name never already meant anything
     # (checked when it was saved), so no command that existed first is shadowed.
     got = _routine_phrase(s)
+    if got is not None:
+        return got
+
+    # --- saved tasks run by name (2026-12-23, jarvis_saved_tasks.py) ---------
+    # Before "open ..." ever sees "run competitiveness audit", and after the
+    # routines, so a name the owner gave a routine stays a routine.
+    got = _saved_task_phrase(s)
     if got is not None:
         return got
 
@@ -49003,6 +49035,9 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             sched=sched, now=now, conversation=conversation, seen=seen,
             temporary=temporary, peer=peer, local=local, messages=messages,
             desktop=desktop, client_surface=client_surface, live=live, project=project))
+    # Saved tasks (2026-12-23): made, changed and run from the owner's words.
+    if n == "saved_task":
+        return _run_saved_task(intent, {"now": now, "temporary": temporary})
     # Show me where to click (2026-12-13): reads one window and outlines one
     # control; it never clicks. Refused from the phone.
     if n in ("show_where", "show_where_clear"):

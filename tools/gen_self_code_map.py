@@ -500,6 +500,7 @@ SUBSYSTEMS = (
             "jarvis_briefing", "jarvis_power_switch", "jarvis_wifi",
             "jarvis_offline",
             "jarvis_referee", "jarvis_ai_jobs", "jarvis_scheduled_modes",
+            "jarvis_saved_tasks",
         ),
         "paths": ("backend/rebuilt/jarvis_power.py",
                   "backend/rebuilt/jarvis_sleep.py"),

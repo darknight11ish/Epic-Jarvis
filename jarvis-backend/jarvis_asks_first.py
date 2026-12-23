@@ -1420,6 +1420,8 @@ HARD_LIMITS = frozenset({
     # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12): ONE card each;
     # the module refuses any other tier, so the page never offers to loosen it.
     "family_book_write",
+    # Approving a saved task (jarvis_saved_tasks.py, 2026-12-23): never loosened.
+    "saved_task_approve",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
@@ -1458,6 +1460,7 @@ HARD_LIMITS = frozenset({
     "remove_model",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
     "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
+    "saved_task_approve",
     "read_web_page", "read_web_pages", "web_archive",
     # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
     # module refuses any tier but "ask", so a card for it is always ONE card.
@@ -1525,6 +1528,7 @@ MUST_ASK = frozenset({
     "app_build_android", "app_install_android",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
     "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
+    "saved_task_approve",
     "read_web_page", "read_web_pages", "web_archive",
     # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
     # module refuses any tier but "ask", so a card for it is always ONE card.
@@ -1727,6 +1731,7 @@ GROUPS = (
                       "transcript_clean_write",
                       # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
                       "family_book_write",
+                      "saved_task_approve",
                       # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11).
                       "lock_private_file",
                       # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13).

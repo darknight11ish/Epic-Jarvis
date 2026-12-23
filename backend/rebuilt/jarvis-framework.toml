@@ -1155,6 +1155,12 @@ transcript_clean_write = "ask"
 # (jarvis_transcripts.py step 5, 2026-12-12): one card per book.
 family_book_write = "ask"
 
+# Saved tasks you run by name (jarvis_saved_tasks.py, 2026-12-23): ONE card when
+# a task is made or its websites or words change, listing the websites and exact
+# searches; running it by name then asks nothing more. The module refuses any
+# other tier, so this is never loosened.
+saved_task_approve       = "ask"
+
 # Comparing the installed models, one after another (jarvis_model_compare.py, 2026-12-11):
 # one card naming the models, then the run. Nothing changes which model Atlas uses.
 model_compare_run        = "ask"

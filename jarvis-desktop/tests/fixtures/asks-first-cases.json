@@ -1288,6 +1288,24 @@
        "windows_hello": false
       },
       {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -6273,6 +6291,24 @@
        "windows_hello": false
       },
       {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -11251,6 +11287,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
        "windows_hello": false
       },
       {
@@ -16243,6 +16297,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
        "windows_hello": false
       },
       {
@@ -21240,6 +21312,24 @@
        "windows_hello": false
       },
       {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -26228,6 +26318,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
        "windows_hello": false
       },
       {
@@ -31222,6 +31330,24 @@
        "windows_hello": false
       },
       {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -36208,6 +36334,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
        "windows_hello": false
       },
       {
@@ -41211,6 +41355,24 @@
        "windows_hello": false
       },
       {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -46205,6 +46367,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
        "windows_hello": false
       },
       {
@@ -51204,6 +51384,24 @@
        "windows_hello": false
       },
       {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
+       "windows_hello": false
+      },
+      {
        "action": "lock_private_file",
        "confirmations": 1,
        "fixed": false,
@@ -56192,6 +56390,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Make a Word draft of a book from transcripts",
+       "windows_hello": false
+      },
+      {
+       "action": "saved_task_approve",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "saved_task_approve",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve a task you run by name",
        "windows_hello": false
       },
       {

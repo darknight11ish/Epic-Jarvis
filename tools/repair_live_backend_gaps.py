@@ -2726,7 +2726,37 @@ BOOK_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+#: Approving a saved task (jarvis_saved_tasks.py, 2026-12-23): two rows copied
+#: from the published base's end-of-file block.
+SAVED_TASK_RISK = Repair(
+    name="saved-task-risk",
+    filename="jarvis_gate.py",
+    probes=('"saved_task_approve": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-23): a saved task's card.\n"
+        "    # Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "saved_task_approve": ("no", "outbound", "lets one saved task, every time you run it by name, send exactly the searches on this card to your web search provider and read pages on exactly the websites on this card, with no further card; nothing from memory, email, files or chat is sent, what is sent cannot be taken back, and changing the task needs a new card while deleting it ends this"),\n'
+    ),
+    why="without this row the card for a saved task is an unclassified action",
+)
+
+SAVED_TASK_NO_RULE = Repair(
+    name="saved-task-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"saved_task_approve",  # jarvis_saved_tasks.py',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-23): a denied card\n"
+        "    # answers that one task, never a standing rule.\n"
+        '    "saved_task_approve",  # jarvis_saved_tasks.py acts only on tier "ask": a denial answers that one task, never a standing rule (2026-12-23)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+REPAIRS = {r.name: r for r in (SAVED_TASK_RISK, SAVED_TASK_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
