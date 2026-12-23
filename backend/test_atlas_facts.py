@@ -180,6 +180,20 @@ def test_every_question_gets_its_facts():
     assert len(missed) <= 4, missed
 
 
+def test_kept_facts_do_not_need_their_change_note():
+    """The change record keeps only its newest entries; these must be answered
+    with none of it."""
+    kept = RC.ENTRIES
+    RC.ENTRIES = ()
+    try:
+        for title, what, _where_, _asks, _limit, other in F.EXTRA_FACTS:
+            said = "can atlas " + other.split(", ")[0]
+            note = F.note_for(said)
+            assert what in note or title in note, (title, said, note[len(F.HEAD):][:200])
+    finally:
+        RC.ENTRIES = kept
+
+
 def test_other_questions_get_nothing():
     for said in NOT_ABOUT_ATLAS:
         assert F.note_for(said) == "", said
