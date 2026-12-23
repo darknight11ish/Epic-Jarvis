@@ -1,0 +1,1 @@
+- **The phone's Atlas Live screen has chat's answer buttons.** Under the captions you now get the "which one?" choices, the question card, Undo and the cloud model's second look, as in chat. A tap only types words; the cloud send still shows the exact text first.

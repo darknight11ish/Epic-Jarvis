@@ -59,6 +59,24 @@ for surface in ("hud", "phone"):
     check(f"text size is applied by the app that asked ({surface})",
           res.app_setting == {"key": "text_size", "value": "bigger"} and "smaller" in res.reply)
 
+# --- font --------------------------------------------------------------------
+for said, value in (("use the easy to read font", "easy"), ("set the font to system", "system"),
+                    ("make the text easier to read", "easy"), ("use the atlas font", "atlas"),
+                    ("go back to the default font", "atlas"),
+                    ("switch to the system font", "system")):
+    is_(said, "app_setting", key="text_font", value=value)
+for said in ("what font is this", "use the system font and lock the door"):
+    got = Q.match(said)
+    check(f"{said!r} is not the font", got is None or got.f.get("key") != "text_font")
+is_("make the font bigger", "app_setting", key="text_size", value="bigger")
+for surface in ("hud", "phone"):
+    res = Q._run_app_setting({"key": "text_font", "value": "system"}, None, None, surface)
+    check(f"the font is applied by the app that asked ({surface})",
+          res.app_setting == {"key": "text_font", "value": "system"})
+check("the phone is told its own font and Atlas's are one",
+      "usual one" in Q._run_app_setting({"key": "text_font", "value": "system"},
+                                        None, None, "phone").reply)
+
 # --- volume ------------------------------------------------------------------
 for said, do, where in (("turn the volume down", "down", ""), ("volume up", "up", ""),
                         ("make it quieter", "down", ""), ("mute my pc", "mute", "pc"),

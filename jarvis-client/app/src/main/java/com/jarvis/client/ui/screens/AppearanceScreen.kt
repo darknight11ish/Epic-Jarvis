@@ -845,7 +845,7 @@ fun AppearanceScreen(
                 Plate {
                     SwitchRow(
                         title = "More options",
-                        detail = if (moreOpen) null else "Glow, motion, text size, spacing and how Home behaves.",
+                        detail = if (moreOpen) null else "Glow, motion, text size, font, spacing and how Home behaves.",
                         checked = moreOpen,
                         onChange = { moreOpen = it },
                     )
@@ -965,6 +965,17 @@ fun AppearanceScreen(
                                     isSelected = { near(it, look.textScale) },
                                     label = { "${(it * 100).roundToInt()}%" },
                                     onPick = { onLookChange(look.copy(textScale = it)) },
+                                )
+                            }
+                            Setting(
+                                title = "Font",
+                                caption = "Easy to read is made to keep similar letters apart.",
+                            ) {
+                                Choices(
+                                    options = com.jarvis.client.data.FontPref.entries,
+                                    isSelected = { it == look.textFont },
+                                    label = { it.label },
+                                    onPick = { onLookChange(look.copy(textFont = it)) },
                                 )
                             }
                             Setting(title = "Panel edges") {

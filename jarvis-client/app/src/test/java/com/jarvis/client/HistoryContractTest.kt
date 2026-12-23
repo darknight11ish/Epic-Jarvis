@@ -465,7 +465,8 @@ class HistoryContractTest {
         // phone's screen-lock word beside the chat id (the 2026-11-03
         // voice-check rule, VoiceCheckRuleTest).
         assertTrue(start.substring(0, 3000)
-            .contains("rules.startBody(cid, phoneLockedForVoiceCheck())"))
+            // A headset press behind the lock screen always says "locked".
+            .contains("rules.startBody(cid, if (lockedPress) true else phoneLockedForVoiceCheck())"))
         val live = repoFile("$main/ui/screens/LiveScreen.kt").readText()
         assertTrue(live.contains("JarvisRuntime.liveStart(move = true)"))
         // Continue is never offered for what cannot be carried on.

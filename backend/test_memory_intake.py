@@ -225,6 +225,30 @@ def t_remember_turns_are_not_given_to_the_learner_again():
     check("the model never sees a Remember line to reword", got == ["what's on today"], repr(got))
 
 
+def t_the_learner_asks_the_lane_chat_is_using():
+    import types
+    ex = types.SimpleNamespace(OLLAMA="http://127.0.0.1:11436")
+    lane = ["http://127.0.0.1:11450"]
+    fake = types.ModuleType("jarvis_presets")
+    fake.active_chat_url = lambda default="": lane[0] or default
+    before, sys.modules["jarvis_presets"] = sys.modules.get("jarvis_presets"), fake
+    try:
+        I.follow_chat_lane(ex)
+        check("a pooled preset: the learner asks the pooled lane",
+              ex.OLLAMA == "http://127.0.0.1:11450", ex.OLLAMA)
+        lane[0] = ""
+        I.follow_chat_lane(ex)
+        check("... and goes back when it is gone", ex.OLLAMA == "http://127.0.0.1:11436", ex.OLLAMA)
+        lane[0] = "http://192.168.1.9:11434"
+        I.follow_chat_lane(ex)
+        check("never another machine", ex.OLLAMA == "http://127.0.0.1:11436", ex.OLLAMA)
+    finally:
+        if before is None:
+            sys.modules.pop("jarvis_presets", None)
+        else:
+            sys.modules["jarvis_presets"] = before
+
+
 def t_relative_dates_become_real_dates():
     a = lambda t: I.anchor_dates(t, WED)
     cases = [
@@ -962,6 +986,7 @@ if __name__ == "__main__":
                t_a_turn_the_backend_wrote_is_never_learned,
                t_a_message_marker_can_only_remove,
                t_remember_turns_are_not_given_to_the_learner_again,
+               t_the_learner_asks_the_lane_chat_is_using,
                t_relative_dates_become_real_dates,
                t_an_old_conversation_dates_its_facts,
                t_the_prompt_carries_the_date_and_numbered_facts,

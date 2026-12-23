@@ -903,7 +903,7 @@ PLUGIN_START = 'start the plug-in program "{name}"'
 PLUGIN_USE = 'use a tool from the plug-in program "{name}"'
 
 #: The small label above the title, on every screen.
-KICKER = "Needs your OK"
+KICKER = "Needs your yes"
 
 #: The two buttons, left to right, on every screen: Deny on the left,
 #: Approve on the right. Why this order (docs/ARCHITECTURE.md §3): Android's

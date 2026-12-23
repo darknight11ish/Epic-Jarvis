@@ -3112,6 +3112,12 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+- **The Font setting has three choices on the PC, two on the phone** (2026-12-22).
+  The phone's usual look already uses the phone's own font, so a "System" button
+  would change nothing there: it shows Standard and Easy to read, and takes "set
+  the font to system" as Standard. Not dressed: the PC's HUD and faces pages
+  (the PC server keeps copies of them), code and ids (monospace), and the phone's
+  home screen widgets and notifications.
 - **The waiting list on the desktop is in two places** (2026-12-21). The mic lives in the Jarvis bar and typing with a list lives in the big HUD window, two separate windows, so each has its own list with the same rules (`follow-up-queue.js`, held to the HUD's block by `tests/mic-queue.mjs`). The bar's list holds spoken messages only and has no Edit button; the phone has one list for both.
 - **Meetings are recorded on the PC only** (2026-12-20; `docs/JARVIS-API.md`,
   "Meetings recorded on the PC"). Only the PC can hear what the PC plays, so

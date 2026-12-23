@@ -1,0 +1,29 @@
+/* The Font setting (font-choice.js). Nothing here applies on the usual look.
+   Monospace text (code, ids, numbers) keeps its own font in every choice.
+   Atkinson Hyperlegible is (c) Braille Institute, SIL OFL 1.1
+   (fonts/OFL-AtkinsonHyperlegible.txt). Bundled: nothing is downloaded. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/atkinson-hyperlegible-400.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/atkinson-hyperlegible-700.ttf") format("truetype");
+}
+
+:root[data-font="system"] {
+  --font-display: var(--font-ui);
+}
+
+:root[data-font="easy"] {
+  --font-ui: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+}

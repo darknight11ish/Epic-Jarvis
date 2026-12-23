@@ -9,7 +9,7 @@
  * Now the PC writes every title (backend/jarvis_card_words.py, served as
  * each row's `notice.title`), and every screen shows:
  *
- *   Needs your OK                 <- CARD_KICKER
+ *   Needs your yes                <- CARD_KICKER
  *   Atlas wants to search the web  <- the title (cardTitle)
  *   ...the rest of the card...
  *   [Deny]  [Approve]             <- Deny left, Approve right (CARD_BUTTONS)
@@ -25,7 +25,7 @@
  */
 
 /** The small label above every card's title. */
-export const CARD_KICKER = "Needs your OK";
+export const CARD_KICKER = "Needs your yes";
 
 /** The two buttons, left to right, on every screen. Why this order:
  *  docs/ARCHITECTURE.md §3, "One card on every screen". */

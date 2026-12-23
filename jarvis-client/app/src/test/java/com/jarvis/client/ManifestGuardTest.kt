@@ -117,7 +117,10 @@ class ManifestGuardTest {
             setOf(".MainActivity", ".ShareToLive", ".RewriteWithAtlas", ".assistant.AskAtlasActivity",
                 // APPLE-WATCH-BRIDGE: Health Connect's required privacy page;
                 // the permission check below keeps it Android-only.
-                ".watch.WatchPrivacyAlias"),
+                ".watch.WatchPrivacyAlias",
+                // A headset's voice-command press (2026-12-22). Exported
+                // because the Bluetooth app sends it; see HeadsetStart.kt.
+                ".HeadsetActivity"),
             exported,
         )
         // APPLE-WATCH-BRIDGE: exported, so it must be guarded by a permission
