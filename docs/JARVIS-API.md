@@ -473,7 +473,7 @@ maximum friction**, not refused:
   (see section 170.5), so a note card no longer shows this warning either.
 
 **One card on every screen.** The Jarvis bar, the widget, the HUD page, the
-phone's card and its home-screen widget all show the label "Needs your OK",
+phone's card and its home-screen widget all show the label "Needs your yes",
 then the title, then the rest of the card, with **Deny on the left and
 Approve on the right** (docs/ARCHITECTURE.md §3 says why). A notification
 still offers Deny only, never Approve.
