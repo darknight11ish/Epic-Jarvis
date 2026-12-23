@@ -22246,6 +22246,14 @@ _WEB_NOTE = ("This question needs current information from the internet. If you 
              "name the sources with their links, and say if they disagree or look old.")
 
 
+#: Added to it for something to buy (field test of 2026-12-23).
+_SHOPPING_NOTE = (" This is about something to buy: search the web yourself, and never ask "
+                  "the owner to search or send a link first. Compare a few products, leave "
+                  "out sponsored or suspicious reviews, give a short list with links, and "
+                  "say what you could not check. product_check reads one product page you "
+                  "have found; it does not search.")
+
+
 def with_web_note(msgs: list, on: bool) -> list:
     """A copy with that one line before the newest user message, only on a
     turn that needs the live web and is offered web_search. Every other turn
@@ -22254,7 +22262,14 @@ def with_web_note(msgs: list, on: bool) -> list:
     if not on or not users:
         return list(msgs)
     at = users[-1]
-    msg = {"role": "system", "content": _WEB_NOTE}
+    note = _WEB_NOTE
+    try:
+        import jarvis_search
+        if jarvis_search.wants_shopping(_newest_user_text(msgs)):
+            note += _SHOPPING_NOTE
+    except Exception:                                       # noqa: BLE001
+        pass
+    msg = {"role": "system", "content": note}
     if at == 0:
         return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
     return list(msgs[:at]) + [msg] + list(msgs[at:])

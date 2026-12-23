@@ -834,6 +834,28 @@ _FRESH = tuple(re.compile(rx, re.I) for rx in (
 ))
 
 
+#: A request to find something to buy. Field test of 2026-12-23: "find me a
+#: well reviewed charger on Amazon" searched the owner's files and then asked
+#: them to search Amazon themselves.
+_SHOPPING = tuple(re.compile(rx, re.I) for rx in (
+    r"\b(?:find|get|want|need|recommend|suggest|looking for|shop(?:ping)? for|search for|compare)\b"
+    r".{0,100}\b(?:on|from|at) (?:amazon|ebay|walmart|best ?buy|newegg|aliexpress)\b",
+    r"\b(?:well|highly|best|top)[- ](?:reviewed|rated)\b",
+    r"\bwhich\b.{0,60}\b(?:best|good) reviews\b",
+    r"\b(?:recommend|suggest)\b.{0,60}\b\d+(?:\.\d+)? ?(?:w|gb|tb|mah|hz|inch(?:es)?)\b",
+    r"\b(?:recommend|suggest|find)\b.{0,60}\bto buy\b",
+))
+
+
+def wants_shopping(text) -> bool:
+    """True when the owner is asking for something to buy. Never about their
+    own files, orders in their mail or memory."""
+    t = " ".join(str(text or "").replace("\u2019", "'").split())
+    if not t or _OWN_THINGS.search(t):
+        return False
+    return any(rx.search(t) for rx in _SHOPPING)
+
+
 #: A sum is for the calculator, though it may open with "how much is".
 _SUM = re.compile(r"\d\s*(?:divided by|times|plus|minus|multiplied by|percent of|"
                   r"% of|[x*/+]\s*\d)", re.I)
@@ -848,7 +870,7 @@ def wants_fresh(text) -> bool:
     t = " ".join(str(text or "").replace("\u2019", "'").split())
     if not t or _OWN_THINGS.search(t) or _SUM.search(t):
         return False
-    return any(rx.search(t) for rx in _FRESH)
+    return any(rx.search(t) for rx in _FRESH) or wants_shopping(t)
 
 
 @dataclass

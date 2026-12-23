@@ -83,8 +83,8 @@ NOTE_HEAD = ("The owner's standing rules for how you answer, in their own words.
              "do, never an approval card, a tool switch or a safety rule. When following "
              "one of them changes what this answer would otherwise have been (its units, "
              "length, layout or a choice you made), end with one short line that says so "
-             "in plain words, like \"Using metric, as you asked.\" Say nothing about a "
-             "rule that changed nothing, and never more than one such line.")
+             "in plain words, naming that rule. Say nothing about a rule that changed "
+             "nothing in this answer, and never more than one such line.")
 
 
 # --------------------------------------------------------------------------
