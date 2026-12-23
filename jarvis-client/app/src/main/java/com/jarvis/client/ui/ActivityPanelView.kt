@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -33,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,9 +52,8 @@ import com.jarvis.client.net.ActivityPanel
 import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.PendingItem
 import com.jarvis.client.net.Steps
+import com.jarvis.client.net.TaskSteps
 import com.jarvis.client.ui.parts.Dot
-import com.jarvis.client.ui.parts.Meter
-import com.jarvis.client.ui.parts.Pill
 import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.pressable
 import com.jarvis.client.ui.parts.rememberTickingNow
@@ -56,6 +61,11 @@ import com.jarvis.client.ui.theme.Chrome
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalRadii
 import kotlinx.coroutines.launch
+
+/** Whether Home's list, with its approval cards, is on screen. */
+object HomeCardList {
+    var shown by mutableIntStateOf(0)
+}
 
 /**
  * The live activity panel inside the app (the owner's request of 2026-12-14,
@@ -70,20 +80,20 @@ import kotlinx.coroutines.launch
  * path as [com.jarvis.client.ui.approval.CardWaitingLine]); Stop and Pause are
  * the phone's existing calls, which only ever make Atlas do less.
  *
- * Drawn as an overlay above every screen, so the panel SWALLOWS taps on its
- * own body (DEF-113's lesson: a tap on an overlay must never reach a control
- * underneath that the tap did not name). Outside the pill and the panel the
- * empty Box lets touches through.
+ * The small pill takes its own row above the screen, so it never covers the
+ * status line or a screen's heading (it used to float over them). Only the
+ * opened panel is an overlay, and it SWALLOWS taps on its own body (DEF-113's
+ * lesson: a tap on an overlay must never reach a control underneath that the
+ * tap did not name). Outside the panel the empty Box lets touches through.
  */
 @Composable
 fun ActivityPanelHost(
     pending: List<PendingItem>,
     onOpenCard: (String) -> Unit,
-    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
     val settings = JarvisRuntime.settings
     val mode by settings.activityPanel.collectAsState()
-    if (mode == ActivityPanelMode.OFF) return
     val controls by settings.activityPanelControls.collectAsState()
     val activity by JarvisRuntime.activity.collectAsState()
     val detail by JarvisRuntime.activityDetail.collectAsState()
@@ -103,46 +113,76 @@ fun ActivityPanelHost(
     val opensItself = ActivityPanel.opensItself(mode, log, run, closedFor)
     LaunchedEffect(opensItself) { if (opensItself) open = true }
 
-    val pillShown = ActivityPanel.pillShown(run, nowMs)
-    if (!open && !pillShown) return
+    val on = mode != ActivityPanelMode.OFF
+    // On Home the steps are in the list itself (and the card is there to be
+    // tapped), so nothing floats over it or takes a row there. This has to be a
+    // condition on the pill and the panel, never an early return: the screen
+    // itself is drawn inside this function.
+    val overHome = HomeCardList.shown > 0
+    val pillShown = on && !overHome && ActivityPanel.pillShown(run, nowMs)
+    val panelShown = on && !overHome && open
 
     val chip = ActivityPanel.chip(activity, linkUp, pending.size, run, nowMs)
-    val current = ActivityPanel.current(activity, detail)
+    val steps = TaskSteps.of(log, run, activity, CardWords.waiting(pending)?.title, nowMs)
+    val current = steps?.now ?: ActivityPanel.current(activity, detail)
+    val top = WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
+    // The same tree shape whether or not the pill is up, so showing it never
+    // resets what the screen underneath was doing.
+    Column(Modifier.fillMaxSize().background(LocalChrome.current.surface0)) {
+        if (pillShown && !panelShown) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(top)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                PanelPill(chip, current, onOpen = { open = true })
+            }
+        }
+        // The row above already sits below the status bar, so the screen
+        // must not leave that room a second time.
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .then(if (pillShown && !panelShown) Modifier.consumeWindowInsets(top) else Modifier),
+        ) {
+            content()
+        }
+    }
+    if (!panelShown) return
     Box(
-        modifier
+        Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.TopEnd,
     ) {
-        if (open) {
-            PanelBody(
-                chip = chip,
-                current = current,
-                activity = activity,
-                detail = detail,
-                rows = ActivityPanel.rows(log, running = run?.endedMs == null && run != null),
-                nowLines = taskNow.take(3).map(ActivityPanel::nowLine),
-                pending = pending,
-                controls = controls,
-                // Field test 2026-12-18, finding 7: "Open the card" went to
-                // Home but the panel stayed drawn on top of it (and the card's
-                // Approve and Deny under it), so it read as doing nothing.
-                // Opening a card closes the panel for this run, the same as
-                // its own close button.
-                onOpenCard = { id ->
-                    open = false
-                    closedFor = run?.startedMs
-                    onOpenCard(id)
-                },
-                onClose = {
-                    open = false
-                    closedFor = run?.startedMs
-                },
-            )
-        } else {
-            PanelPill(chip, current, onOpen = { open = true })
-        }
+        PanelBody(
+            chip = chip,
+            steps = steps,
+            current = current,
+            activity = activity,
+            rows = ActivityPanel.rows(log, running = run?.endedMs == null && run != null),
+            nowLines = taskNow.take(3).map(ActivityPanel::nowLine),
+            pending = pending,
+            controls = controls,
+            // Field test 2026-12-18, finding 7: "Open the card" went to
+            // Home but the panel stayed drawn on top of it (and the card's
+            // Approve and Deny under it), so it read as doing nothing.
+            // Opening a card closes the panel for this run, the same as
+            // its own close button.
+            onOpenCard = { id ->
+                open = false
+                closedFor = run?.startedMs
+                onOpenCard(id)
+            },
+            onClose = {
+                open = false
+                closedFor = run?.startedMs
+            },
+        )
     }
 }
 
@@ -177,9 +217,9 @@ private fun PanelPill(chip: ActivityPanel.Chip, current: String?, onOpen: () -> 
 @Composable
 private fun PanelBody(
     chip: ActivityPanel.Chip,
+    steps: TaskSteps.View?,
     current: String?,
     activity: Activity,
-    detail: String?,
     rows: List<ActivityPanel.Row>,
     nowLines: List<String>,
     pending: List<PendingItem>,
@@ -205,58 +245,36 @@ private fun PanelBody(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                ActivityPanel.TITLE,
-                style = MaterialTheme.typography.titleSmall,
-                color = chrome.textHi,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            Quiet("Clear", color = chrome.textMid) { JarvisRuntime.clearPanel() }
-            Quiet("Close", color = chrome.textMid, onClick = onClose)
-        }
-        // The step it is on, with where and how far.
-        val progress = ActivityPanel.progress(detail)?.takeIf { ActivityPanel.busy(activity) }
-        if (progress != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                progress.where?.let { Pill(it.label) }
-                Spacer(Modifier.width(8.dp))
-                Text(progress.line(), style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
-            }
-            Spacer(Modifier.padding(top = 6.dp))
-            Meter(progress.step.toFloat() / progress.of.coerceAtLeast(1))
-            Spacer(Modifier.padding(top = 8.dp))
-        } else if (current != null) {
-            Text(current, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
-            Spacer(Modifier.padding(top = 8.dp))
-        }
-        nowLines.forEach {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
-        }
-        ActivityPanel.summary(rows)?.let {
-            Spacer(Modifier.padding(top = 4.dp))
-            Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
-        }
-        Spacer(Modifier.padding(top = 6.dp))
-        val shown = rows.takeLast(ActivityPanel.SHOWN)
-        if (shown.isEmpty()) {
-            Text(ActivityPanel.EMPTY, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                shown.forEach { row -> PanelRow(row, chrome) }
-            }
-        }
-        Spacer(Modifier.padding(top = 10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Dot(markColor(chip.state, chrome))
-            Spacer(Modifier.width(8.dp))
-            Text(
                 chip.text,
                 style = MaterialTheme.typography.labelMedium,
                 color = chrome.textHi,
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
             )
+            Quiet("Close", color = chrome.textMid, onClick = onClose)
+        }
+        val log: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                rows.takeLast(ActivityPanel.SHOWN).forEach { row -> PanelRow(row, chrome) }
+                if (rows.isNotEmpty()) Quiet("Clear", color = chrome.textMid) { JarvisRuntime.clearPanel() }
+            }
+        }
+        if (steps != null) {
+            val card = CardWords.waiting(pending)
+            TaskStepsView(steps, onReview = { card?.let { onOpenCard(it.id) } }, details = log)
+        } else {
+            current?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi) }
+            nowLines.forEach {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            }
+            if (rows.isEmpty()) {
+                Text(ActivityPanel.EMPTY, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
+            } else {
+                log()
+            }
         }
         val waiting = CardWords.waiting(pending)
-        if (waiting != null) {
+        // The step view has its own Review button.
+        if (waiting != null && steps == null) {
             Quiet("Open the card: ${waiting.title}", maxLines = 1, overflow = TextOverflow.Ellipsis) {
                 onOpenCard(waiting.id)
             }
@@ -271,7 +289,6 @@ private fun PanelBody(
                 Quiet("Stop", color = chrome.badInk) { scope.launch { JarvisRuntime.stopFromPanel() } }
             }
         }
-        Text(ActivityPanel.NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
     }
 }
 

@@ -268,6 +268,14 @@ button{font:inherit; color:inherit; background:none; border:none; cursor:pointer
 }
 .rail.left{border-right:1px solid var(--line);}
 .rail.right{border-left:1px solid var(--line);}
+/* A short window (a laptop, a zoomed display, a resized window) has less
+   height than the left column needs. Its parts used to shrink and draw over
+   each other; now each keeps its height and the column scrolls. */
+/* Only while it IS a column: at 720px wide and under it turns into a top bar. */
+@media (min-width:721px) and (max-height:780px){
+  .rail.left{overflow-y:auto; overflow-x:hidden;}
+  .rail.left > *{flex-shrink:0;}
+}
 #stage{position:relative; min-width:0; min-height:0; display:flex; flex-direction:column;}
 
 /* ---------- shared HUD atoms -------------------------------------- */
@@ -1386,7 +1394,16 @@ html.hud-window-hidden *::after{
 #web-job .wj-note{ margin-top:6px; font-size:12px; color:var(--text-muted); }
 
 /* ---- initiative & memory cards --------------------------------------- */
-#initiative{ display:flex; flex-direction:column; gap:10px; margin:0 0 14px; }
+/* Notices never push the chat box off the screen: the whole stack has a
+   height limit and scrolls inside itself (the owner's ask of 2026-12-23). */
+#initiative{ display:flex; flex-direction:column; gap:10px; margin:0 0 14px;
+  max-height:28vh; overflow-y:auto; flex-shrink:0; }
+#initiative > .init{ flex-shrink:0; }
+.init:not(.hud-pill) .who{ min-width:0; overflow:hidden; overflow-wrap:anywhere; display:-webkit-box;
+  -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.init details{ font-size:12px; color:var(--text-muted); }
+.init summary{ cursor:pointer; }
+.init details ul{ max-height:16vh; overflow-y:auto; overflow-wrap:anywhere; }
 .init{ border:1px solid rgb(var(--info-rgb) / .45); border-left:3px solid var(--info);
   background:linear-gradient(180deg, rgb(var(--info-rgb) / .08), rgb(var(--info-rgb) / .02));
   border-radius:10px; padding:12px 14px; }
@@ -3004,6 +3021,11 @@ html.hh-open, html.hh-open body{overflow:hidden;}#hh-backdrop{position:fixed;ins
   .hud-home-card h3{font-size:12px; font-weight:600; margin:0; color:var(--text);}
   .hud-home-card p{margin:0; font-size:12px; line-height:1.35; color:var(--dim);}
   .hud-home-card.is-off,.hud-home-card.is-missing{opacity:.72; border-style:dashed;}
+  /* Short windows: the chat needs the height more than a card's description.
+     A card that is off or missing keeps its words, which say why. */
+  @media (max-height: 760px){
+    .hud-home-card:not(.is-off):not(.is-missing) p{display:none;}
+  }
   .hud-home-card .hud-home-open{align-self:flex-start; font:inherit; font-size:12px;
     padding:2px 7px; border:1px solid var(--line); border-radius:4px; background:transparent;
     color:var(--text); cursor:pointer;}
@@ -11796,6 +11818,49 @@ function initCard(html, cls){
   el.innerHTML = html; box.appendChild(el); box.hidden = false; return el;
 }
 
+/* == notice words begin == */
+/* One short headline, and the rest as a list behind "Details". The PC already
+ * shapes its notices (jarvis_initiative.py); this is the same limit again so an
+ * older PC, or any other sender, cannot fill the screen. */
+const NOTICE_HEADLINE = 100, NOTICE_LINES = 20;
+function noticeShape(message, detail){
+  const split = v => (Array.isArray(v) ? v : String(v || "").split("\n"))
+    .flatMap(x => String(x).split("; ")).map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const parts = split(message);
+  const first = parts[0] || "";
+  let headline = first;
+  if(first.length > NOTICE_HEADLINE){
+    const cut = first.slice(0, NOTICE_HEADLINE - 1);
+    const space = cut.lastIndexOf(" ");
+    headline = (space > NOTICE_HEADLINE / 2 ? cut.slice(0, space) : cut) + "\u2026";
+  }
+  let lines = split(detail);
+  if(!lines.length && (parts.length > 1 || headline !== first)) lines = parts;
+  return { headline, lines };
+}
+function noticeLines(lines){
+  if(lines.length <= NOTICE_LINES) return lines;
+  const keep = lines.slice(0, NOTICE_LINES - 1);
+  return keep.concat(`and ${lines.length - keep.length} more`);
+}
+/* The newest lines first, then the earlier ones not already shown. */
+function noticeMerge(lines, earlier){
+  return noticeLines(lines.concat(earlier.filter(x => !lines.includes(x))));
+}
+function noticeDetails(card, lines){
+  let box = card.querySelector("details");
+  if(!lines.length){ if(box) box.remove(); return; }
+  if(!box){
+    box = document.createElement("details");
+    box.innerHTML = "<summary>Details</summary><ul></ul>";
+    card.insertBefore(box, card.querySelector(".btns"));
+  }
+  box.querySelector("ul").replaceChildren(...lines.map(x => {
+    const li = document.createElement("li"); li.textContent = x; return li;
+  }));
+}
+/* == notice words end == */
+
 async function initPoll(){
   if(INIT.inflight || document.hidden) return;
   INIT.inflight = true;
@@ -11808,9 +11873,9 @@ async function initPoll(){
           const el = initCard(
             `<div class="hdr"><span class="who">${apprEscape(it.title)}</span><span class="kind">once a day</span></div>`
             + `<div class="det">${apprEscape(it.what)}</div>`
-            + `<div class="det"><b>For:</b><ul>${it.pro.map(x=>`<li>${apprEscape(x)}</li>`).join("")}</ul></div>`
+            + `<details><summary>Details</summary><div class="det"><b>For:</b><ul>${it.pro.map(x=>`<li>${apprEscape(x)}</li>`).join("")}</ul></div>`
             + `<div class="det"><b>Against:</b><ul>${it.con.map(x=>`<li>${apprEscape(x)}</li>`).join("")}</ul></div>`
-            + `<div class="det">${apprEscape(it.how)}</div>`
+            + `<div class="det">${apprEscape(it.how)}</div></details>`
             + `<div class="btns"><button class="no">Not now</button></div>`);
           if(el) el.querySelector(".no").onclick = () => el.remove();
         } else if(it.level){                       // a heartbeat finding
@@ -11824,26 +11889,40 @@ async function initPoll(){
           const box = document.getElementById("initiative");
           const same = box && it.check
             ? [...box.querySelectorAll(".init[data-check]")].find(c => c.dataset.check === key) : null;
+          const words = noticeShape(it.message, it.detail);
           if(same){
-            const n = (Number(same.dataset.updates) || 1) + 1;
+            const n = (Number(same.dataset.updates) || 1) + (Number(it.updates) || 1);
             same.dataset.updates = String(n);
-            same.querySelector(".who").textContent = String(it.message || "");
+            const earlier = JSON.parse(same.dataset.lines || "[]");
+            const lines = noticeMerge(
+              words.lines.length ? words.lines : [words.headline],
+              earlier.length ? earlier : [same.querySelector(".who").textContent]);
+            same.dataset.lines = JSON.stringify(lines);
+            same.querySelector(".who").textContent = words.headline;
             same.querySelector(".kind").textContent = `${String(it.check || "")} · ${n} updates`;
+            noticeDetails(same, lines);
           } else {
             const el = initCard(
-              `<div class="hdr"><span class="who">${apprEscape(it.message)}</span><span class="kind">${apprEscape(it.check)}</span></div>`
+              `<div class="hdr"><span class="who">${apprEscape(words.headline)}</span><span class="kind">${apprEscape(it.check)}</span></div>`
               + `<div class="btns"><button class="no">Dismiss</button></div>`, cls);
             if(el){
+              const lines = noticeLines(words.lines);
               el.dataset.check = key;
-              el.dataset.updates = "1";
+              el.dataset.updates = String(Number(it.updates) || 1);
+              el.dataset.lines = JSON.stringify(lines);
+              noticeDetails(el, lines);
               el.querySelector(".no").onclick = () => el.remove();
             }
           }
         } else if(it.summary){                     // a trigger event
+          const words = noticeShape(it.summary, it.detail);
           const el = initCard(
-            `<div class="hdr"><span class="who">${apprEscape(it.summary)}</span><span class="kind">${apprEscape(it.kind)}</span></div>`
+            `<div class="hdr"><span class="who">${apprEscape(words.headline)}</span><span class="kind">${apprEscape(it.kind)}</span></div>`
             + `<div class="btns"><button class="no">Dismiss</button></div>`);
-          if(el) el.querySelector(".no").onclick = () => el.remove();
+          if(el){
+            noticeDetails(el, noticeLines(words.lines));
+            el.querySelector(".no").onclick = () => el.remove();
+          }
         }
       }
     }

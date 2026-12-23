@@ -25,11 +25,11 @@
         /* private mode, cleared site data - the default theme is correct */
       }
       /* The glass look (glass-look.js): this computer's own choice, painted
-         before first paint like the theme. Off unless it says "full" or "lite". */
+         before first paint like the theme. Off unless it says "on" (an older "full" or "lite" counts). */
       try {
         var glassLook = localStorage.getItem("jarvis.glass");
-        if (glassLook === "full" || glassLook === "lite") {
-          document.documentElement.setAttribute("data-glass", glassLook);
+        if (glassLook === "on" || glassLook === "full" || glassLook === "lite") {
+          document.documentElement.setAttribute("data-glass", "on");
         }
       } catch (e) {
         /* private mode, cleared site data - solid panels are correct */
@@ -864,6 +864,23 @@
              `activityDetail`), same rule that it is empty and hidden
              whenever there is nothing to say. -->
         <p class="progress-line" id="progress-line" hidden></p>
+
+        <!-- A long task as plain-words steps (task-steps.js), with the old
+             tool log under "Details". In the page's own flow, above the
+             approval card, so it can never cover it. -->
+        <section class="task-steps" id="task-steps" aria-label="Task steps" hidden>
+          <div class="steps-head">
+            <h3 class="steps-title"></h3>
+            <span class="steps-count"></span>
+          </div>
+          <ul class="steps-rows"></ul>
+          <p class="steps-changed" hidden></p>
+          <p class="steps-problem" hidden></p>
+          <details class="steps-details" hidden>
+            <summary>Details</summary>
+            <ul></ul>
+          </details>
+        </section>
 
         <!-- Pause/stop/inject a task already running - docs/AUTONOMY-
              PROPOSALS.md §3d. Mirrors the widget's #task-controls exactly,

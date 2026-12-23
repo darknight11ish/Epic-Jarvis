@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import androidx.glance.LocalSize
 import com.jarvis.client.widget.WidgetGlass.widgetGround
 import androidx.glance.LocalContext
 import android.content.Context
@@ -130,7 +131,7 @@ open class JarvisBoardWidget(private val slot: Int) : GlanceAppWidget() {
                 modifier = GlanceModifier
                     .fillMaxSize()
                     .widgetGround(palette.Background, widgetGlass() && palette.glassable, 16.dp)
-                    .padding(12.dp),
+                    .padding(WidgetFit.paddingDp(LocalSize.current.height.value).dp),
             ) {
                 if (state == WidgetStates.Board.CONTENT && v != null) {
                     Board(context, if (hideWords) JarvisWidgets.hide(v) else v, security?.appLock, palette)
@@ -197,7 +198,11 @@ open class JarvisBoardWidget(private val slot: Int) : GlanceAppWidget() {
         // tools/gen_widget_cases.py): the block drawn large, then the rest in
         // order, then the buttons two to a row. Nothing here decides WHAT goes
         // where - that is the pure rule the JVM tests prove.
-        val board = JarvisWidgets.boardOf(view)
+        val whole = JarvisWidgets.boardOf(view)
+        val named = view.name.isNotEmpty() && whole.blocks.none { it is JarvisWidgets.Block.Title }
+        val heightDp = LocalSize.current.height.value
+        val fontScale = LocalContext.current.resources.configuration.fontScale
+        val board = WidgetFit.board(whole, heightDp, fontScale, named)
         Column(modifier = GlanceModifier.fillMaxSize()) {
             Column(
                 modifier = GlanceModifier.defaultWeight().fillMaxWidth()
@@ -206,14 +211,19 @@ open class JarvisBoardWidget(private val slot: Int) : GlanceAppWidget() {
                 // Its own name on top, so one numbered widget is told from another
                 // (the owner's choice "A", 2026-12-20). A widget with a heading
                 // block of its own already says what it is.
-                if (view.name.isNotEmpty() && board.blocks.none { it is JarvisWidgets.Block.Title }) {
+                if (named) {
                     Part(JarvisWidgets.Block.Title(view.name), palette)
                     Spacer(GlanceModifier.height(3.dp))
                 }
                 board.big?.let { BigCount(it, palette) }
-                for (b in board.blocks) {
-                    Part(b, palette)
-                    Spacer(GlanceModifier.height(3.dp))
+                // Glance silently drops everything after a column's tenth child,
+                // so each block is its own column (a list is up to eight lines).
+                Column(modifier = GlanceModifier.fillMaxWidth()) {
+                    for (b in board.blocks) {
+                        Column(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 3.dp)) {
+                            Part(b, palette)
+                        }
+                    }
                 }
             }
             // Two to a row, so four still fit a 4x2 widget.

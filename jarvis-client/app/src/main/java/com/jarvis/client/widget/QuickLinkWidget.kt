@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import androidx.glance.LocalSize
 import com.jarvis.client.widget.WidgetGlass.widgetGround
 import androidx.glance.LocalContext
 import androidx.compose.runtime.collectAsState
@@ -102,6 +103,9 @@ class QuickLinkWidget : GlanceAppWidget() {
                 .clickable(openHome(context)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // A narrow widget keeps the dot and "Talk"; the words and "Note"
+            // would be cut in half.
+            val widthDp = LocalSize.current.width.value / context.resources.configuration.fontScale.coerceAtLeast(1f)
             StatusDot(state)
             Spacer(GlanceModifier.width(8.dp))
             Text(
@@ -129,8 +133,10 @@ class QuickLinkWidget : GlanceAppWidget() {
             // tapping it is FOR - one tap closer to the hold-to-talk
             // button than the rest of the row's own bare open is - without
             // implying capture starts here.
-            PillButton(label = "Note", tint = QuickLinkPalette.TextMuted, onClick = quickNote(context))
-            Spacer(GlanceModifier.width(6.dp))
+            if (widthDp >= 220f) {
+                PillButton(label = "Note", tint = QuickLinkPalette.TextMuted, onClick = quickNote(context))
+                Spacer(GlanceModifier.width(6.dp))
+            }
             PillButton(label = "Talk", tint = QuickLinkPalette.Accent, onClick = startVoice(context))
         }
     }

@@ -287,6 +287,7 @@ import { mountFormReview } from "./form-review.js";
 // What a `step` event means, in words - shared with Brain's Live tab
 // (item 10, UI-AUDIT-2026-09-26.md).
 import { stepText } from "./step-words.js";
+import { createStepRun, paintTaskSteps } from "./task-steps.js";
 import { DEVICE_CHANGES, LOOK_CHANGES, stepLook, stepTuning } from "./animal-shared.js";
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
@@ -1225,6 +1226,22 @@ const promptCoach = dom.coachPanel
  *  link (private-speech.js `createToolWatch`). */
 const toolWatch = createToolWatch();
 
+/** The step view's own memory of this run (task-steps.js). */
+const stepRun = createStepRun();
+
+/** Draws the step view. "Review" brings the waiting card into view. */
+function paintStepView() {
+  const card = state.approval ? cardTitle(state.approval) : null;
+  paintTaskSteps($("task-steps"), stepRun.view(card), stepRun.details(), () => {
+    if (!state.approval) return;
+    dom.approval.scrollIntoView({ block: "nearest" });
+    dom.approval.focus({ preventScroll: true });
+  });
+  // The steps already say it: not the same thing twice.
+  if (!$("task-steps").hidden) dom.progressLine.hidden = true;
+  syncWindowHeight();
+}
+
 /** Jarvis Live's state in this bar (the Jarvis Live section below). */
 const LIVE_ME = "desktop";
 /** How long "Heard you - thinking" / "Didn't catch that" stay up. */
@@ -1404,7 +1421,11 @@ function commitWindowHeight() {
   if (!pendingHeight || Math.abs(pendingHeight - lastReportedHeight) < 2) return;
   lastReportedHeight = pendingHeight;
   lastResizeAt = performance.now();
-  invoke("resize_quickbar", { height: pendingHeight });
+  // Rust answers with the tallest this screen lets the bar be, so the page
+  // can scroll inside that instead of pushing its buttons off the screen.
+  Promise.resolve(invoke("resize_quickbar", { height: pendingHeight })).then((room) => {
+    if (room > 0) document.documentElement.style.setProperty("--screen-room", `${room}px`);
+  }).catch(() => {});
 }
 
 if (typeof ResizeObserver !== "undefined") {
@@ -7810,6 +7831,8 @@ onEvent((frame) => {
   if (frame && frame.kind === "step") {
     recheckSpeech();
     maybeSayOneMoment(frame.data);
+    stepRun.step(frame.data, stepText(frame.data));
+    paintStepView();
     // Item 10 (UI-AUDIT-2026-09-26.md): the card used to feed a step only to
     // speech (above) and never to the screen, so it said "Working…" through
     // the whole of a tool call. Brain's Live tab already turns the same
@@ -8998,6 +9021,8 @@ onLink((link) => {
   if (progressDetail) dom.progressLine.textContent = progressDetail;
 
   state.taskActivity = link.connected ? link.activity : "idle";
+  stepRun.link(state.taskActivity, link.activityDetail);
+  paintStepView();
   dom.taskControls.hidden = state.taskActivity !== "working" && state.taskActivity !== "paused";
   syncTaskControls();
   syncWindowHeight();
@@ -9014,6 +9039,8 @@ onQueue((queue) => {
 
   const open = queue.items.find((item) => !state.parked.has(item.id)) || null;
   syncParkedBar();
+  // After the card itself is opened or closed below.
+  queueMicrotask(paintStepView);
   if (!open) {
     if (state.approval) {
       // It left the queue: answered here, in the widget, on the phone, or it

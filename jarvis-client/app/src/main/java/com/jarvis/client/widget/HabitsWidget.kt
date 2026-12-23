@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import androidx.glance.LocalSize
 import com.jarvis.client.widget.WidgetGlass.widgetGround
 import androidx.glance.LocalContext
 import android.content.Context
@@ -116,11 +117,14 @@ class HabitsWidget : GlanceAppWidget() {
 
     @Composable
     private fun Card(plan: HabitsWidgetRules.Plan) {
+        val heightDp = LocalSize.current.height.value
+        val fontScale = LocalContext.current.resources.configuration.fontScale
+        val shown = plan.rows.take(WidgetFit.habitRows(plan.rows.size, heightDp, fontScale))
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .widgetGround(HabitsPalette.Background, widgetGlass(), 16.dp)
-                .padding(12.dp)
+                .padding(WidgetFit.paddingDp(heightDp).dp)
                 .clickable(openHabits(LocalContext.current)),
         ) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -146,7 +150,7 @@ class HabitsWidget : GlanceAppWidget() {
                         style = TextStyle(color = HabitsPalette.TextHi, fontSize = 12.sp, fontWeight = FontWeight.Bold),
                     )
                 }
-                for (row in plan.rows) {
+                for (row in shown) {
                     Row(
                         modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -176,6 +180,13 @@ class HabitsWidget : GlanceAppWidget() {
                             )
                         }
                     }
+                }
+                if (plan.rows.size > shown.size) {
+                    Text(
+                        "+${plan.rows.size - shown.size} more",
+                        maxLines = 1,
+                        style = TextStyle(color = HabitsPalette.Accent, fontSize = 11.sp),
+                    )
                 }
             } else {
                 val words = HabitsWidgetRules.words(plan.state)

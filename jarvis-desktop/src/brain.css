@@ -323,6 +323,8 @@ body {
 .banner-item + .banner-item { margin-top: 4px; }
 
 .banner {
+  max-height: 22vh;
+  overflow-y: auto;
   margin: 10px 18px 0;
   padding: 8px 12px;
   border: var(--stroke-hair) solid var(--border-strong);
@@ -1673,6 +1675,9 @@ body {
   color: var(--text);
   font-size: var(--text-sm);
   box-shadow: var(--shadow-pane);
+  max-height: 30vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
   animation: toast-in var(--dur-settle) var(--ease-out) both;
 }
 

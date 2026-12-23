@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -174,7 +173,7 @@ fun VoiceCheckScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         TopBar("Voice check", onBack = {
             stopFlag.set(true)
             onBack()

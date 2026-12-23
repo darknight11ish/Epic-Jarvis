@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -15,6 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -383,7 +384,7 @@ fun BrainScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         // Titled "Brain", the word on Home's button that opens it and the
         // PC's name for the same place (the owner's decision of 2026-09-26:
         // "Mind" became "Brain" to match the desktop). The old subtitle,
@@ -1094,14 +1095,7 @@ fun BrainScreen(
 
                 if (menus.shows("brain.now.findings")) plate("initiative", drawn = { true }) {
                     MenuFrame(menus, "brain.now.findings") {
-                        Probed(
-                            "Findings",
-                            brain.initiative,
-                            "What Jarvis noticed on its own",
-                            brain.initiativeRead,
-                            retry,
-                            emptyNote = remember(brain.initiative) { initiativeNote(brain.initiative) },
-                        )
+                        FindingsSection(brain.initiative, brain.initiativeRead, retry)
                     }
                 }
 
@@ -2728,6 +2722,55 @@ private fun Probed(
             rows.forEachIndexed { i, (label, value) ->
                 if (i > 0) Rule()
                 Field(label, value, machine = value.looksMachine())
+            }
+        }
+    }
+}
+
+/**
+ * What Atlas noticed: one short headline each, its lines behind "Details" in a
+ * box of limited height (the owner's ask of 2026-12-23). Not [Probed], which
+ * printed every field of every row in full.
+ */
+@Composable
+private fun FindingsSection(data: JsonObject?, read: SectionRead, onRetry: (() -> Unit)?) {
+    val chrome = LocalChrome.current
+    val rows = remember(data) { data?.let { com.jarvis.client.net.NoticeShape.findings(it) }.orEmpty() }
+    val emptyNote = remember(data) { initiativeNote(data) }
+    Section("Findings") {
+        Plate {
+            if (data == null) {
+                SectionUnread(read, "What Jarvis noticed on its own", onRetry)
+                return@Plate
+            }
+            if (rows.isEmpty()) {
+                Text(
+                    emptyNote ?: "Nothing to report.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = chrome.textMid,
+                )
+                return@Plate
+            }
+            rows.forEachIndexed { i, row ->
+                if (i > 0) Rule()
+                var open by remember(row) { mutableStateOf(false) }
+                Text(
+                    row.headline,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = chrome.textHi,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                if (row.lines.isNotEmpty()) {
+                    Quiet(if (open) "Hide details" else "Details", onClick = { open = !open })
+                    if (open) {
+                        Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
+                            row.lines.forEach {
+                                Text("\u2022 $it", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

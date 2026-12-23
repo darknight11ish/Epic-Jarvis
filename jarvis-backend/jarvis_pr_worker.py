@@ -3299,6 +3299,37 @@ def _start_sweep(start_watch: bool = True) -> None:
                      name="jarvis-pr-worker", daemon=True).start()
 
 
+def _headline(news: list, rows) -> str:
+    """The one short line of the inbox note: how the pull requests stand. The
+    lines themselves travel beside it and are shown only when asked."""
+    counts: dict = {}
+    for row in _idle_rows([r for r in (rows or []) if isinstance(r, dict)]):
+        word = str(row.get("word") or "")
+        if word:
+            counts[word] = counts.get(word, 0) + 1
+    parts = [f"{n} {w}" for w, n in sorted(counts.items(), key=lambda kv: -kv[1])]
+    needs = sum(1 for line in news if "needs you" in line)
+    merged = sum(1 for line in news if line.startswith("Merged #"))
+    if merged:
+        parts.insert(0, f"{merged} merged")
+    if needs:
+        parts.insert(0, f"{needs} need{'s' if needs == 1 else ''} you")
+    if not parts:
+        parts = [f"{len(news)} update{'' if len(news) == 1 else 's'}"]
+    return "Pull requests: " + ", ".join(parts[:4])
+
+
+def _brief(line: str) -> str:
+    """A long list of check names reads as a count."""
+    def count(match):
+        names = match.group(2).split(", ")
+        if len(names) <= 2:
+            return match.group(0)
+        return f"{match.group(1)}{len(names)} checks"
+    return re.sub(r"(waiting on:? )([\w.-]+(?:, [\w.-]+)+)", count, line,
+                  flags=re.IGNORECASE)
+
+
 def tick(*, start: Optional[Callable[[], None]] = None,
          now: Callable[[], float] = time.time,
          start_watch: Optional[Callable[[], object]] = None) -> Optional[dict]:
@@ -3321,5 +3352,5 @@ def tick(*, start: Optional[Callable[[], None]] = None,
     news = take_news()
     if not news:
         return None
-    return {"level": "note", "message": "Pull request worker: " + "; ".join(news[:8])
-            + (f"; and {len(news) - 8} more" if len(news) > 8 else "")}
+    return {"level": "note", "message": _headline(news, _load().get("rows")),
+            "detail": [_brief(line) for line in news]}
