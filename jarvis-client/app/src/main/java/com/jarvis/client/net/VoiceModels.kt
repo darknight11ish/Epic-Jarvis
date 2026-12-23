@@ -613,6 +613,9 @@ data class Heard(
     @SerialName("live_elsewhere") val liveElsewhere: String = "",
     /** Live errands (2026-12-19): [text] is a job to start on the PC, not a question to answer. */
     @SerialName("live_errand") val liveErrand: Boolean = false,
+    /** Dictation only (tap-to-fix): what comes before the first word, and one row per word. */
+    val lead: String = "",
+    val words: List<com.jarvis.client.voice.HeardWord> = emptyList(),
 ) {
     enum class Outcome {
         /** Verified, transcribed. Feed [text] to the chat. */
