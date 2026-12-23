@@ -46551,3 +46551,7 @@ What a typed sentence **would** change, for the Settings search box's "Change it
 - Shown for an app setting the PC app keeps, an on/off switch and a named choice. Questions, sentences with "and" or "then", and anything else answer `null`.
 - **Desktop:** the Change button sends the same sentence through the Atlas bar as ordinary chat, so approval cards and refusals are chat's own. Held while the link is stale. An older PC shows no row.
 - **Phone:** not built yet.
+
+## Scheduled modes (2026-12-22)
+
+A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no new gate row). Set up by chat, or `POST /api/schedule/add {"kind": "mode", "text": "switch to the coding preset; turn on quiet hours", "repeat": {"every": "day", "at": "09:00"}}` (202 `waiting` until its one `schedule_repeat` card is approved; 400 for a step that is not allowed). Listed, paused, resumed and deleted through `GET /api/schedule` and `POST /api/schedule/act`; `edit` answers 409. Internet steps raise `schedule_action` at run time. After a run, a `schedule` event `{"id", "kind": "mode", "state": "fired", "notify": true, "text"}`. Chat's `quick` is `mode_set`, `mode_list` or `mode_act`. Design: `docs/SCHEDULED-MODES.md`.

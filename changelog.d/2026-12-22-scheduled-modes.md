@@ -1,0 +1,1 @@
+- **Scheduled modes:** say "every day at 9am switch to the coding preset" or "turn off web search every day at 11pm". One card lists every step; after that they run by themselves. Steps that use the Internet (weather, news, briefing) still ask each time. Pause or delete them under Coming up or by chat.

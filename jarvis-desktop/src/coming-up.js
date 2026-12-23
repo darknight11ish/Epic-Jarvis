@@ -220,6 +220,9 @@ export const KIND_TAGS = Object.freeze({
   // A scheduled AI job (backend jarvis_ai_jobs.KIND, 2026-12-12): the row's
   // title is the owner's own request, so the tag only says what it is.
   ai_job: "AI job",
+  // A scheduled mode (backend jarvis_scheduled_modes.KIND): the row's title is
+  // the steps in the owner's own words.
+  mode: "scheduled mode",
 });
 
 /** A snoozed copy's tag ends with this ("alarm, snoozed"). */
