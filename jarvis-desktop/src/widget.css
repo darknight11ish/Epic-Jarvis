@@ -1177,6 +1177,18 @@ body {
   }
 }
 
+/* The bar is a fixed 320px. With note buttons on it the route pill was cut to
+   "O..."; the pill now always shows its whole word, the buttons sit closer,
+   and with two or more note buttons the temperature (also in the open card)
+   steps aside. */
+.widget-bar { gap: 6px; }
+.widget-bar .route-pill { min-width: max-content; }
+.widget-bar .quick-actions { gap: 2px; }
+.widget-bar .quick-actions .icon-btn:not(.pin-btn):not(.toggle-btn):not(#btn-settings) { padding-inline: 4px; min-width: 0; }
+.widget-bar:has(.quick-actions #btn-quick-log:not([hidden]) ~ #btn-quick-joplin:not([hidden])) .status-indicator .val,
+.widget-bar:has(.quick-actions #btn-quick-log:not([hidden]) ~ #btn-quick-obs:not([hidden])) .status-indicator .val,
+.widget-bar:has(.quick-actions #btn-quick-joplin:not([hidden]) ~ #btn-quick-obs:not([hidden])) .status-indicator .val { display: none; }
+
 /* "Needs your yes": a filled amber label with a hand, used for a waiting
    approval card and nothing else. Cautions stay text and outlines, so the two
    do not look alike (2026-12-22). */

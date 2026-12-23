@@ -1421,7 +1421,11 @@ function commitWindowHeight() {
   if (!pendingHeight || Math.abs(pendingHeight - lastReportedHeight) < 2) return;
   lastReportedHeight = pendingHeight;
   lastResizeAt = performance.now();
-  invoke("resize_quickbar", { height: pendingHeight });
+  // Rust answers with the tallest this screen lets the bar be, so the page
+  // can scroll inside that instead of pushing its buttons off the screen.
+  Promise.resolve(invoke("resize_quickbar", { height: pendingHeight })).then((room) => {
+    if (room > 0) document.documentElement.style.setProperty("--screen-room", `${room}px`);
+  }).catch(() => {});
 }
 
 if (typeof ResizeObserver !== "undefined") {

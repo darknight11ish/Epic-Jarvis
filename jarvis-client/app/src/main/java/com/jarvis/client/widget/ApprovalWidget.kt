@@ -1,5 +1,6 @@
 package com.jarvis.client.widget
 
+import androidx.glance.LocalSize
 import com.jarvis.client.widget.WidgetGlass.widgetGround
 import com.jarvis.client.service.ApprovalNotifier
 import androidx.glance.LocalContext
@@ -145,7 +146,7 @@ class ApprovalWidget : GlanceAppWidget() {
             modifier = GlanceModifier
                 .fillMaxSize()
                 .widgetGround(Palette.Background, widgetGlass(), 16.dp)
-                .padding(12.dp),
+                .padding(WidgetFit.paddingDp(LocalSize.current.height.value).dp),
         ) {
             when (state) {
                 // `first()` is safe because CARD is only returned with a
@@ -200,6 +201,9 @@ class ApprovalWidget : GlanceAppWidget() {
 
     @Composable
     private fun ActiveApproval(item: PendingItem, extra: Int, hidden: Boolean) {
+        val heightDp = LocalSize.current.height.value
+        val fontScale = LocalContext.current.resources.configuration.fontScale
+        val detailLines = WidgetFit.approvalDetailLines(heightDp, fontScale, hasMore = extra > 0)
         Column(modifier = GlanceModifier.fillMaxSize()) {
             Row(
                 modifier = GlanceModifier.fillMaxWidth().clickable(openHome(LocalContext.current)),
@@ -240,10 +244,10 @@ class ApprovalWidget : GlanceAppWidget() {
                 Text(text = headline, maxLines = 1, style = TextStyle(
                     color = Palette.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 ))
-                if (detail.isNotBlank()) {
+                if (detail.isNotBlank() && detailLines > 0) {
                     Text(
                         text = detail,
-                        maxLines = 2,
+                        maxLines = detailLines,
                         style = TextStyle(color = Palette.TextMuted, fontSize = 11.sp),
                     )
                 }

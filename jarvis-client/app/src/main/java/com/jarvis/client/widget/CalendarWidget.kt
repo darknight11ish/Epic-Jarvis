@@ -1,5 +1,7 @@
 package com.jarvis.client.widget
 
+import androidx.glance.LocalContext
+import androidx.glance.LocalSize
 import com.jarvis.client.widget.WidgetGlass.widgetGround
 import android.content.Context
 import android.content.Intent
@@ -166,11 +168,15 @@ class CalendarWidget : GlanceAppWidget() {
         // ticked yet, and the window still says yesterday, so the whole widget
         // says yesterday instead of saying today above yesterday's list.
         val today = view?.startDay ?: Calendar.todayNow()
-        val lines = if (state == WidgetStates.Cal.CONTENT && view != null) {
-            Calendar.widgetLines(view, today, hidden = false)
+        val heightDp = LocalSize.current.height.value
+        val fontScale = LocalContext.current.resources.configuration.fontScale
+        // As many of today's events as the widget's height holds, and the rest counted.
+        val all = if (state == WidgetStates.Cal.CONTENT && view != null) {
+            Calendar.widgetLines(view, today, hidden = false, max = Int.MAX_VALUE)
         } else {
             emptyList()
         }
+        val lines = all.take(WidgetFit.eventRows(all.size, heightDp, fontScale))
         val dateLine = Calendar.datedWords(today, today)
         // The tap: Settings when the feature is off (the one thing to fix), and
         // the calendar itself in every other state.
@@ -180,7 +186,7 @@ class CalendarWidget : GlanceAppWidget() {
             modifier = GlanceModifier
                 .fillMaxSize()
                 .widgetGround(CalendarPalette.Background, widgetGlass(), 16.dp)
-                .padding(12.dp)
+                .padding(WidgetFit.paddingDp(heightDp).dp)
                 .clickable(tap),
         ) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -202,13 +208,26 @@ class CalendarWidget : GlanceAppWidget() {
             }
             Spacer(GlanceModifier.height(6.dp))
             if (state == WidgetStates.Cal.CONTENT) {
-                for (line in lines) {
+                // Glance silently drops everything after a column's tenth child,
+                // so the lines go in groups of ten.
+                for (group in lines.chunked(10)) {
+                    Column {
+                        for (line in group) {
+                            Text(
+                                line,
+                                maxLines = 1,
+                                modifier = GlanceModifier.padding(bottom = 3.dp),
+                                style = TextStyle(color = CalendarPalette.TextHi, fontSize = 12.sp),
+                            )
+                        }
+                    }
+                }
+                if (all.size > lines.size) {
                     Text(
-                        line,
+                        "+${all.size - lines.size} more",
                         maxLines = 1,
-                        style = TextStyle(color = CalendarPalette.TextHi, fontSize = 12.sp),
+                        style = TextStyle(color = CalendarPalette.Accent, fontSize = 11.sp),
                     )
-                    Spacer(GlanceModifier.height(3.dp))
                 }
             } else {
                 val words = WidgetStates.calendarWords(state)
