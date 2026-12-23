@@ -123,13 +123,13 @@ def t_words_first():
         check("typing 'send this to the cloud' also waits for the words", d.gate == "offer" and d.show_words, d.gate)
 
 
-def t_config_can_turn_the_hold_off():
+def t_no_config_line_turns_the_hold_off():
     real = RT._cfg
     RT._cfg = lambda sec, key, default=None: False if (sec, key) == ("routing", "show_words_first") else real(sec, key, default)
     try:
         with Stub(lockdown_on=lambda: False, standing_escalation=lambda: True):
             d = choose(HARD)
-            check("[routing] show_words_first = false: the old automatic send", d.gate == "escalate" and d.auto, d.gate)
+            check("[routing] show_words_first = false is ignored: still held", d.gate == "offer" and d.show_words, d.gate)
     finally:
         RT._cfg = real
 
@@ -150,7 +150,7 @@ def t_long_answer_is_quick():
           time.time() - t0 < 1.0 and v.ok, f"{time.time() - t0:.2f}s ok={v.ok}")
 
 
-TESTS = [t_long_answer_is_quick, t_verdicts, t_what_leaves, t_router_self_check, t_words_first, t_config_can_turn_the_hold_off, t_twins]
+TESTS = [t_long_answer_is_quick, t_verdicts, t_what_leaves, t_router_self_check, t_words_first, t_no_config_line_turns_the_hold_off, t_twins]
 
 
 def main() -> int:

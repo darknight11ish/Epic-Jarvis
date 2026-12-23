@@ -237,6 +237,9 @@ def t_the_transcript_check():
 
 #: The phone's assets: the three files both apps have always shared.
 ASSETS = HERE.parent / "jarvis-client" / "app" / "src" / "main" / "assets" / "wakeword"
+#: The old "Hey Jarvis" head is a test file only: it left the APK 2026-12-22.
+OLD_HEAD = (HERE.parent / "jarvis-client" / "app" / "src" / "test" / "resources" / "wakeword"
+            / "hey_jarvis_v0.1.onnx")
 
 
 def t_two_phrases_one_front_end():
@@ -254,7 +257,7 @@ def t_two_phrases_one_front_end():
         d = W.model_dir()
         d.mkdir(parents=True, exist_ok=True)
         for n in ("melspectrogram.onnx", "embedding_model.onnx", "hey_jarvis_v0.1.onnx"):
-            shutil.copyfile(ASSETS / n, d / n)
+            shutil.copyfile(OLD_HEAD if n == OLD_HEAD.name else ASSETS / n, d / n)
 
         check("both phrases are mapped, and to different files",
               W.PHRASE_MODELS.get("hey_atlas") == "hey_atlas.onnx"
@@ -262,8 +265,8 @@ def t_two_phrases_one_front_end():
         check("the shipped file is the one KNOWN_FILES pins, and it is in this repository",
               shipped.is_file() and W.sha256_file(shipped) == W.KNOWN_FILES["hey_atlas.onnx"]["sha256"],
               str(shipped))
-        check("the phone carries both heads, and hears the atlas one",
-              W.PHONE_PHRASES == ("hey_atlas", "hey_jarvis"), W.PHONE_PHRASES)
+        check("the phone carries the atlas head only",
+              W.PHONE_PHRASES == ("hey_atlas",), W.PHONE_PHRASES)
         phone_atlas = ASSETS / "hey_atlas.onnx"
         check("the phone's own copy of the atlas head is the shipped file",
               phone_atlas.is_file()

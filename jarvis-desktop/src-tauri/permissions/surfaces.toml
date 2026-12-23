@@ -879,6 +879,9 @@ permissions = [
   # a switch only narrows or restores what a private, screen-only search reads.
   "allow-get-search-everywhere",
   "allow-set-search-everywhere",
+  # The search box's "Change" row (setting_preview.rs), Settings window only.
+  "allow-preview-setting",
+  "allow-apply-setting",
   # "Hands off, you take over" (2026-12-19; backend jarvis_hands_off.py): the
   # switch and the after-takeover choice, read and changed. No card either way
   # and never held on a stale link: ON only adds a way to stop Atlas.
@@ -1465,7 +1468,7 @@ permissions = [
   "allow-brain-message-pins",
   "allow-brain-message-pin",
   "allow-brain-history-tag-suggest",
-  "allow-brain-history-fork",
+  "allow-brain-history-fork", "allow-brain-branch", "allow-brain-merge-back", "allow-brain-unmerge-back",
   "allow-brain-history-delete",
   "allow-brain-history-archive",
   "allow-brain-history-settings",

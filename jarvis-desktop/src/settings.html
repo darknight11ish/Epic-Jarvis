@@ -135,6 +135,11 @@
           />
           <button class="btn ghost small" id="settings-search-clear" type="button" hidden>Clear</button>
         </div>
+        <!-- "Change it" (settings-ask.js): a typed change is shown, then pressed. -->
+        <div class="settings-ask" id="settings-ask" role="status" hidden>
+          <span class="settings-ask-words" id="settings-ask-words"></span>
+          <button class="btn small" id="settings-ask-change" type="button">Change</button>
+        </div>
         <p class="settings-search-hint" id="settings-search-status">Type a word to show only the settings that match.</p>
         <p class="settings-search-none" id="settings-search-none" hidden>
           <span id="settings-search-none-words"></span>
@@ -285,6 +290,13 @@
         Security below, and the two learning switches are in Learning.
       </p>
 
+      <!-- The everyday settings show first (settings-more.js). -->
+      <div class="settings-more">
+        <button type="button" class="btn ghost small" id="settings-more"
+                aria-expanded="false">More settings</button>
+        <span class="settings-more-note">The everyday settings are shown. Search finds them all.</span>
+      </div>
+
       <div id="menus-hidden-bar" class="menus-hidden-bar" hidden>
         <button type="button" class="btn-link" id="btn-show-hidden-menus"></button>
       </div>
@@ -314,13 +326,10 @@
         <h2>Set up Atlas</h2>
         <p class="note" id="fr-body-plain">
           The few choices that matter on the first run, in the order you would
-          make them. Everything here is optional — Atlas works without any of
-          it — and each choice says what it does in one line. Nothing is
-          changed for you: you make each change yourself, and anything that
-          opens a way out of this PC still asks first. Once these five are set,
-          the next card (<strong>First-time setup</strong>) is the longer
-          questionnaire about the way Atlas talks, remembers and decides; it
-          assumes these are already done.
+          make them. All of them are optional. Nothing is changed for you, and
+          anything that opens a way out of this PC still asks first. After these
+          five, <strong>First-time setup</strong> (the next card) asks how Atlas
+          should talk, remember and decide.
         </p>
         <div id="fr-body-full">
           <p class="state" id="fr-state" role="status">Reading this PC…</p>
@@ -996,6 +1005,17 @@
             Atlas bar, by name only, when it used any. If another window asks
             Atlas something at the same moment, its steps can show here too. Or
             ask Atlas: "turn on steps under answers".
+          </p>
+        </div>
+
+        <!-- Tokens and speed (2026-12-22, answer-usage.js). -->
+        <div class="field">
+          <span class="label" id="usage-label">Tokens and speed under answers</span>
+          <div class="choices" id="usage-choice" role="group" aria-labelledby="usage-label"></div>
+          <p class="note">
+            Under an answer in the Atlas bar: tokens read, tokens written and tokens
+            per second. Nothing when the PC does not know. Or ask Atlas:
+            "turn on tokens and speed under answers".
           </p>
         </div>
 
@@ -4848,7 +4868,7 @@
         <p class="note">
           A local-first personal assistant. A Python backend on this
           computer, this Tauri shell around it, and a language model that
-          runs here rather than in a data centre somewhere else. Nothing
+          runs here. Nothing
           private leaves this machine on its own, there is no public tunnel
           into this program, there are no API keys built into it, and there
           is no "approve everything" control anywhere in it — anything
@@ -4968,7 +4988,9 @@
     <script type="module" src="switches-on.js"></script>
     <script type="module" src="first-run-settings.js"></script>
     <script type="module" src="settings-search.js"></script>
+    <script type="module" src="settings-ask.js"></script>
     <script type="module" src="settings.js"></script>
+    <script type="module" src="settings-more.js"></script>
 <script type="module" src="feature-directory-ui.js"></script>
     <script type="module" src="focus-presets-settings.js"></script>
     <script type="module" src="startup-preset-settings.js"></script>

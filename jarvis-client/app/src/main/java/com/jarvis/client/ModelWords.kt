@@ -41,7 +41,8 @@ object ModelWords {
      * three are watching one fact, and a phone and a PC disagreeing about how
      * often to look would only ever show as one of them being behind.
      *
-     * It only runs on a connected link, and it is one small read of one route
+     * It only runs while the app is in sight (since 2026-12-22) and on a
+     * connected link, and it is one small read of one route
      * that already answers a handful of other questions. The incident this
      * exists for lasted about five hours, so a minute and a half is far faster
      * than the thing it is watching changes, and slow enough not to be a

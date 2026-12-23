@@ -192,9 +192,9 @@ def t_am_i_on_cloud_answers_from_the_reality():
           and "cloud-choice.json" in r, r)
     write_json(SWITCH, {"on": True})
     r = words("am i on cloud?") or ""
-    check("... with the standing switch on, it says a hard question may go without "
-          "asking first, and never claims nothing is sent",
-          "standing switch is ON" in r and "without asking you first" in r
+    check("... with the standing switch on, it says the cloud is offered and you still "
+          "tap, and never says the switch is off",
+          "standing switch is ON" in r and "tap Send it" in r
           and "nothing is sent by itself" not in r.lower(), r)
 
 
@@ -221,8 +221,8 @@ def t_escalation_state_on_is_plain():
     r = words("is escalation on?") or ""
     check("'is escalation on?' with the file on -> on, and the file is named",
           "Escalation is ON" in r and "escalate-cloud.json" in r, r)
-    check("... it says money may be spent and words sent without asking first",
-          "spend money" in r and "without asking you first" in r, r)
+    check("... it says words go, and money is spent, only on your tap",
+          "money is spent" in r and "only when you tap Send it" in r, r)
     check("... and it names the provider the messages would go to", "DeepSeek" in r, r)
     check("... and how to stop it", "turn escalation off" in r, r)
     r = words("will you send things to the cloud by yourself?") or ""
@@ -376,7 +376,7 @@ def t_escalation_on_is_one_card_and_writes_nothing_before_yes():
     P._gate = card_yes
     out = Q.run(got, None, 0, peer="127.0.0.1", local="127.0.0.1") if got else None
     check("... approved: the switch is ON, and the answer is the door's own sentence",
-          out is not None and "without asking first" in out.reply
+          out is not None and "tap Send it" in out.reply
           and P.escalate_on() is True, None if out is None else out.reply)
 
 

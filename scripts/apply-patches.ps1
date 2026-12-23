@@ -2418,6 +2418,7 @@ $SHIPPED = @(
     # PR-S2 (2026-11-30): the ONE "Coming up" read (schedule-upcoming.patch)
     'jarvis_schedule_upcoming.py'
     'jarvis_recent_changes.py'   # "what changed in your last update?" answered from the shipped record (2026-11-07) - generated from CHANGELOG.md + changelog.d/ because the live folder has no CHANGELOG.md; jarvis_quick.py and jarvis_agent.py read it, no patch
+    'jarvis_atlas_facts.py'      # the facts a question about Atlas is about (features, changes, live readings), for the model and "what is new since ..."; no patch
     'jarvis_settings_registry.py' # "open"/"adjust" any setting by voice or chat, 2026-09-27; jarvis_quick.py (above) calls it, no patch of its own
     'jarvis_setup.py'            # the owner's setup questionnaire (2026-10-20): a guided path through the settings that already exist, through the registry's own setters; setup.patch adds the three routes, nothing new is on by itself
     'jarvis_standby_schedule.py' # the standby schedule ("standby from 01:00 to 07:00"): a kind of job on the one scheduler, no patch
@@ -3522,6 +3523,7 @@ $SHIPPED = @(
     'jarvis_show_where.py'       # show me where to click: outline one control in another program, never click it (2026-12-13)
     'jarvis_ui_layout.py'        # screens by chat: a queue of layout commands the apps apply through their own normalizeLayout and answer; chat says what they said (2026-12-06)
     'jarvis_search_everywhere.py' # search everywhere: one question asked of the chats, facts, files and notes searches that already exist; names only, private (2026-12-13)
+    'jarvis_setting_preview.py'  # what would this sentence change (the Settings search box); reads only (2026-12-22)
 
     'jarvis_routines.py'         # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     'jarvis_timeline.py'         # timeline: what was I doing on Tuesday, read on request from chats, habits and mood, nothing kept (2026-12-08)

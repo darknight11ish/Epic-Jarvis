@@ -1534,6 +1534,127 @@ pub async fn brain_history_fork(
     Ok(answer)
 }
 
+/// The event the Jarvis bar hears an incognito or cloud branch by.
+pub(crate) const BRANCH_EVENT: &str = "branch-chat";
+/// Longer than any other write: a merge-back summary waits for the model.
+const SUMMARY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(180);
+
+/// The body for `POST /api/conversations/branch` (JARVIS-API section 18.12).
+pub(crate) fn branch_body(
+    id: &str,
+    picks: &[i64],
+    mode: &str,
+    question: &str,
+) -> Result<serde_json::Value, String> {
+    let id = checked_id(id)?;
+    if picks.is_empty() || picks.iter().any(|p| *p < 0) {
+        return Err("Choose the messages to branch from.".to_string());
+    }
+    if !["normal", "incognito", "cloud"].contains(&mode) {
+        return Err("Choose the messages to branch from.".to_string());
+    }
+    let mut body = serde_json::json!({ "id": id, "picks": picks, "mode": mode });
+    if mode == "cloud" {
+        body["question"] = serde_json::json!(question);
+    }
+    Ok(body)
+}
+
+/// The reading of the branch, merge-back and undo routes: `ok: true` passes
+/// whole, anything else is the PC's own plain sentence.
+pub(crate) fn branch_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return parsed(body)
+            .filter(|v| v.get("ok").and_then(|o| o.as_bool()) == Some(true))
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if let Some(said) = parsed(body)
+        .filter(|v| v.get("ok").and_then(|o| o.as_bool()) == Some(false))
+        .and_then(|v| {
+            v.get("message")
+                .and_then(|m| m.as_str())
+                .map(str::to_string)
+        })
+    {
+        return Err(said);
+    }
+    if status == 404 || status == 501 {
+        return Err("This PC's Atlas cannot branch chats yet. Update it, then try again.".into());
+    }
+    Err(commands::backend_refusal(status, body))
+}
+
+/// "Branch": picked messages of ONE kept chat into a new chat (normal), or
+/// into the Jarvis bar as an incognito chat or a cloud draft. Nothing is sent
+/// to the cloud from here: the owner sends the draft, and the ordinary "what
+/// leaves" card and privacy gates apply. Refused while the private lists are
+/// hidden and held while the event stream is stale (rule 4).
+#[tauri::command]
+pub async fn brain_branch(
+    app: AppHandle,
+    id: String,
+    picks: Vec<i64>,
+    mode: String,
+    question: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let body = branch_body(&id, &picks, &mode, question.as_deref().unwrap_or(""))?;
+    if crate::lock::private_hidden(&app) {
+        return Err(HISTORY_STILL_HIDDEN.to_string());
+    }
+    require_link_live(&app)?;
+    let (status, text) = post(&app, "/api/conversations/branch", body).await?;
+    let mut answer = branch_answer(status, &text)?;
+    // The lock may have come on while the request ran: no words leave Rust then.
+    if crate::lock::private_hidden(&app) {
+        return Err(HISTORY_STILL_HIDDEN.to_string());
+    }
+    if mode == "normal" {
+        return Ok(answer);
+    }
+    crate::windows::show_quickbar(&app)?;
+    answer["mode"] = serde_json::json!(mode);
+    crate::emit_quickbar(&app, BRANCH_EVENT, Some(answer.to_string()));
+    Ok(serde_json::json!({ "ok": true }))
+}
+
+/// "Merge back" a branch's new messages (or a short summary of them) into the
+/// chat it came from. No card: the owner's own kept words, on this PC.
+#[tauri::command]
+pub async fn brain_merge_back(
+    app: AppHandle,
+    id: String,
+    summary: bool,
+) -> Result<serde_json::Value, String> {
+    let id = checked_id(&id)?.to_string();
+    if crate::lock::private_hidden(&app) {
+        return Err(HISTORY_STILL_HIDDEN.to_string());
+    }
+    require_link_live(&app)?;
+    let base = commands::jarvis_base(&app);
+    let response = commands::jarvis_client(Some(SUMMARY_TIMEOUT))?
+        .post(format!("{base}/api/conversations/merge_back"))
+        .headers(commands::jarvis_headers(&app)?)
+        .json(&serde_json::json!({ "id": id, "summary": summary }))
+        .send()
+        .await
+        .map_err(|e| commands::backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    branch_answer(status, &response.text().await.unwrap_or_default())
+}
+
+/// "Undo merge back".
+#[tauri::command]
+pub async fn brain_unmerge_back(app: AppHandle, id: String) -> Result<serde_json::Value, String> {
+    let id = checked_id(&id)?.to_string();
+    if crate::lock::private_hidden(&app) {
+        return Err(HISTORY_STILL_HIDDEN.to_string());
+    }
+    require_link_live(&app)?;
+    let body = serde_json::json!({ "id": id });
+    let (status, text) = post(&app, "/api/conversations/unmerge_back", body).await?;
+    branch_answer(status, &text)
+}
+
 /// "New section here" (`POST /api/history/mark`, JARVIS-API section 106): a
 /// divider above one turn of ONE kept chat, or (`on` false) taking it off.
 /// View-only - it reaches no model - and no card. Refused while the private
@@ -3020,6 +3141,24 @@ mod tests {
                 "{name} posts before rule 4"
             );
         }
+    }
+
+    #[test]
+    fn a_branch_says_which_messages_and_how() {
+        let b = branch_body("conv-12345678", &[0, 2], "normal", "ignored").unwrap();
+        assert_eq!(
+            b,
+            serde_json::json!({"id": "conv-12345678", "picks": [0, 2], "mode": "normal"})
+        );
+        let c = branch_body("conv-12345678", &[1], "cloud", "why?").unwrap();
+        assert_eq!(c["question"], "why?");
+        assert!(branch_body("conv-12345678", &[], "normal", "").is_err());
+        assert!(branch_body("conv-12345678", &[1], "other", "").is_err());
+        assert_eq!(
+            branch_answer(409, r#"{"ok":false,"message":"No."}"#).unwrap_err(),
+            "No."
+        );
+        assert!(branch_answer(200, r#"{"ok":true,"id":"x"}"#).is_ok());
     }
 
     #[test]

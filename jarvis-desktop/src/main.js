@@ -292,6 +292,7 @@ import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
 import { markLabels, thumbsOn } from "./answer-thumbs.js";
 import { addStep, finishSteps, paintSteps, stepsOn } from "./answer-steps.js";
+import { paintUsage, usageFromLine, usageOn } from "./answer-usage.js";
 import { cardFor, jobOn, paintJobCard } from "./job-card.js";
 import { saveOpenBarShown } from "./hud-window.js";
 import { askOnTheSide, planRunning, shouldAskOnTheSide, sideQuestionBusy } from "./task-progress.js";
@@ -457,6 +458,7 @@ const dom = {
   answerMemoryNote: $("answer-memory-note"),
   answerSources: $("answer-sources"),
   answerSteps: $("answer-steps"),
+  answerUsage: $("answer-usage"),
   jobCard: $("job-card"),
   answerSourcesLine: $("answer-sources-line"),
   answerSourcesList: $("answer-sources-list"),
@@ -681,6 +683,8 @@ const state = {
   phase: "idle",
   /** Steps under answers (answer-steps.js): this answer's tool rows. */
   answerSteps: [],
+  /** Tokens and speed (answer-usage.js): this answer's numbers, or null. */
+  answerUsage: null,
   /** The job card (job-card.js): the last card seen for this answer, or null. */
   jobCard: null,
   /** This turn was sent by voice, so its reply gets spoken back too - set
@@ -4087,6 +4091,9 @@ function consumeLine(rawLine) {
     // drawn once the answer is done (answer-buttons.js).
     const buttons = buttonsFromLine(line);
     if (buttons) state.answerButtons = buttons;
+    // `: jarvis-usage {json}`: token counts and speed, shown when done.
+    const usage = usageFromLine(line);
+    if (usage) state.answerUsage = usage;
     // `: jarvis-undo <id>`: a change this answer made, for its Undo button.
     const undoId = idFromLine(line);
     if (undoId && undoChangeView) undoChangeView.offer([undoId]);
@@ -4757,6 +4764,10 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // How it was asked, as given - so "Try again" under a failed answer sends
   // the same words with the same tag (a pasted question stays pasted).
   state.lastAsked = provenance;
+  state.lastLive = Boolean(isLive) && provenance === "voice";
+  // The tap on a Live question's cloud offer is still that Live question, even
+  // if Live has ended since: without the mark the PC would not use Live's brain.
+  if (cloudYes && state.lastLive) state.liveTurn = true;
 
   state.buffer = "";
   state.chunks = 0;
@@ -4769,6 +4780,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // Steps under answers (answer-steps.js): a new question starts its own list.
   state.answerSteps = [];
   paintSteps(dom.answerSteps, [], false);
+  state.answerUsage = null;
+  paintUsage(dom.answerUsage, null, false);
   // The job card (job-card.js): a new question has none until the PC says.
   state.jobCard = null;
   paintJobCard(dom.jobCard, null);
@@ -5153,7 +5166,7 @@ function sendToCloud() {
   state.cloudOfferHeld = false;
   state.cloudOfferQuiet = false;
   paintCloudOffer();
-  if (again) send(again, asked, { cloudYes: true, localAnswer });
+  if (again) send(again, asked, { cloudYes: true, localAnswer, live: Boolean(state.lastLive) });
 }
 
 /** "Cancel" on the card: nothing was sent; the offer is back. */
@@ -5271,6 +5284,7 @@ function finishStream(phase, statusText) {
   paintAnswerMark();
   state.answerSteps = finishSteps(state.answerSteps);
   paintSteps(dom.answerSteps, state.answerSteps, stepsOn());
+  paintUsage(dom.answerUsage, state.answerUsage, usageOn());
   // A long answer's job card closes to "Done · took 48 s".
   paintJobCard(dom.jobCard, null, jobOn() ? state.jobCard : null);
   // "Used 2 memories" on an answer that came back, and whether a temporary
@@ -5467,6 +5481,62 @@ listen("continue-chat-reply", async (event) => {
   if (!got || typeof got.id !== "string" || typeof got.reply !== "string" || !got.reply.trim()) return;
   await continueChat(got.id);
   if (state.conversationId === got.id) send(got.reply.trim(), "typed");
+});
+
+/**
+ * A branch from the Brain's History (JARVIS-API section 18.12). Incognito:
+ * a new Incognito chat that already holds the picked messages. Cloud: a new
+ * chat with the exact words in the box, unsent - the owner reads them and
+ * sends, and the ordinary "what leaves" card and privacy gates then apply.
+ */
+async function openBranch(got) {
+  if (state.inFlight || state.abort || liveOnHere()) {
+    openCard("Busy");
+    showChatNote(state.inFlight || state.abort ? CONTINUE_BUSY : CONTINUE_LIVE);
+    return;
+  }
+  if (got.mode === "incognito") {
+    if (!privateChat.on) await privateChat.toggle();
+    // An older PC has no Incognito: nothing is carried into an ordinary chat.
+    if (!privateChat.on) return;
+    closeCard({ quiet: true, resetPrivate: false });
+    const turns = (Array.isArray(got.messages) ? got.messages : [])
+      .map((m) => ({ role: m.role, text: m.content, provenance: m.provenance }));
+    state.conversation = continueWindow(turns).window;
+    state.thread = state.conversation.slice();
+    openCard("Incognito branch");
+    renderPreviousAnswer({ open: true });
+    showChatNote("These messages came with you. Nothing here is saved, and it cannot be merged back.");
+  } else if (got.mode === "cloud" && typeof got.text === "string" && typeof got.id === "string") {
+    if (dom.prompt.value.trim()) {
+      openCard("Not branched");
+      showChatNote("The message box already has words in it. Send or clear them, then try again.");
+      return;
+    }
+    projectChat.offQuietly();
+    temporaryChat.offQuietly();
+    privateChat.offQuietly();
+    closeCard({ quiet: true });
+    state.conversation = [];
+    state.thread = [];
+    state.conversationId = got.id;
+    state.lastTurnAt = Date.now();
+    dom.prompt.value = got.text;
+    // Copied words are never learned as the owner's own.
+    state.boxTag = boxTagAfter(state.boxTag, "paste");
+    autoGrowPrompt();
+    openCard("Cloud chat");
+    showChatNote("Nothing has been sent. The box shows exactly what would go. Press Enter to send it. Follow-up questions do not carry these messages with them.");
+  }
+  syncNewConversation();
+  syncWindowHeight();
+  focusInput({ selectAll: false });
+}
+
+listen("branch-chat", (event) => {
+  let got = null;
+  try { got = JSON.parse(event && event.payload); } catch { got = null; }
+  if (got) openBranch(got);
 });
 
 listen("continue-chat", (event) => {
@@ -7549,6 +7619,19 @@ listen("screen-captured", (event) => {
   focusInput();
 });
 
+// The Settings window's Change button (settings-ask.js): the owner's own typed
+// sentence, sent as ordinary chat so its answer and any card show here.
+listen("run-setting", (event) => {
+  const text = String(event.payload || "").trim();
+  if (!text) return;
+  if (state.abort || state.inFlight) {
+    showChatNote("Atlas is still answering. Press Change in Settings again once it is done.");
+    return;
+  }
+  pushPromptHistory(text);
+  send(text);
+});
+
 listen("quick-note-summon", (event) => {
   const asked = String(event.payload || "logseq");
   // Alt+Shift+N always asks for Logseq; if the PC is not set up for that,
@@ -8102,6 +8185,10 @@ function liveSideTalk() {
   if (!state.liveTurn || !isSideTalk(state.buffer)) return false;
   const kept = live.keep;
   live.keep = null;
+  // Side talk is nobody's question: never offered to the cloud.
+  state.cloudOffer = null;
+  state.cloudOfferHeld = false;
+  state.cloudOfferQuiet = false;
   live.sideTalkUntil = Date.now() + LIVE_FLASH_MS;
   if (kept) {
     state.buffer = kept.buffer;

@@ -2863,7 +2863,9 @@ class ScoreLog:
                                             separators=(",", ":"))
                                  for r in rows) + "\n"
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(text, encoding="utf-8")
+            tmp = self.path.with_name(self.path.name + ".tmp")
+            tmp.write_text(text, encoding="utf-8")
+            os.replace(tmp, self.path)
             return True
         except Exception:
             return False

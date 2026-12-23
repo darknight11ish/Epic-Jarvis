@@ -606,6 +606,11 @@ export function readConversation(answer) {
     // "Fork from here": only the PC's explicit `true` offers the button; an
     // older PC sends neither field, so nothing is offered and nothing said.
     forkable: a.forkable === true,
+    // Branch chats (JARVIS-API section 18.12).
+    branchOf: a.branch_of && typeof a.branch_of === "object" && a.branch_of.id
+      ? { id: String(a.branch_of.id), title: text(a.branch_of.title), fresh: Number(a.branch_of.new) || 0 }
+      : null,
+    mergedBack: Number(a.merged_back) || 0,
     forkWhy: a.forkable === true ? "" : typeof a.forkable === "boolean" ? text(a.fork_why).trim() || FORK_NO : "",
     // Whether the PC keeps this chat put away (2026-10-29). The conversation
     // read carries it too; only the PC's `true` says so, and an older PC sends
@@ -1005,7 +1010,7 @@ function markedText(el, s, matches, current) {
  * what the bar showed, not "**" and "#". While "Find in this chat" has
  * words in it, the words are shown plain, with the matches marked.
  */
-export function renderTranscript(box, conv, { el, onCopy = null, onReadMine = null, onReadMinePaint = null, fork = null, mark = null, pin = null }, find = null) {
+export function renderTranscript(box, conv, { el, onCopy = null, onReadMine = null, onReadMinePaint = null, fork = null, mark = null, pick = null, pin = null }, find = null) {
   box.replaceChildren();
   if (conv.tainted) {
     box.append(el("p", "history-taint-note",
@@ -1031,6 +1036,17 @@ export function renderTranscript(box, conv, { el, onCopy = null, onReadMine = nu
   conv.turns.forEach((t, index) => {
     const item = el("li", "history-turn");
     item.dataset.role = t.role;
+    // Branch chats: a tick box beside each message while picking.
+    if (pick && (t.role === "user" || t.role === "assistant") && Number.isInteger(t.idx)) {
+      const label = el("label", "history-pick");
+      const tick = el("input");
+      tick.type = "checkbox";
+      tick.checked = pick.picked.has(t.idx);
+      tick.dataset.fkey = `pick:${conv.id}:${t.idx}`;
+      tick.addEventListener("change", () => pick.onToggle(t.idx, tick.checked));
+      label.append(tick, el("span", "", t.role === "user" ? "Pick this question" : "Pick this answer"));
+      item.append(label);
+    }
     // A section break sits ABOVE its turn: a heading landmark with its own
     // Remove (the same tap, both directions).
     if (mark && Number.isInteger(t.idx) && mark.marks.includes(t.idx)) {

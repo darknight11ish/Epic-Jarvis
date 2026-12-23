@@ -2727,6 +2727,13 @@ class JarvisApi(
     suspend fun historyUnmerge(json: String): ApiResult<Pair<Int, JsonObject?>> =
         historyWrite(ChatLog.UNMERGE_PATH, json)
 
+    /** Branch, merge back and undo (section 18.12). A merge-back summary waits
+     *  for the PC's model, so these may take longer than other writes. */
+    suspend fun branchWrite(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(path, json, shortCall.newBuilder()
+            .callTimeout(180, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(180, java.util.concurrent.TimeUnit.SECONDS).build())
+
     /**
      * `GET /api/conversations/deleted` (2026-12-13): the chats still inside
      * the undo window, newest first, and `undo_minutes`. A read; it changes
@@ -2744,13 +2751,17 @@ class JarvisApi(
         historyWrite(ChatLog.RESTORE_PATH, json)
 
     /** One JSON POST to a History route, the answer whole (status and body), like [forkPost]. */
-    private suspend fun historyWrite(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
+    private suspend fun historyWrite(
+        path: String,
+        json: String,
+        client: okhttp3.OkHttpClient = shortCall,
+    ): ApiResult<Pair<Int, JsonObject?>> =
         withContext(Dispatchers.IO) {
             val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
             val body = json.toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
-                shortCall.newCall(req).execute().use { resp ->
+                client.newCall(req).execute().use { resp ->
                     val text = resp.body?.string().orEmpty()
                     val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
                     when {

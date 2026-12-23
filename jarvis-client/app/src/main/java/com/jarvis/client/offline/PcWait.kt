@@ -29,6 +29,11 @@ import kotlinx.serialization.json.Json
  *    message at a time, each only after the one before got a real answer. A
  *    message kept for more than [MAX_AGE_MS] waits for the owner's tap instead,
  *    because a day-old "turn the heating on" may no longer be wanted.
+ *  - Nothing from an Incognito chat is ever kept (the owner, 2026-12-22), and
+ *    nothing is sent from this list while Incognito is on, so a kept message
+ *    never joins that chat.
+ *  - When the phone's model answered a kept message, its answer goes with it,
+ *    tagged as shared (not the owner's words), for the PC to check.
  *  - It is kept in a private file on this phone, so closing the app does not
  *    lose it. Nothing is approved by sending it: the PC asks about anything
  *    risky with its usual card.
@@ -38,7 +43,14 @@ class PcWaitList(
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     @Serializable
-    data class Item(val id: Long, val text: String, val provenance: String, val savedAt: Long)
+    data class Item(
+        val id: Long,
+        val text: String,
+        val provenance: String,
+        val savedAt: Long,
+        /** What the phone's model said, for the PC to check, or null. */
+        val phoneAnswer: String? = null,
+    )
 
     enum class Add { ADDED, EMPTY, FULL, TOO_LONG }
 
@@ -83,6 +95,17 @@ class PcWaitList(
                 Add.ADDED
             }
         }
+    }
+
+    /** The phone model answered the newest kept copy of [text]: its words go with it. */
+    fun noteAnswer(text: String, answer: String): Unit = synchronized(lock) {
+        val s = _state.value
+        val words = text.trim()
+        val i = s.items.indexOfLast { it.text == words }
+        if (i < 0 || answer.isBlank()) return
+        val items = s.items.toMutableList()
+        items[i] = items[i].copy(phoneAnswer = answer.trim().take(MAX_ANSWER_CHARS))
+        commit(s.copy(items = items))
     }
 
     fun remove(id: Long): Item? = synchronized(lock) {
@@ -140,6 +163,7 @@ class PcWaitList(
     companion object {
         const val MAX_ITEMS = 20
         const val MAX_CHARS = 4000
+        const val MAX_ANSWER_CHARS = 1500
         const val MAX_AGE_MS = 24L * 60 * 60 * 1000
         private val JSON = Json { ignoreUnknownKeys = true }
 
@@ -215,7 +239,8 @@ object PcWaitWords {
     const val LABEL = "Keep my messages while my PC is off"
     const val DETAIL =
         "When your PC can't be reached, a typed message is kept on this phone and listed on " +
-            "Home. Photos, files and things the phone answered itself are not kept."
+            "Home. If the phone's model answered it, that answer goes too so your PC can check it. " +
+            "Photos, files, timers and notes the phone did itself, and Incognito chats are not kept."
     const val AUTO_LABEL = "Send them by themselves when my PC is back"
     const val AUTO_DETAIL =
         "Off: they wait until you tap Send. A message kept for more than a day always waits " +
@@ -233,6 +258,14 @@ object PcWaitWords {
 
     const val STALE = "Kept over a day ago, so it waits for your tap."
     const val KEPT_NOTE = "Kept on this phone until sent or removed."
+    const val INCOGNITO = "Not kept for later: this is an Incognito chat."
+    const val INCOGNITO_WAIT = "Kept messages wait while Incognito is on. End it to send them."
+    const val INCOGNITO_NOTE = "This is an Incognito chat, so the note was not saved."
+
+    /** Sent beside a kept message the phone's model answered, tagged as shared text. */
+    fun check(phoneAnswer: String): String =
+        "My phone's small model answered the message below while my PC was off. Check its answer " +
+            "and say what was wrong, if anything. Its answer:\n" + phoneAnswer
 
     fun holdLine(hold: PcWaitList.Hold): String? = when (hold) {
         PcWaitList.Hold.NONE -> null

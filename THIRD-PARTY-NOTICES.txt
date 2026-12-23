@@ -321,8 +321,10 @@ of the test split of MedQA-USMLE-4-options, used to score a local model.
 openWakeWord pre-trained models, release v0.5.1 -
 https://github.com/dscripka/openWakeWord (David Scripka)
   melspectrogram.onnx, embedding_model.onnx, hey_jarvis_v0.1.onnx
-  Shipped inside the Android app (jarvis-client/app/src/main/assets/wakeword/)
-  and downloaded onto the PC by the owner (backend/README.md). Unmodified.
+  The first two ship inside the Android app
+  (jarvis-client/app/src/main/assets/wakeword/); the third is kept for tests
+  only (jarvis-client/app/src/test/resources/wakeword/). All three are
+  downloaded onto the PC by the owner (backend/README.md). Unmodified.
   Licence: Creative Commons Attribution-NonCommercial-ShareAlike 4.0
   International - https://creativecommons.org/licenses/by-nc-sa/4.0/
   NON-COMMERCIAL: this is the dependency rule 5 refers to. Jarvis stays a

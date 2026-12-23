@@ -540,6 +540,9 @@ SHIPPED = (
     # because the live backend folder carries neither file. jarvis_quick.py's
     # chat fast path and jarvis_agent.py's self portrait read it; no route.
     "jarvis_recent_changes.py",
+    # The facts a question about Atlas is about, handed to the model
+    # (jarvis_agent.py) and the dated "what is new" list (jarvis_quick.py).
+    "jarvis_atlas_facts.py",
     # "open"/"adjust" any setting by voice or chat (2026-09-27): jarvis_quick.py
     # (already SHIPPED, above) is the only importer - no patch of its own.
     "jarvis_settings_registry.py",
@@ -2263,6 +2266,7 @@ SHIPPED = (
     "jarvis_show_where.py",   # show me where to click: outline one control in another program, never click it (2026-12-13)
     "jarvis_ui_layout.py",
     "jarvis_search_everywhere.py",  # search everywhere: one question asked of the chats, facts, files and notes searches that already exist; names only, private (2026-12-13)
+    "jarvis_setting_preview.py",  # what would this sentence change (the Settings box); reads only (2026-12-22)
 
     "jarvis_routines.py",   # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)

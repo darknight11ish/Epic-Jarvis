@@ -104,6 +104,7 @@ pub mod cloud_kinds;
 pub mod commands;
 pub mod crash_notes;
 pub mod devices;
+pub mod draw_sleep;
 pub mod email_sending;
 pub mod focus_presets;
 pub mod folders;
@@ -166,6 +167,7 @@ pub mod protected;
 pub mod pyfind;
 pub mod reach;
 pub mod search_everywhere;
+pub mod setting_preview;
 
 pub mod routines;
 // "Show me where to click" (2026-12-13): the outline round one control, drawn
@@ -237,6 +239,47 @@ pub const WIDGET_LABEL: &str = windows::WIDGET_LABEL;
 /// slow enough that the `nvidia-smi` spawn costs nothing in practice, and fast
 /// enough that a thermal spike is visible while it still matters.
 const TELEMETRY_INTERVAL: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// While the widget is COLLAPSED, `nvidia-smi` is started on every fifth sample
+/// only (15 seconds): all it shows then is one temperature. It was started
+/// every 3 seconds, about 28,800 times a day (2026-12-22). Expanded, every
+/// sample reads the cards, and so does the first sample after expanding.
+const COLLAPSED_GPU_EVERY: u32 = 5;
+
+/// Whether this sample starts `nvidia-smi`, or sends the last reading again.
+/// `since` is how many samples have been sent since the last real reading;
+/// `None` means there has not been one.
+fn gpu_read_is_due(expanded: bool, since: Option<u32>) -> bool {
+    match since {
+        None => true,
+        Some(n) => expanded || n + 1 >= COLLAPSED_GPU_EVERY,
+    }
+}
+
+#[cfg(test)]
+mod gpu_pace_tests {
+    use super::{gpu_read_is_due, COLLAPSED_GPU_EVERY};
+
+    #[test]
+    fn expanded_reads_every_time_and_collapsed_every_fifth() {
+        assert!(gpu_read_is_due(true, Some(0)));
+        assert!(
+            gpu_read_is_due(false, None),
+            "the first sample is a real one"
+        );
+        let mut since = None;
+        let mut reads = 0;
+        for _ in 0..(COLLAPSED_GPU_EVERY * 4) {
+            if gpu_read_is_due(false, since) {
+                reads += 1;
+                since = Some(0);
+            } else {
+                since = since.map(|n| n + 1);
+            }
+        }
+        assert_eq!(reads, 4);
+    }
+}
 
 /// Default Jarvis orchestrator base. One value, defined in [`commands`], so a
 /// port change cannot be half-applied — and configuration overrides it at
@@ -491,6 +534,10 @@ pub mod events {
     /// page puts them in the box for the owner to read and send themselves -
     /// it never sends anything.
     pub const PREFILL_CHAT: &str = "prefill-chat";
+    /// Payload: one settings sentence (a string). Sent to the Atlas bar by
+    /// [`crate::setting_preview::apply_setting`], the Change button: the bar
+    /// sends it as ordinary chat.
+    pub const RUN_SETTING: &str = "run-setting";
 }
 
 /// Cancellation handle for the one chat stream the spotlight may have running.
@@ -757,6 +804,9 @@ fn spawn_telemetry_loop(app: AppHandle) {
         //: and then gets exactly one look - not one per tick.
         let launched = std::time::Instant::now();
         let mut offer_considered = false;
+        //: The last graphics card reading, and how many samples ago it was.
+        let mut last_gpus: Vec<commands::GpuSample> = Vec::new();
+        let mut since_gpu: Option<u32> = None;
 
         loop {
             tokio::time::sleep(TELEMETRY_INTERVAL).await;
@@ -813,8 +863,18 @@ fn spawn_telemetry_loop(app: AppHandle) {
             }
 
             if !windows::widget_is_visible(&app) {
+                // A reading from before it was hidden is old news.
+                since_gpu = None;
                 continue;
             }
+            let expanded = app.state::<windows::WidgetState>().snapshot().expanded;
+            let reuse = if gpu_read_is_due(expanded, since_gpu) {
+                since_gpu = Some(0);
+                None
+            } else {
+                since_gpu = since_gpu.map(|n| n + 1);
+                Some(last_gpus.clone())
+            };
 
             let lane = app
                 .state::<RouteState>()
@@ -830,13 +890,14 @@ fn spawn_telemetry_loop(app: AppHandle) {
             // the blocking pool. `System` moves in and back out again because
             // it is not `Sync`.
             let sampled = tokio::task::spawn_blocking(move || {
-                let value = commands::sample_telemetry(&mut system, lane);
+                let value = commands::sample_telemetry(&mut system, lane, reuse);
                 (system, value)
             })
             .await;
             let sample = match sampled {
                 Ok((returned, sample)) => {
                     system = returned;
+                    last_gpus.clone_from(&sample.gpus);
                     sample
                 }
                 Err(err) => {
@@ -844,6 +905,7 @@ fn spawn_telemetry_loop(app: AppHandle) {
                     // went with it, so start a fresh one for the next tick.
                     eprintln!("[jarvis] telemetry sampling failed: {err}");
                     system = telemetry_system();
+                    since_gpu = None;
                     continue;
                 }
             };
@@ -1527,6 +1589,9 @@ pub fn run() {
             brain::history::brain_message_pin,
             brain::history::brain_history_tag_suggest,
             brain::history::brain_history_fork,
+            brain::history::brain_branch,
+            brain::history::brain_merge_back,
+            brain::history::brain_unmerge_back,
             brain::history::brain_continue_chat,
             brain::history::brain_fact_chat,
             brain::history::chat_continue_open,
@@ -1704,6 +1769,8 @@ pub fn run() {
             // on-screen search reads. Settings window only.
             search_everywhere::get_search_everywhere,
             search_everywhere::set_search_everywhere,
+            setting_preview::preview_setting,
+            setting_preview::apply_setting,
             // Settings' "Hands off, you take over" (2026-12-19; backend
             // jarvis_hands_off.py): the switch and what happens after a
             // takeover - at once, no card, never held on a stale link.
@@ -2389,6 +2456,9 @@ pub fn run() {
             if let Err(err) = tray::create_tray(&handle) {
                 eprintln!("[jarvis] tray icon unavailable: {err}");
             }
+
+            // Hidden and minimised windows stop drawing (draw_sleep.rs).
+            draw_sleep::start(handle.clone());
 
             // Build order step 4. Off unless switched on, and even then it
             // attaches to a backend that is already listening rather than
