@@ -307,6 +307,13 @@ ordinary card, and neither changes what the card SAYS.
   price cannot be read the object is `{"why": "<plain words>"}` instead —
   never an invented figure on a spending decision.
 
+### Notices from `/api/initiative` are short
+
+Each item's `message` is one headline of at most 100 characters and `detail`
+is a list of at most 20 short lines (shown only when asked). Several unread
+notes from one check arrive as one item with `updates` counting them; alerts
+are not folded together. `finding` still carries what the check filed, in full.
+
 ### The list-key trap
 
 `/api/pending` does not answer a bare array. It answers an object, and each

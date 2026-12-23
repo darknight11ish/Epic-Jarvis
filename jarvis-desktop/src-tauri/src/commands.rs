@@ -1424,8 +1424,41 @@ fn now_ms() -> u128 {
 pub fn notify(app: &AppHandle, title: &str, body: &str) {
     use tauri_plugin_notification::NotificationExt;
 
+    let body = short_toast(body);
     if let Err(err) = app.notification().builder().title(title).body(body).show() {
         eprintln!("[jarvis] notification failed: {err}");
+    }
+}
+
+/// The longest body a Windows toast is given. The full words stay where the
+/// notice came from, in the app.
+const TOAST_BODY_MAX: usize = 200;
+
+/// `body` cut to a short toast, at a word where there is one. Every sender goes
+/// through [`notify`], so this covers them all.
+fn short_toast(body: &str) -> String {
+    if body.chars().count() <= TOAST_BODY_MAX {
+        return body.to_string();
+    }
+    let cut: String = body.chars().take(TOAST_BODY_MAX - 1).collect();
+    let cut = match cut.rfind(char::is_whitespace) {
+        Some(at) if at > cut.len() / 2 => &cut[..at],
+        _ => cut.as_str(),
+    };
+    format!("{}\u{2026}", cut.trim_end())
+}
+
+#[cfg(test)]
+mod short_toast_tests {
+    use super::{short_toast, TOAST_BODY_MAX};
+
+    #[test]
+    fn a_long_body_is_cut_and_a_short_one_is_not() {
+        assert_eq!(short_toast("Done."), "Done.");
+        let long = "pull request waiting; ".repeat(50);
+        let short = short_toast(&long);
+        assert!(short.chars().count() <= TOAST_BODY_MAX);
+        assert!(short.ends_with('\u{2026}'));
     }
 }
 
