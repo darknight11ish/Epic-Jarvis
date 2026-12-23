@@ -4,7 +4,19 @@
 Not built: the plan card's Edit button and the red-team harness of section 7. The
 grant is consulted by the tool loop, not inside the gate; a trusted hour covers ONE
 repository; a merge planned beside a push asks again. The rest of this document is the
-design as it was written, before the build.
+design as it was written, before the build, except where a line is marked **Changed**.
+
+**Changed 2026-12-23, after review (the owner's decisions):**
+- Trusted mode **never creates a repository**, and no plan covers one either: creating a
+  repository always raises its own card. Trusted mode covers ten actions, not eleven.
+- A plan line shows, and is held to, what it does: the exact title and body it posts
+  (including a new pull request's), which labels are added and removed, close or
+  reopen, cancel or re-run, and which files a push carries changes to.
+- A write is never covered when the turn has read what looks like a password or key:
+  it raises its card, so the warning is seen.
+- "Trusted mode off" and "Stop everything" also end approved plans, and withdraw a plan
+  card still waiting.
+- Every covered write is listed in the answer, plan writes included.
 
 **Every number here was measured in this worktree on 2026-11-15, and the file
 and line are given so it can be checked again.** Everything the apps will say is
@@ -247,8 +259,8 @@ text shown on the PC. Designed, not built.
 
 > Trusted for one hour? While it is on, Jarvis does GitHub work without asking
 > each time: merging a pull request, pushing to a pull request's branch,
-> comments, new issues, re-runs, reviews, labels, PR titles, closing one issue,
-> creating an empty repo. GitHub only — nothing else on this PC. It never
+> comments, new issues, re-runs, reviews, labels, PR titles, closing one issue.
+> Creating a repository always asks by itself. GitHub only — nothing else on this PC. It never
 > approves anything already waiting for you, it ends by itself in 60 minutes or
 > if Jarvis restarts, and it ends the moment you say 'trusted mode off'. Every
 > action is still listed as it happens. Approve with Windows Hello.
@@ -310,7 +322,7 @@ for; it never guesses.
 card's wording. A mode that needs good behaviour from the model is not a mode.
 
 1. **GitHub only, from a closed allowlist.** The actions trusted mode may cover
-   are: comments, new issues, re-runs, creating an empty repository, a merge
+   are: comments, new issues, re-runs (**Changed:** not creating a repository), a merge
    **pinned to passing checks**, fix-and-push, opening a pull request, labels,
    editing a pull request (title and body), a review that is **not** a formal
    APPROVE, and closing one issue. **Never** email, files, credentials or

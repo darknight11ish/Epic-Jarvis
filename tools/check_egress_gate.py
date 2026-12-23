@@ -524,6 +524,9 @@ ALLOWED = {
     "tools/gen_quiz_cloud_cases.py":
         "generates the recorded quiz-cloud cases; its host fields are fixture data"
         " and it opens no socket",
+    "tools/repair_live_backend_gaps.py":
+        "a desk-side repair tool: the address is in an action's rating sentence it"
+        " copies into jarvis_gate.py, and it opens no socket",
     "tools/gen_reach_cases.py":
         "generates the reach register's fixture rows; it opens no socket",
     "tools/gen_youtube_cases.py":

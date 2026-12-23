@@ -3363,6 +3363,79 @@
  {
   "type": "function",
   "function": {
+   "name": "github_plan",
+   "description": "One card for a GitHub job of 2+ writes. Call it first, listing each with its exact title, body, labels or action. A new repository always asks by itself.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "job": {
+      "type": "string"
+     },
+     "writes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "do": {
+         "enum": [
+          "comment",
+          "open_issue",
+          "rerun",
+          "merge",
+          "prepare_fix",
+          "edit_file",
+          "push_fix",
+          "prepare_branch",
+          "open_pr",
+          "workflow",
+          "labels",
+          "edit_pr",
+          "review",
+          "issue_state"
+         ]
+        },
+        "repo": {
+         "type": "string"
+        },
+        "number": {
+         "type": "integer"
+        },
+        "branch": {},
+        "files": {
+         "type": "array"
+        },
+        "head_sha": {},
+        "title": {},
+        "body": {},
+        "event": {},
+        "add": {},
+        "remove": {},
+        "action": {
+         "enum": [
+          "close",
+          "reopen",
+          "cancel",
+          "rerun_failed"
+         ]
+        }
+       },
+       "required": [
+        "do",
+        "repo"
+       ]
+      }
+     }
+    },
+    "required": [
+     "job",
+     "writes"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
    "name": "stop_web_search_approval",
    "description": "Stop this chat's web-search approval at once, with no card. Call it the moment the owner says it no longer has approval: \"stop searching without asking\", \"you don't have approval to search\", \"revoke that\", \"ask me before searching again\". It is instant, needs no card, does nothing if there was no approval, and does not switch web search off - it puts the per-search card back. This is not the \"Ask before every web search\" setting, which is a separate request.",
    "parameters": {

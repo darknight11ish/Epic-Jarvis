@@ -190,6 +190,7 @@ CATALOGUE = [
     "github_mode",
     "github_open_issue",
     "github_open_pr",
+    "github_plan",
     "github_pr_detail",
     "github_pr_read",
     "github_pr_review",

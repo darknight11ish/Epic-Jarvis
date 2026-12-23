@@ -6512,11 +6512,9 @@ RIDES_WITH_GITHUB_WRITES = (PLAN_TOOL,)
 
 
 def _plan_tool_text() -> str:
-    return ("Before a GitHub job that needs two or more writes, ask for ALL of them "
-            "on ONE card: list every write you expect (copying, changing files, "
-            "pushing, merging, comments, labels). Call it first, then do the writes "
-            "exactly as listed. Call it again with the new list if the job turns out "
-            "to need more. It writes nothing on GitHub itself.")
+    return ("One card for a GitHub job of 2+ writes. Call it first, listing each "
+            "with its exact title, body, labels or action. A new repository "
+            "always asks by itself.")
 
 
 def _prepare_github_plan(args: dict, watch: Optional["_TurnWatch"] = None):
@@ -6548,7 +6546,10 @@ def _github_window(watch, name: str, args: dict, state, action_name: str) -> dic
     try:
         import jarvis_trusted
         return jarvis_trusted.consider(name, args, state, _tier_of(action_name),
-                                       getattr(watch, "conversation_id", ""))
+                                       getattr(watch, "conversation_id", ""),
+                                       # The card warns about it, so there is
+                                       # a card (SECRET_READ_LINE).
+                                       secret=bool(getattr(watch, "secrets", None)))
     except Exception:                                   # noqa: BLE001 - ask as usual
         return none
 
@@ -9427,19 +9428,16 @@ TOOLS: dict = {
     PLAN_TOOL: Tool(
         PLAN_TOOL, _plan_tool_text(),
         {"type": "object", "properties": {
-            "job": {"type": "string", "description": "one line: what the owner asked for"},
+            "job": {"type": "string"},
             "writes": {"type": "array", "items": {"type": "object", "properties": {
-                "do": {"type": "string",
-                       "enum": ["comment", "open_issue", "rerun", "create_repo", "merge",
+                "do": {"enum": ["comment", "open_issue", "rerun", "merge",
                                 "prepare_fix", "edit_file", "push_fix",
                                 "prepare_branch", "open_pr", "workflow", "labels",
                                 "edit_pr", "review", "issue_state"]},
                 "repo": {"type": "string"}, "number": {"type": "integer"},
-                "branch": {"type": "string"},
-                "files": {"type": "array", "items": {"type": "string"}},
-                "head_sha": {"type": "string"},
-                "title": {"type": "string"}, "body": {"type": "string"},
-                "event": {"type": "string"}},
+                "branch": {}, "files": {"type": "array"}, "head_sha": {},
+                "title": {}, "body": {}, "event": {}, "add": {}, "remove": {},
+                "action": {"enum": ["close", "reopen", "cancel", "rerun_failed"]}},
                 "required": ["do", "repo"]}}},
          "required": ["job", "writes"]},
         _prepare_github_plan,
@@ -16527,6 +16525,7 @@ TOOL_HINTS = {
     # their own words so `tool_diet` can tell them apart. Every one keeps
     # `github`, because that word alone must not summon all ten to every
     # GitHub question - the other words are what actually narrow it.
+    "github_plan": (r"\bgithub\b", r"\b(?:plan|one) card\b"),
     "github_pr_scan": (r"\bgithub\b", r"\bpull requests?\b", r"\bprs?\b",
                        r"\bcockpit\b", r"\bmerge[- ]ready\b"),
     "github_merge_pr": (r"\bgithub\b", r"\bmerge\b", r"\bpull requests?\b",

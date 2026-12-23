@@ -41,11 +41,15 @@ SECONDS = 3600
 #: The apps' event stream has to have been read this recently. Its server side
 #: comes back at least every few seconds while an app is connected.
 FRESH_SECONDS = 60.0
+#: How each covered write ends its line in the answer.
+TRUSTED_MARK = " - trusted mode."
+PLAN_MARK = " - on the plan you approved."
 
 _LOCK = threading.RLock()
 _DONE: list = []            # what the open window did, newest last
 _ENDED: dict = {}           # the last window's summary, for the apps and the chat
 _PLANS: dict = {}           # job id -> the lines of its approved plan
+_STOPS = [0]                # counts stops; a plan card drawn before one is dead
 _OPENING = {"card": False, "withdrawn": False}
 _TIMER: list = []
 
@@ -101,7 +105,6 @@ KINDS = {
     "comment": ("github_comment", True),
     "open_issue": ("github_open_issue", True),
     "rerun": ("github_rerun_workflow", True),
-    "create_repo": ("github_create_repo", True),
     "merge": ("github_merge_pr", True),
     "prepare_fix": ("github_fix_and_push", True),
     "edit_file": ("github_fix_write", False),       # local; may repeat
@@ -115,8 +118,28 @@ KINDS = {
     "issue_state": ("github_issue_state", True),
 }
 
-#: Kinds whose words are part of what the owner said yes to.
-TEXT_KINDS = ("comment", "open_issue", "review", "edit_pr")
+#: Kinds whose words (or labels, or direction) are part of what the owner said
+#: yes to: a plan line has to name them, and the write has to match exactly.
+TEXT_KINDS = ("comment", "open_issue", "review", "edit_pr", "open_pr", "labels",
+              "issue_state", "workflow")
+
+_NEEDS = {
+    "labels": "the labels it changes (`add` and/or `remove`)",
+    "issue_state": "which way it goes (`action`: close or reopen)",
+    "workflow": "which it does (`action`: cancel or rerun_failed)",
+}
+
+_DIFFERENT = {
+    "labels": "the labels are different from the ones on the plan card",
+    "issue_state": "it goes the other way from the plan card",
+    "workflow": "it does something else with the run than the plan card says",
+}
+
+_REPO_ASKS = "Creating a repository always asks on its own card."
+
+#: Said at the top of a card a window would otherwise have covered.
+SECRET_ASKS = ("Asking by itself: something Jarvis read holds what looks like a "
+               "password or key, so no earlier yes covers this.")
 
 
 def _number(value) -> Optional[int]:
@@ -130,6 +153,40 @@ def _number(value) -> Optional[int]:
 def _words(*parts) -> str:
     """The words of a write, with runs of white space made one space."""
     return " ".join(" ".join(str(p or "").split()) for p in parts).strip()
+
+
+def _labels(value) -> tuple:
+    if isinstance(value, str):
+        value = [value]
+    return tuple(sorted({_words(v) for v in (value or ()) if _words(v)},
+                        key=str.casefold))
+
+
+def _posted(kind: str, title=None, body=None, add=(), remove=(), op="") -> str:
+    """What one write says or does, as one string both sides build the same
+    way. Title and body are kept apart, so moving words between them differs."""
+    if kind in ("comment", "review"):
+        return _words(body)
+    if kind in ("open_issue", "open_pr", "edit_pr"):
+        out = []
+        if _words(title):
+            out.append("title: " + _words(title))
+        # An edit that empties the description is a change the owner must see.
+        if _words(body) or (kind == "edit_pr" and body is not None):
+            out.append("body: " + _words(body))
+        return "\n".join(out)
+    if kind == "labels":
+        return "\n".join(f"{way}: {', '.join(names).casefold()}"
+                         for way, names in (("add", add), ("remove", remove)) if names)
+    if kind in ("issue_state", "workflow"):
+        return op
+    return ""
+
+
+def _state_word(value) -> str:
+    value = str(value or "").strip().lower()
+    return {"close": "close", "closed": "close", "reopen": "reopen",
+            "open": "reopen"}.get(value, "")
 
 
 def _target(kind: str, repo: str, number=None, branch: str = "", path: str = "",
@@ -162,7 +219,7 @@ def write_of(name: str, args: dict, request: Any) -> Optional[dict]:
     # A comment, label or edit request keeps its number only in its address, so
     # the planner's own checked argument is it (there is none for a new branch).
     number = number or args.get("number")
-    text = head = path = ""
+    head = path = op = ""
     if name == "github_fix_and_push":
         stage = str(getattr(request, "fix_stage", "") or args.get("stage") or "prepare")
         stage = stage.strip().lower()
@@ -175,7 +232,7 @@ def write_of(name: str, args: dict, request: Any) -> Optional[dict]:
                 "write": "edit_file", "edit": "edit_file"}.get(stage)
     else:
         kind = {"github_comment": "comment", "github_open_issue": "open_issue",
-                "github_rerun_workflow": "rerun", "github_create_repo": "create_repo",
+                "github_rerun_workflow": "rerun",
                 "github_merge_pr": "merge", "github_workflow": "workflow",
                 "github_issue_labels": "labels", "github_edit_pr": "edit_pr",
                 "github_pr_review": "review",
@@ -187,20 +244,27 @@ def write_of(name: str, args: dict, request: Any) -> Optional[dict]:
         path = str(getattr(request, "file_path", "") or args.get("path") or "")
     if kind == "merge":
         head = str(getattr(request, "expected_sha", "") or "")
-    if kind in ("comment", "review"):
-        text = _words(body.get("body") or args.get("body"))
-    elif kind == "open_issue":
-        text = _words(args.get("title"), args.get("body"))
-    elif kind == "edit_pr":
-        text = _words(args.get("title"), args.get("body"))
     if kind == "rerun":
         number = number or args.get("run_id") or args.get("pr")
     if kind == "workflow":
         number = number or args.get("run_id")
-    if kind == "create_repo" and "/" not in repo:
-        repo = "your-account/" + str(args.get("name") or "new-repository")
+    # The words as they will be SENT, taken from the prepared request.
+    title = body.get("title", args.get("title"))
+    said = body.get("body", args.get("body"))
+    if kind == "open_pr":
+        title = getattr(request, "pr_title", "") or title
+        said = getattr(request, "pr_body", "") or said
+    add = _labels(getattr(request, "label_add", None) or args.get("add"))
+    remove = _labels(getattr(request, "label_remove", None) or args.get("remove"))
+    if kind == "issue_state":
+        op = _state_word(getattr(request, "issue_state", "")
+                         or args.get("action") or args.get("direction"))
+    elif kind == "workflow":
+        op = str(getattr(request, "workflow_op", "") or args.get("action")
+                 or "").strip().lower()
     event = str(args.get("event") or "").strip()
-    out = {"kind": kind, "action": KINDS[kind][0], "text": text,
+    out = {"kind": kind, "action": KINDS[kind][0],
+           "text": _posted(kind, title, said, add, remove, op),
            "args": _target(kind, repo, number, branch, path, head)}
     if event:
         out["args"]["event"] = event
@@ -222,25 +286,39 @@ def _said(write: dict) -> str:
     pr = f"#{a['number']}" if a.get("number") else ""
     branch = a.get("branch", "")
     where = f"pull request {pr}" if pr else f"the new branch {branch}"
+    if kind == "push_fix":
+        files = write.get("files") or []
+        what = f" made to {', '.join(files)}" if files else ""
+        return f"Push the new commits{what} to {where} in {repo}"
+    if kind == "labels":
+        add, remove = write.get("add") or (), write.get("remove") or ()
+        parts = ([f"add the label(s) {', '.join(add)}"] if add else []) + \
+                ([f"remove the label(s) {', '.join(remove)}"] if remove else [])
+        if parts:
+            change = " and ".join(parts)
+            return f"{change[0].upper()}{change[1:]} on {pr} in {repo}"
+        return f"Change the labels on {pr} in {repo}"
+    if kind == "issue_state":
+        way = {"close": "Close", "reopen": "Reopen"}.get(write.get("op"), "Close or reopen")
+        return f"{way} issue {pr} in {repo}"
+    if kind == "workflow":
+        way = {"cancel": "Cancel run", "rerun_failed": "Re-run the failed jobs of run"}.get(
+            write.get("op"), "Cancel or re-run run")
+        return f"{way} {pr} in {repo}"
     return {
         "comment": f"Post a comment on {pr} in {repo}",
         "open_issue": f"Open a new issue in {repo}",
         "rerun": f"Re-run checks ({pr}) in {repo}",
-        "create_repo": f"Create the empty repository {repo}",
         "merge": (f"Merge {pr} in {repo}, only at commit "
                   f"{str(a.get('head_sha', ''))[:7]} and only if the required "
                   f"checks pass"),
         "prepare_fix": f"Copy pull request {pr} in {repo} into a scratch folder on this PC",
         "edit_file": f"Change the file {a.get('file', '?')} in that copy of {where} "
                      f"(the exact lines are written later)",
-        "push_fix": f"Push the changes to {where} in {repo}",
         "prepare_branch": f"Copy {repo} and make the new branch {branch} on this PC",
         "open_pr": f"Push the new branch {branch} to {repo} and open a pull request",
-        "workflow": f"Cancel or re-run run {pr} in {repo}",
-        "labels": f"Change the labels on {pr} in {repo}",
         "edit_pr": f"Change the title or description of {pr} in {repo}",
         "review": f"Post a review (never an approval) on {pr} in {repo}",
-        "issue_state": f"Close or reopen issue {pr} in {repo}",
     }[kind]
 
 
@@ -273,12 +351,14 @@ def _plan_lines(writes) -> tuple:
         if not isinstance(raw, dict):
             raise ValueError("every write is an object with `do` and `repo`")
         kind = str(raw.get("do") or "").strip().lower()
+        if kind == "create_repo":
+            if _REPO_ASKS not in later:
+                later.append(_REPO_ASKS)
+            continue
         if kind not in KINDS:
             raise ValueError(f"{kind!r} is not a write a plan can name; use one of "
                              + ", ".join(sorted(KINDS)))
         repo = str(raw.get("repo") or "").strip()
-        if kind == "create_repo" and "/" not in repo:
-            repo = "your-account/" + (repo or "new-repository")
         files = raw.get("files") or ([raw.get("file")] if raw.get("file") else [""])
         if not isinstance(files, list):
             raise ValueError("`files` is a list of paths")
@@ -289,11 +369,20 @@ def _plan_lines(writes) -> tuple:
                            str(raw.get("head_sha") or "").strip())
             if raw.get("event"):
                 args["event"] = str(raw["event"]).strip()
+            add, remove = _labels(raw.get("add")), _labels(raw.get("remove"))
+            op = str(raw.get("action") or "").strip().lower()
+            if kind == "issue_state":
+                op = _state_word(op)
+            elif kind == "workflow" and op not in ("cancel", "rerun_failed"):
+                op = ""
             line = {"kind": kind, "action": KINDS[kind][0], "args": args,
-                    "text": _words(raw.get("title"), raw.get("body")), "used": False}
+                    "text": _posted(kind, raw.get("title"), raw.get("body"),
+                                    add, remove, op),
+                    "title": _words(raw.get("title")), "body": _words(raw.get("body")),
+                    "add": add, "remove": remove, "op": op, "used": False}
             if kind in TEXT_KINDS and not line["text"]:
-                raise ValueError(f"a {kind} line needs the words it will post "
-                                 f"(`title` and/or `body`)")
+                needs = _NEEDS.get(kind, "the words it will post (`title` and/or `body`)")
+                raise ValueError(f"a {kind} line needs {needs}")
             if kind == "edit_file" and not path:
                 raise ValueError("an edit_file line names the files it changes")
             if kind == "merge" and not args.get("head_sha"):
@@ -322,7 +411,12 @@ def _plan_lines(writes) -> tuple:
             later.append(f"Merging #{ln['args'].get('number')} asks again after the "
                          f"push, because the commit will be a new one.")
     if not lines:
-        raise ValueError("nothing in that plan can be approved ahead of time")
+        raise ValueError("nothing in that plan can be approved ahead of time"
+                         + (". " + _REPO_ASKS if _REPO_ASKS in later else ""))
+    files = [ln["args"]["file"] for ln in lines if ln["kind"] == "edit_file"]
+    for ln in lines:
+        if ln["kind"] == "push_fix":
+            ln["files"] = files
     return lines, later
 
 
@@ -350,20 +444,33 @@ def prepare_plan(args: dict, job: str) -> tuple:
     card.append("Everything it covers:")
     for i, ln in enumerate(lines, 1):
         card.append(f"{i}. {_said(ln)}")
-        if ln["text"]:
-            card.append(f"     Words: {ln['text']}")
+        if ln["kind"] in ("comment", "review"):
+            card.append(f"     Words: {ln['body']}")
+        elif ln["kind"] in ("open_issue", "open_pr", "edit_pr"):
+            if ln["title"]:
+                card.append(f"     Title: {ln['title']}")
+            if ln["body"]:
+                card.append(f"     Words: {ln['body']}")
+            elif ln["kind"] == "edit_pr" and "body: " in ln["text"]:
+                card.append("     The description is emptied.")
     card += [""] + later + [
         "Running the repository's own checks always asks for itself.",
         "Each line happens once. Anything not listed here asks on its own card, "
         "and so does everything left if the pull request moves or a check turns "
         "red. It ends after 60 minutes or if Jarvis restarts."]
-    return {"job": job, "lines": lines}, "\n".join(card)
+    with _LOCK:
+        stops = _STOPS[0]
+    return {"job": job, "lines": lines, "stops": stops}, "\n".join(card)
 
 
 def open_plan(state: dict) -> Optional[str]:
     """Reached ONLY after a person approved the card. The grant id, or None."""
     job, lines = state["job"], state["lines"]
     with _LOCK:
+        # "Trusted mode off" or "stop everything" since the card was drawn
+        # withdraws it, the same as the trusted mode card.
+        if state.get("stops") != _STOPS[0]:
+            return None
         STORE.end_job(job)
         targets = []
         for ln in lines:
@@ -391,12 +498,16 @@ def _merge_state(request: Any) -> tuple:
         return "", False
 
 
-def consider(name: str, args: dict, request: Any, tier: str, job: str) -> dict:
+def consider(name: str, args: dict, request: Any, tier: str, job: str,
+             secret: bool = False) -> dict:
     """Whether an open window covers this prepared call.
 
     -> {"run": True, "grant_id", "line"} to run with no card, or
        {"run": False, "new": sentence-or-""} to raise the ordinary card, with
-       `new` to put at the top of it when an approved plan did not name it."""
+       `new` to put at the top of it when an approved plan did not name it.
+
+    `secret`: this turn read what looks like a password or key. That warning is
+    printed on a card, so no window may cover a write and skip it."""
     no = {"run": False, "new": ""}
     write = write_of(name, args, request)
     now = _now()
@@ -416,6 +527,8 @@ def consider(name: str, args: dict, request: Any, tier: str, job: str) -> dict:
             return {"run": False,
                     "new": NOT_ON_PLAN.format(why="this step always asks for itself")}
         return no
+    if secret:
+        return {"run": False, "new": SECRET_ASKS}
     fresh = stream_fresh()
     cards = pending_cards()
     tool, targs = _engine_tool(write)
@@ -433,7 +546,7 @@ def consider(name: str, args: dict, request: Any, tier: str, job: str) -> dict:
                                       and live != write["args"].get("head_sha")):
             G.record_action(window, decision.action, carded=(tier == "ask"))
             return {"run": True, "grant_id": window.grant_id,
-                    "line": _said(write) + " - trusted mode.", "kind": write["kind"]}
+                    "line": _said(write) + TRUSTED_MARK, "kind": write["kind"]}
     if plan is None:
         return no
     why = ""
@@ -443,7 +556,7 @@ def consider(name: str, args: dict, request: Any, tier: str, job: str) -> dict:
     # Several lines can name the same target (two comments): the one with these
     # words and not yet done is the one this is.
     line = next((ln for ln in named_here
-                 if (not ln["text"] or ln["text"] == write["text"])
+                 if ln["text"] == write["text"]
                  and not (ln["used"] and KINDS[write["kind"]][1])),
                 named_here[0] if named_here else None)
     if line is None:
@@ -459,8 +572,9 @@ def consider(name: str, args: dict, request: Any, tier: str, job: str) -> dict:
             G.void(plan, "second_pr")
     elif line["used"] and KINDS[write["kind"]][1]:
         why = "doing this a second time: " + _said(write)
-    elif line["text"] and write["text"] != line["text"]:
-        why = "the words are different from the ones on the plan card"
+    elif write["text"] != line["text"]:
+        why = _DIFFERENT.get(write["kind"],
+                             "the words are different from the ones on the plan card")
     elif write["kind"] == "merge" and live and live != write["args"].get("head_sha"):
         G.void(plan, "head_moved")
         why = "the pull request has new commits since the plan card"
@@ -478,7 +592,8 @@ def consider(name: str, args: dict, request: Any, tier: str, job: str) -> dict:
                 if plan.is_closed else ""}
     G.record_action(plan, decision.action, carded=True)
     line["used"] = True
-    return {"run": True, "grant_id": plan.grant_id, "line": "", "kind": write["kind"]}
+    return {"run": True, "grant_id": plan.grant_id, "kind": write["kind"],
+            "line": _said(line) + PLAN_MARK}
 
 
 def did(cover: dict, ok: bool) -> str:
@@ -488,9 +603,10 @@ def did(cover: dict, ok: bool) -> str:
         return ""
     if not ok:
         line = "Tried, and it did not work: " + line
-    with _LOCK:
-        _DONE.append(line.replace(" - trusted mode.", ""))
-    _announce()
+    if line.endswith(TRUSTED_MARK):     # a plan's write is not the window's
+        with _LOCK:
+            _DONE.append(line[:-len(TRUSTED_MARK)])
+        _announce()
     return line
 
 
@@ -523,12 +639,14 @@ def bar() -> dict:
 # --------------------------------------------------------------------------
 
 #: The owner's approved wording (docs/PLAN-CARD-AND-TRUSTED-MODE.md, section 3),
-#: plus the one repository the window reaches.
+#: plus the one repository the window reaches. Creating a repository was taken
+#: out of it by the owner (2026-12-23): it always asks on its own card.
 OPEN_CARD = (
     "Trusted for one hour? While it is on, Jarvis does GitHub work without asking "
     "each time: merging a pull request, pushing to a pull request's branch, "
-    "comments, new issues, re-runs, reviews, labels, PR titles, closing one issue, "
-    "creating an empty repo. GitHub only \u2014 nothing else on this PC. It never "
+    "comments, new issues, re-runs, reviews, labels, PR titles, closing one issue. "
+    "Creating a repository always asks by itself. "
+    "GitHub only \u2014 nothing else on this PC. It never "
     "approves anything already waiting for you, it ends by itself in 60 minutes or "
     "if Jarvis restarts, and it ends the moment you say 'trusted mode off'. Every "
     "action is still listed as it happens. Approve with Windows Hello.\n\n"
@@ -650,11 +768,35 @@ def stale() -> None:
     _end("the event stream went stale", "stale")
 
 
+PLANS_ENDED = ("The GitHub plan you approved is ended too; each write asks by "
+               "itself again.")
+
+
+def end_plans(why: str) -> int:
+    """End every approved plan, and any plan card still waiting. How many
+    live plans there were."""
+    ended = 0
+    with _LOCK:
+        _STOPS[0] += 1
+        now = _now()
+        for job in list(_PLANS):
+            grant = STORE.get(f"job:{job}", now)
+            if grant is None:
+                continue
+            G.close_window(grant, why, state="revoked")
+            STORE.end_job(job)
+            ended += 1
+    return ended
+
+
 def stop() -> str:
-    """"Trusted mode off": at once, no card, from anywhere."""
+    """"Trusted mode off": at once, no card, from anywhere. Approved plans end
+    with it."""
     with _LOCK:
         _OPENING["withdrawn"] = True
-    return _end("you said 'trusted mode off'", "revoked") or "Trusted mode is off."
+    plans = end_plans("you said 'trusted mode off'")
+    said = _end("you said 'trusted mode off'", "revoked") or "Trusted mode is off."
+    return f"{said}\n{PLANS_ENDED}" if plans else said
 
 
 def status() -> dict:

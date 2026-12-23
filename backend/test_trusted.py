@@ -73,7 +73,7 @@ def approve(plan=PLAN, job="chat-1"):
 def t_the_card_names_every_write():
     clean()
     state, card = T.prepare_plan(PLAN, "chat-1")
-    for words in ("Copy pull request #12", "Change the file a.py", "Push the changes",
+    for words in ("Copy pull request #12", "Change the file a.py", "Push the new commits",
                   "Post a comment on #12", "Words: Looks good",
                   "Merging #12 asks again after the push"):
         check(f"the card says {words!r}", words in card, card)
@@ -83,10 +83,12 @@ def t_the_card_names_every_write():
             ({"writes": []}, "an empty list"),
             ({"writes": [{"do": "comment", "repo": REPO, "number": 1}]}, "no words"),
             ({"writes": [{"do": "force_push", "repo": REPO}]}, "a banned verb"),
-            ({"writes": [{"do": "labels", "repo": REPO, "number": 1},
-                         {"do": "labels", "repo": "o/other", "number": 1}]}, "two repos"),
-            ({"writes": [{"do": "labels", "repo": REPO, "number": 1},
-                         {"do": "labels", "repo": REPO, "number": 2}]}, "two pull requests")):
+            ({"writes": [{"do": "labels", "repo": REPO, "number": 1, "add": ["a"]},
+                         {"do": "labels", "repo": "o/other", "number": 1, "add": ["a"]}]},
+             "two repos"),
+            ({"writes": [{"do": "labels", "repo": REPO, "number": 1, "add": ["a"]},
+                         {"do": "labels", "repo": REPO, "number": 2, "add": ["a"]}]},
+             "two pull requests")):
         check(f"refused with nobody asked: {why}",
               bool(T.prepare_plan(bad, "chat-1")[0].get("problem")))
 
@@ -130,9 +132,9 @@ def t_growth_is_said_in_words():
     approve()
     state, card = T.prepare_plan(
         {"job": "more", "writes": PLAN["writes"]
-         + [{"do": "labels", "repo": REPO, "number": 12}]}, "chat-1")
+         + [{"do": "labels", "repo": REPO, "number": 12, "add": ["bug"]}]}, "chat-1")
     check("a replacing card says what is new",
-          "REPLACES" in card and "+ Change the labels on #12" in card, card)
+          "REPLACES" in card and "+ Add the label(s) bug on #12" in card, card)
 
 
 def t_a_merge_that_moved_or_went_red_asks():
@@ -292,6 +294,157 @@ def t_through_the_real_turn():
         check("in a trusted hour nothing is asked", gh.sent == ["hi"] and not gate.cards,
               str(gate.actions()))
         check("and the answer lists it", "trusted mode." in said, said[-600:])
+
+
+def t_no_window_creates_a_repository():
+    make = ("github_create_repo", {"name": "newthing"}, req(repo="", number=""))
+    clean()
+    open_window()
+    got = look(make)
+    check("trusted mode never creates a repository", not got["run"], str(got))
+    check("the trusted card says it asks by itself",
+          "Creating a repository always asks by itself" in T.OPEN_CARD
+          and "empty repo" not in T.OPEN_CARD)
+    clean()
+    state, card = T.prepare_plan(
+        {"job": "new project", "writes": [
+            {"do": "create_repo", "repo": "newthing"},
+            {"do": "comment", "repo": REPO, "number": 12, "body": "Looks good"}]},
+        "chat-1")
+    check("a plan leaves it off, and says so",
+          "Creating a repository always asks on its own card." in card
+          and [ln["kind"] for ln in state["lines"]] == ["comment"], card)
+    T.open_plan(state)
+    got = look(make)
+    check("and under a plan it still asks", not got["run"] and got["new"], str(got))
+    only = T.prepare_plan({"writes": [{"do": "create_repo", "repo": "x"}]}, "chat-1")[0]
+    check("a plan of nothing else asks nobody",
+          "Creating a repository" in str(only.get("problem")), str(only))
+    live = T.STORE.open_trusted("w", {"github_comment"}, [G.Target(REPO)], T._now(),
+                                seconds=60, owner_approved=True)
+    decision = G.consult(live, "github_create_repo", {"repo": "me/x"}, T._now(),
+                         stream_fresh=True)
+    check("the engine itself cards it", decision.outcome == "card", str(decision))
+
+
+def t_a_password_or_key_warning_means_a_card():
+    for name, opened in (("a plan", approve), ("trusted mode", open_window)):
+        clean()
+        opened()
+        got = T.consider(*comment(), "ask", "chat-1", secret=True)
+        check(f"{name} does not cover a write when the warning is set",
+              not got["run"] and "password or key" in got["new"], str(got))
+        check(f"{name}: and nothing was used up", look(comment())["run"])
+    clean()
+    open_window()
+    old = AG._TurnWatch.__init__
+
+    def init(self, *a, **k):
+        old(self, *a, **k)
+        self.secrets.append("GitHub token")
+
+    AG._TurnWatch.__init__ = init
+    try:
+        with Fake():
+            gate = Gate()
+            turn([("github_comment", {"repo": REPO, "number": 12, "body": "hi"})], gate)
+    finally:
+        AG._TurnWatch.__init__ = old
+    check("through the real turn: the warning raises a card",
+          gate.actions() == ["github_comment"], str(gate.actions()))
+
+
+def t_stopping_ends_the_plan():
+    import jarvis_stop_all as SA
+    for name, stop in (("trusted mode off", T.stop),
+                       ("stop everything", lambda: SA.stop_all("test")["message"])):
+        clean()
+        approve()
+        said = stop()
+        check(f"{name} says the plan is ended", "GitHub plan you approved" in said, said)
+        got = look(comment())
+        check(f"{name}: the plan no longer covers", not got["run"]
+              and "no longer stands" in got["new"], str(got))
+        clean()
+        state, _ = T.prepare_plan(PLAN, "chat-1")
+        stop()
+        check(f"{name}: a plan card still waiting is withdrawn",
+              T.open_plan(state) is None)
+
+
+def t_plan_writes_are_listed():
+    clean()
+    with Fake():
+        said, _ = turn([(AG.PLAN_TOOL, {"job": "say it", "writes": [
+            {"do": "comment", "repo": REPO, "number": 12, "body": "one"}]}),
+            ("github_comment", {"repo": REPO, "number": 12, "body": "one"})], Gate())
+    check("the answer lists what the plan covered",
+          "Post a comment on #12 in owner/scratch - on the plan you approved." in said,
+          said[-600:])
+    clean()
+    approve()
+    got = look(comment())
+    check("a failed one is listed as failed",
+          T.did(got, False).startswith("Tried, and it did not work: Post a comment"))
+    check("and is not counted as trusted mode's", not T._DONE)
+
+
+def opening(title="Fix it", body="Why", **more):
+    sent = {"title": title, "body": body}
+    return ("github_open_pr", {"stage": "open", "repo": REPO, "branch": "b", **sent},
+            req(number="", head_ref="b", open_stage="open", pr_title=title,
+                pr_body=body, body=sent, **more))
+
+
+def one_line(**line):
+    clean()
+    return approve({"job": "one", "writes": [dict(line, repo=REPO)]})
+
+
+def t_open_pr_needs_its_words():
+    card = one_line(do="open_pr", branch="b", title="Fix it", body="Why")
+    check("the card shows the title and the body",
+          "Title: Fix it" in card and "Words: Why" in card, card)
+    check("the pull request it showed opens with no card", look(opening())["run"])
+    for name, call in (("another title", opening(title="Other")),
+                       ("another body", opening(body="Other")),
+                       ("words moved", opening(title="Fix", body="it Why"))):
+        one_line(do="open_pr", branch="b", title="Fix it", body="Why")
+        check(f"{name} asks", not look(call)["run"])
+    check("a line with no words is refused", bool(T.prepare_plan(
+        {"writes": [{"do": "open_pr", "repo": REPO, "branch": "b"}]},
+        "chat-1")[0].get("problem")))
+    one_line(do="open_pr", branch="b", title="Fix it")
+    check("a body the card did not show asks", not look(opening())["run"])
+
+
+def t_labels_close_and_push_say_what():
+    card = one_line(do="labels", number=12, add=["bug"], remove=["wip"])
+    check("labels: which ones", "Add the label(s) bug and remove the label(s) wip on #12"
+          in card, card)
+    labels = lambda add: ("github_issue_labels", {"add": add, "remove": ["wip"]},
+                          req(label_add=tuple(add), label_remove=("wip",)))
+    check("other labels ask", not look(labels(["urgent"]))["run"])
+    one_line(do="labels", number=12, add=["bug"], remove=["wip"])
+    check("the named labels run", look(labels(["bug"]))["run"])
+    for do, tool, field, yes, no, words in (
+            ("issue_state", "github_issue_state", "issue_state", "closed", "open",
+             "Close issue #12"),
+            ("workflow", "github_workflow", "workflow_op", "cancel", "rerun_failed",
+             "Cancel run #12")):
+        action = "close" if do == "issue_state" else "cancel"
+        card = one_line(do=do, number=12, action=action)
+        check(f"{do}: which way", words in card, card)
+        check(f"{do}: the other way asks",
+              not look((tool, {}, req(**{field: no})))["run"])
+        one_line(do=do, number=12, action=action)
+        check(f"{do}: the named way runs", look((tool, {}, req(**{field: yes})))["run"])
+    for do in ("labels", "issue_state", "workflow"):
+        got = T.prepare_plan({"writes": [{"do": do, "repo": REPO, "number": 12}]}, "c")[0]
+        check(f"a bare {do} line is refused", bool(got.get("problem")), str(got))
+    card = approve()
+    check("a push says what changes",
+          "Push the new commits made to a.py to pull request #12" in card, card)
 
 
 def t_after_a_new_branch_the_next_step_is_said():

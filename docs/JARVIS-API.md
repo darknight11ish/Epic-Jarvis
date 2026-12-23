@@ -46625,7 +46625,14 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
 
 **Plan card.** One `github_plan` card lists every GitHub write a job expects. A
 yes covers those lines, once each, for that job; anything else raises its own
-card, which begins "THIS WAS NOT ON THE PLAN YOU APPROVED".
+card, which begins "THIS WAS NOT ON THE PLAN YOU APPROVED". A line names what it
+does: `title`/`body` for anything it posts (a new pull request's too), `add`/`remove`
+for labels, `action` for close/reopen and cancel/re-run. Each covered write is one
+line in the answer, ending "- on the plan you approved."
+
+**What no window covers.** Creating a repository (always its own card), and any
+write in a turn that read what looks like a password or key. `trusted mode off` and
+Stop everything end approved plans as well as trusted mode.
 
 **Trusted mode.** `go trusted for an hour` (PC only, one `github_trusted_mode`
 card with Windows Hello, one repository, 60 minutes at most). `trusted mode off`
