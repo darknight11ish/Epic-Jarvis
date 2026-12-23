@@ -5388,16 +5388,9 @@ design. No new command, grant, capability, inline script or CSP change; the
 phone's own stale-approval and App-lock rules are unchanged (this rail is the HUD
 window's face of facts the phone already shows in its own surfaces).
 
-**Reminders Phase 2 editing is on the desktop first, and that is one-sided on
-purpose for now** (2026-10-22, backend #730). The PC's backend already offers
-`edit`/`move`/`reorder` to every client, and the HUD's Reminders panel and the
-Brain's Coming up draw them; the phone's Coming up stays a read surface, because
-a phone-side row editor is its own slice (a small screen, a keyboard-free
-picker, and the phone's own stale-link/App-lock handling), and building it
-half-tested in this one would be worse than saying so. Nothing is faked on the
-phone: it calls none of the three verbs, so `tools/check_parity.py` sees no
-drift. The verbs are ready for it, and JARVIS-API section 21 documents the
-shapes it will use.
+**Reminders editing is on both apps since 2026-12-23** ("Edit" in Coming up and
+the phone's Reminders screen; `net/ScheduleEdit.kt`). Reordering and moving a
+to-do item up or down are still the desktop's; on the phone, ask in chat.
 
 **A list item's note is edited on both apps and by chat** (2026-12-15,
 phone 2026-12-16). The Brain's Coming up editor has a Note box for a to-do
