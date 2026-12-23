@@ -30011,7 +30011,7 @@ def _run_connect(f: dict) -> Result:
             return Result(str(exc), "connect_account")
         return Result(
             f"{card['service_label']}: one Sign in card is waiting in the HUD window on "
-            "this PC. Press Sign in there and Google's own page opens in your browser. "
+            "your PC. Press Sign in there and Google's own page opens in your browser. "
             "Your Google password is never typed here, and I never see it.",
             "connect_account")
     if ask == "remove":
@@ -30020,8 +30020,9 @@ def _run_connect(f: dict) -> Result:
         except C.ConnectAccountError as exc:
             return Result(str(exc), "connect_account")
         return Result(
-            f"{card['service_label']}: one Remove / Keep card is waiting in the HUD "
-            "window on this PC. Nothing is removed until you press Remove there. "
+            f"{card['service_label']}: one Remove / Keep card is waiting on your "
+            "phone and in the HUD window on your PC. Nothing is removed until you press "
+            "Remove. "
             + card.get("note", ""), "connect_account")
     if ask == "status":
         said = C.status_words(sid)
@@ -30042,8 +30043,8 @@ def _run_connect(f: dict) -> Result:
     svc = C.SERVICES[sid]
     boxes = " and ".join(f.label for f in svc.fields)
     return Result(
-        f"{svc.name}. One card is waiting in the HUD window on this PC: type the "
-        f"{boxes} there and press Save. " + CONNECT_SAFE_NOTE + " Then I run one real "
+        f"{svc.name}. One card is waiting on your phone and in the HUD window on your "
+        f"PC: type the {boxes} on either one and press Save. " + CONNECT_SAFE_NOTE + " Then I run one real "
         "test and tell you exactly what it proved.",
         "connect_account")
 

@@ -4322,24 +4322,17 @@ that keeps it:
   below). No card on the phone can carry a secret, and none of the differences
   above may ever be "fixed" by adding one.
 
-**Connecting an account: the card is the PC's alone, and that is one-sided on
-purpose** (2026-10-28; the owner's ask: *"if I need to put in a password a
-notification will pop up ... it should be able to connect all features just
-through me talking to jarvis"*; JARVIS-API §162). The card that takes a token, a
-private calendar link or a CalDAV username and password is drawn only by the
-desktop HUD, and the phone has no version of it: its three routes
-(`/api/connect-account/{pending,save,cancel}`) are classified `deliberate` in
-`tools/check_parity.py`, because a phone-side card would have to send the value
-over the network to reach this PC's Credential Manager - which is worse than the
-store it is meant to be kept out of, and the rule the owner's own note already
-states ("the secret is typed on this PC, into the host, and the phone has no
-card to type it into"). **What the phone does get** is the answer: asking
-"connect my calendar" or "is my calendar connected?" in the phone's chat reaches
-the same quick path (`jarvis_quick.py`) and gets the same honest reply - the
-card is waiting on the PC, or the test's verdict - because those sentences need
-no card. The model's `connect_account` tool ships OFF like every other tool that
-is not in the shipped `[tools].enabled` list, and it only ever raises the same
-PC card; nothing about it can save a value from a model turn.
+**Connecting an account is on both apps since 2026-12-23** (it was the PC's alone
+from 2026-10-28; JARVIS-API §162). The owner asked for full parity, so a paired
+phone now draws the same card. What keeps it safe: the value goes only over the
+paired Tailscale or Meshnet connection, only with the phone's own key, only with
+an answer signed by its fingerprint or PIN, and only into the PC's Windows
+Credential Manager - never chat, a log, history or a file, on either device. The
+PC can switch it off per phone (Settings, Devices), and Lockdown refuses it.
+**Two things stay on the PC:** a Google sign-in is finished in the PC's browser
+(Google sends its code back to an address only the PC can reach), and the typed
+boxes in Settings (web search and account keys) are not on the phone yet. The
+model's `connect_account` tool still has no argument for a value.
 
 **Building an Android app and putting it on the phone is the desktop's PC, and
 neither app has a screen for it - one-sided on purpose** (2026-10-30; the

@@ -53,7 +53,8 @@ WHAT IS NEVER DONE, AND EACH IS TESTED
     database, a log or the clipboard. The whole point of the store is that a
     value that cannot go in it is not kept at all.
   * Nothing is saved from the chat. The only writer is the card, answered on
-    this PC; the phone has no card to type into and no route to reach.
+    this PC or (since 2026-12-23) on a paired phone, which signs its answer
+    with its fingerprint or PIN - see jarvis_connect_account_wiring.py.
   * A verifier that fails is never reported as connected. "Saved, and GitHub
     accepted it" and "saved, but the link answered HTTP 404" are different
     sentences and the code cannot produce the first from the second.
@@ -559,9 +560,32 @@ def card_view(p: _Pending) -> dict:
         "agent_note_is_untrusted": True,
         "stores_where": "Windows Credential Manager, on this PC",
         "store_entries": list(targets(svc.id).values()),
-        "from_this_pc_only": True,
+        "from_this_pc_only": False,
         "expires_in_seconds": int(CARD_TTL_S),
     }
+
+
+#: The action name a phone signs when it answers one of these cards. It is not a
+#: gate action: nothing is queued in jarvis_gate. The card itself is the ask.
+SIGN_ACTION = "connect_account"
+
+
+def sign_row(card_id: str, *, clock: Callable[[], float] = time.time) -> Optional[dict]:
+    """The waiting card in the shape jarvis_devices' signed approvals read, or
+    None. The phone signs exactly these words (the service name and the card's
+    summary) with its fingerprint or PIN, so a card that changed no longer
+    matches. No value is in it, and none exists yet."""
+    cid = str(card_id or "")
+    with _LOCK:
+        _prune_locked(clock())
+        p = _PENDING.get(cid)
+    if p is None:
+        return None
+    view = card_view(p)
+    return {"id": cid, "action": SIGN_ACTION,
+            "notice": {"title": str(view.get("service_label") or "")},
+            "detail": {"text": str(view.get("summary") or "")},
+            "kind": view.get("kind")}
 
 
 def tier_of(action: str) -> str:
@@ -1739,7 +1763,7 @@ def _remove_view(p: _Pending) -> dict:
         "agent_note_is_untrusted": True,
         "stores_where": "Windows Credential Manager, on this PC",
         "store_entries": list(plan["entries"]),
-        "from_this_pc_only": True,
+        "from_this_pc_only": False,
         "expires_in_seconds": int(CARD_TTL_S),
     }
 
@@ -1911,7 +1935,7 @@ def _signin_view(p: _Pending) -> dict:
         "agent_note_is_untrusted": True,
         "stores_where": "Windows Credential Manager, on this PC",
         "store_entries": [],
-        "from_this_pc_only": True,
+        "from_this_pc_only": False,
         "expires_in_seconds": int(CARD_TTL_S),
     }
 
@@ -2014,7 +2038,7 @@ __all__ = [
     "IMAP_TEST_TIMEOUT_S", "GMAIL_IMAP_HOST", "MAIL_ACTION", "MAIL_SERVICES",
     "ConnectAccountError", "ConnectAccountVoided", "Field", "Service", "SERVICES",
     "targets", "env_names", "service", "service_from_words", "clean_label",
-    "raise_card", "pending_cards", "cancel_card", "card_view", "save_card",
+    "raise_card", "pending_cards", "sign_row", "SIGN_ACTION", "cancel_card", "card_view", "save_card",
     "verify", "status", "status_of", "status_words", "reset_for_tests",
     "disconnect", "removability", "raise_remove_card", "removal_target_from_words",
     "forget_receipt", "SIGNINS", "raise_signin_card", "signin_ready", "signin_words", "tier_of", "tier_problem", "mail_domain",
@@ -2063,7 +2087,7 @@ def _site_login_view(p: "_Pending") -> dict:
         "agent_note_is_untrusted": True,
         "stores_where": "Windows Credential Manager, on this PC",
         "store_entries": [WT.target(dom, "username"), WT.target(dom, "password")],
-        "from_this_pc_only": True,
+        "from_this_pc_only": False,
         "expires_in_seconds": int(CARD_TTL_S),
     }
 

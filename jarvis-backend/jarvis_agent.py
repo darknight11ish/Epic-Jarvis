@@ -4394,7 +4394,7 @@ def _connect_tool_text() -> str:
     return ("Raise ONE card that connects a calendar, GitHub or a mail mailbox "
             "(Gmail) to Atlas. Use when the owner asks to connect, set up or link "
             "one. The OWNER types the token, private link or username and password "
-            "into that card on this PC; it is saved into Windows Credential Manager "
+            "into that card (phone or PC); it is saved into Windows Credential Manager "
             "and tested for real. NEVER take a password, token or private link in "
             "the chat and never pass one here: this tool has no field for a value. "
             "For any other account say Settings-only.")
@@ -4439,8 +4439,8 @@ def _run_connect_tool(args: dict) -> dict:
             "service_label": card["service_label"],
             "fields": [f["label"] for f in card["fields"]],
             "stored_in": "Windows Credential Manager, on this PC",
-            "said": ("One card is waiting in the HUD window on this PC. The owner "
-                     "types the value there and presses Save; nothing is saved until "
+            "said": ("One card is waiting on the phone and in the HUD window on the PC. The "
+                     "owner types the value on either one and presses Save; nothing is saved until "
                      "then, and I test it straight away.")}
 
 

@@ -32793,8 +32793,8 @@ calendar keeps its own answer.
 }
 ```
 
-**Routes (host-only: pairing token AND a loopback caller; the body is never
-logged, echoed or stored).**
+**Routes (the pairing token, AND either a caller on this PC or a paired phone -
+see "From the phone" below; the body is never logged, echoed or stored).**
 
 | route | what it does |
 |---|---|
@@ -32804,7 +32804,20 @@ logged, echoed or stored).**
 | `POST /api/connect-account/save` with `{"confirm": "signin"}` | **A Google sign-in card (2026-12-10).** "connect my Google Tasks" raises a card of kind `signin_account` (no boxes); Sign in posts exactly `{"card_id": "ca_...", "values": {"confirm": "signin"}}` here and Not now is `/cancel`. The card is refused in words while the Google client ID or secret is unsaved, or when already signed in. Pressing it spent the card once and calls the module's `start()` (browser opens on this PC). The receipt (`kind: "signin"`, `verify_words`) never carries the sign-in address or any token. |
 | `POST /api/connect-account/cancel` | body `{"card_id": "ca_..."}`. The owner pressed Cancel. |
 
-Both POST routes refuse a non-loopback caller **before the body is read** (403),
+**From the phone (2026-12-23).** The owner asked for connecting accounts to work
+from the phone. A paired phone may read the card, cancel it, and save or remove,
+only when **all** of these hold: it uses its own device key (not the shared key,
+not a browser session); it arrives over Tailscale or Meshnet; the PC has not
+switched off its "Connect accounts from this phone" ability; to save or remove,
+Lockdown is off and the body carries `signature: {device, nonce, sig}`, made with
+the phone's approval key (fingerprint or PIN) over
+`sign_message(card_id, "connect_account", nonce, words_sha256)` - the words are
+the card's `service_label` and `summary`. `POST /api/connect-account/challenge`
+`{"card_id"}` answers `{nonce, words_sha256, expires_in}` for it. A Google
+sign-in card is refused from the phone: it is finished in the PC's browser. The
+card's `from_this_pc_only` is now `false`.
+
+The POST routes refuse any other caller **before the body is read** (403),
 and origin/token are checked before that. There is **no plaintext fallback**: a
 store that refuses produces an error that says so and writes nothing else, and
 the value is never put in a file, an environment variable, a database, the
@@ -32823,9 +32836,8 @@ desktop opens Settings, Accounts at the box that has to be filled in; an answer
 that says connected (or saved-but-failing) opens nothing.
 
 **What this deliberately does not do.** No OAuth of any kind, no Google or
-Microsoft API, no public tunnel, no network broker (rule 2). No phone card and no
-phone route: the value is typed on this PC only (rule 3; `ARCHITECTURE.md` §8's
-connect-account row). No second store and no Settings box of its own - the same
+Microsoft API, no public tunnel, no network broker (rule 2). The value may
+be typed on the PC or on a paired phone (above). No second store and no Settings box of its own - the same
 Credential Manager entries the reading modules own. The model gets **no argument
 for a value**: `connect_account` takes a service and a note, and an argument that
 looks like a value is refused with an explanation rather than dropped. A sentence
