@@ -3357,6 +3357,8 @@ $SHIPPED = @(
     # attempt logged and reported. Its route is a drop-in plugin, so no patch.
     # The same entry, in the same position, is in backend/_where.py's SHIPPED.
     'jarvis_wifi.py'
+    # Offline mode (2026-12-22): Atlas stops its own internet use.
+    'jarvis_offline.py'
     # The manual-click rule's ONE allow-list (jarvis_reversible_ui.py,
     # 2026-11-09; Gemini's Q2 ruling on the owner's "if i manually choose
     # anything ... and its something that i can easily click and change back
@@ -3545,6 +3547,7 @@ $SHIPPED = @(
     'jarvis_code_box.py'         # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14); Android app builds use it when it is ready
     'jarvis_answer_buttons.py'   # buttons inside answers: choices, a number slider or a Do it button, read from the answer's end; a button only types words (2026-12-12)
     'jarvis_outside_log.py'      # What left this PC: the list of outside connections, kept on this PC (2026-12-21)
+    'jarvis_voice_fixes.py'      # tap-to-fix for dictation: the owner's words and learned word fixes, encrypted on this PC (2026-12-22)
     'jarvis_trackers.py'         # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
     'jarvis_defender.py'         # asks Windows Defender to check a file that arrived (2026-12-21)
     'jarvis_conversation_review.py'  # review this conversation: local model, one card, one report pull request (2026-12-21)

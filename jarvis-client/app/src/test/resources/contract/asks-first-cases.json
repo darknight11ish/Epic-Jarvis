@@ -3831,6 +3831,15 @@
     "waiting": false,
     "why": ""
    },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
+    "waiting": false,
+    "why": ""
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -8807,6 +8816,15 @@
     "waiting": false,
     "why": ""
    },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
+    "waiting": false,
+    "why": ""
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -13776,6 +13794,15 @@
     "last": null,
     "on": false,
     "says": "Lockdown is off: everything asks first as your settings say.",
+    "waiting": false,
+    "why": ""
+   },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
     "waiting": false,
     "why": ""
    },
@@ -18764,6 +18791,15 @@
     "waiting": true,
     "why": ""
    },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
+    "waiting": false,
+    "why": ""
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -23749,6 +23785,15 @@
     "waiting": false,
     "why": ""
    },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
+    "waiting": false,
+    "why": ""
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -28726,6 +28771,15 @@
     "last": null,
     "on": false,
     "says": "Lockdown is off: everything asks first as your settings say.",
+    "waiting": false,
+    "why": ""
+   },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
     "waiting": false,
     "why": ""
    },
@@ -33711,6 +33765,15 @@
     "waiting": false,
     "why": ""
    },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
+    "waiting": false,
+    "why": ""
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -38688,6 +38751,15 @@
     "last": null,
     "on": false,
     "says": "Lockdown is off: everything asks first as your settings say.",
+    "waiting": false,
+    "why": ""
+   },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
     "waiting": false,
     "why": ""
    },
@@ -43682,6 +43754,15 @@
     "waiting": false,
     "why": ""
    },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
+    "waiting": false,
+    "why": ""
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -48667,6 +48748,15 @@
     "last": null,
     "on": false,
     "says": "Lockdown is off: everything asks first as your settings say.",
+    "waiting": false,
+    "why": ""
+   },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
     "waiting": false,
     "why": ""
    },
@@ -53659,6 +53749,15 @@
     "waiting": false,
     "why": ""
    },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
+    "waiting": false,
+    "why": ""
+   },
    "rules": {
     "card": {
      "allow": "Needs one approval card first.",
@@ -58636,6 +58735,15 @@
     "last": null,
     "on": false,
     "says": "Lockdown is off: everything asks first as your settings say.",
+    "waiting": false,
+    "why": ""
+   },
+   "offline": {
+    "detail": "Atlas stops using the internet. Chat, memory, lists, reminders and your home network keep working, and your phone still connects over Meshnet. Jobs that need the internet wait. Turning it off is approved on the PC.",
+    "label": "Offline mode",
+    "last": "",
+    "on": false,
+    "says": "Offline mode is off.",
     "waiting": false,
     "why": ""
    },
