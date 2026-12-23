@@ -163,7 +163,14 @@ NOT_ABOUT_ATLAS = (
 def _record() -> list:
     """The repository's own record as it stood for these questions."""
     import gen_recent_changes as G
-    return [e for e in G.entries() if not e[0] or e[0] <= TODAY.isoformat()]
+    # Drop the later entries BEFORE the size limit: each one used to push an entry
+    # these questions need off the end of the list.
+    keep, G.KEEP_ENTRIES = G.KEEP_ENTRIES, 10_000
+    try:
+        rows = [e for e in G.entries() if not e[0] or e[0] <= TODAY.isoformat()]
+    finally:
+        G.KEEP_ENTRIES = keep
+    return rows[:keep]
 
 
 def test_every_question_gets_its_facts():
