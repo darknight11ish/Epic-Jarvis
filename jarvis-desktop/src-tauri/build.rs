@@ -1479,6 +1479,8 @@ fn main() {
             // block, fetch the clip. Quickbar only; none records anything.
             "judge_barge_in",
             "get_voice_flow",
+            "voice_fixes",
+            "voice_fix",
             "get_voice_moment",
             // The HUD's mic button. Shows the quickbar with push-to-talk
             // ready; records nothing. The one command the HUD holds.
