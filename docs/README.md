@@ -1,13 +1,13 @@
 # The documents, and which ones are current
 
-There are **471 markdown documents** here, adding up to about **15.0 MB**. Neither
+There are **472 markdown documents** here, adding up to about **15.0 MB**. Neither
 number is a guess, and neither is asked to stay still: the documents are written
 to all day, so the count and the size both move. Both were measured on 2026-12-14
 with the two lines below, run from the top of the repository - so run them again
 whenever you want today's numbers rather than this page's:
 
 ```powershell
-(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 471 documents
+(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 472 documents
 "{0:N0}" -f (Get-ChildItem docs -Recurse -Filter *.md |
   Measure-Object -Property Length -Sum).Sum                             # about 15,020,210 bytes
 ```
@@ -73,7 +73,7 @@ Also current, for one area each:
 | [MEMORY-SCOREBOARD.md](MEMORY-SCOREBOARD.md) | The memory/learning self-test numbers, updated after every change - not a one-day snapshot. |
 | [GRAPHENEOS.md](GRAPHENEOS.md) | What to check before moving the phone to GrapheneOS. Nothing needed building yet. |
 | [BUG-AUDIT-2026-10-07.md](BUG-AUDIT-2026-10-07.md) | **Start here for the 2026-10-07 audit.** The whole-program bug audit: the nine bugs fixed in its own pull request (including a truncated approval card that could still be approved, and two money-limit holes that had just merged), what was verified and left alone, and the four things left for the owner to decide. The eight working reports behind it are in [audit-2026-10-07/](audit-2026-10-07/README.md). |
-| [designs/](designs/) | Draft designs not built yet (an MCP bridge, a skills system), each in its own subfolder with the draft's own README. |
+| [designs/](designs/) | Draft designs not built yet (an MCP bridge, a skills system, a settings "search or change" bar), each in its own subfolder with the draft's own README. |
 | [FEATURE-REVIEW-2026-10-04.md](FEATURE-REVIEW-2026-10-04.md) | A whole-project feature review (2026-10-04): what Atlas has, what is missing next to other projects, what to remove, what to change, and the risks. A review, not a plan - it ends with six decisions for the owner. |
 | [COMPETITORS-2026-10-05.md](COMPETITORS-2026-10-05.md) | Atlas next to Meta's Muse, OpenAI's ChatGPT "Dots" and the rest, as of 2026-10-05: the one-page matrix, where Atlas is ahead and behind, what to copy and what never to copy. Updates the three 2026-09-25 competitor audits. |
 | [PATCH-ANCHOR-FRAGILITY-2026-10-09.md](PATCH-ANCHOR-FRAGILITY-2026-10-09.md) | Why one patch in the installer keeps breaking (2026-10-09): forty-one patches insert a block before the same line in `jarvis_hud.py`, each naming the block above it as its context, so every new patch at that line breaks the last one. The failure shows only on the repair pass - which is the one the owner's PC takes. Proposes a sentinel anchor and a test to enforce it, and records a separate malformed patch that blocks installs on its own. |
