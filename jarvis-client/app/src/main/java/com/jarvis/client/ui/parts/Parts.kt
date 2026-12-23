@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -809,6 +811,11 @@ fun Notice(
 ) {
     val chrome = LocalChrome.current
     var open by remember(text) { mutableStateOf(false) }
+    // A long message is a short headline here, with all of it under Details,
+    // so no sender can fill the screen (NoticeShape).
+    val shaped = remember(text) { com.jarvis.client.net.NoticeShape.shape(text, limit = 160) }
+    val more = if (shaped.lines.isEmpty()) emptyList() else shaped.lines
+    val all = (more + listOfNotNull(details?.takeIf { it.isNotBlank() })).joinToString("\n")
     val ink = if (calm) chrome.textHi else chrome.warnInk
     Plate(
         tone = if (calm) chrome.surface1 else chrome.warnInk.copy(alpha = 0.10f),
@@ -816,9 +823,11 @@ fun Notice(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text,
+                shaped.headline,
                 style = MaterialTheme.typography.bodyMedium,
                 color = ink,
+                maxLines = 3,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 // Spoken when it appears or changes. A refused theme change or
                 // a failed send used to appear in silence for a TalkBack user.
                 modifier = Modifier.weight(1f).liveStatus(),
@@ -826,7 +835,7 @@ fun Notice(
             Spacer(Modifier.width(8.dp))
             Quiet("Dismiss", onClick = onDismiss)
         }
-        val hasDetails = !details.isNullOrBlank()
+        val hasDetails = all.isNotEmpty()
         if ((onAction != null && !actionLabel.isNullOrBlank()) || hasDetails) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onAction != null && !actionLabel.isNullOrBlank()) {
@@ -843,9 +852,11 @@ fun Notice(
             // (ease-of-use audit 2026-09-27, #6). No Copy button: the
             // desktop's clipboard can sync off the PC, and one wording and
             // one way for both apps.
-            SelectionContainer {
+            SelectionContainer(
+                Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()),
+            ) {
                 Text(
-                    details.orEmpty(),
+                    all,
                     style = MaterialTheme.typography.labelSmall,
                     color = chrome.textLo,
                 )
