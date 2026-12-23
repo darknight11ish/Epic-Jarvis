@@ -1874,10 +1874,9 @@ function renderModels() {
     // `rows()` calls replaceChildren on whatever it is given, and the
     // rollback button below appends to the same element.
     const off = body.offload || {};
-    if (off.status === "cpu" || off.status === "partial") {
-      dom.models.prepend(
-        el("p", "banner", offloadNote(off.note || "The model is not on the graphics card."))
-      );
+    const spill = offloadNote(off.note || "The model is not on the graphics card.");
+    if (spill && (off.status === "cpu" || off.status === "partial")) {
+      dom.models.prepend(el("p", "banner", spill));
     }
 
     // How fast answers have been (speed-record.patch). docs/JARVIS-API.md

@@ -227,18 +227,24 @@ private val BUDGET_SENTENCE =
 /** The PC adds "needs about X MB and the configured budget is Y MB" to a spill
  *  warning even when X fits inside Y, which reads as a contradiction (found
  *  live, 2026-12-05). The sentence stays only when the model is over budget. */
-fun offloadNote(note: String): String =
-    BUDGET_SENTENCE.replace(note) { m ->
+fun offloadNote(note: String): String {
+    // 95% or more on the card is not worth a warning: "" draws none.
+    val share = SPILL_SHARE.find(note)?.groupValues?.get(1)?.toIntOrNull()
+    if (share != null && share >= 95) return ""
+    return BUDGET_SENTENCE.replace(note) { m ->
         val need = m.groupValues[1].toLongOrNull()
         val budget = m.groupValues[2].toLongOrNull()
         if (need != null && budget != null && need <= budget) "" else m.value
     }
+}
+
+private val SPILL_SHARE = Regex("""Only (\d+)% of the model""")
 
 data class ModelOffload(
     val status: String? = null,
     val note: String? = null,
 ) {
-    val bad: Boolean get() = status == "cpu" || status == "partial"
+    val bad: Boolean get() = (status == "cpu" || status == "partial") && note != ""
 }
 
 /**
