@@ -3157,10 +3157,10 @@ ADJUST_SECTIONS = {
     "animal-options": (("keep the animal still", "switch"),
                        ("turn on the sun and moon", "switch"),
                        ("use home assistant for the weather", "choice")),
-    # The Face studio (2026-12-22): a page of its own, not a Settings card.
-    "face-studio": (("put on a beanie", "choice"),
-                    ("change the background to the beach", "choice"),
-                    ("turn off holiday looks", "switch")),
+    # The Face studio (2026-12-22) opens from the Appearance card.
+    "appearance-card": (("put on a beanie", "choice"),
+                        ("change the background to the beach", "choice"),
+                        ("turn off holiday looks", "switch")),
     "menu-visibility": (("hide the brain menu", "menu"),),
     "handoff": (("set the captcha hand-off to patient", "choice"),),
     "handoff-front": (("bring the captcha window to the front", "choice"),),
@@ -3562,7 +3562,7 @@ EXTRA_ADJUST = {
     # ("faces"), not a Settings section, so the place the typed control sits
     # in has to be named here (2026-10-26).
     "faces": ("appearance-card",),
-    "face-studio": ("face-studio",),
+    "face-studio": ("appearance-card",),
     # The VoiceStudio row's `covers` is empty: the Settings card it lives on is
     # named by SECTIONS ("voicestudio"), not by a covers token, so the place the
     # typed switch sits in has to be named here (2026-11-13).
