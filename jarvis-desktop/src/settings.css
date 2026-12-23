@@ -145,6 +145,28 @@ body {
   margin-bottom: 16px;
 }
 
+/* "More settings" (settings-more.js). A search shows every match, so both
+   rules stand down while `body.searching`. */
+body.settings-short:not(.searching) [data-advanced],
+body.settings-short:not(.searching) [data-advanced-link],
+body.settings-short:not(.searching) .settings-jump-place:not(:has(a:not([data-advanced-link]):not([hidden]))),
+body.searching .settings-more { display: none !important; }
+
+.settings-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.settings-more-note {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+body:not(.settings-short) .settings-more-note { display: none; }
+
 .settings-jump-title {
   margin: 0 0 8px;
   font-size: var(--text-xs);
@@ -297,6 +319,25 @@ body {
   margin: 8px 0 0;
   font-size: var(--text-sm);
   color: var(--text);
+}
+
+/* The "Change it" row (settings-ask.js). While it shows, a sentence that
+   matches no card is not "nothing matches". */
+.settings-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+.settings-ask[hidden] {
+  display: none;
+}
+.settings-search.has-change .settings-search-none {
+  display: none;
 }
 
 .settings-search-none-back {

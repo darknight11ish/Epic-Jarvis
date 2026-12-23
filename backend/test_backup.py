@@ -2271,6 +2271,59 @@ def t_restore_removes_stale_wal_and_shm_beside_a_restored_database():
           (conf / "memory.db-wal").exists() and (conf / "memory.db-wal").read_bytes() == b"old wal")
 
 
+def t_a_power_cut_in_a_restore_never_mixes_old_rows_into_the_new_database():
+    """2026-12-22: the new database used to arrive while the OLD -wal was still
+    beside it. SQLite replays any -wal it finds, so a power cut there wrote the
+    old rows over the restored ones and still passed integrity_check."""
+    conf, backups = fresh_conf()
+    _plant(conf)
+    zip_bytes, _m = B.build_archive()
+    _change(conf)
+    (conf / "memory.db-wal").write_bytes(b"old wal")
+    real_replace, seen = os.replace, []
+
+    def watching(src, dst, *a, **k):
+        if Path(dst) == conf / "memory.db":
+            seen.append((conf / "memory.db-wal").exists())
+        return real_replace(src, dst, *a, **k)
+    os.replace = watching
+    try:
+        B._apply_restore(zip_bytes)
+    finally:
+        os.replace = real_replace
+    check("the old -wal is gone BEFORE the restored database takes its place",
+          seen == [False], seen)
+
+
+def t_a_backup_with_something_missing_never_costs_an_older_whole_one():
+    """2026-12-22: "Delete older backups" deleted every older file even when the
+    fresh backup had just said memory.db could not be read."""
+    conf, backups = fresh_conf()
+    make_memory_db(conf, rows=("a fact",))
+    with _FakeCredentials():
+        whole = B.backup_now(str(backups))["name"]
+        good = (conf / "memory.db").read_bytes()
+        (conf / "memory.db").write_bytes(b"this is not a sqlite database" * 8)
+        for _ in range(B.KEEP + 1):
+            B.backup_now(str(backups))
+        check("backups with memory.db left out never push out the whole one",
+              (backups / whole).exists(), os.listdir(backups))
+        n = len(os.listdir(backups))
+        B._save_settings({"folder": str(backups)})
+        B.request_delete_older({}, here=True, gate=approve, tier_of=tier_ask, spawn=sync_spawn)
+        got = B.take_delete_older_result()
+        check("Delete older backups: nothing is deleted when the fresh one is not whole",
+              got["deleted"] == 0 and (backups / whole).exists()
+              and len(os.listdir(backups)) == n + 1, got)
+        check("... the owner is told so, with what is missing and the new code",
+              "NOT deleted" in got["message"] and "memory.db" in got["message"]
+              and got["fresh_backup"].get("recovery_code"), got)
+        (conf / "memory.db").write_bytes(good)
+        B.backup_now(str(backups))
+        check("the next whole backup tidies up again", len(os.listdir(backups)) == B.KEEP,
+              os.listdir(backups))
+
+
 def t_a_full_disk_leaves_nothing_half_written():
     conf, backups = fresh_conf()
     _plant(conf)

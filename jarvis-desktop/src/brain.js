@@ -6635,7 +6635,7 @@ function paintFound() {
   f.total = matches.length;
   if (f.current >= matches.length) f.current = 0;
   renderTranscript(box, chats.open,
-    { el, onCopy: copyOldAnswer, onReadMine: mineReader.press, onReadMinePaint: mineReader.adopt, fork: forkHelpers(chats.open), mark: markHelpers(chats.open),
+    { el, onCopy: copyOldAnswer, onReadMine: mineReader.press, onReadMinePaint: mineReader.adopt, fork: forkHelpers(chats.open), pick: pickHelpers(chats.open), mark: markHelpers(chats.open),
       pin: pinHelpers(chats.open) },
     { matches, current: f.current, needle: f.needle.trim() });
   const count = $("history-find-count");
@@ -6708,6 +6708,7 @@ function transcriptNode() {
       t.append(el("p", "hint history-fork-why", chats.open.forkWhy));
     }
     if (chats.openFacts) t.append(factsTaughtNode(chats.openFacts));
+    t.append(branchNode(chats.open));
     t.append(findBar());
     const turns = el("div", "history-transcript-turns");
     turns.id = "history-transcript-turns";
@@ -6744,6 +6745,99 @@ function continueNode(conv) {
   }, { title: HISTORY_CONTINUE_TITLE });
   go.classList.add("history-continue-go");
   box.append(go);
+  return box;
+}
+
+/**
+ * Branch chats (JARVIS-API section 18.12): pick messages, then make a Normal,
+ * Incognito or Cloud branch of them; merge a branch back, or undo that.
+ * `branchState` is for the one open chat.
+ */
+let branchState = { id: null, picked: new Set(), question: "", busy: false };
+function branchFor(conv) {
+  if (branchState.id !== conv.id) branchState = { id: conv.id, picked: null, question: "", busy: false };
+  return branchState;
+}
+function pickHelpers(conv) {
+  const st = conv ? branchFor(conv) : null;
+  if (!st || !st.picked || (chats.view && chats.view.hidden)) return null;
+  return {
+    picked: st.picked,
+    onToggle: (idx, on) => {
+      if (on) st.picked.add(idx);
+      else st.picked.delete(idx);
+    },
+  };
+}
+async function branchCall(command, args, done) {
+  if (branchState.busy) return;
+  branchState.busy = true;
+  try {
+    const out = await invoke(command, args);
+    done(out);
+  } catch (error) {
+    toast(errorText(error), "bad");
+  }
+  branchState.busy = false;
+  paintHistory();
+}
+/** Opens a chat the PC just made or changed, the way a fork is shown. */
+async function showBranched(id) {
+  await loadHistory();
+  chats.openId = null;
+  await toggleConversation(id);
+}
+function branchNode(conv) {
+  const box = el("div", "row-actions history-branch");
+  if (!conv.forkable || (chats.view && chats.view.hidden)) return box;
+  const st = branchFor(conv);
+  if (conv.branchOf) {
+    box.append(el("p", "hint", `Branched from "${conv.branchOf.title}". New messages here: ${conv.branchOf.fresh}.`));
+    if (conv.branchOf.fresh) {
+      const merge = (summary) => () => branchCall("brain_merge_back", { id: conv.id, summary }, () => {
+        toast(`Added to "${conv.branchOf.title}".`, "ok");
+        showBranched(conv.branchOf.id);
+      });
+      box.append(button("Merge back", merge(false), { title: "Add this branch's new messages to the original chat, under a divider. Can be undone." }));
+      box.append(button("Merge a summary", merge(true), { title: "Add a short summary, written on this PC, instead of the messages." }));
+    }
+  }
+  if (conv.mergedBack) {
+    box.append(button("Undo merge back", () => branchCall("brain_unmerge_back", { id: conv.id }, () => {
+      toast("Merge undone.", "ok");
+      showBranched(conv.id);
+    })));
+  }
+  if (!st.picked) {
+    box.append(button("Branch…", () => { st.picked = new Set(); paintHistory(); },
+      { title: "Pick messages to carry into a new chat." }));
+    return box;
+  }
+  box.append(el("p", "hint", "Tick the messages to take. A question and its answer go together."));
+  const start = (mode) => () => {
+    const picks = [...st.picked].sort((a, b) => a - b);
+    if (!picks.length) { toast("Tick at least one message first.", "bad"); return; }
+    if (mode === "cloud" && !st.question.trim()) { toast("Type the question for the cloud first.", "bad"); return; }
+    branchCall("brain_branch", { id: conv.id, picks, mode, question: st.question }, (out) => {
+      st.picked = null;
+      if (mode === "normal") {
+        toast(`Branched into "${out.title}".`, "ok");
+        showBranched(out.id);
+      }
+    });
+  };
+  box.append(button("New chat", start("normal")));
+  box.append(button("Incognito chat", start("incognito"), { title: "Nothing from it is saved. It cannot be merged back." }));
+  const ask = el("input", "history-branch-question");
+  ask.type = "text";
+  ask.placeholder = "Question for the cloud";
+  ask.setAttribute("aria-label", "Question for the cloud");
+  ask.value = st.question;
+  ask.dataset.fkey = `branch-question:${conv.id}`;
+  ask.addEventListener("input", () => { st.question = ask.value; });
+  box.append(ask);
+  box.append(button("Cloud chat", start("cloud"), { title: "Shows the exact words in the message box. Nothing is sent until you send it." }));
+  box.append(button("Cancel", () => { st.picked = null; paintHistory(); }));
   return box;
 }
 

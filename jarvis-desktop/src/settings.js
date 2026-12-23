@@ -27,6 +27,7 @@
  * the storage look stronger than it is.
  */
 
+import { revealAdvanced } from "./settings-more.js";
 import {
   announce,
   applyTheme,
@@ -64,6 +65,7 @@ import { mountCardLink } from "./card-link.js";
 import { CARD_KEY, cardOn, mountNeedsYouCard, saveCardSetting } from "./needs-you-card.js";
 import { saveThumbs, thumbsOn } from "./answer-thumbs.js";
 import { saveSteps, stepsOn } from "./answer-steps.js";
+import { saveUsage, usageOn } from "./answer-usage.js";
 import { boardOn, saveBoard } from "./task-board.js";
 import { jobOn, saveJob } from "./job-card.js";
 import { menuManager, showForVisit } from "./menu-visibility-settings.js";
@@ -1137,6 +1139,37 @@ window.addEventListener("storage", paintStepsRow);
 window.addEventListener("focus", paintStepsRow);
 paintStepsRow();
 
+/* Tokens and speed under answers (answer-usage.js): Off or On, this computer's own. */
+const usageBox = $("usage-choice");
+function paintUsageRow() {
+  if (!usageBox) return;
+  const on = usageOn();
+  for (const b of usageBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (usageBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveUsage(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintUsageRow();
+      announce(`Tokens and speed under answers ${label}.`);
+    });
+    usageBox.append(b);
+  }
+}
+window.addEventListener("storage", paintUsageRow);
+window.addEventListener("focus", paintUsageRow);
+paintUsageRow();
+
 /* Job cards under answers (job-card.js): Off or On, this computer's own. */
 const jobCardBox = $("job-card-choice");
 function paintJobCardRow() {
@@ -1584,6 +1617,8 @@ function applyPlace(place) {
   }
   const details = target.closest("details");
   if (details && !details.open) details.open = true;
+  // Behind "More settings": open it, or there is nothing to scroll to.
+  revealAdvanced(place);
   // After the page has loaded and laid out: a scroll made earlier is undone
   // by the browser putting the page back where it was.
   const go = () => requestAnimationFrame(() => {

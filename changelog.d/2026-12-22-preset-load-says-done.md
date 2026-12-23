@@ -1,0 +1,1 @@
+- **Preset loading says more.** The progress line now says when there is no time estimate yet, or when a load is taking longer than last time, and a load over 45 seconds is announced on both apps when it is ready (or did not load), instead of asking you to check.

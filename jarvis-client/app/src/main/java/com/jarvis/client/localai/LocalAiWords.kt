@@ -83,6 +83,12 @@ object LocalAiWords {
     /** The model list's heading. */
     const val MODELS = "Models on this phone"
 
+    const val ADD_A_MODEL = "Add a model"
+
+    /** The closed part of the screen: phone tools, speech, cloud, downloads, speed test. */
+    const val MORE_OPTIONS = "More options"
+    const val FEWER_OPTIONS = "Fewer options"
+
     /** The Load action. */
     const val LOAD = "Load"
 

@@ -442,6 +442,31 @@ object AsksFirst {
         else -> TOOLS_VAULT_OFF
     }
 
+    /** Offline mode (2026-12-22, `jarvis_offline.py`); null from an older PC. */
+    data class Offline(
+        val on: Boolean,
+        val waiting: Boolean,
+        val label: String,
+        val detail: String,
+        val says: String,
+        val last: String,
+    )
+
+    fun offline(o: JsonObject): Offline? {
+        val on = o.flag("on") ?: return null
+        return Offline(
+            on = on,
+            waiting = o.flag("waiting") == true,
+            label = o.text("label") ?: "Offline mode",
+            detail = o.text("detail") ?: "",
+            says = o.text("says") ?: if (on) "Offline mode is on." else "Offline mode is off.",
+            last = o.text("last") ?: "",
+        )
+    }
+
+    /** On at once; off raises one approval card on the PC. */
+    fun offlineBody(on: Boolean): String = "{\"action\":\"offline\",\"ask\":$on}"
+
     /** Lockdown's state, as the PC says it; null from a PC without it. */
     data class Lockdown(
         val on: Boolean,
@@ -461,6 +486,7 @@ object AsksFirst {
         val last: Last?,
         val lights: Lights?,
         val lockdown: Lockdown? = null,
+        val offline: Offline? = null,
         val tools: Tools? = null,
         val browser: Browser? = null,
         val appNotes: AppNotes? = null,
@@ -488,6 +514,7 @@ object AsksFirst {
             last = l?.let { Last(it.text("outcome") ?: "", it.text("action") ?: "", it.text("message") ?: "") },
             lights = (body["lights"] as? JsonObject)?.let(::lights),
             lockdown = (body["lockdown"] as? JsonObject)?.let(::lockdown),
+            offline = (body["offline"] as? JsonObject)?.let(::offline),
             tools = (body["tools"] as? JsonObject)?.let(::tools),
             browser = (body["browser"] as? JsonObject)?.let(::browser),
             appNotes = (body["app_notes"] as? JsonObject)?.let(::appNotes),

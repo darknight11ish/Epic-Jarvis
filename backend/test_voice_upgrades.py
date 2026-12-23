@@ -113,6 +113,14 @@ def legacy_sid(sid: int) -> int:
 
 SKIPPED = []
 ASSETS = REPO / "jarvis-client" / "app" / "src" / "main" / "assets" / "wakeword"
+#: The old "Hey Jarvis" head is a test file only: it left the APK 2026-12-22.
+OLD_HEAD = REPO / "jarvis-client" / "app" / "src" / "test" / "resources" / "wakeword" / "hey_jarvis_v0.1.onnx"
+
+
+def wake_file(name):
+    return OLD_HEAD if name == OLD_HEAD.name else ASSETS / name
+
+
 
 
 def check(name, cond, detail=""):
@@ -1121,12 +1129,13 @@ def t_one_file_one_hash_both_apps():
     atlas file was ABSENT from the phone) while the phone heard only
     "hey Jarvis"; docs/ARCHITECTURE.md section 8 records the change."""
     for name, info in W.KNOWN_FILES.items():
-        p = ASSETS / name
-        check(f"the phone's {name} is the pinned file", p.is_file() and sha(p) == info["sha256"])
+        p = wake_file(name)
+        check(f"this repository's {name} is the pinned file", p.is_file() and sha(p) == info["sha256"])
         check(f"{name}: publisher and licence recorded",
               info["publisher"] and "CC BY-NC-SA" in info["licence"])
-    check("the phone carries both heads, and its spotter hears the atlas one",
-          W.PHONE_PHRASES == ("hey_atlas", "hey_jarvis"), W.PHONE_PHRASES)
+    check("the phone carries the atlas head only, not the unused old one",
+          W.PHONE_PHRASES == ("hey_atlas",) and not (ASSETS / OLD_HEAD.name).exists(),
+          W.PHONE_PHRASES)
 
     info = W.KNOWN_FILES["hey_atlas.onnx"]
     here = REPO / "backend" / "wakeword" / "hey_atlas.onnx"
@@ -1155,10 +1164,10 @@ def t_one_file_one_hash_both_apps():
 def _wake_dir(with_candidate=True, commit=None, bad_hash=False, manifest=True):
     d = Path(tempfile.mkdtemp(prefix="wake-", dir=TMP))
     for n in ("melspectrogram.onnx", "embedding_model.onnx", "hey_jarvis_v0.1.onnx"):
-        shutil.copyfile(ASSETS / n, d / n)
+        shutil.copyfile(wake_file(n), d / n)
     if with_candidate:
         # Today's own head stands in for a trained candidate: the right shape.
-        shutil.copyfile(ASSETS / "hey_jarvis_v0.1.onnx", d / W.CANDIDATE_FILE)
+        shutil.copyfile(OLD_HEAD, d / W.CANDIDATE_FILE)
         if manifest:
             (d / W.CANDIDATE_MANIFEST).write_text(json.dumps({
                 "version": 1, "sha256": "0" * 64 if bad_hash else sha(d / W.CANDIDATE_FILE),

@@ -540,6 +540,9 @@ SHIPPED = (
     # because the live backend folder carries neither file. jarvis_quick.py's
     # chat fast path and jarvis_agent.py's self portrait read it; no route.
     "jarvis_recent_changes.py",
+    # The facts a question about Atlas is about, handed to the model
+    # (jarvis_agent.py) and the dated "what is new" list (jarvis_quick.py).
+    "jarvis_atlas_facts.py",
     # "open"/"adjust" any setting by voice or chat (2026-09-27): jarvis_quick.py
     # (already SHIPPED, above) is the only importer - no patch of its own.
     "jarvis_settings_registry.py",
@@ -2044,6 +2047,8 @@ SHIPPED = (
     # calm line. Route GET/POST /api/wifi-reconnect comes from its own
     # install(), loaded by plugins/ready/wifi-reconnect - no patch.
     "jarvis_wifi.py",
+    # Offline mode (2026-12-22): the switch and the block that holds it.
+    "jarvis_offline.py",
     # The manual-click rule's ONE allow-list (jarvis_reversible_ui.py,
     # 2026-11-09; Gemini's Q2 ruling on the owner's "if i manually choose
     # anything in the jarvis app or deskstop program, and its something that i
@@ -2263,6 +2268,7 @@ SHIPPED = (
     "jarvis_show_where.py",   # show me where to click: outline one control in another program, never click it (2026-12-13)
     "jarvis_ui_layout.py",
     "jarvis_search_everywhere.py",  # search everywhere: one question asked of the chats, facts, files and notes searches that already exist; names only, private (2026-12-13)
+    "jarvis_setting_preview.py",  # what would this sentence change (the Settings box); reads only (2026-12-22)
 
     "jarvis_routines.py",   # routines you say once: a name for a few of the owner's own fast-path sentences, each run as if typed (2026-12-13)
     "jarvis_timeline.py",   # timeline: what was I doing on Tuesday, read from chats, habits and mood on request, nothing kept (2026-12-08)
@@ -2284,6 +2290,7 @@ SHIPPED = (
     "jarvis_code_box.py",    # the locked box code Atlas writes runs in: only the task's folder, no network, no extra powers (the owner's choice of 2026-12-14)
     "jarvis_answer_buttons.py",   # buttons inside answers: choices, a number slider or a Do it button, read from the answer's end; a button only types words (2026-12-12)
     "jarvis_outside_log.py",   # What left this PC: a socket hook that lists every outside connection - when, which feature, which service, how big; never content, kept on this PC (2026-12-21)
+    "jarvis_voice_fixes.py",   # Tap-to-fix for dictation: the owner's words and learned word fixes, encrypted on this PC (2026-12-22)
     "jarvis_trackers.py",    # trackers: gas, sleep and the like, logged by chat into schedule.db beside the named lists, never learned (2026-12-15)
     "jarvis_defender.py",  # asks Windows Defender to check a file that arrived (2026-12-21)
     "jarvis_conversation_review.py",  # review this conversation: local model, one card, one report pull request (2026-12-21)

@@ -1,0 +1,1 @@
+- **Your headphone button can start Atlas Live with no tap:** off until you turn it on (Settings, Security; it asks for your fingerprint or PIN). It works only while the phone is unlocked and a Bluetooth headset is connected; another app on the phone could also send the same signal.

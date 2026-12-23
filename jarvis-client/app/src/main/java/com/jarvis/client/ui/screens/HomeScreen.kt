@@ -364,6 +364,8 @@ data class HomeState(
      * did not arrive.
      */
     val pcWaitKeepOn: Boolean = false,
+    /** What the phone's model offered to do, waiting for a tap (offline/PhoneSuggest.kt). */
+    val phoneOffer: com.jarvis.client.offline.PhoneSuggest.Offer? = null,
     val pending: List<PendingItem>,
     val attention: Attention,
     val notice: String?,
@@ -475,6 +477,8 @@ data class HomeState(
      * off or no tool was used, and then nothing is drawn.
      */
     val answerSteps: List<String> = emptyList(),
+    /** Tokens and speed under the answer (net/AnswerUsage.kt); "" shows nothing. */
+    val usageLine: String = "",
     /** The job card under this answer (net/JobCard.kt); null while off or for a quick answer. */
     val jobCard: com.jarvis.client.JarvisRuntime.JobShown? = null,
     /**
@@ -936,6 +940,7 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
     Notice(
         text,
         actions.onDismissNotice,
+        calm = problem == null && com.jarvis.client.net.AppSettingRoute.isAlreadyLine(text),
         details = problem?.details,
         actionLabel = problem?.button,
         onAction = noticeAction(problem, actions),
@@ -977,6 +982,8 @@ data class HomeActions(
     /** Send one message kept for the PC now, or drop it (offline/PcWait.kt). */
     val onSendKept: (Long) -> Unit = {},
     val onRemoveKept: (Long) -> Unit = {},
+    val onConfirmPhoneOffer: () -> Unit = {},
+    val onDeclinePhoneOffer: () -> Unit = {},
     val onApprove: (PendingItem) -> Unit,
     val onDeny: (PendingItem) -> Unit,
     val onApproveWithReset: ((PendingItem, onReset: () -> Unit) -> Unit)? = null,
@@ -1619,12 +1626,15 @@ fun HomeScreen(
                 Quiet(MoreMenuWords.CHAT_ONLY_EXIT, onClick = { chatOnly = false })
             }
         } else {
-        state.updateLine?.let { UpdateLine(it, actions.onOpenUpdate) }
+        }
+        // Notices, Lockdown, approvals off, updates: one line, the rest a tap
+        // away (HomeStatus.kt). The signs below are never folded into it.
+        HomeStatusBlock(state, actions, chatOnly)
+        if (!chatOnly) {
         // Jarvis Live's sign on Home while it is on (here or on the PC) -
         // the review's C2: Live was invisible here, and hard to find.
         HomeLiveStrip(onOpen = actions.onOpenLive)
         HomeWebJobStrip()
-        state.keepAliveOffer?.let { KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive) }
         // One gentle tip when the words just sent fit it (ui/screens/AbilityTipsPlate.kt).
         AbilityTipLine(said = state.lastUserText, streaming = state.streaming)
         }
@@ -1750,6 +1760,7 @@ fun HomeScreen(
                 speechMouth = speechMouth,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
+            ReadingStopLine()
             VoiceBar(
                 state,
                 actions,
@@ -1932,8 +1943,10 @@ fun HomeScreen(
                     onOpen = actions.onOpenHudCard,
                     onStop = { stopScope.launch { actions.onStopEverything() } },
                     onOpenCards = { cardsOpen = true },
+                    waiting = state.pending.size,
                 )
             }
+            ReadingStopLine()
             Composer(
                 state,
                 draft,
@@ -2032,11 +2045,6 @@ private fun ConversationList(
         if (busy) {
             item(key = "stop-everything") { StopEverythingPlate(actions) }
         }
-        // Lockdown (2026-09-28): said at the top while it is on. Turning it
-        // off is the PC's alone, so there is no button here.
-        if (state.lockdown) {
-            item(key = "lockdown") { LockdownPlate() }
-        }
         // "Jarvis is watching" (owner, 2026-09-28): the PC's Watch with me,
         // said here too, with Stop. Stop is never held on a stale link.
         if (state.watchSign != null) {
@@ -2078,25 +2086,6 @@ private fun ConversationList(
         state.inboxTidy?.let { strip ->
             item(key = "inbox-tidy") {
                 InboxTidyPlate(strip, busy = state.inboxTidyBusy, onUndo = actions.onInboxUndo)
-            }
-        }
-
-        if (state.notice != null) {
-            item(key = "notice") { HomeNotice(state, actions) }
-        }
-
-        if (state.approvalsOff) {
-            item(key = "approvals-off") {
-                Plate(outline = chrome.warnInk.copy(alpha = 0.35f)) {
-                    Kicker("Approvals are off", color = chrome.warnInk)
-                    Gap(6)
-                    Text(
-                        "The desktop is running without its permission gate, so nothing " +
-                            "will ever arrive here to approve.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = chrome.textMid,
-                    )
-                }
             }
         }
 
@@ -2193,6 +2182,7 @@ private fun ConversationList(
                 onMark = actions.onMarkAnswer,
                 answerThumbs = state.answerThumbs,
                 answerSteps = state.answerSteps,
+                usageLine = state.usageLine,
                 jobCard = state.jobCard,
                 onSaveTestDraft = actions.onSaveTestDraft,
                 conversationTurns = state.conversationTurns,
@@ -2846,6 +2836,34 @@ private fun PresetLoadingLine() {
     )
 }
 
+/**
+ * With "keep reading aloud" on, a reading outlives the answer it came from, so
+ * its Stop sits above the chat box until it ends (the owner's ask, 2026-12-22).
+ * With the setting off nothing is drawn: the answer's own control is enough.
+ */
+@Composable
+private fun ReadingStopLine() {
+    val reading by com.jarvis.client.JarvisRuntime.readingAloud.collectAsState()
+    if (!reading) return
+    val keep by com.jarvis.client.JarvisRuntime.settings.keepReading.collectAsState()
+    if (!keep) return
+    val chrome = LocalChrome.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "Reading aloud",
+            style = MaterialTheme.typography.labelMedium,
+            color = chrome.textMid,
+            modifier = Modifier.weight(1f),
+        )
+        Quiet(com.jarvis.client.voice.ReadAloud.STOP, color = chrome.textHi) {
+            com.jarvis.client.JarvisRuntime.stopReadingAloud()
+        }
+    }
+}
+
 @Composable
 private fun HomeBar(
     layout: HudLayout.Layout,
@@ -2853,6 +2871,8 @@ private fun HomeBar(
     onOpen: (String) -> Unit,
     onStop: () -> Unit,
     onOpenCards: () -> Unit,
+    /** How many approval cards are waiting, for the approvals chip's words. */
+    waiting: Int,
     modifier: Modifier = Modifier,
 ) {
     val safety = HudLayout.homeStrip(layout, menus)
@@ -2869,6 +2889,7 @@ private fun HomeBar(
         for (id in safety) {
             SafetyChip(
                 id = id,
+                waiting = waiting,
                 onOpen = onOpen,
                 onStop = onStop,
                 modifier = Modifier.weight(1f),
@@ -2963,6 +2984,7 @@ private fun HomeCardsDialog(
 /** The words the one-box Home added (the owner's choice 1A, 2026-11-30). */
 internal object HomeBarWords {
     const val CARDS = "Cards"
+    const val APPROVALS_IDLE = "Approvals"
     const val SUBTITLE =
         "Tap a card to open it. Choose and order them in Settings, Home screen."
 }
@@ -2981,6 +3003,7 @@ internal object HomeBarWords {
 @Composable
 private fun SafetyChip(
     id: String,
+    waiting: Int,
     onOpen: (String) -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
@@ -2988,6 +3011,10 @@ private fun SafetyChip(
     val chrome = LocalChrome.current
     val card = HudLayout.card(id) ?: return
     val isStop = id == HudLayout.EMERGENCY_STOP
+    // With nothing waiting, the chip is a quiet door to the queue: it used to
+    // say "Waiting for your yes" all the time (seen on a real phone).
+    val idle = id == HudLayout.APPROVALS && waiting == 0
+    val words = if (idle) HomeBarWords.APPROVALS_IDLE else card.title
     Box(
         modifier
             .heightIn(min = HANDLE_HEIGHT)
@@ -2995,13 +3022,13 @@ private fun SafetyChip(
             .background(chrome.surface1)
             .pressable(onClick = { if (isStop) onStop() else onOpen(id) })
             .padding(horizontal = 10.dp)
-            .semantics { contentDescription = "${card.title}. ${card.about}" },
+            .semantics { contentDescription = "$words. ${card.about}" },
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
-            card.title,
+            words,
             style = MaterialTheme.typography.labelMedium,
-            color = chrome.warnInk,
+            color = if (idle) chrome.textMid else chrome.warnInk,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -3148,6 +3175,58 @@ private fun HomeWebJobStrip() {
     }
 }
 
+@Composable
+private fun ApprovalsOffPlate() {
+    val chrome = LocalChrome.current
+    Plate(outline = chrome.warnInk.copy(alpha = 0.35f)) {
+        Kicker("Approvals are off", color = chrome.warnInk)
+        Gap(6)
+        Text(
+            "The desktop is running without its permission gate, so nothing " +
+                "will ever arrive here to approve.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = chrome.textMid,
+        )
+    }
+}
+
+/**
+ * Home's status line (see [HomeStatus]). One thing to say is drawn as it always
+ * was; with more, the most important shows and "N more" opens the rest. Capped
+ * in height and scrollable, so it cannot push the approval cards off screen.
+ */
+@Composable
+private fun HomeStatusBlock(state: HomeState, actions: HomeActions, chatOnly: Boolean) {
+    val kinds = HomeStatus.order(
+        notice = state.notice != null,
+        lockdown = state.lockdown,
+        approvalsOff = state.approvalsOff,
+        keepAlive = state.keepAliveOffer != null,
+        update = state.updateLine != null,
+        chatOnly = chatOnly,
+    )
+    var open by rememberSaveable { mutableStateOf(false) }
+    if (kinds.isEmpty()) return
+    Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+        for (kind in if (open) kinds else kinds.take(1)) {
+            val inset = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            when (kind) {
+                HomeStatus.Kind.NOTICE -> Column(inset) { HomeNotice(state, actions) }
+                HomeStatus.Kind.LOCKDOWN -> Column(inset) { LockdownPlate() }
+                HomeStatus.Kind.APPROVALS_OFF -> Column(inset) { ApprovalsOffPlate() }
+                HomeStatus.Kind.KEEP_ALIVE -> state.keepAliveOffer?.let {
+                    KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive)
+                }
+                HomeStatus.Kind.UPDATE -> state.updateLine?.let { UpdateLine(it, actions.onOpenUpdate) }
+            }
+        }
+        if (kinds.size > 1) {
+            Quiet(HomeStatus.more(kinds.size, open), onClick = { open = !open })
+        }
+    }
+}
+
+/** The update offer. */
 @Composable
 private fun UpdateLine(line: String, onOpen: () -> Unit) {
     val chrome = LocalChrome.current
@@ -4324,6 +4403,7 @@ private fun Reply(
     answerThumbs: Boolean = false,
     // Steps under answers (2026-12-19): worded lines, empty for none.
     answerSteps: List<String> = emptyList(),
+    usageLine: String = "",
     // The job card (2026-12-19): what the PC is doing for a long answer.
     jobCard: com.jarvis.client.JarvisRuntime.JobShown? = null,
     onSaveTestDraft: suspend (String, String?, String?) -> Pair<Boolean, String> = { _, _, _ -> false to "" },
@@ -4837,6 +4917,13 @@ private fun Reply(
                 }
                 if (answerSteps.isNotEmpty()) {
                     AnswerStepsList(answerSteps)
+                }
+                if (!streaming && usageLine.isNotEmpty()) {
+                    Text(
+                        usageLine,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LocalChrome.current.textLo,
+                    )
                 }
             }
             // Follow-ups carry the conversation so far, so there has to be a
@@ -6091,6 +6178,9 @@ private fun Composer(
         onSend = actions.onSendKept,
         onRemove = actions.onRemoveKept,
     )
+    state.phoneOffer?.let {
+        com.jarvis.client.ui.parts.PhoneOfferCard(it, actions.onConfirmPhoneOffer, actions.onDeclinePhoneOffer)
+    }
     // Atlas offers a project when the words name one (net/ProjectOffer.kt).
     state.projectOffer?.let {
         ProjectOfferCard(it, actions.onAcceptProjectOffer, actions.onDeclineProjectOffer)
@@ -6352,12 +6442,16 @@ private fun Composer(
     // typing. The PC writes the words down; they are added to the box and
     // NOT sent - the owner reads them and taps Send. Not a voice turn.
     if (state.voiceOffered && !handsfreeNow.listening && !state.streaming) {
+        var heardWords by remember { mutableStateOf<com.jarvis.client.voice.Dictated.Words?>(null) }
         com.jarvis.client.ui.parts.DictateButton(
             onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+            onHeard = { heardWords = it },
         )
         com.jarvis.client.ui.parts.VoiceDraftBar(
             onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+            onHeard = { heardWords = it },
         )
+        com.jarvis.client.ui.parts.HeardWordsStrip(heardWords, text, actions.onDraftChange)
     }
     // The talk button's own state while a hands-free answer window is open:
     // the words are the shared constant, so the button, the notification and
