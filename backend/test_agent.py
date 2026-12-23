@@ -1631,7 +1631,7 @@ def t_a_live_turn_uses_the_live_model_lane_and_short_tool_list():
     # small fallback itself - the same names for a spoken turn as a typed one.
     check("...and the Live-only offer is no narrower than typed chat's",
           offer["shown"] == typed_offer["shown"]
-          and offer["shown"][:1] == AG.small_fallback(None, list(AG.TOOLS))[:1],
+          and set(AG.small_fallback(None, list(AG.TOOLS))) <= set(offer["shown"]),
           (offer["shown"], typed_offer["shown"]))
 
 

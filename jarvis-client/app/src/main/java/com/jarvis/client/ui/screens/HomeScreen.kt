@@ -1626,12 +1626,15 @@ fun HomeScreen(
                 Quiet(MoreMenuWords.CHAT_ONLY_EXIT, onClick = { chatOnly = false })
             }
         } else {
-        state.updateLine?.let { UpdateLine(it, actions.onOpenUpdate) }
+        }
+        // Notices, Lockdown, approvals off, updates: one line, the rest a tap
+        // away (HomeStatus.kt). The signs below are never folded into it.
+        HomeStatusBlock(state, actions, chatOnly)
+        if (!chatOnly) {
         // Jarvis Live's sign on Home while it is on (here or on the PC) -
         // the review's C2: Live was invisible here, and hard to find.
         HomeLiveStrip(onOpen = actions.onOpenLive)
         HomeWebJobStrip()
-        state.keepAliveOffer?.let { KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive) }
         // One gentle tip when the words just sent fit it (ui/screens/AbilityTipsPlate.kt).
         AbilityTipLine(said = state.lastUserText, streaming = state.streaming)
         }
@@ -2042,11 +2045,6 @@ private fun ConversationList(
         if (busy) {
             item(key = "stop-everything") { StopEverythingPlate(actions) }
         }
-        // Lockdown (2026-09-28): said at the top while it is on. Turning it
-        // off is the PC's alone, so there is no button here.
-        if (state.lockdown) {
-            item(key = "lockdown") { LockdownPlate() }
-        }
         // "Jarvis is watching" (owner, 2026-09-28): the PC's Watch with me,
         // said here too, with Stop. Stop is never held on a stale link.
         if (state.watchSign != null) {
@@ -2088,25 +2086,6 @@ private fun ConversationList(
         state.inboxTidy?.let { strip ->
             item(key = "inbox-tidy") {
                 InboxTidyPlate(strip, busy = state.inboxTidyBusy, onUndo = actions.onInboxUndo)
-            }
-        }
-
-        if (state.notice != null) {
-            item(key = "notice") { HomeNotice(state, actions) }
-        }
-
-        if (state.approvalsOff) {
-            item(key = "approvals-off") {
-                Plate(outline = chrome.warnInk.copy(alpha = 0.35f)) {
-                    Kicker("Approvals are off", color = chrome.warnInk)
-                    Gap(6)
-                    Text(
-                        "The desktop is running without its permission gate, so nothing " +
-                            "will ever arrive here to approve.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = chrome.textMid,
-                    )
-                }
             }
         }
 
@@ -3196,6 +3175,58 @@ private fun HomeWebJobStrip() {
     }
 }
 
+@Composable
+private fun ApprovalsOffPlate() {
+    val chrome = LocalChrome.current
+    Plate(outline = chrome.warnInk.copy(alpha = 0.35f)) {
+        Kicker("Approvals are off", color = chrome.warnInk)
+        Gap(6)
+        Text(
+            "The desktop is running without its permission gate, so nothing " +
+                "will ever arrive here to approve.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = chrome.textMid,
+        )
+    }
+}
+
+/**
+ * Home's status line (see [HomeStatus]). One thing to say is drawn as it always
+ * was; with more, the most important shows and "N more" opens the rest. Capped
+ * in height and scrollable, so it cannot push the approval cards off screen.
+ */
+@Composable
+private fun HomeStatusBlock(state: HomeState, actions: HomeActions, chatOnly: Boolean) {
+    val kinds = HomeStatus.order(
+        notice = state.notice != null,
+        lockdown = state.lockdown,
+        approvalsOff = state.approvalsOff,
+        keepAlive = state.keepAliveOffer != null,
+        update = state.updateLine != null,
+        chatOnly = chatOnly,
+    )
+    var open by rememberSaveable { mutableStateOf(false) }
+    if (kinds.isEmpty()) return
+    Column(Modifier.fillMaxWidth().heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+        for (kind in if (open) kinds else kinds.take(1)) {
+            val inset = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            when (kind) {
+                HomeStatus.Kind.NOTICE -> Column(inset) { HomeNotice(state, actions) }
+                HomeStatus.Kind.LOCKDOWN -> Column(inset) { LockdownPlate() }
+                HomeStatus.Kind.APPROVALS_OFF -> Column(inset) { ApprovalsOffPlate() }
+                HomeStatus.Kind.KEEP_ALIVE -> state.keepAliveOffer?.let {
+                    KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive)
+                }
+                HomeStatus.Kind.UPDATE -> state.updateLine?.let { UpdateLine(it, actions.onOpenUpdate) }
+            }
+        }
+        if (kinds.size > 1) {
+            Quiet(HomeStatus.more(kinds.size, open), onClick = { open = !open })
+        }
+    }
+}
+
+/** The update offer. */
 @Composable
 private fun UpdateLine(line: String, onOpen: () -> Unit) {
     val chrome = LocalChrome.current
@@ -4323,15 +4354,23 @@ private fun NavItem(
             }
         }
         Gap(2)
-        Text(
-            label,
-            // No letter spacing: six buttons share the width, and the tracked
-            // label cut "Reminders" short on a phone (the 2026-11-30 audit).
-            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
-            color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        // These labels stop growing at 1.15: the buttons share one width, and
+        // bigger text cut "Reminders" short (field test of 2026-12-22).
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides
+                androidx.compose.ui.unit.Density(density.density, density.fontScale.coerceAtMost(1.15f)),
+        ) {
+            Text(
+                label,
+                // No letter spacing: six buttons share the width, and the tracked
+                // label cut "Reminders" short on a phone (the 2026-11-30 audit).
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -6411,12 +6450,16 @@ private fun Composer(
     // typing. The PC writes the words down; they are added to the box and
     // NOT sent - the owner reads them and taps Send. Not a voice turn.
     if (state.voiceOffered && !handsfreeNow.listening && !state.streaming) {
+        var heardWords by remember { mutableStateOf<com.jarvis.client.voice.Dictated.Words?>(null) }
         com.jarvis.client.ui.parts.DictateButton(
             onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+            onHeard = { heardWords = it },
         )
         com.jarvis.client.ui.parts.VoiceDraftBar(
             onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+            onHeard = { heardWords = it },
         )
+        com.jarvis.client.ui.parts.HeardWordsStrip(heardWords, text, actions.onDraftChange)
     }
     // The talk button's own state while a hands-free answer window is open:
     // the words are the shared constant, so the button, the notification and

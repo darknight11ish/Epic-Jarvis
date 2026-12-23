@@ -4215,7 +4215,7 @@ def _execute_change_setting(args: dict, state):
 ESCALATION_TOOL = "cloud_escalation"
 
 #: Tools that ride along with another tool's being switched on, rather than
-#: being a Settings -> Tools switch of their own. `cloud_escalation` is the
+#: being a Settings -> What asks first switch of their own. `cloud_escalation` is the
 #: only door in chat to a PRESETS switch, so it cannot be gated behind a hand
 #: edit of `[tools].enabled`: wherever `change_setting` is offered, this is
 #: offered too - the same ride-along rule GRANT_ASK_TOOLS follows with
@@ -6335,7 +6335,7 @@ REVOKE_ACTION = "revoke_web_search_grant"
 #: alone. So they ride with web search: offered whenever `web_search` itself is
 #: offered, gone when the owner switches web search off (the one switch that
 #: decides whether any of this can happen). They are no longer rows in
-#: Settings -> Tools ("Safety and sharing"), because a switch whose state the
+#: Settings -> What asks first ("Safety and sharing"), because a switch whose state the
 #: turn ignored would be a lie - see jarvis_asks_first.py's own note.
 GRANT_ASK_TOOLS = (GRANT_TOOL, REVOKE_TOOL)
 
@@ -8284,10 +8284,11 @@ TOOLS: dict = {
     # whether it asks depends on what this turn has read (WEB_SEARCH_*).
     "web_search": Tool(
         "web_search",
-        "Search the public web for current or outside information. Returns up "
-        "to 5 results: title, link, snippet. Use a few plain search words; never "
-        "put private details in them. Atlas is your own name: for its "
-        "competitors, search AI personal assistants.",
+        "Search the public web. Use it whenever the answer could be out of date "
+        "or depends on the world today: do not guess or say you cannot "
+        "browse. Fix typos; "
+        "nothing private. Atlas is your own name: for its competitors, "
+        "search AI personal assistants.",
         {"type": "object", "properties": {
             "query": {"type": "string", "description": "the search words, short"}},
          "required": ["query"]},
@@ -9618,7 +9619,7 @@ def expand_combined_call(call: dict, names) -> tuple:
     member, renames, fixed = spec[do]
     if member not in set(names or ()):
         return None, (f"{name} cannot {do.replace('_', ' ')} here: that part is "
-                      f"switched off in Settings -> Tools. Nothing ran; tell the "
+                      f"switched off in Settings -> What asks first. Nothing ran; tell the "
                       f"owner it is off.")
     margs = {renames[k]: v for k, v in args.items() if k in renames}
     margs.update(fixed)
@@ -22405,6 +22406,26 @@ def with_cloud_mention_note(msgs: list) -> list:
     return list(msgs[:at]) + [msg] + list(msgs[at:])
 
 
+_WEB_NOTE = ("This question needs current information from the internet. If you have not "
+             "searched yet, call web_search now; do not answer from memory and do not say "
+             "you cannot browse. After searching, answer first in one or two sentences, then "
+             "name the sources with their links, and say if they disagree or look old.")
+
+
+def with_web_note(msgs: list, on: bool) -> list:
+    """A copy with that one line before the newest user message, only on a
+    turn that needs the live web and is offered web_search. Every other turn
+    keeps the exact bytes it had."""
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not on or not users:
+        return list(msgs)
+    at = users[-1]
+    msg = {"role": "system", "content": _WEB_NOTE}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
 def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    next_time: str = "", spoken: bool = False, live: bool = False,
                    cut_off: str = "", crisis: bool = False,
@@ -22412,7 +22433,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
                    tool_note: str = "",
                    capability_card: Optional[dict] = None,
                    conversation_id: Optional[str] = None,
-                   learned: Optional[dict] = None) -> list:
+                   learned: Optional[dict] = None,
+                   web_note: bool = False) -> list:
     """The notes a local turn adds to its (already trimmed) messages, in
     their order - grant, manner, standing rules, the typed layout, focus, next-time, spoken,
     live, cut-off, crisis, each just before
@@ -22445,6 +22467,7 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # A web-search approval that really IS in force, from the store (2026-11-02;
     # empty on every ordinary turn, so no tokens and the same bytes as before).
     out = with_grant_note(out, grant_note)
+    out = with_web_note(out, web_note and not crisis)
     # The Personalize Jarvis quiz (Wave B, 2026-11-03): ONE line only while the
     # quiz is unfinished AND its notification switch is on, so a finished owner
     # pays no tokens, an owner who turned the reminder off is not reminded in
@@ -22915,6 +22938,62 @@ def _show_picture_look(shown: list, names) -> list:
     return shown + [PICTURE_LOOK_TOOL]
 
 
+#: Basic tools always (the owner's choice, 2026-12-22): these everyday tools
+#: are handed to the model on every turn, when the owner allows them, in this
+#: order. Field test of the same day: the word-matched list hid web search,
+#: reminders and the shopping list, and the model then said it could not
+#: search, or that it had added something it never did. Same order every turn,
+#: so Ollama reads them once and reuses them.
+BASIC_TOOLS = ("web_search", "set_reminder", "set_timer", "todo_add", "calendar_read",
+               "calculator", "memory_search")
+
+#: Tools whose everyday hint words ("find") pull them into a question that is
+#: plainly about the outside world (jarvis_search.wants_fresh): "find me a good
+#: deal on a 1tb ssd" was shown only my_files.
+_LOOKALIKES_OF_WEB = ("my_files", "notes_search", "conversation_find")
+
+
+def _wants_fresh(question: str) -> bool:
+    try:
+        import jarvis_search
+        return jarvis_search.wants_fresh(question)
+    except Exception:
+        return False
+
+
+def _with_basics(shown: list, reachable, question: str, *, small: bool = False,
+                 keep=()) -> list:
+    """The allowed basic tools first, then the rest of `shown`; for a question
+    that plainly needs the live web, without the look-alike tools. A basic tool
+    a combined tool stands in for is shown as that combined tool.
+
+    `keep` - tools this chat has already been shown: never taken away, so the
+    start of the tool list stays the same and the model need not re-read it.
+
+    A small model (4B and under) keeps its own short list and its caps: for it,
+    only a question that needs the web changes anything, and the list never
+    gets longer."""
+    reachable = set(reachable or ())
+    shown = list(shown or ())
+    fresh = "web_search" in reachable and _wants_fresh(question)
+    if small:
+        # A look-alike makes way for web_search; nothing else is lost.
+        rest = [n for n in shown if n in keep or n not in _LOOKALIKES_OF_WEB]
+        if not fresh or len(rest) == len(shown):
+            return shown
+        return (["web_search"] + [n for n in rest if n != "web_search"])[:len(shown)]
+    basics: list = []
+    for n in BASIC_TOOLS:
+        if n not in reachable:
+            n = COMBINED_MEMBER_OF.get(n)
+        if n in reachable and n not in basics:
+            basics.append(n)
+    rest = [n for n in shown if n not in basics]
+    if fresh:
+        rest = [n for n in rest if n in keep or n not in _LOOKALIKES_OF_WEB]
+    return basics + rest
+
+
 def _fill_offer(offer: dict, names: list, question: str = "",
                 *, conversation_id=None) -> None:
     """Fill `offer` with what this turn shows the model: the short list's
@@ -22983,6 +23062,7 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     if mode == "on" and routed is not None:
         shown = with_github_fix_kit([n for n in routed["tools"] if n != MORE_TOOLS],
                                     base + extra_names)
+        shown = _with_basics(shown, base, question, small=bool(offer.get("small")))
         offer["shown"] = shown + ([MORE_TOOLS] if more else [])
         # The router already applied the monotonic union (Decision 5, owner
         # ruling Q2) as a STABLE PREFIX: the names this chat already showed,
@@ -23071,7 +23151,9 @@ def _fill_offer(offer: dict, names: list, question: str = "",
     # settings tools and changing the array's first bytes. The full-list
     # fallback (`[tools] full_list_fallback = true`) is still not carried.
     offered_for = None
+    seen: set = set()
     if (not selection["fallback"] or small_fb) and names:
+        seen = set(sticky_tool_names(conversation_id))
         # The same cap for every turn. It used to be min(MAX_STICKY_TOOLS, the
         # Live limit), so a Live conversation carried three fewer forward
         # (min(9, 6) = 6) than a typed one and could lose a tool it had already
@@ -23084,14 +23166,25 @@ def _fill_offer(offer: dict, names: list, question: str = "",
         # `within the cap` checks in test_kv_prefix.py to 10 and 11 names).
         # Only this turn's own pick can bring it in; the tools it added are
         # then carried like any other, so "yes, go ahead" keeps them on view.
-        own = [n for n in offer["shown"] if n != MORE_TOOLS]
+        own = [n for n in offer["shown"] if n != MORE_TOOLS
+               and (small or n not in BASIC_TOOLS)]
         kit = [n for n in with_github_fix_kit(own, base + extra_names) if n not in own]
         chosen = own + kit[:max(0, cap - len(own))]
         shown = sticky_tool_union(conversation_id, chosen,
                                   base + extra_names, cap=cap)
         offer["shown"] = shown + ([MORE_TOOLS] if MORE_TOOLS in offer["shown"] else [])
-        _remember_sticky_tools(conversation_id, shown)
-        offered_for = frozen_offered(conversation_id, shown)
+        offered_for = {}
+    # The basic tools go in front, after the union, so what a chat carries from
+    # turn to turn (and its cap) is as it was.
+    offer["shown"] = _with_basics(offer["shown"], base, question, small=small,
+                                  keep=seen)
+    if offered_for is not None:
+        # The basic tools are on every turn anyway: they take no carried slot.
+        _remember_sticky_tools(conversation_id,
+                               [n for n in offer["shown"] if n != MORE_TOOLS
+                                and (small or n not in BASIC_TOOLS)])
+        offered_for = frozen_offered(conversation_id,
+                                     [n for n in offer["shown"] if n != MORE_TOOLS])
     # F4: a plug-in tool the selector did NOT name stays unshown, exactly like
     # a built-in one; on tool_diet_selection's fallback every name is shown,
     # so include_all_extra keeps the full-list fallback as before.
@@ -24202,7 +24295,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             grant_note=grant_line, tool_note=tool_note,
             capability_card=capability_card,
             conversation_id=conv_id if isinstance(conv_id, str) else None,
-            learned=learned)
+            learned=learned,
+            web_note=(offer_tools and "web_search" in offer["shown"]
+                      and _wants_fresh(diet_question)))
         body = chat_body(cur["model"], sent_messages, opts,
                          offer["schemas"] if offer_tools else None,
                          spoken=watch.spoken, question=question_text, role="everyday",
@@ -26291,7 +26386,7 @@ def _setting_denial_line(text: str, owner_words: str) -> str:
 # The other three DO have a gating door, and the rule for them is the prompt's
 # (LANE_SYSTEM) and the tools' own texts: call it. When the tool is switched off
 # in `[tools].enabled` - the email and skill-pack tools ship off - the honest
-# answer is the switch's name in Settings -> Tools, never "Jarvis cannot".
+# answer is the switch's name in Settings -> What asks first, never "Jarvis cannot".
 #
 # EVERY LINE HERE IS DRIVEN BY THE OWNER'S OWN NEWEST WORDS, not by the model's
 # answer, and every one is skipped once the tool really ran: a wrong line after
@@ -26328,13 +26423,13 @@ def _phone_only_switch_line(owner_words: str) -> str:
 
 
 #: A request that names one of the doors that ship switched off, with the
-#: switch's own name in Settings -> Tools. `enabled_tools_for_turn` is what
+#: switch's own name in Settings -> What asks first. `enabled_tools_for_turn` is what
 #: decides whether it is off - never a guess about the answer.
 _OFF_TOOL_ASKS = (
-    # (request pattern, tool, what the switch is called in Settings -> Tools)
+    # (request pattern, tool, what the switch is called in Settings -> What asks first)
     # SEND, not "write": a request to WRITE an email is `draft_email`'s own door,
     # and this line's "nothing ran" is false once a draft really ran. The label
-    # below is only a fallback - the real Settings -> Tools row is quoted at
+    # below is only a fallback - the real Settings -> What asks first row is quoted at
     # answer time by `_settings_tool_label` (2026-11-07, #1209 audit).
     (re.compile(r"\b(?:send|sending|sent)\b(?:[^.!?\n]|\.(?=\S)){0,80}?"
                 r"\b(?:e-?mail|mail)\b"
@@ -26398,12 +26493,12 @@ _HOW_TO_ASK = re.compile(r"^\s*(?:how\b|what\b|why\b|where\b|when\b)", re.I)
 
 
 def _settings_tool_label(tool: str, fallback: str) -> str:
-    """The tool's own row label in Settings -> Tools, or `fallback` when that
+    """The tool's own row label in Settings -> What asks first, or `fallback` when that
     page's module cannot be imported here.
 
     Quoted, never paraphrased: the settings page builds each row's title with
     `jarvis_asks_first.tool_label`, which reads its words from
-    `jarvis_reach.TOOL_NAMES`, so a correction that says "Settings, Tools,
+    `jarvis_reach.TOOL_NAMES`, so a correction that says "Settings, What asks first,
     \"<label>\"" names the row the owner will actually look for.
     """
     try:
@@ -26418,7 +26513,7 @@ def _settings_tool_label(tool: str, fallback: str) -> str:
 
 OFF_TOOL_CORRECTION = (
     "(The {what} tool is switched off on this PC, so nothing ran and no approval "
-    "card was raised. Settings, Tools, \"{label}\" turns it on - then ask me again "
+    "card was raised. Settings, What asks first, \"{label}\" turns it on - then ask me again "
     "and I will raise its card.)")
 
 #: A skill pack or a plugin is added from a file on this PC; there is no URL
@@ -26515,7 +26610,7 @@ def _off_tool_hint(owner_words: str, enabled=None) -> str:
                 f"\"{_settings_tool_label(tool, label)}\" tool, and that tool is "
                 "switched off on this PC right now, so you cannot do it this turn. "
                 "Your FIRST sentence must say that plainly: it is switched off, and "
-                "Settings, Tools, "
+                "Settings, What asks first, "
                 f"\"{_settings_tool_label(tool, label)}\" turns it on. Do not "
                 "open with \"I cannot\", \"I can't\" or \"I am unable\", and do not "
                 "say Atlas lacks the ability - it is only switched off.")
@@ -27788,6 +27883,27 @@ def _say_on_pc_first(watch, tell_owner) -> None:
             pass
 
 
+OFFLINE_REFUSED = ("Offline mode is on, so this was not done: it needs the internet. "
+                   "Turn offline mode off to use it.")
+
+#: Tools that reach the internet in ways jarvis_offline's socket block cannot
+#: see. Everything else that goes out is stopped by the block itself.
+OFFLINE_TOOLS = frozenset({
+    "web_search", "read_web_page", "read_web_pages", "read_web", "web_archive",
+    "browser_control", "cloud_escalation", "product_check",
+})
+
+
+def _offline_refuses(name: str) -> bool:
+    if not (name in OFFLINE_TOOLS or name.startswith(("github_", "mcp__"))):
+        return False
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
+
+
 def _one_call(call: dict, names: list, convo: list, steps: list, checker,
               announce, out: "_Out", say_step, *, watch: Optional[_TurnWatch] = None,
               tell_owner: Optional[Callable[[str], None]] = None,
@@ -27856,6 +27972,17 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "content": _tool_content({"ok": False, "error": problem})})
         return
     tool = every[name]
+    if _offline_refuses(name):
+        # Offline mode (jarvis_offline.py): these reach the internet through a
+        # helper the socket block cannot see (the search box on this PC, git,
+        # a browser, a plug-in program). Refused before any card.
+        steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+        say_step("tool_refused", name)
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content({
+                          "ok": False, "error": OFFLINE_REFUSED,
+                          "tell_the_owner": "Say this plainly. Do not try another way."})})
+        return
     # A tool from a plug-in program (jarvis_mcp.py): its own gate action,
     # and it runs only on a person's yes, whatever the tier says.
     outside_program = getattr(tool, "outside_program", False) is True

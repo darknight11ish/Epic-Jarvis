@@ -65,6 +65,10 @@ require_shipped("jarvis_agent.py")
 import _ollama_wire as W  # noqa: E402
 import _stack  # noqa: E402
 import jarvis_agent as AG  # noqa: E402
+# The basic tools (jarvis_agent.BASIC_TOOLS, on every turn since 2026-12-22)
+# are left out here: this suite is about the picker and the carried list
+# underneath them. test_web_everyday.py covers the basic tools.
+AG.BASIC_TOOLS = ()
 import jarvis_power_switch as S  # noqa: E402
 
 PATCH = "warm-prefix.patch"
