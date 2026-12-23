@@ -465,6 +465,8 @@ TITLES = {
     # in Credential Manager. The title is spoken and drawn on a lock screen, so
     # it names the account, never the provider's product name.
     "connect_mail": "connect your mail account",
+    # An account connected from the phone, signed with its fingerprint.
+    "connect_account": "connect an account",
     # The price and flight radar's ONE switch (2026-11-27): one card to turn it
     # on, instant to turn it off.
     "price_radar_enable": "turn on the price radar",
@@ -775,6 +777,8 @@ SUMMARY = {
     # glance - the full card says the value goes to Credential Manager and that
     # the one test reads only a count.
     "connect_mail": "connect your mail account",
+    # An account connected from the phone, signed with its fingerprint.
+    "connect_account": "connect an account",
     # The price and flight radar's ONE switch (2026-11-27): one card to turn it
     # on, instant to turn it off.
     "price_radar_enable": "turn on the price radar",
