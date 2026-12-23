@@ -182,6 +182,15 @@ def wall(t):
 # --------------------------------------------------------------------------
 
 
+def t_a_test_never_uses_the_owners_schedule():
+    owners = Path(os.path.expanduser("~")) / ".openjarvis" / "schedule.db"
+    got = S._not_the_owners(owners)
+    check("a suite gets a temporary schedule instead of the real one",
+          got != owners and got.name == "schedule.db" and ".openjarvis" not in str(got), str(got))
+    other = Path(os.path.expanduser("~")) / "elsewhere" / "schedule.db"
+    check("any other folder is left alone", S._not_the_owners(other) == other)
+
+
 def t_next_run_in_london_across_both_clock_changes():
     if not use_tz("Europe/London"):
         return skip("no time.tzset here (Windows); the rules are the same")
