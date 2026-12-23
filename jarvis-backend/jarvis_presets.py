@@ -820,6 +820,24 @@ def _config_dir() -> "pathlib.Path":
     return Path(os.environ.get("OPENJARVIS_CONFIG_DIR", Path.home() / ".openjarvis"))
 
 
+def _refuse_test_write(path) -> None:
+    """Raise when a test or probe is about to change the owner's real settings.
+
+    Field test of 2026-12-22: the chat lane on the owner's PC was moved with no
+    card. Most suites never set the marker `jarvis_framework` looks for, so a
+    `test_*.py` program counts too. The running server is neither.
+    """
+    import os
+    import sys
+    if not (os.environ.get("JARVIS_SUITE_RUNNING")
+            or os.path.basename(sys.argv[0] if sys.argv else "").startswith("test_")):
+        return
+    import jarvis_framework
+    if jarvis_framework.is_live_config_path(path):
+        raise jarvis_framework.LiveConfigWriteRefused(
+            f"a test tried to change {path}, so nothing was written")
+
+
 def _choice_path():
     return _config_dir() / CHOICE_FILE
 
@@ -842,6 +860,7 @@ def _write_choice(preset_id: str) -> bool:
     import json
     try:
         _config_dir().mkdir(parents=True, exist_ok=True)
+        _refuse_test_write(_choice_path())
         tmp = _choice_path().with_suffix(".json.tmp")
         tmp.write_text(json.dumps({"preset": preset_id}, indent=2) + "\n",
                        encoding="utf-8")
@@ -1186,6 +1205,7 @@ def _write_cloud_choice(provider: str) -> bool:
     import json
     try:
         _config_dir().mkdir(parents=True, exist_ok=True)
+        _refuse_test_write(_cloud_choice_path())
         tmp = _cloud_choice_path().with_suffix(".json.tmp")
         tmp.write_text(json.dumps({"provider": str(provider)}, indent=2) + "\n",
                        encoding="utf-8")
@@ -1787,6 +1807,7 @@ def _set_active_url(url: str) -> bool:
         from pathlib import Path
         d = _config_dir(); d.mkdir(parents=True, exist_ok=True)
         f = d / "presets-active-lane.json"
+        _refuse_test_write(f)
         tmp = f.with_suffix(".json.tmp")
         tmp.write_text(json.dumps({"base_url": str(url).rstrip("/")}, indent=2) + "\n",
                        encoding="utf-8")
@@ -1910,27 +1931,29 @@ def _lane_listening(url: str, timeout: float = _POOLED_PROBE_TIMEOUT_S) -> bool:
 
 
 def active_chat_url(default: str = "") -> str:
-    """Q4: the chat lane, with a dead POOLED pointer repaired atomically here.
+    """The lane a chat turn uses, decided without writing anything.
 
-    The HUD patch's `active_ollama_url()` calls this for every chat turn. When
-    `presets-active-lane.json` names the on-demand pooled lane (`_pooled_port()`,
-    11450) and a fast TCP probe shows nothing is listening there, it puts the
-    file back - atomically, through the one setter every lane write uses - to the
-    configured lane (`OLLAMA_URL`, normally 11436) and returns it, so a chat turn
-    answers instead of failing "The local model is not running".
+    A dead pooled pointer (port `_pooled_port()`, 11450, nothing listening)
+    answers with the configured lane (`OLLAMA_URL`). The file is left alone, so
+    the turns go back to the pooled lane as soon as it is up again. And when the
+    applied preset is a pooled one, its lane is up, and the file says otherwise,
+    the pooled lane is used.
 
-    What it deliberately does NOT do: never starts/auto-spawns the pooled server
-    (a status/HUD poll calls this; starting the three-card lane would pause the
-    ordinary lanes and cold-load 13.8 GB inside a poll), never pauses or stops a
-    lane, never asks a model anything, never raises.
+    Field test of 2026-12-22: this used to rewrite the file, so whatever called
+    it at a bad moment moved the owner's chat lane with no card and no way back.
+
+    It never starts or pauses a lane, never asks a model anything, never raises.
     """
     fallback = str(default or "").strip().rstrip("/") or _active_url()
     lane = _persisted_lane_url()
     if not lane:
         return fallback                       # no file / not loopback: today's rule
-    if _port_of_url(lane) == _pooled_port() and not _lane_listening(lane):
-        _set_active_url(fallback)
-        return fallback
+    if _port_of_url(lane) == _pooled_port():
+        return lane if _lane_listening(lane) else fallback
+    if _applied_pooled_mode():
+        pooled = f"http://127.0.0.1:{_pooled_port()}"
+        if _lane_listening(pooled):
+            return pooled
     return lane
 
 
@@ -2113,6 +2136,7 @@ def reconcile_after_restart(*, probe=None, set_active_url=None,
     preset = str(choice() or "")
     cleared = False
     try:
+        _refuse_test_write(_choice_path())
         _choice_path().unlink()
         cleared = True
     except FileNotFoundError:
@@ -2916,6 +2940,7 @@ def restore_from_before(before) -> None:
     if lane and not _set_active_url(lane):
         raise RuntimeError("the chat lane could not be put back")
     try:
+        _refuse_test_write(_choice_path())
         _choice_path().unlink()
     except FileNotFoundError:
         pass
@@ -3580,6 +3605,7 @@ def apply_preset(preset_id, *, provider=None, cloud_gate=None, start_lane=None,
         try:
             if previous_preset is None:
                 try:
+                    _refuse_test_write(_choice_path())
                     _choice_path().unlink()
                 except FileNotFoundError:
                     pass

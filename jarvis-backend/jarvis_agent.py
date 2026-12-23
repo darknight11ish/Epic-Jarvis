@@ -19048,12 +19048,20 @@ CLOUD_MODEL_ADVICE = ("Switch the everyday model to one that runs on this PC "
 #: never silently redirected, because pointing chat at a lane without starting
 #: its server is how the "local model is not running" outage happened.
 POOLED_MODEL_REFUSAL = (
-    'Jarvis did not answer: "{model}" is a pooled three-card model (the 30B/27B '
-    'class), and it cannot run on the one-card lane at {port} - it would be '
-    'spilled into system RAM and slow everything else down. Nothing was sent '
-    'there. It belongs on the pooled lane at port {pooled} (the Coding or '
-    'Medical preset starts it); pick that preset, or pick a model that fits one '
-    'card.')
+    'Atlas did not answer because "{model}" needs the big model server, which '
+    'is not running: open Presets and pick {preset} again.')
+
+
+def _applied_preset_words() -> str:
+    """"the General preset", or "your preset" when none can be named."""
+    try:
+        import jarvis_presets
+        p = jarvis_presets.by_id(jarvis_presets.choice())
+        if p is not None and p.title:
+            return f"the {p.title} preset"
+    except Exception:                                   # noqa: BLE001
+        pass
+    return "your preset"
 
 
 def _lane_port(ollama_url) -> Optional[int]:
@@ -19119,9 +19127,8 @@ def _pooled_model_on_the_wrong_lane(ollama_url, model) -> str:
     allowed = _heavy_model_lane_ports()
     if port is not None and port in allowed:
         return ""
-    return POOLED_MODEL_REFUSAL.format(
-        model=model, port=port if port is not None else str(ollama_url),
-        pooled=allowed[0] if 11450 not in allowed else 11450)
+    return POOLED_MODEL_REFUSAL.format(model=model,
+                                       preset=_applied_preset_words())
 
 
 def local_model_refusal(ollama_url, model) -> str:

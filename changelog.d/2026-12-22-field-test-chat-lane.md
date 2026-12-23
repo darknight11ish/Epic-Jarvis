@@ -1,0 +1,1 @@
+- **The big model no longer gets silently dropped:** Atlas stopped rewriting which local model server chat uses just because it was briefly down, so chat goes back to your preset's model when it is up again. A test run can no longer change that setting on your PC, and the error now says which preset to pick.
