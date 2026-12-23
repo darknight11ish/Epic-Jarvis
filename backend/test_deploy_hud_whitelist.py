@@ -17,7 +17,7 @@ WHAT THIS PROVES, in temp folders only (no live path is ever read or written):
      `os.replace` failure leaves the old file untouched.
   5. A corrupted or overlapping anchor is refused: two STATIC_ASSETS
      assignments, or a closing brace that shares its line with other code.
-  6. `--verify-live FOLDER` only checks the sixteen face keys and the files
+  6. `--verify-live FOLDER` only checks the 23 face keys and the files
      they name: no ref, no git, no write.
   7. The tool's face-key list is exactly the published base's own face section,
      so the verify mode cannot silently under-check a deploy.
@@ -343,8 +343,8 @@ def t_face_keys_match_the_published_base():
     start = order.index(D.FACE_ANCHOR) if D.FACE_ANCHOR in order else len(order)
     check("the tool's face-key list is exactly the base's face section, in order",
           tuple(order[start:]) == D.FACE_KEYS, tuple(order[start:]))
-    check("the face section is sixteen keys - the count the hand insertion added",
-          len(D.FACE_KEYS) == 16)
+    check("the face section is 23 keys (16 hand-inserted on 2026-10-25, 7 since)",
+          len(D.FACE_KEYS) == 23)
 
 
 def _face_folder(name, drop_key=None):
