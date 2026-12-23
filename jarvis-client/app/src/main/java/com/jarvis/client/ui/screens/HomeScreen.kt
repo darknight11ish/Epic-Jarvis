@@ -2032,6 +2032,21 @@ private fun ConversationList(
         com.jarvis.client.ui.HomeCardList.shown += 1
         onDispose { com.jarvis.client.ui.HomeCardList.shown -= 1 }
     }
+    // The step view (net/TaskSteps): in the list itself, under the cards, so
+    // it never covers one. It follows the live activity panel's setting.
+    val panelMode by com.jarvis.client.JarvisRuntime.settings.activityPanel.collectAsState()
+    val panelLog by com.jarvis.client.JarvisRuntime.panelLog.collectAsState()
+    val panelRun by com.jarvis.client.JarvisRuntime.panelRun.collectAsState()
+    val stepsNow = com.jarvis.client.ui.parts.rememberTickingNow(panelRun, 15_000L)
+    val steps = if (panelMode == com.jarvis.client.data.ActivityPanelMode.OFF) {
+        null
+    } else {
+        com.jarvis.client.net.TaskSteps.of(
+            panelLog, panelRun, state.activity,
+            com.jarvis.client.net.CardWords.waiting(state.pending)?.title, stepsNow,
+        )
+    }
+    val stepsScope = rememberCoroutineScope()
     // The PC's own card setting (net/CardSummary, the owner's request of
     // 2026-10-09): read here from the runtime's flow, the same way this file
     // already reads the live status and the pending queue - so a change made on
@@ -2141,11 +2156,35 @@ private fun ConversationList(
         // THINKING/WORKING merge already is, since a stray control on a
         // short chat turn costs nothing and hiding it during a real task
         // would cost the one thing this section exists for.
+        if (steps != null) {
+            item(key = "task-steps") {
+                Plate {
+                    com.jarvis.client.ui.TaskStepsView(
+                        steps,
+                        // The cards are the list's first items.
+                        onReview = { stepsScope.launch { listState.animateScrollToItem(0) } },
+                        details = {
+                            com.jarvis.client.net.ActivityPanel
+                                .rows(panelLog, running = panelRun?.endedMs == null)
+                                .takeLast(com.jarvis.client.net.ActivityPanel.SHOWN)
+                                .forEach {
+                                    Text(
+                                        com.jarvis.client.net.ActivityPanel.glyph(it.mark) + " " + it.text,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = chrome.textMid,
+                                    )
+                                }
+                        },
+                    )
+                }
+            }
+        }
         if (state.activity == Activity.WORKING || state.activity == Activity.PAUSED) {
             item(key = "task-controls") {
                 TaskControlsPlate(
                     paused = state.activity == Activity.PAUSED,
                     cardWaiting = state.pending.isNotEmpty(),
+                    stepsShown = steps != null,
                     actions = actions,
                 )
             }
@@ -4071,7 +4110,7 @@ private fun InboxTidyPlate(
 }
 
 @Composable
-private fun TaskControlsPlate(paused: Boolean, cardWaiting: Boolean, actions: HomeActions) {
+private fun TaskControlsPlate(paused: Boolean, cardWaiting: Boolean, stepsShown: Boolean, actions: HomeActions) {
     val chrome = LocalChrome.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -4088,29 +4127,32 @@ private fun TaskControlsPlate(paused: Boolean, cardWaiting: Boolean, actions: Ho
     }
 
     Plate {
-        Text(
-            if (paused) "A task is paused" else "A task is running",
-            style = MaterialTheme.typography.titleSmall,
-            color = chrome.textHi,
-        )
-        // What Pause, Resume and Stop do: said the first time only.
-        val showHint = rememberSaveable(paused) {
-            val settings = com.jarvis.client.JarvisRuntime.settings
-            val key = if (paused) "task_paused" else "task_running"
-            !settings.hintSeen(key).also { settings.markHintSeen(key) }
-        }
-        if (showHint) {
-            Spacer(Modifier.height(6.dp))
+        // With the step view above, its title and count already say this.
+        if (!stepsShown) {
             Text(
-                if (paused) {
-                    "Resume asks you first: an approval card lists the steps that are left. " +
-                        "Stop forgets the task."
-                } else {
-                    "Pause and Stop take effect before the next step. Steps already done stay done."
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = chrome.textLo,
+                if (paused) "A task is paused" else "A task is running",
+                style = MaterialTheme.typography.titleSmall,
+                color = chrome.textHi,
             )
+            // What Pause, Resume and Stop do: said the first time only.
+            val showHint = rememberSaveable(paused) {
+                val settings = com.jarvis.client.JarvisRuntime.settings
+                val key = if (paused) "task_paused" else "task_running"
+                !settings.hintSeen(key).also { settings.markHintSeen(key) }
+            }
+            if (showHint) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (paused) {
+                        "Resume asks you first: an approval card lists the steps that are left. " +
+                            "Stop forgets the task."
+                    } else {
+                        "Pause and Stop take effect before the next step. Steps already done stay done."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textLo,
+                )
+            }
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

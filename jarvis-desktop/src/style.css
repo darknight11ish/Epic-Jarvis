@@ -4325,3 +4325,53 @@ thead .st-cell {
 .heard-word[aria-expanded="true"] {
   border-color: var(--accent-text);
 }
+
+/* The step view (task-steps.js): in the page's flow, never over the card. */
+.task-steps {
+  padding: 10px 14px;
+}
+.task-steps .steps-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.task-steps .steps-title {
+  margin: 0;
+  font-size: 14px;
+}
+.task-steps .steps-count,
+.task-steps .steps-earlier,
+.task-steps .steps-todo,
+.task-steps .steps-details {
+  color: var(--text-muted);
+}
+.task-steps ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.task-steps .steps-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 2px 0;
+}
+.task-steps .steps-mark {
+  width: 1em;
+  flex: none;
+}
+.task-steps .steps-text {
+  flex: 1;
+}
+.task-steps .steps-current,
+.task-steps .steps-waiting {
+  font-weight: 600;
+}
+.task-steps .steps-waiting .steps-mark {
+  color: var(--warn);
+}
+.task-steps .steps-changed,
+.task-steps .steps-problem {
+  margin: 6px 0 0;
+}

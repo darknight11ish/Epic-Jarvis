@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,9 +46,8 @@ import com.jarvis.client.net.ActivityPanel
 import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.PendingItem
 import com.jarvis.client.net.Steps
+import com.jarvis.client.net.TaskSteps
 import com.jarvis.client.ui.parts.Dot
-import com.jarvis.client.ui.parts.Meter
-import com.jarvis.client.ui.parts.Pill
 import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.pressable
 import com.jarvis.client.ui.parts.rememberTickingNow
@@ -111,28 +109,28 @@ fun ActivityPanelHost(
 
     // On Home the card is already there to be tapped: a pill saying it again
     // only covers the status line.
-    val onHomeList = HomeCardList.shown > 0
-    if (onHomeList && pending.isNotEmpty()) return
+    // On Home the steps are in the list itself (and the card is there to be
+    // tapped), so nothing floats over either.
+    if (HomeCardList.shown > 0) return
     val pillShown = ActivityPanel.pillShown(run, nowMs)
     if (!open && !pillShown) return
 
     val chip = ActivityPanel.chip(activity, linkUp, pending.size, run, nowMs)
-    val current = ActivityPanel.current(activity, detail)
+    val steps = TaskSteps.of(log, run, activity, CardWords.waiting(pending)?.title, nowMs)
+    val current = steps?.now ?: ActivityPanel.current(activity, detail)
     Box(
         modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            // Below Home's status line, not on top of its words.
-            .padding(top = if (onHomeList) 48.dp else 0.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.TopEnd,
     ) {
         if (open) {
             PanelBody(
                 chip = chip,
+                steps = steps,
                 current = current,
                 activity = activity,
-                detail = detail,
                 rows = ActivityPanel.rows(log, running = run?.endedMs == null && run != null),
                 nowLines = taskNow.take(3).map(ActivityPanel::nowLine),
                 pending = pending,
@@ -189,9 +187,9 @@ private fun PanelPill(chip: ActivityPanel.Chip, current: String?, onOpen: () -> 
 @Composable
 private fun PanelBody(
     chip: ActivityPanel.Chip,
+    steps: TaskSteps.View?,
     current: String?,
     activity: Activity,
-    detail: String?,
     rows: List<ActivityPanel.Row>,
     nowLines: List<String>,
     pending: List<PendingItem>,
@@ -217,58 +215,36 @@ private fun PanelBody(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                ActivityPanel.TITLE,
-                style = MaterialTheme.typography.titleSmall,
-                color = chrome.textHi,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            Quiet("Clear", color = chrome.textMid) { JarvisRuntime.clearPanel() }
-            Quiet("Close", color = chrome.textMid, onClick = onClose)
-        }
-        // The step it is on, with where and how far.
-        val progress = ActivityPanel.progress(detail)?.takeIf { ActivityPanel.busy(activity) }
-        if (progress != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                progress.where?.let { Pill(it.label) }
-                Spacer(Modifier.width(8.dp))
-                Text(progress.line(), style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
-            }
-            Spacer(Modifier.padding(top = 6.dp))
-            Meter(progress.step.toFloat() / progress.of.coerceAtLeast(1))
-            Spacer(Modifier.padding(top = 8.dp))
-        } else if (current != null) {
-            Text(current, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
-            Spacer(Modifier.padding(top = 8.dp))
-        }
-        nowLines.forEach {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
-        }
-        ActivityPanel.summary(rows)?.let {
-            Spacer(Modifier.padding(top = 4.dp))
-            Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
-        }
-        Spacer(Modifier.padding(top = 6.dp))
-        val shown = rows.takeLast(ActivityPanel.SHOWN)
-        if (shown.isEmpty()) {
-            Text(ActivityPanel.EMPTY, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                shown.forEach { row -> PanelRow(row, chrome) }
-            }
-        }
-        Spacer(Modifier.padding(top = 10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Dot(markColor(chip.state, chrome))
-            Spacer(Modifier.width(8.dp))
-            Text(
                 chip.text,
                 style = MaterialTheme.typography.labelMedium,
                 color = chrome.textHi,
                 modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
             )
+            Quiet("Close", color = chrome.textMid, onClick = onClose)
+        }
+        val log: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                rows.takeLast(ActivityPanel.SHOWN).forEach { row -> PanelRow(row, chrome) }
+                if (rows.isNotEmpty()) Quiet("Clear", color = chrome.textMid) { JarvisRuntime.clearPanel() }
+            }
+        }
+        if (steps != null) {
+            val card = CardWords.waiting(pending)
+            TaskStepsView(steps, onReview = { card?.let { onOpenCard(it.id) } }, details = log)
+        } else {
+            current?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi) }
+            nowLines.forEach {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+            }
+            if (rows.isEmpty()) {
+                Text(ActivityPanel.EMPTY, style = MaterialTheme.typography.bodySmall, color = chrome.textLo)
+            } else {
+                log()
+            }
         }
         val waiting = CardWords.waiting(pending)
-        if (waiting != null) {
+        // The step view has its own Review button.
+        if (waiting != null && steps == null) {
             Quiet("Open the card: ${waiting.title}", maxLines = 1, overflow = TextOverflow.Ellipsis) {
                 onOpenCard(waiting.id)
             }
@@ -283,7 +259,6 @@ private fun PanelBody(
                 Quiet("Stop", color = chrome.badInk) { scope.launch { JarvisRuntime.stopFromPanel() } }
             }
         }
-        Text(ActivityPanel.NOTE, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
     }
 }
 
