@@ -5137,11 +5137,17 @@ def app_setting_for_row(dom_id: str) -> Optional[AppSetting]:
 def find_app_setting(words: str) -> Optional[AppSetting]:
     """The app setting a WHOLE name belongs to, or None. Closed-world: a
     sentence naming nothing here falls through untouched."""
-    bare = _bare(words)
+    # "under your answers" is "under answers": Atlas Live missed it and the
+    # model then claimed a change (field test of 2026-12-23).
+    def same(x):
+        return re.sub(r"\bunder (?:your|my|the) (?:answers|replies)\b", "under answers",
+                      _bare(x))
+
+    bare = same(words)
     if not bare:
         return None
     for a in APP_SETTINGS:
-        if any(bare == _bare(n) for n in a.names):
+        if any(bare == same(n) for n in a.names):
             return a
     return None
 
