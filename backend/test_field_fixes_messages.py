@@ -50,7 +50,7 @@ class Verdict:
 
 
 def world():
-    path = _TMP / f"w{len(os.listdir(_TMP))}.db"
+    path = Path(tempfile.mkdtemp(dir=_TMP)) / "w.db"
     return S.Scheduler(path, clock=lambda: NOW, gate=lambda *a: Verdict(),
                        tier_of=lambda a: "ask", spawn=lambda fn: fn(),
                        publish=lambda k, d: None)
@@ -371,6 +371,31 @@ def t_said_once_and_no_preset_for_making_a_picture():
     check("making a picture offers no preset",
           "pictures" not in P.signals("create a photo of a red fox in the snow"))
     check("reading one still does", "pictures" in P.signals("what is in this photo"))
+
+
+def t_the_face_changes_on_a_server_with_the_older_appearance_code():
+    import types
+    import jarvis_settings_registry as R
+    saved = []
+    hud = types.ModuleType("jarvis_hud")
+    hud._appearance_view = lambda: {"available": True, "face": "old",
+                                    "bindings": {"idle": {"pattern": "x"}}}
+    hud._appearance_save = lambda body: (saved.append(body) or (200, {"ok": True}))
+    before, sys.modules["jarvis_hud"] = sys.modules.get("jarvis_hud"), hud
+    try:
+        face = R._face_rows()[0]["id"]
+        out = R.set_face(face)
+        check("the face is changed with the older server", out.ok, out)
+        check("... and the state colours are kept",
+              saved == [{"face": face, "bindings": {"idle": {"pattern": "x"}}}], saved)
+        hud._appearance_view = lambda: {"available": False}
+        saved.clear()
+        check("unreadable colours: nothing is saved",
+              not R.set_face(face).ok and saved == [], saved)
+    finally:
+        sys.modules.pop("jarvis_hud")
+        if before is not None:
+            sys.modules["jarvis_hud"] = before
 
 
 def t_a_sum_and_a_holiday_in_one_message():
