@@ -29,7 +29,7 @@ suite FAILS - it cannot pass by not running. Beyond that:
    names that sentence, so a reverted runner's generic "not an option this
    runner knows" refusal cannot satisfy it by accident.
 4. A shard that selects no suite is a FAILURE, not an empty pass: the real
-   runner is asked for `--shard 1000/10000` (more shards than suites) and must
+   runner is asked for `--shard 10000/10000` (more shards than suites) and must
    exit non-zero naming the broken split. Without the guard it prints 0 passed
    and exits 0 - the exact green this rule exists to stop.
 5. The command line really APPLIES the split: two fast suites named on the
@@ -202,14 +202,15 @@ def t_out_of_range_shards_are_refused():
 def t_a_shard_with_no_suites_is_a_failure():
     """The empty shard: the one shape that must never come back green.
 
-    `--shard 1000/10000` is a legal split of a run whose suite list is shorter
-    than 10000, so it selects nothing. Before the guard this printed
+    `--shard 10000/10000` is a legal split, and the last shard of 10000 selects
+    nothing while the suite list is shorter than 10000. (It was 1000/10000 until
+    the list reached 1000 suites on 2026-12-23 and that shard got one.) Before the guard this printed
     "0 passed, 0 skipped, 0 failed" and exited 0.
     """
     root = Path(tempfile.mkdtemp(prefix="jarvis-shard-empty-"))
     try:
         env = _env(root / "tmp")
-        code, out, _stdout = _run(["--shard", "1000/10000"], env)
+        code, out, _stdout = _run(["--shard", "10000/10000"], env)
         check("a shard that selects no suite does NOT exit 0", code != 0,
               (code, out[-600:]))
         check("... it exits 1, the runner's failure code", code == 1,
@@ -217,7 +218,7 @@ def t_a_shard_with_no_suites_is_a_failure():
         check("... and it names the broken split", "would run no suite at all"
               in out and "the split is broken" in out, out[-600:])
         check("... and the failed shard appears in the run's failed list",
-              "failed: shard 1000/10000" in out, out[-600:])
+              "failed: shard 10000/10000" in out, out[-600:])
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
