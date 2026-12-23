@@ -667,7 +667,10 @@ def t_the_module_cannot_write_a_file_or_reach_a_clipboard():
            "jarvis_messaging",
            # A settings-folder PATH only (the receipt file, 2026-11-08): it
            # stores nothing; Credential Manager is still the only value store.
-           "jarvis_framework"},
+           "jarvis_framework",
+           # Which mail accounts there are (2026-12-23): it keeps names and
+           # servers only, and every value goes to jarvis_token_store.
+           "jarvis_mail_accounts"},
           f"{sorted(m for m in imports if m.startswith('jarvis_'))}")
     calls = {n.func.id for n in ast.walk(tree)
              if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}

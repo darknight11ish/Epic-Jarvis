@@ -452,7 +452,7 @@ SUBSYSTEMS = (
                    "sign-in links in front of the model.",
         "modules": (
             "jarvis_email", "jarvis_email_draft", "jarvis_email_send",
-            "jarvis_outbox", "jarvis_inbox_tidy",
+            "jarvis_outbox", "jarvis_inbox_tidy", "jarvis_mail_accounts", "jarvis_mail_rules",
         ),
         "paths": (),
         "key_modules": ("jarvis_email", "jarvis_email_draft", "jarvis_email_send",

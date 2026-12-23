@@ -2361,6 +2361,8 @@ $SHIPPED = @(
     'jarvis_trash.py'            # Atlas's trash bin (2026-12-13): deleted things wait for the owner's keep time; GET/POST /api/trash from its own install(), called by plugins/ready/trash - no patch
     'jarvis_sealed_db.py'        # memory lock (2026-12-11, DEF-055): whole-file lock for memory.db; off unless [memory] encrypt is on
     'jarvis_checkin_list.py'     # check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list from its own install(), called by plugins/ready/checkin-list - no patch; off by default, one card to turn on
+    'jarvis_mail_accounts.py'    # several mail accounts with names (2026-12-23); no route, no patch
+    'jarvis_mail_rules.py'       # what you want to hear about on each mail account, set by chat (2026-12-23); no route, no patch
 
     'jarvis_promise.py'          # promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer - no patch; offers a reminder for a promise in chat, only the owner's tap sets one
     'jarvis_lock_card.py'        # lock private files (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings - no patch; one ask card per change

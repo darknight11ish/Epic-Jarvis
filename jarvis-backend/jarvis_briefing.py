@@ -402,6 +402,8 @@ class Deps:
     calendar_fetch: Optional[Callable] = None     # jarvis_calendar.run's `fetch`
     email_search: Optional[Callable] = None       # jarvis_email.count's `search`
     email_senders: Optional[Callable] = None      # jarvis_email.senders's `fetch`
+    email_fetch: Optional[Callable] = None        # jarvis_email.run's `fetch_messages`
+    email_judge: Optional[Callable] = None        # jarvis_mail_rules.apply's `judge`
     email_bills: Optional[Callable] = None        # jarvis_email.bill_lines's `fetch`
     home_fetch: Optional[Callable] = None         # jarvis_home.run's `fetch` (the weather)
     #: None: the real jarvis_news.read_news() (I49, 2026-09-27). A test
@@ -522,7 +524,14 @@ def _env(deps: Deps, name: str) -> str:
     # The same variables jarvis_calendar.py and jarvis_email.py read, read
     # the same way: fresh, from the environment, every time.
     import os
-    return str(os.environ.get(name, "") or "").strip()
+    got = str(os.environ.get(name, "") or "").strip()
+    if not got and name == "JARVIS_HOME_URL":
+        try:
+            import jarvis_accounts
+            got = str(jarvis_accounts.value("home_url") or "").strip()
+        except Exception:
+            got = ""
+    return got
 
 
 def _calendar_words() -> str:
@@ -1166,11 +1175,105 @@ def sender_line(names: list, count: int, looked_at: int) -> str:
     return f"From {_join(names)}"
 
 
+def _mail_accounts() -> tuple:
+    """(accounts module, rules module, the accounts), or (None, None, [])."""
+    try:
+        import jarvis_mail_accounts as ACC
+        import jarvis_mail_rules as RULES
+        return ACC, RULES, ACC.accounts()
+    except Exception:                       # noqa: BLE001 - one account, as before
+        return None, None, []
+
+
+def _read_one_account(deps: Deps, purpose: str, account, label: str) -> tuple:
+    """(state, how many unread, lines) for one account. An account with email
+    rules is read more fully (sender, subject, short preview of the newest 25),
+    because a rule cannot be judged from a From line."""
+    import jarvis_email as MAIL
+    _ACC, RULES, _listed = _mail_accounts()
+    ruled = bool(RULES.rules_for(account.id))
+    p = MAIL.plan(MAIL._MAX_MESSAGES if ruled else 1, unread_only=True,
+                  account="" if account.id == "main" else account.id)
+    if not p.configured:
+        return "failed", 0, [f"{label}not read - its settings on this PC need a look."]
+    try:
+        with_senders = bool(deps.senders_on())
+    except Exception:
+        with_senders = False
+    where = (f"the \"{p.mailbox}\" mailbox of your {account.name} account on "
+             f"{p.host}:{p.port} for {purpose}: search UNSEEN")
+    if ruled:
+        text = (f"Jarvis would like to count the unread messages in {where}, then read the "
+                f"sender, subject and a short preview of up to {p.limit} of them so your "
+                "email rules can be applied (with PEEK, so nothing is marked as read). The "
+                "AI model on this PC sorts them.")
+    elif with_senders:
+        text = (f"Jarvis would like to count the unread messages in {where}, then read the "
+                f"From line only of the newest {SENDERS_MAX} (with PEEK, so nothing is "
+                "marked as read) - no subject or text is read.")
+    else:
+        text = (f"Jarvis would like to count the unread messages in {where}, the number "
+                "only - no sender, subject or text is read.")
+    try:
+        v = deps.gate(EMAIL_ACTION, {"text": text, "for": purpose}, text)
+    except Exception:
+        v = None
+    if getattr(v, "allowed", False) is not True:
+        return "refused", 0, [f"{label}not read - the approval gate did not let this run."]
+    if with_senders and not ruled:
+        out = MAIL.senders(p, fetch=deps.email_senders, approved=True, newest=SENDERS_MAX)
+    else:
+        out = MAIL.count(p, search=deps.email_search, approved=True)
+    if not out.get("ok"):
+        return "failed", 0, [f"{label}not read - the mail server did not answer."]
+    n = int(out.get("count") or 0)
+    if n == 0:
+        return "ok", 0, [f"{label}no unread email."]
+    names, looked, said = out.get("senders") or [], int(out.get("looked_at") or 0), ""
+    if ruled:
+        got = MAIL.run(p, fetch_messages=deps.email_fetch, approved=True)
+        if got.get("ok"):
+            sorted_ = RULES.apply(account.id, got.get("messages") or [], judge=deps.email_judge)
+            said = RULES.left_out_words(sorted_["hidden"], sorted_["unsorted"])
+            looked = len(got.get("messages") or [])
+            names = []
+            for m in sorted_["kept"]:
+                name = MAIL.sender_name(("From: " + str(m.get("from") or "")).encode("utf-8"))
+                if name and name not in names:
+                    names.append(name)
+            names = names[:SENDERS_MAX]
+        else:
+            said = "I could not read them to apply your email rules."
+    line = label + _plural(n, "unread email") + "."
+    if with_senders and names:
+        clean = [_clean(x, MAIL._MAX_SENDER_CHARS) for x in names if isinstance(x, str)]
+        who = (f"Shown: {_join(clean)}" if ruled else sender_line(clean, n, looked))
+        line += f" {who}."
+    if said:
+        line += f" {said}"
+    return "ok", n, [line]
+
+
 def _read_email(deps: Deps, purpose: str = "the morning briefing") -> dict:
     """`purpose` names what asked, in the gate's words ("What did I miss?"
     passes its own), so a notify-tier notice says the right thing."""
     title = "Email"
     import jarvis_email as MAIL
+    _ACC, RULES, listed = _mail_accounts()
+    if len(listed) > 1 or (listed and RULES.rules_for(listed[0].id)):
+        items, total, states = [], 0, []
+        for account in listed:
+            label = f"{account.name.capitalize()}: " if len(listed) > 1 else ""
+            state, n, lines = _read_one_account(deps, purpose, account, label)
+            states.append(state)
+            total += n
+            items += lines
+        if "ok" not in states:
+            return _section("email", title, states[0], "Not read.", items)
+        summary = "No unread email." if total == 0 else _plural(total, "unread email") + "."
+        if any(s != "ok" for s in states):
+            summary += " Not every account could be read."
+        return _section("email", title, "ok", summary, items)
     p = MAIL.plan(1, unread_only=True)
     if not p.configured:
         return _section("email", title, "failed", "Not read: email's settings on this PC "

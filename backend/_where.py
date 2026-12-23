@@ -454,6 +454,11 @@ SHIPPED = (
     # plugins/ready/checkin-list - no patch. Off by default; one "ask" card to turn it on, off at once.
     "jarvis_checkin_list.py",
 
+    # Several mail accounts with names, and what the owner wants to hear about on each (2026-12-23). Imported by the
+    # chat sentences, the mail tool, the briefing and the check-in list - no route, no patch.
+    "jarvis_mail_accounts.py",
+    "jarvis_mail_rules.py",
+
     # Promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer
     # - no patch. OFFERS a reminder when the owner promises something on a day in chat; only the owner's tap sets one.
     "jarvis_promise.py",

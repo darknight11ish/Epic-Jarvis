@@ -1356,6 +1356,10 @@
    "parameters": {
     "type": "object",
     "properties": {
+     "account": {
+      "type": "string",
+      "description": "mail account; omit for all"
+     },
      "limit": {
       "type": "integer",
       "description": "default 10, max 25"

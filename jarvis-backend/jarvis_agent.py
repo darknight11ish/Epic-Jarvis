@@ -1870,16 +1870,87 @@ def _prepare_email_check(args: dict):
     except Exception as exc:
         return None, f"Check email: {json.dumps(args, ensure_ascii=False)} " \
                       f"(unavailable: {exc})"
-    p = MAIL.plan(int(args.get("limit", 10) or 10),
-                   unread_only=bool(args.get("unread_only", True)))
-    return p, MAIL.describe(p)
+    limit = int(args.get("limit", 10) or 10)
+    unread = bool(args.get("unread_only", True))
+    wanted = str(args.get("account") or "").strip()
+    ids = [""]
+    try:
+        import jarvis_mail_accounts as ACC
+        listed = ACC.accounts()
+    except Exception:                       # noqa: BLE001 - one account, as before
+        listed = []
+    if wanted and wanted.lower() not in ("all", "every", "both"):
+        found = ACC.resolve(wanted) if listed else None
+        if not found:
+            import types
+            why = ("there is no mail account called that. Connected: "
+                   + (", ".join(a.name for a in listed) or "none"))
+            return types.SimpleNamespace(problem=why), f"Check email ({why})"
+        ids = [found]
+    elif len(listed) > 1:
+        ids = [a.id for a in listed]
+    each = max(1, limit // len(ids))
+    plans = [MAIL.plan(each, unread_only=unread, account="" if i == "main" else i)
+             for i in ids]
+    if len(plans) == 1:
+        return plans[0], MAIL.describe(plans[0])
+    return plans, "\n\n".join(MAIL.describe(p) for p in plans)
+
+
+def _email_account_result(plan) -> dict:
+    """One account's mail, with the owner's email rules applied and each
+    message saying which account it is in."""
+    import jarvis_email as MAIL
+    out = MAIL.run(plan, approved=True)
+    if not out.get("ok"):
+        return out
+    try:
+        import jarvis_mail_accounts as ACC
+        import jarvis_mail_rules as RULES
+    except Exception:                       # noqa: BLE001 - older PC: as before
+        return out
+    account = plan.account or ACC.MAIN
+    sorted_ = RULES.apply(account, out.get("messages") or [])
+    out["messages"] = sorted_["kept"]
+    said = RULES.left_out_words(sorted_["hidden"], sorted_["unsorted"], account)
+    if said:
+        out["email_rules"] = said
+    if len(ACC.accounts()) > 1:
+        for m in out["messages"]:
+            m["account"] = ACC.name_of(account)
+    return out
 
 
 def _run_email_check(args: dict, plan_obj, **_) -> dict:
     if plan_obj is None:
         return {"ok": False, "error": "email is not available here"}
-    import jarvis_email as MAIL
-    return MAIL.run(plan_obj, approved=True)
+    if getattr(plan_obj, "problem", ""):
+        return {"ok": False, "error": plan_obj.problem}
+    if not isinstance(plan_obj, list):
+        out = _email_account_result(plan_obj)
+        if out.get("email_rules"):
+            out["email_rules"] += " Tell the owner this."
+        return out
+    import jarvis_mail_accounts as ACC
+    merged: dict = {"ok": False, "messages": []}
+    rules_said, not_read = [], []
+    for plan in plan_obj:
+        out = _email_account_result(plan)
+        if not out.get("ok"):
+            not_read.append(f"{ACC.name_of(plan.account or ACC.MAIN)}: {out.get('reason')}")
+            continue
+        merged["ok"] = True
+        merged["messages"] += out.get("messages") or []
+        merged["tainted"] = bool(merged.get("tainted") or out.get("tainted"))
+        if out.get("injection"):
+            merged["injection"] = list(merged.get("injection") or []) + list(out["injection"])
+        if out.get("email_rules"):
+            rules_said.append(out["email_rules"])
+    if rules_said:
+        merged["email_rules"] = " ".join(rules_said) + " Tell the owner this."
+    if not_read:
+        merged["not_read"] = not_read
+    return merged
 
 
 def _prepare_send_email(args: dict):
@@ -8397,6 +8468,8 @@ TOOLS: dict = {
         "Read recent inbox messages: sender, subject, date, preview. "
         "Read-only.",
         {"type": "object", "properties": {
+            "account": {"type": "string",
+                        "description": "mail account; omit for all"},
             "limit": {"type": "integer", "description": "default 10, max 25"},
             "unread_only": {"type": "boolean", "description": "default true"}}},
         _prepare_email_check,

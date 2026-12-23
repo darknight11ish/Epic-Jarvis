@@ -68,7 +68,10 @@ MEASURED = ("calculator", "memory_search", "file_read", "shell_exec", "control_c
 #: Measured on this tree with this module's own estimate_tokens rule: the
 #: sixteen read 3,023, so the old 2,970 had no room at all. 3,050 leaves 27
 #: tokens spare. Nothing else in the list grew.
-MEASURED_BUDGET = 3050
+#: RAISED 3050 -> 3100 on 2026-12-23, by the same rule, for one field.
+#: `email_check` gained `account`, so "what's new on my work email" reads that
+#: one mailbox when several are connected (jarvis_mail_accounts.py).
+MEASURED_BUDGET = 3100
 PER_TOOL = 300
 #: Tools whose description deliberately carries the GitHub whole-surface sentence
 #: (2026-11-10). Named once, so a fourth one has to be looked at here too.

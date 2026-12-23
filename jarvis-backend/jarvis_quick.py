@@ -4194,6 +4194,16 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- mail accounts and email rules (2026-12-23) -------------------------------
+    # "on my work email don't tell me about shipping updates", "what mail accounts
+    # are connected", "remove my school email". BEFORE the privacy lanes
+    # and the standing rules: "remove email rule 1" is not a data broker's reply, and "from
+    # now on only tell me about X from my personal gmail" must become an email
+    # rule that the briefing and checks apply, not a line for the model alone.
+    got = _mail_accounts_phrase(text)
+    if got is not None:
+        return got
+
     # --- the data removal tool's LAW lane (2026-11-28) -----------------------
     # How many brokers Atlas knows, what law covers the owner's place, what a
     # broker's reply means, who to complain to, and what the tool can do. Asked
@@ -9140,6 +9150,32 @@ def _ask_how_long(intent: Intent, conversation, now: float) -> Result:
                        intent="search_how_long")
 
 
+#: A mail account, in a sentence.
+_MAIL_NOUN = r"(?:g-?mail|e-?mail|mail|inbox)(?:\s+(?:account|address|inbox))?"
+
+
+#: "... on my work gmail" / "my work inbox gets an email from Sam": which account.
+#: Before 2026-12-23 those words became part of the SENDER's name, so the watch
+#: could never match anything.
+_ON_MAILBOX = re.compile(r"\s+(?:on|in|to|at)\s+(?:my|the)\s+(?:(?P<name>[a-z0-9][a-z0-9 _-]{0,30}?)"
+                         r"\s+)?" + _MAIL_NOUN + r"\b")
+_MAILBOX_GETS = re.compile(r"(?:my\s+|the\s+)(?:(?P<name>[a-z0-9][a-z0-9 _-]{0,30}?)\s+)?"
+                           + _MAIL_NOUN + r"\s+(?:gets|receives|has)\s+(?P<rest>(?:an?\s+|any\s+)?"
+                           r"(?:new\s+)?(?:e-?mail|mail)\s+from\s+.+)")
+
+
+def _tellme_mailbox(what: str) -> tuple:
+    """(the sentence without the account words, the account name or "" for an
+    unnamed one, or None when it names no mailbox)."""
+    m = _MAILBOX_GETS.fullmatch(what)
+    if m:
+        return m.group("rest"), m.group("name") or ""
+    m = _ON_MAILBOX.search(what)
+    if m:
+        return (what[:m.start()] + what[m.end():]).strip(), m.group("name") or ""
+    return what, None
+
+
 def _tellme(s: str, original, now: float) -> Optional[Intent]:
     m = _TELL.fullmatch(s)
     if not m:
@@ -9153,6 +9189,7 @@ def _tellme(s: str, original, now: float) -> Optional[Intent]:
     u = _URGENT_TAIL.search(probe)
     if u:
         probe, probe_urgent = probe[:u.start()].strip(), True
+    probe, probe_box = _tellme_mailbox(probe)
     mm = _NO_REPLY.fullmatch(probe)
     if mm:
         who = (mm.group("who") or mm.group("who2") or mm.group("who3") or "").strip()
@@ -9162,7 +9199,9 @@ def _tellme(s: str, original, now: float) -> Optional[Intent]:
         if by is None:
             return Intent("tellme_help", {"why": "when"})
         return Intent("tellme_noreply", {"urgent": probe_urgent, "once": True, "ends": None,
-                                         "who": _restore(original, who), "by": by})
+                                         "who": _restore(original, who), "by": by,
+                                         **({} if probe_box is None
+                                            else {"mailbox": probe_box})})
     ends = None
     for _ in range(3):
         u = _URGENT_TAIL.search(what)
@@ -9190,6 +9229,9 @@ def _tellme(s: str, original, now: float) -> Optional[Intent]:
     got = _tellme_watches(what, original, f)
     if got is not None:
         return got
+    what, mailbox = _tellme_mailbox(what)
+    if mailbox is not None:
+        f = dict(f, mailbox=mailbox)
     for rx in _MAIL_WHAT:
         mm = rx.fullmatch(what)
         if mm:
@@ -9983,6 +10025,34 @@ def _run_price_watch(intent: Intent, sched, now: Optional[float] = None) -> Opti
     return Result(reply, intent.name, list(ids), private=private)
 
 
+def _tellme_account(intent: Intent, conversation, now: float) -> tuple:
+    """(which mail account the watch is on, None) or ("", the Result to say
+    instead). One watch looks at one account, so with more than one and none
+    named, the owner is asked."""
+    name = intent.f.get("mailbox") or ""
+    try:
+        import jarvis_mail_accounts as ACC
+        listed = ACC.accounts()
+    except Exception:                       # noqa: BLE001 - absent: one account
+        return "", None
+    if name:
+        found = ACC.resolve(name)
+        if found:
+            return found, None
+        known = ", ".join(a.name for a in listed) or "none yet"
+        return "", Result(f"I have no mail account called {name} (connected: {known}), so "
+                          "nothing is watched.", intent.name)
+    if len(listed) < 2:
+        return "", None
+    if not conversation:
+        return "", Result("Say which account, like \"... on my " + listed[0].name
+                          + " email\".", intent.name)
+    options = [(a.name.capitalize(), f"Watch your {a.name} email",
+                Intent(intent.name, dict(intent.f, mailbox=a.name))) for a in listed]
+    return "", _ask_choice(conversation, "Which mail account should I watch?", options, now,
+                           intent=intent.name)
+
+
 def _run_tellme(intent: Intent, sched, now: float, conversation=None) -> Result:
     """"Tell me when ...": ONE approval card, raised by the scheduler. A
     device named in words ("the washing machine") is looked up first: one
@@ -10007,9 +10077,14 @@ def _run_tellme(intent: Intent, sched, now: float, conversation=None) -> Result:
     except Exception:
         return Result(TELLME_MISSING, n)
     read = []
+    account = ""
+    if n in ("tellme_email", "tellme_noreply"):
+        account, ask = _tellme_account(intent, conversation, now)
+        if ask is not None:
+            return ask
     if n == "tellme_noreply":
         watch = {"source": "email", "sender": f["who"], "urgent": f["urgent"],
-                 "missing": True, "by": f["by"]}
+                 "missing": True, "by": f["by"], "account": account}
         try:
             j = TM.add(watch, source="quick", sched=sched)
         except (ValueError, OverflowError) as exc:
@@ -10021,7 +10096,7 @@ def _run_tellme(intent: Intent, sched, now: float, conversation=None) -> Result:
                       [j["id"]])
     if n == "tellme_email":
         watch = {"source": "email", "sender": f["who"], "urgent": f["urgent"],
-                 "once": f["once"]}
+                 "once": f["once"], "account": account}
     elif n == "tellme_page":
         watch = {"source": "page", "url": f["url"], "urgent": f["urgent"], "once": f["once"]}
     elif n == "tellme_price":
@@ -25132,6 +25207,119 @@ def _run_ui_layout(intent: Intent) -> Result:
                   intent.name)
 
 
+#: Account management sentences, whole only. "Mail" words are required.
+_MAIL_LIST = re.compile(
+    r"(?:(?:what|which|list|show(?:\s+me)?)\s+(?:are\s+)?(?:my\s+|the\s+)?(?:connected\s+)?)"
+    r"(?:g-?mail|e-?mail|mail)\s+(?:accounts?|addresses)(?:\s+(?:are\s+connected|are\s+there|"
+    r"do\s+you\s+have|have\s+you\s+got|do\s+i\s+have))?")
+_MAIL_WHICH = r"(?:(?:my|the)\s+)?(?P<name>[a-z0-9][a-z0-9 _-]{0,30}?)\s+" + _MAIL_NOUN
+#: Not "forget" (that is about a saved fact), and "delete" only an ACCOUNT:
+#: "delete my work email" may mean one message.
+_MAIL_REMOVE = re.compile(r"(?:(?:remove|disconnect|unlink)\s+|delete\s+(?=.*\baccount$))"
+                          + _MAIL_WHICH)
+_MAIL_RENAME = re.compile(r"(?:rename|call)\s+" + _MAIL_WHICH + r"\s+(?:to\s+|as\s+)?"
+                          r"(?P<new>[a-z0-9][a-z0-9 _-]{0,30})")
+
+
+def _mail_accounts_phrase(text: str) -> Optional[Intent]:
+    """A sentence about the mail accounts or the email rules. An account name
+    that is not one of the owner's is left alone (the model, or the older
+    connect answers), so "delete the last email" is never claimed."""
+    try:
+        import jarvis_mail_accounts as ACC
+        import jarvis_mail_rules as RULES
+    except Exception:                       # noqa: BLE001 - absent: not ours
+        return None
+    req = RULES.parse(text)
+    if req is not None:
+        return Intent("mail_rules", {"req": req})
+    s = " ".join(str(text or "").lower().replace("\u2019", "'").split()).strip(" .!?")
+    s = re.sub(r"^(?:(?:please|can\s+you|could\s+you)\s+)+", "", s)
+    if _MAIL_LIST.fullmatch(s):
+        return Intent("mail_account", {"do": "list"})
+    m = _MAIL_REMOVE.fullmatch(s)
+    if m:
+        found = ACC.resolve(m.group("name"))
+        return Intent("mail_account", {"do": "remove", "id": found}) if found else None
+    m = _MAIL_RENAME.fullmatch(s)
+    if m:
+        found = ACC.resolve(m.group("name"))
+        if found:
+            return Intent("mail_account", {"do": "rename", "id": found, "new": m.group("new")})
+    return None
+
+
+def _run_mail_rules(intent: Intent, temporary: bool) -> Result:
+    import jarvis_mail_rules as RULES
+    try:
+        said = RULES.handle(intent.f["req"], temporary=temporary)
+    except Exception:                       # noqa: BLE001 - said, not hidden
+        said = "I could not change your email rules just now. Nothing was changed."
+    return Result(said, intent.name, private=True)
+
+
+def _run_mail_account(intent: Intent, conversation, now: float, temporary: bool) -> Result:
+    import jarvis_mail_accounts as ACC
+    f, n = intent.f, intent.name
+    do = f.get("do")
+    try:
+        if do == "list":
+            return Result(ACC.list_words(), n, private=True)
+        if temporary:
+            return Result("This is a temporary chat, which keeps nothing, so no mail "
+                          "account was changed.", n)
+        account = f.get("id", "")
+        name = ACC.name_of(account)
+        if do == "rename":
+            new = ACC.rename(account, f.get("new"))
+            return Result(f"Done: your {name} email is now called {new}.", n, private=True)
+        if account == ACC.MAIN:
+            return _run_connect({"ask": "remove", "service": "gmail"})
+        if do == "remove_yes":
+            ACC.remove(account)
+            return Result(f"Removed your {name} email from this PC, with its email rules. "
+                          "Its app password still works until you revoke it in your Google "
+                          "account.", n, private=True)
+        if do == "keep":
+            return Result(f"Kept your {name} email.", n, private=True)
+        if not conversation:
+            return Result("I need to ask you first, and this request has no chat to ask in. "
+                          "Nothing was removed.", n)
+        options = [
+            (f"Remove {name}", "Its saved address, app password and rules are deleted",
+             Intent(n, {"do": "remove_yes", "id": account})),
+            ("Keep it", "Nothing changes", Intent(n, {"do": "keep", "id": account})),
+        ]
+        return _ask_choice(conversation, f"Remove your {name} email from Atlas?", options,
+                           now, intent=n)
+    except ACC.AccountError as exc:
+        return Result(str(exc), n)
+
+
+#: "connect my work gmail", "add a gmail called school": the name, if any.
+_GMAIL_CALLED = re.compile(r"\b(?:called|named)\s+(?P<name>[a-z0-9][a-z0-9 _-]{0,30}?)"
+                           r"(?:\s+please)?$")
+_GMAIL_NAMED = re.compile(r"\b(?:my|a|an|the)\s+(?P<name>[a-z0-9 _-]{0,40}?)\s*"
+                          r"\b(?:g-?mail|google\s+mail|googlemail)\b")
+_GMAIL_FILLER = re.compile(r"^(?:(?:second|third|another|new|other|extra|additional)\s*)+")
+_GMAIL_MORE = re.compile(r"\b(?:second|third|another|other|extra|additional|new)\b")
+
+
+def _gmail_name(s: str) -> dict:
+    """{"name": "work"} from a connect sentence, or {"more": True} when it asks
+    for an extra account without saying what to call it."""
+    m = _GMAIL_CALLED.search(s) or _GMAIL_NAMED.search(s)
+    name = _GMAIL_FILLER.sub("", m.group("name").strip()) if m else ""
+    try:
+        import jarvis_mail_accounts as ACC
+        name = ACC.clean_name(name)
+    except Exception:                       # noqa: BLE001 - absent: one account
+        return {}
+    if name:
+        return {"name": name}
+    return {"more": True} if _GMAIL_MORE.search(s) else {}
+
+
 def _standing_rules(text: str) -> Optional[Intent]:
     """A sentence about the owner's STANDING RULES (jarvis_standing_rules.py):
     add one in his own words, list them, remove one or all, pause or resume.
@@ -29933,7 +30121,8 @@ def _connect(s: str) -> Optional[Intent]:
             return None
     sid = C.service_from_words(s)
     if sid:
-        return Intent("connect_account", {"ask": "card", "service": sid})
+        extra = _gmail_name(s) if sid == "gmail" else {}
+        return Intent("connect_account", {"ask": "card", "service": sid, **extra})
     if _CONNECT_LATER.search(s):
         # A BARE "set" ONLY WITH A SERVICE IT KNOWS (2026-10-28). "set my github
         # token" raises the card; "set web search to off" is a SETTING and must
@@ -30035,14 +30224,30 @@ def _run_connect(f: dict) -> Result:
         if "not connected yet" in said:
             return Result(said, "connect_account", open_settings="account-secrets")
         return Result(said, "connect_account")
+    account, account_name = "", ""
+    if sid == "gmail":
+        try:
+            import jarvis_mail_accounts as ACC
+        except Exception:                   # noqa: BLE001 - absent: one account
+            ACC = None
+        if ACC is not None:
+            if f.get("more") and ACC.accounts():
+                return Result("What should I call it? Say, for example, \"connect my work "
+                              "gmail\". The name is how you will ask about it.",
+                              "connect_account")
+            try:
+                account, account_name = ACC.slot_for(f.get("name", ""))
+            except ACC.AccountError as exc:
+                return Result(str(exc), "connect_account")
     try:
-        card = C.raise_card(sid, "")
+        card = C.raise_card(sid, "", account=account, account_name=account_name)
     except C.ConnectAccountError as exc:
         return Result(str(exc), "connect_account")
     svc = C.SERVICES[sid]
+    title = card.get("service_label", svc.name)
     boxes = " and ".join(f.label for f in svc.fields)
     return Result(
-        f"{svc.name}. One card is waiting in the HUD window on this PC: type the "
+        f"{title}. One card is waiting in the HUD window on this PC: type the "
         f"{boxes} there and press Save. " + CONNECT_SAFE_NOTE + " Then I run one real "
         "test and tell you exactly what it proved.",
         "connect_account")
@@ -49954,6 +50159,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_modes(intent)
     if n == "standing_rules":
         return _run_standing_rules(intent, temporary)
+    if n == "mail_rules":
+        return _run_mail_rules(intent, temporary)
+    if n == "mail_account":
+        return _run_mail_account(intent, conversation, now, temporary)
     if n == "memory_talk":
         return _run_memory_talk(intent.f, conversation, now)
     if n == "own_rules":

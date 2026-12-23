@@ -22630,7 +22630,7 @@ card: it only puts back what the owner had ten minutes ago.
   `UID EXPUNGE` of an email with no other copy. Real servers differ; Gmail's
   label calls (`X-GM-LABELS`, and finding All Mail by `\All`) are the part
   most in need of the half-hour test in `backend/README.md` ("Inbox tidy").
-- One mailbox at a time (`JARVIS_IMAP_MAILBOX`); no other folders; no
+- One mailbox at a time (`JARVIS_IMAP_MAILBOX`) of the first account; no other folders; no
   "unstar" or "mark unread" (Undo does those, only for what Jarvis changed);
   no search in other languages' letters (plain ASCII only).
 - Jarvis has no inbox screen of its own, on purpose: nothing here lists the
@@ -46612,3 +46612,45 @@ What a typed sentence **would** change, for the Settings search box's "Change it
 ## Scheduled modes (2026-12-22)
 
 A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no new gate row). Set up by chat, or `POST /api/schedule/add {"kind": "mode", "text": "switch to the coding preset; turn on quiet hours", "repeat": {"every": "day", "at": "09:00"}}` (202 `waiting` until its one `schedule_repeat` card is approved; 400 for a step that is not allowed). Listed, paused, resumed and deleted through `GET /api/schedule` and `POST /api/schedule/act`; `edit` answers 409. Internet steps raise `schedule_action` at run time. After a run, a `schedule` event `{"id", "kind": "mode", "state": "fired", "notify": true, "text"}`. Chat's `quick` is `mode_set`, `mode_list` or `mode_act`. Design: `docs/SCHEDULED-MODES.md`.
+
+## Several mail accounts and email rules (added 2026-12-23)
+
+No new route. Everything is done by chat (both apps) and the connect card.
+
+**Accounts** (`jarvis_mail_accounts.py`). The first one is `main`: the same two
+Credential Manager entries, environment variables and Settings addresses as
+before. Each added account has a name, `Jarvis Backend/Mail account <id>
+username` / `password`, and `imap.gmail.com`. `mail-accounts.json` holds names
+and servers only, never an address or a password. At most 6.
+
+| Sentence | What it does |
+|---|---|
+| "connect my work gmail" | The Gmail connect card for that name. A card that would replace an address says so first. |
+| "what email accounts are connected" | Names and addresses. |
+| "call my main email personal" | Renames. |
+| "remove my work email" | Asks, then removes its entries and rules. For `main`, the existing Remove card. |
+
+**Rules** (`jarvis_mail_rules.py`, `mail-rules.json`): `hide` or `only`; a
+`sender` (matched in code) or a `topic` (the model on this PC, one email per
+call, only rule numbers read back); one account or all. "on my work email, don't
+tell me about shipping updates", "only tell me about invoices on my work email",
+"tell me about X from my personal gmail but not my work gmail", "don't tell me
+about emails from Sam on my work email", "show my email rules", "remove email
+rule 2", "tell me about X on my work email again". A sentence must name mail.
+Temporary chats change nothing.
+
+A rule only quiets: nothing is deleted or marked. Whatever was left out is
+counted and said. If the model cannot be asked, nothing is hidden by topic.
+
+**Where rules apply.** `email_check` (new optional `account`; without it, every
+account, each message labelled `account`; `email_rules` carries the count), the
+briefing (one line per account) and the check-in list. An account with a topic
+rule is read as `email_check` reads (sender, subject, preview, up to 25) where
+the briefing and check-ins otherwise read the From line only. A "tell me when"
+watch is for one named sender, so rules do not apply to it; its `watch` may
+carry `account`, and with two or more accounts and none named the chat asks.
+Instant (IMAP IDLE) watching covers `main` only; other accounts are looked at
+every 5 minutes.
+
+**Still `main` only:** sending, drafts, inbox tidying, and the briefing's bill
+and quiet-thread lines.

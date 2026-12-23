@@ -309,7 +309,9 @@ def t_what_it_saves():
     # precedence, `repeat.every = "month"` and `repeat.day_of_month`. Measured on
     # this tree with this module's own rule: the short list reads 1,768, so
     # 1,810 leaves 42 tokens spare rather than 3.
-    check("the short list stays small (pinned: at most 1,810 tokens)", short <= 1810,
+    # 1,810 -> 1,850 on 2026-12-23: `email_check` is offered here and gained one
+    # field, `account` (several mail accounts); the list read 1,807 before it.
+    check("the short list stays small (pinned: at most 1,850 tokens)", short <= 1850,
           str(short))
         # Pinned 1,735 -> 1,760 on 2026-11-20, and this is the whole of the
     # growth: the plan store's eight typed tools (PM2) have their own `projects`

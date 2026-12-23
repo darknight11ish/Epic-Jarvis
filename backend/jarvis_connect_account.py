@@ -386,7 +386,7 @@ MAIL_SERVICES: Tuple[str, ...] = ("gmail",)
 _UNSET = object()
 
 
-def targets(service_id: str) -> Dict[str, str]:
+def targets(service_id: str, account: str = "") -> Dict[str, str]:
     """field name -> the Credential Manager entry that holds it.
 
     The entries themselves belong to the modules that read them (the same rule
@@ -410,6 +410,10 @@ def targets(service_id: str) -> Dict[str, str]:
         # `jarvis_email.imap_password()` resolve exactly these, so connecting
         # here configures the mailbox the rest of Jarvis already reads.
         import jarvis_email
+        if _extra(account):
+            import jarvis_mail_accounts
+            user, password = jarvis_mail_accounts.targets(account)
+            return {"address": user, "app_password": password}
         return {"address": jarvis_email.IMAP_USER_TARGET,
                 "app_password": jarvis_email.IMAP_PASSWORD_TARGET}
     if service_id == "slack":
@@ -519,6 +523,14 @@ class _Pending:
     #: "connect" (a card with boxes) or "remove" (a Remove / Keep card with
     #: none). One table and one id space, so a service never has two cards.
     kind: str = "connect"
+    #: Which mail account a Gmail card fills (jarvis_mail_accounts), and what
+    #: the owner calls it. "" is the one account there was before 2026-12-23.
+    account: str = ""
+    account_name: str = ""
+
+
+def _extra(account: str) -> bool:
+    return bool(account) and account != "main"
 
 
 _PENDING: "collections.OrderedDict[str, _Pending]" = collections.OrderedDict()
@@ -531,6 +543,28 @@ def _prune_locked(now: float) -> None:
         _PENDING.pop(cid, None)
     while len(_PENDING) > MAX_PENDING_CARDS:
         _PENDING.popitem(last=False)
+
+
+def _card_label(svc, p: _Pending) -> str:
+    if p.account_name and p.account_name != "main":
+        return f"{svc.name} - your {p.account_name} account"
+    return svc.name
+
+
+def _replaces_words(p: _Pending) -> str:
+    """Said on the card BEFORE anything is typed, when saving would replace an
+    account that is already there."""
+    if p.service_id != "gmail":
+        return ""
+    try:
+        import jarvis_mail_accounts
+        old = jarvis_mail_accounts.address(p.account or "main")
+    except Exception:                       # noqa: BLE001 - nothing known to replace
+        return ""
+    if not old:
+        return ""
+    return (f"SAVING THIS REPLACES {old}. To keep it and add another, close this and say "
+            "\"connect my work gmail\" (or any other name). ")
 
 
 def card_view(p: _Pending) -> dict:
@@ -550,15 +584,15 @@ def card_view(p: _Pending) -> dict:
         "kind": "connect_account",
         "card_id": p.card_id,
         "service": svc.id,
-        "service_label": svc.name,
-        "summary": svc.summary,
+        "service_label": _card_label(svc, p),
+        "summary": _replaces_words(p) + svc.summary,
         "note": svc.note,
         "fields": [{"name": f.name, "label": f.label, "kind": f.kind,
                     "secret": f.secret, "hint": f.hint} for f in svc.fields],
         "agent_claimed_note": p.label,
         "agent_note_is_untrusted": True,
         "stores_where": "Windows Credential Manager, on this PC",
-        "store_entries": list(targets(svc.id).values()),
+        "store_entries": list(targets(svc.id, p.account).values()),
         "from_this_pc_only": True,
         "expires_in_seconds": int(CARD_TTL_S),
     }
@@ -610,6 +644,7 @@ def tier_problem(service_id: str, tier_of: Callable[[str], str] = tier_of) -> st
 
 
 def raise_card(service_id: str, label: object = "", *,
+               account: str = "", account_name: str = "",
                clock: Callable[[], float] = time.time,
                tier_of: Optional[Callable[[str], str]] = None) -> dict:
     """Raise ONE connect card for one service, and return the card's view.
@@ -640,7 +675,8 @@ def raise_card(service_id: str, label: object = "", *,
                 "Too many connect cards are already waiting; finish or cancel one first.")
         card_id = _CARD_ID_PREFIX + secrets.token_hex(12)
         p = _Pending(card_id=card_id, service_id=svc.id,
-                     label=clean_label(label), created=now)
+                     label=clean_label(label), created=now,
+                     account=account, account_name=account_name)
         _PENDING[card_id] = p
     return card_view(p)
 
@@ -758,7 +794,8 @@ def _http(method: str, url: str, **kwargs) -> Tuple[int, str]:
     return _request(method, url, **kwargs)
 
 
-def verify(service_id: str, values: Dict[str, str]) -> Tuple[bool, str]:
+def verify(service_id: str, values: Dict[str, str], *,
+           account: str = "") -> Tuple[bool, str]:
     """One real test of one service, with the values that will actually be used.
 
     Returns `(connected, sentence)`. Never raises, and never puts a value in the
@@ -771,7 +808,7 @@ def verify(service_id: str, values: Dict[str, str]) -> Tuple[bool, str]:
         if service_id == "github":
             return _verify_github(values)
         if service_id == "gmail":
-            return _verify_gmail(values)
+            return _verify_gmail(values, account=account)
         if service_id == "slack":
             return _verify_slack(values)
         return False, "there is no test for that service yet"
@@ -1012,7 +1049,7 @@ def _imap_count(host: str, port: int, mailbox: str, user: str,
                   "was read and nothing was marked as read)")
 
 
-def _verify_gmail(values: Dict[str, str]) -> Tuple[bool, str]:
+def _verify_gmail(values: Dict[str, str], *, account: str = "") -> Tuple[bool, str]:
     """The Gmail row's one real test: the mailbox opens, and how many messages."""
     address = str(values.get("address") or "").strip()
     password = str(values.get("app_password") or "")
@@ -1021,6 +1058,10 @@ def _verify_gmail(values: Dict[str, str]) -> Tuple[bool, str]:
     if "@" not in address:
         return False, "that Gmail address has no @ in it, so it cannot be a mail address"
     host, port, mailbox = mail_settings()
+    if _extra(account):
+        # An added account is a Gmail one (this card), whatever server the
+        # main account uses - a work address on its own domain included.
+        host, port, mailbox = GMAIL_IMAP_HOST, _DEFAULT_IMAP_PORT, _DEFAULT_MAILBOX
     if not host:
         if mail_domain(address) in _GMAIL_DOMAINS:
             host = GMAIL_IMAP_HOST
@@ -1035,14 +1076,14 @@ def _verify_gmail(values: Dict[str, str]) -> Tuple[bool, str]:
 #   Saving
 # --------------------------------------------------------------------------
 
-def _resolved(service_id: str) -> Dict[str, str]:
+def _resolved(service_id: str, account: str = "") -> Dict[str, str]:
     """The values the FEATURE will use right now, by field name - the
     environment variable first, then the store (resolve_secret's own order).
     A field with no environment variable (Slack's token) reads the store only."""
     out = {}
-    envs = env_names(service_id)
+    envs = {} if _extra(account) else env_names(service_id)
     import jarvis_token_store
-    for name, target in targets(service_id).items():
+    for name, target in targets(service_id, account).items():
         if name in envs:
             out[name] = jarvis_token_store.resolve_secret(envs[name], target)
         else:
@@ -1053,12 +1094,12 @@ def _resolved(service_id: str) -> Dict[str, str]:
     return out
 
 
-def _winning_source(service_id: str) -> Dict[str, str]:
+def _winning_source(service_id: str, account: str = "") -> Dict[str, str]:
     import os
-    envs = env_names(service_id)
+    envs = {} if _extra(account) else env_names(service_id)
     return {name: ("environment" if name in envs and os.environ.get(envs[name], "").strip()
                    else "credential-manager")
-            for name in targets(service_id)}
+            for name in targets(service_id, account)}
 
 
 # --------------------------------------------------------------------------
@@ -1298,7 +1339,7 @@ def save_card(card_id: str, values: object, *,
         del _PENDING[cid]
 
     import jarvis_token_store
-    entries = targets(svc.id)
+    entries = targets(svc.id, p.account)
     saved = []
     for name, text in clean.items():
         try:
@@ -1310,17 +1351,21 @@ def save_card(card_id: str, values: object, *,
                 "Atlas keeps a value, so this one is not saved at all.") from None
         saved.append(entries[name])
 
-    source = _winning_source(svc.id)
+    if svc.id == "gmail" and p.account:
+        import jarvis_mail_accounts
+        jarvis_mail_accounts.save(p.account, p.account_name or p.account,
+                                  host=GMAIL_IMAP_HOST if _extra(p.account) else "")
+    source = _winning_source(svc.id, p.account)
     try:
-        in_use = _resolved(svc.id)
+        in_use = _resolved(svc.id, p.account)
     except Exception:                       # noqa: BLE001 - module absent
         in_use = dict(clean)
-    ok, said = verify(svc.id, in_use)
+    ok, said = verify(svc.id, in_use, account=p.account)
     overridden = sorted(n for n, src in source.items() if src == "environment")
     receipt = {
         "ok": True,
         "service": svc.id,
-        "service_label": svc.name,
+        "service_label": _card_label(svc, p),
         "saved_to": saved,
         "verified": bool(ok),
         "verify_words": said,
@@ -1337,7 +1382,8 @@ def save_card(card_id: str, values: object, *,
     # The record a LATER chat turn reads (2026-11-08). A failed write is not a
     # failed save: the value is in Credential Manager, and the chat says it has
     # no record rather than pretending there is one.
-    record_receipt(receipt, saved_at=now)
+    if not _extra(p.account):       # the one receipt per service is the main one's
+        record_receipt(receipt, saved_at=now)
     return receipt
 
 

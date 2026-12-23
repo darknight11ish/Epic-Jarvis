@@ -500,27 +500,70 @@ def lockdown_on() -> bool:
 
 
 def _read_senders() -> dict:
-    """{"ok", "count", "senders"}; one connection, From lines only, PEEK."""
+    """{"ok", "count", "senders"} over every mail account. From lines only,
+    PEEK - except for an account with email rules, which needs the subject and
+    a short preview to apply them (jarvis_mail_rules; the model on this PC)."""
     mail = _mod("jarvis_email")
     if mail is None:
         return {"ok": False, "why": "email is not set up on this PC"}
     try:
-        p = mail.plan(1, unread_only=True)
+        import jarvis_mail_accounts as acc
+        import jarvis_mail_rules as rules
+    except ImportError:
+        acc = rules = None
+    listed = acc.accounts() if acc is not None else []
+    if len(listed) < 2 and not (listed and rules and rules.rules_for(listed[0].id)):
+        return _read_one(mail, rules, "", "")
+    count, senders, why = 0, [], ""
+    read_any = False
+    for a in listed:
+        got = _read_one(mail, rules, "" if a.id == "main" else a.id,
+                        a.name if len(listed) > 1 else "")
+        if not got.get("ok"):
+            why = got.get("why", "")
+            continue
+        read_any = True
+        count += got["count"]
+        senders += got["senders"]
+    if not read_any:
+        return {"ok": False, "why": why or "email's settings on this PC need a look"}
+    return {"ok": True, "count": count, "senders": senders}
+
+
+def _read_one(mail, rules, account: str, label: str) -> dict:
+    try:
+        ruled = bool(rules and rules.rules_for(account or "main"))
+        p = (mail.plan(mail._MAX_MESSAGES if ruled else 1, unread_only=True, account=account)
+             if account or ruled else mail.plan(1, unread_only=True))
         if not p.configured:
             return {"ok": False, "why": "email's settings on this PC need a look"}
-        text = ("Atlas would like to read the From line only of your newest "
-                f"{SENDERS_NEWEST} unread emails for your check-in list (with PEEK, so "
-                "nothing is marked as read) - no subject or text is read.")
+        whose = f" in your {label} account" if label else ""
+        what = ("the sender, subject and a short preview of your unread emails, to apply "
+                "your email rules," if ruled else
+                f"the From line only of your newest {SENDERS_NEWEST} unread emails")
+        text = (f"Atlas would like to read {what}{whose} for your check-in list (with PEEK, "
+                "so nothing is marked as read)"
+                + ("." if ruled else " - no subject or text is read."))
         v = _gate(EMAIL_ACTION, {"text": text, "for": "your check-in list"}, text)
         if getattr(v, "allowed", False) is not True:
             return {"ok": False, "why": "the approval gate did not let the email read run"}
         out = mail.senders(p, approved=True, newest=SENDERS_NEWEST)
+        hidden, kept_names = 0, None
+        if ruled and isinstance(out, dict) and out.get("ok"):
+            got = mail.run(p, approved=True)
+            if got.get("ok"):
+                sorted_ = rules.apply(account or "main", got.get("messages") or [])
+                hidden = sorted_["hidden"]
+                kept_names = [mail.sender_name(("From: " + str(m.get("from") or "")).encode())
+                              for m in sorted_["kept"]][:SENDERS_NEWEST]
     except Exception as exc:
         return {"ok": False, "why": f"the mail read failed ({type(exc).__name__})"}
     if not isinstance(out, dict) or not out.get("ok"):
         return {"ok": False, "why": "the mail server did not answer"}
-    names = [_clean(x, 60) for x in (out.get("senders") or []) if isinstance(x, str)]
-    return {"ok": True, "count": int(out.get("count") or 0), "senders": [n for n in names if n]}
+    found = kept_names if kept_names is not None else (out.get("senders") or [])
+    names = [_clean(x, 60) for x in found if isinstance(x, str)]
+    names = [f"{n} ({label})" if label else n for n in names if n]
+    return {"ok": True, "count": max(0, int(out.get("count") or 0) - hidden), "senders": names}
 
 
 def _read_cards() -> Optional[int]:

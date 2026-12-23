@@ -237,6 +237,9 @@ class Plan:
     if_refused: str = ""
     authenticated: bool = False
     reason_empty: str = ""
+    #: Which of the owner's mail accounts (jarvis_mail_accounts): "" is the
+    #: main one, the only one there was before 2026-12-23.
+    account: str = ""
 
     @property
     def configured(self) -> bool:
@@ -246,9 +249,31 @@ class Plan:
         return asdict(self)
 
 
-def plan(limit: int = 10, *, unread_only: bool = True) -> Plan:
+def credentials(account: str = "") -> tuple:
+    """(username, password) for the account a Plan names. Read fresh, for the
+    one connection about to be made."""
+    if not account or account == "main":
+        return imap_user(), imap_password()
+    import jarvis_mail_accounts
+    return jarvis_mail_accounts.credentials(account)
+
+
+def plan(limit: int = 10, *, unread_only: bool = True, account: str = "") -> Plan:
     """Work out the one connection this would make. Opens no socket."""
     limit = max(1, min(_MAX_MESSAGES, int(limit)))
+    if account and account != "main":
+        import jarvis_mail_accounts
+        a = jarvis_mail_accounts.get(account)
+        criterion = "UNSEEN" if unread_only else "ALL"
+        if a is None or not a.host:
+            return Plan(host="", port=_DEFAULT_PORT, mailbox=_DEFAULT_MAILBOX,
+                        criterion=criterion, limit=limit, account=account,
+                        if_refused="nothing is read",
+                        reason_empty="there is no such mail account on this PC")
+        return Plan(host=a.host, port=a.port, mailbox=a.mailbox, criterion=criterion,
+                    limit=limit, account=account,
+                    if_refused="nothing is read; the inbox stays unknown to Jarvis",
+                    authenticated=bool(jarvis_mail_accounts.address(account)))
     host = imap_address("imap_host", HOST_ENV)
     mailbox = imap_address("imap_mailbox", MAILBOX_ENV) or _DEFAULT_MAILBOX
     try:
@@ -285,9 +310,13 @@ def describe(p: Plan) -> str:
         "IMAP account."
     )
     which = "unread messages only" if p.criterion == "UNSEEN" else "all messages"
+    whose = ""
+    if p.account:
+        import jarvis_mail_accounts
+        whose = f" of your {jarvis_mail_accounts.name_of(p.account)} account"
     lines = [
         f"Jarvis would like to read up to {p.limit} {which} from the "
-        f"\"{p.mailbox}\" mailbox on {p.host}:{p.port}.",
+        f"\"{p.mailbox}\" mailbox{whose} on {p.host}:{p.port}.",
         "",
         f"1 connection, to {p.host}:{p.port}, mailbox \"{p.mailbox}\", "
         f"search {p.criterion}, limit {p.limit}.",
@@ -416,8 +445,7 @@ def _default_fetch_messages(p: Plan) -> list:
                            "configured, so nothing is opened and nothing is read")
     import imaplib
 
-    user = imap_user()
-    password = imap_password()
+    user, password = credentials(getattr(p, "account", ""))
     # A timeout, like the other IMAP calls here: without one, a mail server
     # that stops answering held the chat answer for ever (2026-09-26 bug
     # audit, finding 6).
@@ -561,8 +589,7 @@ def _default_count(p: Plan) -> int:
     subject, no body is ever read by this function."""
     import imaplib
 
-    user = imap_user()
-    password = imap_password()
+    user, password = credentials(getattr(p, "account", ""))
     conn = imaplib.IMAP4_SSL(p.host, p.port, timeout=_COUNT_TIMEOUT,
                              ssl_context=tls_context(p.host))
     try:
@@ -639,8 +666,7 @@ def _default_senders(p: Plan, newest: int) -> tuple:
     Credentials read fresh from the environment, never cached."""
     import imaplib
 
-    user = imap_user()
-    password = imap_password()
+    user, password = credentials(getattr(p, "account", ""))
     conn = imaplib.IMAP4_SSL(p.host, p.port, timeout=_COUNT_TIMEOUT,
                              ssl_context=tls_context(p.host))
     try:
@@ -799,7 +825,7 @@ def _default_bill_heads(p: Plan, newest: int) -> list:
     conn = imaplib.IMAP4_SSL(p.host, p.port, timeout=_COUNT_TIMEOUT,
                              ssl_context=tls_context(p.host))
     try:
-        conn.login(imap_user(), imap_password())
+        conn.login(*credentials(getattr(p, "account", "")))
         conn.select(p.mailbox, readonly=True)
         status, data = conn.search(None, p.criterion)
         if status != "OK":

@@ -481,8 +481,25 @@ def _sched():
     return S._SCHED if S._SCHED is not None else S.get()
 
 
+def _saved_address(name: str) -> str:
+    """The mail server or Home Assistant address however it was set up: the
+    environment, Settings -> Accounts, or (mail) Gmail's own for a Gmail
+    address. Reading the environment alone said "not set up" for an account
+    set up in the app (2026-12-23)."""
+    try:
+        if name == "JARVIS_IMAP_HOST":
+            import jarvis_email as MAIL
+            return str(MAIL.imap_address("imap_host", MAIL.HOST_ENV) or "").strip()
+        if name == "JARVIS_HOME_URL":
+            import jarvis_accounts
+            return str(jarvis_accounts.value("home_url") or "").strip()
+    except Exception:
+        pass
+    return ""
+
+
 def _env(name: str) -> str:
-    return str(os.environ.get(name, "") or "").strip()
+    return str(os.environ.get(name, "") or "").strip() or _saved_address(name)
 
 
 def _github_token() -> str:
@@ -641,6 +658,15 @@ def check_watch(w) -> dict:
         if sender.casefold() in ("anyone", "anybody", "someone", "somebody", "everyone"):
             raise ValueError("say who the email is from, like \"tell me when an email from "
                              "Alex arrives\"")
+        # Which mail account (jarvis_mail_accounts). Kept only for an added
+        # one: the main account is what a watch without this key always meant.
+        account = str(w.get("account") or "").strip()
+        extra = {}
+        if account and account != "main":
+            import jarvis_mail_accounts
+            if jarvis_mail_accounts.get(account) is None:
+                raise ValueError("there is no such mail account on this PC")
+            extra = {"account": account}
         if w.get("missing") is True:
             # "Tell me if Alex hasn't replied by Friday" (I69): told when NO
             # email from them has arrived by `by`. Always once.
@@ -649,8 +675,8 @@ def check_watch(w) -> dict:
                 raise ValueError("say by when, like \"tell me if Alex hasn't replied by "
                                  "Friday\"")
             return {"source": "email", "sender": sender, "urgent": urgent, "once": True,
-                    "missing": True, "by": float(by)}
-        return {"source": "email", "sender": sender, "urgent": urgent, "once": once}
+                    "missing": True, "by": float(by), **extra}
+        return {"source": "email", "sender": sender, "urgent": urgent, "once": once, **extra}
     if source == "home":
         entity = str(w.get("entity") or "").strip().lower()
         if not _ENTITY.fullmatch(entity) or len(entity) > 120:
@@ -881,13 +907,26 @@ def days_later(now: float, days: int) -> float:
     return S.wall_to_epoch(y, mo, d, lt.tm_hour, lt.tm_min)
 
 
+def _on_account(watch: dict) -> str:
+    """" on your work email" for a watch on an added account, else ""."""
+    account = watch.get("account")
+    if not account:
+        return ""
+    try:
+        import jarvis_mail_accounts
+        return f" on your {jarvis_mail_accounts.name_of(account)} email"
+    except Exception:
+        return ""
+
+
 def what_words(watch: dict) -> str:
     """The job's words, in Coming up: "an email from Alex arrives", "the
     washing machine finishes", "sensor.washer is idle"."""
     if watch.get("source") == "email":
         if watch.get("missing"):
-            return f"no email from {watch['sender']} by {S.long_date(float(watch['by']))}"
-        return f"an email from {watch['sender']} arrives"
+            return (f"no email from {watch['sender']} by {S.long_date(float(watch['by']))}"
+                    + _on_account(watch))
+        return f"an email from {watch['sender']} arrives" + _on_account(watch)
     if watch.get("source") == "page":
         return f"{watch['url']} changes"
     if watch.get("source") == "price":
@@ -932,10 +971,10 @@ def alert_words(watch: dict, count: int = 1, st: Optional[dict] = None) -> str:
     if watch.get("source") == "email":
         if watch.get("missing"):
             return (f"No email from {watch['sender']} arrived by "
-                    f"{S.long_date(float(watch['by']))}.")
+                    f"{S.long_date(float(watch['by']))}{_on_account(watch)}.")
         if count > 1:
-            return f"{count} emails from {watch['sender']} arrived."
-        return f"An email from {watch['sender']} arrived."
+            return f"{count} emails from {watch['sender']} arrived{_on_account(watch)}."
+        return f"An email from {watch['sender']} arrived{_on_account(watch)}."
     if watch.get("source") == "page":
         base = f"The page you're watching changed: {watch['url']}"
         last = str(_page_state_fields(st.get("last_state")).get("words") or "")
@@ -988,9 +1027,12 @@ def card(rule: dict, text: str, now: float) -> str:
     if w["source"] == "email":
         try:
             import jarvis_email as MAIL
-            p = MAIL.plan(1, unread_only=False)
+            p = MAIL.plan(1, unread_only=False, account=w.get("account", ""))
             where = f"{p.host}:{p.port}, mailbox \"{p.mailbox}\"" if p.configured \
                 else "(no mail server is set up)"
+            if w.get("account"):
+                import jarvis_mail_accounts
+                where = f"your {jarvis_mail_accounts.name_of(w['account'])} account, " + where
         except Exception:
             where = "your mail server"
         if w.get("missing"):
@@ -1006,11 +1048,13 @@ def card(rule: dict, text: str, now: float) -> str:
             "the From line of mail that arrived since it last looked - with PEEK, so nothing "
             "is marked as read. No subject, no text and no attachment is read, and nothing "
             "goes to the AI model.",
-            "Instantly, too: while Jarvis is running and not on standby, it keeps one "
-            "connection open to that server, which tells it the moment new mail arrives "
-            "(IMAP IDLE); it then reads the From line straight away, the same way. That "
-            "connection closes when Jarvis goes on standby or you press Stop everything, "
-            f"and if it drops, the looks {every} carry on.",
+            *([] if w.get("account") else [
+                "Instantly, too: while Jarvis is running and not on standby, it keeps one "
+                "connection open to that server, which tells it the moment new mail arrives "
+                "(IMAP IDLE); it then reads the From line straight away, the same way. That "
+                "connection closes when Jarvis goes on standby or you press Stop everything, "
+                f"and if it drops, the looks {every} carry on."
+            ]),
             f"It matches when the sender's name or address has \"{w['sender']}\" in it, as "
             "whole words. Your words stay on this PC: they are not sent to the mail server.",
         ]
@@ -1355,8 +1399,7 @@ def _default_email_look(p, base_uid: Optional[int], uidvalidity: Optional[int]) 
     row 15) Windows Credential Manager - never kept."""
     import imaplib
     import jarvis_email as MAIL
-    user = MAIL.imap_user()
-    password = MAIL.imap_password()
+    user, password = MAIL.credentials(getattr(p, "account", ""))
     # The certificate is checked (jarvis_email.tls_context): imaplib alone
     # would hand the password to whoever answered.
     conn = imaplib.IMAP4_SSL(p.host, p.port, timeout=20.0, ssl_context=MAIL.tls_context(p.host))
@@ -1404,7 +1447,7 @@ def _default_email_look(p, base_uid: Optional[int], uidvalidity: Optional[int]) 
 def _look_email(job_id: str, watch: dict, st: dict, deps: Deps, sched) -> tuple:
     """(how many matched, the sentence for Coming up)."""
     import jarvis_email as MAIL
-    p = MAIL.plan(1, unread_only=False)
+    p = MAIL.plan(1, unread_only=False, account=watch.get("account", ""))
     if not p.configured:
         return 0, "Could not look: email's settings on this PC need a look."
     text = (f"Jarvis would like to look for new mail in the \"{p.mailbox}\" mailbox on "
@@ -3297,6 +3340,7 @@ def add_route(body: dict) -> tuple:
         return 400, {"ok": False, "error": "Need a JSON object."}
     watch = {k: body.get(k) for k in ("source", "sender", "entity", "say", "states", "name",
                                       "urgent", "once", "missing", "by", "url", "below",
+                                      "account",
                                       "currency", "words", "repo", "event", "branch", "pr",
                                       "product", "urls", "search", "drop_percent")}
     ends = None
@@ -3593,7 +3637,7 @@ def _open(conn: _Imap, p) -> _Imap:
     import jarvis_email as MAIL
     try:
         conn.greet()
-        conn.login(MAIL.imap_user(), MAIL.imap_password())
+        conn.login(*MAIL.credentials(getattr(p, "account", "")))
         if not conn.capable():
             raise NoIdle()
         conn.examine(p.mailbox)
@@ -3632,7 +3676,9 @@ def _email_jobs(sched) -> list:
             if j.get("kind") != KIND or j.get("state") != "active":
                 continue
             _r, _rule, w = _watch_of(j["id"], sched)
-            if (w or {}).get("source") == "email":
+            # The instant connection is to the main account only; a watch on
+            # an added account is looked at every few minutes.
+            if (w or {}).get("source") == "email" and not w.get("account"):
                 out.append(j["id"])
     except Exception:
         return []
