@@ -267,7 +267,7 @@ PROMISES = (
     },
     {
         "id": "P2",
-        "promise": "The app never auto-approves anything",
+        "promise": "The app never acts without the owner's yes",
         "doc": "CLAUDE.md",
         "module": "jarvis_gate.py",
         "symbols": (("confirm_auto", "function"), ("Verdict", "class")),
@@ -278,7 +278,7 @@ PROMISES = (
     },
     {
         "id": "P3",
-        "promise": "blocks acting when the event stream is stale",
+        "promise": "Acting is blocked when the event stream is stale",
         "doc": "CLAUDE.md",
         "module": "jarvis_events.py",
         "symbols": (("stream", "function"), ("hello", "function")),
