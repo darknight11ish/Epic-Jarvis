@@ -768,6 +768,8 @@ def _choice(o: Option, words: str) -> Optional[str]:
 
 def _wear_word(words: str) -> Optional[str]:
     w = _bare(words)
+    if w in ("own thing", "own special thing", "your own thing", "your own special thing"):
+        return "own"
     got = _choice(_BY_ID["item"], w)
     if got:
         return got
@@ -847,6 +849,8 @@ def hear(sentence: str) -> Optional[dict]:
         if "and" in x or x == "look":
             return {"both": "atlas"}
         return {"place" if x in ("background", "place", "scene") else "item": "atlas"}
+    if re.fullmatch(r"go\s+(?:back\s+)?(?:to\s+your\s+)?home", s):
+        return {"place": "home"}
     if _PLACE_NONE.fullmatch(s):
         return {"place": "none"}
     if _PLACE_ANY.fullmatch(s):
