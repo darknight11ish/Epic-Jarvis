@@ -1652,7 +1652,7 @@ function lifeDraw(s, g, w, h){
   }
   JarvisScene.minutes(g, k, LIFE.soon, LIFE.t);
   g.restore();
-  if(LIFE.crew <= 0.01){ if(LIFE.was && LIFE.el){ LIFE.el.innerHTML = LIFE.was = ""; } return; }
+  if(LIFE.crew <= 0.01){ if(LIFE.was && LIFE.el){ LIFE.was = ""; LIFE.el.innerHTML = ""; } return; }
   if(!LIFE.el){
     LIFE.el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     LIFE.el.id = "face-crew"; LIFE.el.setAttribute("viewBox", "0 0 400 400"); LIFE.el.setAttribute("aria-hidden", "true");
@@ -8286,10 +8286,10 @@ function syncFaceChoice() {
     if(cv.dataset.face === SOLO_FACE) cv.setAttribute("aria-current", "true");
     else cv.removeAttribute("aria-current");
   });
-  // A put-away face that is in use stays on the grid.
-  applyMoreFaces(SOLO_FACE);
   // The Face studio's preview and tabs are this face's (face-studio.js).
   if(window.__studio) window.__studio.wornFace(SOLO_FACE);
+  // A put-away face that is in use stays on the grid.
+  applyMoreFaces(SOLO_FACE);
 }
 
 /**
