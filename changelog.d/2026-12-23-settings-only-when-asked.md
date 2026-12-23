@@ -1,0 +1,1 @@
+- **Atlas no longer changes a setting you did not ask it to change.** A question about a project had turned web search on and then off. A setting now changes only when your own words ask for it, the answer says what changed and how to undo it, and when web search is off Atlas says so first and offers to turn it on.

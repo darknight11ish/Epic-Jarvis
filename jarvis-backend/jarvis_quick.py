@@ -6910,6 +6910,17 @@ def _named_list(s: str) -> Optional[Intent]:
     if got is not None:
         return got
     s = _list_of(s)
+    # "start a shopping list for this week with eggs, coffee and rice"
+    # (field test of 2026-12-23: read as opening an app).
+    m = re.fullmatch(r"(?:start|make|create|begin)\s+(?:me\s+)?(?:a\s+|an\s+|my\s+)?(?:new\s+)?"
+                     + _NAME + r"\s+list(?:\s+for\s+(?:this|next|the)\s+[a-z]+)?"
+                     r"\s+(?:with|containing|of)\s+(.+)", s)
+    if m:
+        ok, key = _key(m.group(1))
+        text = m.group(2).strip(" .")
+        items = _items(text) if ok and key else []
+        if items and not any(re.fullmatch(_VAGUE, i) for i in items):
+            return Intent("todo_add", {"text": text, "items": items, "list": key})
     m = re.fullmatch(r"(?:add|put|write|stick|pop)\s+(.+?)\s+(?:to|on|onto|in)\s+" + _OWN
                      + r"\s+" + _NAME + r"\s+list", s)
     if m:
@@ -11949,7 +11960,92 @@ _RECENT_CHANGES = re.compile(
     r"|what(?:'s|\s+is)\s+new\s+in\s+you(?:\s+.*)?")
 
 
+#: "What did you change on this PC today?" is about the changes made, not the
+#: release notes (field test of 2026-12-23).
+_CHANGES_MADE = re.compile(
+    r"what\s+(?:did|have)\s+you\s+(?:just\s+)?(?:change|changed)"
+    r"(?:\s+on\s+(?:this|my|the)\s+(?:pc|computer))?"
+    r"\s+(?:today|this\s+morning|this\s+afternoon|tonight|yesterday\s+and\s+today)"
+    r"|what\s+(?:did|have)\s+you\s+(?:change|changed)\s+on\s+(?:this|my|the)\s+(?:pc|computer)")
+_UNDO_LAST_CHANGE = re.compile(
+    r"undo\s+(?:the\s+)?last\s+(?:change|thing)\s+you\s+(?:made|did|changed)")
+
+#: "17.5 percent tip on 64.80 split three ways" - worked out here, so the first
+#: number the owner reads is the right one.
+_TIP = re.compile(
+    r"(?:(?:how\s+much\s+is|what\s+is|what's|work\s+out|calculate)\s+)?(?:a\s+|an\s+)?"
+    r"(\d+(?:\.\d+)?)\s*(?:%|percent)\s+tip\s+on\s+[$\u00a3\u20ac]?(\d+(?:\.\d{1,2})?)"
+    r"(?:\s*(?:dollars|pounds|euros))?"
+    r"(?:\s*,?\s*(?:and\s+)?(?:split|shared|divided)\s+(?:it\s+)?(?:(?:by|between|among)\s+)?"
+    r"(\d+|two|three|four|five|six|seven|eight|nine|ten)(?:\s+(?:ways|people|of\s+us))?)?")
+_WAYS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+         "nine": 9, "ten": 10}
+
+
+def _tip(s: str) -> Optional[Intent]:
+    m = _TIP.fullmatch(s)
+    if not m:
+        return None
+    ways = _WAYS.get(m.group(3)) or int(m.group(3) or 1)
+    if not 1 <= ways <= 1000:
+        return None
+    return Intent("tip", {"percent": m.group(1), "bill": m.group(2), "ways": ways})
+
+
+def _run_tip(f: dict) -> "Result":
+    from decimal import ROUND_HALF_UP, Decimal
+    cent = Decimal("0.01")
+    bill = Decimal(f["bill"])
+    tip = (bill * Decimal(f["percent"]) / 100).quantize(cent, ROUND_HALF_UP)
+    total = (bill + tip).quantize(cent)
+    said = f"A {f['percent']}% tip on {bill:.2f} is {tip:.2f}, so {total:.2f} in all."
+    ways = int(f["ways"])
+    if ways > 1:
+        each = (total / ways).quantize(cent, ROUND_HALF_UP)
+        share = (tip / ways).quantize(cent, ROUND_HALF_UP)
+        said = (f"{each:.2f} each, split {ways} ways ({share:.2f} of that is tip). " + said)
+    return Result(said, "tip")
+
+
+def _run_changes_made(f: dict, now: float, conversation) -> "Result":
+    """The changes recorded on this PC (jarvis_receipts), newest first."""
+    if f.get("last"):
+        taken = _run_settings_undo(conversation, None, None)
+        if taken is not None:
+            return taken
+    import jarvis_receipts as RC
+    rows = [r for r in RC.recent(200) if not r.get("undone")]
+    if not f.get("last"):
+        start = time.mktime(time.localtime(now)[:3] + (0, 0, 0, 0, 0, -1))
+        rows = [r for r in rows if float(r.get("created_at") or 0) >= start]
+    if not rows:
+        return Result("I have no change recorded " + ("to undo." if f.get("last") else "today."),
+                      "changes_made")
+
+    def line(r) -> str:
+        at = time.strftime("%H:%M", time.localtime(float(r.get("created_at") or 0)))
+        return f"{at}  {str(r.get('summary') or r.get('tool_name')).strip()}"
+
+    if f.get("last"):
+        said = ("The last change I recorded was " + line(rows[0]).replace("  ", ": ", 1)
+                + ". I did not undo it from here. Tell me what it should be instead.")
+    else:
+        said = "Changes recorded on this PC today, newest first:\n" + "\n".join(
+            "- " + line(r) for r in rows[:10])
+        if len(rows) > 10:
+            said += f"\n...and {len(rows) - 10} earlier."
+        said += "\nTo put one back, tell me what it should be."
+    return Result(said, "changes_made", private=True)
+
+
 def _recent_changes(s: str) -> Optional[Intent]:
+    if _UNDO_LAST_CHANGE.fullmatch(s):
+        return Intent("changes_made", {"last": True})
+    if _CHANGES_MADE.fullmatch(s):
+        return Intent("changes_made")
+    got = _tip(s)
+    if got is not None:
+        return got
     if _RECENT_CHANGES.fullmatch(s):
         return Intent("recent_changes")
     # "what is new since last week" (2026-12-22): a period is named, so the
@@ -46682,7 +46778,8 @@ def _run_recent_changes(asked: str = "", live: bool = False) -> Result:
             said = ""
         if said:
             return Result(said, "recent_changes")
-    return Result(RC.answer(), "recent_changes")
+    return Result(RC.answer().replace("This PC runs Jarvis", "This PC runs Atlas"),
+                  "recent_changes")
 
 
 # ------------------------------------------------- the defect register (2026-11-18)
@@ -49629,6 +49726,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_chat_history_storage(f)
     if n == "settings_where":
         return _run_settings_where(f)
+    if n == "tip":
+        return _run_tip(intent.f)
+    if n == "changes_made":
+        return _run_changes_made(intent.f, now, conversation)
     if n == "recent_changes":
         return _run_recent_changes(str(intent.f.get("asked") or ""), live=live)
     # The defect register's three questions (2026-11-18): read from
@@ -55279,8 +55380,9 @@ def _run_tool_switch_state(f: dict) -> Result:
     # the notes tool switch is on right now". The label is stripped now and the
     # sentence says "tool's switch", so no alias can produce a doubled article.
     return Result(f"The {label} tool's switch is {state} right now. Say \"turn "
-                  f"{other} {label}\" to change it - an ON change asks one card "
-                  f"plus Windows Hello on this PC; OFF is instant. Say \"tell me "
+                  f"{other} {label}\" to change it - an ON change asks one card, "
+                  f"confirmed with Windows Hello on this PC or your phone's fingerprint; "
+                  f"OFF is instant. Say \"tell me "
                   f"about {label}\" for what it does.", "tool_switch_state")
 
 

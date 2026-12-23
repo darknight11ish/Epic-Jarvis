@@ -10437,7 +10437,11 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
     """A scheduler tool: straight to jarvis_schedule, no gate (SCHEDULE_TOOLS)."""
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
     steps.append(step)
-    if name != "coming_up" and watch is not None and (
+    if name == "todo_add" and _removal_only(watch):
+        say_step("tool_refused", name)
+        step["outcome"] = "refused"
+        result = {"ok": False, "error": TODO_NOT_ADDED}
+    elif name != "coming_up" and watch is not None and (
             watch.quieting_needs_a_person(ignore_read=("coming_up",))
             if name in SCHEDULE_QUIETING
             else watch.note_needs_a_person(ignore_read=("coming_up",))):
@@ -12753,6 +12757,22 @@ _NOT_A_LOOKUP = re.compile(
     re.I)
 
 
+#: Asked to reword the owner's own text: the words in it ("invoice") are not a
+#: request to go and look for anything.
+_REWORDING = re.compile(
+    r"^\W*(?:(?:please|can you|could you|would you)\s+)*(?:rewrite|reword|rephrase|proofread|"
+    r"translate|polish|make\s+(?:this|it|that)\b[^:\n]{0,30}\b(?:polite|nicer|softer|formal|"
+    r"friendlier|shorter|clearer))", re.I)
+
+
+def _web_search_is_on() -> bool:
+    try:
+        import jarvis_search
+        return jarvis_search.settings().get("enabled") is not False
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
 def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
     """The one system line when the model answered a request that one of the
     SHOWN lookup tools plainly covers without calling anything, or "".
@@ -12765,8 +12785,12 @@ def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
     """
     said = str(answer_text or "").strip()
     words = str(owner_words or "")
-    if not said or not words.strip() or _NOT_A_LOOKUP.search(words):
+    if not said or not words.strip() or _NOT_A_LOOKUP.search(words) or _REWORDING.search(words):
         return ""
+    # A current fact or something to buy, answered from memory (field test of
+    # 2026-12-23: "the latest version of Android" got last year's).
+    if "web_search" in set(shown or ()) and _wants_fresh(words) and _web_search_is_on():
+        return NO_CALL_NUDGE.format(tools="web_search")
     asked_back = said.endswith("?")
     refusal = bool(_REFUSAL_GUARD.search(said))
     scored = []
@@ -13586,13 +13610,22 @@ def tool_trouble(steps) -> bool:
     return False
 
 
+def _scored_very_low(question: str, answer: str, steps) -> bool:
+    try:
+        import jarvis_confidence
+        return jarvis_confidence.very_low(question, answer, steps)
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
 def preset_postscript(question: str, *, model_said_no: bool, offered, conversation,
                       url: str, steps=(), advisor=None, quick=None,
-                      now: Optional[float] = None) -> str:
+                      now: Optional[float] = None, answer: str = "") -> str:
     """The one preset offer a turn adds to its answer, or "". Never raises.
 
     In order: the model could not use tools and the request needed one (fix 6);
-    a tool step went wrong (fix 7); or the request itself suits another preset
+    a tool step went wrong (fix 7); the answer scored "not sure"
+    (jarvis_confidence, 2026-12-23); or the request itself suits another preset
     better (fix 7, the advisor's own task signals, unprompted). Each one goes
     through the advisor, so off, "don't suggest this again", "Not now" and the
     spacing always apply."""
@@ -13611,6 +13644,9 @@ def preset_postscript(question: str, *, model_said_no: bool, offered, conversati
                                  can_use_tools=tools)
         elif tool_trouble(steps):
             got = PA.tools_offer(PA.TOOL_TROUBLE, conversation=conversation, now=now,
+                                 can_use_tools=tools)
+        elif _scored_very_low(question, answer, steps):
+            got = PA.tools_offer(PA.LOW_ANSWER, conversation=conversation, now=now,
                                  can_use_tools=tools)
         else:
             # Unprompted: only when the words raise one of the advisor's own
@@ -15223,6 +15259,9 @@ class _TurnWatch:
         self.noted = False           # OUTSIDE_NOTE added to the turn
         self.reasked = False         # a round was asked again (Ollama)
         self.cards = 0               # approval cards this turn (CARDS_PER_TURN)
+        self.changed: list = []      # (sentence, undoable) per setting changed
+        self.ask_words = None        # the owner's newest words, when there are any
+        self.ask_before = ""         # what was said just before them
         self.cards_browser = 0       # ...of which browser_control's own (_card_limit)
         self.card_wait_s = 0.0       # seconds spent waiting for a person's card
         self.long_flow = False       # a pull request fix or a new pull request ran
@@ -15289,6 +15328,15 @@ class _TurnWatch:
         raw = req.get("messages") if isinstance(req.get("messages"), list) else messages
         raw = [m for m in (raw or []) if isinstance(m, dict)]
         users = [m for m in raw if m.get("role") == "user"]
+        if messages is not None:
+            def _said(m) -> str:
+                c = m.get("content")
+                if isinstance(c, list):
+                    return " ".join(str(p.get("text") or "") for p in c if isinstance(p, dict))
+                return str(c or "")
+            self.ask_words = _said(users[-1]) if users else ""
+            talk = [m for m in raw if m.get("role") in ("user", "assistant")][:-1]
+            self.ask_before = " ".join(_said(m) for m in talk[-2:])
         # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): a new chat's
         # first message, and whether the chat is kept at all (a private or
         # temporary chat is not, and gets no "continue there?" line). Fails
@@ -22371,6 +22419,14 @@ _WEB_NOTE = ("This question needs current information from the internet. If you 
              "name the sources with their links, and say if they disagree or look old.")
 
 
+#: Added to it for something to buy (field test of 2026-12-23).
+_SHOPPING_NOTE = (" This is about something to buy: search the web yourself, and never ask "
+                  "the owner to search or send a link first. Compare a few products, leave "
+                  "out sponsored or suspicious reviews, give a short list with links, and "
+                  "say what you could not check. product_check reads one product page you "
+                  "have found; it does not search.")
+
+
 def with_web_note(msgs: list, on: bool) -> list:
     """A copy with that one line before the newest user message, only on a
     turn that needs the live web and is offered web_search. Every other turn
@@ -22379,7 +22435,14 @@ def with_web_note(msgs: list, on: bool) -> list:
     if not on or not users:
         return list(msgs)
     at = users[-1]
-    msg = {"role": "system", "content": _WEB_NOTE}
+    note = _WEB_NOTE
+    try:
+        import jarvis_search
+        if jarvis_search.wants_shopping(_newest_user_text(msgs)):
+            note += _SHOPPING_NOTE
+    except Exception:                                       # noqa: BLE001
+        pass
+    msg = {"role": "system", "content": note}
     if at == 0:
         return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
     return list(msgs[:at]) + [msg] + list(msgs[at:])
@@ -25299,6 +25362,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # never reaches `model_words`, so `unbacked_claim` over it is False by
         # construction. It is left in the list because the CLOUD relay gets the
         # same function and has no step list of its own to gate on.
+        if watch.changed and not out.gone:
+            tell_owner(_changed_line(watch.changed))
+        _corrected = False      # a correction line already warns the owner
         for _kind, _line in postscript_lines(
                 "".join(model_words), steps, watch=watch,
                 crisis=watch.crisis, crisis_repeat=crisis_repeat,
@@ -25309,6 +25375,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 enabled_tools=offered_tools(enabled_tools)):
             if _kind == "claimed_undone":
                 claimed_undone = True
+            _corrected = _corrected or _kind in ("claim", "claimed_undone")
             tell_owner(_line)
         # ONE preset offer (2026-12-12, fixes 6 and 7): this model could not use
         # tools and the request needed one, a tool step went wrong, or the
@@ -25318,7 +25385,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             _preset_line = preset_postscript(
                 _newest_user_text(messages), model_said_no=model_said_no,
                 offered=offered_tools(enabled_tools), conversation=conv_id,
-                url=cur["url"], steps=steps)
+                url=cur["url"], steps=steps, answer="".join(model_words))
             if _preset_line:
                 tell_owner(_preset_line)
         # ONE check-and-retry after the answer (jarvis_verify.py, 2026-12-08).
@@ -25365,7 +25432,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # one stays last), and not on a retirement what-if turn, whose words are
         # code's own with their own disclaimer.
         if (not private and not watch.crisis and not out.gone and not claimed_undone
-                and not _follow_line
+                and not _corrected and not _follow_line
                 # A turn about the owner's screen leaves no file behind.
                 and not watch.screen and not _has_screen_text_part(convo)
                 and not any(s.get("tool") == RETIREMENT_TOOL for s in steps)):
@@ -26575,6 +26642,13 @@ def _off_tool_hint(owner_words: str, enabled=None) -> str:
         if enabled is None:
             enabled = set(offered_tools(enabled_tools_for_turn()))
         enabled = set(enabled)
+        if "web_search" in enabled and _wants_fresh(words):
+            import jarvis_search
+            if jarvis_search.settings().get("enabled") is False:
+                return ("Web search is switched off on this PC, and this question needs it. "
+                        "Your FIRST sentence must say that plainly and offer to turn it on "
+                        "(the owner can say \"turn on web search\"). Do not change it "
+                        "unless they say so, and say what you answer without it may be old.")
         for rx, tool, label in _OFF_TOOL_ASKS:
             if tool in enabled or not rx.search(words):
                 continue
@@ -27193,6 +27267,99 @@ def _number_setting_words(setting) -> str:
             + ". Nothing was changed.")
 
 
+# A SETTING CHANGES ONLY WHEN THE OWNER ASKS (field test of 2026-12-23: "what is
+# on the Field Test Budget Tracker project?" turned web search on, then off, with
+# no word of it). Checked in code on the owner's own newest words.
+SETTINGS_NOT_ASKED = (
+    "refused: the owner did not ask to change this setting in this message, so nothing "
+    "was changed. Answer what they asked. If a setting is in your way, say so and "
+    "offer to change it.")
+_ASK_LEAD = re.compile(
+    r"^(?:(?:hey |ok |okay |atlas|jarvis|please|kindly|so|and|also|now|then|can you|"
+    r"could you|would you|will you|i want you to|i need you to|go ahead and)[, ]*)+")
+_QUESTION_LEAD = re.compile(
+    r"^(?:what|which|who|whose|when|where|why|how|is|are|am|was|were|do|does|did|"
+    r"has|have|had|should|did)\b")
+_CHANGE_WORDS = re.compile(
+    r"\b(?:turn|switch|enable|disable|set|change|put|make|use|using|stop|start|quit|"
+    r"mute|unmute|silence|show|hide|go|keep|allow|let|speak|talk|read|remember|forget|"
+    r"don'?t|do not|no more|louder|quieter|slower|faster|shorter|longer|deeper|higher|"
+    r"softer|on|off|i want|i'd like|i would like|i prefer)\b")
+_OFF_WORDS = re.compile(
+    r"\b(?:off|disable|stop|don'?t|do not|no|without|hide|mute|silence|quit|never|less)\b")
+_YES_WORDS = re.compile(
+    r"^(?:yes|yeah|yep|sure|ok|okay|please do|do it|go ahead|sounds good)\b")
+_OFFER_WORDS = re.compile(r"\b(?:turn|switch|enable|disable|change|set)\b")
+_NOT_TOPIC = frozenset("turn switch setting settings mode the and for with this that "
+                       "jarvis atlas tool please".split())
+
+
+def _topic(text) -> set:
+    return {w[:4] for w in re.findall(r"[a-z]{3,}", str(text or "").lower().replace("_", " "))
+            if w not in _NOT_TOPIC}
+
+
+def _asked_for_change(watch, setting: str, value: str) -> bool:
+    """Do the owner's own words this turn ask for this change? True when there
+    are no words to read at all (a direct unit call, never a chat turn)."""
+    words = getattr(watch, "ask_words", None)
+    if words is None:
+        return True
+    text = " ".join(words.lower().replace("\u2019", "'").split())
+    before = " ".join(str(getattr(watch, "ask_before", "")).lower().split())
+    off = str(value).strip().lower() == "off"
+    names = _topic(setting)
+    try:
+        import jarvis_settings_registry as R
+        row = R.find_bool_setting_words(setting) or R.find_choice_setting_words(setting)
+        if row is not None:
+            names |= _topic(getattr(row, "key", "")) | _topic(getattr(row, "label", ""))
+    except Exception:                                       # noqa: BLE001
+        pass
+    if _YES_WORDS.match(text) and before:
+        offer = before[-300:]
+        return "?" in offer and bool(_OFFER_WORDS.search(offer)) and bool(names & _topic(offer))
+    for part in re.split(r"[.!?;\n]+", text):
+        part = _ASK_LEAD.sub("", part.strip())
+        if not part or _QUESTION_LEAD.match(part) or not _CHANGE_WORDS.search(part):
+            continue
+        if off and not _OFF_WORDS.search(part):
+            continue
+        if not off and str(value).lower() == "on" and _OFF_WORDS.search(part) \
+                and not re.search(r"\bon\b", part):
+            continue
+        about = _topic(part)
+        if re.search(r"\b(?:it|that|this|them)\b", part):
+            about |= _topic(before)
+        if names & about or re.search(
+                r"\b(?:louder|quieter|softer|slower|faster|shorter|longer|deeper|higher)\b", part):
+            return True
+    return False
+
+
+def _changed_line(changed) -> str:
+    """What the owner is told about settings this turn really changed."""
+    lines = []
+    for said, can_undo in changed or ():
+        tail = ' Say "undo" to put it back.' if can_undo else " Tell me if you want it put back."
+        lines.append(f"Setting changed: {str(said).rstrip()}{tail}")
+    return "\n".join(lines)
+
+
+_REMOVAL_ASK = re.compile(
+    r"\b(?:take\b[^.?!\n]{0,60}\boff|remove|delete|cross(?:ed)?\b[^.?!\n]{0,40}\boff|"
+    r"get rid of|scratch)\b", re.I)
+_ADD_ASK = re.compile(r"\b(?:add|put|instead|replace|swap)\b", re.I)
+TODO_NOT_ADDED = (
+    "refused: the owner asked to take something off, not to add it, so nothing was added. "
+    "Say plainly whether it came off; if you could not remove it, say that.")
+
+
+def _removal_only(watch) -> bool:
+    words = str(getattr(watch, "ask_words", None) or "")
+    return bool(_REMOVAL_ASK.search(words)) and not _ADD_ASK.search(words)
+
+
 def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
                    *, watch: "_TurnWatch") -> None:
     """One change_setting call - the whole of the model-facing settings tool.
@@ -27251,6 +27418,8 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         return stop(CARD_LIMIT_ERROR.format(n=CARDS_PER_TURN))
     value = str(args.get("value") or "").strip().lower()
     asked = str(args.get("setting") or "").strip()
+    if not _asked_for_change(watch, asked, value):
+        return stop(SETTINGS_NOT_ASKED)
     try:
         import jarvis_settings_registry as R
     except Exception as exc:
@@ -27390,6 +27559,7 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
     receipt_before = None
     receipt_since = ""
     receipt_q = None
+    receipted = False
     if receipt_f is not None:
         try:
             import jarvis_quick as receipt_q
@@ -27420,8 +27590,11 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
                                  **receipt_f}, summary, since=receipt_since,
                 own_tool=receipt_q._self_receipt_tool(str(key)),
                 receipt_id=getattr(got, "receipt_id", ""))
+            receipted = True
         except Exception:                   # noqa: BLE001 - the change already happened
             pass
+    if ok and not waiting and hasattr(watch, "changed"):
+        watch.changed.append((said or f"{key} is now {value}.", receipted))
     if waiting:
         # The setting's own card is up, raised from the setter. It IS a card
         # this turn raised, so it counts against CARDS_PER_TURN like any other:
