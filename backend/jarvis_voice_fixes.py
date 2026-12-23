@@ -388,18 +388,26 @@ def finish(text: str, own_words=()) -> tuple:
                 size += m.start() - end
                 parts += [text[end:m.start()], new]
                 if new != heard:
-                    done[size] = heard
+                    done[size] = (heard, len(new))
                 size += len(new)
                 end = m.end()
             text = "".join(parts) + text[end:]
-        found = list(_WORD_RE.finditer(text))
+        # One row per word - except that a fix which wrote several words is
+        # one row, so undoing it takes all of them back.
+        found, skip_to = [], 0
+        for m in _WORD_RE.finditer(text):
+            if m.start() < skip_to:
+                continue
+            was, size = done.get(m.start(), ("", 0))
+            skip_to = m.start() + size if was else m.end()
+            found.append((m.start(), max(skip_to, m.end()), was))
         words = []
-        for i, m in enumerate(found):
-            nxt = found[i + 1].start() if i + 1 < len(found) else len(text)
-            words.append({"w": m.group(0), "after": text[m.end():nxt],
-                          "was": done.get(m.start(), ""),
-                          "suggest": _suggest(m.group(0), data, own_words)})
-        lead = text[:found[0].start()] if found else text
+        for i, (start, end, was) in enumerate(found):
+            nxt = found[i + 1][0] if i + 1 < len(found) else len(text)
+            word = text[start:end]
+            words.append({"w": word, "after": text[end:nxt], "was": was,
+                          "suggest": _suggest(word, data, own_words)})
+        lead = text[:found[0][0]] if found else text
         return text, lead, words
     except Exception:
         return text, "", []

@@ -62,6 +62,15 @@ def t_learning():
           and F.finish("open cocoro")[0] == "open cocoro")
 
 
+def t_a_fix_of_several_words_is_one_row():
+    fresh()
+    F.record("newark", "New York", always=True)
+    text, lead, words = F.finish("to newark today")
+    check("a two-word fix is one row, so undo takes both back",
+          [(w["w"], w["was"]) for w in words] == [("to", ""), ("New York", "newark"), ("today", "")]
+          and rebuilt(lead, words) == text, words)
+
+
 def t_refusals():
     fresh()
     for heard, meant in (("no", "yes"), ("yes", "guess"), ("stop", "shop"),
