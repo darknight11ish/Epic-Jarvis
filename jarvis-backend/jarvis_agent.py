@@ -27544,6 +27544,27 @@ def _say_on_pc_first(watch, tell_owner) -> None:
             pass
 
 
+OFFLINE_REFUSED = ("Offline mode is on, so this was not done: it needs the internet. "
+                   "Turn offline mode off to use it.")
+
+#: Tools that reach the internet in ways jarvis_offline's socket block cannot
+#: see. Everything else that goes out is stopped by the block itself.
+OFFLINE_TOOLS = frozenset({
+    "web_search", "read_web_page", "read_web_pages", "read_web", "web_archive",
+    "browser_control", "cloud_escalation", "product_check",
+})
+
+
+def _offline_refuses(name: str) -> bool:
+    if not (name in OFFLINE_TOOLS or name.startswith(("github_", "mcp__"))):
+        return False
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
+
+
 def _one_call(call: dict, names: list, convo: list, steps: list, checker,
               announce, out: "_Out", say_step, *, watch: Optional[_TurnWatch] = None,
               tell_owner: Optional[Callable[[str], None]] = None,
@@ -27612,6 +27633,17 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "content": _tool_content({"ok": False, "error": problem})})
         return
     tool = every[name]
+    if _offline_refuses(name):
+        # Offline mode (jarvis_offline.py): these reach the internet through a
+        # helper the socket block cannot see (the search box on this PC, git,
+        # a browser, a plug-in program). Refused before any card.
+        steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+        say_step("tool_refused", name)
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content({
+                          "ok": False, "error": OFFLINE_REFUSED,
+                          "tell_the_owner": "Say this plainly. Do not try another way."})})
+        return
     # A tool from a plug-in program (jarvis_mcp.py): its own gate action,
     # and it runs only on a person's yes, whatever the tier says.
     outside_program = getattr(tool, "outside_program", False) is True

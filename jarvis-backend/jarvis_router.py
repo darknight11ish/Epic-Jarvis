@@ -1298,6 +1298,7 @@ def take_held_ask_reply(messages) -> str:
         "private": "this looks private, so it stays on this PC",
         "secret": "this looks like it holds a password or key, so it stays on this PC",
         "unavailable": "no cloud model is available for this chat",
+        "offline": "offline mode is on, so Atlas cannot ask a cloud model",
     }.get(gate) or str(why or "it stays on this PC")
     return (f"Nothing was sent: {plain.rstrip('.')}. Ask again without mentioning "
             f"the cloud and I will answer here.")
@@ -1545,6 +1546,15 @@ def lockdown_on() -> bool:
         return True
 
 
+def _offline_mode() -> bool:
+    """Offline mode (jarvis_offline.py): False without that module."""
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
+
+
 def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
            has_image: bool = False, conversation_tainted: bool = False,
            budget: Optional[Budget] = None, tainted: Optional[bool] = None,
@@ -1752,6 +1762,10 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         return local_decision(
             "lockdown",
             "Lockdown is on, so nothing goes to a cloud AI model")
+    if _offline_mode():
+        return local_decision(
+            "offline",
+            "offline mode is on, so this stays on this machine")
     if conversation_tainted:
         return local_decision(
             "taint",

@@ -1885,7 +1885,7 @@ object JarvisRuntime {
         // first live read times out. Never re-read after this except as a
         // side effect of a live read succeeding, in refreshModels().
         _modelsCache.value = modelsStore.load(clientSettings.host.value)
-        updates = UpdateChecker(clientSettings)
+        updates = UpdateChecker(clientSettings) { pcOfflineMode() }
         chat = chatSession
         voice = voiceSession
         // Jarvis Live: a call ringing or starting while Jarvis talks takes
@@ -4644,6 +4644,34 @@ object JarvisRuntime {
                     "Not changed. " + describe(r.error)
                 }
         }
+    }
+
+    /** Offline mode on (at once) or off (one approval card). @return the sentence to show. */
+    suspend fun setOfflineMode(on: Boolean): String {
+        if (!on && _stale.value) return "Not sent: the phone has not heard from your PC lately."
+        return when (val r = api.setOffline(on)) {
+            is ApiResult.Ok -> {
+                if (on && r.value is com.jarvis.client.net.DesktopWrite.Outcome.Done) {
+                    settings.pcOfflineSeen = true
+                }
+                com.jarvis.client.net.AsksFirst.said(r.value)
+            }
+            is ApiResult.Failed -> "Not changed. " + describe(r.error)
+        }
+    }
+
+    /**
+     * Is the PC in offline mode? Asked now, and remembered for when the PC
+     * cannot be reached, so the phone's own update check stays quiet too.
+     */
+    suspend fun pcOfflineMode(): Boolean {
+        val r = api.asksFirst()
+        if (r is ApiResult.Ok) {
+            val on = ((r.value["offline"] as? JsonObject)?.get("on") as? kotlinx.serialization.json.JsonPrimitive)
+                ?.content == "true"
+            settings.pcOfflineSeen = on
+        }
+        return settings.pcOfflineSeen
     }
 
     /**

@@ -3094,6 +3094,8 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**Offline mode (2026-12-22, JARVIS-API §262): both apps switch it; two parts are the PC's.** The optional firewall script is Windows-only. The guard covers the PC's backend; the phone only holds its own update check while the PC's offline mode is on (as last heard). The phone's own on-phone model download, which you start by hand, is not held.
+
 **Cloud answer check and "what leaves" card (2026-12-11), on both sides.** The owner chose "local self-check first" and "always show the exact words". The router (`jarvis_cloud_check.py`, `choose(local_answer=, words_shown=)`) holds an automatic yes (standing switch, "send this to the cloud", GitHub mode) as an offer with `show_words: true`; the desktop bar (`cloud-check.js`, `main.js`), the HUD page (`offerCloud`) and the phone (`CloudCheck.kt`, `HomeScreen.kt`) show the card with the question word for word and the "Not sent" list, and only "Send it" sets `cloud_yes`. The check itself is ported three times and held to one set of cases (`backend/cloud_check_cases.json`). Two things are one-sided on purpose: the HUD page shows the strip only for a held send (it has never had the per-question strip, and it cannot import `cloud-check.js` from the backend folder), and neither app runs the check on a turn the PC did not mark as an offer, because a short question that failed locally is not offered at all. `[routing] show_words_first = false` on the PC turns the hold off.
 
 The two apps are meant to do the same things. These are the exceptions, each

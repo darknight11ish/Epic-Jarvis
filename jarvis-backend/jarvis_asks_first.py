@@ -2322,6 +2322,15 @@ def _row(action: str, *, here: bool) -> dict:
     return row
 
 
+def _offline_status() -> Optional[dict]:
+    """Offline mode as the apps show it, or None on an older PC."""
+    try:
+        import jarvis_offline
+    except Exception:
+        return None
+    return jarvis_offline.status()
+
+
 def view(*, here: bool = False) -> dict:
     """GET /api/asks_first. `here`: the request comes from this PC, so the
     page may offer loosening."""
@@ -2355,7 +2364,8 @@ def view(*, here: bool = False) -> dict:
             "waiting": ({"action": pending["action"], "title": _title(pending["action"]),
                          "said": WAITING} if pending else None),
             "last": last, "lights": lights_status(), "tools": tools_status(here=here),
-            "lockdown": lockdown_status(here=here), "browser": browser_status(here=here),
+            "lockdown": lockdown_status(here=here), "offline": _offline_status(),
+            "browser": browser_status(here=here),
             "app_notes": app_notes_status(here=here), "rules": rules_words()}
 
 
@@ -2697,6 +2707,12 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
             or not isinstance(body.get("action"), str):
         return 400, {"ok": False, "error": 'need {"action": "<name>", "ask": true|false}'}
     action, ask = body["action"], body["ask"]
+    if action == "offline":
+        # Offline mode (2026-12-22, jarvis_offline.py): on at once, off with
+        # one card. Its own module keeps the setting and the block.
+        import jarvis_offline
+        jarvis_offline.install()
+        return jarvis_offline.request(ask, gate=gate, tier_of=tier_of, spawn=spawn)
     if action == LOCKDOWN:
         return request_lockdown(ask, peer=peer, local=local, gate=gate, tier_of=tier_of,
                                 spawn=spawn, armed=armed, here=here)

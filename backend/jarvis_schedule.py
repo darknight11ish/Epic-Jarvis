@@ -5419,6 +5419,11 @@ def _load_kind_modules() -> None:
 
 
 def start() -> Scheduler:
+    try:
+        import jarvis_offline
+        jarvis_offline.install()     # offline mode's block, from start-up on
+    except Exception:
+        pass
     return get()
 
 
