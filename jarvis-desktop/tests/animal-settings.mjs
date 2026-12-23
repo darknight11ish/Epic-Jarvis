@@ -74,7 +74,9 @@ await check("every face frame dozes by the same rule, after lip sync and never i
   assert.match(page, /const FACE_ANIMAL = \{[^}]*dozing: false \};/, "the face frame does not read dozing");
   assert.match(page, /return state === "idle" && FACE_ANIMAL\.dozing && !LIVE_FOCUS \? "standby" : state;/,
     "the face frame's doze rule is not animal-shared.js dozeState's");
-  assert.equal((page.match(/dozeShown\(lipState\(LIVE_STATE\)\)/g) || []).length, 2,
+  // restShown is dozeShown plus the nap of a face left hanging out on screen.
+  assert.match(page, /function restShown\(state\)\{\s*const s = dozeShown\(state\);/, "the resting rule no longer dozes");
+  assert.equal((page.match(/restShown\(lipState\(LIVE_STATE\)\)/g) || []).length, 2,
     "both places the drawn state is worked out must doze it (the rate and the frame)");
 });
 
