@@ -102,6 +102,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -1533,8 +1534,10 @@ fun HomeScreen(
     // turning the phone mid-peek does not snap the chat away.
     var peekChat by rememberSaveable(state.faceSize) { mutableStateOf(false) }
     val taskShowing = state.activity == Activity.WORKING || state.activity == Activity.PAUSED
+    // Landscape or split screen: no height for the face pane (net/ScreenFit).
+    val shortScreen = com.jarvis.client.net.ScreenFit.isShort(LocalConfiguration.current.screenHeightDp)
     val voiceMode = state.faceSize.voiceOnly && state.voiceOffered &&
-        !hasPending && !taskShowing && !peekChat && !chatOnly
+        !hasPending && !taskShowing && !peekChat && !chatOnly && !shortScreen
 
     // Whether the keyboard is up. A derived boolean over the inset, so the
     // keyboard's own slide - a new inset every frame - flips this once
@@ -1788,7 +1791,7 @@ fun HomeScreen(
                 hasFinishedAnswer = hasFinishedAnswer,
             )
         } else {
-            if (state.faceSize.hidden || chatOnly) {
+            if (state.faceSize.hidden || chatOnly || shortScreen) {
                 // No face at all: the conversation takes the whole room, and
                 // there is no split, so no handle either. Nothing about the
                 // face is composed, so its frame loop does not run.
@@ -3476,6 +3479,16 @@ private fun FaceBlock(
                                     .size(state.faceSize.sizeDp.dp)
                             },
                         )
+                        // A pane folded small (a card waiting) left the face a
+                        // smudge a few dp high: draw nothing there instead.
+                        .layout { measurable, constraints ->
+                            if (constraints.maxHeight < com.jarvis.client.net.ScreenFit.FACE_MIN_DP.dp.roundToPx()) {
+                                layout(0, 0) {}
+                            } else {
+                                val placed = measurable.measure(constraints)
+                                layout(placed.width, placed.height) { placed.place(0, 0) }
+                            }
+                        }
                         .then(
                             if (opensMind) {
                                 Modifier.tapThrough(
@@ -5986,6 +5999,7 @@ private fun PickUpLine(offer: com.jarvis.client.net.PickUp.Offer, actions: HomeA
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Composer(
     state: HomeState,
@@ -6301,7 +6315,10 @@ private fun Composer(
     // no conversation, no answer arriving and no note - so it disappears for
     // good the moment there is a chat to look at.
     if (state.lastUserText == null && state.conversationTurns == 0 && !state.streaming &&
-        state.chatNote == null
+        state.chatNote == null && com.jarvis.client.net.ScreenFit.showStarterLines(
+            state.pending.size,
+            LocalConfiguration.current.screenHeightDp,
+        )
     ) {
         Text(
             MoreMenuWords.EMPTY_HINT,
@@ -6451,14 +6468,21 @@ private fun Composer(
     // NOT sent - the owner reads them and taps Send. Not a voice turn.
     if (state.voiceOffered && !handsfreeNow.listening && !state.streaming) {
         var heardWords by remember { mutableStateOf<com.jarvis.client.voice.Dictated.Words?>(null) }
-        com.jarvis.client.ui.parts.DictateButton(
-            onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
-            onHeard = { heardWords = it },
-        )
-        com.jarvis.client.ui.parts.VoiceDraftBar(
-            onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
-            onHeard = { heardWords = it },
-        )
+        // Side by side, not a row each: every row here is a row the chat and
+        // an approval card do not get. An open voice draft takes its own line.
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            com.jarvis.client.ui.parts.DictateButton(
+                onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+                onHeard = { heardWords = it },
+            )
+            com.jarvis.client.ui.parts.VoiceDraftBar(
+                onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+                onHeard = { heardWords = it },
+            )
+        }
         com.jarvis.client.ui.parts.HeardWordsStrip(heardWords, text, actions.onDraftChange)
     }
     // The talk button's own state while a hands-free answer window is open:

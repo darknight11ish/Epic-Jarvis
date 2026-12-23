@@ -10,6 +10,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -70,20 +76,20 @@ import kotlinx.coroutines.launch
  * path as [com.jarvis.client.ui.approval.CardWaitingLine]); Stop and Pause are
  * the phone's existing calls, which only ever make Atlas do less.
  *
- * Drawn as an overlay above every screen, so the panel SWALLOWS taps on its
- * own body (DEF-113's lesson: a tap on an overlay must never reach a control
- * underneath that the tap did not name). Outside the pill and the panel the
- * empty Box lets touches through.
+ * The small pill takes its own row above the screen, so it never covers the
+ * status line or a screen's heading (it used to float over them). Only the
+ * opened panel is an overlay, and it SWALLOWS taps on its own body (DEF-113's
+ * lesson: a tap on an overlay must never reach a control underneath that the
+ * tap did not name). Outside the panel the empty Box lets touches through.
  */
 @Composable
 fun ActivityPanelHost(
     pending: List<PendingItem>,
     onOpenCard: (String) -> Unit,
-    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
     val settings = JarvisRuntime.settings
     val mode by settings.activityPanel.collectAsState()
-    if (mode == ActivityPanelMode.OFF) return
     val controls by settings.activityPanelControls.collectAsState()
     val activity by JarvisRuntime.activity.collectAsState()
     val detail by JarvisRuntime.activityDetail.collectAsState()
@@ -103,46 +109,70 @@ fun ActivityPanelHost(
     val opensItself = ActivityPanel.opensItself(mode, log, run, closedFor)
     LaunchedEffect(opensItself) { if (opensItself) open = true }
 
-    val pillShown = ActivityPanel.pillShown(run, nowMs)
-    if (!open && !pillShown) return
+    val on = mode != ActivityPanelMode.OFF
+    val pillShown = on && ActivityPanel.pillShown(run, nowMs)
+    val panelShown = on && open
 
     val chip = ActivityPanel.chip(activity, linkUp, pending.size, run, nowMs)
     val current = ActivityPanel.current(activity, detail)
+    val top = WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
+    // The same tree shape whether or not the pill is up, so showing it never
+    // resets what the screen underneath was doing.
+    Column(Modifier.fillMaxSize().background(LocalChrome.current.surface0)) {
+        if (pillShown && !panelShown) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(top)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                PanelPill(chip, current, onOpen = { open = true })
+            }
+        }
+        // The row above already sits below the status bar, so the screen
+        // must not leave that room a second time.
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .then(if (pillShown && !panelShown) Modifier.consumeWindowInsets(top) else Modifier),
+        ) {
+            content()
+        }
+    }
+    if (!panelShown) return
     Box(
-        modifier
+        Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.TopEnd,
     ) {
-        if (open) {
-            PanelBody(
-                chip = chip,
-                current = current,
-                activity = activity,
-                detail = detail,
-                rows = ActivityPanel.rows(log, running = run?.endedMs == null && run != null),
-                nowLines = taskNow.take(3).map(ActivityPanel::nowLine),
-                pending = pending,
-                controls = controls,
-                // Field test 2026-12-18, finding 7: "Open the card" went to
-                // Home but the panel stayed drawn on top of it (and the card's
-                // Approve and Deny under it), so it read as doing nothing.
-                // Opening a card closes the panel for this run, the same as
-                // its own close button.
-                onOpenCard = { id ->
-                    open = false
-                    closedFor = run?.startedMs
-                    onOpenCard(id)
-                },
-                onClose = {
-                    open = false
-                    closedFor = run?.startedMs
-                },
-            )
-        } else {
-            PanelPill(chip, current, onOpen = { open = true })
-        }
+        PanelBody(
+            chip = chip,
+            current = current,
+            activity = activity,
+            detail = detail,
+            rows = ActivityPanel.rows(log, running = run?.endedMs == null && run != null),
+            nowLines = taskNow.take(3).map(ActivityPanel::nowLine),
+            pending = pending,
+            controls = controls,
+            // Field test 2026-12-18, finding 7: "Open the card" went to
+            // Home but the panel stayed drawn on top of it (and the card's
+            // Approve and Deny under it), so it read as doing nothing.
+            // Opening a card closes the panel for this run, the same as
+            // its own close button.
+            onOpenCard = { id ->
+                open = false
+                closedFor = run?.startedMs
+                onOpenCard(id)
+            },
+            onClose = {
+                open = false
+                closedFor = run?.startedMs
+            },
+        )
     }
 }
 

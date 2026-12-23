@@ -19,6 +19,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -3333,6 +3335,10 @@ class MainActivity : FragmentActivity() {
                 // how the gap was found; one inset on the root covers those
                 // too, and a screen never repeats another screen's inset.
                 .imePadding()
+                // A tablet or a turned phone: keep the content a comfortable
+                // width in the middle instead of stretching every row.
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = com.jarvis.client.net.ScreenFit.CONTENT_MAX_DP.dp)
             // Calm motion for the face: the owner's Motion choice, or the
             // phone's own "remove animations", read from the same flag the
             // theme's Motion already reads. Only ever slows the face.
@@ -3647,6 +3653,17 @@ class MainActivity : FragmentActivity() {
                 return@JarvisTheme
             }
 
+            // The live activity panel (ui/ActivityPanelView.kt): a small pill in
+            // its own row above the screen while Atlas works, and the panel it
+            // opens. Opening a card from it is the same path as the waiting line.
+            com.jarvis.client.ui.ActivityPanelHost(
+                pending = pending,
+                onOpenCard = { id ->
+                    nav.resetTo(Screen.HOME)
+                    focusApproval.value = id
+                    scope.launch { JarvisRuntime.refreshPending() }
+                },
+            ) {
             // A short fade between screens (screens-13), or an instant cut when
             // the owner turned transitions off or the phone asks for less
             // motion. Each screen draws from `screen`, not `nav.current`:
@@ -5917,19 +5934,7 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
-            // The live activity panel (ui/ActivityPanelView.kt): a small pill at
-            // the top while Atlas works, and the panel it opens. Drawn last so it
-            // sits above the screen, and outside NavScreens so a screen change
-            // never draws two. Outside the pill and the panel, touches pass
-            // through. Opening a card from it is the same path as the line above.
-            com.jarvis.client.ui.ActivityPanelHost(
-                pending = pending,
-                onOpenCard = { id ->
-                    nav.resetTo(Screen.HOME)
-                    focusApproval.value = id
-                    scope.launch { JarvisRuntime.refreshPending() }
-                },
-            )
+            }
         }
     }
 
