@@ -65,6 +65,7 @@ import { mountCardLink } from "./card-link.js";
 import { CARD_KEY, cardOn, mountNeedsYouCard, saveCardSetting } from "./needs-you-card.js";
 import { saveThumbs, thumbsOn } from "./answer-thumbs.js";
 import { saveSteps, stepsOn } from "./answer-steps.js";
+import { FONT_KEY, FONTS, currentFont, setFont } from "./font-choice.js";
 import { saveUsage, usageOn } from "./answer-usage.js";
 import { boardOn, saveBoard } from "./task-board.js";
 import { jobOn, saveJob } from "./job-card.js";
@@ -997,6 +998,37 @@ if (textSize) {
     textSize.append(b);
   }
 }
+
+/* Font (font-choice.js): three buttons, like Text size. */
+const textFont = $("text-font");
+
+function paintTextFont() {
+  if (!textFont) return;
+  for (const b of textFont.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.font === currentFont()));
+  }
+}
+
+if (textFont) {
+  for (const f of FONTS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.font = f.id;
+    b.textContent = f.label;
+    b.addEventListener("click", () => {
+      setFont(f.id);
+      paintTextFont();
+      announce(`Font: ${f.label}.`);
+    });
+    textFont.append(b);
+  }
+}
+// A change asked for in the chat window arrives as a storage event.
+window.addEventListener("storage", (event) => {
+  if (event.key === FONT_KEY) paintTextFont();
+});
+paintTextFont();
 
 // This window is user-resizable, so nothing needs to re-measure after a step
 // - only the buttons need to show the new size.
