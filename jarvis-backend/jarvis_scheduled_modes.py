@@ -335,14 +335,30 @@ def _was_late(sched, jid: str) -> bool:
     return bool(row is not None and row["late"])
 
 
-def _do(sched, intent, how: str) -> str:
+def mode_names_preset(jid: str, preset_id: str, sched=None) -> bool:
+    """True only while this mode is approved, not paused, and one of its own
+    steps names this preset (jarvis_presets.apply_for_scheduled_mode asks)."""
+    job = _live(sched or S.get(), jid)
+    if job is None:
+        return False
+    import jarvis_quick
+    for step in split_text(job.get("text")):
+        intent = jarvis_quick.match(step)
+        if intent is not None and classify(intent) == RUN \
+                and intent.name in ("preset_switch", "settings_choice") \
+                and _preset_for(intent).get("id") == preset_id:
+            return True
+    return False
+
+
+def _do(sched, intent, how: str, jid: str) -> str:
     """Run one step through the code the owner's own words or tap reach."""
     if how == RUN and intent.name in ("preset_switch", "settings_choice"):
         got = _preset_for(intent)
         import jarvis_presets
         # The road a tap on the apps' preset buttons takes (no switch_model
         # card): the mode's own approved card stands for that tap.
-        code, out = jarvis_presets._apply_body({"preset": got["id"]}, owner_ui=True)
+        code, out = jarvis_presets.apply_for_scheduled_mode(got["id"], jid)
         if code in (200, 202) and out.get("ok") is True:
             return f"Switched to the {got['title']} preset."
         return str(out.get("error") or out.get("message") or "The preset was not applied.")
@@ -414,7 +430,7 @@ def run(jid: str, sched=None) -> list:
             later.append((n, step, intent))
             continue
         try:
-            done.append((n, step, _do(sched, intent, how)))
+            done.append((n, step, _do(sched, intent, how, jid)))
         except Exception as exc:
             done.append((n, step, f"failed ({type(exc).__name__})"))
     for n, step, intent in later:
@@ -427,7 +443,7 @@ def run(jid: str, sched=None) -> list:
             done.append((n, step, why))
             continue
         try:
-            done.append((n, step, _do(sched, intent, ASK)))
+            done.append((n, step, _do(sched, intent, ASK, jid)))
         except Exception as exc:
             done.append((n, step, f"failed ({type(exc).__name__})"))
     done.sort(key=lambda d: d[0])

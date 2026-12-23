@@ -112,6 +112,13 @@ check("the preset is applied on the owner's own road",
       W.presets == [("coding", True)], W.presets)
 check("the setting step runs", W.ran == [("settings_bool", "web_search", False)], W.ran)
 check("no second card", len(W.cards) == 1, W.cards)
+jid = M.setups(W.sched)[0]["id"]
+before = list(W.presets)
+for preset, job_id, why in (("general", jid, "a preset the mode does not name"),
+                            ("cloud", jid, "the cloud"),
+                            ("coding", "no-such-job", "a job that does not exist")):
+    code, out = jarvis_presets.apply_for_scheduled_mode(preset, job_id)
+    check(f"no uncarded switch for {why}", code == 409 and W.presets == before, out)
 told = [e for e in W.events if e.get("notify") is True]
 check("the owner is told what ran", told and "coding" in told[-1]["text"], W.events)
 
