@@ -1808,7 +1808,9 @@ def t_the_small_rule_is_the_shipped_list():
     of `is_small`."""
     import test_approval_contract as AC
     table = AC._risk_table()
-    live_only = {"web_research", "read_calendar", "read_files_readonly", "read_joplin_note"}
+    live_only = {"web_research", "read_calendar", "read_files_readonly", "read_joplin_note",
+                 # its row is the base's end-of-file block (2026-12-23), not a patch's
+                 "check_tool_updates"}
     for action in sorted(OC.SMALL_ACTIONS):
         row = table.get(action)
         if row is None:
