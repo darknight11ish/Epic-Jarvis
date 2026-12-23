@@ -72,6 +72,10 @@ def fresh_arbiter(name):
     AB._CFG_DIR = d
     AB._inited = False
     AB._last_published.clear()
+    # The arbiter deletes finished rows older than keep_delivered_days by the
+    # REAL clock. These rows are stamped on the fixed day in `at()`, so without
+    # this the suite starts failing 14 days after that day.
+    AB._cfg = lambda key, default=None: 36500 if key == "keep_delivered_days" else default
 
 
 def rows():
