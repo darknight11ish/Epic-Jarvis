@@ -6619,6 +6619,12 @@ window while its listener (`jarvis_speech` with `jarvis_wakeword.spot_stop`)
 runs in the backend, so a desktop twin needs its own wiring between the two and
 its own test at the PC; not built until the owner asks. No route, no card.
 
+**Stop and Turn off on a "went off" notification (2026-12-23, phone).** Stop
+takes the notice away and sends `{"do": "stop"}` (`Scheduler.stop_one`); Turn
+off, on a repeating job only, sends `pause`. The quick phrase "Stop" does the
+same as the button. The desktop has no phone-style notification, so it gets no
+copy; a stop from the phone reaches it through the ordinary `schedule` event.
+
 ## 9. Where the backend lives
 
 **The owner's live copies are not in this repo.** The owner keeps
