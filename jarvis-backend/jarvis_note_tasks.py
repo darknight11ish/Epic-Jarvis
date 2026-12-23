@@ -15,6 +15,22 @@ Obsidian to-do list feature, all three layers".
      ONLY when the line it quotes is really in that note, and what is shown is
      that line, never the model's own wording.
 
+YOUR OWN RULES (2026-12-23, the owner's pick "usable + your rules"). A note
+called "Atlas priorities" steers the ranking, most important line first:
+
+    - work
+    - family: kids, school
+    - house: boiler, roof
+    show: 15
+    ignore: someday, maybe
+    per day: 3
+    days off: saturday, sunday
+
+A list line is a priority: its name, then optionally the words that mean it.
+"show" is how long the list is (1 to 30), "ignore" leaves matching tasks out,
+"per day" and "days off" shape "plan my week".
+The note is read like any other; one saved from outside text is NOT obeyed.
+
 READ ONLY. No note is changed and nothing is put on Atlas's to-do list unless
 the owner asks for it by number. A note on the "Protected from Jarvis" list is
 never opened. A note saved from outside text is never given to the model and is
@@ -167,8 +183,71 @@ def collect(vault, blocked=None) -> list:
     return out
 
 
-def _score(task: dict, today: _dt.date, now: float) -> tuple:
+#: The owner's own note of what matters (see the module docstring).
+PRIORITY_NOTE = "atlas priorities"
+#: Points for the first, second and third line; every later line gets the last.
+_BOOST = (40, 30, 20, 10)
+_RULE_LINE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(?!\[)(\S.*)$")
+_RULE_SETTING = re.compile(r"^\s*(show|ignore|per day|days off)\s*:\s*(.+)$", re.I)
+_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+#: Tasks a planned day holds unless the note says otherwise.
+PER_DAY = 3
+
+
+def _words_of(text: str) -> list:
+    return [w for w in (" ".join(part.split()).lower() for part in str(text).split(",")) if w]
+
+
+def parse_priorities(text: str) -> dict:
+    """`{"priorities": [(name, words)], "show": int or None, "ignore": [...]}`."""
+    out = {"priorities": [], "show": None, "ignore": [], "per_day": None, "days_off": []}
+    for _number, raw in _lines_outside_code(text):
+        setting = _RULE_SETTING.match(raw)
+        if setting:
+            key = setting.group(1).lower()
+            if key in ("show", "per day"):
+                number = re.match(r"\d{1,3}", setting.group(2).strip())
+                if number:
+                    most = 30 if key == "show" else 10
+                    out["show" if key == "show" else "per_day"] = min(
+                        most, max(1, int(number.group(0))))
+            elif key == "days off":
+                out["days_off"] = [n for n, name in enumerate(_WEEKDAYS)
+                                   if _says([name], setting.group(2).lower())]
+            else:
+                out["ignore"].extend(_words_of(setting.group(2)))
+            continue
+        line = _RULE_LINE.match(raw)
+        if line:
+            name, _, words = line.group(1).partition(":")
+            name = " ".join(name.split()).strip(" *_")
+            if name:
+                out["priorities"].append((name, [name.lower()] + _words_of(words)))
+    return out
+
+
+def _says(words: list, text: str) -> bool:
+    return any(re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", text) for w in words)
+
+
+def read_priorities(vault, blocked=None) -> dict:
+    """The newest "Atlas priorities" note that is the owner's own."""
+    for rel, _mtime, text in _notes(vault, blocked):
+        stem = rel.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        if stem.casefold() == PRIORITY_NOTE and not _from_outside(rel):
+            return parse_priorities(text)
+    return parse_priorities("")
+
+
+def _score(task: dict, today: _dt.date, now: float, rules: Optional[dict] = None) -> tuple:
     score, why = 0, []
+    if rules:
+        heard = f"{task.get('text', '')} {task.get('path', '')}".lower()
+        for place, (name, words) in enumerate(rules.get("priorities") or []):
+            if _says(words, heard):
+                score += _BOOST[min(place, len(_BOOST) - 1)]
+                why.append(f"your priority \"{name}\"")
+                break
     due = task.get("due")
     if due is not None:
         days = (due - today).days
@@ -201,17 +280,52 @@ def _score(task: dict, today: _dt.date, now: float) -> tuple:
 
 
 def near_term(tasks: list, *, limit: int = NEAR_TERM,
-              today: Optional[_dt.date] = None, now: Optional[float] = None) -> list:
-    """The `limit` most pressing tasks, each with `why`."""
+              today: Optional[_dt.date] = None, now: Optional[float] = None,
+              rules: Optional[dict] = None) -> list:
+    """The `limit` most pressing tasks, each with `why`. `rules` is the owner's
+    priorities note, when there is one (`parse_priorities`)."""
     today = today or _dt.date.today()
     now = time.time() if now is None else now
     scored = []
+    ignore = (rules or {}).get("ignore") or []
     for task in tasks:
-        score, why = _score(task, today, now)
+        if ignore and _says(ignore, f"{task.get('text', '')} {task.get('path', '')}".lower()):
+            continue
+        score, why = _score(task, today, now, rules)
         scored.append((-score, -float(task.get("mtime") or 0), task["path"],
                        task["line"], dict(task, why=why)))
     scored.sort(key=lambda row: row[:4])
     return [row[4] for row in scored[:max(1, int(limit))]]
+
+
+def plan_week(tasks: list, rules: Optional[dict] = None, *,
+              today: Optional[_dt.date] = None) -> list:
+    """Seven days from today as `[(date, [task, ...]), ...]`. A proposal only.
+
+    A task due in the week goes on its day (late ones today), however full that
+    day is: a date is a date. The free places are then filled in ranked order.
+    Each task given back has `due` set to the day it was put on."""
+    today = today or _dt.date.today()
+    rules = rules or parse_priorities("")
+    per_day = rules.get("per_day") or PER_DAY
+    days = [today + _dt.timedelta(days=n) for n in range(7)]
+    plan = {day: [] for day in days}
+    rest = []
+    for task in near_term(tasks, limit=len(tasks) or 1, today=today, rules=rules):
+        due = task.get("due")
+        if due is not None and due <= days[-1]:
+            plan[max(due, today)].append(task)
+        else:
+            rest.append(task)
+    for day in days:
+        if day.weekday() in (rules.get("days_off") or []):
+            continue
+        while rest and len(plan[day]) < per_day:
+            task = rest.pop(0)
+            if task.get("due") is not None:
+                task = dict(task, why=f"{task.get('why', '')}".strip(", "))
+            plan[day].append(task)
+    return [(day, [dict(t, due=day) for t in plan[day]]) for day in days]
 
 
 # --- layer 3: things written as ordinary sentences ---------------------------
@@ -346,7 +460,9 @@ def near_term_now(limit: int = NEAR_TERM) -> dict:
     if vault is None:
         return {"ok": False, "why": why}
     tasks = collect(vault, blocked)
-    return {"ok": True, "open": len(tasks), "tasks": near_term(tasks, limit=limit)}
+    rules = read_priorities(vault, blocked)
+    return {"ok": True, "open": len(tasks), "rules": rules, "all": tasks,
+            "tasks": near_term(tasks, limit=rules["show"] or limit, rules=rules)}
 
 
 def _reset_for_tests() -> None:

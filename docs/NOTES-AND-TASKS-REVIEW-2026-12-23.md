@@ -35,9 +35,10 @@ These matched nothing and are left to the model: "what should I do today",
 are out of date", "turn the tasks in my meeting note into to-dos".
 
 **With the shipped settings the model cannot help with most of those**, because
-its tools for searching and reading notes (`notes_search`, `vault_read`),
-changing them (`vault_write`), work items and goals are not switched on. It can
-use the to-do list and reminders.
+its tools for searching and reading notes and changing them are switched off.
+Each has its own switch in the app: Settings, "What asks first", under "Notes
+and reading" ("Searching your notes", "Reading your Obsidian vault", "Changing
+one note in your vault"). (An earlier draft of this page missed those switches.)
 
 **Setup is harder than it should be.** I found no setting in either app for the
 notes folder: you type it into `jarvis-framework.toml` (a settings file) by
@@ -79,23 +80,35 @@ Weakly.
 Adding a task from your notes to the to-do list **threw away its due date and
 priority**. It keeps them now.
 
-## What I would build
+## Built since this review (same day)
 
-1. **Make it usable**: pick the notes folder in the app, and switch the note
-   tools on with one approval.
-2. **Your own rules**: a plain note such as "Atlas priorities" where you write
-   what matters ("family first, work deadlines next, house jobs on weekends").
-   Ranking and plans follow it, and you edit it like any note.
-3. **Plan my week**: a proposed list by day, from your notes, to-dos and
-   calendar. You keep, move or drop each line; nothing changes on its own.
-4. **Tidy session**: group notes by subject, then walk through them a few at a
-   time: merge, keep, archive. Merges drafted as one clean note that you see in
-   full before saying yes, with the originals kept.
-5. **Remove the limits** that skip notes (500, 1,200), since the speed allows it.
-6. **Daily check-in**: the three most important things in the morning briefing,
-   and a weekly "what slipped".
+The owner chose all three of: usable with your own rules (first), tidying, and
+planning the week.
 
-Steps 2 to 4 lean on the model on your PC, so expect sensible drafts to check,
-not decisions to trust blindly. No outside projects were researched for this
-review. Open work that touches this: #2337 (several tasks in one message),
-#2384 (edit a reminder on the phone), #2392 (plans).
+- "What should I do today", "prioritize my tasks", "what's overdue", "what is
+  due this week": one ranked list from your notes' tasks and your to-do list.
+- A note called **Atlas priorities** steers it: one line per thing that matters,
+  most important first, plus `show:`, `ignore:`, `per day:`, `days off:`.
+- "Plan my week": a proposed list by day. "Add 1 and 4 to my to-do list" keeps
+  lines with their day. The calendar is not counted yet.
+
+Still to build: choosing the notes folder in the app, the tidy session, the
+note limits, and the morning briefing using note tasks.
+
+## Your Notion export, when you get to it
+
+Atlas already has "Update your vault from a later Notion export" in the
+desktop's Settings. Tried with a practice export: unchanged pages are left
+alone, a renamed page is still matched, and every changed page waits for your
+choice (yours, Notion's, or both), with old text backed up.
+
+Two weaknesses to fix in the tidy step:
+
+- It cannot tell "only Notion changed" from "you both changed it", so every
+  difference asks you the same way. Remembering what Notion said last time
+  would fix that.
+- A new page with exactly the same words as a note you have is added again
+  without saying so.
+
+The first import into a vault lands in its own dated folder, and the duplicate
+search only checks the newest 1,200 notes.

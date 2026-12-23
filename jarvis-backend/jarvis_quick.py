@@ -49927,6 +49927,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_tools_waiting_count(intent)
     if n == "tool_can_do":
         return _run_tool_can_do(f)
+    if n == "tasks_now":
+        return _run_tasks_now(f, sched)
     if n == "notes_todo":
         return _run_notes_todo(intent)
     if n == "notes_todo_scan":
@@ -51440,6 +51442,7 @@ READ_ONLY_INTENTS = frozenset({
     "tools_switched_on", "tools_waiting_count", "tool_can_do",
     "notes_comprehension_help", "notes_read_aloud_help", "tool_how_use",
     "notes_todo",
+    "tasks_now",
     "wake_phrase_state", "home_lights_help"})
 
 
@@ -55367,6 +55370,117 @@ def _run_notes_todo(intent: Intent) -> Result:
     return Result(said, intent.name, private=True, read=outside)
 
 
+#: "what should I do today" and the like (2026-12-23): the notes' boxes and the
+#: to-do list in one ranked answer, by the owner's priorities note.
+_TASKS_TOP = re.compile(
+    r"(?:what (?:should|do) i (?:need to )?(?:do|work on)(?: today| now| next)?|"
+    r"(?:help me )?prioriti[sz]e (?:my )?(?:tasks|to[- ]?do(?:s| list))|"
+    r"what are my (?:priorities|(?:most important|top) (?:tasks|to[- ]?dos))|"
+    r"what(?:'s| is) (?:most important|on my plate)(?: today| right now)?|plan my day)")
+_TASKS_PLAN = re.compile(
+    r"(?:plan (?:out )?(?:my|the) week|(?:make|give) me a (?:plan|timeline) for (?:the|this|my) week)")
+_TASKS_DUE = re.compile(
+    r"(?:what(?:'s| is) (?:(overdue)|due (today|this week))|"
+    r"(?:show|list) (?:me )?my (overdue) (?:tasks|to[- ]?dos))")
+
+
+def _tasks_intent(text: str) -> Optional[Intent]:
+    if _TASKS_PLAN.fullmatch(text):
+        return Intent("tasks_now", {"when": "plan"})
+    if _TASKS_TOP.fullmatch(text):
+        return Intent("tasks_now", {"when": "top"})
+    due = _TASKS_DUE.fullmatch(text)
+    if due:
+        return Intent("tasks_now", {"when": "overdue" if due.group(1) or due.group(3)
+                                    else due.group(2)})
+    return None
+
+
+def _list_tasks(sched) -> list:
+    """The to-do list's main items in the shape the note tasks are ranked in."""
+    import datetime
+    ranks = {"high": 3, "low": -1}
+    out = []
+    for item in sched.todos():
+        if item.get("list_name") or item.get("state") == "paused":
+            continue
+        try:
+            due = datetime.date.fromisoformat(str(item.get("due_date") or ""))
+        except ValueError:
+            due = None
+        rank = ranks.get(item.get("priority"), 0)
+        out.append({"text": item["text"], "due": due, "priority": rank,
+                    "priority_word": item.get("priority") if rank else "",
+                    "path": "to-do list", "line": 0, "mtime": 0, "started": False})
+    return out
+
+
+def _run_tasks_now(f: dict, sched) -> Result:
+    """Read only: no model, no card, nothing changed."""
+    try:
+        import datetime
+        import jarvis_note_tasks as NT
+        notes = {"ok": False, "why": "your lists are hidden on this PC"} \
+            if _notes_hidden() else NT.near_term_now()
+        rules = notes.get("rules") or {"priorities": [], "show": None, "ignore": []}
+        listed = _list_tasks(sched)
+        have = {t["text"].lower() for t in listed}
+        rows = listed + [t for t in notes.get("all") or [] if t["text"].lower() not in have]
+        today = datetime.date.today()
+        when = f.get("when") or "top"
+        if when == "plan":
+            return _week_plan(NT, rows, rules, notes)
+        if when != "top":
+            end = today + datetime.timedelta(days=7 if when == "this week" else 0)
+            rows = [t for t in rows if t.get("due")
+                    and (t["due"] < today if when == "overdue" else t["due"] <= end)]
+        ranked = NT.near_term(rows, limit=rules.get("show") or NT.NEAR_TERM, rules=rules) \
+            if rows else []
+    except Exception:                       # noqa: BLE001 - half-deployed
+        return Result("I cannot work out your tasks on this PC.", "tasks_now")
+    asked = {"top": "", "overdue": "overdue", "today": "due today or earlier",
+             "this week": "due in the next 7 days or earlier"}[when]
+    if ranked:
+        lines = [f"{i}. {t['text']} ({t['path']}" + (f": {t['why']}" if t.get("why") else "") + ")"
+                 for i, t in enumerate(ranked, 1)]
+        said = (f"Here is what is {asked}:" if asked else "Here is what I would do first:") \
+            + "\n" + "\n".join(lines)
+        # The numbers work with "add 2 to my to-do list", as the notes list's do.
+        _NOTE_TASKS_SHOWN.update(at=time.time(), rows=ranked)
+    else:
+        said = f"I found nothing {asked}." if asked else "I found no open tasks."
+    if not notes.get("ok"):
+        said += f"\nThis leaves out your notes: {notes.get('why')}."
+    elif not rules["priorities"]:
+        said += ("\nTo rank these your way, make a note called \"Atlas priorities\" with "
+                 "one line for each thing that matters, most important first.")
+    outside = ["notes_search"] if any(t.get("outside") for t in ranked) else []
+    return Result(said, "tasks_now", private=True, read=outside)
+
+
+def _week_plan(NT, rows: list, rules: dict, notes: dict) -> "Result":
+    """"plan my week": a proposal. Nothing is written until a number is added."""
+    shown, lines = [], []
+    for day, tasks in NT.plan_week(rows, rules):
+        if not tasks:
+            continue
+        lines.append(day.strftime("%A %d %b:"))
+        for t in tasks:
+            shown.append(t)
+            lines.append(f"{len(shown)}. {t['text']} ({t['path']})")
+    if shown:
+        _NOTE_TASKS_SHOWN.update(at=time.time(), rows=shown)
+        said = ("A plan you can change. Nothing is saved yet.\n" + "\n".join(lines)
+                + "\nSay \"add 1 and 4 to my to-do list\" to keep lines, with their day. "
+                  "Your calendar is not counted.")
+    else:
+        said = "I found no open tasks to plan."
+    if not notes.get("ok"):
+        said += f"\nThis leaves out your notes: {notes.get('why')}."
+    outside = ["notes_search"] if any(t.get("outside") for t in shown) else []
+    return Result(said, "tasks_now", private=True, read=outside)
+
+
 def _run_notes_todo_scan(intent: Intent) -> Result:
     try:
         import jarvis_note_tasks as NT
@@ -55604,6 +55718,9 @@ def _tool_question_round2(s: str) -> Optional[Intent]:
     text = text.rstrip(" ?!.")
     if not text:
         return None
+    got = _tasks_intent(text)
+    if got is not None:
+        return got
     if _NOTE_TASKS_SCAN.fullmatch(text):
         return Intent("notes_todo_scan")
     if _NOTE_TASKS.fullmatch(text):

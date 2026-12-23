@@ -1,0 +1,1 @@
+- **"What should I do today" and "plan my week":** Atlas answers from your notes' tasks and your to-do list, ranked by a note you write called "Atlas priorities". "Plan my week" is only a proposal until you add lines to your to-do list.
