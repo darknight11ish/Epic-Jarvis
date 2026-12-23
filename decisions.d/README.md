@@ -22,6 +22,13 @@ the bullet. The bullet wraps like any markdown paragraph — it is one bullet, n
 one line — but a blank line inside it is refused, because a blank line ends the
 bullet.
 
+**Say which of Atlas's built-in rules it changes.** A bullet dated 2026-12-24 or
+later ends with `Rules: none.` or `Rules: old_chats, modes.` (the ids are in
+`backend/jarvis_rules.py`). For each rule named, add a dated `changed` line to it
+there (or add the new rule), run `py -3 tools/gen_built_in_rules.py`, and copy
+`backend/jarvis_rules.py` to `jarvis-backend/`. `backend/test_rules.py` fails
+otherwise, so what Atlas says about its rules cannot fall behind.
+
 **Do not edit `docs/DECISIONS.md` from a feature pull request.** Existing history
 stays exactly where it is, untouched; the file is only ever written by the roll
 below (and by the one commit that added this mechanism).

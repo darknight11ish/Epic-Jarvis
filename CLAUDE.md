@@ -256,6 +256,10 @@ still off the phone", and the read-only Galaxy picture. Still off: approving in
 bulk, clearing a rush latch, public tunnels and speech-to-text in a client
 (with the one offline exception above).
 
+Atlas answers "what are your rules?" from `backend/jarvis_rules.py`, never from
+the model's memory. A change to a rule changes that file too
+(`decisions.d/README.md`; `backend/test_rules.py` enforces it).
+
 ## The dated decision log lives in `docs/DECISIONS.md`
 
 Everything this file used to carry as a **dated decision** - every block written
