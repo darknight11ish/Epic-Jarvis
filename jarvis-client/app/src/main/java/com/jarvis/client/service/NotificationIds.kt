@@ -63,6 +63,9 @@ object NotificationIds {
     // taken yet, kept on this phone until it can be sent.
     const val CALL_RECORD_WAITING = 0x3204
 
+    /** "The conversation may be done", while a call is being recorded. */
+    const val CALL_RECORD_QUIET = 0x32F1
+
     // A background job that ENDED (2026-11-16): one notice per job, on the
     // reminders channel, tagged `job:<id>:<state>` so a replayed event
     // replaces its own notice instead of posting a second one. Its own number
@@ -115,6 +118,7 @@ object NotificationIds {
         "HANDOFF" to HANDOFF,
         "WAKE_RESUME" to WAKE_RESUME,
         "CALL_RECORD_WAITING" to CALL_RECORD_WAITING,
+        "CALL_RECORD_QUIET" to CALL_RECORD_QUIET,
         "JOB_DONE" to JOB_DONE,
         "QUOTE" to QUOTE,
         "COUNTER" to COUNTER,
