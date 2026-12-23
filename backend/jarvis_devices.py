@@ -1005,6 +1005,10 @@ ABILITIES = (
     ("clip_send", "Send its clipboard to this PC when you press the button", ("/api/clip/push",)),
     ("clip_receive", "Receive the clipboard you send from this PC",
      ("/api/clip/inbox", "/api/clip/clear")),
+    # Connect an account from the phone (2026-12-23). Saving still needs the
+    # phone's fingerprint or PIN.
+    ("connect_accounts", "Connect accounts from this phone (typing their passwords here)",
+     ("/api/connect-account",)),
 )
 ABILITY_IDS = tuple(a[0] for a in ABILITIES)
 ABILITY_OFF_WORDS = ("{what} is switched off for this phone on the PC. "

@@ -8828,6 +8828,64 @@ object JarvisRuntime {
         )
     }
 
+    // ── The connect card (2026-12-23) ────────────────────────────────────
+
+    /** The PC's waiting connect cards; empty when there is none or it cannot be asked. */
+    suspend fun connectCards(): List<com.jarvis.client.net.ConnectAccount.Card> {
+        if (actionBlocker() != null) return emptyList()
+        val r = api.connectCards()
+        return if (r is ApiResult.Ok) com.jarvis.client.net.ConnectAccount.cards(r.value) else emptyList()
+    }
+
+    /** A nonce for signing [card], or the sentence saying why not. Held on a stale link. */
+    suspend fun connectChallenge(
+        card: com.jarvis.client.net.ConnectAccount.Card,
+    ): Pair<SignedApproval.ChallengeAnswer.Got?, String> {
+        actionBlocker()?.let { return null to it }
+        val post = api.connectPost(
+            com.jarvis.client.net.ConnectAccount.CHALLENGE_PATH,
+            com.jarvis.client.net.ConnectAccount.cardIdBody(card.id),
+        )
+        if (post !is ApiResult.Ok) return null to describe((post as ApiResult.Failed).error)
+        val (code, body) = post.value
+        return when (val answer = SignedApproval.challengeAnswer(code, body)) {
+            is SignedApproval.ChallengeAnswer.Got ->
+                if (answer.wordsSha256.equals(card.wordsSha256(), ignoreCase = true)) answer to ""
+                else null to SignedApproval.CARD_CHANGED
+            SignedApproval.ChallengeAnswer.NoApprovalKey -> null to SignedApproval.OFFER_WORDS
+            SignedApproval.ChallengeAnswer.CardGone -> null to "That card is no longer waiting. Ask again."
+            is SignedApproval.ChallengeAnswer.Refused -> null to answer.words
+        }
+    }
+
+    /**
+     * Sends one signed card. @return the PC's sentence, and whether the card is
+     * spent (the PC spends it before it writes anything). Nothing typed is
+     * logged or kept here.
+     */
+    suspend fun connectSave(
+        card: com.jarvis.client.net.ConnectAccount.Card,
+        typed: Map<String, String>,
+        signature: SignedApproval.Signature,
+    ): Pair<String, Boolean> {
+        actionBlocker()?.let { return it to false }
+        val post = api.connectPost(
+            com.jarvis.client.net.ConnectAccount.SAVE_PATH,
+            com.jarvis.client.net.ConnectAccount.saveBody(card, typed, signature),
+        )
+        if (post !is ApiResult.Ok) return describe((post as ApiResult.Failed).error) to false
+        val (code, body) = post.value
+        return com.jarvis.client.net.ConnectAccount.saveWords(code, body) to (code == 200)
+    }
+
+    /** Says no to one card. Never held: it only drops. */
+    suspend fun connectCancel(card: com.jarvis.client.net.ConnectAccount.Card) {
+        api.connectPost(
+            com.jarvis.client.net.ConnectAccount.CANCEL_PATH,
+            com.jarvis.client.net.ConnectAccount.cardIdBody(card.id),
+        )
+    }
+
     /** What the Keystore holds, read off the main thread. */
     suspend fun approvalKeyLocal(): SignedApproval.Local =
         kotlinx.coroutines.withContext(Dispatchers.IO) { com.jarvis.client.platform.ApprovalKey.state() }
