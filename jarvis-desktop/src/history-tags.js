@@ -125,14 +125,14 @@ export const NAME_MAX = 24;
  *  theme.css (`--tag-0` ... `--tag-7`) carry them, and a test holds the two
  *  together. */
 export const COLOURS = Object.freeze([
-  { slot: 0, name: "blue", light: "#1d4ed8", dark: "#93b4ff" },
-  { slot: 1, name: "green", light: "#146c36", dark: "#86e0a6" },
-  { slot: 2, name: "amber", light: "#8a5300", dark: "#f5c26b" },
-  { slot: 3, name: "violet", light: "#6d28d9", dark: "#c4a8ff" },
-  { slot: 4, name: "teal", light: "#0f766e", dark: "#7adfd3" },
-  { slot: 5, name: "rose", light: "#be123c", dark: "#ff9ab5" },
+  { slot: 0, name: "blue", light: "#1d4ed8", dark: "#93aee3" },
+  { slot: 1, name: "green", light: "#146c36", dark: "#8bc9ae" },
+  { slot: 2, name: "amber", light: "#8a5300", dark: "#ceb78b" },
+  { slot: 3, name: "violet", light: "#6d28d9", dark: "#b0a7e3" },
+  { slot: 4, name: "teal", light: "#0f766e", dark: "#84c8c9" },
+  { slot: 5, name: "rose", light: "#be123c", dark: "#d49fb7" },
   { slot: 6, name: "slate", light: "#475569", dark: "#b6c2d1" },
-  { slot: 7, name: "orange", light: "#b43a00", dark: "#ffb385" },
+  { slot: 7, name: "orange", light: "#b43a00", dark: "#d4ae9a" },
 ]);
 
 /** The shared icon names, in the contract's order. */

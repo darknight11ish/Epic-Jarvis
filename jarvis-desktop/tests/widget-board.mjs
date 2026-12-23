@@ -430,7 +430,7 @@ await check("widget window: the widget's own look is what it is drawn in", async
   await page.close();
   assert.equal(got.accent, ACCENTS.violet.hex);
   assert.equal(got.bg, CONTRASTS.high.colors.bg);
-  assert.equal(got.bigColor, "rgb(191, 166, 255)", "the big number wears the accent");
+  assert.equal(got.bigColor, "rgb(173, 166, 227)", "the big number wears the accent");
   assert.equal(got.labelColor, "rgb(224, 224, 224)", "the muted text is the high contrast's");
   // `color-mix` makes Chromium answer in its own colour space, so the card is
   // checked for its colour and its alpha rather than for a spelling.
