@@ -274,7 +274,7 @@ object ScheduleNotifier {
         }
         if (ring && !quiet) {
             return postRinging(
-                context, key, jobId, kind, title, text, lockScreen, openBriefing, timeoutMs, scheduleKind,
+                context, key, jobId, kind, title, text, lockScreen, openBriefing, timeoutMs, scheduleKind, repeats,
             )
         }
         // The owner's notification style (2026-10-30) is used for a reminder,
@@ -588,6 +588,7 @@ object ScheduleNotifier {
         openBriefing: Boolean,
         timeoutMs: Long? = null,
         scheduleKind: String = "",
+        repeats: Boolean = false,
     ): Boolean {
         val n = NotificationCompat.Builder(context, ALARM_CHANNEL_ID)
             // Stays on this phone unless the owner turned on "Show
