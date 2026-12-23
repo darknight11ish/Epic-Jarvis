@@ -27,5 +27,17 @@ check("too small for me makes the text bigger",
 check("a switched-off tool points at a page that exists",
       "Settings, What asks first" in AG.OFF_TOOL_CORRECTION, AG.OFF_TOOL_CORRECTION)
 
+for words in ("it's too small for me", "this is too small for me to read",
+              "I can't read this, it's too small"):
+    got = Q.match(words)
+    check(f"{words!r} makes the text bigger",
+          got is not None and got.f == {"key": "text_size", "value": "bigger"}, got)
+for words in ("change the font to something else", "can you use a different font"):
+    got = Q.match(words)
+    check(f"{words!r} says there is no font choice", got is not None and got.name == "font_ask", got)
+check("a font size is still a text size",
+      Q.match("change the font to large").f == {"key": "text_size", "value": "120"})
+check("a plain \"I can't read this\" is left to the model", Q.match("I can't read this") is None)
+
 print("FAILED: " + "; ".join(FAILED) if FAILED else "all passed")
 sys.exit(1 if FAILED else 0)

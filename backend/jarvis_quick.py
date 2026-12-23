@@ -10931,6 +10931,13 @@ _COLOUR_ASK = re.compile(
     r"(?: instead(?: of (?:the )?[a-z]+)?)?(?: please)?")
 
 
+#: "Change the font": neither app has a choice of font.
+_FONT_ASK = re.compile(
+    r"(?:please )?(?:(?:change|switch) (?:the |my |your )?font(?: style| type| face)?"
+    r"(?: to (?!(?:small|smaller|normal|large|larger|big|bigger|extra large|huge)\b).+)?"
+    r"|(?:use|pick) (?:a )?(?:different|another) font)(?: please)?")
+
+
 def _run_colour_ask(f: dict, peer, local, client_surface: Optional[str] = None) -> Result:
     where = ("on this phone, open Settings, Appearance and use its colours part"
              if _client_surface(peer, local, client_surface) == "phone"
@@ -10945,6 +10952,8 @@ def _app_setting(s: str) -> Optional[Intent]:
         import jarvis_settings_registry as R
     except Exception:
         return None
+    if _FONT_ASK.fullmatch(s):
+        return Intent("font_ask", {})
     m = _COLOUR_ASK.fullmatch(s)
     if m:
         return Intent("colour_ask", {"colour": m.group("colour")})
@@ -11015,6 +11024,8 @@ _TEXT_SIZE = re.compile(
     r"|(?:the |this |your )?(?:text|font)(?: size)? is (?:too|way too|a bit too) "
     r"(?P<wrong>small|tiny|little|big|large)(?: for me)?(?: to read)?"
     r"(?:,? (?:can|could|would) you (?:please )?(?:make it (?:bigger|larger|smaller)|fix (?:it|that)))?"
+    r"|(?P<hard>(?:it|this)(?: is|'s|\u2019s| s|s)? too small(?: for me)?(?: to read)?"
+    r"|i (?:can't|can\u2019t|cant|cannot) read (?:this|that|the screen)[,.]? (?:it's|it is|it\u2019s) too small)"
     r"|(?:i want |use |give me )?(?P<bare>bigger|larger|smaller) (?:text|font|letters)"
     r")" + _APP_TAIL)
 
@@ -11027,6 +11038,8 @@ def _text_size_value(s: str) -> Optional[str]:
         return "bigger"
     if m.group("down"):
         return "smaller"
+    if m.group("hard"):
+        return "bigger"
     if m.group("wrong"):
         return "smaller" if m.group("wrong") in ("big", "large") else "bigger"
     word = m.group("bare") or m.group("value")
@@ -49317,6 +49330,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_heritage(f)
     if n == "screen_hiding":
         return _run_screen_hiding(f)
+    if n == "font_ask":
+        return Result("Neither app has a choice of font. You can change the text "
+                      "size: say \"make the text bigger\" or \"make the text smaller\".",
+                      "font_ask")
     if n == "colour_ask":
         return _run_colour_ask(f, peer, local, client_surface)
     if n == "app_setting":
