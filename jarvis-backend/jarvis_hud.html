@@ -153,6 +153,7 @@
   }());
 </script>
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="face-life.css">
 
 <style>
 /* ------------------------------------------------------------------ *
@@ -507,6 +508,11 @@ html[data-face-size="large"]{--face-scale:1.5;}
 #reactor{width:calc(232px * var(--face-scale, 1)); height:calc(232px * var(--face-scale, 1));
          display:block; border:0; background:transparent;
          border-radius:50%; pointer-events:none;}
+/* An animal has feet, helpers beside them and a place behind: a softer frame. */
+#reactor.reactor-animal{border-radius:22%;}
+/* The face page has no colour scheme of its own; without this the browser
+   paints a white sheet behind it on a dark page. */
+#reactor{color-scheme:normal;}
 .reactor-state{
   position:absolute; bottom:-2px; left:50%; transform:translateX(-50%);
   font-family:var(--f-mono); font-size:12px; letter-spacing:.28em;
@@ -632,10 +638,10 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 .msg.jarvis .speak-answer:focus-visible{outline:2px solid var(--ice); outline-offset:2px;
   color:var(--ice); border-color:var(--line-hot);}
 .msg.jarvis .speak-answer svg{width:14px; height:14px;}
-.msg.user .speak-mine{display:block; margin:6px 0 0; padding:2px 8px; font:inherit; font-size:12px;
+:is(.msg.user .speak-mine, .msg.user .edit-mine){display:inline-block; margin:6px 6px 0 0; padding:2px 8px; font:inherit; font-size:12px;
   background:none; color:var(--muted, var(--text)); border:1px solid var(--line-hot); border-radius:6px; cursor:pointer;}
-.msg.user .speak-mine:hover{color:var(--text);}
-.msg.user .speak-mine:focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
+:is(.msg.user .speak-mine, .msg.user .edit-mine):hover{color:var(--text);}
+:is(.msg.user .speak-mine, .msg.user .edit-mine):focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
 .msg.system .body{
   background:none; border:1px dashed var(--line); color:var(--dim); font-size:13px;
 }
@@ -1282,8 +1288,9 @@ html.hud-window-hidden *::after{
 .appr .who{ font-weight:650; letter-spacing:.01em; margin:0 0 6px; }
 .appr .tier{
   font:600 12px/1 "IBM Plex Mono",monospace; text-transform:uppercase;
-  letter-spacing:.12em; padding:3px 7px; border-radius:5px;
-  background:rgb(var(--warn-rgb) / .18); color:var(--warn);
+  letter-spacing:.12em; padding:4px 9px; border-radius:999px;
+  display:inline-flex; align-items:center; gap:5px;
+  background:var(--warn); color:var(--void);
 }
 .appr .det{
   font:12px/1.5 "IBM Plex Mono",monospace; color:var(--text-muted);
@@ -5566,6 +5573,12 @@ const reactor = (() => {
   const SERIOUS_NET_MS = 900000;
   let seriousAt = null, seriousTimer = null;
   const serious = () => seriousAt !== null && Date.now() - seriousAt < SERIOUS_NET_MS;
+  // "Watch with me" (the `screen_watch` event): only on, paused or nearly over
+  // goes to the face - its orb is a lens meanwhile. Over by itself with the
+  // session, as jarvis-link.js noteWatch.
+  let watch = null, watchTimer = null;
+  // Out of its box, walking about this window (face-life.js).
+  let roaming = false, life = null;
 
   let appearance = null;   // the owner's document, once the shell pushes one
   let ready = false;       // false until we know which face to load
@@ -5589,7 +5602,7 @@ const reactor = (() => {
     const st = faceState();
     if (w) w.postMessage({ type:"jarvis-hud-face", state:st, offline:S.online === false,
                            focus: S.online === true && st === "idle" && S.power === "quiet" && S.powerBy === "focus",
-                           serious:serious(), appearance }, "/");
+                           serious:serious(), watch, roaming, appearance }, "/");
   }
 
   /* Loads, reloads or unloads the frame to match what should be showing.
@@ -5615,7 +5628,9 @@ const reactor = (() => {
     const want = ready && visible ? url : "about:blank";
     const colours = JSON.stringify((appearance && appearance.bindings) || {});
     const key = want === "about:blank" ? want : want + "\n" + colours;
+    frame.classList.toggle("reactor-animal", ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon"].includes(face));
     if (key === shown) return;
+    if (life) life.home();
     // Only the face changed, on a frame already showing one: tell it rather
     // than reload it, so the leaving animal can say goodbye and the new one
     // hello (the owner's decision of 2026-09-28; faces.html switchFace).
@@ -5653,6 +5668,24 @@ const reactor = (() => {
     // (measured 2026-10-29 by tests/hud.mjs and hud-galaxy-looks.mjs).
   }
   window.addEventListener("jarvis-appearance", e => adopt(e.detail));
+
+  // The face outside its box: the pet round Send, and walking to a card this
+  // page points out (face-life.js). Pictures only: neither takes a click.
+  const quiet = () => serious() || S.online === false || ["approval", "error"].includes(faceState())
+                      || Boolean(document.querySelector("#approvals .appr, dialog[open], [role=alertdialog]:not([hidden])"));
+  Promise.all([import("./face-life.js"), import("./animal-shared.js")]).then(([m, a]) => {
+    const keep = (doc) => { if (doc && doc.animal) a.storeAnimal(doc.animal); };
+    keep(appearance);
+    window.addEventListener("jarvis-appearance", e => keep(e.detail));
+    m.startSendPet({ button:$("send"), input:$("input"), face:() => (appearance && appearance.face) || "", quiet });
+    life = m.startRoaming({
+      frame,
+      now: () => ({ state: quiet() ? "approval" : faceState(), serious: serious(), offline: builtin || S.online === false }),
+      post: (on) => { roaming = on; post(); },
+      perches: () => Array.from(document.querySelectorAll("[data-hud-card], .rail-section, .composer")),
+    });
+    window.addEventListener("jarvis:hud-point", e => life.point(e.detail));
+  }).catch(() => { /* the face stays in its box */ });
 
   // Lip-sync: Jarvis's voice (played by the Jarvis bar) and the owner's
   // microphone level, passed into the face - face-voice.js, the same relay
@@ -5711,6 +5744,15 @@ const reactor = (() => {
       if (seriousTimer) { clearTimeout(seriousTimer); seriousTimer = null; }
       seriousAt = on === true ? Date.now() : null;
       if (seriousAt !== null) seriousTimer = setTimeout(() => { seriousTimer = null; post(); }, SERIOUS_NET_MS + 50);
+      post();
+    },
+    /** A `screen_watch` event: the face's lens opens, shuts or goes. */
+    setWatch(d){
+      if (!d || typeof d.state !== "string") return;
+      if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; }
+      const on = d.state === "watching" || d.state === "paused";
+      watch = on ? { state: d.state, ending: d.ending_soon === true } : null;
+      if (on) watchTimer = setTimeout(() => { watch = null; post(); }, Math.min(7200, Math.max(0, Number(d.left_s ?? 7200) || 0)) * 1000 + 5000);
       post();
     },
     /** The PC's power mode: "active", "quiet" or "standby". */
@@ -8270,6 +8312,33 @@ function addReadMineButton(el, text){
   el.appendChild(btn);
 }
 
+/** "Edit" under a message the owner sent: its words go back into the box, to
+ *  change and send as a NEW message, under the same rules as any other. The
+ *  old message stays. It keeps where the words came from (typed, pasted...),
+ *  and words whose origin is unknown count as pasted. A half-typed message in
+ *  the box is never overwritten. */
+function addEditMineButton(el, text){
+  if(!String(text || "").trim()) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "edit-mine";
+  btn.textContent = "Edit";
+  btn.addEventListener("click", () => {
+    const box = $("input");
+    if(box.value.trim()){
+      btn.textContent = "Clear the box first";
+      setTimeout(() => { btn.textContent = "Edit"; }, 2500);
+      box.focus();
+      return;
+    }
+    const sent = [...S.messages].reverse().find((m) => m.role === "user" && m.content === text);
+    box.value = text;
+    S.inputTag = (sent && sent.provenance) || "pasted";
+    box.focus();
+  });
+  el.appendChild(btn);
+}
+
 function addMessage(role, text, at){
   const el = document.createElement("div");
   el.className = "msg " + role;
@@ -8285,7 +8354,7 @@ function addMessage(role, text, at){
   const who = roleName(role);
   el.innerHTML = `<div class="who">${who}</div><div class="body"></div>`;
   el.querySelector(".body").textContent = text;
-  if(role === "user") addReadMineButton(el, text);
+  if(role === "user"){ addReadMineButton(el, text); addEditMineButton(el, text); }
   $("log").appendChild(el);
   $("log").scrollTop = $("log").scrollHeight;
   if(role === "jarvis") formatAnswer(el.querySelector(".body"), String(text || ""));
@@ -11066,7 +11135,7 @@ function apprCardHtml(p, now){
   // One card on every screen (card-words.js): the label, then the PC's own
   // title for it - never the code name, and no tier word ("ask") to decode.
   let html =
-    `<div class="hdr"><span class="tier">Needs your OK</span></div>`
+    `<div class="hdr"><span class="tier"><svg class="needs-yes-hand" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9V3.5M7.5 8V2.5M10 8V3M12.5 9V4.5M3 7l2 2M12.5 9c0 3-1.8 5-4.3 5S5 12.2 3 7"/></svg>Needs your yes</span></div>`
     + `<div class="who">${apprEscape(apprTitle(p))}</div>`;
   if(raised){
     html += `<div class="raised"><b>${apprEscape(raised.text
@@ -12672,6 +12741,7 @@ function subscribe(){
     const d = dataOf(m);
     if (typeof d.serious === "boolean") reactor.setSerious(d.serious);
   });
+  es.addEventListener("screen_watch", (m) => reactor.setWatch(dataOf(m)));
   es.addEventListener("power", (m) => {
     const d = dataOf(m);
     reactor.setPower(typeof d.value === "string" ? d.value : d.mode);
@@ -13019,6 +13089,8 @@ subscribe();
     el.classList.remove("hud-nav-flash");
     void el.offsetWidth;               // restart the pulse on a second press
     el.classList.add("hud-nav-flash");
+    // The face may walk over and point at it (face-life.js).
+    window.dispatchEvent(new CustomEvent("jarvis:hud-point", { detail: el }));
   }
 
   function hudNavRoute(key) {

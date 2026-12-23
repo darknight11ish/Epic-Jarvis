@@ -13,6 +13,7 @@
     "core:webview:allow-set-webview-zoom",
     "core:webview:allow-internal-toggle-devtools",
     "appearance",
-    "face-voice-offer"
+    "face-voice-offer",
+    "face-studio"
   ]
 }

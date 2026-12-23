@@ -472,10 +472,8 @@ def t_face_voice_needs_an_animal_face():
     _show_face(d, "nucleus")
     check("a face that is not an animal: still the owner's own voice",
           V.face_voice() is None and V.builtin_voice()[2] == 0.0)
-    check("... and the line names the four animals and the robot",
-          "Monkey" in V.face_voice_view()["line"] and "Robot" in V.face_voice_view()["line"])
-    check("... the panda among them",
-          "Red Panda" in V.face_voice_view()["line"])
+    check("... and the line says which faces have one: an animal, or the Robot",
+          "Choose an animal or the Robot" in V.face_voice_view()["line"], V.face_voice_view()["line"])
     _show_face(d, ["redpanda"])
     check("a damaged face in appearance.json is no face", V.appearance_face() == "")
     check("GET /api/voice/voices carries it", V.status()["face_voice"] == V.face_voice_view())
@@ -705,7 +703,8 @@ def t_each_animal_keeps_its_own_answer():
     rows = {r["face"]: r["answer"] for r in out["face_voice"]["animals"]}
     check("... each animal's row carries its answer (null when never asked)",
           rows == {"redpanda": "keep", "pygmyowl": "use", "seaotter": None,
-                   "monkey": None, "robot": None}, rows)
+                   "monkey": None, "robot": None, "cat": None, "penguin": None,
+                   "axolotl": None, "dragon": None}, rows)
     _show_face(d, "redpanda")
     check("... and the panda keeps the normal built-in voice, switch on or not",
           V.face_voice() is None and V.builtin_voice() == default_builtin(),
@@ -799,8 +798,9 @@ def t_each_animal_voice_can_be_changed():
                                                 "semitones": -1.5, "pace": "faster"})],
           (EVENTS, AUDIT))
     rows = {r["face"]: r for r in out["face_voice"]["animals"]}
-    check("the view lists all four animals and the robot, the panda marked changed",
-          list(rows) == ["redpanda", "pygmyowl", "seaotter", "monkey", "robot"] and rows["redpanda"]["changed"]
+    check("the view lists all eight animals and the robot, the panda marked changed",
+          list(rows) == ["redpanda", "pygmyowl", "seaotter", "monkey", "robot",
+                         "cat", "penguin", "axolotl", "dragon"] and rows["redpanda"]["changed"]
           and not rows["pygmyowl"]["changed"] and rows["redpanda"]["voice"] == "Sarah"
           and rows["redpanda"]["own"] == {"speaker": "af_bella", "semitones": 2.0, "pace": "normal"},
           rows)

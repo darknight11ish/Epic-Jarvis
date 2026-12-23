@@ -103,7 +103,7 @@ MUTATING_INTENTS = {"settings_bool", "settings_choice", "settings_control",
                     "feature_switch", "control_set", "menu_visibility",
                     "settings_asks_first", "settings_tool", "settings_budget",
                     "settings_card_mode", "manner_from_now_on", "topic_mode",
-                    "animal_switch", "animal_sky", "animal_weather"}
+                    "animal_switch", "animal_sky", "animal_weather", "face_extra"}
 KEYED_INTENTS = {"settings_bool", "settings_choice", "feature_switch",
                  "control_set", "settings_control"}
 #: Intents that EXPLAIN or honestly refuse, never change state. Everything else
@@ -827,7 +827,7 @@ def main(argv=None):
     # Merged with the rows above: 55 + 4 -> 59 Switchable, 18 - 3 -> 15 PC-Only,
     # 105 - 1 -> 104 Command-Only.
     expected_label_counts = {
-        LAB_SWITCH: 59, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
+        LAB_SWITCH: 60, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
         LAB_COMMAND: 104, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,

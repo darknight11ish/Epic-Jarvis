@@ -85,6 +85,7 @@ import com.jarvis.client.ui.parts.Notice
 import com.jarvis.client.ui.parts.Pill
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
+import com.jarvis.client.ui.parts.Secondary
 import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.parts.Toggle
 import com.jarvis.client.ui.parts.pressable
@@ -261,6 +262,8 @@ fun AppearanceScreen(
      * under the face picker (owner, 2026-09-28). Null draws nothing.
      */
     faceVoiceOffer: (@Composable () -> Unit)? = null,
+    /** The Face studio (FaceStudioScreen.kt). Null hides its button. */
+    onOpenFaceStudio: (() -> Unit)? = null,
 ) {
     val chrome = LocalChrome.current
     // What the face is actually running with right now - what Auto picked, or
@@ -563,6 +566,16 @@ fun AppearanceScreen(
             item(key = "face") {
                 Section("Face") {
                     Plate {
+                        onOpenFaceStudio?.let {
+                            Secondary("Open the Face studio", modifier = Modifier.fillMaxWidth(), onClick = it)
+                            Gap(4)
+                            Text(
+                                "What it wears, its place, holidays, hanging out on your screen and the little helpers.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid,
+                            )
+                            Gap(12)
+                        }
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             // ONE live preview, not six.
                             //
@@ -845,7 +858,7 @@ fun AppearanceScreen(
                 Plate {
                     SwitchRow(
                         title = "More options",
-                        detail = if (moreOpen) null else "Glow, motion, text size, spacing and how Home behaves.",
+                        detail = if (moreOpen) null else "Glow, motion, text size, font, spacing and how Home behaves.",
                         checked = moreOpen,
                         onChange = { moreOpen = it },
                     )
@@ -965,6 +978,17 @@ fun AppearanceScreen(
                                     isSelected = { near(it, look.textScale) },
                                     label = { "${(it * 100).roundToInt()}%" },
                                     onPick = { onLookChange(look.copy(textScale = it)) },
+                                )
+                            }
+                            Setting(
+                                title = "Font",
+                                caption = "Easy to read is made to keep similar letters apart.",
+                            ) {
+                                Choices(
+                                    options = com.jarvis.client.data.FontPref.entries,
+                                    isSelected = { it == look.textFont },
+                                    label = { it.label },
+                                    onPick = { onLookChange(look.copy(textFont = it)) },
                                 )
                             }
                             Setting(title = "Panel edges") {

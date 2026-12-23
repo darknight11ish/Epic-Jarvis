@@ -150,6 +150,8 @@ import hashlib
 import importlib
 import json
 import os
+import tempfile
+import sys
 import re
 import sqlite3
 import threading
@@ -424,6 +426,7 @@ _JOB_REPEAT_CARDED = frozenset({"briefing_set"})
 #: conservatively rather than allowed to raise a card nobody counted.
 _JOB_CARDLESS = frozenset({
     "alarm_cancel", "alarm_set", "animal_device", "animal_sky", "animal_switch",
+    "face_extra",
     "briefing_cancel", "cloud_honesty", "focus_extend", "focus_lock", "focus_nag",
     "focus_pause", "focus_relief", "focus_research", "focus_resume", "focus_snooze",
     "focus_start", "focus_stop", "hud_edit", "live_idle_set", "lockdown_on",
@@ -1045,7 +1048,28 @@ def _config_dir() -> Path:
 
 def db_path() -> Path:
     env = os.environ.get("JARVIS_SCHEDULE_DB")
-    return Path(env) if env else _config_dir() / "schedule.db"
+    return Path(env) if env else _not_the_owners(_config_dir() / "schedule.db")
+
+
+_TEST_DB_DIR: Optional[str] = None
+
+
+def _not_the_owners(path: Path) -> Path:
+    """`path`, unless a test is about to use the owner's real schedule: then one
+    in a temporary folder. A suite's own settings variables do not move
+    jarvis_framework's folder, so test timers rang on the owner's PC (field
+    test 2026-12-23)."""
+    global _TEST_DB_DIR
+    if not (os.environ.get("JARVIS_SUITE_RUNNING")
+            or os.path.basename(sys.argv[0] if sys.argv else "").startswith("test_")):
+        return path
+    live = os.path.normcase(os.path.abspath(
+        os.path.join(os.path.expanduser("~"), ".openjarvis")))
+    if not os.path.normcase(os.path.abspath(path)).startswith(live + os.sep):
+        return path
+    if _TEST_DB_DIR is None:
+        _TEST_DB_DIR = tempfile.mkdtemp(prefix="jarvis-test-schedule-")
+    return Path(_TEST_DB_DIR) / "schedule.db"
 
 
 _SCHEMA = """

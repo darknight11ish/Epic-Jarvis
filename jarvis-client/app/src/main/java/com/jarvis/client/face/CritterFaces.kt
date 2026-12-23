@@ -77,6 +77,12 @@ abstract class CritterFace(
      */
     open fun talkingAt(t: Float): Boolean = false
 
+    /** How long each of its tricks lasts, in seconds (a tap, or "do a trick": the next one in turn). */
+    open val trickLens: FloatArray = FloatArray(0)
+
+    /** Where a point of its head is in this frame's picture, 0..1 across and down; null: it does not say. */
+    protected open fun headAt(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float): FloatArray? = null
+
     /** What the host remembered at the last state changes (see [CritterPose.Hist]). */
     protected fun hist(f: FaceFrame) =
         CritterPose.Hist(prev2 = f.prevState2, gap = f.prevGap, prevAmp = f.prevAmp, prevAmp2 = f.prevAmp2, past = f.past)
@@ -87,7 +93,12 @@ abstract class CritterFace(
      * switches, a focus session, the pauses, the moments, petting and a face
      * switch; see [CritterPose.Opts] and [AnimalFeed]).
      */
-    protected fun opts(f: FaceFrame) = f.behave.copy(calm = f.calmW, serious = f.seriousW, still = f.stillW)
+    protected fun opts(f: FaceFrame): CritterPose.Opts {
+        val o = f.behave.copy(calm = f.calmW, serious = f.seriousW, still = f.stillW)
+        val x = f.extra
+        // A trick asked for by hand plays even with the cute moments switched off.
+        return if (x.trick < 0) o else o.copy(trick = x.trick, trickAgo = x.trickAgo, cute = 1f)
+    }
 
     // The shell's spin rate. This receives the BORROWED movement (approval,
     // standby and banked arrive as IDLE, error as THINKING), so the desktop's
@@ -245,6 +256,25 @@ abstract class CritterFace(
 
     @Volatile private var lastPosed: Posed? = null
 
+    /**
+     * Where its orb is in this frame's picture, 0..1 across and down - the
+     * robot, which has none, the light on its chest. For the watching lens.
+     */
+    fun orbAt(f: FaceFrame, scene: SceneScript): List<Double>? {
+        val orb = if (id == "robot") floatArrayOf(0f, -0.42f, -0.3f) else uniformsOf(posed(f).pose, null)["uOrb"] ?: return null
+        val at = scene.call("project", id, listOf(orb[0], orb[1], orb[2]), f.yaw, f.pitch, 1) as? List<*> ?: return null
+        return listOf(toNum(at[0]), toNum(at[1]))
+    }
+
+    /** [headAt] for this frame, as the scene asks for it (what flies off a trick). */
+    fun headIn(f: FaceFrame): Any = SceneScript.function { a ->
+        headAt(posed(f).pose, toNum(a[0]).toFloat(), toNum(a[1]).toFloat(), toNum(a[2]).toFloat(), f.yaw, f.pitch)
+            ?.let { arrayListOf(0.5 + it[0] / 2.0, 0.5 - it[1] / 2.0) } ?: arrayListOf(0.5, 0.5)
+    }
+
+    /** Whether [headIn] knows (the four cubs do). */
+    fun tellsHead(f: FaceFrame): Boolean = headAt(posed(f).pose, 0f, 0f, 0f, 0f, 0f) != null
+
     private fun posed(f: FaceFrame): Posed {
         lastPosed?.let { if (it.frame === f) return it }
         val p = pose(f)
@@ -259,28 +289,39 @@ abstract class CritterFace(
         val p = posed.pose
         // Standby's dim follows the pose nodding off and waking (DimRule.sleep).
         paint.colorFilter = filterFor(DimRule.sleep(f.awakeDim, posed.overlay[0]), ground)
-        for ((name, v) in uniformsOf(p, f.mouth)) {
-            when (v.size) {
-                1 -> shader.setFloatUniform(name, v[0])
-                2 -> shader.setFloatUniform(name, v[0], v[1])
-                3 -> shader.setFloatUniform(name, v[0], v[1], v[2])
-                else -> shader.setFloatUniform(name, v[0], v[1], v[2], v[3])
-            }
-        }
-        shader.setFloatUniform("uHot", hot.red, hot.green, hot.blue)
-        shader.setFloatUniform("uCool", cool.red, cool.green, cool.blue)
-        // Dragging turns the camera round the animal, as it turns every other
-        // 3D face; there is no automatic spin - a character faces you.
-        shader.setFloatUniform("uYaw", f.yaw)
-        shader.setFloatUniform("uPit", f.pitch)
-        shader.setFloatUniform("uZoom", 1f)
-        shader.setFloatUniform("uTime", f.angle)
+        val uniforms = uniformsOf(p, f.mouth)
+        // What it wears: a second picture over the first, posed, turned and
+        // lit the same (CritterWear). Null while there is none.
+        val worn = CritterWear.ready(id, f.extra)
+        worn?.dress(f.extra, uniforms, paint.colorFilter)
         // No soft shadow on a small face or at Lower (AnimalPace.noShadow):
         // the animal's square, 4r, is the desktop's canvas, in device pixels.
-        shader.setFloatUniform(
-            "uNoShadow",
-            if (AnimalPace.noShadow(4f * r, FaceQuality.current.tier)) 1f else 0f,
-        )
+        val noShadow = if (AnimalPace.noShadow(4f * r, FaceQuality.current.tier)) 1f else 0f
+        /** Everything a picture of this frame needs, at centre ([x], [y]) and scale [u]. */
+        fun aim(s: android.graphics.RuntimeShader, x: Float, y: Float, u: Float) {
+            for ((name, v) in uniforms) {
+                when (v.size) {
+                    1 -> s.setFloatUniform(name, v[0])
+                    2 -> s.setFloatUniform(name, v[0], v[1])
+                    3 -> s.setFloatUniform(name, v[0], v[1], v[2])
+                    else -> s.setFloatUniform(name, v[0], v[1], v[2], v[3])
+                }
+            }
+            s.setFloatUniform("uHot", hot.red, hot.green, hot.blue)
+            s.setFloatUniform("uCool", cool.red, cool.green, cool.blue)
+            // Dragging turns the camera round the animal, as it turns every
+            // other 3D face; there is no automatic spin - a character faces
+            // you. While "Watch with me" is paused it turns its back.
+            s.setFloatUniform("uYaw", f.yaw + f.extra.turn)
+            s.setFloatUniform("uPit", f.pitch)
+            s.setFloatUniform("uZoom", 1f)
+            s.setFloatUniform("uTime", f.angle)
+            s.setFloatUniform("uNoShadow", noShadow)
+            s.setFloatUniform("uCenter", x, y)
+            s.setFloatUniform("uR", u)
+            // One pixel of the picture, for the shader's feathered outline.
+            s.setFloatUniform("uPx", 1f / u)
+        }
 
         // Same framing as Nucleus: the desktop's p = 1 is half its canvas,
         // which is 2r here. The animal is drawn over the square 4r a side
@@ -291,12 +332,14 @@ abstract class CritterFace(
         if (!canvas.isHardwareAccelerated || side < 1f) {
             // A software canvas (a bitmap snapshot) cannot hold an offscreen
             // layer. Trace at full size, as Nucleus does.
-            shader.setFloatUniform("uCenter", cx, cy)
-            shader.setFloatUniform("uR", 2f * r)
-            shader.setFloatUniform("uPx", 1f / (2f * r))
+            aim(shader, cx, cy, 2f * r)
             // The same paint as the layer below, so the same dim. (It was a
             // ShaderBrush of the same shader; a Paint carries the filter.)
             canvas.drawRect(cx - 2f * r, cy - 2f * r, cx + 2f * r, cy + 2f * r, paint)
+            if (worn != null) {
+                aim(worn.shader, cx, cy, 2f * r)
+                canvas.drawRect(cx - 2f * r, cy - 2f * r, cx + 2f * r, cy + 2f * r, worn.paint)
+            }
             drawZs(this, cx, cy, r, f, p)
             return@with
         }
@@ -308,10 +351,8 @@ abstract class CritterFace(
         val need = kotlin.math.ceil(side * traceScale()).toInt().coerceAtLeast(64)
         val px = (need + LAYER_STEP - 1) / LAYER_STEP * LAYER_STEP
         val k = px / side
-        shader.setFloatUniform("uCenter", px / 2f, px / 2f)
-        shader.setFloatUniform("uR", 2f * r * k)
-        // One pixel of the small picture, for the shader's feathered outline.
-        shader.setFloatUniform("uPx", 1f / (2f * r * k))
+        aim(shader, px / 2f, px / 2f, 2f * r * k)
+        if (worn != null) aim(worn.shader, px / 2f, px / 2f, 2f * r * k)
 
         // For the Face editor's readout: traced / drawn, the live face only.
         if (!f.still) FaceQuality.noteTrace(px, kotlin.math.round(side).toInt())
@@ -320,6 +361,7 @@ abstract class CritterFace(
         val rec = node.beginRecording(px, px)
         try {
             rec.drawRect(0f, 0f, px.toFloat(), px.toFloat(), paint)
+            if (worn != null) rec.drawRect(0f, 0f, px.toFloat(), px.toFloat(), worn.paint)
         } finally {
             node.endRecording()
         }
@@ -412,6 +454,7 @@ object RedPanda : CritterFace("redpanda", "Red Panda", CritterShaders.RED_PANDA)
     override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
         CritterPose.busy(state, t, since, opts)
     override fun talkingAt(t: Float) = CritterPose.gesturing(t)
+    override val trickLens get() = CritterPose.CUTE_LEN
 }
 
 /** The pygmy owl on its branch, its orb floating beside it. */
@@ -424,6 +467,7 @@ object PygmyOwl : CritterFace("pygmyowl", "Pygmy Owl", CritterShaders.PYGMY_OWL)
     override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
         OwlPose.busy(state, t, since, opts)
     override fun talkingAt(t: Float) = OwlPose.gesturing(t)
+    override val trickLens get() = OwlPose.CUTE_LEN
 }
 
 /** The sea otter afloat in its pool, a glowing pebble on its chest. */
@@ -436,6 +480,7 @@ object SeaOtter : CritterFace("seaotter", "Sea Otter", CritterShaders.SEA_OTTER)
     override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
         OtterPose.busy(state, t, since, opts)
     override fun talkingAt(t: Float) = OtterPose.gesturing(t)
+    override val trickLens get() = OtterPose.CUTE_LEN
 }
 
 /**
@@ -451,6 +496,7 @@ object Monkey : CritterFace("monkey", "Monkey", CritterShaders.MONKEY) {
     override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
         MonkeyPose.busy(state, t, since, opts)
     override fun talkingAt(t: Float) = MonkeyPose.gesturing(t)
+    override val trickLens get() = MonkeyPose.CUTE_LEN
 }
 
 /**
@@ -471,13 +517,70 @@ object Robot : CritterFace("robot", "Robot", CritterShaders.ROBOT) {
     override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
         RobotPose.busy(state, t, since, opts)
     override fun talkingAt(t: Float) = RobotPose.gesturing(t)
+    override val trickLens get() = RobotPose.CUTE_LEN
+}
+
+/** The cat (the owner, 2026-12-22): grey and striped, its orb in its lap, its tail never quite still. */
+object Cat : CritterFace("cat", "Cat", CritterShaders.CAT) {
+    override fun pose(f: FaceFrame) =
+        CatPose.pose(f.state, f.prevState, f.hitchPhase, f.t, f.amp, hist = hist(f), opts = opts(f))
+    override fun uniformsOf(p: FloatArray, mouth: FloatArray?) = CatPose.uniforms(p, mouth)
+    override fun overlayOf(p: FloatArray, yaw: Float, pitch: Float) = CatPose.overlay(p, yaw, pitch, 1f)
+    override fun busyAt(state: FaceState, t: Float) = CatPose.busy(state, t)
+    override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
+        CatPose.busy(state, t, since, opts)
+    override fun talkingAt(t: Float) = CatPose.gesturing(t)
+    override val trickLens get() = CatPose.lens
+    override fun headAt(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float) = CatPose.point(p, x, y, z, yaw, pitch)
+}
+
+/** The penguin: smooth and round, its orb on its feet, its flippers doing the talking. */
+object Penguin : CritterFace("penguin", "Penguin", CritterShaders.PENGUIN) {
+    override fun pose(f: FaceFrame) =
+        PenguinPose.pose(f.state, f.prevState, f.hitchPhase, f.t, f.amp, hist = hist(f), opts = opts(f))
+    override fun uniformsOf(p: FloatArray, mouth: FloatArray?) = PenguinPose.uniforms(p, mouth)
+    override fun overlayOf(p: FloatArray, yaw: Float, pitch: Float) = PenguinPose.overlay(p, yaw, pitch, 1f)
+    override fun busyAt(state: FaceState, t: Float) = PenguinPose.busy(state, t)
+    override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
+        PenguinPose.busy(state, t, since, opts)
+    override fun talkingAt(t: Float) = PenguinPose.gesturing(t)
+    override val trickLens get() = PenguinPose.lens
+    override fun headAt(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float) = PenguinPose.point(p, x, y, z, yaw, pitch)
+}
+
+/** The axolotl: a wide, soft head and six feathery gills, half afloat. */
+object Axolotl : CritterFace("axolotl", "Axolotl", CritterShaders.AXOLOTL) {
+    override fun pose(f: FaceFrame) =
+        AxolotlPose.pose(f.state, f.prevState, f.hitchPhase, f.t, f.amp, hist = hist(f), opts = opts(f))
+    override fun uniformsOf(p: FloatArray, mouth: FloatArray?) = AxolotlPose.uniforms(p, mouth)
+    override fun overlayOf(p: FloatArray, yaw: Float, pitch: Float) = AxolotlPose.overlay(p, yaw, pitch, 1f)
+    override fun busyAt(state: FaceState, t: Float) = AxolotlPose.busy(state, t)
+    override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
+        AxolotlPose.busy(state, t, since, opts)
+    override fun talkingAt(t: Float) = AxolotlPose.gesturing(t)
+    override val trickLens get() = AxolotlPose.lens
+    override fun headAt(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float) = AxolotlPose.point(p, x, y, z, yaw, pitch)
+}
+
+/** The little dragon: small wings, a ridge down its back, and smoke rings. */
+object Dragon : CritterFace("dragon", "Dragon", CritterShaders.DRAGON) {
+    override fun pose(f: FaceFrame) =
+        DragonPose.pose(f.state, f.prevState, f.hitchPhase, f.t, f.amp, hist = hist(f), opts = opts(f))
+    override fun uniformsOf(p: FloatArray, mouth: FloatArray?) = DragonPose.uniforms(p, mouth)
+    override fun overlayOf(p: FloatArray, yaw: Float, pitch: Float) = DragonPose.overlay(p, yaw, pitch, 1f)
+    override fun busyAt(state: FaceState, t: Float) = DragonPose.busy(state, t)
+    override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) =
+        DragonPose.busy(state, t, since, opts)
+    override fun talkingAt(t: Float) = DragonPose.gesturing(t)
+    override val trickLens get() = DragonPose.lens
+    override fun headAt(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float) = DragonPose.point(p, x, y, z, yaw, pitch)
 }
 
 /**
- * Compiles all five character faces' shaders (the four animals and the robot) on the calling thread - meant for a
+ * Compiles every character face's shader (the eight animals and the robot) on the calling thread - meant for a
  * background one ([kotlinx.coroutines.Dispatchers.Default]). Appearance
  * calls it when it opens: its picker draws a still of every face, and
- * compiling four large animal shaders on the main thread the first time
+ * compiling nine large shaders on the main thread the first time
  * those stills are drawn cost the frame. Drawing is unchanged; each
  * animal's first draw just finds its shader already built.
  */
@@ -487,4 +590,8 @@ fun warmCritterShaders() {
     SeaOtter.warm()
     Monkey.warm()
     Robot.warm()
+    Cat.warm()
+    Penguin.warm()
+    Axolotl.warm()
+    Dragon.warm()
 }

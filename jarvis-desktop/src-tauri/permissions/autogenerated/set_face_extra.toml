@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-face-extra"
+description = "Enables the set_face_extra command without any pre-configured scope."
+commands.allow = ["set_face_extra"]
+
+[[permission]]
+identifier = "deny-set-face-extra"
+description = "Denies the set_face_extra command without any pre-configured scope."
+commands.deny = ["set_face_extra"]

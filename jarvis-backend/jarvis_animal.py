@@ -85,6 +85,8 @@ except Exception:  # pragma: no cover - shipped beside it on the PC
     fw = None  # type: ignore
 
 PATH = "/api/animal"
+#: jarvis_face_extras.PATH, answered by the same install() (no patch of its own).
+EXTRAS_PATH = "/api/face-extras"
 
 # --------------------------------------------------------------------------
 #   Words both apps show (jarvis-desktop/src/animal-shared.js and the phone's
@@ -210,6 +212,8 @@ _BY_ID = {s.id: s for s in SWITCHES}
 #: it and no request can set it. The doze watcher (start_doze_watch) rings the
 #: same `appearance` doorbell when it flips, so every face re-reads it.
 DOZING = "dozing"
+#: Not a switch either: jarvis_face_extras.public(), when that module is here.
+EXTRAS = "extras"
 
 DEFAULTS = {**{s.id: s.default for s in SWITCHES}, DOZING: False}
 
@@ -497,6 +501,13 @@ def values() -> dict:
     the one read-only entry, worked out now."""
     out = _stored_values()
     out[DOZING] = dozing(out)
+    try:
+        # What it wears, where it is and how free it is to move (2026-12-22):
+        # jarvis_face_extras' own table, carried in the same document.
+        import jarvis_face_extras
+        out[EXTRAS] = jarvis_face_extras.public()
+    except Exception:
+        pass
     return out
 
 
@@ -701,19 +712,23 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 
     def do_GET(self):
         route = urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
-        if route != PATH:
+        if route not in (PATH, EXTRAS_PATH):
             return get0(self)
         if not _allowed(self):
             return None
         try:
-            code, out = handle_get()
+            if route == EXTRAS_PATH:
+                import jarvis_face_extras
+                code, out = jarvis_face_extras.handle_get()
+            else:
+                code, out = handle_get()
         except Exception as exc:
             code, out = 503, {"available": False, "error": type(exc).__name__}
         return self._send(code, out)
 
     def do_POST(self):
         route = urlsplit(str(getattr(self, "path", "") or "")).path.rstrip("/")
-        if route != PATH:
+        if route not in (PATH, EXTRAS_PATH):
             return post0(self)
         if not _allowed(self):
             return None
@@ -722,7 +737,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
         except Exception as exc:
             return self._send(400, {"error": type(exc).__name__})
         try:
-            code, out = handle_post(body)
+            if route == EXTRAS_PATH:
+                import jarvis_face_extras
+                code, out = jarvis_face_extras.handle_post(body)
+            else:
+                code, out = handle_post(body)
         except Exception as exc:
             code, out = 503, {"available": False, "error": type(exc).__name__}
         return self._send(code, out)
@@ -733,6 +752,11 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     handler_cls.do_POST = do_POST
     # "Doze in quiet hours": the faces hear the window's edges as they pass.
     start_doze_watch()
+    try:
+        import jarvis_face_extras
+        jarvis_face_extras.start_watch()
+    except Exception:
+        pass
     v = values()
     on = [s.label for s in SWITCHES if v[s.id]]
     return "  animal     Animal options: " + (", ".join(on) if on else "all off")

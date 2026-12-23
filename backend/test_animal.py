@@ -178,9 +178,13 @@ def t_defaults():
           "seasonal off",
           v == {"still": False, "nods": True, "focus_buddy": True, "acks": True,
                 "petting": True, "cute_moments": True, "sleepy": True, "seasonal": False,
-                "dozing": False}, v)
+                "dozing": False,
+                "extras": AN.values()["extras"]}, v)
+    check("... and the Face studio's options ride along (jarvis_face_extras)",
+          isinstance(v["extras"].get("v"), dict) and v["extras"]["v"]["holidays"] is True)
     AN.settings_path().write_text("{not json", encoding="utf-8")
-    check("a damaged file is the defaults", AN.values() == AN.DEFAULTS)
+    check("a damaged file is the defaults",
+          {k: x for k, x in AN.values().items() if k != AN.EXTRAS} == AN.DEFAULTS)
     AN.settings_path().write_text(json.dumps({"switches": {"still": "yes", "nods": False}}),
                                   encoding="utf-8")
     check("only a real true/false is read; the rest are defaults",
@@ -203,7 +207,7 @@ def t_defaults():
           not any("next update" in (s.on_said + s.off_said + s.detail) for s in AN.SWITCHES))
     v = AN.view()
     check("the view lists every switch, in order, with its value",
-          [s["id"] for s in v["switches"]] == ids and v["values"] == AN.DEFAULTS
+          [s["id"] for s in v["switches"]] == ids and {k: x for k, x in v["values"].items() if k != AN.EXTRAS} == AN.DEFAULTS
           and all("coming" not in s for s in v["switches"]) and v["coming"])
 
 
@@ -438,7 +442,7 @@ def t_unclear_is_asked_never_guessed():
     for phrase in ("turn off the animal", "make the animal happier", "change the animal"):
         r = go(phrase)
         check(f"{phrase!r} is asked back", r and r.intent == "animal_ask" and "?" in r.reply
-              and AN.values() == AN.DEFAULTS, r and r.reply)
+              and {k: x for k, x in AN.values().items() if k != AN.EXTRAS} == AN.DEFAULTS, r and r.reply)
     for phrase in ("turn off the lights", "stop", "what's the weather",
                    "remind me to feed the animal at 5pm", "open the door",
                    "turn on background learning", "stop focus"):

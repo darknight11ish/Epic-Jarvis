@@ -89,6 +89,9 @@ object NotificationIds {
     // this phone's own updater (net/PhoneAppUpdate.kt).
     const val PHONE_UPDATE = 0x3208
 
+    // "Atlas has a question for you" (2026-12-22, ChoiceNotifier): one notice.
+    const val CHOICE = 0x320B
+
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
     const val APPROVAL_FIRST = 0x4B00
@@ -117,6 +120,7 @@ object NotificationIds {
         "CALL_RECORD_WAITING" to CALL_RECORD_WAITING,
         "JOB_DONE" to JOB_DONE,
         "QUOTE" to QUOTE,
+        "CHOICE" to CHOICE,
         "COUNTER" to COUNTER,
         "PLACE_REMINDER" to PLACE_REMINDER,
         "UNKNOWN_CALLER" to UNKNOWN_CALLER,
