@@ -135,6 +135,11 @@
           />
           <button class="btn ghost small" id="settings-search-clear" type="button" hidden>Clear</button>
         </div>
+        <!-- "Change it" (settings-ask.js): a typed change is shown, then pressed. -->
+        <div class="settings-ask" id="settings-ask" role="status" hidden>
+          <span class="settings-ask-words" id="settings-ask-words"></span>
+          <button class="btn small" id="settings-ask-change" type="button">Change</button>
+        </div>
         <p class="settings-search-hint" id="settings-search-status">Type a word to show only the settings that match.</p>
         <p class="settings-search-none" id="settings-search-none" hidden>
           <span id="settings-search-none-words"></span>
@@ -4988,6 +4993,7 @@
     <script type="module" src="switches-on.js"></script>
     <script type="module" src="first-run-settings.js"></script>
     <script type="module" src="settings-search.js"></script>
+    <script type="module" src="settings-ask.js"></script>
     <script type="module" src="settings.js"></script>
     <script type="module" src="settings-more.js"></script>
 <script type="module" src="feature-directory-ui.js"></script>

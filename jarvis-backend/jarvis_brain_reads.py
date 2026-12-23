@@ -799,6 +799,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
 
     styles += _install_search_everywhere(handler_cls, origin_ok, token_ok, read_body)
 
+    styles += _install_setting_preview(handler_cls, origin_ok, token_ok, read_body)
+
     styles += _install_routines(handler_cls, origin_ok, token_ok, read_body)
 
     styles += _install_chat_fullness(handler_cls, origin_ok, token_ok, read_body)
@@ -927,6 +929,18 @@ def _install_search_everywhere(handler_cls, origin_ok, token_ok, read_body) -> s
         return (f"\n  search     NOT ON ({type(exc).__name__}) - Search everywhere's "
                 "settings are off until jarvis_search_everywhere.py is back: run "
                 "apply-patches.ps1 again")
+
+def _install_setting_preview(handler_cls, origin_ok, token_ok, read_body) -> str:
+    """The Settings box's "what would this change?" (jarvis_setting_preview.py,
+    2026-12-22): POST /api/setting-preview, which changes nothing. Never raises."""
+    try:
+        import jarvis_setting_preview
+        return "\n" + jarvis_setting_preview.install(handler_cls, origin_ok=origin_ok,
+                                                      token_ok=token_ok, read_body=read_body)
+    except Exception as exc:
+        return (f"\n  preview    NOT ON ({type(exc).__name__}) - Setting preview is off until "
+                "jarvis_setting_preview.py is back: run apply-patches.ps1 again")
+
 
 def _install_hands_off(handler_cls, origin_ok, token_ok, read_body) -> str:
     """Hands off, you take over (jarvis_hands_off.py, 2026-12-19): GET and POST

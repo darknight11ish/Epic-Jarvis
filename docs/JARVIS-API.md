@@ -46599,3 +46599,12 @@ unless the owner says `always`. Fixes apply only to `dictate` clips, never to
 a talk, wake or Live turn. Only pairs of words are kept, never a sentence or
 audio, in `voice_fixes.enc`, encrypted with a key in Credential Manager. It is
 not in backups.
+
+## Setting preview (2026-12-22)
+
+What a typed sentence **would** change, for the Settings search box's "Change it" row. In `backend/jarvis_setting_preview.py`; installed by `jarvis_brain_reads.install()`, so no new patch.
+
+- **`POST /api/setting-preview`** `{"text": "turn off web search"}` → `{"ok": true, "change": {"what": "Web search", "to": "off", "now": "on"}}`, or `"change": null` when the sentence is not exactly one change. `now` is `null` for a setting an app keeps itself. **It changes nothing** and keeps nothing. **400** without a `text`, **413** above 4 KB.
+- Shown for an app setting the PC app keeps, an on/off switch and a named choice. Questions, sentences with "and" or "then", and anything else answer `null`.
+- **Desktop:** the Change button sends the same sentence through the Atlas bar as ordinary chat, so approval cards and refusals are chat's own. Held while the link is stale. An older PC shows no row.
+- **Phone:** not built yet.

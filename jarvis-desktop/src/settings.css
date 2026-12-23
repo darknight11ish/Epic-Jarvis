@@ -321,6 +321,25 @@ body:not(.settings-short) .settings-more-note { display: none; }
   color: var(--text);
 }
 
+/* The "Change it" row (settings-ask.js). While it shows, a sentence that
+   matches no card is not "nothing matches". */
+.settings-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+.settings-ask[hidden] {
+  display: none;
+}
+.settings-search.has-change .settings-search-none {
+  display: none;
+}
+
 .settings-search-none-back {
   display: block;
   font-size: var(--text-xs);
