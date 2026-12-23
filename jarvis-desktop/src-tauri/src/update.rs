@@ -493,6 +493,30 @@ fn finish(mut status: Status) -> Status {
     status
 }
 
+/// The PC's offline mode, as last heard: asked now, and remembered for the
+/// start-up look, which can run before the backend is up.
+const OFFLINE_SEEN: &str = "updates.offline_mode_seen";
+
+async fn offline_mode(app: &AppHandle) -> bool {
+    let store = app.store(commands::SETTINGS_STORE).ok();
+    let asked = crate::asks_first::get_asks_first(app.clone())
+        .await
+        .ok()
+        .and_then(|view| view.get("offline")?.get("on")?.as_bool());
+    match asked {
+        Some(on) => {
+            if let Some(store) = &store {
+                store.set(OFFLINE_SEEN, on);
+            }
+            on
+        }
+        None => store
+            .and_then(|s| s.get(OFFLINE_SEEN))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+    }
+}
+
 /// Asks the endpoint whether there is anything newer. Downloads nothing.
 pub async fn look(app: &AppHandle) -> Status {
     let mut status = base(app);
@@ -504,6 +528,12 @@ pub async fn look(app: &AppHandle) -> Status {
         );
         // NO checked_at here on purpose: this build never asked anything, so a
         // time would say a check happened that did not.
+        return finish(status);
+    }
+
+    if offline_mode(app).await {
+        // No checked_at: nothing was asked.
+        status.error = Some("Offline mode is on, so Atlas did not check for updates.".to_string());
         return finish(status);
     }
 

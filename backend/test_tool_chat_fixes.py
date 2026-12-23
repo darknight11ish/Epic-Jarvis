@@ -485,7 +485,9 @@ check("a small model's chat carries at most six tools forward",
       len(little) <= max(AG8.SMALL_MODEL_STICKY, AG8.SMALL_MODEL_DIET_LIMIT), little)
 check("CONTROL: a big model's list is unchanged by any of this",
       shown8("remind me at 5 to call the garage", False)
-      == AG8.tool_diet_selection("remind me at 5 to call the garage", NAMES8)["tools"])
+      == AG8._with_basics(
+          AG8.tool_diet_selection("remind me at 5 to call the garage", NAMES8)["tools"],
+          NAMES8, "remind me at 5 to call the garage"))
 def _small_marked_before_fill():
     for fn in _ast.walk(_AG_TREE):
         if not isinstance(fn, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
