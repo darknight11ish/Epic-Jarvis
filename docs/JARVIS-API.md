@@ -990,6 +990,12 @@ only: no card, nothing leaves the device.
 own Text size buttons up or down) or a percent, `"90"`, `"100"`, `"120"`, `"130"` or
 `"150"`, which each app takes to its nearest button.
 
+**`text_font`** (2026-12-22), on both apps: `"atlas"` (the look as shipped), `"system"`
+(the device's plain font) or `"easy"` (Atkinson Hyperlegible, bundled in both apps). Each
+app keeps its own: the desktop in localStorage `jarvis.font` (`font-choice.js`), the
+phone in its Look record (`Look.textFont`). On the phone the usual font already is the
+phone's own, so `"atlas"` and `"system"` look the same there and only two buttons show.
+
 **`phone_volume`** (2026-12-22), the phone only: `"up"`, `"down"`, `"mute"`, `"unmute"` or
 `"0"` to `"100"` in tens - the phone's media volume. Asked at the PC, "turn the volume
 down" presses the PC's own volume keys instead (`jarvis_media.volume`, no route).

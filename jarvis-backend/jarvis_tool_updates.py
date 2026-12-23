@@ -287,6 +287,7 @@ GITHUB_PROJECTS: tuple = (
     "GiggleWang/MobileAgent-Android",
     "GitHub30/winocr",
     "gitleaks/gitleaks",
+    "google/fonts",
     "google-ai-edge/LiteRT-LM",
     "h4ckf0r0day/obscura",
     "HKUDS/LightRAG",

@@ -10947,6 +10947,12 @@ def _app_setting(s: str) -> Optional[Intent]:
         if value is not None:
             return Intent("app_setting", {"key": "theme", "value": value})
         return None
+    m = _APP_FONT.fullmatch(s)
+    if m:
+        word = m.group("value") or "easy to read"
+        value = R.app_setting("text_font").options().get(_squash(word))
+        if value is not None:
+            return Intent("app_setting", {"key": "text_font", "value": value})
     value = _text_size_value(s)
     if value is not None:
         return Intent("app_setting", {"key": "text_size", "value": value})
@@ -10994,6 +11000,17 @@ _TEXT_SIZE = re.compile(
     r"|(?:the |this |your )?(?:text|font)(?: size)? is (?:too|way too|a bit too) "
     r"(?P<wrong>small|tiny|little|big|large)"
     r"|(?:i want |use |give me )?(?P<bare>bigger|larger|smaller) (?:text|font|letters)"
+    r")" + _APP_TAIL)
+
+
+#: "Use the easy to read font", "switch to the system font", "make the text
+#: easier to read" (2026-12-22). "Set the font to ..." goes through _APP_SET.
+_APP_FONT = re.compile(
+    r"(?:please )?(?:"
+    r"(?:use|switch to|change to|go back to|give me) (?:the |a |an |your )?"
+    r"(?P<value>easy[- ]to[- ]read|easier[- ]to[- ]read|readable|hyperlegible|system|plain|atlas|normal|default|standard)"
+    r" (?:font|typeface)"
+    r"|make (?:the |my )?(?:text|font|writing) (?:easier to read|more readable)"
     r")" + _APP_TAIL)
 
 
