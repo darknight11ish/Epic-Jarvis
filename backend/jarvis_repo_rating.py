@@ -207,6 +207,9 @@ def rate(meta: Optional[dict], paths: list, texts: list, *, found: int, read: in
         if isinstance(lic, dict) and lic.get("spdx_id") not in (None, "NOASSERTION"):
             trust += 1
             t_why.append(f"it has a licence ({lic.get('spdx_id')})")
+        elif isinstance(lic, dict):
+            t_why.append("its licence is not a standard one, so read its LICENSE file "
+                         "before copying anything")
         else:
             t_why.append("it has no clear licence")
         if meta.get("archived"):

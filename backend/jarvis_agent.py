@@ -22485,6 +22485,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # empty on every ordinary turn, so no tokens and the same bytes as before).
     out = with_grant_note(out, grant_note)
     out = with_web_note(out, web_note and not crisis)
+    if not crisis:
+        out = with_licence_note(out)
     # The Personalize Jarvis quiz (Wave B, 2026-11-03): ONE line only while the
     # quiz is unfinished AND its notification switch is on, so a finished owner
     # pays no tokens, an owner who turned the reminder off is not reminded in
@@ -26056,6 +26058,36 @@ def _unread_github_line(text: str, steps: list, spoken: bool = False) -> str:
     return ""
 
 
+def _unchecked_claim_line(text: str, steps: list) -> str:
+    """A licence stated with nothing read, or a failed check reported as done,
+    or "". A missing or broken jarvis_claims.py adds nothing."""
+    try:
+        import jarvis_claims
+        return jarvis_claims.unchecked_claim_line(text, steps)
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
+_LICENCE_ASK = re.compile(r"\blicen[cs](?:e|es|ed|ing)\b", re.I)
+_LICENCE_NOTE = ("Before saying what licence a project has, read its own LICENSE file or "
+                 "page with a tool. If you did not read it, say you could not check. A "
+                 "licence with extra conditions is not MIT or BSD: say what the extra "
+                 "condition is. feature_guide only knows Atlas's own features.")
+
+
+def with_licence_note(msgs: list) -> list:
+    """A copy with that note before the newest user message, when it asks about
+    a licence. Every other turn keeps the exact bytes it had."""
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not _LICENCE_ASK.search(_newest_user_text(msgs) or ""):
+        return list(msgs)
+    at = users[-1]
+    msg = {"role": "system", "content": _LICENCE_NOTE}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
 # --------------------------------------------------------------------------
 #   Claims an answer cannot back: a search, the feature guide's contents, a
 #   calculation, or a setting that "is not available" (D1c, D2, D5, D7 - the
@@ -26998,6 +27030,9 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
             line = ""
         if line:
             kinds.append(("claim", line))
+    line = _unchecked_claim_line(text, list(steps or ()))
+    if line:
+        kinds.append(("claim", line))
     # The approval-CARD claim needs the turn's own card count, which is not in
     # the model's words: taken from the caller when it passes one, else from the
     # turn's _TurnWatch. None means "this caller cannot tell", never zero - a
