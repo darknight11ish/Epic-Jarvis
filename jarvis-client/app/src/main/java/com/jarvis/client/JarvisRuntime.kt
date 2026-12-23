@@ -9815,6 +9815,16 @@ object JarvisRuntime {
      * and the desktop's `brain_schedule_act`. @return whether it changed, and
      * the sentence to show.
      */
+    suspend fun scheduleEdit(body: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        return when (val r = api.scheduleWrite(com.jarvis.client.net.Schedule.ACT_PATH, body)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Schedule.said(r.value).also {
+                _scheduleTick.update { n -> n + 1 }
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+    }
+
     suspend fun scheduleAct(id: String, action: String): Pair<Boolean, String> {
         actionBlocker()?.let { return false to it }
         val body = com.jarvis.client.net.Schedule.actBody(id, action)
