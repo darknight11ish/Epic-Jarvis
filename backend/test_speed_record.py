@@ -432,6 +432,22 @@ def t_the_tool_loop_asks_for_and_hands_over_prompt_reuse():
           nrow and nrow.get("prompt_eval_ms") == 84 and nrow.get("load_ms") == 13
           and "cached_tokens" not in nrow, nrow)
 
+    # The "Tokens and speed under answers" line (2026-12-22).
+    rnd3 = AG._Round()
+    AG._read_chunk(AG._native_as_chunk({
+        "message": {"role": "assistant", "content": "ok"}, "done": True,
+        "eval_count": 42, "eval_duration": 1_000_000_000}), rnd3, lambda _t: None)
+    check("native eval_duration becomes eval_ms", rnd3.eval_ms == 1000, rnd3.eval_ms)
+    line = AG._usage_line({"prompt": 812, "completion": 143,
+                           "timed_tokens": 42, "timed_ms": 1000})
+    check("the usage line carries the counts and the speed",
+          line == ': jarvis-usage {"in":812,"out":143,"per_second":42.0}', line)
+    check("an unknown count is left out, never 0",
+          AG._usage_line({"prompt": None, "completion": 7}) == ': jarvis-usage {"out":7}')
+    check("... and with nothing known there is no line",
+          AG._usage_line({"prompt": None, "completion": None,
+                          "timed_tokens": 0, "timed_ms": 0}) is None)
+
 
 def t_reuse_share_on_the_screens():
     """Milestone 7 (2026-09-28): the share of the prompt Ollama reused, from a

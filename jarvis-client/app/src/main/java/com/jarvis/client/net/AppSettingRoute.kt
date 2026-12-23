@@ -53,6 +53,7 @@ object AppSettingRoute {
         "tab_dots" to ON_OFF,
         "answer_thumbs" to ON_OFF,
         "answer_steps" to ON_OFF,
+        "answer_usage" to ON_OFF,
         "task_board" to ON_OFF,
         "job_card" to ON_OFF,
         "floating_bubble" to ON_OFF,

@@ -20,6 +20,7 @@ import { saveSwitchStyle } from "./switch-style.js";
 import { CARD_KEY, saveCardSetting } from "./needs-you-card.js";
 import { saveThumbs } from "./answer-thumbs.js";
 import { saveSteps } from "./answer-steps.js";
+import { saveUsage } from "./answer-usage.js";
 import { BOARD_KEY, saveBoard } from "./task-board.js";
 import { saveJob } from "./job-card.js";
 
@@ -53,6 +54,7 @@ export const PC_KEYS = Object.freeze({
   // Thumbs under answers (2026-12-19): answer-thumbs.js.
   answer_thumbs: ["on", "off"],
   answer_steps: ["on", "off"],
+  answer_usage: ["on", "off"],
   task_board: ["on", "off"],
   job_card: ["on", "off"],
 });
@@ -238,6 +240,10 @@ export async function applyAppSetting(change, deps) {
       }
       case "answer_steps": {
         const save = typeof deps.saveSteps === "function" ? deps.saveSteps : saveSteps;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "answer_usage": {
+        const save = typeof deps.saveUsage === "function" ? deps.saveUsage : saveUsage;
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "glass": {
