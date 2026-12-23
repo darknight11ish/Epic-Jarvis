@@ -9390,6 +9390,31 @@ _CARDS_ITSELF_ON = frozenset({
     "wifi_auto_reconnect", "price_radar", "product_check", "vault_organizer",
 })
 
+#: Switches whose SAFER direction applies at once when asked for in chat or
+#: Live, with no card (the owner's choice of 2026-12-23: "skip for safer
+#: changes"). The value is that direction: False = turning it OFF is safer,
+#: True = turning it ON is. A CLOSED LIST, because "off" is not always safer:
+#: a switch not named here keeps its card in both directions. Left out on
+#: purpose: chat history (what is not kept cannot be got back), and alarm,
+#: reminder and other notifications (turning one off can mean missing it).
+_SAFER_AT_ONCE: dict = {
+    **dict.fromkeys((
+        "web_search", "web_archive", "sandbox_exec", "headless_browser",
+        "screen_picture", "media_index", "forms_after_search", "website_logins",
+        "auto_tools", "pay_saved_card", "lights_without_card", "handsfree",
+        "talk_to_type", "voice_check_locked", "live_wake_alone_starts",
+        "pr_worker", "big_coder", "wifi_auto_reconnect", "price_radar",
+        "product_check", "vault_organizer", "checkin_list", "routines_enabled",
+        "background_learning", "learn_sensitive_topics", "learn_paraphrase",
+        "call_recording", "call_recording_consent", "show_where_enabled",
+        "timeline_chats", "timeline_habits", "timeline_mood",
+        "search_everywhere_chats", "search_everywhere_facts",
+        "search_everywhere_files", "search_everywhere_notes",
+    ), False),
+    "ask_before_every_search": True,
+    "coaching_paused": True,
+}
+
 #: The gate action and the words used when it cannot ask or is refused.
 CHAT_CHANGE_ACTION = "change_own_config"
 _CHAT_CARD_FAILED = ("I could not put that change to you on a card just now, so "
@@ -9450,6 +9475,8 @@ def chat_change_needs_card(setting, value) -> tuple:
         if now == want:
             return False, "", ""
         if value and setting.key in _CARDS_ITSELF_ON:
+            return False, "", ""
+        if bool(value) == _SAFER_AT_ONCE.get(setting.key):
             return False, "", ""
         return True, str(now or "unknown"), want
     if isinstance(setting, ChoiceSetting):

@@ -38,10 +38,12 @@ temperature 0, 13 of 21 at the model's normal setting. It was not re-run after l
 
 ## Cards
 
-A switch changed by chat or Live shows a card first, **in either direction, including turning something off** (the 2026-12-16
-behaviour, `chat_change_needs_card`). The action is `change_own_config`, which cannot be set to skip the card. Look and wording
-changes apply at once. A spoken "yes" never approves a card, so in Live you still have to tap. Some settings can only be changed
-on the PC.
+**As reviewed (on `main`):** a switch changed by chat or Live shows a card first in either direction, including turning something off
+(`chat_change_needs_card`). The action is `change_own_config`, which cannot be set to skip the card. Look and wording changes apply at
+once. A spoken "yes" never approves a card, so in Live you still have to tap. Some settings can only be changed on the PC.
+
+**Changed on this branch (the owner's choice, 2026-12-23):** for a fixed list of switches the safer direction now applies at once, with
+undo. Chat history, alarms, reminders, notifications, named choices and number limits keep their cards.
 
 ## Misfires found
 
@@ -72,5 +74,4 @@ accounts from the phone), #2384 (edit reminders on the phone), #2387 and #2388 (
 
 1. Fix the two open misfires.
 2. Make the sentences in the table above instant, tasks first.
-3. Decide about cards for turning things off (the owner's call).
-4. Add the Modes page.
+3. Add the Modes page.

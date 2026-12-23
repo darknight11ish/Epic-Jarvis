@@ -128,9 +128,24 @@ def t_a_switch_that_cards_itself_gets_no_second_card():
     check("...and goes straight to its own setter", setter.calls == [True],
           setter.calls)
     out, gate, setter = run_bool("web_search", False, "on")
-    check("web search OFF (the tightening) does get the chat card",
-          len(gate.cards) == 1 and setter.calls == [False],
+    check("web search OFF (the safer way) applies at once, with no card",
+          gate.cards == [] and setter.calls == [False],
           (gate.cards, setter.calls))
+
+
+def t_safer_directions_apply_at_once():
+    keys = {b.key for b in R.BOOL_SETTINGS}
+    check("every key on the safer list is a real switch",
+          set(R._SAFER_AT_ONCE) <= keys, sorted(set(R._SAFER_AT_ONCE) - keys))
+    for key, safer in sorted(R._SAFER_AT_ONCE.items()):
+        row = bool_row(key)
+        needs, _, _ = R.chat_change_needs_card(
+            row, safer) if R.current_value(row) != (
+                row.on_word if safer else row.off_word) else (False, "", "")
+        check(f"{key}: the safer way needs no chat card", not needs)
+    for key in ("chat_history", "pc_alarm_sounds", "pc_reminder_sounds"):
+        out, gate, setter = run_bool(key, False, bool_row(key).on_word)
+        check(f"{key} OFF still shows a card", len(gate.cards) == 1, gate.cards)
 
 
 def t_the_value_it_already_has_raises_nothing():

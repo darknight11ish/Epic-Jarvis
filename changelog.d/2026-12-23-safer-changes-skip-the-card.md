@@ -1,0 +1,1 @@
+- **Safer changes no longer ask you to tap.** Asking in chat or Atlas Live to switch off something that lets Atlas reach or do more (such as web search, hands-free or background learning) now happens at once, and "undo" takes it back. Chat history, alarms, reminders and notifications still show a card.
