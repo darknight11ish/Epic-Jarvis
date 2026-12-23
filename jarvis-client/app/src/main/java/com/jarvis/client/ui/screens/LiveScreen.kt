@@ -4,12 +4,6 @@ import com.jarvis.client.ui.parts.rememberSwitchMove
 import com.jarvis.client.ui.parts.chargeSparks
 import com.jarvis.client.ui.parts.chargeSweep
 import androidx.compose.runtime.key
-import com.jarvis.client.ui.theme.glassPage
-import com.jarvis.client.ui.theme.GlassMode
-import com.jarvis.client.ui.theme.LocalGlass
-import com.jarvis.client.ui.theme.glassActive
-import com.jarvis.client.ui.theme.glassEdge
-import com.jarvis.client.ui.theme.glassSheen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -381,7 +375,7 @@ fun LiveScreen(
     val liveAccent = LocalAccent.current
 
     Column(
-        modifier.fillMaxSize().glassPage(chrome).chargeSweep(liveMove)
+        modifier.fillMaxSize().background(chrome.surface0).chargeSweep(liveMove)
             .chargeSparks(liveMove, liveAccent).navigationBarsPadding().imePadding(),
     ) {
         TopBar(
@@ -807,17 +801,7 @@ private fun LiveFullStage(
     val accent = LocalAccent.current
     val reduced = LocalMotion.current.reduced
     val glass = chrome.surface0.copy(alpha = GLASS_ALPHA)
-    // The "glass look" setting (Glass.kt): the same lighter edge and sheen the
-    // other screens' panels get. The panels stay as solid as before, so words
-    // over the face are as readable.
-    val glassMode = LocalGlass.current
-    val glassOn = glassActive(chrome, glassMode)
-    val panelEdge = if (glassOn) glassEdge(chrome) else chrome.hairline
-    val panelSheen = if (glassOn && glassMode == GlassMode.FULL) {
-        Modifier.background(glassSheen(chrome))
-    } else {
-        Modifier
-    }
+    val panelEdge = chrome.hairline
     val panel = RoundedCornerShape(18.dp)
     // The owner's colour and Atlas's: Atlas talks in the face's own colour.
     val ownerColour = chrome.okInk
@@ -888,7 +872,7 @@ private fun LiveFullStage(
         Column(
             Modifier.align(Alignment.TopCenter).fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
-                .clip(panel).background(glass).then(panelSheen).border(1.dp, panelEdge, panel)
+                .clip(panel).background(glass).border(1.dp, panelEdge, panel)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
@@ -948,7 +932,7 @@ private fun LiveFullStage(
             if (asked != null || shown.isNotBlank() || chips.isNotEmpty() || timingLine != null) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = CAPTIONS_MAX.dp)
-                        .clip(panel).background(glass).then(panelSheen).border(1.dp, panelEdge, panel)
+                        .clip(panel).background(glass).border(1.dp, panelEdge, panel)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
@@ -981,7 +965,7 @@ private fun LiveFullStage(
             // here, so it is shown, never folded under More.
             if (shared != null) {
                 Column(
-                    Modifier.fillMaxWidth().clip(panel).background(glass).then(panelSheen).border(1.dp, panelEdge, panel)
+                    Modifier.fillMaxWidth().clip(panel).background(glass).border(1.dp, panelEdge, panel)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     Text(
@@ -1040,7 +1024,7 @@ private fun LiveFullStage(
             if (more) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = MORE_MAX.dp)
-                        .clip(panel).background(glass).then(panelSheen).border(1.dp, panelEdge, panel)
+                        .clip(panel).background(glass).border(1.dp, panelEdge, panel)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {

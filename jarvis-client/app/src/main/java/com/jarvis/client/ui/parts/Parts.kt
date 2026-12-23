@@ -71,13 +71,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import com.jarvis.client.ui.theme.LocalGlass
-import com.jarvis.client.ui.theme.GlassMode
-import com.jarvis.client.ui.theme.glassActive
-import com.jarvis.client.ui.theme.glassCatch
-import com.jarvis.client.ui.theme.glassEdge
-import com.jarvis.client.ui.theme.glassPanel
-import com.jarvis.client.ui.theme.glassSheen
 import com.jarvis.client.ui.theme.LocalPlateEdges
 import com.jarvis.client.ui.theme.LocalSpacing
 import com.jarvis.client.ui.theme.PlateEdges
@@ -173,14 +166,8 @@ fun Plate(
     // included: with no tone difference, None would leave no boundary at all.
     // An explicit `outline` from the caller always wins.
     val flat = chrome.surface1 == chrome.surface0
-    // The glass look (Glass.kt): see-through, a lighter edge and a light catch
-    // along the top. A caller's own `tone` is a colour that means something
-    // (a warning plate), so it stays solid; High Contrast is never glass.
-    val glassMode = LocalGlass.current
-    val glass = tone == null && glassActive(chrome, glassMode)
     val effectiveOutline = outline ?: when {
         flat -> chrome.hairlineStrong
-        glass -> glassEdge(chrome)
         edges == PlateEdges.NONE -> null
         else -> chrome.hairline
     }
@@ -191,7 +178,6 @@ fun Plate(
     // invisible, so there it is the plain hairline and reads as an engraved
     // top edge instead.
     val catchColor = when {
-        glass -> glassCatch(chrome)
         chrome.dark -> chrome.hairlineStrong
         else -> chrome.hairline
     }
@@ -200,16 +186,9 @@ fun Plate(
         modifier
             .fillMaxWidth()
             .clip(s)
-            .background(tone ?: if (glass) glassPanel(chrome) else chrome.surface1)
+            .background(tone ?: chrome.surface1)
             .then(
-                if (glass && glassMode == GlassMode.FULL) {
-                    Modifier.background(glassSheen(chrome))
-                } else {
-                    Modifier
-                },
-            )
-            .then(
-                if (edges == PlateEdges.BEVEL || glass) {
+                if (edges == PlateEdges.BEVEL) {
                     Modifier.drawBehind {
                         val stroke = 1.dp.toPx()
                         // Below the 1dp border when there is one, so the two

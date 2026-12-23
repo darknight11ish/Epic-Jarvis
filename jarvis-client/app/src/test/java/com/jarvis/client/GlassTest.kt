@@ -2,26 +2,16 @@ package com.jarvis.client
 
 import androidx.compose.ui.graphics.Color
 import com.jarvis.client.data.GlassPref
-import com.jarvis.client.face.Palette
 import com.jarvis.client.net.AppSettingRoute
-import com.jarvis.client.ui.theme.GROUND_ACCENT_ALPHA
-import com.jarvis.client.ui.theme.GROUND_SECOND_ALPHA
-import com.jarvis.client.ui.theme.GlassMode
-import com.jarvis.client.ui.theme.PANEL_ALPHA
-import com.jarvis.client.ui.theme.Themes
 import com.jarvis.client.ui.theme.contrastRatio
-import com.jarvis.client.ui.theme.glassActive
-import com.jarvis.client.ui.theme.glassWorstGround
 import com.jarvis.client.widget.WidgetGlass
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The glass look (2026-12-19, Glass.kt, WidgetGlass.kt): off by default,
- * never on High Contrast, readable on every theme it dresses, and the same
- * numbers the desktop uses (jarvis-desktop/src/glass-look.js).
+ * The glass look (2026-12-19, WidgetGlass.kt): Off or On, off by default, on
+ * the home screen widgets only (2026-12-22), and readable over any wallpaper.
  */
 class GlassTest {
 
@@ -30,54 +20,19 @@ class GlassTest {
         assertEquals(GlassPref.OFF, com.jarvis.client.data.Look().glass)
         assertEquals(GlassPref.OFF, GlassPref.byId(null))
         assertEquals(GlassPref.OFF, GlassPref.byId("frosted"))
-        assertEquals(GlassPref.LITE, GlassPref.byId("lite"))
-        assertEquals(GlassPref.FULL, GlassPref.byId("full"))
-        // The theme's enum is mapped from the store's by name (MainActivity).
-        for (p in GlassPref.entries) assertEquals(p.name, GlassMode.valueOf(p.name).name)
+        assertEquals(GlassPref.ON, GlassPref.byId("on"))
     }
 
     @Test
-    fun highContrastStaysSolidAndOffIsOff() {
-        assertFalse(glassActive(Themes.CONTRAST, GlassMode.FULL))
-        assertFalse(glassActive(Themes.CONTRAST, GlassMode.LITE))
-        for (t in listOf(Themes.REACTOR, Themes.DAYLIGHT)) {
-            assertFalse(glassActive(t, GlassMode.OFF))
-            assertTrue(glassActive(t, GlassMode.FULL))
-            assertTrue(glassActive(t, GlassMode.LITE))
-        }
+    fun anOlderFullOrLiteChoiceReadsAsOn() {
+        assertEquals(GlassPref.ON, GlassPref.byId("full"))
+        assertEquals(GlassPref.ON, GlassPref.byId("lite"))
     }
 
     @Test
-    fun everyTextTierStaysReadableOnAGlassPanel() {
-        // Every colour the accent can be (it follows the face's idle colour),
-        // at the field's strongest, and the bare page: each text tier still
-        // clears 4.5:1 on the see-through panel.
-        for (t in listOf(Themes.REACTOR, Themes.DAYLIGHT)) {
-            for (accent in Palette.byId.values) {
-                for (ground in glassWorstGround(t, accent)) {
-                    for (tier in listOf(t.textHi, t.textMid, t.textLo)) {
-                        val r = contrastRatio(tier, ground)
-                        assertTrue("${t.id}: $tier on $ground is ${"%.2f".format(r)}:1", r >= 4.5f)
-                    }
-                }
-            }
-        }
-    }
-
-    @Test
-    fun theDesktopUsesTheSameNumbers() {
-        val js = java.io.File("../../jarvis-desktop/src/glass-look.js").takeIf { it.exists() }
-            ?: java.io.File("../jarvis-desktop/src/glass-look.js")
-        val src = js.readText()
-        assertTrue(src.contains("panelMix: $PANEL_ALPHA,"))
-        assertTrue(src.contains("groundAccent: $GROUND_ACCENT_ALPHA,"))
-        assertTrue(src.contains("groundInfo: $GROUND_SECOND_ALPHA,"))
-    }
-
-    @Test
-    fun chatReachesItWithTheThreeChoices() {
-        val route = """{"intent":"app_setting","app_setting":{"key":"glass","value":"lite"}}"""
-        assertEquals(AppSettingRoute.Change("glass", "lite"), AppSettingRoute.fromRoute(route))
+    fun chatReachesItWithTheTwoChoices() {
+        val route = """{"intent":"app_setting","app_setting":{"key":"glass","value":"on"}}"""
+        assertEquals(AppSettingRoute.Change("glass", "on"), AppSettingRoute.fromRoute(route))
         for (id in AppSettingRoute.PHONE_KEYS.getValue("glass")) assertEquals(id, GlassPref.byId(id).id)
     }
 

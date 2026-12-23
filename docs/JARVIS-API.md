@@ -979,11 +979,12 @@ only: no card, nothing leaves the device.
 everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the
 desktop in localStorage `jarvis.switches` (`switch-style.js`), the phone in
 `Look.toggleStyle`. Movement only: no card, nothing leaves the device.
-**`glass`** (2026-12-19), on both apps: `"off"`, `"full"` or `"lite"` - the optional
-glass look ("turn on the glass look", "set the glass look to lite"; "turn on" means
-`"full"`). Each app keeps its own: the desktop in localStorage `jarvis.glass`
-(`glass-look.js`, painted as `data-glass` on every window that wears it), the phone in
-its Look record (`Look.glass`), where it also dresses the home screen widgets. Paint
+**`glass`** (2026-12-19; Off or On since 2026-12-22), on both apps: `"off"` or `"on"` -
+the optional glass look, on floating things only ("turn on the glass look"; an older
+"full" or "lite" means on). Each app keeps its own: the desktop in localStorage
+`jarvis.glass` (`glass-look.js`, painted as `data-glass` on the bar and the widget
+window), the phone in its Look record (`Look.glass`), where it dresses the home screen
+widgets. Settings, the Brain, the phone's screens and approval cards stay solid. Paint
 only: no card, nothing leaves the device.
 
 **`text_size`** (2026-12-22), on both apps: `"bigger"` or `"smaller"` (one of that app's
