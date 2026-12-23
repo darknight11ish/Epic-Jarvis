@@ -11773,7 +11773,9 @@ function noticeDetails(card, lines){
     box.innerHTML = "<summary>Details</summary><ul></ul>";
     card.insertBefore(box, card.querySelector(".btns"));
   }
-  box.querySelector("ul").innerHTML = lines.map(x => `<li>${apprEscape(x)}</li>`).join("");
+  box.querySelector("ul").replaceChildren(...lines.map(x => {
+    const li = document.createElement("li"); li.textContent = x; return li;
+  }));
 }
 /* == notice words end == */
 
