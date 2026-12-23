@@ -9321,8 +9321,8 @@ TOOLS: dict = {
                       "description": f"how many chats, at most "
                                      f"{CONVERSATION_FIND_MAX}"}}},
         _plain_prepare("Find conversations"),
-        lambda args, state, **_: _run_conversation_find(
-            args, str((state or {}).get("conversation_id") or "")),
+        lambda args, state, *, watch=None, **_: _run_conversation_find(
+            args, getattr(watch, "conversation_id", "") or ""),
         gate_lookup_name=lambda args: SELF_READ_GATE),
     CONVERSATION_OPEN_TOOL: Tool(
         CONVERSATION_OPEN_TOOL, _conversation_open_tool_text(),
@@ -28916,6 +28916,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # The turn's own conversation id - the thing a grant is scoped to,
             # and the only thing that says which chat's grant to write or
             # clear. See WEB_SEARCH_GRANT and _prepare_web_search_grant.
+            kwargs["watch"] = watch
+        if name == CONVERSATION_FIND_TOOL:
+            # So the search can leave out the chat it was asked in.
             kwargs["watch"] = watch
         if name == "propose_plan":
             # The extra context this ONE tool's execute() needs to dispatch
