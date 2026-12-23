@@ -86,6 +86,7 @@ LOOPBACK = "loopback"
 ALLOWED = "allowed"
 LOCAL_ONLY = "local_only"
 LOCKDOWN = "lockdown"
+OFFLINE = "offline"
 ESCALATE_OFF = "escalate_off"
 MONEY_LIMIT = "money_limit"
 UNKNOWN_SERVICE = "unknown_service"
@@ -234,6 +235,12 @@ def check_egress(caller, target_url, payload, surface,
                                         "address Jarvis can check.", **where)
         if _is_loopback(host):
             return Decision(True, LOOPBACK, "", **where)
+        try:
+            import jarvis_offline
+        except ImportError:
+            jarvis_offline = None
+        if jarvis_offline is not None and jarvis_offline.on():
+            return _refuse(OFFLINE, "Nothing was sent: offline mode is on.", **where)
         if local_only is None:
             # The caller did not say. A private chat's own fence answers
             # for it (DEF-090); any doubt reading it counts as private.

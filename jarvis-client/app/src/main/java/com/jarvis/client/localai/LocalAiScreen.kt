@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
@@ -120,6 +121,7 @@ fun LocalAiScreen(
     var draft by rememberSaveable { mutableStateOf("") }
     var pickerNotice by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
+    var showMore by rememberSaveable { mutableStateOf(false) }
 
     DisposableEffect(controller) {
         onDispose { controller.close() }
@@ -183,6 +185,49 @@ fun LocalAiScreen(
         if (LocalAiScroll.shouldFollow(chatVisible, state.lines.size, state.streamingText, state.generating)) {
             val last = listState.layoutInfo.totalItemsCount - 1
             if (last >= 0) listState.scrollToItem(last)
+        }
+    }
+
+    val addModel: LazyListScope.() -> Unit = {
+        item(key = "add-heading") {
+            Kicker(LocalAiWords.ADD_A_MODEL)
+        }
+
+        item(key = "import") {
+            Plate {
+                Primary(
+                    LocalAiWords.IMPORT,
+                    enabled = !state.busy && !state.generating,
+                    busy = state.busy && state.importName != null,
+                    onClick = { picker.launch(arrayOf("*/*")) },
+                )
+                Gap(6)
+                Text(
+                    LocalAiWords.IMPORT_HELP,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textMid,
+                )
+            }
+        }
+
+        item(key = "recommended-models") {
+            // Two fixed suggestions with one Download tap each
+            // (2026-12-19): the same check, fingerprint and store as
+            // a pasted link, so the backup can be set up in one tap.
+            com.jarvis.client.modeldl.RecommendedModelsPlate(
+                enabled = !state.busy && !state.generating,
+                refresh = state.models.size.toLong(),
+            )
+        }
+
+        item(key = "model-from-link") {
+            // A model fetched from a link the owner pastes (2026-12-14):
+            // checked for size and fit first, fetched only on a tap,
+            // and kept through the same store as an imported file.
+            com.jarvis.client.modeldl.ModelFromLinkPlate(
+                enabled = !state.busy && !state.generating,
+                onLanded = { scope.launch { controller.refreshModels() } },
+            )
         }
     }
 
@@ -282,6 +327,82 @@ fun LocalAiScreen(
                 }
             }
 
+            if (!state.switchOn) {
+                item(key = "off") {
+                    Plate {
+                        Text(
+                            LocalAiWords.INTRO,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = chrome.textMid,
+                        )
+                        Gap(8)
+                        Text(
+                            LocalAiWords.OFF_NOTE,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid,
+                        )
+                        Gap(10)
+                        Text(
+                            controller.tier.summary,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                        Gap(8)
+                        Text(
+                            LocalAiWords.BRING_YOUR_OWN,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textMid,
+                        )
+                    }
+                }
+            }
+
+            val notice = state.notice
+            if (notice != null) {
+                item(key = "notice") {
+                    StatusLine(
+                        text = notice,
+                        problem = state.noticeIsProblem,
+                        onDismiss = {
+                            controller.dismissNotice()
+                            pickerNotice = null
+                        },
+                    )
+                }
+            }
+            val localNotice = pickerNotice
+            if (localNotice != null) {
+                item(key = "picker-notice") {
+                    StatusLine(
+                        text = localNotice,
+                        problem = true,
+                        onDismiss = { pickerNotice = null },
+                    )
+                }
+            }
+
+            if (state.switchOn) {
+                if (state.busy && state.importName != null) {
+                    item(key = "import-progress") {
+                        Text(
+                            LocalAiWords.progressLine(state.importCopied, state.importTotal),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = chrome.textHi,
+                        )
+                    }
+                }
+                // With no model yet, adding one IS the everyday thing.
+                if (state.models.isEmpty()) addModel()
+            }
+
+            // Everything else, one tap away (the owner's choice of 2026-12-22).
+            item(key = "more") {
+                Quiet(
+                    if (showMore) LocalAiWords.FEWER_OPTIONS else LocalAiWords.MORE_OPTIONS,
+                    onClick = { showMore = !showMore },
+                )
+            }
+            if (showMore) {
             item(key = "connected-help") {
                 // The phone's model helping while the PC IS connected
                 // (2026-12-19): key facts and quick answers, both off by default.
@@ -437,110 +558,8 @@ fun LocalAiScreen(
             // until the owner turns it on, and every question asks first.
             item(key = "cloud-backup") { com.jarvis.client.cloud.PhoneCloudPlate() }
 
-            val notice = state.notice
-            if (notice != null) {
-                item(key = "notice") {
-                    StatusLine(
-                        text = notice,
-                        problem = state.noticeIsProblem,
-                        onDismiss = {
-                            controller.dismissNotice()
-                            pickerNotice = null
-                        },
-                    )
-                }
-            }
-            val localNotice = pickerNotice
-            if (localNotice != null) {
-                item(key = "picker-notice") {
-                    StatusLine(
-                        text = localNotice,
-                        problem = true,
-                        onDismiss = { pickerNotice = null },
-                    )
-                }
-            }
-
-            if (!state.switchOn) {
-                item(key = "off") {
-                    Plate {
-                        Text(
-                            LocalAiWords.INTRO,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = chrome.textMid,
-                        )
-                        Gap(8)
-                        Text(
-                            LocalAiWords.OFF_NOTE,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = chrome.textMid,
-                        )
-                        Gap(10)
-                        Text(
-                            controller.tier.summary,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.textLo,
-                        )
-                        Gap(8)
-                        Text(
-                            LocalAiWords.BRING_YOUR_OWN,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = chrome.textMid,
-                        )
-                    }
-                }
-            } else {
-                item(key = "add-heading") {
-                    Kicker(LocalAiWords.ADD_A_MODEL)
-                }
-
-                item(key = "import") {
-                    Plate {
-                        Primary(
-                            LocalAiWords.IMPORT,
-                            enabled = !state.busy && !state.generating,
-                            busy = state.busy && state.importName != null,
-                            onClick = { picker.launch(arrayOf("*/*")) },
-                        )
-                        Gap(6)
-                        Text(
-                            LocalAiWords.IMPORT_HELP,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.textMid,
-                        )
-                    }
-                }
-
-                item(key = "recommended-models") {
-                    // Two fixed suggestions with one Download tap each
-                    // (2026-12-19): the same check, fingerprint and store as
-                    // a pasted link, so the backup can be set up in one tap.
-                    com.jarvis.client.modeldl.RecommendedModelsPlate(
-                        enabled = !state.busy && !state.generating,
-                        refresh = state.models.size.toLong(),
-                    )
-                }
-
-                item(key = "model-from-link") {
-                    // A model fetched from a link the owner pastes (2026-12-14):
-                    // checked for size and fit first, fetched only on a tap,
-                    // and kept through the same store as an imported file.
-                    com.jarvis.client.modeldl.ModelFromLinkPlate(
-                        enabled = !state.busy && !state.generating,
-                        onLanded = { scope.launch { controller.refreshModels() } },
-                    )
-                }
-
-                if (state.busy && state.importName != null) {
-                    item(key = "import-progress") {
-                        Text(
-                            LocalAiWords.progressLine(state.importCopied, state.importTotal),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = chrome.textHi,
-                        )
-                    }
-                }
-
+                if (state.switchOn) {
+                    if (state.models.isNotEmpty()) addModel()
                 item(key = "benchmark") {
                     BenchmarkPlate(
                         state = state,
@@ -548,7 +567,11 @@ fun LocalAiScreen(
                         onClear = { scope.launch { controller.clearBenchmarks() } },
                     )
                 }
+                }
+            }
 
+            // Last, so a new reply is what the list scrolls to.
+            if (state.switchOn) {
                 if (chatVisible) {
                     item(key = "chat") {
                         ChatHistoryPlate(state)

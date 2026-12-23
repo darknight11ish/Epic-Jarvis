@@ -60,6 +60,10 @@ from _where import require_shipped  # noqa: E402
 require_shipped("jarvis_agent.py")
 sys.path.append(str(HERE / "rebuilt"))
 import jarvis_agent as AG  # noqa: E402
+# The basic tools (jarvis_agent.BASIC_TOOLS, on every turn since 2026-12-22)
+# are left out here: this suite is about the picker and the carried list
+# underneath them. test_web_everyday.py covers the basic tools.
+AG.BASIC_TOOLS = ()
 
 FAILED, PASSED = [], []
 

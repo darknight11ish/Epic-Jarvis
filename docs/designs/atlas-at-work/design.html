@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas brain designs</title>
+<meta name="claude:search" content="Design suggestions for the Atlas assistant's brain picture. It shows sketches of three directions, a recommendation, what to do with the current galaxy looks, and three choices to make.">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17222e;--mute:#566576;--line:#c9d3dd;--blue:#1668a8;--amber:#9a6200;--red:#b3261e;--cloud:#7546b8;--tint:#e3f0fa;--amt:#fdf0d5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e151c;--card:#161f29;--ink:#e6edf3;--mute:#9fb0c0;--line:#33424f;--blue:#6cc0f5;--amber:#f0b64e;--red:#ff8a80;--cloud:#c3a1f5;--tint:#12304a;--amt:#3a2c0c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e151c;--card:#161f29;--ink:#e6edf3;--mute:#9fb0c0;--line:#33424f;--blue:#6cc0f5;--amber:#f0b64e;--red:#ff8a80;--cloud:#c3a1f5;--tint:#12304a;--amt:#3a2c0c}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",sans-serif}
+main{max-width:860px;margin:auto;padding:24px 16px 56px}
+h1{font-size:1.7rem;margin:0 0 4px}h2{font-size:1.2rem;margin:34px 0 8px}h3{font-size:1rem;margin:0 0 6px}
+p{margin:6px 0}.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.rec{border:2px solid var(--blue)}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--ink);font:13px system-ui,"Segoe UI",sans-serif}
+svg .s{fill:var(--mute);font-size:11.5px}
+.n{fill:var(--card);stroke:var(--line);stroke-width:1.5}.on{fill:var(--tint);stroke:var(--blue);stroke-width:2.5}
+.wait{fill:var(--amt);stroke:var(--amber);stroke-width:2.5}.bad{fill:var(--card);stroke:var(--red);stroke-width:2.5}
+.cl{fill:var(--card);stroke:var(--cloud);stroke-width:2;stroke-dasharray:6 4}
+.l{stroke:var(--line);stroke-width:1.5;fill:none}.lon{stroke:var(--blue);stroke-width:3;fill:none}
+.box{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:2 4}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}.row>div{flex:1 1 240px;min-width:0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+ul{padding-left:20px;margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Atlas brain: design suggestions</h1>
+<p class="mute">Design only. Nothing in Atlas has changed. Updated 22 December 2026.</p>
+
+<div class="card rec">
+<p><b>Decided (your answers, 22 December):</b></p>
+<ul>
+<li><b>Atlas at work:</b> the live map on the PC, and a large upright version of it on the phone.</li>
+<li><b>People &amp; things:</b> what Atlas remembers (today's Galaxy).</li>
+<li>The looks are trimmed to the ones marked Keep.</li>
+</ul>
+</div>
+
+<h2>Today</h2>
+<ul>
+<li>The big galaxy on the desktop shows abilities and saved things. It does not show live work: its moving pulses are decoration.</li>
+<li>The Brain window's Galaxy, and the phone's, show only people, pets, places and things.</li>
+<li>Live work is a text list ("using web_search", "web_search done").</li>
+</ul>
+
+<h2>What others do</h2>
+<div class="scroll"><table>
+<tr><th>Project</th><th>What to learn</th><th>Licence</th></tr>
+<tr><td><a href="https://forum.obsidian.md/t/whats-the-point-of-the-graph-view-how-are-you-using-it/71316">Obsidian graph</a></td><td>Many users find the whole-vault graph pretty but of little use, and the small "around this note" graph helpful. Show a little, on demand.</td><td>Closed source. Ideas only.</td></tr>
+<tr><td><a href="https://langfuse.com/docs/observability/features/agent-graphs">Langfuse</a> (agent traces)</td><td>Two views of one run: a summary map and a step-by-step replay.</td><td>Mixed licence. Ideas only.</td></tr>
+<tr><td><a href="https://community.n8n.io/t/new-design-not-good-for-people-with-color-weakness-blindness/245133">n8n</a> (automation canvas)</td><td>Boxes show their state as they run. A user complaint there: colour alone fails colour-blind people.</td><td>Mixed licence. Ideas only.</td></tr>
+<tr><td><a href="https://www.home-assistant.io/dashboards/energy/">Home Assistant energy card</a></td><td>A few fixed circles with moving dots. Readable at a glance, and close to what Atlas needs.</td><td>Apache-2.0 (may borrow, with credit).</td></tr>
+<tr><td><a href="https://developer.amazon.com/docs/alexa-voice-service/ux-design-attention.html">Voice assistants</a></td><td>A few states (idle, listening, thinking, speaking), each with its own motion, plus a clear privacy sign.</td><td>Ideas only.</td></tr>
+<tr><td><a href="https://github.com/vectorize-io/hindsight">Hindsight</a> (memory viewer)</td><td>Already the source of the People &amp; things idea.</td><td>MIT.</td></tr>
+</table></div>
+
+<h2>Three directions</h2>
+
+<div class="card rec">
+<h3>A. The map (chosen): PC</h3>
+<p>Parts never move, so you learn where things are. The dotted box is your PC, so anything leaving it is obvious.</p>
+<svg viewBox="0 0 720 340" role="img" aria-label="Map of Atlas: your PC holds the model in the middle with voice, memory, tools and approvals around it. The phone and the cloud sit outside.">
+<rect class="box" x="150" y="14" width="420" height="312" rx="16"/><text class="s" x="162" y="32">Your PC</text>
+<path class="lon" d="M120 170H200"/><path class="l" d="M290 170H310"/><path class="l" d="M360 92V135"/><path class="lon" d="M410 170H430"/><path class="l" d="M360 205V252"/><path class="l" stroke-dasharray="6 4" d="M410 150L600 70"/>
+<rect class="on" x="20" y="142" width="100" height="56" rx="10"/><text x="70" y="166" text-anchor="middle">📱 Phone</text><text class="s" x="70" y="185" text-anchor="middle">asked this</text>
+<rect class="n" x="200" y="142" width="90" height="56" rx="10"/><text x="245" y="175" text-anchor="middle">🎙 Voice</text>
+<circle class="on" cx="360" cy="170" r="50"/><text x="360" y="167" text-anchor="middle">Atlas</text><text class="s" x="360" y="185" text-anchor="middle">thinking</text>
+<rect class="n" x="305" y="42" width="110" height="50" rx="10"/><text x="360" y="72" text-anchor="middle">📚 Memory</text>
+<rect class="on" x="430" y="142" width="120" height="56" rx="10"/><text x="490" y="166" text-anchor="middle">🔧 Tools</text><text class="s" x="490" y="185" text-anchor="middle">calendar ✓</text>
+<rect class="wait" x="295" y="252" width="130" height="58" rx="10"/><text x="360" y="276" text-anchor="middle">⏸ Approval</text><text class="s" x="360" y="296" text-anchor="middle">waiting for you</text>
+<rect class="cl" x="600" y="40" width="104" height="58" rx="28"/><text x="652" y="66" text-anchor="middle">☁ Cloud</text><text class="s" x="652" y="84" text-anchor="middle">not used</text>
+</svg>
+<p class="mute">Tap a part for one line, such as "Tools: looked at your calendar, it worked." "Replay" plays the last answer again. A full-screen button, with Esc to leave.</p>
+</div>
+
+<div class="card rec">
+<h3>A on the phone: the map, stood upright (your "larger presence")</h3>
+<p>Not a thin strip any more. The map takes most of the screen, with the steps written under it.</p>
+<div class="row">
+<div>
+<p><b>1. On Home, while Atlas works</b></p>
+<svg viewBox="0 0 280 500" role="img" aria-label="Phone Home screen: the face at the top, a large Atlas at work card with a small map under it, then the chat box.">
+<rect class="n" x="6" y="4" width="268" height="492" rx="30"/>
+<circle class="n" cx="140" cy="72" r="42"/><text x="140" y="77" text-anchor="middle">face</text>
+<rect class="on" x="20" y="134" width="240" height="284" rx="16"/>
+<text x="34" y="160">Atlas at work</text><text class="s" x="246" y="160" text-anchor="end">Full screen ⤢</text>
+<path class="lon" d="M140 244V268M164 292H180"/><path class="l" d="M100 292H116M140 316V340"/>
+<circle class="on" cx="140" cy="292" r="24"/><text x="140" y="297" text-anchor="middle">Atlas</text>
+<rect class="n" x="96" y="204" width="88" height="40" rx="9"/><text x="140" y="229" text-anchor="middle">📚 Memory</text>
+<rect class="n" x="28" y="272" width="72" height="40" rx="9"/><text x="64" y="297" text-anchor="middle">🎙 Voice</text>
+<rect class="on" x="180" y="272" width="72" height="40" rx="9"/><text x="216" y="297" text-anchor="middle">🔧 Tools</text>
+<rect class="wait" x="86" y="340" width="108" height="40" rx="9"/><text x="140" y="365" text-anchor="middle">⏸ Approval</text>
+<text class="s" x="140" y="404" text-anchor="middle">Send email: waiting for you</text>
+<rect class="n" x="20" y="436" width="240" height="42" rx="21"/><text class="s" x="40" y="462">Ask Atlas…</text>
+</svg>
+</div>
+<div>
+<p><b>2. Full screen</b></p>
+<svg viewBox="0 0 280 500" role="img" aria-label="Phone full screen: an upright map with the phone at the top, your PC in a dotted box, the cloud outside it, and a list of steps below.">
+<rect class="n" x="6" y="4" width="268" height="492" rx="30"/>
+<text x="24" y="34">Atlas at work</text><text class="s" x="256" y="34" text-anchor="end">✕ Close</text>
+<rect class="on" x="24" y="50" width="96" height="40" rx="9"/><text x="72" y="75" text-anchor="middle">📱 Phone</text>
+<rect class="cl" x="160" y="50" width="96" height="40" rx="20"/><text x="208" y="75" text-anchor="middle">☁ Cloud</text>
+<rect class="box" x="16" y="104" width="248" height="228" rx="14"/><text class="s" x="28" y="122">Your PC</text>
+<path class="lon" d="M72 90L130 186M166 214H178"/><path class="l" d="M140 176V172M106 214H114M140 244V268"/><path class="l" stroke-dasharray="6 4" d="M162 188L208 90"/>
+<circle class="on" cx="140" cy="214" r="32"/><text x="140" y="219" text-anchor="middle">Atlas</text>
+<rect class="n" x="94" y="132" width="92" height="40" rx="9"/><text x="140" y="157" text-anchor="middle">📚 Memory</text>
+<rect class="n" x="30" y="194" width="76" height="40" rx="9"/><text x="68" y="219" text-anchor="middle">🎙 Voice</text>
+<rect class="on" x="178" y="194" width="76" height="40" rx="9"/><text x="216" y="219" text-anchor="middle">🔧 Tools</text>
+<rect class="wait" x="84" y="268" width="112" height="44" rx="9"/><text x="140" y="295" text-anchor="middle">⏸ Approval</text>
+<path class="l" d="M36 356V446"/>
+<circle class="on" cx="36" cy="356" r="8"/><text x="54" y="361">Thinking on your PC</text>
+<circle class="on" cx="36" cy="388" r="8"/><text x="54" y="393">Calendar ✓</text>
+<circle class="wait" cx="36" cy="420" r="9"/><text x="54" y="425">⏸ Send email: waiting</text>
+<text class="s" x="140" y="472" text-anchor="middle">⟲ Replay the last answer</text>
+</svg>
+</div>
+</div>
+<ul>
+<li>The Home card opens and closes using the phone's existing "Live activity panel" setting (Off / Driving devices / Any work), and takes that panel's place, so there are not two.</li>
+<li>Stop and Pause stay as they are today.</li>
+<li>When Atlas is resting, the card shrinks to one line.</li>
+<li>Tap a part or a step for one line. Tapping amber opens the normal approval card; the picture itself never approves anything.</li>
+</ul>
+</div>
+
+<div class="card">
+<h3>B. The living galaxy (not chosen)</h3>
+<p>Light up stars inside today's galaxy. Beautiful, but up to 240 dots make it hard to see what happened, and it is much heavier on the phone.</p>
+<svg viewBox="0 0 720 150" role="img" aria-label="Many small stars with three lit among them.">
+<g class="l"><path d="M360 75L150 40M360 75L250 120M360 75L520 30M360 75L600 110M150 40L80 100M520 30L660 60"/></g>
+<g class="n"><circle cx="80" cy="100" r="6"/><circle cx="150" cy="40" r="8"/><circle cx="200" cy="90" r="5"/><circle cx="310" cy="28" r="5"/><circle cx="420" cy="125" r="7"/><circle cx="470" cy="80" r="5"/><circle cx="600" cy="110" r="8"/><circle cx="660" cy="60" r="6"/><circle cx="120" cy="130" r="4"/><circle cx="570" cy="65" r="4"/></g>
+<g class="on"><circle cx="360" cy="75" r="16"/><circle cx="250" cy="120" r="9"/><circle cx="520" cy="30" r="9"/></g>
+</svg>
+</div>
+
+<h2>Full screen</h2>
+<p><b>PC:</b> a true full-screen button on both pictures (no title bar or taskbar), and Esc leaves. I found no general full-screen switch in the desktop code today, so this is new. <b>Phone:</b> each picture gets its own full screen, and Close or Back leaves.</p>
+<p>Other PC views that would gain from the same button: the <b>face</b> (a resting display), then <b>chat</b> (long reading). Suggestion: build it once, use it for the brain and face first.</p>
+
+<h2>Resting state</h2>
+<p>The map sits dim and still, with one line: "Atlas is resting. Last answer 14:03, stayed on your PC." No drifting, no fake pulses.</p>
+
+<h2>The galaxy looks</h2>
+<p>There are 9 today: Constellation plus 8 others. You chose to trim them.</p>
+<div class="scroll"><table>
+<tr><th>Look</th><th>What happens</th><th>Improve</th></tr>
+<tr><td>Planetary orbit</td><td><b>Keep</b> (default)</td><td>Label each orbit (people, places, things). Move only when you move it.</td></tr>
+<tr><td>Clean tree</td><td><b>Keep</b>. Absorbs Neural arbor</td><td>Name the four rows.</td></tr>
+<tr><td>Zen ring</td><td><b>Keep</b>. Absorbs Star map</td><td>Use as the quiet, small-screen look.</td></tr>
+<tr><td>Constellation (PC only)</td><td>Keep for People &amp; things</td><td>Its closeness means "mentioned together". Say so.</td></tr>
+<tr><td>DNA helix, Radar dome, Nebula</td><td>Remove</td><td>Their shapes mean nothing. A saved choice moves to Planetary orbit.</td></tr>
+</table></div>
+<p>All kept looks: search, tap for one line, full screen, and labels only on the most-mentioned names.</p>
+
+<h2>What it takes</h2>
+<div class="scroll"><table>
+<tr><th>Part lights up for</th><th>Does the PC already say so?</th></tr>
+<tr><td>Thinking, tools, failed, answering</td><td>Yes, but only when tools are switched on.</td></tr>
+<tr><td>Waiting for approval</td><td>Yes.</td></tr>
+<tr><td>Memory read</td><td>Only to the app that asked.</td></tr>
+<tr><td>Cloud used</td><td>Only to the app that asked.</td></tr>
+<tr><td>Voice, phone and PC link</td><td>Mostly yes.</td></tr>
+</table></div>
+<p><b>One small PC change is needed</b>: tag each step with which answer it belongs to, and whether it used memory or the cloud. Without it, two answers at once could mix, and your PC would not show cloud use for a question asked on the phone.</p>
+
+<h2>Rules it keeps</h2>
+<ul>
+<li><b>Privacy:</b> part and tool names only, never your words. Nothing new leaves your PC. While memory lists are hidden, Memory shows no names or counts. Replay is held only while the app is open.</li>
+<li><b>Phone:</b> look only. No editing, deleting or approving from the picture.</li>
+<li><b>Speed:</b> simple flat drawing, about 8 shapes, no custom graphics-card code (so the Android shader size limit does not apply). Animates only while working and stops when hidden.</li>
+<li><b>Accessibility:</b> every state has a word and an icon as well as a colour. With "reduce motion" on, nothing travels; parts just change outline. Keyboard and screen reader users get the text list.</li>
+</ul>
+
+<h2>Your answers</h2>
+<div class="card">
+<p>1. Map on the PC, <b>and a larger presence on the phone</b> (drawn above).<br>2. Trim the looks to Keep.<br>3. Names: "Atlas at work" and "People &amp; things".</p>
+<p><b>Phone picture confirmed (22 December):</b> "Yes, that's it." A large card while Atlas works, one line when resting, and full screen.</p>
+<p><b>Building has not started</b> and waits until you ask.</p>
+</div>
+</main>
+</body>
+</html>
