@@ -10331,7 +10331,11 @@ def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, 
     """A scheduler tool: straight to jarvis_schedule, no gate (SCHEDULE_TOOLS)."""
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
     steps.append(step)
-    if name != "coming_up" and watch is not None and (
+    if name == "todo_add" and _removal_only(watch):
+        say_step("tool_refused", name)
+        step["outcome"] = "refused"
+        result = {"ok": False, "error": TODO_NOT_ADDED}
+    elif name != "coming_up" and watch is not None and (
             watch.quieting_needs_a_person(ignore_read=("coming_up",))
             if name in SCHEDULE_QUIETING
             else watch.note_needs_a_person(ignore_read=("coming_up",))):
@@ -12646,6 +12650,22 @@ _NOT_A_LOOKUP = re.compile(
     re.I)
 
 
+#: Asked to reword the owner's own text: the words in it ("invoice") are not a
+#: request to go and look for anything.
+_REWORDING = re.compile(
+    r"^\W*(?:(?:please|can you|could you|would you)\s+)*(?:rewrite|reword|rephrase|proofread|"
+    r"translate|polish|make\s+(?:this|it|that)\b[^:\n]{0,30}\b(?:polite|nicer|softer|formal|"
+    r"friendlier|shorter|clearer))", re.I)
+
+
+def _web_search_is_on() -> bool:
+    try:
+        import jarvis_search
+        return jarvis_search.settings().get("enabled") is not False
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
 def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
     """The one system line when the model answered a request that one of the
     SHOWN lookup tools plainly covers without calling anything, or "".
@@ -12658,8 +12678,12 @@ def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
     """
     said = str(answer_text or "").strip()
     words = str(owner_words or "")
-    if not said or not words.strip() or _NOT_A_LOOKUP.search(words):
+    if not said or not words.strip() or _NOT_A_LOOKUP.search(words) or _REWORDING.search(words):
         return ""
+    # A current fact or something to buy, answered from memory (field test of
+    # 2026-12-23: "the latest version of Android" got last year's).
+    if "web_search" in set(shown or ()) and _wants_fresh(words) and _web_search_is_on():
+        return NO_CALL_NUDGE.format(tools="web_search")
     asked_back = said.endswith("?")
     refusal = bool(_REFUSAL_GUARD.search(said))
     scored = []
@@ -27170,6 +27194,20 @@ def _changed_line(changed) -> str:
         tail = ' Say "undo" to put it back.' if can_undo else " Tell me if you want it put back."
         lines.append(f"Setting changed: {str(said).rstrip()}{tail}")
     return "\n".join(lines)
+
+
+_REMOVAL_ASK = re.compile(
+    r"\b(?:take\b[^.?!\n]{0,60}\boff|remove|delete|cross(?:ed)?\b[^.?!\n]{0,40}\boff|"
+    r"get rid of|scratch)\b", re.I)
+_ADD_ASK = re.compile(r"\b(?:add|put|instead|replace|swap)\b", re.I)
+TODO_NOT_ADDED = (
+    "refused: the owner asked to take something off, not to add it, so nothing was added. "
+    "Say plainly whether it came off; if you could not remove it, say that.")
+
+
+def _removal_only(watch) -> bool:
+    words = str(getattr(watch, "ask_words", None) or "")
+    return bool(_REMOVAL_ASK.search(words)) and not _ADD_ASK.search(words)
 
 
 def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
