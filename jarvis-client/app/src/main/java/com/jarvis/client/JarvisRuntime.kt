@@ -1908,7 +1908,7 @@ object JarvisRuntime {
         // first live read times out. Never re-read after this except as a
         // side effect of a live read succeeding, in refreshModels().
         _modelsCache.value = modelsStore.load(clientSettings.host.value)
-        updates = UpdateChecker(clientSettings)
+        updates = UpdateChecker(clientSettings) { pcOfflineMode() }
         chat = chatSession
         voice = voiceSession
         // Jarvis Live: a call ringing or starting while Jarvis talks takes
@@ -4687,6 +4687,34 @@ object JarvisRuntime {
         }
     }
 
+    /** Offline mode on (at once) or off (one approval card). @return the sentence to show. */
+    suspend fun setOfflineMode(on: Boolean): String {
+        if (!on && _stale.value) return "Not sent: the phone has not heard from your PC lately."
+        return when (val r = api.setOffline(on)) {
+            is ApiResult.Ok -> {
+                if (on && r.value is com.jarvis.client.net.DesktopWrite.Outcome.Done) {
+                    settings.pcOfflineSeen = true
+                }
+                com.jarvis.client.net.AsksFirst.said(r.value)
+            }
+            is ApiResult.Failed -> "Not changed. " + describe(r.error)
+        }
+    }
+
+    /**
+     * Is the PC in offline mode? Asked now, and remembered for when the PC
+     * cannot be reached, so the phone's own update check stays quiet too.
+     */
+    suspend fun pcOfflineMode(): Boolean {
+        val r = api.asksFirst()
+        if (r is ApiResult.Ok) {
+            val on = ((r.value["offline"] as? JsonObject)?.get("on") as? kotlinx.serialization.json.JsonPrimitive)
+                ?.content == "true"
+            settings.pcOfflineSeen = on
+        }
+        return settings.pcOfflineSeen
+    }
+
     /**
      * Lockdown ON (2026-09-28) - the desktop's `set_asks_first` with the
      * action "lockdown" and `ask: true`. Never held on a stale link: it only
@@ -6303,6 +6331,37 @@ object JarvisRuntime {
         postCustomVoice(CustomVoices.DELETE_PATH, CustomVoices.deleteBody(id))
 
     /** The better voice: ON is a card (held on a stale link), OFF is at once (never held). */
+    /** Tap-to-fix's list: (the list, or null) and why not. A read is never held. */
+    suspend fun voiceFixes(): Pair<com.jarvis.client.voice.TapWords.View?, String?> {
+        val words = com.jarvis.client.voice.TapWords
+        return when (val r = api.voiceFixes()) {
+            is ApiResult.Failed ->
+                null to if (r.error == ApiError.NotFound) words.OLD_PC else com.jarvis.client.voice.UploadWords.forError(r.error)
+            is ApiResult.Ok -> words.read(r.value)?.let { it to null } ?: (null to words.OLD_PC)
+        }
+    }
+
+    /**
+     * One change the owner tapped. Null when the PC saved it, else why not.
+     * Held while the link is stale (rule 4); forgetting and switching fixes
+     * off only take things away, so they are never held.
+     */
+    suspend fun voiceFix(body: kotlinx.serialization.json.JsonObject): String? {
+        val op = body["op"]?.toString()?.trim('"')
+        val takesAway = op == "forget" || (op == "enable" && body["on"]?.toString() == "false")
+        if (!takesAway) actionBlocker()?.let { return it }
+        return when (val r = api.voiceFix(body)) {
+            is ApiResult.Failed ->
+                if (r.error == ApiError.NotFound) com.jarvis.client.voice.TapWords.OLD_PC
+                else com.jarvis.client.voice.UploadWords.forError(r.error)
+            is ApiResult.Ok -> {
+                val (code, answer) = r.value
+                if (code in 200..299) null
+                else answer?.get("error")?.toString()?.trim('"') ?: "Atlas could not do that ($code)."
+            }
+        }
+    }
+
     suspend fun setBetterVoice(on: Boolean): CustomVoices.Answer? {
         CustomVoices.blocker(raisesCard = on, linkBlocker = actionBlocker(), status = null)
             ?.let { _customVoiceNote.value = it; return null }

@@ -1297,6 +1297,13 @@ def request_check(body=None, *, gate: Optional[Callable] = None,
     # feature was switched off while this button still reached PyPI,
     # crates.io and GitHub. The same refusal, in the same words, whether or
     # not this has ever run before.
+    try:
+        import jarvis_offline
+        if jarvis_offline.on():
+            return 409, {"ok": False, "offline": True,
+                         "error": "offline mode is on, so Atlas did not check online"}
+    except ImportError:
+        pass
     t = tier_of(ACTION)
     if t != "ask":
         return 503, {"ok": False, "error": (
@@ -1423,6 +1430,8 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     try:
         import jarvis_download_retry
         print(jarvis_download_retry.arm())
+        import jarvis_offline
+        print(jarvis_offline.install())
     except Exception:                                        # noqa: BLE001
         pass
     try:

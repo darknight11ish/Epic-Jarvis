@@ -532,6 +532,9 @@
            never grow past the window's 720px clamp and hide the Approve and
            Deny buttons below the cut. -->
       <div class="stack" id="stack">
+        <!-- Tap a wrong word after Dictate (tap-words.js). In the stack, so the
+             window grows for it: the bar's own two rows stay 80px tall. -->
+        <div class="heard-words" id="heard-words" role="group" aria-label="Words Atlas heard" hidden></div>
         <!-- The file's own line, directly under the bar: while a file waits,
              its name, size and "Read on your PC." plus the HUD's two warnings;
              after a refusal, the HUD's own sentence saying why nothing was

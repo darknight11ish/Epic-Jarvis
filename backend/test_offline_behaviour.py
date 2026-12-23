@@ -130,8 +130,8 @@ def t_questions():
     said = Q.OFFLINE_SAID
     check("the offline answer says what stops and that nothing is guessed",
           "web search" in said and "email" in said and "do not guess" in said)
-    check("the offline answer does not promise to pause and resume everything",
-          "I do not pause everything" in said and "Continue" in said)
+    check("the offline answer says what drops, and names offline mode",
+          "Continue" in said and "offline mode" in said)
     check("asking about it is read-only", "offline_behaviour" in Q.READ_ONLY_INTENTS)
 
 
@@ -266,11 +266,97 @@ def t_deep_research():
           f"{DR._CHAT.get('state')}: {note}")
 
 
+def t_offline_mode():
+    import json
+    import subprocess
+    import jarvis_asks_first as AF
+    import jarvis_egress_gate as EG
+    import jarvis_offline as OM
+    sched = S.get()
+    OM.install()
+    got, reply = quick(sched, "turn on offline mode")
+    check("chat turns offline mode on at once", got == "offline_on" and OM.on(), reply)
+    check("the phone and desktop see it in the asks-first view",
+          AF.view()["offline"]["on"] is True)
+    for ip, ok in (("127.0.0.1", True), ("192.168.1.5", True), ("100.101.2.3", True),
+                   ("homeassistant.local", True), ("93.184.216.34", False),
+                   ("api.github.com", False), ("2606:4700::1111", False)):
+        check(f"offline mode {'allows' if ok else 'blocks'} {ip}", OM.address_ok(ip) is ok)
+    try:
+        socket.create_connection(("93.184.216.34", 443), timeout=1)
+        why = ""
+    except OSError as exc:
+        why = str(exc)
+    check("a connection out is refused by the block itself", OM.BLOCKED in why, why)
+    try:
+        socket.socket().connect(("127.0.0.1", 4000))
+        why = ""
+    except OSError as exc:
+        why = str(exc)
+    check("the cloud proxy on this PC is refused too", OM.BLOCKED in why, why)
+    for argv, online in ((["git", "pull"], True), (["git", "status"], False),
+                         (["py", "-3", "-m", "pip", "install", "x"], True),
+                         (["ollama", "pull", "m"], True), (["ollama", "serve"], False),
+                         (["docker", "run", "--network", "none", "x"], False),
+                         (["npm", "install"], True), (["nvidia-smi"], False)):
+        check(f"online command? {' '.join(argv)}", OM.command_goes_online(argv) is online)
+    try:
+        subprocess.Popen(["git", "fetch"])
+        why = ""
+    except OSError as exc:
+        why = str(exc)
+    check("git fetch is not started", OM.BLOCKED in why, why)
+    out = WS.run(WS.plan("otter facts"), approved=True)
+    check("web search (the box on this PC too) is refused",
+          out["ok"] is False and out["state"] == "offline", out)
+    check("cloud senders are refused",
+          EG.check_egress("t", "https://api.openai.com/v1", b"", "chat").reason == "offline")
+    import jarvis_agent as AG
+    check("github, web and plug-in tools are refused before any card",
+          AG._offline_refuses("github_list") and AG._offline_refuses("mcp__x__y")
+          and AG._offline_refuses("web_search") and not AG._offline_refuses("set_timer"))
+    out = TU.request_check({})[1]
+    check("a tool update check says offline mode, not a stale 'checked'",
+          out.get("offline") is True, out)
+
+    # A download pauses, and carries on when offline mode is turned off.
+    calls, states = [], []
+
+    def pull(ref, timeout):
+        calls.append(1)
+        yield {"status": "success"}
+
+    def sleep(seconds):
+        OM.set_state(False)          # the owner turns it off while it waits
+        return False
+
+    list(DL.stream("m:1", pull, sleep=sleep,
+                   publish=lambda ref, state, words, n=0: states.append(state)))
+    check("download: paused, then carried on by itself",
+          states[:2] == ["paused", "downloading"] and len(calls) == 1, states)
+
+    # Off needs a yes.
+    OM.set_state(True)
+    cards = []
+
+    def gate(action, detail, words):
+        cards.append(action)
+        return types.SimpleNamespace(tier="ask", allowed=False, outcome="denied", reason="")
+
+    code, body = OM.request(False, gate=gate, tier_of=lambda a: "ask", spawn=lambda fn: fn())
+    check("turning it off raises a card; a 'no' leaves it on",
+          code == 202 and len(cards) == 1 and OM.on(), body)
+    OM.state_path().write_text("not json", encoding="utf-8")
+    check("a damaged setting counts as on", OM.on() is True)
+    OM.set_state(False)
+    check("off again: connections are not touched by the block", not OM._refused(("1.1.1.1", 443)))
+
+
 def main():
     try:
         for fn in (t_core_works_offline, t_questions, t_online_tools_fail_clearly, t_news,
                    t_duckduckgo_offline, t_tool_updates_give_up, t_download_drop,
-                   t_deep_research):
+                   t_deep_research, t_offline_mode):
             try:
                 fn()
             except Exception as exc:              # noqa: BLE001

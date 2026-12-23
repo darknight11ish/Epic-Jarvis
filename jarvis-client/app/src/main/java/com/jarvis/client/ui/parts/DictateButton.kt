@@ -26,6 +26,8 @@ import kotlinx.coroutines.launch
 fun DictateButton(
     onWords: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** The same words with the PC's per-word rows, for [HeardWordsStrip]. */
+    onHeard: (Dictated.Words) -> Unit = {},
 ) {
     val voice = JarvisRuntime.voice
     val status by voice.status.collectAsState()
@@ -60,7 +62,10 @@ fun DictateButton(
                 val got = voice.dictate(onLevel = {}, stopWhen = { stop.get() })
                 phase = Phase.IDLE
                 when (got) {
-                    is Dictated.Words -> onWords(got.text)
+                    is Dictated.Words -> {
+                        onWords(got.text)
+                        onHeard(got)
+                    }
                     is Dictated.Nothing -> said = got.why
                 }
             }
