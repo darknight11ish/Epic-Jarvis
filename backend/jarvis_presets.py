@@ -832,7 +832,16 @@ def _refuse_test_write(path) -> None:
     if not (os.environ.get("JARVIS_SUITE_RUNNING")
             or os.path.basename(sys.argv[0] if sys.argv else "").startswith("test_")):
         return
-    import jarvis_framework
+    try:
+        import jarvis_framework
+    except ImportError:
+        # A plain checkout has no jarvis_framework: compare the folder here.
+        live = os.path.normcase(os.path.abspath(
+            os.path.join(os.path.expanduser("~"), ".openjarvis")))
+        got = os.path.normcase(os.path.abspath(os.fspath(path)))
+        if got == live or got.startswith(live + os.sep):
+            raise PermissionError(f"a test tried to change {path}, so nothing was written")
+        return
     if jarvis_framework.is_live_config_path(path):
         raise jarvis_framework.LiveConfigWriteRefused(
             f"a test tried to change {path}, so nothing was written")
