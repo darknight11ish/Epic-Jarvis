@@ -104,6 +104,7 @@ pub mod cloud_kinds;
 pub mod commands;
 pub mod crash_notes;
 pub mod devices;
+pub mod draw_sleep;
 pub mod email_sending;
 pub mod focus_presets;
 pub mod folders;
@@ -2448,6 +2449,9 @@ pub fn run() {
             if let Err(err) = tray::create_tray(&handle) {
                 eprintln!("[jarvis] tray icon unavailable: {err}");
             }
+
+            // Hidden and minimised windows stop drawing (draw_sleep.rs).
+            draw_sleep::start(handle.clone());
 
             // Build order step 4. Off unless switched on, and even then it
             // attaches to a backend that is already listening rather than
