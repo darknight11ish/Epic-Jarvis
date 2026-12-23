@@ -1,0 +1,1 @@
+- **Atlas can read its own logs:** say "look at your logs" or "what broke?" and it lists the errors and crashes the PC app noted, and "explain problem 1" shows the lines of code an error names. It reads only, asks no model and sends nothing. It only sees errors that were written down, not ones caught quietly and not the phone's.

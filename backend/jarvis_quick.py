@@ -5711,6 +5711,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- "look at your logs" (2026-12-23, jarvis_problems.py) -------------------
+    got = _problems_intent(text)
+    if got is not None:
+        return got
+
     # --- "why are approval cards not showing?" (2026-11-28) -------------------
     # Answered from the REAL queue (`jarvis_gate.pending()` - the list
     # `GET /api/pending` serves - and its `expired` history), never from a
@@ -15246,6 +15251,43 @@ def _card_diagnosis_intent(raw) -> Optional[Intent]:
 #: How many recent approvals the diagnosis reads for an `expired` row. Bounded
 #: on purpose: `history()` is a database read, and this lane runs on a chat turn.
 _CARD_DIAGNOSIS_HISTORY = 40
+
+
+#: Atlas's own logs (jarvis_problems.py, the owner's ask of 2026-12-23). Whole
+#: sentences only, and only ones about Atlas itself.
+_PROBLEMS_LIST = re.compile(
+    r"(?:(?:please |can you |could you )?(?:look at|check|read|scan) your (?:own )?logs?"
+    r"(?: for (?:errors|problems|bugs))?|"
+    r"what errors (?:do you have|have you had|are you (?:getting|having))|"
+    r"what problems (?:are you having|have you had)|"
+    r"(?:show me|list) your (?:errors|problems)|"
+    r"debug yourself|did anything (?:in you )?break|what broke)")
+_PROBLEMS_EXPLAIN = re.compile(
+    r"(?:(?:explain|show me|show|diagnose) (?:problem|error) (?:number )?(\d{1,2})|"
+    r"(?:explain|diagnose|what caused) (?:the |your )?last error)")
+
+
+def _problems_intent(raw) -> Optional[Intent]:
+    text = " ".join(str(raw or "").replace("\u2019", "'").lower().rstrip(" ?!.").split())
+    if _PROBLEMS_LIST.fullmatch(text):
+        return Intent("problems_list", {})
+    found = _PROBLEMS_EXPLAIN.fullmatch(text)
+    if found:
+        return Intent("problems_explain", {"number": int(found.group(1) or 1)})
+    return None
+
+
+def _run_problems(number: Optional[int], temporary: bool) -> Optional["Result"]:
+    """The list (number None) or one problem. A private chat goes to the model."""
+    if temporary:
+        return None
+    try:
+        import jarvis_problems as PR
+    except Exception:                                        # noqa: BLE001 - absent is a state
+        return None
+    if number is None:
+        return Result(PR.report(), "problems_list")
+    return Result(PR.explain(number), "problems_explain")
 
 
 def _card_diagnosis_when(value) -> str:
@@ -48999,6 +49041,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # the undo record behaves exactly as for every other non-read answer.
     if n == "stop_all":
         return _run_stop_everything()
+    if n == "problems_list":
+        return _run_problems(None, temporary)
+    if n == "problems_explain":
+        return _run_problems(int(f.get("number") or 1), temporary)
     if n == "went_wrong":
         return _run_went_wrong(temporary)
     if n == "card_diagnosis":
@@ -50951,6 +50997,8 @@ READ_ONLY_INTENTS = frozenset({
     "card_diagnosis",
     # "Why did you crash?": reads the desktop's crash notes, writes nothing.
     "went_wrong",
+    # Atlas reading its own logs (jarvis_problems.py, 2026-12-23).
+    "problems_list", "problems_explain",
 
     # "How do I activate Hey Jarvis on my Android app?" (2026-11-13): the answer
     # only reads the catalogue row and says its where/asks, so it must not take

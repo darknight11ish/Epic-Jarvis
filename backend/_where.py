@@ -585,6 +585,10 @@ SHIPPED = (
     # by the ready plug-in plugins/ready/coaching - no patch of its own.
     # jarvis_schedule.py and jarvis_goals.py read it lazily. Cardless.
     "jarvis_coaching.py",
+    # Atlas's own logs, said in plain words (2026-12-23): reads the desktop
+    # app's crash notes and backend.log, and the code an error names. Read
+    # only, no model, no card; called from jarvis_quick.py.
+    "jarvis_problems.py",
     # The "About you" card and the style card (2026-12-06, design: the project
     # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
     # from facts the owner approved, kept in about-card.json, off until the

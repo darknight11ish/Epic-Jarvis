@@ -109,6 +109,19 @@ one approval card.
 Not proposed: fixing anything without a card, merging by itself, or changing
 approval rules or existing tests.
 
+## 6. Built since this review (same day)
+
+The owner chose "See and fix". First slice, in `backend/jarvis_problems.py`:
+"look at your logs" / "what broke?" lists printed errors and crash notes, and
+"explain problem 1" shows the code an error names, with the two sentences that
+start a pull request or a GitHub issue. This closes gap 1 and part of gaps 3
+and 5. Reading needs no approval card (asking is the permission; nothing leaves
+the PC), which is looser than the "everything starts off" line in section 5.
+
+Not built yet: the locked box for the fix's tests (gap 6; the box's image is for
+Android builds and has to be rebuilt on the PC with Python in it), errors from
+the desktop app's screens, and phone crashes. Not tried on a real PC.
+
 ## Sources
 
 The project pages in section 4, and these searches' closest matches, which are
