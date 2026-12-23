@@ -715,7 +715,7 @@ await check("CONTROL: Settings only; Rust refuses an action off the list; no app
     assert.ok(build.includes(`"${c}"`), c);
   }
   const rs = read("src-tauri/src/asks_first.rs");
-  assert.match(rs, /if action != LOCKDOWN && !SWITCHABLE\.contains\(&action\)/);
+  assert.match(rs, /if action != LOCKDOWN && action != OFFLINE && !SWITCHABLE\.contains\(&action\)/);
   // D4 (2026-11-04): only the ON direction is refused before it is sent now.
   // OFF goes to the PC for any real tool name, because the settings file may
   // have a tool on that this app has no switch row for.

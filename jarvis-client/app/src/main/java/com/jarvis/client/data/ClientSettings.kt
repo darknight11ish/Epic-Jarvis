@@ -505,6 +505,11 @@ class ClientSettings(context: Context) : HostSource {
         _security.value = value
     }
 
+    /** The PC's offline mode as last heard (2026-12-22). */
+    var pcOfflineSeen: Boolean
+        get() = prefs.getBoolean("pc_offline_seen", false)
+        set(value) = prefs.edit { putBoolean("pc_offline_seen", value) }
+
     private val _updateChecks = MutableStateFlow(prefs.getBoolean(KEY_UPDATE_CHECKS, true))
 
     /**
