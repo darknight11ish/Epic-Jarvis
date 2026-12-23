@@ -23962,9 +23962,15 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # first word and first complete sentence arrive, as numbers. None - and
     # nothing is measured - when this turn is not the answer to one.
     voice = {"mark": _voice_mark(), "tail": "", "word": False, "sentence": False}
-    # When this answer began, in seconds, for the energy row at the end of it
-    # (2026-10-06). Monotonic: a clock change must not produce a negative cost.
-    _turn_started = time.monotonic()
+    # The meter reads every card while the answer is written; off unless the
+    # owner switched it on, and never for a private turn.
+    _energy_meter = None
+    if not private:
+        try:
+            import jarvis_energy
+            _energy_meter = jarvis_energy.Meter().start()
+        except Exception:
+            _energy_meter = None
     cid = f"chatcmpl-jarvis-{int(time.time() * 1000)}"
     created = int(time.time())
     finish: Optional[str] = None
@@ -25458,13 +25464,18 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # default, and off entirely without a readable card: the module answers
     # `{}` and writes nothing. Never the reason a turn fails.
     try:
-        if not out.gone and not private:
+        if _energy_meter is not None:
             # Only a turn somebody was still reading: a client that went away
             # never got an answer, so there is no answer to price. A private
-            # turn prices nothing - it writes nothing.
-            import jarvis_energy
-            jarvis_energy.record(estimate_tokens([{"role": "assistant", "content": final_answer}]),
-                                 max(0.0, time.monotonic() - _turn_started))
+            # turn has no meter - it writes nothing.
+            if out.gone:
+                _energy_meter.stop()
+            else:
+                _counted = prompt_use["completion"]
+                _energy_meter.finish(
+                    _counted if _counted else
+                    estimate_tokens([{"role": "assistant", "content": final_answer}]),
+                    counted=bool(_counted))
     except Exception:
         pass
     return {"finish_reason": finish, "client_gone": out.gone, "rounds": rounds,

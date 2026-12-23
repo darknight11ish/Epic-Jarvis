@@ -533,7 +533,7 @@ private fun BrainGroupHeading(
         animationSpec = LocalMotion.current.micro(),
         label = "brain-heading-chevron",
     )
-    Column(Modifier.fillMaxWidth().animateContentSize()) {
+    Column(Modifier.fillMaxWidth().animateContentSize(LocalMotion.current.size())) {
         Row(
             Modifier
                 .fillMaxWidth()

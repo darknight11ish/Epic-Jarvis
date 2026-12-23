@@ -1,9 +1,61 @@
 # Four reviews: writing a book, environmental impact, animations, cloud tools
 
-2026-12-23. **Nothing here is built.** Read on `main` at `045ed86f7` and against
+2026-12-23. **Built so far: only M1 and the energy fault** (see "What you
+decided"); the rest is a plan. Read on `main` at `045ed86f7` and against
 the 33 pull requests open when it was read (#2383, connecting accounts from the
 phone, opened later and was not read). Web facts come from search summaries, not
 full articles, unless marked "file read" or "tried".
+
+## What you decided (2026-12-23)
+
+1. **Writing desk:** everything together, not in stages.
+2. **Animations:** fix, then calm, then polish.
+3. **Cloud tools:** yes, with a card for every result.
+4. **Order:** the small fixes first, then the Writing desk, the impact page and
+   widget, and cloud tools.
+5. **Do not build from scratch** what a free project already does well.
+
+6. **Writing desk details:** join the free parts into Atlas; write in **Obsidian**
+   (chapters stay plain files, exported to Word); **every kind of feedback is
+   there with its own switch** (a few notes at a time, the full list, lessons and
+   exercises); the book is a **true story or memoir**, so order of events, voice
+   and how scenes flow come before invented-world checks.
+7. **Impact:** cards measured, the rest of the PC estimated; the widget shows
+   energy, carbon, water and an everyday comparison.
+8. **Animation extras:** buttons that grow into cards, smoother lists and chat, a
+   glowing orb face, and one movement slider.
+9. **Cloud results:** names and folder paths are swapped for labels first, and the
+   card still shows the exact text.
+
+A memoir is about real people, so the manuscript and its notes stay on the PC and
+are kept out of Atlas's memory. Cloud jobs never read the book.
+
+## What to reuse instead of building
+
+A second, deeper search, after the owner asked for one. "Read" means its own
+files were opened; nothing here has been run inside Atlas yet. A small star
+count means few people have tested it.
+
+| For | Project | Licence (read) | Use |
+|---|---|---|---|
+| Spelling and grammar | [Harper](https://github.com/automattic/harper) | Apache 2.0 | **Copy in.** Tried: 17,000 words in about 2 seconds |
+| Reader and editor questions | [Calliope writing-skills](https://github.com/Calliope-Editor/writing-skills) (13 guides) | MIT | **Copy in the guides.** Same rule as the owner's: it never writes a word of the book. Written for "ambitious beginners" |
+| Quotes that are really in the chapter; story facts | [Manuscript Lab](https://github.com/Andreaelmat/manuscript-lab) | MIT | **Copy in.** Plain Python with nothing extra to install; includes test stories with answer keys |
+| Rhythm and repeats | [book_editor_skill](https://github.com/nuwrldnf8r/book_editor_skill) `prose_stats.py`; [Novalist](https://github.com/Novalist-Project/novalist-official) echo finder | MIT | **Copy in** the first; rewrite the second from C# |
+| Print-ready Word and PDF | [GrimoireTUI](https://github.com/kelsierbot/GrimoireTUI) `export_print.rs` | MIT | **Copy ideas**; it is Rust, as is Atlas's desktop app |
+| A whole writing app | [Living to Tell](https://github.com/sidiangongyuan/living-to-tell) (Windows), [Local Writing App](https://github.com/antoncl/local-writing-app) | MIT | Could be **used beside Atlas** instead of a Writing desk screen |
+| Not usable as code | [Editorial](https://github.com/FoolishFrost/Editorial) (all rights reserved), [Manuscript Editor](https://github.com/miragoldwrites/manuscript-editor) (AGPL), Longform (own licence) | | Ideas only |
+| Exact energy of each card | [nvidia-ml-py](https://pypi.org/project/nvidia-ml-py/), NVIDIA's own reader, used the way [Zeus](https://github.com/ml-energy/zeus) does | BSD; Apache 2.0 | **Use directly.** Cards from the Volta generation on keep their own energy counter, and the owner's three are newer, so read it before and after an answer |
+| Cloud estimates | [EcoLogits](https://github.com/genai-impact/ecologits) | MPL 2.0 | **Use directly.** Its list has 312 models, with DeepSeek and Gemini among them |
+| What a good impact panel shows | [Alba](https://github.com/lindsaygross/Alba) | MIT | **Copy ideas** (its text shortener uses an outside server; skip that) |
+| Flash safety test | [IRIS](https://github.com/electronicarts/IRIS), by Electronic Arts | BSD-style | **Use directly** in the test run. It checks light flashes, red flashes and striped patterns in a film; it says it does not certify anything |
+| Smooth lists and cards | [AutoAnimate](https://github.com/formkit/auto-animate) | MIT | **Use directly** on the desktop: about 74 KB unpacked |
+| Voice orb looks | [orbz](https://libraries.io/npm/@neongate-ai%2Forbz) | MIT (npm listing) | Could become one new face |
+| Hiding names before the cloud | [privacy-core](https://github.com/gainratio/privacy-core) | MIT | **Copy the idea:** swap private values for labels like `[NAME_1]`, show exactly what goes, put the real values back on the PC. New and little used, so not relied on alone |
+| Cloud plans, PC works | [Minions](https://github.com/HazyResearch/minions), Stanford | MIT | **Copy the pattern.** It also warns that some information still reaches the cloud, so the card stays |
+
+**What this changes:** the Writing desk is mostly joining tested parts together.
+What Atlas adds is the screen, the privacy rules, the names list and the phone.
 
 ---
 
@@ -108,7 +160,9 @@ screenshots, and the exact words Atlas used.
 ### What Atlas has, and a fault in it
 
 `backend/jarvis_energy.py` can already log the energy of an answer, but it is off,
-has **no screen in either app**, and is not accurate enough to show:
+has **no screen in either app**, and was not accurate
+enough to show. **Fixed on this branch:** it now reads every card about once a
+second during the answer. Before that:
 
 - It takes **one** power reading, **after** the answer has finished, and
   multiplies it by the whole time taken (`jarvis_agent.py`, the
@@ -241,7 +295,7 @@ Not seen by eye: the phone, and #2313's new movement.
 
 | | Step | Size |
 |---|---|---|
-| M1 | Make the setting true everywhere: main window, every speed from one list, the four phone lists | small |
+| M1 (built) | Make the setting true everywhere: main window, every speed from one list, the four phone lists | small |
 | M2 | **"Reduce flashing" switch**, on by default, softening sparkle in Swarm, Shoal, Fullerene and Coreplate; a test that measures drawn frames for every face and state | medium |
 | M3 | One moving thing at a time: the face **or** one working sign. Pulses run three times, then hold | small |
 | M4 | More choice, still simple: one "How much movement" slider on top (Still, Calm, Standard, More); the named styles, speed and per-area switches under "More options", with a live preview | medium |
@@ -319,7 +373,7 @@ The files and tools it may use are fixed at the start.
 If a check cannot run, nothing is sent. Lockdown, Incognito and Offline mode all
 block it. Code never goes to DeepSeek (the existing rule).
 
-**This needs the owner's ruling.** Rule 1 keeps file contents on the PC, with one
+**The owner ruled yes on 2026-12-23, with a card for every result.** Rule 1 keeps file contents on the PC, with one
 exception: email and file results *in Atlas Live*, each behind a card. A
 reverse-engineering result comes from a file, and typed chat is not Live.
 Memory and passwords stay out whatever is chosen.

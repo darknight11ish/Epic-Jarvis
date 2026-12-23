@@ -213,6 +213,12 @@ data class Motion(
     fun <T> enter(): FiniteAnimationSpec<T> = tween(d(enterMs), easing = ease)
     fun <T> state(): FiniteAnimationSpec<T> = tween(d(stateMs), easing = ease)
 
+    /**
+     * A list or heading opening. Never the bouncy curves: a height that
+     * overshoots while closing could go below nothing.
+     */
+    fun <T> size(): FiniteAnimationSpec<T> = tween(d(enterMs), easing = JarvisEase)
+
     /** A card arriving or leaving. */
     fun <T> card(): FiniteAnimationSpec<T> = tween(if (cardsStill) 0 else d(enterMs), easing = ease)
 }

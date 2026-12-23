@@ -31,6 +31,8 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
+import time
 import traceback
 from pathlib import Path
 
@@ -429,6 +431,65 @@ def t_status_adds_up_what_is_on_file():
           and st_empty.get("mean_joules_per_token") is None, st_empty)
 
 
+def t_the_meter_reads_every_card_while_the_answer_is_written():
+    # Three cards; the SECOND does the work. Known area: card 1 holds 20 W,
+    # card 2 goes 10 -> 110 -> 110 -> 10 over three seconds, card 3 is silent.
+    sums = E._add_up([(0.0, [20.0, 10.0, None]), (1.0, [20.0, 110.0, None]),
+                      (2.0, [20.0, 110.0, None]), (3.0, [20.0, 10.0, None])])
+    check("the energy is the area under every card's line",
+          sums.get("joules") == 60.0 + 230.0 and sums["cards"] == 2, sums)
+    check("the extra is what is above each card's own rest",
+          sums.get("extra_joules") == 200.0, sums)
+    check("one reading is not a measurement", E._add_up([(0.0, [50.0])]) == {})
+
+    ticks = iter(range(0, 1000))
+    clock = lambda: float(next(ticks))                              # noqa: E731
+    seen = []
+
+    def cards(argv):
+        seen.append(argv)
+        return "20.0\n150.0\n[N/A]\n"
+    real = E.available
+    E.available = lambda: True
+    try:
+        with Switched(True):
+            log = tmplog()
+            m = E.Meter(run=cards, log=log, every=0.01, clock=clock).start()
+            time.sleep(0.1)
+            m.finish(400)
+            row = m.wait()
+            check("the row covers the whole answer and both speaking cards",
+                  row.get("power_w") == 170.0 and row.get("cards") == 2
+                  and row.get("readings", 0) >= 3 and row.get("tokens") == 400
+                  and row.get("tokens_counted") == 1, row)
+            check("every card is asked, not one", all("-i" not in a for a in seen), seen[:1])
+            check("the row on file is the row returned", log.tail() == [row], log.tail())
+            check("a guessed word count says so",
+                  E._record_measured(sums, 10, False, tmplog()).get("tokens_counted") == 0)
+
+            log2 = tmplog()
+            gone = E.Meter(run=cards, log=log2, every=0.01).start()
+            gone.stop()
+            check("a reader who left writes no row",
+                  gone.wait() == {} and not log2.path.exists())
+
+            box = {}
+            dead = threading.Thread(target=lambda: box.update(
+                m=E.Meter(run=cards, log=log2, every=0.01).start()))
+            dead.start()
+            dead.join()
+            box["m"].wait()
+            check("a turn that died does not leave the meter running",
+                  not box["m"]._thread.is_alive() and not log2.path.exists())
+        with Switched(False):
+            off = E.Meter(run=cards, log=tmplog()).start()
+            check("switched off, no meter thread is made", off._thread is None)
+            off.finish(5)
+            check("... and finishing it is harmless", off.wait() == {})
+    finally:
+        E.available = real
+
+
 def t_nothing_can_leave_the_pc():
     src = (HERE / "jarvis_energy.py").read_text(encoding="utf-8")
     for banned in ("urllib", "requests", "socket", "http.client", "ftplib",
@@ -450,6 +511,7 @@ if __name__ == "__main__":
                t_a_missing_nvidia_smi_is_a_plain_sentence,
                t_the_file_is_capped_at_five_hundred_rows,
                t_status_adds_up_what_is_on_file,
+               t_the_meter_reads_every_card_while_the_answer_is_written,
                t_nothing_can_leave_the_pc):
         print(f"\n--- {fn.__name__} ---")
         try:

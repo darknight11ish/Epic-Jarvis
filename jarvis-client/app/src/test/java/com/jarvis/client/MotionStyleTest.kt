@@ -30,6 +30,25 @@ class MotionStyleTest {
     }
 
     @Test
+    fun `an opening list takes no time in still and never bounces`() {
+        fun size(style: MotionStyle) =
+            MotionChoice(style).motion(false).size<Float>() as androidx.compose.animation.core.TweenSpec<Float>
+        assertEquals(0, size(MotionStyle.STILL).durationMillis)
+        assertEquals(130, size(MotionStyle.CALM).durationMillis)
+        for (style in MotionStyle.entries) {
+            for (step in 0..20) assertTrue(style.id, size(style).easing.transform(step / 20f) <= 1.0001f)
+        }
+    }
+
+    @Test
+    fun `every opening list follows the Motion setting`() {
+        val root = java.io.File("src/main/java/com/jarvis/client")
+        val bare = root.walkTopDown().filter { it.extension == "kt" }
+            .filter { it.readText().contains("animateContentSize()") }.map { it.name }.toList()
+        assertEquals(emptyList<String>(), bare)
+    }
+
+    @Test
     fun `custom holds only the areas turned off`() {
         val c = MotionChoice().withArea(MotionArea.CARDS, false)
         assertEquals(MotionStyle.CUSTOM, c.style)
