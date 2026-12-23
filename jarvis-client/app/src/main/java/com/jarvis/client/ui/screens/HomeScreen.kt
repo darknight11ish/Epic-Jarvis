@@ -885,6 +885,8 @@ data class HomeState(
      * [com.jarvis.client.JarvisRuntime.lockdown].
      */
     val lockdown: Boolean = false,
+    /** Trusted mode's line or summary ([com.jarvis.client.JarvisRuntime.trusted]). */
+    val trusted: com.jarvis.client.net.AsksFirst.Trusted? = null,
     /**
      * The prompt coach's switch as the PC last had it
      * ([com.jarvis.client.net.PromptCoach], ui/screens/PromptCoachBar.kt): the
@@ -3200,6 +3202,7 @@ private fun HomeStatusBlock(state: HomeState, actions: HomeActions, chatOnly: Bo
     val kinds = HomeStatus.order(
         notice = state.notice != null,
         lockdown = state.lockdown,
+        trusted = state.trusted != null,
         approvalsOff = state.approvalsOff,
         keepAlive = state.keepAliveOffer != null,
         update = state.updateLine != null,
@@ -3213,6 +3216,9 @@ private fun HomeStatusBlock(state: HomeState, actions: HomeActions, chatOnly: Bo
             when (kind) {
                 HomeStatus.Kind.NOTICE -> Column(inset) { HomeNotice(state, actions) }
                 HomeStatus.Kind.LOCKDOWN -> Column(inset) { LockdownPlate() }
+                HomeStatus.Kind.TRUSTED -> state.trusted?.let {
+                    Column(inset) { TrustedPlate(it) }
+                }
                 HomeStatus.Kind.APPROVALS_OFF -> Column(inset) { ApprovalsOffPlate() }
                 HomeStatus.Kind.KEEP_ALIVE -> state.keepAliveOffer?.let {
                     KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive)
@@ -3803,6 +3809,29 @@ private fun StopEverythingPlate(actions: HomeActions) {
                 }
             },
         )
+    }
+}
+
+/**
+ * Trusted mode (2026-12-23): the PC's own words. No button to open it - that
+ * is on the PC only, with Windows Hello. "trusted mode off" in chat ends it.
+ */
+@Composable
+private fun TrustedPlate(trusted: com.jarvis.client.net.AsksFirst.Trusted) {
+    val chrome = LocalChrome.current
+    Plate(outline = chrome.warnInk.copy(alpha = 0.35f)) {
+        Kicker("TRUSTED MODE", color = chrome.warnInk)
+        Gap(6)
+        Text(
+            trusted.text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = chrome.textMid,
+        )
+        if (!trusted.open) {
+            androidx.compose.material3.TextButton(
+                onClick = { com.jarvis.client.JarvisRuntime.dismissTrusted() },
+            ) { Text("OK") }
+        }
     }
 }
 

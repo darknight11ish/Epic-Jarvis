@@ -1525,6 +1525,12 @@
             <legend class="label">Wording</legend>
             <div id="as-words"></div>
           </fieldset>
+          <!-- How sure Atlas is (2026-12-23): jarvis_confidence.py's "show"
+               setting, on the same route ({"confidence": ...}). -->
+          <fieldset class="theme-list" id="as-confidence-list" hidden>
+            <legend class="label">How sure Atlas is</legend>
+            <div id="as-confidence"></div>
+          </fieldset>
           <p class="status" id="as-status" role="status"></p>
           <!-- Teaching (2026-12-09; tutor-settings.js, src-tauri/src/tutor_settings.rs
                get_tutor_settings/set_tutor_settings; backend jarvis_tutor_prefs.py,

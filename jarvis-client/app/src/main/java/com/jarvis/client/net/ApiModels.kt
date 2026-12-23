@@ -465,6 +465,7 @@ object PcOnlyActions {
         "register_approval_key",
         "handoff_keep_offering",
         "handoff_bring_to_front",
+        "github_trusted_mode",
         // `desktop_update` was here from 2026-10-26 to 2026-11-18: "the update
         // card replaces this PC's own executable and patches the folder Jarvis
         // runs from, so only the PC can approve it". The owner took it out on

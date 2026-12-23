@@ -1,10 +1,10 @@
 # Design: one plan card per job, and trusted mode
 
-**Status: DESIGN ONLY. Nothing in this document is built.** It records two
-decisions the owner made on 2026-11-15 and 2026-11-16, and seven further
-rulings from his review of 2026-11-16, and it designs them. This is now the
-build brief: the pull request that carries it changes no code, no test and no
-behaviour, and the feature that follows it is built from this document.
+**Status: BUILT on 2026-12-23** (`backend/jarvis_trusted.py`, `backend/test_trusted.py`).
+Not built: the plan card's Edit button and the red-team harness of section 7. The
+grant is consulted by the tool loop, not inside the gate; a trusted hour covers ONE
+repository; a merge planned beside a push asks again. The rest of this document is the
+design as it was written, before the build.
 
 **Every number here was measured in this worktree on 2026-11-15, and the file
 and line are given so it can be checked again.** Everything the apps will say is

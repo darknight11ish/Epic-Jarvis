@@ -1,11 +1,9 @@
 """jarvis_grants.py - the engine behind one plan card per job, and trusted mode.
 
-STATUS: THE ENGINE ONLY. Nothing imports this module yet and no call site reads
-it. The card, the chat sentences, the gate's one call and both apps' bar are a
-later pull request; this one exists so the rules below can be proved on their
-own, before anything can lean on them. The design it implements is
-`docs/PLAN-CARD-AND-TRUSTED-MODE.md` (PR #1303), the owner's decisions of
-2026-11-15 and 2026-11-16.
+STATUS: WIRED (2026-12-23). `jarvis_trusted.py` connects these rules to a real
+turn: the plan card, the chat sentences and the apps' bar. The design it
+implements is `docs/PLAN-CARD-AND-TRUSTED-MODE.md` (PR #1303), the owner's
+decisions of 2026-11-15 and 2026-11-16.
 
 THE TWO MODES, IN ONE BREATH EACH
   1. One plan card per job. The owner answers ONE card that names every write a
@@ -402,8 +400,10 @@ _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 #: leaves out what it changes is a blank cheque.
 _PLAN_REQUIRED: dict[str, tuple[str, ...]] = {
     "github_merge_pr": ("number", "head"),
-    "github_fix_and_push": ("branch",),
-    "github_fix_write": ("number", "file"),
+    # A pull request is named by its number, a new branch by its name, and one
+    # of the two is required (checked in `_target_for`).
+    "github_fix_and_push": (),
+    "github_fix_write": ("file",),
     "github_comment": ("number",),
     "github_open_issue": (),
     "github_rerun_workflow": ("number",),
@@ -422,7 +422,8 @@ _REQUIRED_REQUEST: dict[str, tuple[str, ...]] = {
     # The prepare stage of the fix flow names the pull request; the push stage
     # names the branch. `_target_for` accepts either and refuses neither.
     "github_fix_and_push": (),
-    "github_fix_write": ("number", "file"),
+    # A new branch's copy has no pull request number: see `_target_for`.
+    "github_fix_write": ("file",),
     "github_comment": ("number",),
     "github_open_issue": (),
     "github_rerun_workflow": ("number",),
@@ -1445,7 +1446,7 @@ def _target_for(action: str, args: Mapping[str, Any]) -> Target | None:
             number=_number_from(args),
             branch=(
                 (_text(args.get("branch")) or _text(args.get("head_branch")) or None)
-                if action in _PUSH_ACTIONS
+                if action in _PUSH_ACTIONS or action == "github_fix_write"
                 else None
             ),
             file=_text(args.get("file")) or _text(args.get("path")) or None,
@@ -1458,7 +1459,7 @@ def _target_for(action: str, args: Mapping[str, Any]) -> Target | None:
             raise RequestError(
                 f"the request does not say {_FIELD_QUESTION.get(name, name)}"
             )
-    if action == "github_fix_and_push" and (
+    if action in ("github_fix_and_push", "github_fix_write") and (
         target.branch is None and target.number is None
     ):
         # Prepare names the pull request; push names the branch. One of the
@@ -1693,7 +1694,11 @@ def _trusted_decision(
         for named in grant.targets
         if named.repo.casefold() == target.repo.casefold()
     ]
-    if not same_repo:
+    # A NEW repository cannot be inside one the window already names. It is on
+    # the owner's own account by construction, and "creating an empty repo" is
+    # on the card the owner approved; the cap below still counts it.
+    new_repo = action == "github_create_repo"
+    if not same_repo and not new_repo:
         return _card(
             action,
             target,
@@ -1740,7 +1745,7 @@ def _trusted_decision(
                 "A pinned merge is approval of one commit. A different head is a "
                 "different change, and a trust window is not a licence to merge it.",
             )
-    if not any(named.covers(target) for named in same_repo):
+    if not new_repo and not any(named.covers(target) for named in same_repo):
         return _card(
             action,
             target,

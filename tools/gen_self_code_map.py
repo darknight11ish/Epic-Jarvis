@@ -177,6 +177,7 @@ SUBSYSTEMS = (
             "jarvis_card_words", "jarvis_claims", "jarvis_verify", "jarvis_owner_check",
             "jarvis_limits", "jarvis_receipts", "jarvis_ledger",
             "jarvis_grants",
+            "jarvis_trusted",
         ),
         "paths": (),
         "key_modules": ("jarvis_asks_first", "jarvis_approval_policy",

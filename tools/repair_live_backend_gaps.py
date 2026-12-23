@@ -2040,6 +2040,76 @@ SEND_MESSAGE_TOOL_ACTION = Repair(
 )
 
 
+#: The plan card and trusted mode (2026-12-23, jarvis_trusted.py). The
+#: published base carries these in end-of-file blocks; this install gets them
+#: inside the literals, the shape `note-delete` above uses.
+PLAN_RISK = Repair(
+    name="plan-card",
+    filename="jarvis_gate.py",
+    probes=('"github_plan": ("no", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-23): the plan card and\n"
+        "    # trusted mode. Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "github_plan": ("no", "outbound", "says yes ahead of time to every GitHub write listed on the card, each once, on the repository, pull request, branch, file and commit it names, for at most an hour; anything not listed asks on its own card, and a write that has happened may not be undoable"),\n'
+        '    "github_trusted_mode": ("no", "outbound", "for at most one hour, lets Atlas merge, push to a pull request\'s branch, comment, open and close issues and do its other GitHub writes in one repository without asking each time; it never covers email, files, passwords or spending, and what was merged or pushed cannot be taken back"),\n'
+    ),
+    why="without these rows the two cards are unclassified actions",
+)
+
+#: The ratings of 2026-12-23 for actions that had none. The published base
+#: carries them in an end-of-file block; this install gets them in the literal.
+UNRATED_RISK = Repair(
+    name="unrated-actions",
+    filename="jarvis_gate.py",
+    probes=('"memory_manage": ("hard", "local",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-23): actions that had no\n"
+        "    # rating. Copied from jarvis-backend/jarvis_gate.py byte for byte.\n"
+        '    "memory_manage": ("hard", "local", "marks one saved fact as forgotten, so Atlas stops using it; it stays in the history marked forgotten"),\n'
+        '    "import_notion_export": ("hard", "local", "writes a new folder of notes into your vault from a Notion export on this PC; the export itself is not changed"),\n'
+        '    "organize_obsidian_vault": ("hard", "local", "tidies the notes in your vault as the plan shows, keeping a copy of each original so one Undo puts them back; no note is deleted"),\n'
+        '    "conversation_clear": ("no", "local", "deletes one saved chat from this PC and it cannot be brought back; the facts learned from it are kept"),\n'
+        '    "desktop_update": ("hard", "outbound", "downloads the new version of Atlas and replaces the program and the backend folder on this PC"),\n'
+        '    "sandbox_file_run": ("hard", "local", "runs the script shown on the card with read access to the files it names; the files are not changed"),\n'
+        '    "check_tool_updates": ("yes", "outbound", "asks PyPI, crates.io and GitHub over the internet whether newer versions of your tools exist; nothing is installed"),\n'
+    ),
+    why="without these rows each of these is an unclassified action, which always asks for a fingerprint",
+)
+
+
+PLAN_NO_RULE = Repair(
+    name="plan-card-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"github_plan",  # jarvis_trusted.py acts only on this card',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-23): a denial answers\n"
+        "    # that one card, never a standing rule.\n"
+        '    "github_plan",  # jarvis_trusted.py acts only on this card\n'
+        '    "github_trusted_mode",  # jarvis_trusted.py acts only on this card\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+PLAN_TOOL_ACTION = Repair(
+    name="plan-card-tool-action",
+    filename="jarvis_gate.py",
+    probes=('"github_plan": "github_plan"',),
+    anchor="_TOOL_ACTIONS: dict[str, str] = {\n",
+    replace_with=(
+        "_TOOL_ACTIONS: dict[str, str] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-23): the plan card's tool.\n"
+        '    "github_plan": "github_plan",\n'
+    ),
+    why="without this entry the gate would call the plan tool unclassified",
+)
+
+
 #: Emptying the vault's trash from chat (2026-12-13). The published base maps
 #: `vault_empty_trash` (the agent's lookup name for `vault_delete` op=empty) to
 #: `empty_vault_trash` in an end-of-file update block; a live install predates it,
@@ -2730,6 +2800,8 @@ REPAIRS = {r.name: r for r in (OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,
+                              PLAN_RISK, PLAN_NO_RULE, PLAN_TOOL_ACTION,
+                              UNRATED_RISK,
                               EMPTY_TRASH_RISK, EMPTY_TRASH_NO_RULE,
                               PROJECT_GATE_ROWS,
                               DEVICES_CLEANUP_GATE_ROWS,

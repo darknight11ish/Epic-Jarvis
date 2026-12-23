@@ -184,8 +184,10 @@ field test.
    still gets the same care the pairing token already gets: never logged,
    sent only to the one service it authenticates against, and kept out of
    anything the app writes to disk in plain text.
-4. The app never auto-approves anything, and blocks acting when the event
-   stream is stale.
+4. The app never acts without the owner's yes. A yes may cover a window the
+   owner opened - one named job, or trusted mode for one hour - and a window
+   always expires, dies when Jarvis restarts, and lists every action it took.
+   Acting is blocked when the event stream is stale.
 5. Non-commercial build. Sideloaded via adb, never listed on Play.
    The owner said on 2026-09-28 that EpicJarvis **will never be
    commercialized**. So a non-commercial licence (CC BY-NC, CC BY-NC-SA) is

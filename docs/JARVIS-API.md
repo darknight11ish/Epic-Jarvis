@@ -46612,3 +46612,22 @@ What a typed sentence **would** change, for the Settings search box's "Change it
 ## Scheduled modes (2026-12-22)
 
 A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no new gate row). Set up by chat, or `POST /api/schedule/add {"kind": "mode", "text": "switch to the coding preset; turn on quiet hours", "repeat": {"every": "day", "at": "09:00"}}` (202 `waiting` until its one `schedule_repeat` card is approved; 400 for a step that is not allowed). Listed, paused, resumed and deleted through `GET /api/schedule` and `POST /api/schedule/act`; `edit` answers 409. Internet steps raise `schedule_action` at run time. After a run, a `schedule` event `{"id", "kind": "mode", "state": "fired", "notify": true, "text"}`. Chat's `quick` is `mode_set`, `mode_list` or `mode_act`. Design: `docs/SCHEDULED-MODES.md`.
+
+## Plan card, trusted mode and the confidence line (2026-12-23)
+
+**Plan card.** One `github_plan` card lists every GitHub write a job expects. A
+yes covers those lines, once each, for that job; anything else raises its own
+card, which begins "THIS WAS NOT ON THE PLAN YOU APPROVED".
+
+**Trusted mode.** `go trusted for an hour` (PC only, one `github_trusted_mode`
+card with Windows Hello, one repository, 60 minutes at most). `trusted mode off`
+ends it at once from either app. There is no route to open it.
+
+**What the apps read.** The `trusted` event and `trusted` in
+`GET /api/asks_first` both carry `{"on", "line", "ended", "ended_at"}`. The PC
+writes the words; the apps show `line` while `on`, else the `ended` summary
+until it is dismissed.
+
+**Confidence line.** `GET /api/answer-style` carries `"confidence": {"mode",
+"title", "detail", "choices"}`; `POST /api/answer-style {"confidence": id}`
+changes it, at once, with no card. It is one change per request.

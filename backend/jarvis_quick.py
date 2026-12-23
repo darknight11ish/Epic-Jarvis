@@ -5496,7 +5496,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
 
     # --- "ring my phone" (jarvis_find_phone.py) and Lockdown (jarvis_asks_first.py) ----
-    got = _find_phone(s) or _lockdown(s)
+    got = _find_phone(s) or _lockdown(s) or _trusted(s)
     if got is not None:
         return got
 
@@ -8659,6 +8659,67 @@ _LOCKDOWN_OFF = re.compile(
     r"|(?:end|stop|undo|lift|cancel|leave|exit|disable)\s+(?:the\s+)?lock\s*down")
 _LOCKDOWN_ASK = re.compile(r"(?:is|are\s+we\s+in)\s+lock\s*down(?:\s+(?:on|mode\s+on))?"
                            r"|is\s+jarvis\s+(?:in\s+)?lock(?:ed)?\s*down")
+
+
+# Trusted mode (docs/PLAN-CARD-AND-TRUSTED-MODE.md, "the sentences"). Whole
+# sentences only, so a page's words inside a longer message never match.
+_TRUSTED_ON = re.compile(
+    r"(?:go|get)\s+(?:into\s+)?trusted(?:\s+mode)?(?:\s+for\s+(?:an|one|1)\s+hour)?"
+    r"(?:\s+(?:on|for|in)\s+(?P<repo>[\w.-]+/[\w.-]+))?"
+    r"|(?:turn\s+on\s+trusted\s+mode|trusted\s+mode\s+on|turn\s+trusted\s+mode\s+on)"
+    r"(?:\s+(?:on|for|in)\s+(?P<repo2>[\w.-]+/[\w.-]+))?")
+_TRUSTED_OFF = re.compile(
+    r"trusted\s+mode\s+off|(?:turn|switch)\s+(?:off\s+trusted\s+mode|trusted\s+mode\s+off)"
+    r"|(?:stop|end|leave|exit|cancel)\s+trusted\s+mode")
+_TRUSTED_ASK = re.compile(r"is\s+trusted\s+mode\s+(?:still\s+)?on|are\s+we\s+in\s+trusted\s+mode")
+_TRUSTED_LEFT = re.compile(r"how\s+long\s+(?:has\s+trusted\s+mode\s+got|is\s+left\s+(?:on|of)\s+"
+                           r"trusted\s+mode|does\s+trusted\s+mode\s+have(?:\s+left)?)")
+
+
+def _trusted(s: str) -> Optional[Intent]:
+    if _TRUSTED_OFF.fullmatch(s):
+        return Intent("trusted_off")
+    if _TRUSTED_ASK.fullmatch(s):
+        return Intent("trusted_status")
+    if _TRUSTED_LEFT.fullmatch(s):
+        return Intent("trusted_left")
+    m = _TRUSTED_ON.fullmatch(s)
+    if m:
+        return Intent("trusted_on", {"repo": m.group("repo") or m.group("repo2") or ""})
+    return None
+
+
+def _run_trusted(intent: Intent, peer, local, messages) -> Result:
+    n = intent.name
+    try:
+        import jarvis_trusted as JT
+    except Exception:
+        return Result("Trusted mode is not installed on this PC.", n)
+    if n == "trusted_off":
+        return Result(JT.stop(), n)
+    if n in ("trusted_status", "trusted_left"):
+        return Result(JT.asked(how_long=n == "trusted_left"), n)
+    repo = intent.f.get("repo") or ""
+    if not repo:
+        # The one repository the owner's own recent messages name, if exactly one.
+        found: set = set()
+        try:
+            import jarvis_github as GH
+            for m in list(messages or [])[-8:]:
+                if isinstance(m, dict) and m.get("role") == "user":
+                    got = GH.repo_from_words(str(m.get("content") or ""))
+                    if got:
+                        found.add(got)
+        except Exception:
+            found = set()
+        repo = found.pop() if len(found) == 1 else ""
+    here = False
+    try:
+        import jarvis_owner_check as OC
+        here = OC.from_this_pc(peer, local, None) if peer is not None else True
+    except Exception:
+        here = False
+    return Result(JT.request_open(repo, here=here), n)
 
 
 def _lockdown(s: str) -> Optional[Intent]:
@@ -50273,6 +50334,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_find_phone(intent)
     if n.startswith("lockdown_"):
         return _run_lockdown(intent, peer, local)
+    if n.startswith("trusted_"):
+        return _run_trusted(intent, peer, local, messages)
     if n.startswith("screen_"):
         return _run_screen(intent, peer, local)
     if n.startswith("price_watch"):
@@ -51182,7 +51245,7 @@ READ_ONLY_INTENTS = frozenset({
     # change nothing, so they must not take away what "cancel that" would undo.
     "honest_chat", "local_calendar_read", "honest_state",
     "features_group", "features_list", "focus_status", "identity_help", "list_clear",
-    "lists_which", "lockdown_status", "media_next", "media_now", "media_pause",
+    "lists_which", "lockdown_status", "trusted_status", "trusted_left", "media_next", "media_now", "media_pause",
     "media_play", "media_previous", "missed", "news_list", "news_read", "ai_news", "note_read", "note_search", "note_open",
     # "is my workout log note pinned / favourited?" (2026-11-16): it reads the
     # note's own front matter and changes nothing, so it must not clear what

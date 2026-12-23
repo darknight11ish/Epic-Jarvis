@@ -1861,7 +1861,8 @@ def t_the_phone_may_approve_a_tool_enable_card_too():
               "loosen_what_asks_first", "restore_backup", "pair_device",
               "unretire_shared_key", "register_approval_key", "handoff_keep_offering",
               "handoff_bring_to_front", "product_check",
-              "change_approval_policy", "github_mode"]), sorted(OC.PC_ONLY_ACTIONS))
+              "change_approval_policy", "github_mode",
+              "github_trusted_mode"]), sorted(OC.PC_ONLY_ACTIONS))
 
     import jarvis_devices as D
     real = D.check_signed_approval

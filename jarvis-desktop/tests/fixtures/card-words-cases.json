@@ -295,6 +295,10 @@
       "title": "Atlas wants to open a pull request for a new branch"
     },
     {
+      "action": "github_plan",
+      "title": "Atlas wants to approve all the GitHub writes for one job"
+    },
+    {
       "action": "github_pr_review",
       "title": "Atlas wants to post a pull request review, never an approval"
     },
@@ -313,6 +317,10 @@
     {
       "action": "github_search_run_authenticated",
       "title": "Atlas wants to search GitHub signed in as you"
+    },
+    {
+      "action": "github_trusted_mode",
+      "title": "Atlas wants to trust Atlas with GitHub for one hour"
     },
     {
       "action": "github_workflow",
@@ -1637,6 +1645,18 @@
       }
     },
     {
+      "action": "github_plan",
+      "notice": {
+        "title": "Atlas wants to approve all the GitHub writes for one job",
+        "summary": "Atlas wants to approve all the GitHub writes for one job.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "github_pr_review",
       "notice": {
         "title": "Atlas wants to post a pull request review, never an approval",
@@ -1691,6 +1711,18 @@
         "summary": "Atlas wants to search GitHub signed in as you.",
         "full": "searches GitHub signed in with the token saved on this PC, so GitHub sees which account asked; nothing on GitHub changes. nothing has happened yet.",
         "body": "searches GitHub signed in with the token saved on this PC, so GitHub sees which account asked; nothing on GitHub changes. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "github_trusted_mode",
+      "notice": {
+        "title": "Atlas wants to trust Atlas with GitHub for one hour",
+        "summary": "Atlas wants to trust Atlas with GitHub for one hour.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
@@ -3262,6 +3294,7 @@
   "pc_only_actions": [
     "change_approval_policy",
     "github_mode",
+    "github_trusted_mode",
     "handoff_bring_to_front",
     "handoff_keep_offering",
     "loosen_what_asks_first",

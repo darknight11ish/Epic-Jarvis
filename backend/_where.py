@@ -2121,6 +2121,7 @@ SHIPPED = (
     # scripts/apply-patches.ps1's $SHIPPED, above jarvis_bench.py, which stays
     # last.
     "jarvis_grants.py",
+    "jarvis_trusted.py",
     # The one egress decision (jarvis_egress_gate.py, 2026-11-16): may a cloud
     # request leave this PC? A loopback address is always allowed; anything
     # else needs the standing cloud switch ON, Lockdown OFF and the monthly

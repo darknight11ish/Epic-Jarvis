@@ -1398,6 +1398,39 @@ PROFILES: dict = {
         "sources": [AGENT, GITHUB, ASKS_FIRST, REBUILT_FRAMEWORK],
     },
 
+    "github_plan": {
+        "id": "github_plan",
+        "title": "Put one job's GitHub writes on one card",
+        "what": "Before a job that needs several GitHub writes, Atlas lists every "
+                "one it expects on ONE card. A yes covers exactly those, once "
+                "each, for that job; anything else raises its own card that says "
+                "what is new.",
+        "gives": [
+            "See up front what a job will need approval for",
+            "Say yes once instead of once per step",
+            "Hear plainly when the job grows or a target moves, and decide again",
+        ],
+        "touches": "network service",
+        "limits": [
+            "It changes nothing by itself - the card is the permission, and only "
+            "a person's yes creates it",
+            "Twelve writes at most, one repository, one pull request",
+            "A plan lives for one hour, dies when Atlas restarts, and every write "
+            "it covered is listed afterwards",
+            "Lockdown, a stale link or a moved pull request head stops it, and "
+            "the write asks again",
+        ],
+        "combines": {
+            "github_merge_pr": "A merge named on the card does not ask a second time.",
+            "github_fix_and_push": "A push named on the card does not ask a second time.",
+        },
+        "tier": "always-available",
+        "enable_hint": "It has no switch of its own - it is offered whenever a "
+                       "GitHub write tool is switched on, because asking ahead is "
+                       "part of those tools.",
+        "sources": [AGENT, GITHUB, ASKS_FIRST, REBUILT_FRAMEWORK],
+    },
+
     "github_open_pr": {
         "id": "github_open_pr",
         "title": "Open one pull request for a new branch Jarvis prepares",
@@ -3900,7 +3933,7 @@ FAMILIES: dict = {
                   "github_pr_detail", "github_open_pr", "github_workflow",
                   "github_pr_read", "github_issue_edit",
                   "github_issue_labels", "github_edit_pr", "github_pr_review",
-                  "github_issue_state",
+                  "github_issue_state", "github_plan",
                   "review_changes", "check_records"],
         "impact": "This is the family the owner uses to actually build things with "
                   "Jarvis: it answers \"has someone already built this?\" with a "
@@ -4051,6 +4084,7 @@ _ALIASES = (
     ("approve_web_search_for_conversation", ("approve web search",
                                              "web search approval",
                                              "approve searching")),
+    ("github_plan", ("plan card", "approve ahead", "approval ahead of time")),
     ("stop_web_search_approval", ("stop the search approval", "stop web search",
                                   "stop searching")),
 )

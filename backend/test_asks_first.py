@@ -931,8 +931,9 @@ def t_offering_a_tool_is_a_different_thing_from_loosening():
           set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH) == own,
           sorted(own ^ (set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH))))
     check("the exceptions are the sandbox, the product check, the two "
-          "web-search grant tools and the cloud escalation switch",
-          set(AF.NOT_A_SWITCH) == {"run_data_script", "product_check"}
+          "web-search grant tools, the GitHub plan card and the cloud "
+          "escalation switch",
+          set(AF.NOT_A_SWITCH) == {"run_data_script", "product_check", "github_plan"}
           | set(AG.GRANT_ASK_TOOLS) | set(AG.RIDES_WITH_SETTINGS)
           and AF.CLOUD_RIDES_WITH_SETTINGS == AG.RIDES_WITH_SETTINGS,
           AF.NOT_A_SWITCH)

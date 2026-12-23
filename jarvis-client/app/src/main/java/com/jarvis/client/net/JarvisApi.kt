@@ -3859,6 +3859,27 @@ class JarvisApi(
      * either way - it changes only how answers are worded. Nothing but a
      * body [Manner.body] made is sent.
      */
+    suspend fun confidence(): ApiResult<JsonObject> = probe(Confidence.PATH)
+
+    /** `POST /api/answer-style {"confidence"}`: one change, no card. */
+    suspend fun confidencePost(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(Confidence.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /** See [Manner]. */
     suspend fun mannerPost(json: String): ApiResult<JsonObject> =
         withContext(Dispatchers.IO) {
             val target = url(Manner.PATH) ?: return@withContext ApiResult.Failed(

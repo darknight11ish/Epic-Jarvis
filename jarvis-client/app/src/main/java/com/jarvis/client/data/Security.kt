@@ -250,6 +250,11 @@ object SecurityRules {
         // name and cannot be taken back, so each still asks for the fingerprint.
         "github_inspect",
         "browse_model_catalog",
+        // Reads too, the owner's choice of 2026-12-23.
+        "github_search_run",
+        "github_search_run_authenticated",
+        "research_authenticated",
+        "check_tool_updates",
         // the local reads
         "calendar_read",
         "email_read",
@@ -262,11 +267,26 @@ object SecurityRules {
     )
 
     /**
+     * The owner's choice of 2026-12-23: these always need the fingerprint or
+     * PIN, although the gate's row calls them local or easy to undo. The same
+     * list as `jarvis_owner_check.ALWAYS_CHECKED_ACTIONS` on the PC.
+     */
+    val ALWAYS_CHECKED_ACTIONS: Set<String> = setOf(
+        "pr_worker_enable",
+        "payments_enable",
+        "connect_mail",
+        "modify_own_code",
+        "screen_history_on",
+        "learning_sensitive_enable",
+    )
+
+    /**
      * Today's rule, unchanged: anything that leaves the machine, cannot be
      * undone, or was not classified by the server (which arrives as both),
      * plus anything outside text tried to rush.
      */
     fun riskyByToday(item: PendingItem): Boolean {
+        if (item.action in ALWAYS_CHECKED_ACTIONS) return true
         if (!item.risk.classified) return true
         if (item.risk.reach == "outbound") return true
         if (item.risk.reversible == "no") return true

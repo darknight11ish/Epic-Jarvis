@@ -188,6 +188,7 @@ TOOL_NAMES = {
     # Settings, "What asks first" row's own switch - the same shape as the Cloud
     # row above. Listed because test_reach.py requires every tool to have plain
     # words for the "What can Jarvis reach" page.
+    "github_plan": "One card for all the GitHub writes a job needs",
     "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's "
                    "own switch; it can only be turned on from the PC)",
     "change_setting": "Changing one of Jarvis's own settings when you ask (only a "

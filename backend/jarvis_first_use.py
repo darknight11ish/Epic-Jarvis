@@ -200,6 +200,7 @@ TOOL_FIRST_USE: dict = {
     "change_setting": ("settings", ""),
     "cloud_escalation": ("settings", ""),
     "github_mode": ("settings", ""),
+    "github_plan": ("act", ""),
     "plugin_switch": ("settings", ""),
     "refresh_abilities": ("settings", ""),
     "setup_quiz": ("settings", ""),
