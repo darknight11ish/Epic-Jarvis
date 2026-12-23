@@ -346,9 +346,12 @@ private fun NoteEditor(
     Gap(4)
     // Speak instead of typing (2026-12-10): the PC writes the words down and
     // they are added at the end of the note text. Nothing is saved by this.
+    var heardWords by remember { mutableStateOf<com.jarvis.client.voice.Dictated.Words?>(null) }
     com.jarvis.client.ui.parts.DictateButton(
         onWords = { onDraft(com.jarvis.client.ui.parts.DictateWords.join(draft, it)) },
+        onHeard = { heardWords = it },
     )
+    com.jarvis.client.ui.parts.HeardWordsStrip(heardWords, draft, onDraft)
     Gap(4)
     Text(
         "${draft.length} character${if (draft.length == 1) "" else "s"}",
