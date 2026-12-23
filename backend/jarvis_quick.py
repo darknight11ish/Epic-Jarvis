@@ -1782,6 +1782,98 @@ def _aij_split(s: str, now: float, *, one_off_tail: bool = False):
     return None
 
 
+# --------------------------------------------------------------------------
+#   Scheduled modes (jarvis_scheduled_modes.py, 2026-12-22)
+# --------------------------------------------------------------------------
+# "every day at 9am switch to the coding preset", "turn off web search every
+# day at 11pm". One approval card lists every step. Also: list, pause, resume,
+# delete.
+
+_SM_NOUN = r"scheduled\s+modes?"
+_SM_LIST_RE = re.compile(
+    r"(?:what|which)\s+" + _SM_NOUN + r"\s+(?:do\s+i\s+have|are\s+(?:there|set\s+up|on))"
+    r"|(?:list|show)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?(?:my\s+)?" + _SM_NOUN
+    + r"|(?:my|the)\s+" + _SM_NOUN)
+_SM_ACT_RE = re.compile(
+    r"(?P<verb>cancel|delete|remove|stop|get\s+rid\s+of|pause|resume|unpause|restart)\s+"
+    r"(?:the\s+|my\s+)?(?:(?P<what>.+?)\s+)?scheduled\s+mode(?P<s>s)?")
+
+
+def _scheduled_mode_phrase(s: str, now: float) -> Optional[Intent]:
+    try:
+        import jarvis_scheduled_modes as SM
+    except Exception:                                        # noqa: BLE001 - older PC
+        return None
+    if _SM_LIST_RE.fullmatch(s):
+        return Intent("mode_list")
+    m = _SM_ACT_RE.fullmatch(s)
+    if m:
+        verb, what = m.group("verb"), (m.group("what") or "").strip()
+        if m.group("s") or re.fullmatch(r"(?:all|every|each)(?:\s+.*)?", what):
+            return Intent("bulk")
+        do = ("pause" if verb == "pause" else
+              "resume" if verb in ("resume", "unpause", "restart") else "delete")
+        return Intent("mode_act", {"do": do, "what": what})
+    if len(s) > 400 or not re.search(r"\b(?:at|every|each|daily|weekly)\b", s):
+        return None
+    got = _aij_split(s, now)
+    if got is None:
+        return None
+    body, when, _ = got
+    steps = [p.strip(" ,.") for p in _routine_steps(body) if p.strip(" ,.")]
+    intents = [match(p, now) for p in steps]
+    # Only a sentence that switches something is a mode; anything else keeps
+    # the meaning it had before.
+    if not any(i is not None and SM.is_switch(i) for i in intents):
+        return None
+    return Intent("mode_set", {"items": steps, "when": when})
+
+
+def _run_mode(intent: Intent, sched, now: float, temporary: bool) -> Result:
+    n, f = intent.name, intent.f
+    import jarvis_schedule as S
+    import jarvis_scheduled_modes as SM
+    rows = SM.setups(sched)
+
+    def words(j):
+        state = {"waiting": ", waiting for your yes on the approval card",
+                 "paused": ", paused"}.get(j.get("state"), "")
+        return f'"{j.get("text")}", {S.rule_words(j.get("rule"))}{state}'
+
+    if n == "mode_list":
+        if not rows:
+            return Result('You have no scheduled modes. Say something like "every day at '
+                          '9am switch to the coding preset".', n)
+        return Result("Your scheduled modes: " + ". ".join(words(j) for j in rows) + ".", n)
+    if temporary:
+        return Result("This is a temporary chat, which keeps nothing, so I did not change "
+                      "your scheduled modes. Ask again in an ordinary chat.", n)
+    if n == "mode_set":
+        w: When = f["when"]
+        if w.rule is None:
+            return Result('A scheduled mode repeats. Say how often, like "every day at '
+                          '11pm".', n)
+        try:
+            j = SM.add(f["items"], w.rule, sched)
+        except (ValueError, OverflowError) as exc:
+            return Result(S._sentence(exc), n)
+        return Result(f'Scheduled mode ready: {words(dict(j, state="active"))}. Approve the '
+                      "card on your PC or phone; it lists every step. " + UNTIL_APPROVED,
+                      n, [j["id"]])
+    keys = [x for x in re.findall(r"[a-z0-9]+", f.get("what", "").lower())
+            if x not in ("the", "my", "preset", "mode")]
+    hits = [j for j in rows if all(k in str(j.get("text") or "").lower() for k in keys)]
+    if len(hits) != 1:
+        if not rows:
+            return Result("You have no scheduled modes.", n)
+        return Result("Which one? " + ". ".join(words(j) for j in rows)
+                      + '. Say a word from it, like "delete the coding scheduled mode".', n)
+    code, out = sched.act(hits[0]["id"], f["do"])
+    if code != 200:
+        return Result(str(out.get("error") or "That did not work."), n)
+    return Result(f'{out.get("said")} ({words(hits[0])})', n)
+
+
 def _ai_job_phrase(s: str, text: str, now: float, conversation=None,
                    said=None) -> Optional[Intent]:
     m = _AIJ_LIST_RE.fullmatch(s)
@@ -3967,6 +4059,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if _STOP_EVERYTHING.fullmatch(s):
         return Intent("stop_all")
 
+    # --- scheduled modes (jarvis_scheduled_modes.py, 2026-12-22) ---------------
+    # Early, because the settings grammar below reads "turn off web search every
+    # day at 11pm" as "turn it off now" and drops the time.
+    got = _scheduled_mode_phrase(s, now)
+    if got is not None:
+        return got
+
     # --- "rename this chat to Boiler quotes" (2026-12-12): the chat this was
     # said in gets the owner's own title, through History's own rename. No
     # card. Asked this early because the note-rename grammar would otherwise
@@ -5096,6 +5195,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # Before the reach list is not needed (that one has its own words); after it
     # so "what are you connected to" keeps the reach answer it has always had.
     got = _self_answers(s)
+    if got is not None:
+        return got
+    got = _offline_mode_intent(s)
     if got is not None:
         return got
     if _offline_question(text):
@@ -10924,11 +11026,41 @@ _SWITCH_VALUES = {"by importance": "importance", "charge up": "charge", "charge"
                   "liquid": "drop", "plain": "plain", "simple": "plain"}
 
 
+#: "Make everything look green" (field test of 2026-12-22). There is no colour
+#: setting, so the answer names the themes and where the face's colours are.
+_COLOUR_ASK = re.compile(
+    r"(?:please )?(?:make|turn|change) (?:everything|atlas|the app|the whole app|"
+    r"the theme|the colou?rs?|the colou?r scheme|the look|it all) "
+    r"(?:(?:look|be|to|into) )?(?P<colour>green|blue|red|purple|pink|orange|yellow|teal)"
+    r"(?: instead(?: of (?:the )?[a-z]+)?)?(?: please)?")
+
+
+#: "Change the font": neither app has a choice of font.
+_FONT_ASK = re.compile(
+    r"(?:please )?(?:(?:change|switch) (?:the |my |your )?font(?: style| type| face)?"
+    r"(?: to (?!(?:small|smaller|normal|large|larger|big|bigger|extra large|huge)\b).+)?"
+    r"|(?:use|pick) (?:a )?(?:different|another) font)(?: please)?")
+
+
+def _run_colour_ask(f: dict, peer, local, client_surface: Optional[str] = None) -> Result:
+    where = ("on this phone, open Settings, Appearance and use its colours part"
+             if _client_surface(peer, local, client_surface) == "phone"
+             else "on this PC, open the Faces window and pick a swatch under Colour")
+    return Result(f"Atlas has no {f['colour']} theme. The themes are Reactor (dark), "
+                  "Daylight and High contrast: say \"use the daylight theme\". For the "
+                  f"face's own colours, {where}.", "colour_ask")
+
+
 def _app_setting(s: str) -> Optional[Intent]:
     try:
         import jarvis_settings_registry as R
     except Exception:
         return None
+    if _FONT_ASK.fullmatch(s):
+        return Intent("font_ask", {})
+    m = _COLOUR_ASK.fullmatch(s)
+    if m:
+        return Intent("colour_ask", {"colour": m.group("colour")})
     m = _APP_FLOAT_SIZE.fullmatch(s)
     if m:
         value = R.app_setting("floating_size").options().get(_squash(m.group("value")))
@@ -10994,7 +11126,10 @@ _TEXT_SIZE = re.compile(
     r"|(?P<up>(?:increase|raise|enlarge) " + _TEXT + r")"
     r"|(?P<down>(?:decrease|reduce|lower|shrink) " + _TEXT + r")"
     r"|(?:the |this |your )?(?:text|font)(?: size)? is (?:too|way too|a bit too) "
-    r"(?P<wrong>small|tiny|little|big|large)"
+    r"(?P<wrong>small|tiny|little|big|large)(?: for me)?(?: to read)?"
+    r"(?:,? (?:can|could|would) you (?:please )?(?:make it (?:bigger|larger|smaller)|fix (?:it|that)))?"
+    r"|(?P<hard>(?:it|this)(?: is|'s|\u2019s| s|s)? too small(?: for me)?(?: to read)?"
+    r"|i (?:can't|can\u2019t|cant|cannot) read (?:this|that|the screen)[,.]? (?:it's|it is|it\u2019s) too small)"
     r"|(?:i want |use |give me )?(?P<bare>bigger|larger|smaller) (?:text|font|letters)"
     r")" + _APP_TAIL)
 
@@ -11007,6 +11142,8 @@ def _text_size_value(s: str) -> Optional[str]:
         return "bigger"
     if m.group("down"):
         return "smaller"
+    if m.group("hard"):
+        return "bigger"
     if m.group("wrong"):
         return "smaller" if m.group("wrong") in ("big", "large") else "bigger"
     word = m.group("bare") or m.group("value")
@@ -15658,9 +15795,19 @@ def _run_tool_updates_chat(f: dict) -> "Result":
                       "tool updates\" again in a minute and I will read you the "
                       "result.", "tool_updates_run")
     report = view.get("report") or None
+    if _offline_on():
+        # A saved list is not a new check, so it is read with its date.
+        said = "Offline mode is on, so I did not check online."
+        if report:
+            said += (" This list is from "
+                     + time.strftime("%d %B", time.localtime(float(report.get("checked_at") or 0)))
+                     + ". " + _tool_updates_words(report))
+        return Result(said, "tool_updates_run")
     if report and (time.time() - float(report.get("checked_at") or 0)
                    < TOOL_UPDATES_FRESH_SECONDS):
-        return Result(_tool_updates_words(report), "tool_updates_run")
+        return Result("This list is from "
+                      + time.strftime("%d %B", time.localtime(float(report["checked_at"])))
+                      + ". " + _tool_updates_words(report), "tool_updates_run")
     try:
         code, out = TU.request_check({})
     except Exception as exc:
@@ -24631,6 +24778,50 @@ _OFFLINE_ASK = re.compile(
     r"|(?:will|would)\s+you\s+pause\s+(?:my\s+|the\s+|a\s+)?downloads?")
 
 
+#: Offline mode (jarvis_offline.py): the switch, typed or said.
+_OFFLINE_MODE_ON = re.compile(
+    r"(?:(?:turn|switch|put)\s+(?:on\s+offline\s+mode|offline\s+mode\s+on)"
+    r"|(?:enable|activate|start)\s+offline\s+mode|offline\s+mode\s+on|go\s+offline"
+    r"|(?:stop|quit)\s+using\s+the\s+internet)")
+_OFFLINE_MODE_OFF = re.compile(
+    r"(?:(?:turn|switch)\s+(?:off\s+offline\s+mode|offline\s+mode\s+off)"
+    r"|(?:disable|deactivate|stop|end|leave)\s+offline\s+mode|offline\s+mode\s+off"
+    r"|go\s+back\s+online)")
+_OFFLINE_MODE_ASK = re.compile(
+    r"(?:is\s+offline\s+mode\s+(?:on|off)|(?:are\s+you|is\s+atlas)\s+in\s+offline\s+mode"
+    r"|offline\s+mode\s+status)")
+
+
+def _offline_mode_intent(s: str) -> Optional["Intent"]:
+    for pattern, name in ((_OFFLINE_MODE_ASK, "offline_status"),
+                          (_OFFLINE_MODE_OFF, "offline_off"),
+                          (_OFFLINE_MODE_ON, "offline_on")):
+        if pattern.fullmatch(s):
+            return Intent(name)
+    return None
+
+
+def _offline_on() -> bool:
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
+
+
+def _run_offline_mode(intent: Intent) -> Result:
+    try:
+        import jarvis_offline as OM
+    except Exception:
+        return Result("Offline mode is not on this PC yet. Updating Atlas brings it.",
+                      intent.name)
+    if intent.name == "offline_status":
+        return Result(OM.status()["says"], intent.name)
+    OM.install()
+    _code, out = OM.request(intent.name == "offline_on")
+    return Result(str(out.get("message") or out.get("error") or ""), intent.name)
+
+
 def _offline_question(raw: str) -> bool:
     # The raw words, not the normalised ones: normalise() strips "will you",
     # and "pause my download" on its own is a request, not this question.
@@ -24648,14 +24839,18 @@ OFFLINE_SAID = (
     "These need the internet: web search, reading web pages, email, online calendars, news, "
     "weather from outside your home, GitHub, cloud AI, update checks and downloads. When one "
     "fails I say so and do not guess the answer.\n\n"
-    "I do not pause everything and resume it for you. A model download on this PC that drops "
-    "keeps what it has and retries; after several failed tries it stops, and Continue carries on after "
-    "you approve again. A model download on the phone starts over. A \"tell me when\" watch looks again next time and tells you if it "
-    "could not look. Other jobs stop and say why, so ask again once you are back online.")
+    "A model download on this PC that drops keeps what it has and retries; after several "
+    "failed tries it stops, and Continue carries on after you approve again. A model "
+    "download on the phone starts over. A \"tell me when\" watch looks again next time.\n\n"
+    "You can also say \"turn on offline mode\": I then stop using the internet, pause "
+    "downloads, watches and research, and carry on when you turn it off.")
 
 
 def _run_offline_behaviour(intent: Intent) -> Result:
-    return Result(OFFLINE_SAID, intent.name)
+    said = OFFLINE_SAID
+    if _offline_on():
+        said = "Offline mode is on now.\n\n" + said
+    return Result(said, intent.name)
 
 
 #: THE THREE DATA-BACKED SELF-QUESTIONS docs/SELF-AWARENESS.md promised and the
@@ -49068,6 +49263,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_reminder_list(sched, now)
     if n == "reminder_cancel":
         return _run_reminder_cancel(intent, sched, now, conversation=conversation)
+    if n in ("mode_list", "mode_set", "mode_act"):
+        return _run_mode(intent, sched, now, temporary)
     if n.startswith("ai_job_"):
         return _run_ai_job(intent, sched, now, conversation=conversation)
     if n == "calendar_add":
@@ -49323,6 +49520,12 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_heritage(f)
     if n == "screen_hiding":
         return _run_screen_hiding(f)
+    if n == "font_ask":
+        return Result("Neither app has a choice of font. You can change the text "
+                      "size: say \"make the text bigger\" or \"make the text smaller\".",
+                      "font_ask")
+    if n == "colour_ask":
+        return _run_colour_ask(f, peer, local, client_surface)
     if n == "app_setting":
         return _run_app_setting(f, peer, local, client_surface)
     if n == "volume_change":
@@ -49677,6 +49880,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_skills_connectors(intent)
     if n == "internet_access":
         return _run_internet_access(intent)
+    if n in ("offline_on", "offline_off", "offline_status"):
+        return _run_offline_mode(intent)
     if n == "offline_behaviour":
         return _run_offline_behaviour(intent)
     if n == "tools_inventory":
@@ -50739,7 +50944,7 @@ READ_ONLY_INTENTS = frozenset({
     # "What reminders do I have" (2026-12-12) only reads the scheduler.
     "reminder_list",
     # Scheduled AI jobs (2026-12-12): the list and the last answer only read.
-    "ai_job_list", "ai_job_last",
+    "ai_job_list", "ai_job_last", "mode_list",
     # Routines (2026-12-13): the list and one routine's steps are reads.
     "routine_list", "routine_show",
 
@@ -51123,6 +51328,7 @@ READ_ONLY_INTENTS = frozenset({
     # it must not take away what "cancel that" undoes.
     "internet_access",
     "offline_behaviour",
+    "offline_status",
     # The connect-card receipt answer (2026-11-08): it reads ONE non-secret
     # verdict file (service, timestamp, pass/fail words - never a value) and
     # changes nothing, so "cancel that" must not lose its record to it.

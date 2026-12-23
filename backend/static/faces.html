@@ -6414,8 +6414,19 @@ function paintClock(){
     + (CAL.summary() ? ` · ${CAL.summary()}` : "");
 }
 
+/* A hidden or minimised window draws nothing (the app's draw_sleep.rs says so
+ * on the top page; this page may be a frame inside it). */
+function drawingAsleep(){
+  try{ return window.top.__jarvisAsleep === true; }catch(e){ return false; }
+}
+
 let rafId = null, prev = 0, lastDrawn = 0, vsync = 0;
 function frame(now){
+  if(drawingAsleep()){
+    prev = now;
+    rafId = requestAnimationFrame(frame);
+    return;
+  }
   FRAME_AT = performance.now();
   const raw = now - prev;
   prev = now;
@@ -8036,6 +8047,11 @@ async function bootDisplay() {
   let last = performance.now();
   let owed = 0, lastDraw = -Infinity, vsync = 0;
   function tick(now) {
+    if (drawingAsleep()) {
+      last = now;
+      requestAnimationFrame(tick);
+      return;
+    }
     FRAME_AT = performance.now();
     const gap = now - last;
     owed += Math.max(0, gap / 1000);

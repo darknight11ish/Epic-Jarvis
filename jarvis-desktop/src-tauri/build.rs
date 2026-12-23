@@ -660,6 +660,9 @@ fn main() {
             // link. Settings window only.
             "get_search_everywhere",
             "set_search_everywhere",
+            // The Settings search box's "Change" row (setting_preview.rs).
+            "preview_setting",
+            "apply_setting",
             // Settings' "Hands off, you take over" (2026-12-19; backend
             // jarvis_hands_off.py): the switch and the after-takeover choice -
             // at once, no card, never held on a stale link. Settings only.
@@ -1478,6 +1481,8 @@ fn main() {
             // block, fetch the clip. Quickbar only; none records anything.
             "judge_barge_in",
             "get_voice_flow",
+            "voice_fixes",
+            "voice_fix",
             "get_voice_moment",
             // The HUD's mic button. Shows the quickbar with push-to-talk
             // ready; records nothing. The one command the HUD holds.

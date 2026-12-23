@@ -1268,6 +1268,9 @@ body[data-hud-edit="on"] #work-now{display:none !important;}
    touched: the stream and its reconnect, the approval reads, speech, and the
    face iframe's own lifecycle all keep running. `animation-play-state` only
    pauses animations, so state changes still paint normally. */
+html.jarvis-asleep *,
+html.jarvis-asleep *::before,
+html.jarvis-asleep *::after,
 html.hud-window-hidden *,
 html.hud-window-hidden *::before,
 html.hud-window-hidden *::after{
@@ -6762,7 +6765,7 @@ const galaxy = (() => {
    *  reason not to run: a picture that is not drawn is not stepped. */
   function shouldRun(){
     return !document.documentElement.hasAttribute("data-galaxy-hidden")
-      && !document.hidden && (S.view === "brain"
+      && !document.hidden && window.__jarvisAsleep !== true && (S.view === "brain"
       || (document.documentElement.dataset.hudShell === "split-stage"
           && document.documentElement.dataset.hudTab === "galaxy"));
   }
@@ -11729,6 +11732,8 @@ async function apprDecide(id, ok, el){
    hidden cannot leave stale dimensions) and the countdowns are refreshed. */
 document.documentElement.classList.toggle("hud-window-hidden", document.hidden);
 galaxy.syncRunning();
+// The app says the window went out of sight or came back (draw_sleep.rs).
+window.addEventListener("jarvis-asleep", () => galaxy.syncRunning());
 document.addEventListener("visibilitychange", () => {
   document.documentElement.classList.toggle("hud-window-hidden", document.hidden);
   galaxy.syncRunning();

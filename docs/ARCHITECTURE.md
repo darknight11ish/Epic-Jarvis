@@ -2724,6 +2724,8 @@ are architectural rather than configuration:
 
 **Show me where to click reads one window and draws, never clicks** (2026-12-13): `jarvis_show_where.py` asks `jarvis_screen.pause_reason` and the desktop hard denylist about the top window behind Atlas, reads its control names and rectangles, and publishes a `show_where` event of numbers only; `show_where.rs` draws a click-through frame. It is a separate module from `jarvis_ui_control.py`'s plan/run path on purpose: nothing here can reach `deliver` or `run`.
 
+**One-sided for now: the Settings box's "Change it" row** (2026-12-22) is on the desktop only. The owner chose desktop first; the phone's bar follows (`docs/designs/settings-ask-bar/`).
+
 **One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.
 
 **Desktop** (`jarvis-desktop/`): Tauri 2, nine windows (quickbar, widget,
@@ -3096,6 +3098,8 @@ and in this paragraph.
 
 ### One-sided on purpose
 
+**Offline mode (2026-12-22, JARVIS-API §262): both apps switch it; two parts are the PC's.** The optional firewall script is Windows-only. The guard covers the PC's backend; the phone only holds its own update check while the PC's offline mode is on (as last heard). The phone's own on-phone model download, which you start by hand, is not held.
+
 **Cloud answer check and "what leaves" card (2026-12-11), on both sides.** The owner chose "local self-check first" and "always show the exact words". The router (`jarvis_cloud_check.py`, `choose(local_answer=, words_shown=)`) holds an automatic yes (standing switch, "send this to the cloud", GitHub mode) as an offer with `show_words: true`; the desktop bar (`cloud-check.js`, `main.js`), the HUD page (`offerCloud`) and the phone (`CloudCheck.kt`, `HomeScreen.kt`) show the card with the question word for word and the "Not sent" list, and only "Send it" sets `cloud_yes`. The check itself is ported three times and held to one set of cases (`backend/cloud_check_cases.json`). Two things are one-sided on purpose: the HUD page shows the strip only for a held send (it has never had the per-question strip, and it cannot import `cloud-check.js` from the backend folder), and neither app runs the check on a turn the PC did not mark as an offer, because a short question that failed locally is not offered at all. `[routing] show_words_first = false` on the PC turns the hold off.
 
 The two apps are meant to do the same things. These are the exceptions, each
@@ -3161,6 +3165,10 @@ face from the background until Atlas is opened once. Not tried on real hardware.
   (Settings -> Appearance), shown in the corner while Atlas works on the same PC it is drawn on, so a
   second panel there would be a duplicate. No route is added, so `tools/check_parity.py` has nothing
   new. Reversible: if the owner wants the step list on the PC too, the progress box could gain it.
+- **Tap-to-fix is on both apps, with one gap on the desktop** (2026-12-22, `jarvis_voice_fixes.py`): the
+  Brain window's note editor can Dictate but shows no heard words, so a learned fix is applied there
+  without its mark and undo. Forget it in Settings, Voice, My words. The phone shows the words under
+  both the chat box and a note.
 - **Voice drafts (record in pieces, play back, write down once) are on the phone only** (2026-12-12;
   step 2 of the Ares-inspired chat ideas). The phone keeps each piece as a clip in memory, lets the
   owner play and remove pieces, and sends ONE combined clip to the PC as `source=dictate` (the route

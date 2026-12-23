@@ -1,0 +1,1 @@
+- **Settings search can change things (desktop).** Type a sentence such as "turn off web search" in Settings' search box and it shows what would change, with a Change button. Nothing happens until you press it, and any approval card appears as usual.

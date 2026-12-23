@@ -39,6 +39,8 @@ import {
   LOCKDOWN_LABEL,
   browserView,
   lockdownView,
+  offlineView,
+  OFFLINE_ACTION,
   lightsView,
   pickedToolsView,
   readAsksFirst,
@@ -72,6 +74,7 @@ const el = {
   groups: $("af-groups"),
   tools: $("af-tools"),
   lockdown: $("af-lockdown"),
+  offline: $("af-offline"),
   browser: $("af-browser"),
   appNotes: $("af-app-notes"),
   status: $("af-status"),
@@ -156,6 +159,7 @@ function paint() {
   }
   el.state.textContent = "";
   el.body.hidden = false;
+  paintOffline();
   paintLockdown();
   paintBrowser();
   paintAppNotes();
@@ -345,6 +349,48 @@ function paintLockdown() {
     parts.push(b);
   }
   el.lockdown.replaceChildren(...parts);
+}
+
+/** Offline mode, above Lockdown: what it is, whether it is on, one button. */
+function paintOffline() {
+  if (!el.offline) return;
+  const ov = offlineView(view.offline, live());
+  el.offline.hidden = !ov.show;
+  if (!ov.show) {
+    el.offline.replaceChildren();
+    return;
+  }
+  el.offline.dataset.on = ov.on ? "true" : "false";
+  const parts = [node("h3", "subhead", view.offline.label), node("p", "note", view.offline.detail),
+    ...ov.lines.map((l, i) => node(i === 0 ? "strong" : "span",
+      i === 0 ? "af-lockdown-state" : "sc-gpu-role", l))];
+  if (ov.button) {
+    const b = node("button", "btn small", ov.button.label);
+    b.type = "button";
+    b.id = "af-offline-button";
+    b.disabled = busy || ov.button.disabled;
+    b.addEventListener("click", () => changeOffline(ov.button.ask));
+    parts.push(b);
+  }
+  el.offline.replaceChildren(...parts);
+}
+
+async function changeOffline(ask) {
+  if (busy) return;
+  busy = true;
+  paint();
+  say(ask ? "Turning on offline mode…" : "Asking for your approval…");
+  try {
+    const out = await TAURI.core.invoke("set_asks_first", { action: OFFLINE_ACTION, ask });
+    const words = String((out && (out.message || out.error)) || "Done.");
+    say(words, out && out.ok === false ? "bad" : "ok");
+    announce(words);
+  } catch (error) {
+    say(problemWords(error), "bad");
+  } finally {
+    busy = false;
+  }
+  await load();
 }
 
 /** "Reading a website you named": three choices, each with its pros and cons. */
