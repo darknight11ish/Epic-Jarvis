@@ -56,3 +56,11 @@
   animation-duration: 1ms !important;
   transition-duration: 1ms !important;
 }
+
+/* A hidden or minimised window draws nothing (draw_sleep.rs): endless
+ * animations hold still until it is back. */
+html.jarvis-asleep *,
+html.jarvis-asleep *::before,
+html.jarvis-asleep *::after {
+  animation-play-state: paused !important;
+}
