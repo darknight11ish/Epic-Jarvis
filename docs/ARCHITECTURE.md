@@ -3132,6 +3132,10 @@ is running; the PC's hides; (c) the two mesh faces (Tokamak and Membrane) do
 not float or roam; (d) Android 15 and later may refuse to start the floating
 face from the background until Atlas is opened once. Not tried on real hardware.
 
+- **Drag to close and the hold-down menu on the floating icon** (2026-12-23) are
+  the phone's only. The PC's floating face is resized and turned off from the
+  tray menu.
+
 - **The Font setting has three choices on the PC, two on the phone** (2026-12-22).
   The phone's usual look already uses the phone's own font, so a "System" button
   would change nothing there: it shows Standard and Easy to read, and takes "set
