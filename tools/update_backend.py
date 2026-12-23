@@ -4184,6 +4184,25 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
                         return 1
                     say("The update lock is released, so the supervisor may start the "
                         "new backend while this tool waits.")
+                parent = taken.get("lock") if taken.get("inherited") else None
+                if parent:
+                    # THE PHONE-STARTED UPDATE (measured 2026-12-23): the card
+                    # helper holds the lock in ITS pid, so nothing above was
+                    # released and the desktop refused to start the backend for
+                    # the whole 180 s window. Lift it for the restart only, then
+                    # give it back: the script goes on to the desktop app.
+                    if not release_lock(path=target, pid=parent["pid"]):
+                        say("")
+                        say("NOTE  the update lock held by the update that started "
+                            f"this run could not be removed ({target}), so a restart "
+                            "cannot be proven and is NOT claimed. Start Atlas (or "
+                            "restart the desktop app) once the update has ended.")
+                        return 1
+                    say("The update lock is lifted while the new backend starts.")
+                    try:
+                        return restart_fn(backend, say=say)
+                    finally:
+                        _give_lock_back(target, parent, now=clock(), say=say)
                 return restart_fn(backend, say=say)
             if restart is False:
                 say("")
@@ -4198,6 +4217,18 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
             if not released:
                 say("NOTE  the update lock could not be removed. A later run will "
                     "treat it as stale once this update's process is gone.")
+
+
+def _give_lock_back(target, parent: dict, *, now, say=print) -> None:
+    """Put the parent update's lock back. Never overwrites one taken meanwhile."""
+    data = {"pid": parent["pid"], "started_at": parent["started_at"],
+            "updated_at": now, "pace": str(parent.get("pace") or "")}
+    try:
+        back = _publish_new_lock(Path(target), data)
+    except OSError:
+        back = False
+    if not back:
+        say("NOTE  the update lock could not be put back after the restart.")
 
 
 def _update_locked(repo, backend, mode: str, *, requested_workers,
