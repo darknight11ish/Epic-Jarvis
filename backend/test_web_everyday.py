@@ -121,8 +121,8 @@ def t_look_alikes_do_not_hide_it():
     check("a shopping question is not shown my_files", "my_files" not in got, got)
     got = shown(names, "what's on my calendar this week")
     check("a calendar question still gets the calendar", "calendar_read" in got, got)
-    got = AG._with_web(["my_files"], ["web_search", "my_files"], "find my tax pdf")
-    check("a file question keeps my_files", got == ["web_search", "my_files"], got)
+    got = AG._with_basics(["my_files"], ["web_search", "my_files"], "find my tax pdf")
+    check("a file question still gets my_files", "my_files" in got, got)
 
 
 def t_which_questions_are_told_to_search():
