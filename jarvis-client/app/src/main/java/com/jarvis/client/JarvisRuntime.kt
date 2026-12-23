@@ -1994,8 +1994,32 @@ object JarvisRuntime {
                 val values = (shared ?: com.jarvis.client.net.AnimalOptions.Shared()).values
                 com.jarvis.client.face.AnimalNow.apply(values, stored = shared != null)
                 com.jarvis.client.face.SeasonNow.on = values["seasonal"] == true
+                val extras = com.jarvis.client.face.FaceExtras.of(shared?.extras)
+                com.jarvis.client.face.ExtrasNow.apply(extras)
+                // "Hang out" is off again: a "Turn off" pressed on this phone
+                // is spent, so asking for it again brings the face back here.
+                if (extras != null && !extras.on("hang")) settings.setHangClosed(false)
             }
         }
+
+        // "Watch with me" on the face too (FaceExtras.kt): the PC's or this
+        // phone's own. The plain sign is what says it; this is only extra.
+        scope.launch {
+            kotlinx.coroutines.flow.combine(_screenWatch, com.jarvis.client.net.ScreenWatch.state) { pc, phone -> pc to phone }
+                .collectLatest { (pc, phone) ->
+                    fun has(k: String) = (pc?.get(k) as? JsonPrimitive)?.content == "true"
+                    do {
+                        com.jarvis.client.face.ExtrasNow.watching(
+                            pcOn = has("on"), pcPaused = (pc?.get("state") as? JsonPrimitive)?.content == "paused",
+                            pcEnding = has("ending_soon"),
+                            phoneLeftMs = if (phone.on) phone.endsAt - com.jarvis.client.net.ScreenWatch.clock() else null,
+                        )
+                        if (phone.on) delay(5_000L)
+                    } while (phone.on)
+                }
+        }
+        // The places, holidays and clothes, read once in the background.
+        com.jarvis.client.face.SceneStage.load(app)
 
         // Inbox tidy (docs/JARVIS-API.md section 95): the newest tidy still
         // open to Undo, read every POLL_MS while connected - a tiny read of
@@ -2972,6 +2996,18 @@ object JarvisRuntime {
             // A Live errand started or ended (2026-12-19, LiveErrands): `{id,
             // state, device}` - never the question and never the answer.
             com.jarvis.client.voice.LiveErrands.EVENT -> onLiveErrandEvent(event)
+            // An answer ended with things to pick from (2026-12-22): told only
+            // while the app is not in sight, and taken back once answered.
+            com.jarvis.client.service.ChoiceNotifier.EVENT -> {
+                val waiting = com.jarvis.client.service.ChoiceNotifier.waiting(event.data)
+                val app = appContext
+                when {
+                    app == null || waiting == null -> Unit
+                    waiting == 0 -> com.jarvis.client.service.ChoiceNotifier.cancel(app)
+                    !replayed && !com.jarvis.client.ui.Haptics.appVisible ->
+                        com.jarvis.client.service.ChoiceNotifier.post(app, waiting)
+                }
+            }
             "activity" -> {
                 // The one field read straight off an event rather than
                 // re-fetched: the progress line is ephemeral and travels on
@@ -5940,6 +5976,26 @@ object JarvisRuntime {
         return com.jarvis.client.net.AnimalOptions.replyLine(r)
     }
 
+    /** `GET /api/face-extras`: the Face studio ([com.jarvis.client.net.FaceStudio]). */
+    suspend fun faceStudio(): ApiResult<JsonObject> = api.faceStudio()
+
+    /**
+     * ONE change in the Face studio. No card (it is how the face looks); held
+     * on a stale link unless it takes something away
+     * ([com.jarvis.client.net.FaceStudio.waitsForLink]). Answers the PC's
+     * sentence, and the new options when the PC made the change.
+     */
+    suspend fun setFaceStudio(id: String, value: Any): Pair<String, com.jarvis.client.net.FaceStudio.View?> {
+        if (com.jarvis.client.net.FaceStudio.waitsForLink(id, value)) actionBlocker()?.let { return it to null }
+        val r = api.faceStudioPost(com.jarvis.client.net.FaceStudio.body(id, value))
+        val view = ((r as? ApiResult.Ok)?.value?.get("view") as? JsonObject)?.let { com.jarvis.client.net.FaceStudio.parse(it) }
+        // Every face on this phone wears it at once, without waiting for the event.
+        if (view != null) {
+            appearance.setAnimal((appearance.animal.value ?: com.jarvis.client.net.AnimalOptions.Shared()).copy(extras = view.extras))
+        }
+        return com.jarvis.client.net.FaceStudio.replyLine(r) to view
+    }
+
     /**
      * This phone's old "Keep the animal still" (`Look.stillAnimal`, kept on
      * the phone only before 2026-09-28) goes to the PC ONCE, and only if it
@@ -7829,6 +7885,21 @@ object JarvisRuntime {
 
     /** `GET /api/models/measured` - what benchmarks already measured on the PC. */
     suspend fun modelMeasured(): ApiResult<JsonObject> = api.modelMeasured()
+
+    /** The PC's last "check for new models" answer, or null. */
+    suspend fun modelSuggestions(): com.jarvis.client.net.ModelFinder.Found? =
+        (api.probe(com.jarvis.client.net.ModelFinder.LIST_PATH) as? ApiResult.Ok)
+            ?.let { com.jarvis.client.net.ModelFinder.parse(it.value) }
+
+    /** Asks the PC to look again: it reaches the internet, so held on a stale link. */
+    suspend fun checkForModels(): Pair<com.jarvis.client.net.ModelFinder.Found?, String?> {
+        actionBlocker()?.let { return null to it }
+        val r = api.presetAdvice(com.jarvis.client.net.ModelFinder.CHECK_PATH, "{}")
+        val found = com.jarvis.client.net.ModelFinder.parse(r.body)
+        if (found != null) return found to null
+        val why = (r.body?.get("error") as? kotlinx.serialization.json.JsonPrimitive)?.content
+        return null to (why ?: "The PC could not check just now.")
+    }
 
     /**
      * "Preset suggestions" ([com.jarvis.client.net.PresetAdvice]): what the PC
@@ -11586,7 +11657,16 @@ object JarvisRuntime {
      * "Move it here" - the same chat carries on; otherwise a new Live session
      * is a new chat (docs/LIVE-DESIGN.md section 3.7; the review's C4).
      */
-    suspend fun liveStart(resume: Boolean = false, move: Boolean = false): String? {
+    suspend fun liveStart(
+        resume: Boolean = false,
+        move: Boolean = false,
+        /**
+         * A headset press behind the lock screen: the PC is told the phone is
+         * locked even where Android says the device is not (Extend Unlock with
+         * the headset as a trusted device), so the voice check always runs.
+         */
+        lockedPress: Boolean = false,
+    ): String? {
         actionBlocker()?.let { return it }
         // BEFORE anything is sent or started (LM-3A): the microphone is read
         // FRESH at every start, so a permission Android 17 auto-revoked after
@@ -11618,7 +11698,7 @@ object JarvisRuntime {
             resume && !move -> chat.conversationIdNow()
             else -> com.jarvis.client.net.ChatHistory.newConversationId()
         }
-        return when (val r = api.liveWrite(rules.startBody(cid, phoneLockedForVoiceCheck()))) {
+        return when (val r = api.liveWrite(rules.startBody(cid, if (lockedPress) true else phoneLockedForVoiceCheck()))) {
             is ApiResult.Ok -> {
                 val (code, body) = r.value
                 if (code !in 200..299 || body?.get("ok")?.let { (it as? JsonPrimitive)?.content } != "true") {

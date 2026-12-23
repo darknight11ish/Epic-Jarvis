@@ -72,7 +72,7 @@ export const RATINGS = Object.freeze([
   { id: "easy", label: "Easy" },
 ]);
 
-/** The Anki bridge (JARVIS-API section 263). Sending is one approval card on
+/** The Anki bridge (JARVIS-API section 264). Sending is one approval card on
  *  the PC; the export is the desktop's alone and says it is not encrypted. */
 export const SEND_ANKI = "Send to Anki";
 export const EXPORT_ANKI = "Export for Anki (not encrypted)";

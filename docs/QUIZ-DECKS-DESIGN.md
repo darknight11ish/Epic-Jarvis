@@ -149,7 +149,7 @@ topic. So:
   an Anki file would put sealed words in plain text, so it is a **named exception**
   like the support-chat export: desktop only, the owner's tap, Windows "Save as",
   and the button says plainly the file is not encrypted.
-  **Built 2026-12-23** (JARVIS-API §263): the Anki export (.apkg) and "Send to
+  **Built 2026-12-23** (JARVIS-API §264): the Anki export (.apkg) and "Send to
   Anki" through AnkiConnect. Importing an Anki file is not built: it would put
   outside text in decks, which is the owner's call.
 

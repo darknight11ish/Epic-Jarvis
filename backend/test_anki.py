@@ -1,4 +1,4 @@
-"""test_anki.py - the Anki bridge (jarvis_anki.py, JARVIS-API section 263).
+"""test_anki.py - the Anki bridge (jarvis_anki.py, JARVIS-API section 264).
 
     python3 backend/test_anki.py      (needs `cryptography`, `fsrs` and `genanki`)
 

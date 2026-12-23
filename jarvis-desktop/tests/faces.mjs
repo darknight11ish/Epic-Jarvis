@@ -139,7 +139,8 @@ await check("nothing is fetched from the network", async () => {
   // stylesheet, so in the app it would have silently fallen back to system
   // fonts — the same bug already recorded for the HUD as entry 8.
   const html = read("src/faces.html");
-  assert.ok(!/https?:\/\//.test(html.replace(/<!--[\s\S]*?-->/g, "")),
+  // The SVG namespace is a name, not an address: nothing is fetched from it.
+  assert.ok(!/https?:\/\//.test(html.replace(/<!--[\s\S]*?-->/g, "").replace(/http:\/\/www\.w3\.org\/2000\/svg/g, "")),
     "the page still references a remote URL");
   assert.match(html, /fonts\/fonts\.css/, "it does not use the bundled fonts");
 });

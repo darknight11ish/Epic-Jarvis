@@ -27028,6 +27028,70 @@
                 "semitones": 2.0,
                 "speaker": "bf_emma",
                 "voice": "Emma"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "cat",
+                "line": "Isabella, 1 step higher, at normal pace.",
+                "name": "Cat",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 1.0,
+                  "speaker": "bf_isabella"
+                },
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella",
+                "voice": "Isabella"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "penguin",
+                "line": "Lewis, 3 steps higher, a little faster.",
+                "name": "Penguin",
+                "own": {
+                  "pace": "faster",
+                  "semitones": 3.0,
+                  "speaker": "bm_lewis"
+                },
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis",
+                "voice": "Lewis"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "axolotl",
+                "line": "Default, 3 steps higher, at normal pace.",
+                "name": "Axolotl",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 3.0,
+                  "speaker": "af_heart"
+                },
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af",
+                "voice": "Default"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "dragon",
+                "line": "George, 2 steps higher, at normal pace.",
+                "name": "Dragon",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 2.0,
+                  "speaker": "bm_george"
+                },
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george",
+                "voice": "George"
               }
             ],
             "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -27189,6 +27253,70 @@
                 "semitones": 2.0,
                 "speaker": "bf_emma",
                 "voice": "Emma"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "cat",
+                "line": "Isabella, 1 step higher, at normal pace.",
+                "name": "Cat",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 1.0,
+                  "speaker": "bf_isabella"
+                },
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella",
+                "voice": "Isabella"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "penguin",
+                "line": "Lewis, 3 steps higher, a little faster.",
+                "name": "Penguin",
+                "own": {
+                  "pace": "faster",
+                  "semitones": 3.0,
+                  "speaker": "bm_lewis"
+                },
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis",
+                "voice": "Lewis"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "axolotl",
+                "line": "Default, 3 steps higher, at normal pace.",
+                "name": "Axolotl",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 3.0,
+                  "speaker": "af_heart"
+                },
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af",
+                "voice": "Default"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "dragon",
+                "line": "George, 2 steps higher, at normal pace.",
+                "name": "Dragon",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 2.0,
+                  "speaker": "bm_george"
+                },
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george",
+                "voice": "George"
               }
             ],
             "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -27210,7 +27338,7 @@
       },
       "animal_try_bad": {
         "body": {
-          "error": "choose the Red Panda, the Pygmy Owl, the Sea Otter, the Monkey or the Robot",
+          "error": "choose one of the animals or the Robot",
           "ok": false
         },
         "status": 400
@@ -27485,6 +27613,70 @@
                 "semitones": 2.0,
                 "speaker": "bf_emma",
                 "voice": "Emma"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "cat",
+                "line": "Isabella, 1 step higher, at normal pace.",
+                "name": "Cat",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 1.0,
+                  "speaker": "bf_isabella"
+                },
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella",
+                "voice": "Isabella"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "penguin",
+                "line": "Lewis, 3 steps higher, a little faster.",
+                "name": "Penguin",
+                "own": {
+                  "pace": "faster",
+                  "semitones": 3.0,
+                  "speaker": "bm_lewis"
+                },
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis",
+                "voice": "Lewis"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "axolotl",
+                "line": "Default, 3 steps higher, at normal pace.",
+                "name": "Axolotl",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 3.0,
+                  "speaker": "af_heart"
+                },
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af",
+                "voice": "Default"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "dragon",
+                "line": "George, 2 steps higher, at normal pace.",
+                "name": "Dragon",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 2.0,
+                  "speaker": "bm_george"
+                },
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george",
+                "voice": "George"
               }
             ],
             "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -27653,6 +27845,70 @@
                 "semitones": 2.0,
                 "speaker": "bf_emma",
                 "voice": "Emma"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "cat",
+                "line": "Isabella, 1 step higher, at normal pace.",
+                "name": "Cat",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 1.0,
+                  "speaker": "bf_isabella"
+                },
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella",
+                "voice": "Isabella"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "penguin",
+                "line": "Lewis, 3 steps higher, a little faster.",
+                "name": "Penguin",
+                "own": {
+                  "pace": "faster",
+                  "semitones": 3.0,
+                  "speaker": "bm_lewis"
+                },
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis",
+                "voice": "Lewis"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "axolotl",
+                "line": "Default, 3 steps higher, at normal pace.",
+                "name": "Axolotl",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 3.0,
+                  "speaker": "af_heart"
+                },
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af",
+                "voice": "Default"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "dragon",
+                "line": "George, 2 steps higher, at normal pace.",
+                "name": "Dragon",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 2.0,
+                  "speaker": "bm_george"
+                },
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george",
+                "voice": "George"
               }
             ],
             "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -27814,6 +28070,70 @@
                 "semitones": 2.0,
                 "speaker": "bf_emma",
                 "voice": "Emma"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "cat",
+                "line": "Isabella, 1 step higher, at normal pace.",
+                "name": "Cat",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 1.0,
+                  "speaker": "bf_isabella"
+                },
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella",
+                "voice": "Isabella"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "penguin",
+                "line": "Lewis, 3 steps higher, a little faster.",
+                "name": "Penguin",
+                "own": {
+                  "pace": "faster",
+                  "semitones": 3.0,
+                  "speaker": "bm_lewis"
+                },
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis",
+                "voice": "Lewis"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "axolotl",
+                "line": "Default, 3 steps higher, at normal pace.",
+                "name": "Axolotl",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 3.0,
+                  "speaker": "af_heart"
+                },
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af",
+                "voice": "Default"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "dragon",
+                "line": "George, 2 steps higher, at normal pace.",
+                "name": "Dragon",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 2.0,
+                  "speaker": "bm_george"
+                },
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george",
+                "voice": "George"
               }
             ],
             "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -27975,6 +28295,70 @@
                 "semitones": 2.0,
                 "speaker": "bf_emma",
                 "voice": "Emma"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "cat",
+                "line": "Isabella, 1 step higher, at normal pace.",
+                "name": "Cat",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 1.0,
+                  "speaker": "bf_isabella"
+                },
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella",
+                "voice": "Isabella"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "penguin",
+                "line": "Lewis, 3 steps higher, a little faster.",
+                "name": "Penguin",
+                "own": {
+                  "pace": "faster",
+                  "semitones": 3.0,
+                  "speaker": "bm_lewis"
+                },
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis",
+                "voice": "Lewis"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "axolotl",
+                "line": "Default, 3 steps higher, at normal pace.",
+                "name": "Axolotl",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 3.0,
+                  "speaker": "af_heart"
+                },
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af",
+                "voice": "Default"
+              },
+              {
+                "answer": null,
+                "changed": false,
+                "face": "dragon",
+                "line": "George, 2 steps higher, at normal pace.",
+                "name": "Dragon",
+                "own": {
+                  "pace": "normal",
+                  "semitones": 2.0,
+                  "speaker": "bm_george"
+                },
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george",
+                "voice": "George"
               }
             ],
             "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -28496,6 +28880,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -28858,6 +29306,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -29224,6 +29736,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -29586,6 +30162,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -29948,6 +30588,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -30331,6 +31035,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -30674,6 +31442,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -31055,6 +31887,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -31402,6 +32298,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -31769,6 +32729,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -32116,6 +33140,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -32478,6 +33566,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -32821,6 +33973,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -33169,6 +34385,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -33516,6 +34796,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -33878,6 +35222,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -34226,6 +35634,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -34602,6 +36074,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -34978,6 +36514,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -35341,6 +36941,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -35692,6 +37356,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Heart, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af_heart",
+              "voice": "Heart"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -36059,6 +37787,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Heart, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af_heart",
+              "voice": "Heart"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -36444,6 +38236,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Heart, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af_heart",
+              "voice": "Heart"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -36820,6 +38676,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Heart, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af_heart",
+              "voice": "Heart"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -37205,6 +39125,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Heart, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af_heart",
+              "voice": "Heart"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -37568,6 +39552,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -37930,6 +39978,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -38310,6 +40422,70 @@
               "semitones": 2.0,
               "speaker": "bf_emma",
               "voice": "Emma"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "cat",
+              "line": "Isabella, 1 step higher, at normal pace.",
+              "name": "Cat",
+              "own": {
+                "pace": "normal",
+                "semitones": 1.0,
+                "speaker": "bf_isabella"
+              },
+              "pace": "normal",
+              "semitones": 1.0,
+              "speaker": "bf_isabella",
+              "voice": "Isabella"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "penguin",
+              "line": "Lewis, 3 steps higher, a little faster.",
+              "name": "Penguin",
+              "own": {
+                "pace": "faster",
+                "semitones": 3.0,
+                "speaker": "bm_lewis"
+              },
+              "pace": "faster",
+              "semitones": 3.0,
+              "speaker": "bm_lewis",
+              "voice": "Lewis"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "axolotl",
+              "line": "Default, 3 steps higher, at normal pace.",
+              "name": "Axolotl",
+              "own": {
+                "pace": "normal",
+                "semitones": 3.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 3.0,
+              "speaker": "af",
+              "voice": "Default"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "dragon",
+              "line": "George, 2 steps higher, at normal pace.",
+              "name": "Dragon",
+              "own": {
+                "pace": "normal",
+                "semitones": 2.0,
+                "speaker": "bm_george"
+              },
+              "pace": "normal",
+              "semitones": 2.0,
+              "speaker": "bm_george",
+              "voice": "George"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",

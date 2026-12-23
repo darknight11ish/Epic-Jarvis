@@ -1,0 +1,348 @@
+// THE THINGS THEY WEAR. Each is one shape, asked how far a point is from it,
+// and one colour - built on the animal's own head (S: how far the point is
+// outside wSkull) or its own neck (T: the same for wTorso), which is what makes
+// it fit: a hat's shell is the head's own shape, made a little bigger.
+//
+//   itemAt(h, S, q, T)      the distance, in the head's units or the neck's
+//   itemColour(h, S, q, T)  colour, and shine (0 cloth .. 1 polished)
+//   ITEM_ON_HEAD            1: h and S; 0: q and T
+//@item beanie
+const float ITEM_ON_HEAD = 1.0;
+const int WEAR_STEPS = 34;
+float itemAt(float3 h, float S, float3 q, float T) {
+    float u = h.y - W_BRIM + W_TILT * h.z;
+    float rib = 0.005 * cos(atan(h.x, h.z) * 34.0);
+    float d = smax(S - 0.022 * W_U - W_LOFT * smoothstep(0.0, 0.24, u) - rib, -u, 0.03);
+    d = min(d, smax(S - 0.042 * W_U - rib, abs(u - 0.030 * W_U) - 0.056 * W_U, 0.035));
+    float3 k = h - float3(0.5 * uSway.x, W_TOP + 0.075 * W_U + W_LOFT, 0.03 + 0.5 * uSway.z);
+    return min(d, length(k) - 0.082 * W_U - 0.010 * sin(k.x * 90.0) * sin(k.y * 84.0) * sin(k.z * 88.0));
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float u = h.y - W_BRIM + W_TILT * h.z;
+    float knit = 0.82 + 0.18 * sin(u * 150.0 + 2.2 * abs(sin(atan(h.x, h.z) * 17.0)));
+    float3 c = u < 0.088 * W_U || length(h.xz) < 0.10 * W_U && h.y > W_TOP + 0.012 * W_U + W_LOFT ? float3(0.86, 0.74, 0.58) : float3(0.055, 0.30, 0.30);
+    float s = abs(u - 0.150 * W_U);
+    if (s < 0.022 * W_U) c = float3(0.86, 0.74, 0.58);
+    return float4(c * knit, 0.0);
+}
+//@item party
+const float ITEM_ON_HEAD = 1.0;
+const int WEAR_STEPS = 34;
+float3 hatAt(float3 h) {
+    float3 k = h - float3(0.05 * W_U, W_TOP - 0.045 * W_U, -0.02);
+    return float3(k.x + 0.16 * k.y * 1.0 - 0.6 * uSway.x * max(k.y, 0.0), k.y, k.z - 0.10 * k.y);
+}
+float itemAt(float3 h, float S, float3 q, float T) {
+    float3 k = hatAt(h);
+    float r = length(k.xz);
+    float d = smax(dot(float2(r - 0.168 * W_U, k.y), float2(0.922, 0.387)), -k.y, 0.012);
+    float a = atan(k.x, k.z);
+    d = min(d, 0.8 * (length(float2(r - 0.158 * W_U, k.y - 0.015)) - (0.030 + 0.007 * sin(a * 17.0) * sin(k.y * 60.0 + a * 5.0)) * W_U));
+    return min(d, length(k - float3(0.0, 0.40 * W_U, 0.0)) - (0.050 + 0.008 * sin(k.x * 120.0) * sin(k.y * 110.0) * sin(k.z * 115.0)) * W_U);
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float3 k = hatAt(h);
+    if (k.y > 0.352 * W_U || k.y < 0.040 * W_U || length(k.xz) > 0.19 * W_U) return float4(0.90, 0.84, 0.72, 0.0);
+    float s = sin(k.y * 34.0 / W_U + atan(k.x, k.z));
+    return float4(mix(float3(0.80, 0.13, 0.07), float3(0.93, 0.52, 0.07), smoothstep(-0.06, 0.06, s)), 0.18);
+}
+//@item phones
+const float ITEM_ON_HEAD = 1.0;
+const int WEAR_STEPS = 34;
+float3 cupAt(float3 h) { return float3(abs(h.x) - W_SIDE - 0.028 * W_U, h.y - W_EARY, h.z - W_BANDZ); }
+float itemAt(float3 h, float S, float3 q, float T) {
+    float up = smoothstep(W_TOP - 0.10, W_TOP + 0.02, h.y);
+    float z = abs(h.z - W_BANDZ);
+    float d = smax(abs(S - 0.040 * W_U) - (0.011 + 0.012 * up) * W_U, z - (0.034 + 0.018 * up) * W_U, 0.02);
+    d = smax(d, W_EARY + 0.05 * W_U - h.y, 0.01);
+    float3 c = cupAt(h);
+    float r = length(c.yz);
+    float2 w = float2(r - 0.108 * W_U, abs(c.x) - 0.030 * W_U);
+    d = min(d, min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - 0.024 * W_U);
+    return min(d, length(float2(r - 0.095 * W_U, c.x + 0.048 * W_U)) - 0.034 * W_U);
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float3 c = cupAt(h);
+    float r = length(c.yz);
+    if (r > 0.16 * W_U) return float4(0.030, 0.034, 0.046, 0.35);
+    if (c.x < -0.026 * W_U) return float4(0.055, 0.040, 0.040, 0.05);
+    float ring = smoothstep(0.012, 0.006, abs(r - 0.078 * W_U));
+    return float4(mix(r < 0.066 * W_U ? float3(0.86, 0.26, 0.06) : float3(0.040, 0.045, 0.060), uHot * uHot, ring * step(0.0, c.x)), 0.55);
+}
+//@item glasses
+const float ITEM_ON_HEAD = 1.0;
+const int WEAR_STEPS = 34;
+float itemAt(float3 h, float S, float3 q, float T) {
+    float x = abs(h.x);
+    float y = h.y - W_EYE.y;
+    float ring = abs(length(float2(x - W_EYE.x, y)) - W_EYE.z) - 0.013 * W_U;
+    float in0 = W_EYE.x - W_EYE.z;
+    float d = min(max(ring, h.z), max(max(abs(y - 0.035 * W_U + 2.0 * x * x) - 0.010 * W_U, x - in0), h.z));
+    d = min(d, max(max(abs(y - 0.030 * W_U) - 0.011 * W_U, W_EYE.x + W_EYE.z - x), h.z - 0.02));
+    float off = mix(0.004, W_OFF, smoothstep(-0.02, -0.22, h.z));   // (close in at the sides)
+    return 0.85 * smax(abs(S - off) - 0.012 * W_U, d, 0.012 * W_U);
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float m = 0.5 + 0.5 * sin(h.x * 60.0 + 3.0 * sin(h.y * 47.0));
+    return float4(mix(float3(0.085, 0.026, 0.010), float3(0.42, 0.17, 0.045), m * m * m), 0.7);
+}
+//@item scarf
+const float ITEM_ON_HEAD = 0.0;
+const int WEAR_STEPS = 34;
+float itemAt(float3 h, float S, float3 q, float T) {
+    float a = atan(q.x, -q.z);
+    float fold = 0.008 * W_U * sin(a * 9.0 + q.y * 60.0 / W_U);
+    float y = (q.y - W_NY) / W_U;
+    float d = (length(float2((T - 0.012) / W_U, 0.80 * (y - 0.035 - 0.05 * q.x))) - 0.066) * W_U;
+    d = smin(d, (length(float2((T - 0.030) / W_U, 0.80 * (y + 0.052 + 0.10 * q.x))) - 0.060) * W_U, 0.02 * W_U) + fold;
+    // The end that hangs: over the chest, following it, and swinging.
+    float x = q.x / W_U - 0.150 + uSway.x * y * 2.0;
+    float2 w = float2(abs(x) - 0.052 - 0.05 * max(-y, 0.0), abs(y + 0.200) - 0.170);
+    float hang = smax(abs(T - 0.036 * W_U) - 0.017 * W_U, max(w.x, w.y) * W_U, 0.02 * W_U);
+    return 0.85 * min(d, q.z < 0.0 ? hang : 1.0);
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float y = (q.y - W_NY) / W_U;
+    float a = atan(q.x, -q.z);
+    float x = q.x / W_U - 0.150;
+    bool end = y < -0.115 && q.z < 0.0;
+    float s = end ? y * 38.0 : a * 7.0;
+    float3 c = mix(float3(0.50, 0.035, 0.030), float3(0.88, 0.70, 0.46), smoothstep(0.55, 0.70, sin(s)));
+    float knit = 0.82 + 0.18 * sin((end ? x : y) * 130.0 + 2.0 * abs(sin((end ? y : a) * 60.0)));
+    if (y < -0.325) c = mix(c, float3(0.88, 0.70, 0.46), 1.0) * (0.55 + 0.45 * smoothstep(-0.4, 0.4, sin(x * 210.0)));
+    return float4(c * knit, 0.0);
+}
+//@item leafcrown
+const float ITEM_ON_HEAD = 1.0;
+const int WEAR_STEPS = 32;
+// (Leaves stood in a ring: the same leaf, once in every slice of the circle.)
+float3 leafAt(float3 h, float S, float turn) {
+    float a = (atan(h.x, h.z) / 6.2831853) * 13.0 + turn;
+    float k = floor(a) - turn;
+    float u = h.y - W_BRIM - 0.01 + W_TILT * h.z;
+    float2 v = float2((fract(a) - 0.5) * 0.205, u);
+    float t = 0.55 * sin(k * 2.4) + 0.3;
+    return float3(cos(t) * v.x + sin(t) * v.y, cos(t) * v.y - sin(t) * v.x, S - 0.028 - 0.20 * max(u, 0.0));
+}
+float leaf(float3 l) { l.y -= 0.03; l.x *= 1.0 + 3.5 * clamp(l.y + 0.03, 0.0, 0.12); return 0.75 * sdEllipsoid(l, float3(0.050, 0.105, 0.020)); }
+float itemAt(float3 h, float S, float3 q, float T) {
+    float u = h.y - W_BRIM - 0.01 + W_TILT * h.z;
+    float d = length(float2(S - 0.016, u)) - 0.020;
+    return min(d, min(leaf(leafAt(h, S, 0.0)), leaf(leafAt(h, S - 0.018, 0.5) + float3(0.0, 0.03, 0.0))));
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float3 a = leafAt(h, S, 0.0);
+    float3 b = leafAt(h, S - 0.018, 0.5) + float3(0.0, 0.03, 0.0);
+    float da = leaf(a);
+    float db = leaf(b);
+    float3 l = da < db ? a : b;
+    float u = h.y - W_BRIM - 0.01 + W_TILT * h.z;
+    if (length(float2(S - 0.016, u)) - 0.020 < min(da, db)) return float4(0.16, 0.085, 0.030, 0.0);
+    float vein = smoothstep(0.004, 0.0, abs(l.x)) + 0.5 * smoothstep(0.75, 1.0, sin((l.y - abs(l.x)) * 190.0));
+    return float4(mix(da < db ? float3(0.10, 0.27, 0.045) : float3(0.24, 0.40, 0.060), float3(0.50, 0.62, 0.20), 0.45 * vein), 0.12);
+}
+//@item garland
+const float ITEM_ON_HEAD = 0.0;
+const int WEAR_STEPS = 34;
+float2 spot(float3 q) { float a = (atan(q.x, q.z) / 6.2831853) * 9.0; return float2((fract(a) - 0.5) * 0.150, floor(a)); }
+float itemAt(float3 h, float S, float3 q, float T) {
+    float y = q.y - W_NY + 0.035 - 0.10 * q.z;
+    float2 s = spot(q);
+    float3 f = float3(s.x, y + 0.014 * sin(s.y * 2.6), T - 0.040);
+    float r = length(f.xy);
+    float pet = 0.058 * (0.76 + 0.24 * cos(5.0 * atan(f.x, f.y) + s.y));
+    float d = 0.7 * smax(r - pet, abs(f.z - 0.35 * r) - 0.013, 0.014);
+    d = min(d, length(f - float3(0.0, 0.0, 0.012)) - 0.019);
+    return min(d, length(float2(T - 0.022, y)) - 0.024);
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float y = q.y - W_NY + 0.035 - 0.10 * q.z;
+    float2 s = spot(q);
+    float r = length(float2(s.x, y + 0.014 * sin(s.y * 2.6)));
+    if (T < 0.034 && r > 0.030) return float4(0.055, 0.20, 0.040, 0.0);
+    float m = mod(s.y + 9.0, 3.0);
+    float3 c = m < 0.5 ? float3(0.90, 0.16, 0.22) : m < 1.5 ? float3(0.93, 0.80, 0.66) : float3(0.72, 0.16, 0.50);
+    c = mix(c * 0.72, c, smoothstep(0.018, 0.045, r));
+    return float4(r < 0.019 ? float3(0.92, 0.56, 0.05) : c, 0.05);
+}
+//@item gradcap
+const float ITEM_ON_HEAD = 1.0;
+const int WEAR_STEPS = 32;
+float3 board(float3 h) {
+    float3 k = h - float3(0.0, W_TOP + 0.060, 0.03);
+    k.y += 0.10 * k.x + 0.13 * k.z;
+    return float3(0.766 * k.x + 0.643 * k.z, k.y, 0.766 * k.z - 0.643 * k.x);
+}
+float itemAt(float3 h, float S, float3 q, float T) {
+    float u = h.y - W_BRIM - 0.045 + 0.30 * h.z;
+    float d = smax(S - 0.030, -u, 0.02);
+    float3 k = board(h);
+    float3 w = abs(k) - float3(0.285, 0.006, 0.285);
+    d = min(d, min(max(w.x, max(w.y, w.z)), 0.0) + length(max(w, 0.0)) - 0.009);
+    d = min(d, length((k - float3(0.0, 0.020, 0.0)) * float3(1.0, 1.6, 1.0)) - 0.026);
+    // The tassel: over the board to its edge, and down.
+    float3 e = float3(-0.290, 0.014, -0.10);
+    float3 g = float3(e.x - 0.012 + uSway.x, -0.180, e.z - 0.03 + uSway.z);
+    d = min(d, min(sdCapsule(k, float3(0.0, 0.020, 0.0), e, 0.008), sdCapsule(k, e, g, 0.008)));
+    return min(d, 0.8 * sdCapsule(k, g, g + float3(0.7 * uSway.x, -0.075, 0.7 * uSway.z), 0.016 + 0.004 * sin(atan(k.x - g.x, k.z - g.z) * 9.0) + 0.10 * clamp(-0.18 - k.y, 0.0, 0.1)));
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float3 k = board(h);
+    float3 e = float3(-0.290, 0.014, -0.10);
+    if (k.y > 0.017 && length(k.xz) < 0.05) return float4(0.84, 0.52, 0.08, 0.3);
+    if (abs(k.x) > 0.296 || (k.y > 0.016 && length(k.xz - e.xz * clamp(dot(k.xz, e.xz) / dot(e.xz, e.xz), 0.0, 1.0)) < 0.012)) return float4(0.84, 0.52, 0.08, 0.1);
+    return float4(float3(0.020, 0.024, 0.048), 0.06);
+}
+//@item starfish
+const float ITEM_ON_HEAD = 1.0;
+const int WEAR_STEPS = 34;
+float3 starAt(float3 h) {
+    float3 n = normalize(float3(-0.60, 0.74, -0.34));
+    float3 u = normalize(cross(float3(0.0, 1.0, 0.0), n));
+    float3 v = cross(n, u);
+    float3 k = h - n * 0.236;
+    return float3(dot(k, u), dot(k, v), dot(k, n));
+}
+float itemAt(float3 h, float S, float3 q, float T) {
+    float3 k = starAt(h);
+    float a = atan(k.x, k.y) + 0.35;
+    float s = (fract(a / 1.2566371 + 0.5) - 0.5) * 1.2566371;
+    float r = length(k.xy);
+    float2 f = r * float2(sin(s), cos(s));
+    float bend = k.z + 1.9 * r * r - 0.006;
+    float t = clamp(f.y / 0.115, 0.0, 1.0);
+    float bump = 0.0025 * sin(f.y * 170.0) * cos(f.x * 170.0);
+    return 0.72 * (length(float3(f.x, f.y - 0.115 * t, 1.15 * bend)) - mix(0.041, 0.014, t) - bump);
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float3 k = starAt(h);
+    float a = atan(k.x, k.y) + 0.35;
+    float s = (fract(a / 1.2566371 + 0.5) - 0.5) * 1.2566371;
+    float r = length(k.xy);
+    float2 f = r * float2(sin(s), cos(s));
+    float dots = smoothstep(0.35, 0.8, cos(f.y * 190.0)) * smoothstep(0.009, 0.004, abs(f.x));
+    return float4(mix(mix(float3(0.92, 0.28, 0.09), float3(0.80, 0.10, 0.10), smoothstep(0.02, 0.13, r)), float3(0.96, 0.78, 0.52), dots), 0.10);
+}
+//@item propeller
+const float ITEM_ON_HEAD = 1.0;
+const int WEAR_STEPS = 34;
+float3 blade(float3 h) {
+    float3 k = h - float3(0.6 * uSway.x, W_TOP + 0.155, 0.02 + 0.6 * uSway.z);
+    float a = uTime * 5.0;
+    return float3(cos(a) * k.x + sin(a) * k.z, k.y, cos(a) * k.z - sin(a) * k.x);
+}
+float itemAt(float3 h, float S, float3 q, float T) {
+    float u = h.y - W_BRIM - 0.03 + W_TILT * h.z;
+    float d = smax(S - 0.026 - 0.004 * abs(cos(atan(h.x, h.z) * 3.0)), -u, 0.02);
+    // A short peak at the front.
+    d = min(d, smax(abs(u + 0.006 + 0.25 * max(S, 0.0)) - 0.010, max(S - 0.125 * smoothstep(0.30, 0.0, abs(h.x)), h.z + 0.05), 0.012));
+    float3 k = blade(h);
+    d = min(d, sdCapsule(h, float3(0.0, W_TOP, 0.02), float3(0.6 * uSway.x, W_TOP + 0.155, 0.02 + 0.6 * uSway.z), 0.014));
+    d = min(d, length(k) - 0.030);
+    float x = abs(k.x) - 0.105;
+    float2 t = float2(k.y - 0.35 * k.z * sign(k.x), k.z);
+    return min(d, 0.7 * sdEllipsoid(float3(x, t), float3(0.100, 0.011, 0.040)));
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float3 k = blade(h);
+    if (h.y > W_TOP + 0.05) return length(k) < 0.036 || abs(k.x) < 0.02 ? float4(0.90, 0.60, 0.06, 0.5) : float4(k.x > 0.0 ? float3(0.86, 0.10, 0.07) : float3(0.93, 0.62, 0.07), 0.4);
+    float u = h.y - W_BRIM - 0.03 + W_TILT * h.z;
+    if (u < 0.008) return float4(0.80, 0.09, 0.06, 0.15);
+    float a = floor(atan(h.x, h.z) / 1.0471976 + 6.0);
+    float m = mod(a, 3.0);
+    return float4(m < 0.5 ? float3(0.80, 0.09, 0.06) : m < 1.5 ? float3(0.92, 0.60, 0.07) : float3(0.05, 0.22, 0.62), 0.12);
+}
+//@item bell
+const float ITEM_ON_HEAD = 0.0;
+const int WEAR_STEPS = 34;
+float3 bellAt(float3 q) { return q - float3(uSway.x, W_NY - 0.100, -0.345 - 0.02 + 0.5 * uSway.z); }
+float itemAt(float3 h, float S, float3 q, float T) {
+    float y = q.y - W_NY + 0.012 - 0.10 * q.z;
+    float d = smax(abs(T - 0.022) - 0.016, abs(y) - 0.030, 0.014);
+    float3 k = bellAt(q);
+    float b = length(k) - 0.064;
+    b = smax(b, -max(abs(k.x) - 0.007, k.y + 0.012), 0.004);
+    b = min(b, length(float2(length(k.xz) - 0.064, k.y - 0.004)) - 0.007);
+    return min(d, min(b, length(float2(length(k.xy - float2(0.0, 0.074)) - 0.018, k.z)) - 0.007));
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    if (length(bellAt(q)) < 0.10 && T > 0.043) return float4(0.80, 0.46, 0.06, 0.95);
+    float y = q.y - W_NY + 0.012 - 0.10 * q.z;
+    float a = atan(q.x, -q.z);
+    float stud = smoothstep(0.011, 0.007, length(float2((fract(a * 2.6) - 0.5) * 0.15, y)));
+    return float4(mix(float3(0.55, 0.030, 0.045), float3(0.86, 0.60, 0.20), stud), 0.25 + 0.5 * stud);
+}
+//@item bowtie
+const float ITEM_ON_HEAD = 0.0;
+const int WEAR_STEPS = 34;
+float itemAt(float3 h, float S, float3 q, float T) {
+    float y = q.y - W_NY + 0.055;
+    float d = smax(abs(T - 0.012) - 0.010, abs(y + 0.03 * q.z) - 0.018, 0.010);
+    float x = abs(q.x);
+    float puff = 0.030 * smoothstep(0.0, 0.10, x) + 0.012;
+    float3 k = float3(x - 0.098, y / (0.42 + 5.2 * min(x, 0.13)), T - 0.052);
+    float lobe = 0.45 * smax(max(abs(k.x) - 0.088, abs(k.y) - 0.085), abs(k.z) - puff, 0.030) ;
+    lobe += 0.003 * sin(y * 90.0 / (0.3 + x * 8.0)) * smoothstep(0.14, 0.04, x);
+    d = min(d, q.z < 0.0 ? lobe : 1.0);
+    return min(d, 0.8 * sdEllipsoid(float3(q.x, y, q.z < 0.0 ? T - 0.060 : 1.0), float3(0.034, 0.040, 0.034)));
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float y = q.y - W_NY + 0.055;
+    float2 g = fract(float2(q.x + 0.5 * y, y - 0.5 * q.x) * 20.0) - 0.5;
+    float dot0 = smoothstep(0.24, 0.17, length(g)) * smoothstep(0.036, 0.046, abs(q.x));
+    return float4(mix(float3(0.66, 0.035, 0.050), float3(0.93, 0.84, 0.72), T > 0.026 ? dot0 : 0.0), 0.22);
+}
+//@item lily
+const float ITEM_ON_HEAD = 1.0;
+const int WEAR_STEPS = 27;
+float3 lilyAt(float3 h) { float3 k = h - float3(0.13, W_TOP - 0.018, -0.13); return float3(k.x - 0.32 * k.y, k.y + 0.30 * k.x - 0.32 * k.z, k.z + 0.25 * k.y); }
+float petals(float3 k, float n, float turn, float len, float rise) {
+    float a = (atan(k.x, k.z) / 6.2831853) * n + turn;
+    float s = (fract(a) - 0.5) * 6.2831853 / n;
+    float r = length(k.xz);
+    float3 p = float3(r * sin(s), k.y, r * cos(s));
+    float t = clamp(p.z / len, 0.0, 1.0);
+    p.y -= rise * t * t * len + 0.010;
+    float w = 0.052 * sqrt(max(t * (1.15 - t), 0.0)) * 2.0;
+    return 0.6 * smax(max(abs(p.x) - w, p.z - len), abs(p.y - 5.0 * p.x * p.x) - 0.009, 0.012);
+}
+float itemAt(float3 h, float S, float3 q, float T) {
+    float3 k = lilyAt(h);
+    float d = min(petals(k, 8.0, 0.0, 0.190, 0.55), petals(k - float3(0.0, 0.014, 0.0), 7.0, 0.5, 0.150, 1.25));
+    d = min(d, sdEllipsoid(k - float3(0.0, 0.040, 0.0), float3(0.042, 0.034, 0.042)));
+    // The pad it sits on.
+    float a = atan(k.x, k.z);
+    return min(d, 0.8 * smax(abs(S - 0.012) - 0.007, max(length(k.xz) - 0.205 + 0.10 * smoothstep(0.30, 0.0, abs(a - 2.0)), -0.15 - k.y), 0.010));
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float3 k = lilyAt(h);
+    float r = length(k.xz);
+    if (S < 0.026 && r > 0.06) return float4(mix(float3(0.060, 0.26, 0.10), float3(0.16, 0.42, 0.14), smoothstep(0.9, 1.0, sin(atan(k.x, k.z) * 11.0))), 0.25);
+    if (length(k - float3(0.0, 0.040, 0.0)) < 0.048) return float4(0.93, 0.62, 0.06, 0.05);
+    return float4(mix(float3(0.95, 0.88, 0.62), float3(0.70, 0.26, 0.82), smoothstep(0.03, 0.17, r + 0.4 * k.y)), 0.08);
+}
+//@item crown
+const float ITEM_ON_HEAD = 1.0;
+const int WEAR_STEPS = 34;
+float3 crownAt(float3 h) { return float3(h.x, h.y - W_TOP + 0.045, h.z - 0.02 - 0.12 * (h.y - W_TOP)); }
+float itemAt(float3 h, float S, float3 q, float T) {
+    float3 k = crownAt(h);
+    float r = length(k.xz) - 0.185 - 0.22 * k.y;
+    float a = (atan(k.x, k.z) / 6.2831853) * 7.0;
+    float s = abs(fract(a) - 0.5) * 2.0;
+    float top = 0.085 + 0.115 * (1.0 - s);
+    float d = 0.62 * smax(abs(r) - 0.011, max(k.y - top, -k.y - 0.03), 0.012);
+    d = min(d, length(float2(r, k.y - 0.012)) - 0.021);
+    // A bead on each point, and a jewel under it.
+    float x = (fract(a) - 0.5) * 6.2831853 / 7.0 * 0.21;
+    d = min(d, length(float3(x, k.y - 0.212, r)) - 0.023);
+    return min(d, 0.8 * sdEllipsoid(float3(x, k.y - 0.075, r - 0.010), float3(0.022, 0.028, 0.016)));
+}
+float4 itemColour(float3 h, float S, float3 q, float T) {
+    float3 k = crownAt(h);
+    float a = (atan(k.x, k.z) / 6.2831853) * 7.0;
+    float x = (fract(a) - 0.5) * 6.2831853 / 7.0 * 0.21;
+    if (length(float2(x, 0.8 * (k.y - 0.075))) < 0.022 && length(k.xz) > 0.205) return float4(mod(floor(a) + 7.0, 2.0) < 0.5 ? float3(0.62, 0.015, 0.060) : float3(0.050, 0.10, 0.60), 1.3);
+    return float4(0.86, 0.47, 0.065, 0.95);
+}
+//@done

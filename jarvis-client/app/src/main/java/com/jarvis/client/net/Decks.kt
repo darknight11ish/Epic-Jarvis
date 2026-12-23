@@ -610,7 +610,7 @@ object Decks {
     }
 
     // --------------------------------------------------------------- Anki ----
-    // "Send to Anki" (docs/JARVIS-API.md section 263). The PC talks to Anki and
+    // "Send to Anki" (docs/JARVIS-API.md section 264). The PC talks to Anki and
     // raises one approval card; the phone only asks and shows how it went. The
     // .apkg export and the AnkiConnect key are the PC's own (ARCHITECTURE 8).
 

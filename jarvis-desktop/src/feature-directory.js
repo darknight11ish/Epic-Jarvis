@@ -1990,6 +1990,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "face-studio",
+      "title": "Face studio",
+      "group": "The PC itself",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "put on a beanie",
+      "example_ok": true,
+      "where": "desktop: the Faces window; phone: Settings > Appearance > Face studio",
+      "where_desktop": "desktop: the Faces window; phone: Settings > Appearance > Face studio",
+      "where_phone": "desktop: the Faces window; phone: Settings > Appearance > Face studio",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "first-run",
       "title": "Set up Jarvis",
       "group": "The PC itself",

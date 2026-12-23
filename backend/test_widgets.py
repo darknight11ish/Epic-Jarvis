@@ -341,7 +341,7 @@ def t_the_look_is_a_closed_list():
     # Off the list is refused, and a refusal names the reason - it is never a
     # quiet fall back to some other colour.
     for key in ("accent", "shade", "contrast"):
-        for bad in ("Chartreuse", "chartreuse", "#BFA6FF", "", " ", "violet ",
+        for bad in ("Chartreuse", "chartreuse", "#ADA6E3", "", " ", "violet ",
                     " violet", "Violet", "grid", "<script>", None, True, False, 0, 3,
                     ["violet"], {"accent": "violet"}):
             why = refused({"name": "x", key: bad, "blocks": [{"type": "title", "text": "a"}]})

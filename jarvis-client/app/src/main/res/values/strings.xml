@@ -57,6 +57,8 @@
         lets it through if your phone allows alarms then.</string>
     <string name="channel_schedule_name">Reminders and timers</string>
     <string name="channel_schedule_desc">Timers, reminders, "tell me when" alerts and the morning briefing from Atlas.</string>
+    <string name="channel_choices_name">Questions from Atlas</string>
+    <string name="channel_choices_desc">When an answer ends with things to pick from and the app is not open. It never says what the question is.</string>
     <string name="channel_jobs_done_name">Finished tasks</string>
     <string name="channel_jobs_done_desc">A task Atlas ran in the background has finished. Quiet: no sound and no pop-up.</string>
     <string name="channel_upcoming_name">Coming up soon</string>
@@ -163,6 +165,7 @@
     <string name="avatar_overlay_title">Floating Atlas</string>
     <string name="avatar_overlay_text">The small avatar is on your screen. Tap "Turn off"
         below, or turn "Floating Atlas" off in Settings.</string>
+    <string name="avatar_overlay_open">Atlas. Double tap to open the app.</string>
     <string name="avatar_overlay_stop">Turn off</string>
 
     <!-- The Atlas Live extras (2026-09-28): the Quick Settings tile, and the

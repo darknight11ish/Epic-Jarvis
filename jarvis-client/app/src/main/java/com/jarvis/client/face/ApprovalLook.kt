@@ -54,7 +54,7 @@ enum class ApprovalLook(
     ),
     GREEN_APPROVAL(
         "green-approval", "Green for waiting",
-        "Waiting on you turns green. Listening keeps its orange.",
+        "Waiting on you turns green on the face. Cards and dots stay amber. Listening keeps its orange.",
         "verdant-5", "ember-4", CLOCK_SWEEP,
     ),
     GREEN_LISTENING(

@@ -1430,7 +1430,7 @@ except Exception:  # pragma: no cover - the scheduler ships beside it
 PATH_DECKS = "/api/decks"
 PATH_REVIEW = "/api/review"
 PATH_STUDY = "/api/study"  # the Study tab: finished quizzes and advice (jarvis_study_record)
-# The Anki bridge (2026-12-23; jarvis_anki.py, JARVIS-API section 263).
+# The Anki bridge (2026-12-23; jarvis_anki.py, JARVIS-API section 264).
 PATH_ANKI = "/api/anki"
 _DECK_RX = re.compile(r"^/api/decks/([^/]+)(?:/(act|cards|export)|/cards/([^/]+)/act)$")
 #: Answered only to a request from this PC: the file holds the cards' words

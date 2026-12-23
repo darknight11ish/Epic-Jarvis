@@ -2594,7 +2594,7 @@
     "id": "faces",
     "group": "The PC itself",
     "title": "Choose Jarvis's face",
-    "what": "Faces drawn live - five of them animals or a robot.",
+    "what": "Faces drawn live - eight of them animals, one a robot.",
     "where": "Settings, Appearance, then Open Faces on the PC. On the phone, Appearance. The HUD's face page also shows in a browser on the PC. Or just ask - \"change your face to Spiral\", \"use the Orbit face\".",
     "asks": "The first time you pick an animal face in the Faces window, one line asks whether to use its own voice; asking for a face in chat changes the face on both apps at once and leaves the voice alone, and the answer says so. A face never changes the voice by itself, and an approval never gets a wave or anything cute.",
     "limit": "Animal voices are Jarvis's own voices, blends and pitch - never a real person's.",
@@ -2624,6 +2624,24 @@
     "must_mention": [
       "animal options",
       "sharpness"
+    ],
+    "lesson_id": "faces"
+  },
+  {
+    "id": "face-studio",
+    "group": "The PC itself",
+    "title": "Face studio",
+    "what": "Dress the face up: what it wears, the place behind it, a look for each of 12 holidays, hanging out on your screen, walking about the app, the little helpers and the small touches.",
+    "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"go away for an hour\", \"turn off all the extras\".",
+    "asks": "Nothing here raises a card: it is only how the face looks, so it changes at once on both apps. \"Ask before changing\" makes Atlas ask before it picks something new by itself.",
+    "limit": "Only the animals and the robot wear things and have places. Nothing cute happens during an approval, an error or a serious moment. On the phone, showing over other apps needs Android's own permission, and the face can be seen in a screen recording.",
+    "surface": "both",
+    "covers": [
+      "faces"
+    ],
+    "must_mention": [
+      "face studio",
+      "holidays"
     ],
     "lesson_id": "faces"
   },

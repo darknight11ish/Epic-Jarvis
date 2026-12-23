@@ -169,12 +169,12 @@ check("Deny is left of Approve on every desktop surface", () => {
 });
 
 check("the label is on every desktop surface, and the code name is not the heading", () => {
-  assert.match(page("index.html"), />Needs your OK</);
-  assert.match(page("widget.html"), />Needs your OK</);
+  assert.match(page("index.html"), />Needs your yes</);
+  assert.match(page("widget.html"), />Needs your yes</);
   assert.doesNotMatch(page("widget.html"), /APPROVAL REQUIRED/);
   const html = hud.apprCardHtml({ id: "h", action: "switch_model", tier: "ask",
     notice: { title: "Jarvis wants to switch to a different AI model" } }, 0);
-  assert.match(html, /Needs your OK/);
+  assert.match(html, /Needs your yes/);
   assert.match(html, /Jarvis wants to switch to a different AI model/);
   assert.doesNotMatch(html, /switch_model|>ask</);
   assert.doesNotMatch(page("main.js"), /Approval required: \$\{approval\.action\}/);

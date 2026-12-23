@@ -619,6 +619,8 @@ fn main() {
             // to the PC once, only if it was on.
             "get_animal",
             "set_animal",
+            "get_face_extras",
+            "set_face_extra",
             "migrate_animal_still",
             // Settings' "What asks first" (backend/asks-first.patch): every
             // action and whether it asks, in the PC's words; "Ask me first"

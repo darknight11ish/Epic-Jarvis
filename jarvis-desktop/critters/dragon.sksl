@@ -1,0 +1,94 @@
+// THE DRAGON - its shapes and its colours. (The owner, 2026-12-22: "Add all 4
+// animals.") One of the four cubs: built from common_head.sksl, this file with
+// cub_frame.sksl and cub_body.sksl put in where it says, and common_tail.sksl.
+// A small teal dragon: cream horns and belly plates, ears like leaves, and
+// amber wings that fold at rest and really beat when it flies.
+
+const float HEAD_S = 1.12;
+const float HEAD_R = 0.94;
+const float WING_R = 0.84;
+const float2 EYE_AT = float2(0.165, 0.390);
+const float EYE_Z = -0.305;
+const float3 EYE_R = float3(0.074, 0.086, 0.055);
+const float3 IRIS = float3(0.42, 0.16, 0.02);
+const float3 EAR_AT = float3(0.355, 0.45, 0.06);
+const float2 MOUTH_AT = float2(0.185, -0.397);
+const float MOUTH_W = 1.15;
+const float MOUTH_SMILE = 0.017;
+const float MOUTH_STEM = 0.055;
+const float3 LIP = float3(0.008, 0.050, 0.050);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const int MARCH_STEPS = 29;
+
+const float3 TEAL = float3(0.045, 0.330, 0.270);
+const float3 DEEP = float3(0.012, 0.130, 0.130);
+const float3 HORN = float3(0.90, 0.74, 0.42);
+const float3 AMBER = float3(0.80, 0.27, 0.08);
+
+const float ARM_R = 0.085;
+
+//@include cub_frame.sksl
+
+float partTorso(float3 b) {
+    return sdEllipsoid(b - float3(0.0, 0.31, 0.02), float3(0.36, 0.195, 0.32) * uBreath + float3(0.0, 0.195, 0.0));
+}
+float partLegs(float3 b) { return legsOf(b, float3(0.205, 0.075, -0.22), float3(0.135, 0.108, 0.24)); }
+float partBody(float3 b) { return smin(partTorso(b), partLegs(b), 0.07); }
+// The tail thins to a tip with a small spade.
+float partTail(float3 p) {
+    return smin(tailOf(p, 0.110, 0.034), sdEllipsoid(p - uTail5.xyz, float3(0.085, 0.105, 0.040)), 0.05);
+}
+// A wing: a scalloped leaf from the shoulder blade, swung by uFan.x or .y (0
+// folded back, 1 wide open and up).
+float partWings(float3 b) {
+    float open = b.x < 0.0 ? uFan.x : uFan.y;
+    float3 w = float3(abs(b.x) - 0.16, b.y - 0.42, b.z - 0.25);
+    float a = -0.05 + 0.80 * open;
+    float c = cos(a);
+    float s = sin(a);
+    w = float3(c * w.x + s * w.y, c * w.y - s * w.x, w.z);
+    float l = 0.29 + 0.20 * clamp(abs(open), 0.0, 1.0);
+    w.x -= l;
+    w.y -= 0.10 - 0.9 * w.x * w.x;
+    return 0.7 * sdEllipsoid(w, float3(l, 0.165 - 0.12 * w.x + 0.022 * sin(w.x * 27.0) * step(w.y, 0.0), 0.028));
+}
+float partHead(float3 h) {
+    float d = sdEllipsoid(h - float3(0.0, 0.34, 0.0), float3(0.44, 0.36, 0.38));
+    d = smin(d, sdEllipsoid(float3(abs(h.x) - 0.23, h.y - 0.21, h.z + 0.09), float3(0.20, 0.15, 0.19)), 0.10);
+    d = smin(d, sdEllipsoid(h - float3(0.0, 0.210, -0.29) + float3(0.0, 0.045, 0.012) * uMouth.xxz,
+                            float3(0.175, 0.115, 0.135) + float3(-0.012, 0.045, 0.0) * uMouth.zxx), 0.07);
+    return smax(d, -mouthCarve(h), 0.012);
+}
+float earShape(float3 e) {
+    return sdEllipsoid(e - float3(0.0, 0.14, 0.0), float3(max(0.105 - 0.28 * max(e.y, 0.0), 0.02), 0.20, 0.035));
+}
+float horns(float3 h) {
+    float3 q = float3(abs(h.x), h.yz);
+    return sdCapsule(q, float3(0.135, 0.62, 0.0), float3(0.170, 0.86, 0.09), 0.050 - 0.030 * clamp((q.y - 0.62) / 0.28, 0.0, 1.0));
+}
+float partEars(float3 h) { return min(min(earShape(toEarL(h)), earShape(toEarR(h))), horns(h)); }
+float partNose(float3 h) { return sdEllipsoid(h - float3(0.0, 0.283, -0.412), float3(0.055, 0.028, 0.036)); }
+
+float3 headColour(float3 h) {
+    float2 q = float2(abs(h.x), h.y);
+    float f = 1.0 - smoothstep(-0.2, -0.08, h.z);
+    float3 c = mix(TEAL, HORN, 0.85 * f * (1.0 - smoothstep(0.13, 0.20, length((q - float2(0.0, 0.18 - 0.03 * uMouth.x)) * float2(0.8, 1.2)))));
+    c = mix(c, float3(0.85, 0.24, 0.16), 0.40 * f * (1.0 - smoothstep(0.02, 0.07, length(q - float2(0.28, 0.26)))));
+    float sc = smoothstep(0.35, 0.9, sin(h.x * 58.0) * sin(h.y * 58.0)) * smoothstep(0.52, 0.66, h.y);
+    return mix(c, DEEP, 0.55 * sc);
+}
+float4 partColour(float id, float3 pos, float3 h, float3 b) {
+    if (id == ID_NOSE) return float4(DEEP + toLinear(uHot) * uFan.z, 0.3);
+    if (id == ID_EAR) {
+        if (horns(h) < 0.01) return float4(HORN * (1.0 - 0.3 * smoothstep(0.5, 1.0, sin(h.y * 90.0))), 0.2);
+        float3 e = h.x < 0.0 ? toEarL(h) : toEarR(h);
+        return float4(mix(TEAL, AMBER, smoothstep(0.0, -0.02, e.z) * 0.8), 0.0);
+    }
+    if (id == ID_WING) return float4(AMBER * (1.0 - 0.35 * smoothstep(0.6, 1.0, sin(abs(b.x) * 27.0))), -0.4);
+    if (id == ID_TAIL) return float4(mix(TEAL, AMBER, 1.0 - smoothstep(0.09, 0.12, length(pos - uTail5.xyz))), 0.0);
+    if (id == ID_LIMB) return float4(TEAL * 0.85, 0.0);
+    float belly = (1.0 - smoothstep(0.16, 0.19, abs(b.x))) * (1.0 - smoothstep(-0.2, -0.05, b.z));
+    return float4(mix(TEAL, HORN * (1.0 - 0.45 * smoothstep(0.8, 1.0, sin(b.y * 62.0))), belly), 0.0);
+}
+
+//@include cub_body.sksl

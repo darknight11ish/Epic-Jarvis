@@ -85,7 +85,7 @@ fun CardWaitingLine(
             // Said once as it appears, politely - not on every recomposition.
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
-        Text(CardWords.KICKER, style = MaterialTheme.typography.labelMedium, color = chrome.warnInk)
+        NeedsYesLabel()
         Text(waiting.title, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
         if (waiting.more.isNotEmpty()) {
             Text(waiting.more, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)

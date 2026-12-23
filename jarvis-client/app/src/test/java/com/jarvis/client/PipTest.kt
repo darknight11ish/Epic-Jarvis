@@ -529,9 +529,10 @@ class PipTest {
         assertTrue("the overlay does not watch the PiP window",
             overlay.contains("PipPresence.up"))
         assertTrue("the overlay does not hide while PiP is up",
-            overlay.contains("view?.visibility = View.GONE"))
+            overlay.contains("root.visibility = if (show) View.VISIBLE else View.GONE") &&
+                overlay.contains("val show = !pipUpNow &&"))
         assertTrue("the overlay does not show itself again when PiP ends",
-            overlay.contains("view?.visibility = View.VISIBLE"))
+            overlay.contains("pipUpNow = pipUp"))
         val main = file("jarvis-client/app/src/main/java/com/jarvis/client/MainActivity.kt")
         assertTrue("MainActivity never sets the presence flag",
             main.contains("PipPresence.setUp("))

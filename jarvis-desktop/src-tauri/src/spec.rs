@@ -1347,7 +1347,10 @@ mod tests {
         sorted.sort();
         sorted.dedup();
         assert_eq!(sorted.len(), ids.len(), "the spec repeats a face id");
-        for id in ["arc", "redpanda", "pygmyowl", "seaotter", "monkey", "robot"] {
+        for id in [
+            "arc", "redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin",
+            "axolotl", "dragon",
+        ] {
             assert!(has_face(id), "the spec has no face {id}");
         }
         assert!(has_face(

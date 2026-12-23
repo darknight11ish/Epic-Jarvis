@@ -1,5 +1,5 @@
 """jarvis_anki.py - Anki bridge: export a review deck, and send it to Anki
-(the owner's ask of 2026-12-23; JARVIS-API section 263).
+(the owner's ask of 2026-12-23; JARVIS-API section 264).
 
 NEW MODULE, shipped whole. It needs no patch: jarvis_decks.py's own handler
 (installed by decks.patch) answers these routes and calls in here.

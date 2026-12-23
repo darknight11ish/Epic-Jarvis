@@ -470,7 +470,7 @@ pub async fn brain_review_more(
     post(&app, "/api/review/more", body, Some("state")).await
 }
 
-// ── The Anki bridge (2026-12-23; backend jarvis_anki.py, JARVIS-API section 263) ──
+// ── The Anki bridge (2026-12-23; backend jarvis_anki.py, JARVIS-API section 264) ──
 
 /// A PC whose backend has no Anki bridge yet.
 const ANKI_MISSING: &str =
