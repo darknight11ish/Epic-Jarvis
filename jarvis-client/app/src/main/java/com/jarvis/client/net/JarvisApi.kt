@@ -2144,6 +2144,22 @@ class JarvisApi(
     // impossible answer.
 
     /**
+     * `GET /api/docker/containers`: `{"docker", "services", "words", "why"}` -
+     * the containers on Jarvis's OWN list (`backend/jarvis_docker.py`'s
+     * `SERVICES`), their state, and the PC's own sentences for the screen. A
+     * read: it starts nothing and changes nothing (docs/DOCKER-INTEGRATION-DESIGN.md).
+     */
+    suspend fun dockerContainers(): ApiResult<JsonObject> = probe(Docker.PATH_LIST)
+
+    /**
+     * One start or stop. A start answers 202 waiting while its approval card is
+     * up; a stop only ever makes Jarvis do less, so it is immediate. Nothing but
+     * a body [Docker.body] made is sent.
+     */
+    suspend fun setDockerService(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Docker.PATH_SERVICE, body)
+
+    /**
      * ONE call whose status AND body come back whole, so a route that answers a
      * refusal with its own sentence keeps it: a 404 for a file whose ten minutes
      * passed, a 409 for a file that changed, a 416 for an offset past the end -

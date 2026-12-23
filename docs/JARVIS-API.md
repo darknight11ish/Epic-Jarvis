@@ -46743,3 +46743,11 @@ until it is dismissed.
 **Confidence line.** `GET /api/answer-style` carries `"confidence": {"mode",
 "title", "detail", "choices"}`; `POST /api/answer-style {"confidence": id}`
 changes it, at once, with no card. It is one change per request.
+
+## 263. Docker: the screens, auto-start and boxed checks (added 2026-12-23)
+
+**Screens.** Both apps now have Settings, Docker: the containers on Atlas's own list, with Start and Stop, using `GET /api/docker/containers` and `POST /api/docker/service` as before. Starting is held while the event link is stale; on the phone a stop is held too.
+
+**Start web search by itself.** `POST /api/docker/service` also takes `{"action": "auto_on"}` or `{"action": "auto_off"}` (`service` is `""` or `"searxng"`). `auto_on` raises ONE card (`docker_autostart_on`, tier `ask`); `auto_off` is immediate, asks nothing and withdraws a waiting card. The list's answer carries `auto_start`. Off by default. With it on, a failed web search against the local SearXNG address runs `docker start` on an existing container on Atlas's list only: never `create`, `pull` or `run`; refused under Lockdown.
+
+**Boxed checks.** `stage="check"` (section 190.10) runs inside the locked code box on a throwaway copy of the prepared folder (no network, one mount, no privileges). The card says where the checks will run. If the box was promised and is no longer ready, nothing runs.

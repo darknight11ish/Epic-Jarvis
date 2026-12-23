@@ -2506,6 +2506,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -7553,6 +7571,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -12593,6 +12629,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Stop one of the containers it uses on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
        "windows_hello": false
       },
       {
@@ -17648,6 +17702,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Stop one of the containers it uses on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
        "windows_hello": false
       },
       {
@@ -22707,6 +22779,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -27756,6 +27846,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Stop one of the containers it uses on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
        "windows_hello": false
       },
       {
@@ -32812,6 +32920,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -37860,6 +37986,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Stop one of the containers it uses on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
        "windows_hello": false
       },
       {
@@ -42925,6 +43069,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -47981,6 +48143,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Stop one of the containers it uses on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
        "windows_hello": false
       },
       {
@@ -53043,6 +53223,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -58092,6 +58290,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Stop one of the containers it uses on this PC",
+       "windows_hello": false
+      },
+      {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
        "windows_hello": false
       },
       {

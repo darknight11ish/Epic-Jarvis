@@ -4883,3 +4883,17 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 _RISK.update({
     "learning_suggestions_enable": ("yes", "local", "lets Jarvis save facts about you from a prompt coach suggestion you chose to send, although the coach wrote the words; pasted or shared text still never counts, sensitive topics still wait for your yes, nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate"),
 })
+
+# --------------------------------------------------------------------------
+#   "Start web search by itself" (jarvis_docker.py, 2026-12-23)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above.
+# One card turns it on; after that SearXNG starts when a search needs it, with
+# no card. "outbound", so the card asks for Windows Hello on the PC and the
+# screen lock on the phone, as every standing loosening does.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "docker_autostart_on",  # jarvis_docker.py acts only on tier "ask": one card turns it on; a "no" answers that one (2026-12-23)
+}
+_RISK.update({
+    "docker_autostart_on": ("yes", "outbound", "lets Jarvis start SearXNG, the search program on this PC that asks outside search engines, when a web search needs it, without a card each time; only the container already on this PC is started, nothing is downloaded or created, and turning it off is instant"),
+})

@@ -4325,6 +4325,52 @@ object JarvisRuntime {
             !FocusPresets.chosenNotRunning(view)
 
     /**
+     * `GET /api/docker/containers` - the containers on Jarvis's OWN list on the
+     * PC, their state, and the PC's own sentences for the screen
+     * (`backend/jarvis_docker.py`; docs/DOCKER-INTEGRATION-DESIGN.md). A read:
+     * it starts nothing and changes nothing.
+     */
+    suspend fun dockerContainers(): ApiResult<JsonObject> = api.dockerContainers()
+
+    /**
+     * One start or stop of a container Jarvis itself uses on the PC.
+     *
+     * A START or a STOP is held on a stale link (rule 4; the design note gives a
+     * container no exception). A start raises ONE approval card on the PC -
+     * nothing is started until a person approves it.
+     *
+     * @return the sentence to show under the row.
+     */
+    suspend fun dockerService(service: String, action: String): String {
+        val body = com.jarvis.client.net.Docker.body(service, action)
+            ?: return "That is not a start or a stop."
+        actionBlocker()?.let { return it }
+        return sendDocker(body)
+    }
+
+    /**
+     * "Start web search by itself". ON raises ONE card and is held on a stale
+     * link; OFF is immediate and never held.
+     */
+    suspend fun dockerAutoStart(on: Boolean): String {
+        if (on) actionBlocker()?.let { return it }
+        return sendDocker(com.jarvis.client.net.Docker.autoBody(on))
+    }
+
+    private suspend fun sendDocker(body: String): String =
+        when (val r = writeNoticingCards { api.setDockerService(body) }) {
+            is ApiResult.Ok -> when (val o = r.value) {
+                is com.jarvis.client.net.DesktopWrite.Outcome.Refused ->
+                    "Not changed. " + o.why
+                is com.jarvis.client.net.DesktopWrite.Outcome.Done -> o.said
+                    ?: com.jarvis.client.net.Docker.ASKING
+                is com.jarvis.client.net.DesktopWrite.Outcome.Waiting ->
+                    o.said ?: com.jarvis.client.net.Docker.WAITING
+            }
+            is ApiResult.Failed -> "Not changed. " + describe(r.error)
+        }
+
+    /**
      * Re-reads `/api/work` every [PRESET_POLL_INTERVAL_MS] until the PC reports
      * [preset]'s lane active ([presetRunning]) or [PRESET_POLL_CAP_MS] passes.
      * A failed read is not a reason to post anything again: it counts as "not

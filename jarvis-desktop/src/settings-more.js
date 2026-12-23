@@ -20,7 +20,7 @@ export const ADVANCED = [
   "coaching", "todo-carryover", "menu-visibility", "hud-window", "shortcuts",
   "search-everywhere", "wifi-reconnect", "voicestudio", "account-secrets",
   "chatbot-api-keys", "startup-preset", "hardware", "second-card", "big-model",
-  "protection", "screen-look", "browser-engine", "handoff", "handoff-front", "pictures",
+  "protection", "screen-look", "docker", "browser-engine", "handoff", "handoff-front", "pictures",
   "tool-updates", "action-rules", "reach", "skills-menu", "limits", "email-sending",
   "sandbox", "handsfree", "media-index", "backend-supports",
 ];

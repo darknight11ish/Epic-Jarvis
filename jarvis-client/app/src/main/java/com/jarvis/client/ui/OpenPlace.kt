@@ -122,6 +122,8 @@ object OpenPlace {
         "screen-look" to Where.Go(Screen.SETTINGS, "screen-look"),
         // The headless browser (Obscura): its switch, default and install line (2026-09-29).
         "browser-engine" to Where.Go(Screen.SETTINGS, "browser-engine"),
+        // Docker (SettingsScreen.kt, item "docker"; DockerPlate.kt).
+        "docker" to Where.Go(Screen.SETTINGS, "docker"),
         // "When the phone does not answer" (2026-10-08): the registry's own
         // Section for the captcha hand-off. It is an ordinary Settings row on
         // the phone (SettingsScreen.kt, item "handoff"), which is what makes

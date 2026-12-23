@@ -529,3 +529,13 @@ the only thing either app sees, and both already show build cards; the setting
 is PC-only (ARCHITECTURE section 8, one-sided on purpose). Fit: Windows-only code
 (PowerShell, the desktop app, phone installs over adb) keeps running on Windows
 as before; only the build moves into the box.
+
+## 11. Built on 2026-12-23: screens, auto-start and boxed checks
+
+The owner asked for all three (relayed by the orchestrating session). Both apps
+have Settings, Docker (sections 7a and 9 are done; the preserved patch file in
+`docs/` was applied). Web search's SearXNG can start by itself after one card
+(option (b), limited to `docker start` of an existing container on Atlas's
+list). The GitHub check stage now runs in the code box (option (c)). Atlas still
+has no separate runner for a project's own tests. None of this has run against a
+real Docker engine.

@@ -87,6 +87,9 @@ approval_timeout_seconds = 900
 # stopping one gives it less, so it is instant. Both go through the gate either way.
 docker_service_start = "ask"
 docker_service_stop = "auto"
+# "Start web search by itself" (the owner's choice of 2026-12-23): turning it on
+# is ONE card; after that the start needs none. Off is instant and has no line.
+docker_autostart_on = "ask"
 # A model-chosen WEB research search: egress with the owner's own search
 # words. "ask": it shipped "auto" until 2026-11-07 while a belt in
 # jarvis_agent.NEEDS_A_PERSON was the only guard, so the page and the file

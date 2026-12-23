@@ -1394,6 +1394,7 @@ class Request:
     fix_stage: str = ""           # fix flow: prepare | read | write | check | push
     fix_head: str = ""            # check stage: the copy's HEAD commit the card named
     fix_checks: tuple = ()        # check stage: the exact (name, argv, why, timeout)
+    check_boxed: bool = False     # check stage: the card said the locked box runs them
     read_start: int = 0           # github_read_file: first line asked for (1-based, 0 = whole)
     read_end: int = 0             # github_read_file: last line asked for (0 = to the end)
     ci_check: str = ""            # github_ci_status: target ONE failing check by name
@@ -1474,7 +1475,9 @@ FIX_CHECK_TOUCHES = (
     "this PC, so the code being run is the pull request's code, not the owner's "
     "checkout and not his live backend. Nothing is pushed and nothing on GitHub "
     "changes; a SEPARATE card must be approved before any commit leaves this "
-    "PC. A check that cannot run is reported as NOT-RUN, never as a pass.")
+    "PC. A check that cannot run is reported as NOT-RUN, never as a pass. The "
+    "card says whether the locked box runs the code or your own Windows "
+    "permissions do.")
 
 #: What an open-pull-request final card says about the two things it does. Both
 #: are real GitHub changes: one new branch pushed, then one pull request created.
@@ -4261,6 +4264,44 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
             "affected": affected_checks(changed)}
 
 
+def _code_box():
+    """The locked box (jarvis_code_box.py), or None on a PC that does not have it."""
+    try:
+        import jarvis_code_box
+        return jarvis_code_box
+    except ImportError:
+        return None
+
+
+def _check_box_choice():
+    box = _code_box()
+    if box is None:
+        class Missing:
+            boxed, refused = False, ""
+            line = ("The locked box is not part of this PC's Atlas yet, so these checks "
+                    "run with your own Windows permissions.")
+        return Missing()
+    return box.tests_choice()
+
+
+def _box_copy(box, worktree: str) -> str:
+    """One run's throwaway copy of the scratch copy, inside `.box`. Links are
+    copied as links, never followed."""
+    target = os.path.join(scratch_root(), box.TEST_FOLDER, box.new_name())
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    try:
+        shutil.copytree(worktree, target, symlinks=True)
+    except (OSError, shutil.Error):
+        _clear_scratch_tree(target)
+        raise
+    return target
+
+
+def _box_inner(argv) -> list:
+    """The card's command as the box runs it: the box's own Python."""
+    return ["python3" if str(a) == sys.executable else str(a) for a in argv]
+
+
 def _default_runner(argv, *, cwd, env, timeout) -> tuple:
     """(code, out, err) for ONE check command. The only process seam for checks.
 
@@ -4448,6 +4489,20 @@ def _run_fix_check(r: Request, git: Callable,
                   "again.")
 
     env = _check_env()
+    box, box_dir = None, ""
+    if r.check_boxed:
+        # What was approved is what runs: the card said the box, so never
+        # fall back to this PC's own permissions.
+        box = _code_box()
+        choice = box.tests_choice() if box else None
+        if choice is None or not choice.boxed:
+            return no("The locked box stopped being ready after the check card was "
+                      "shown, so nothing was run. Ask for the check stage again.")
+        try:
+            box_dir = _box_copy(box, worktree)
+        except (OSError, shutil.Error) as exc:
+            return no(f"Atlas could not make the box's throwaway copy "
+                      f"({type(exc).__name__}), so nothing was run.")
     results = []
     started = time.monotonic()
     for name, argv, why, timeout in r.fix_checks:
@@ -4461,20 +4516,39 @@ def _run_fix_check(r: Request, git: Callable,
             results.append(row)
             continue
         began = time.monotonic()
+        box_name = ""
         try:
-            code, out, err = runner(list(argv), cwd=worktree, env=dict(env),
-                                    timeout=timeout)
+            if box is not None:
+                box_name = box.new_name()
+                code, out, err = runner(
+                    box.test_box_argv(box_dir, _box_inner(argv), box_name),
+                    cwd=box_dir, env=box._env(), timeout=timeout)
+            else:
+                code, out, err = runner(list(argv), cwd=worktree, env=dict(env),
+                                        timeout=timeout)
         except subprocess.TimeoutExpired:
+            if box_name:
+                box.stop(box_name)
             row["status"] = "not-run"
             row["why"] = f"timed out after {int(timeout)} s (NOT-RUN, not a pass)"
         except OSError as exc:
             row["status"] = "not-run"
             row["why"] = f"could not be started ({type(exc).__name__})"
+        except Exception as exc:
+            if box is None or not isinstance(exc, box.BoxRefused):
+                raise
+            row["status"] = "not-run"
+            row["why"] = f"the locked box refused it: {exc}"
         else:
             row["seconds"] = round(time.monotonic() - began, 2)
             text = "\n".join(part for part in (out, err) if part)
             refused = _not_run_words(text)
-            if refused:
+            if box is not None and int(code) in (125, 126, 127):
+                # Docker's own codes: the box did not start the command.
+                row["status"] = "not-run"
+                row["why"] = f"the locked box could not run it (docker exit {int(code)})"
+                row["tail"] = _check_tail(out, err)
+            elif refused:
                 row["status"] = "not-run"
                 row["why"] = refused
             elif int(code) == 0:
@@ -4485,10 +4559,13 @@ def _run_fix_check(r: Request, git: Callable,
                 row["tail"] = _check_tail(out, err)
         results.append(row)
 
+    if box_dir:
+        _clear_scratch_tree(box_dir)
+
     passed = sum(1 for row in results if row["status"] == "pass")
     failed = sum(1 for row in results if row["status"] == "fail")
     verdict = "fail" if failed else ("pass" if passed else "not-run")
-    record = {"head": head, "base": base, "ran_at": time.time(),
+    record = {"head": head, "base": base, "ran_at": time.time(), "boxed": box is not None,
               "verdict": verdict,
               "checks": [{"name": row["name"], "status": row["status"],
                           "seconds": row["seconds"], "why": row["why"]}
@@ -4504,6 +4581,9 @@ def _run_fix_check(r: Request, git: Callable,
     then = "open the pull request" if kind != "fix" else "push"
     table = _check_table(r.repo, r.number, head, results, verdict,
                          new_branch=new_branch, then=then)
+    table += ("\n\nRan inside Atlas's locked box (no internet, a throwaway copy only)."
+              if box is not None else
+              "\n\nRan with your own Windows permissions, not inside the locked box.")
     # Report which required CI checks and local tests these changed files can
     # affect (2026-12-18). This is information for the owner/worker, never a
     # verdict: the table above is still what the push stage enforces.
@@ -6252,6 +6332,10 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             f"after {int(CHECK_TOTAL_BUDGET)} s):",
         ]
         shown += rows
+        choice = _check_box_choice()
+        if choice.refused:
+            raise GitHubError(choice.refused)
+        shown += ["", choice.line]
         shown += [
             "",
             "Nothing is pushed in this stage, and nothing is sent to GitHub. The "
@@ -6277,6 +6361,7 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             worktree=parts["worktree"],
             fix_head=parts["head"],
             fix_checks=tuple(parts["commands"]),
+            check_boxed=choice.boxed,
         )
     if stage in ("write", "edit"):
         parts = _write_arguments(args)

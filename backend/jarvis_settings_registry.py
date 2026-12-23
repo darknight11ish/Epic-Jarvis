@@ -582,6 +582,16 @@ SECTIONS: tuple = (
     # its own Settings row for picture mode).
     Section("screen-look", ("look at this and watch with me", "look at this", "watch with me", "looking at my screen",
                             "watch with me settings", "the screen settings")),
+    # "Docker" (the owner's request of 2026-10-09: "add more docker integration
+    # into jarvis that can be toggled with settings inside both the android app
+    # and desktop program"; docs/DOCKER-INTEGRATION-DESIGN.md). Docker is used
+    # for exactly one thing today - SearXNG, the default web-search provider
+    # (jarvis_search.py:121-122, needs_docker at :1303) - and it is started by
+    # hand. This is the section for managing that: the containers on Jarvis's
+    # own list (jarvis_docker.py's SERVICES), their state, and a start or stop
+    # for one. A card on the desktop and a Settings row on the phone, both fed
+    # by the same words from the PC - `jarvis_docker.WORDS`, one table.
+    Section("docker", ("docker", "docker settings", "the containers", "containers")),
     # The headless browser, Obscura (2026-09-29): its own card on the desktop
     # and its own Settings row on the phone - the switch, which browser Jarvis
     # uses, and the install line.
@@ -3140,6 +3150,20 @@ SETTINGS_ROWS: tuple = (
         has_detail=True,
         fallback=True),
     SettingRow(
+        "dk-auto-box",
+        None,
+        "",
+        "dk-auto-label",
+        "dk-auto-detail",
+        'Start web search by itself',
+        '',
+        37,
+        "docker",
+        "desktop",
+        indent=12,
+        has_detail=True,
+        fallback=True),
+    SettingRow(
         "spd-accept",
         None,
         "spd-accept-wrap",
@@ -3147,7 +3171,7 @@ SETTINGS_ROWS: tuple = (
         "",
         '',
         "",
-        37,
+        38,
         "spending",
         "desktop",
         indent=12,
@@ -3164,7 +3188,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on Picture mode (slow)',
         "",
-        38,
+        39,
         "screen-look",
         "desktop",
         indent=10,
@@ -3177,7 +3201,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas use the windowless browser (Obscura)',
         "",
-        39,
+        40,
         "browser-engine",
         "desktop",
         indent=10,
@@ -3206,7 +3230,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Making pictures',
         "",
-        40,
+        41,
         "pictures",
         "desktop",
         indent=10,
@@ -3219,7 +3243,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas Desktop start and stop Atlas',
         "",
-        41,
+        42,
         "start-jarvis",
         "desktop",
         indent=10),
@@ -3231,7 +3255,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Start Atlas Desktop when Windows starts',
         "",
-        42,
+        43,
         "more-options",
         "desktop",
         indent=10),
@@ -3247,7 +3271,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas run small Python scripts for sums and averages',
         "",
-        43,
+        44,
         "sandbox",
         "desktop",
         indent=10,
@@ -3260,7 +3284,7 @@ SETTINGS_ROWS: tuple = (
         "hf-enabled-detail",
         'Hands-free mode',
         '',
-        44,
+        45,
         "handsfree",
         "desktop",
         indent=10,

@@ -78,6 +78,11 @@ os.environ.setdefault("JARVIS_CONFIG_DIR", os.path.join(_TMP, "config"))
 os.environ.pop("JARVIS_FRAMEWORK_TOML", None)
 
 import jarvis_github as GH  # noqa: E402
+import jarvis_code_box  # noqa: E402
+
+# The check stage runs in the locked box when a PC has one prepared; these tests
+# must not depend on the machine they run on. The box tests set their own mode.
+jarvis_code_box.mode = lambda: "off"
 import jarvis_agent as AG  # noqa: E402
 
 ROOT = GH.scratch_root()
@@ -582,6 +587,104 @@ class FakeRunner:
                     raise answer
                 return answer
         return 0, "ok\n", ""
+
+
+def _boxed_world(ready: bool):
+    """Stands in for Docker: patches only the two answers the box module asks."""
+    import jarvis_code_box as B
+    saved = (B.mode, B.readiness, B.stop)
+    stopped = []
+    B.mode = lambda: "box_when_ready"
+    B.readiness = lambda tag=None: B.Ready(ready, "" if ready else
+                                           "the box has not been prepared on this PC yet")
+    B.stop = stopped.append
+
+    def restore():
+        B.mode, B.readiness, B.stop = saved
+    return B, restore, stopped
+
+
+def t_the_checks_run_in_the_locked_box_on_a_throwaway_copy():
+    B, restore, stopped = _boxed_world(True)
+    try:
+        copy = _fix_copy()
+        r = GH.plan_fix_and_push(_check_args(copy), git=_git)
+        card = GH.describe(r)
+        check("the card says the locked box runs the checks",
+              r.check_boxed and "locked box" in card, card)
+        mounts = []
+
+        class Seeing(FakeRunner):
+            def __call__(self, argv, *, cwd, env, timeout):
+                mounts.append((cwd, os.path.isfile(os.path.join(cwd, "backend",
+                                                                "jarvis_quick.py"))))
+                return super().__call__(argv, cwd=cwd, env=env, timeout=timeout)
+
+        runner = Seeing({"compile(": (125, "", "docker: daemon error")})
+        out = GH.run(r, approved=True, git=_git, runner=runner)
+        first = runner.calls[0]
+        check("every check is one locked `docker run` with no network",
+              all(c[:2] == ["docker", "run"] and c[c.index("--network") + 1] == "none"
+                  and c.count("--mount") == 1 for c in runner.calls), first)
+        check("... on the box's own Python, never this PC's",
+              not any(sys.executable in c for c in runner.calls)
+              and any("python3" in c for c in runner.calls), runner.calls)
+        box_dir = mounts[0][0]
+        check("... on a throwaway copy, not the scratch copy",
+              box_dir != copy.path and mounts[0][1]
+              and os.path.dirname(box_dir) == os.path.join(GH.scratch_root(), ".box"),
+              box_dir)
+        check("... which is deleted after the run", not os.path.exists(box_dir), box_dir)
+        check("Docker's own exit 125 is NOT-RUN, not a failed check",
+              out.get("verdict") == "pass"
+              and "docker exit 125" in str(out.get("text")), out)
+        check("the record says it was boxed",
+              GH._read_marker(copy.path)["checks"]["verdict"] == "pass"
+              and "locked box" in str(out.get("text")), out)
+
+        copy = _fix_copy()
+        r = GH.plan_fix_and_push(_check_args(copy), git=_git)
+        slow = FakeRunner({"--check": subprocess.TimeoutExpired("docker", 1)})
+        GH.run(r, approved=True, git=_git, runner=slow)
+        timed_out = [c[c.index("--name") + 1] for c in slow.calls if "--check" in c]
+        check("a run past its limit stops its box by name",
+              bool(timed_out) and stopped == timed_out, (stopped, timed_out))
+    finally:
+        restore()
+
+
+def t_a_box_that_stops_being_ready_after_the_card_runs_nothing():
+    B, restore, _ = _boxed_world(True)
+    try:
+        copy = _fix_copy()
+        r = GH.plan_fix_and_push(_check_args(copy), git=_git)
+        B.readiness = lambda tag=None: B.Ready(False, "Docker is installed but not running")
+        runner = FakeRunner()
+        out = GH.run(r, approved=True, git=_git, runner=runner)
+        check("nothing ran, neither in the box nor on this PC",
+              out.get("ok") is False and runner.calls == [], out)
+        B.mode = lambda: "box_only"
+        try:
+            GH.plan_fix_and_push(_check_args(copy), git=_git)
+        except GH.GitHubError as exc:
+            check("box only and not ready: no card, in plain words",
+                  "not ready" in str(exc), exc)
+        else:
+            check("box only and not ready: no card, in plain words", False)
+    finally:
+        restore()
+
+
+def t_an_unready_box_says_so_on_the_card():
+    _B, restore, _ = _boxed_world(False)
+    try:
+        r = GH.plan_fix_and_push(_check_args(_fix_copy()), git=_git)
+        card = GH.describe(r)
+        check("the card says why the box is not used",
+              not r.check_boxed and "not been prepared" in card
+              and "your own Windows permissions" in card, card)
+    finally:
+        restore()
 
 
 def _check_args(copy, **over):
@@ -1673,7 +1776,10 @@ if __name__ == "__main__":
                    t_the_rule_fails_closed_when_it_cannot_be_loaded,
                    t_the_compile_check_leaves_no_bytecode_behind,
                    t_a_twin_change_runs_the_same_suites_as_backend,
-                   t_a_conflict_is_resolved_file_by_file_and_makes_one_merge_commit):
+                   t_a_conflict_is_resolved_file_by_file_and_makes_one_merge_commit,
+                   t_the_checks_run_in_the_locked_box_on_a_throwaway_copy,
+                   t_a_box_that_stops_being_ready_after_the_card_runs_nothing,
+                   t_an_unready_box_says_so_on_the_card):
             print(f"\n--- {fn.__name__} ---")
             try:
                 fn()

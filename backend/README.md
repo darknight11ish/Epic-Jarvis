@@ -21468,3 +21468,10 @@ shipping block lifted out of the patch stack and executed against the real
 hand-picked cloud lane still refused and rebound); documented under
 `docs/JARVIS-API.md` section 145.2.
 
+## Docker: boxed checks and web search starting by itself (2026-12-23)
+
+Run `python jarvis_code_box.py prepare` again: it now builds a test image as well
+as the Android one (it downloads a Python image, git and packages from PyPI).
+Web search can start its own SearXNG container after one approval card in
+Settings, Docker. A backend installed before this needs
+`python tools/repair_live_backend_gaps.py` for the new gate row.

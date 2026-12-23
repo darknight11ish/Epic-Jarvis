@@ -1587,6 +1587,32 @@ def _searxng_preflight(base: str) -> None:
         raise SearchError("not_running", _searxng_down_said(base)) from None
 
 
+#: How long to wait for a container Jarvis just started to answer.
+AUTO_START_WAIT = 30.0
+
+
+def _auto_start_searxng(base: str) -> bool:
+    try:
+        import jarvis_docker
+        return jarvis_docker.auto_start(base) is True
+    except Exception:
+        return False
+
+
+def _wait_for_searxng(base: str) -> None:
+    """A just-started container takes a few seconds: ask again until it
+    answers, and give the same honest sentence if it never does."""
+    deadline = time.monotonic() + AUTO_START_WAIT
+    while True:
+        try:
+            _searxng_preflight(base)
+            return
+        except SearchError:
+            if time.monotonic() >= deadline:
+                raise
+        time.sleep(1.0)
+
+
 def _connection_failed(provider: str, exc: BaseException, where: str) -> SearchError:
     reason = getattr(exc, "reason", exc)
     if isinstance(reason, (TimeoutError,)) or "timed out" in str(reason).lower():
@@ -1679,7 +1705,14 @@ def _searxng(p: Plan) -> list:
     # A cold Docker Desktop can accept the port and then say nothing; asking
     # here turns that 15-second hang into the same honest sentence in about a
     # second. A healthy SearXNG answers at once and the search is unchanged.
-    _searxng_preflight(base)
+    try:
+        _searxng_preflight(base)
+    except SearchError:
+        # "Start web search by itself" (the owner's choice of 2026-12-23):
+        # only if it is on, and only the container that answers this address.
+        if not _auto_start_searxng(base):
+            raise
+        _wait_for_searxng(base)
     limit = MAX_RESULTS * 3 if p.chat else MAX_RESULTS
     doc, results = {}, []
     if p.news:

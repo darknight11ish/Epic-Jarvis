@@ -2521,6 +2521,15 @@ permissions = [
   "allow-get-recent-changes",
 ]
 
+# Settings -> Docker (docker.rs; backend/jarvis_docker.py;
+# docs/DOCKER-INTEGRATION-DESIGN.md): the containers Jarvis itself uses on this
+# PC, start or stop one (held on a stale link; a start is one approval card),
+# and "Start web search by itself" (one card on, instant off). Settings only.
+[[set]]
+identifier = "docker-containers"
+description = "Atlas's own containers on this PC: read them, start or stop one, and turn \"Start web search by itself\" on (one card) or off. Settings only."
+permissions = ["allow-docker-containers"]
+
 # How long "Solve it here" stays on offer (handoff.rs; backend/jarvis_handoff_mode.py;
 # docs/CAPTCHA-HANDOFF-DESIGN.md section 5; the owner's decision of 2026-10-08:
 # "make this a setting for both options with 1 as the default"). Read the
