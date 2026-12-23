@@ -3,6 +3,7 @@ package com.jarvis.client
 import com.jarvis.client.net.Projects
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -49,6 +50,15 @@ class ProjectsTest {
         assertEquals(words.keys, Projects.WORDS.keys)
         for ((k, v) in words) assertEquals(k, v.jsonPrimitive.content, Projects.WORDS[k])
         assertEquals(words["missing"]!!.jsonPrimitive.content, Projects.MISSING)
+    }
+
+    @Test
+    fun `a paused project is read as paused, and pause is the project's own field`() {
+        val life = cases["life"]!!.jsonObject["project"]!!.jsonObject
+        assertEquals(false, Projects.parseProject(life)!!.paused)
+        val on = JsonObject(life + ("paused" to JsonPrimitive(true)))
+        assertEquals(true, Projects.parseProject(on)!!.paused)
+        assertEquals("{\"paused\":true}", Projects.pausedBody(true))
     }
 
     @Test

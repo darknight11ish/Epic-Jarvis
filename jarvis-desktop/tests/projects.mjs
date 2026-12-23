@@ -106,6 +106,14 @@ await check("the words are the contract's and the phone's, word for word", async
   assert.ok(read("src/brain.html").includes('<span class="rail-label">Projects</span>'));
 });
 
+await check("a paused project is read as paused, and the button sends the project's own field", async () => {
+  assert.equal(readProject(LIFE).paused, false);
+  assert.equal(readProject({ ...LIFE, paused: true }).paused, true);
+  const panel = read("src/projects-panel.js");
+  assert.match(panel, /write\("update", \{ project: p\.id, body: \{ paused: on \} \}/);
+  assert.match(panel, /p\.paused \? WORDS\.resume : WORDS\.pause/);
+});
+
 await check("numbers are written the PC's way, and the chart scale is the shared one", async () => {
   for (const n of CASES.numbers) assert.equal(withUnit(n.value, n.unit), n.text, JSON.stringify(n));
   for (const s of CASES.scales) {
