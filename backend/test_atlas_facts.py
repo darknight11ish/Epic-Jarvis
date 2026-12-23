@@ -183,6 +183,20 @@ def test_other_questions_get_nothing():
         assert F.note_for(said) == "", said
 
 
+def test_a_request_to_write_something_reads_no_facts():
+    said = ("Write a Python function split_bill(total_cents, weights) that splits an integer "
+            "number of cents by the weights, returns a list of integers that always adds up "
+            "exactly to the total, giving leftover cents to the largest remainders, earlier "
+            "people first on ties. Raise ValueError for no weights, negative weights or all "
+            "zero. Code only.")
+    real, seen = F.search, []
+    F.search = lambda *a, **k: seen.append(a) or []
+    try:
+        assert F.note_for(said) == "" and not seen, seen
+    finally:
+        F.search = real
+
+
 def test_the_note_is_short():
     assert max(len(F.note_for(q)) for q, _e in QUESTIONS) <= F.MAX_CHARS
 
