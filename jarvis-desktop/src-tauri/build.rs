@@ -1502,6 +1502,9 @@ fn main() {
             // and fixed sentences - never a picture of the paused browser
             // window, which this PC's windows have no route to.
             "handoff_mode",
+            // Settings -> Docker (docker.rs): the containers Jarvis itself uses,
+            // start/stop, and "Start web search by itself". Settings only.
+            "docker_containers",
             // What a captcha does about the browser window it is blocking
             // (handoff.rs `handoff_front`; the owner's decision of 2026-10-09:
             // "1 by default with the option for 2 in the settings of Jarvis").

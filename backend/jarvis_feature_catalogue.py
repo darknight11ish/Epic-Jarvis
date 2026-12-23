@@ -3,7 +3,7 @@
 The owner's feature list, as data: 192 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 68f9d55fe3138477a6dd5299d6ec1ac76f80eba5a3f33a6a4c11d3d4ae23440d); the apps' Features pages read their own
+`features/features.json` (sha256 8c5664f7a438cd172bd55aaf0a3c2e34df9b915358a47bac01189e7f195778d6); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "68f9d55fe3138477a6dd5299d6ec1ac76f80eba5a3f33a6a4c11d3d4ae23440d"
+SOURCE_SHA256 = "8c5664f7a438cd172bd55aaf0a3c2e34df9b915358a47bac01189e7f195778d6"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -2039,13 +2039,12 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Docker containers Jarvis ships",
         "what": "List the Docker containers Jarvis ships (such as its own SearXNG) and start or stop one.",
-        "where": "Routes only, no app page: GET /api/docker/containers and /api/docker/service. The Docker plugin ships the containers.",
-        "asks": "Starting a container is the give-more direction and must ask (tier ask); stopping is the give-less direction and is instant unless your settings make it ask. Listing is free.",
+        "where": "Settings, Docker (in both apps): a list with Start and Stop, and a switch to start web search by itself.",
+        "asks": "Starting a container asks with a card; stopping is instant unless your settings make it ask. Turning on starting web search by itself asks once, and turning it off is instant. Listing is free.",
         "limit": "Only the containers Jarvis itself ships; it never pulls a new image.",
-        "surface": "desktop",
-        "surface_reason": "Docker runs on this PC only; the phone has no Docker screen.",
+        "surface": "both",
         "aliases": ["docker", "containers", "manages docker containers"],
-        "covers": ["docker-containers"],
+        "covers": ["docker-containers", "settings.docker"],
     },
     {
         "id": "model-knowledge",

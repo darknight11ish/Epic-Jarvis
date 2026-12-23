@@ -81,6 +81,8 @@ object MenuPlaces {
         "phone-notify" to "settings.phone-notify",
         "screen-look" to "settings.screen-look",
         "browser-engine" to "settings.browser-engine",
+        // Docker (jarvis_docker.py): the containers Jarvis itself uses on the PC.
+        "docker" to "settings.docker",
         // "When the phone does not answer" (2026-10-08): SettingsScreen.kt draws
         // it behind `menus.shows("settings.handoff")` with a MenuFrame of its
         // own, but without this line the new section had no PLACE here, so the

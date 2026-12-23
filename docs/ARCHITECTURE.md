@@ -6569,6 +6569,11 @@ Preparing the box downloads (a Java image, Gradle, the plugin and SDK parts), so
 it is a command the owner types on the PC and never a route, a card or a chat
 step. No route, no card of its own.
 
+Since 2026-12-23 the same box also runs the GitHub fix-and-push check stage, on a
+throwaway copy of the pull request's folder; `python jarvis_code_box.py prepare`
+now builds that test image too. When the box is not ready and the mode is
+`box_when_ready`, the checks run as before and the card says so.
+
 - **The first cloud review path is backend-only, with no screen of its own** (2026-12-18;
   `jarvis_cloud_review.py`, `docs/JARVIS-API.md` section 247). The owner's decision is a
   per-review approval card for complex or risky changes (3+ files, 150+ lines, a security

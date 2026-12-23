@@ -228,6 +228,7 @@
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Searching the web</span>
             <a href="#web-search">Web search</a>
+            <a href="#docker">Docker</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">More on this PC</span>
@@ -3120,6 +3121,35 @@
         </div>
       </section>
 
+      <!-- ── Docker: the containers Jarvis itself uses on this PC ───────────
+           The owner's requests of 2026-10-09 and 2026-12-23 (docker.js;
+           docker.rs docker_containers; backend jarvis_docker.py; docs/
+           DOCKER-INTEGRATION-DESIGN.md). Start and Stop through the same
+           approval gate as everything else; "Start web search by itself" is
+           one card to turn on and instant to turn off. -->
+      <section class="card" id="docker">
+        <h2>Docker</h2>
+        <p class="state" id="dk-state" role="status">Asking Atlas…</p>
+        <div id="dk-body" hidden>
+          <p class="note" id="dk-detail"></p>
+          <p class="note" id="dk-line" role="status" hidden></p>
+          <div id="dk-rows"></div>
+          <div id="dk-auto">
+            <label class="toggle">
+              <input id="dk-auto-box" type="checkbox" />
+              <span>
+                <span id="dk-auto-label">Start web search by itself</span>
+                <span class="toggle-detail" id="dk-auto-detail"></span>
+              </span>
+            </label>
+            <p class="note" id="dk-auto-line" role="status"></p>
+          </div>
+          <p class="note" id="dk-waiting-link"></p>
+          <button class="btn ghost small" id="dk-refresh" type="button">Refresh</button>
+          <span class="status" id="dk-status" role="status"></span>
+        </div>
+      </section>
+
       <!-- ── Accounts ──────────────────────────────────────────────────────
            Ease-of-use audit row 15 ("Security G3"), and the owner's decision
            of 2026-10-06: the IMAP username and password, the private calendar
@@ -5015,6 +5045,7 @@
     <script type="module" src="briefing-settings.js"></script>
     <script type="module" src="notifications-settings.js"></script>
     <script type="module" src="web-search-settings.js"></script>
+    <script type="module" src="docker.js"></script>
     <script type="module" src="account-secrets-settings.js"></script>
     <script type="module" src="chatbot-api-keys-settings.js"></script>
     <script type="module" src="reach-settings.js"></script>

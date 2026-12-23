@@ -435,6 +435,11 @@ MENUS: tuple = (
     _m("settings.screen-look", "Look at this and Watch with me",
        "The screen feature's lists and picture mode.",
        names=("look at this", "watch with me", "screen settings")),
+    # "Docker" (jarvis_docker.py): the containers Jarvis itself uses on this
+    # PC - today SearXNG - start and stop, and "Start web search by itself".
+    _m("settings.docker", "Docker",
+       "The containers Jarvis uses on this PC, and starting or stopping one.",
+       names=("docker", "docker settings", "the containers", "containers")),
     _m("settings.browser-engine", "Browser without a window",
        "Which browser Jarvis uses for plain reading.",
        names=("browser without a window", "headless browser", "browser settings")),

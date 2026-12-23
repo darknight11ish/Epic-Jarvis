@@ -104,6 +104,7 @@ pub mod cloud_kinds;
 pub mod commands;
 pub mod crash_notes;
 pub mod devices;
+pub mod docker;
 pub mod draw_sleep;
 pub mod email_sending;
 pub mod focus_presets;
@@ -2065,6 +2066,7 @@ pub fn run() {
             // own decision of 2026-10-08): the choice, and the ONE approval card
             // (with Windows Hello, on this PC) that choosing "Keep offering it"
             // raises. Settings only.
+            docker::docker_containers,
             handoff::handoff_mode,
             // What a captcha does about the browser window it is blocking
             // (handoff.rs `handoff_front`; the owner's decision of 2026-10-09:

@@ -46624,3 +46624,11 @@ What a typed sentence **would** change, for the Settings search box's "Change it
 ## Scheduled modes (2026-12-22)
 
 A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no new gate row). Set up by chat, or `POST /api/schedule/add {"kind": "mode", "text": "switch to the coding preset; turn on quiet hours", "repeat": {"every": "day", "at": "09:00"}}` (202 `waiting` until its one `schedule_repeat` card is approved; 400 for a step that is not allowed). Listed, paused, resumed and deleted through `GET /api/schedule` and `POST /api/schedule/act`; `edit` answers 409. Internet steps raise `schedule_action` at run time. After a run, a `schedule` event `{"id", "kind": "mode", "state": "fired", "notify": true, "text"}`. Chat's `quick` is `mode_set`, `mode_list` or `mode_act`. Design: `docs/SCHEDULED-MODES.md`.
+
+## 263. Docker: the screens, auto-start and boxed checks (added 2026-12-23)
+
+**Screens.** Both apps now have Settings, Docker: the containers on Atlas's own list, with Start and Stop, using `GET /api/docker/containers` and `POST /api/docker/service` as before. Starting is held while the event link is stale; on the phone a stop is held too.
+
+**Start web search by itself.** `POST /api/docker/service` also takes `{"action": "auto_on"}` or `{"action": "auto_off"}` (`service` is `""` or `"searxng"`). `auto_on` raises ONE card (`docker_autostart_on`, tier `ask`); `auto_off` is immediate, asks nothing and withdraws a waiting card. The list's answer carries `auto_start`. Off by default. With it on, a failed web search against the local SearXNG address runs `docker start` on an existing container on Atlas's list only: never `create`, `pull` or `run`; refused under Lockdown.
+
+**Boxed checks.** `stage="check"` (section 190.10) runs inside the locked code box on a throwaway copy of the prepared folder (no network, one mount, no privileges). The card says where the checks will run. If the box was promised and is no longer ready, nothing runs.
