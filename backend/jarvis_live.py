@@ -533,6 +533,10 @@ HOLD_DEFAULT_S = 120
 HOLD_MAX_S = 300
 HOLD_MIN_S = 30
 THINK_HOLD_MAX_S = 300
+#: While Atlas is still answering a Live question the quiet clock waits (field
+#: test 2026-12-22: Live ended "it was quiet" with a request still running).
+#: Capped, so a turn that hangs cannot keep a microphone open.
+WORKING_MAX_S = 300
 SAY_HOLD = "Okay, I'll wait."
 HOLD_PHRASES = frozenset({
     "hold on", "hang on", "wait", "one moment", "just a moment", "one second",
@@ -1864,6 +1868,10 @@ class Live:
         #: think-hold after a question (both off by default; see HOLD_PHRASES).
         self.hold_until = 0.0
         self.think_until = 0.0
+        #: Live questions being answered now, and until when that holds the
+        #: quiet clock (WORKING_MAX_S).
+        self.working = 0
+        self.working_until = 0.0
         self.ended_why: Optional[str] = None
         self.ended_device = ""
         self.ended_at = 0.0
@@ -2001,6 +2009,7 @@ class Live:
             self.warned = self.crisis = False
             self.crisis_at = 0.0
             self.hold_until = self.think_until = 0.0
+            self.working, self.working_until = 0, 0.0
             self.muted, self.muted_why = False, ""
             self.started_by = by
             self.conversation_id = cid
@@ -2282,7 +2291,8 @@ class Live:
                         # A closed microphone cannot be forgotten open: the
                         # quiet clock waits for Unmute.
                         self.active_at = now
-                    if now < self.hold_until or now < self.think_until:
+                    if (now < self.hold_until or now < self.think_until
+                            or now < self.working_until):
                         self.active_at = now
                     if _tutor_hold():
                         # "Take your time" in a lesson (jarvis_tutor, 5 minutes at
@@ -2650,6 +2660,28 @@ class Live:
                 self.hint = None
         if changed:
             self._emit()
+
+    def work_started(self) -> None:
+        """A Live question is being answered (jarvis_agent): the quiet clock
+        waits until work_ended, for at most WORKING_MAX_S. The time limit
+        runs as ever."""
+        with self._lock:
+            if self._on():
+                self.working += 1
+                self.working_until = self.clock() + WORKING_MAX_S
+
+    def work_ended(self) -> None:
+        """That answer is finished or failed: with none left, the quiet clock
+        starts again from now."""
+        with self._lock:
+            if not self._on() or self.working <= 0:
+                return
+            self.working -= 1
+            if not self.working:
+                # Not past the cap: a hung turn that ends late gets no extra time.
+                if self.clock() < self.working_until and self.pause not in CARD_PAUSES:
+                    self.active_at = self.clock()
+                self.working_until = 0.0
 
     def uncount_turn(self) -> None:
         """A turn the model called side talk is not counted either."""

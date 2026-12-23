@@ -473,7 +473,7 @@ maximum friction**, not refused:
   (see section 170.5), so a note card no longer shows this warning either.
 
 **One card on every screen.** The Jarvis bar, the widget, the HUD page, the
-phone's card and its home-screen widget all show the label "Needs your OK",
+phone's card and its home-screen widget all show the label "Needs your yes",
 then the title, then the rest of the card, with **Deny on the left and
 Approve on the right** (docs/ARCHITECTURE.md §3 says why). A notification
 still offers Deny only, never Approve.
@@ -989,6 +989,12 @@ only: no card, nothing leaves the device.
 **`text_size`** (2026-12-22), on both apps: `"bigger"` or `"smaller"` (one of that app's
 own Text size buttons up or down) or a percent, `"90"`, `"100"`, `"120"`, `"130"` or
 `"150"`, which each app takes to its nearest button.
+
+**`text_font`** (2026-12-22), on both apps: `"atlas"` (the look as shipped), `"system"`
+(the device's plain font) or `"easy"` (Atkinson Hyperlegible, bundled in both apps). Each
+app keeps its own: the desktop in localStorage `jarvis.font` (`font-choice.js`), the
+phone in its Look record (`Look.textFont`). On the phone the usual font already is the
+phone's own, so `"atlas"` and `"system"` look the same there and only two buttons show.
 
 **`phone_volume`** (2026-12-22), the phone only: `"up"`, `"down"`, `"mute"`, `"unmute"` or
 `"0"` to `"100"` in tens - the phone's media volume. Asked at the PC, "turn the volume
@@ -16468,11 +16474,13 @@ each uses the ones above.
   opens the Live screen, where the owner taps Start. With the phone's own
   switch "Start Atlas Live from my headphone button" (Settings, Security; off
   by default, turning it on asks for the fingerprint or PIN) the press starts
-  Live with no tap, only while the phone is unlocked, a Bluetooth headset with
-  a microphone is connected and App lock is not asking
-  (`voice/HeadsetStart.kt`). Any app can send that signal, so another app
-  could start it too while the switch is on. It starts through the same route
-  and voice check as the Start button; no route changed.
+  Live with no tap while a Bluetooth headset with a microphone is connected
+  (`voice/HeadsetStart.kt`). Unlocked: App lock must not be asking. **Locked
+  (2026-12-22):** only with App lock switched off; `HeadsetActivity` shows one
+  line over the lock screen and the start is sent with `locked: true`, so the
+  PC checks the owner's voice before anything is answered. Approval cards need
+  the phone unlocked. Any app can send that signal, so another app could start
+  it too while the switch is on. No route changed.
 - **"Live ended - Resume"** (phone): after Live ended here and the PC says
   `resumable`, a notification kept on the phone offers Resume Live for the
   rest of `limits.resume_s`; Resume opens the app and starts Live in the
