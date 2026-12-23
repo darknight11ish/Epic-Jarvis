@@ -36,7 +36,9 @@ import uuid
 from pathlib import Path
 from typing import Callable, Optional
 
-ACTION = "offline"
+#: The row's id on "What asks first". Not a gate action: turning offline mode off
+#: is asked under jarvis_asks_first.LOOSEN_ACTION.
+ROW_ID = "offline"
 LABEL = "Offline mode"
 DETAIL = ("Atlas stops using the internet. Chat, memory, lists, reminders and your home "
           "network keep working, and your phone still connects over Meshnet. Jobs that "
@@ -137,7 +139,7 @@ def _publish(value: bool) -> None:
 
 def _decide(pid: str, gate: Callable, tier_of: Callable) -> None:
     import jarvis_asks_first as AF
-    detail = {"text": CARD, "what": "turn off offline mode", "setting": ACTION,
+    detail = {"text": CARD, "what": "turn off offline mode", "setting": ROW_ID,
               "to": False, "leaves_this_pc": False}
     said = "The card was not approved, so offline mode is still on."
     try:

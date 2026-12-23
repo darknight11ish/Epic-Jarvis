@@ -6,6 +6,7 @@ No server, no model, no Credential Manager: a temp config folder and a test key.
 Run: py -3 -B backend/test_voice_fixes.py   (with JARVIS_BACKEND cleared)
 """
 
+import ast
 import io
 import json
 import os
@@ -168,9 +169,17 @@ def t_speech_and_wiring():
     text, lead, words = S._tap_to_fix("open cocoro new line thanks")
     check("dictation: spoken layout, then one row per word",
           "\n" in text and rebuilt(lead, words) == text and words, repr(text))
-    src = (HERE / "jarvis_speech.py").read_text(encoding="utf-8")
-    check("learned fixes are applied to dictation only", src.count("_tap_to_fix(cleaned)") == 1
-          and "if source == SOURCE_DICTATE:\n            typed, lead, words" in src)
+    tree = ast.parse((HERE / "jarvis_speech.py").read_text(encoding="utf-8"))
+
+    def fixes(node):
+        return [c for c in ast.walk(node) if isinstance(c, ast.Call)
+                and getattr(c.func, "id", "") == "_tap_to_fix"]
+
+    under = [c for n in ast.walk(tree)
+             if isinstance(n, ast.If) and ast.unparse(n.test) == "source == SOURCE_DICTATE"
+             for stmt in n.body for c in fixes(stmt)]
+    check("learned fixes are applied to dictation only",
+          len(fixes(tree)) == 1 and len(under) == 1, f"{len(fixes(tree))} calls, {len(under)} under dictate")
     d = S.Heard(True, text="x").as_dict()
     check("the reply always has lead and words", d["lead"] == "" and d["words"] == [])
     check("the drop-in installs the route",

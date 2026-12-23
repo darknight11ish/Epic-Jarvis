@@ -7327,9 +7327,9 @@ let dictating = false;
 const tapWords = $("heard-words")
   ? createTapWords({
       root: $("heard-words"),
-      box: $("input"),
+      box: $("prompt"),
       invoke: invokeStrict,
-      onChange: () => $("input").dispatchEvent(new Event("input", { bubbles: true })),
+      onChange: () => $("prompt").dispatchEvent(new Event("input", { bubbles: true })),
     })
   : null;
 
@@ -7366,9 +7366,9 @@ async function toggleDictate() {
       }
       const text = String(heard.text || "").trim();
       if (!text) { announce("Nothing was heard."); return; }
-      $("input").value = joinDictated($("input").value, text);
-      $("input").dispatchEvent(new Event("input", { bubbles: true }));
-      $("input").focus();
+      $("prompt").value = joinDictated($("prompt").value, text);
+      $("prompt").dispatchEvent(new Event("input", { bubbles: true }));
+      $("prompt").focus();
       tapWords?.show(heard);
     } catch (error) {
       announce(String((error && error.message) || error), "assertive");
