@@ -118,8 +118,11 @@ def t_the_page_lists_every_action():
     # not a row in a group.
     shown = set(ids) | set(AF.OLDER_NAMES) | {AF.BROWSER_ACTION, AF.APP_NOTES_ACTION}
     check("the browser choice has its block", AF.view(here=False)["browser"]["choices"])
-    check("every action a card can name is on the page",
-          not [a for a in W.TITLES if a not in shown], [a for a in W.TITLES if a not in shown])
+    # "connect_account" has card words because the phone signs its connect card
+    # under that name (jarvis_connect_account.SIGN_ACTION). The gate card itself
+    # is change_own_config, which has its own row.
+    unlisted = [a for a in W.TITLES if a not in shown and a != "connect_account"]
+    check("every action a card can name is on the page", not unlisted, unlisted)
     check("an older name's row is on the page, and the older name is not",
           all(new in ids and old not in ids for old, new in AF.OLDER_NAMES.items()))
     check("each is listed once", len(ids) == len(set(ids)))
