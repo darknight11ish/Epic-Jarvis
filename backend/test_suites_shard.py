@@ -202,8 +202,9 @@ def t_out_of_range_shards_are_refused():
 def t_a_shard_with_no_suites_is_a_failure():
     """The empty shard: the one shape that must never come back green.
 
-    `--shard 10000/10000` is a legal split of a run whose suite list is shorter
-    than 10000, so it selects nothing. Before the guard this printed
+    `--shard 10000/10000` is a legal split, and the last shard of 10000 selects
+    nothing while the suite list is shorter than 10000. (It was 1000/10000 until
+    the list reached 1000 suites on 2026-12-23 and that shard got one.) Before the guard this printed
     "0 passed, 0 skipped, 0 failed" and exited 0.
     """
     root = Path(tempfile.mkdtemp(prefix="jarvis-shard-empty-"))
