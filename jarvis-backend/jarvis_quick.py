@@ -4622,6 +4622,11 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _tracker_phrase(s)
     if got is not None:
         return got
+    # "rename trips mode to ..." is a mode, not a note (2026-12-23); _modes claims
+    # only a real mode's name, so a note with "mode" in its title is still a note.
+    got = _modes(s) if s.startswith("rename ") else None
+    if got is not None:
+        return got
     # A rename/move is read from the RAW sentence first, so a new title keeps
     # its capital letters ("Home", not the lowercased matching form "home").
     got = _note_rename_move_asking(text)

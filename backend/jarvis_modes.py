@@ -102,7 +102,28 @@ BUILTIN = {
         "about": "the shortest answers, bullets when there are several things",
         "values": {"style": "bullets", "brevity": "concise"},
     },
+    # The four below (the owner, 2026-12-23) are wording only for now; their own
+    # chat screens are a later step, and each says so rather than promising one.
+    "coding": {
+        "about": "direct and matter-of-fact, no jokes (wording only so far)",
+        "values": {"words": "normal", "brevity": "balanced", "formality": "tactical", "humor": 0},
+    },
+    "writing": {
+        "about": "fuller answers in paragraphs, no jokes (wording only so far)",
+        "values": {"style": "prose", "words": "normal", "brevity": "thorough", "humor": 0},
+    },
+    "research": {
+        "about": "thorough answers with bullets, no jokes (wording only so far)",
+        "values": {"style": "bullets", "brevity": "thorough", "humor": 0},
+    },
+    "meeting": {
+        "about": "short bullet points, straight to it (wording only so far)",
+        "values": {"style": "bullets", "brevity": "concise", "formality": "tactical", "humor": 0},
+    },
 }
+
+#: How long a removed mode of the owner's can be brought back.
+KEEP_REMOVED_S = 30 * 24 * 3600
 
 MAX_CUSTOM = 12
 NAME_MAX = 24
@@ -153,10 +174,16 @@ def _load() -> dict:
             active = raw.get("active") if isinstance(raw.get("active"), dict) else None
             rules = [r for r in (raw.get("rules") or []) if _rule_ok(r)]
             dismissed = raw.get("dismissed") if isinstance(raw.get("dismissed"), dict) else {}
-            return {"custom": custom, "active": active, "rules": rules, "dismissed": dismissed}
+            removed = {k: v for k, v in (raw.get("removed") or {}).items()
+                       if isinstance(v, dict) and isinstance(v.get("at"), (int, float))
+                       and v["at"] > _clock() - KEEP_REMOVED_S}
+            hidden = [n for n in (raw.get("hidden") or []) if n in BUILTIN]
+            return {"custom": custom, "active": active, "rules": rules, "dismissed": dismissed,
+                    "removed": removed, "hidden": hidden}
     except Exception:
         pass
-    return {"custom": {}, "active": None, "rules": [], "dismissed": {}}
+    return {"custom": {}, "active": None, "rules": [], "dismissed": {}, "removed": {},
+            "hidden": []}
 
 
 def _save(data: dict) -> None:
@@ -257,16 +284,19 @@ def valid_name(name: str) -> bool:
 
 
 def all_modes(data: Optional[dict] = None) -> dict:
-    """name -> {"about", "values", "builtin"}; the owner's own never replace a built-in."""
+    """name -> {"about", "values", "builtin"}. The owner's own settings for a built-in
+    name take its place until "reset <name> mode"; hidden built-ins are left out."""
     data = data or _load()
+    hidden = set(data.get("hidden") or ())
     out = {n: {"about": m["about"], "values": dict(m["values"]), "builtin": True}
-           for n, m in BUILTIN.items()}
+           for n, m in BUILTIN.items() if n not in hidden}
     for n, vals in (data.get("custom") or {}).items():
-        if n in out or not valid_name(n):
+        if n in hidden or not valid_name(n):
             continue
         v = clean(vals)
         if v:
-            out[n] = {"about": "your own", "values": v, "builtin": False}
+            out[n] = {"about": "one of mine, with your changes" if n in BUILTIN else "your own",
+                      "values": v, "builtin": n in BUILTIN}
     return out
 
 
@@ -411,36 +441,211 @@ def undo(*, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
 
 def save_current(name: str) -> str:
     """Keep today's wording settings (never the layout, which the PC cannot read)."""
-    if not valid_name(name):
-        return ("Pick a plain name for it, one or two words, and not one that already means "
-                "something else, like focus or power.")
     slug = _slug(name)
+    if not valid_name(name):
+        return _BAD_NAME
     if slug in BUILTIN:
         return f"{slug.title()} mode is one of mine and stays as it is. Pick another name."
+    return _store(slug, clean(read_now()),
+                  f"Saved {slug.title()} mode with your settings as they are now (answer length, "
+                  "tone, words and long-answer style). Say \"start " + slug + " mode\" any time.")
+
+
+_BAD_NAME = ("Pick a plain name for it, one or two words, and not one that already means "
+             "something else, like focus or power.")
+
+
+def _store(slug: str, values: dict, said: str) -> str:
+    """Write one of the owner's modes, within the limit. Returns `said`, or why not."""
     with _LOCK:
         data = _load()
-        if slug not in data["custom"] and len(data["custom"]) >= MAX_CUSTOM:
+        if slug not in BUILTIN and slug not in data["custom"] \
+                and len([n for n in data["custom"] if n not in BUILTIN]) >= MAX_CUSTOM:
             return f"You already have {MAX_CUSTOM} modes of your own. Forget one first."
-        values = clean(read_now())
         data["custom"][slug] = values
+        data["removed"].pop(slug, None)
         _save(data)
-    return (f"Saved {slug.title()} mode with your settings as they are now (answer length, "
-            "tone, words and long-answer style). Say \"start " + slug + " mode\" any time.")
+    return said
+
+
+# --------------------------------------------------------------------------
+#   Describing a mode in words (only the six wording and look settings)
+# --------------------------------------------------------------------------
+
+_PHRASES = (
+    ("brevity", "concise", r"(?:very )?(?:short(?:er)?|brief(?:er)?|concise)(?: answers?| replies)?"),
+    ("brevity", "balanced", r"medium(?:[- ]length)?(?: answers?| replies)?"),
+    ("brevity", "thorough", r"(?:long(?:er)?|detailed|thorough|in[- ]depth)(?: answers?| replies)?"),
+    ("style", "prose", r"(?:no bullet(?:s| points)?|prose|(?:in )?paragraphs)"),
+    ("style", "bullets", r"bullet(?:s| points| lists?)?"),
+    ("style", "auto", r"bullets when (?:it is |it's )?long"),
+    ("words", "simple", r"(?:plain|simple|everyday|easy)(?: words| language| english)?"),
+    ("words", "normal", r"normal words"),
+    ("humor", 0, r"(?:no (?:jokes|humou?r)|(?:be )?serious)"),
+    ("humor", 1, r"a (?:little|bit of) humou?r"),
+    ("humor", 2, r"dry (?:humou?r|jokes)"),
+    ("humor", 3, r"(?:playful|funny|(?:lots of )?jokes|humou?r)"),
+    ("formality", "casual", r"(?:casual|relaxed|informal)(?: tone)?"),
+    ("formality", "warm_peer", r"(?:warm|friendly)(?: tone)?"),
+    ("formality", "formal_butler", r"(?:formal|polite|butler)(?: tone)?"),
+    ("formality", "tactical", r"(?:(?:plain and )?direct|to the point|matter[- ]of[- ]fact)(?: tone)?"),
+    ("layout", "simple", r"(?:a |the )?simple (?:screen|layout)"),
+    ("layout", "onebox", r"(?:a |the )?one box(?: screen| layout)?"),
+    ("layout", "cockpit", r"(?:a |the )?just talk(?: screen| layout)?"),
+    ("layout", "studio", r"(?:a |the )?custom grid(?: screen| layout)?"),
+    ("layout", "ambient", r"(?:a |the )?face only(?: screen| layout)?"),
+)
+
+
+def describe(words: str) -> tuple:
+    """(values, the parts that were not understood). Every part must match a whole
+    phrase above, so a part about anything else is left out and said, never guessed."""
+    values, left = {}, []
+    parts = re.split(r"\s*(?:,|;|\band\b(?! direct)|\bplus\b|\balso\b)\s*", _norm(words))
+    for part in parts:
+        part = re.sub(r"^(?:with|use|using|to use|to have|have|that (?:has|uses)|give(?:s)?|answers? (?:that are|in))\s+",
+                      "", part.strip())
+        if not part:
+            continue
+        for key, value, pattern in _PHRASES:
+            if re.fullmatch(pattern, part):
+                values[key] = value
+                break
+        else:
+            left.append(part)
+    return values, left
+
+
+def _listed(values: dict) -> str:
+    return "; ".join(f"{_LABEL[k]}: {_say_value(k, values[k])}" for k in KEYS if k in values)
+
+
+def _left_words(left: list) -> str:
+    if not left:
+        return ""
+    quoted = ", ".join(f"\"{p}\"" for p in left)
+    return (f" I left out {quoted}: a mode only changes wording and the desktop screen, "
+            "never what I may do.")
+
+
+def create(name: str, words: str) -> str:
+    """A new mode from a description. Saved, not started: nothing else changes."""
+    slug = _slug(name)
+    if not valid_name(name):
+        return _BAD_NAME
+    if slug in all_modes():
+        return f"You already have {slug.title()} mode. Say \"change {slug} mode to ...\" to edit it."
+    values, left = describe(words)
+    if not values:
+        return ("Tell me how it should answer, for example \"make a mode called " + slug
+                + " with short answers, bullets and no jokes\"." + _left_words(left))
+    said = (f"Made {slug.title()} mode: {_listed(values)}.{_left_words(left)} Nothing changed "
+            f"yet. Say \"start {slug} mode\" to try it, \"change {slug} mode to ...\" to adjust "
+            f"it, or \"remove {slug} mode\".")
+    return _store(slug, values, said)
+
+
+def change(name: str, words: str) -> str:
+    slug = _slug(name)
+    modes = all_modes()
+    if slug not in modes:
+        return f"You have no mode called {slug}."
+    values, left = describe(words)
+    if not values:
+        return ("I could not tell what to change. Try \"short answers\", \"bullets\" or "
+                "\"no jokes\"." + _left_words(left))
+    merged = {**modes[slug]["values"], **values}
+    back = f" Say \"reset {slug} mode\" for the original." if slug in BUILTIN else ""
+    again = " Start it again to use the change." if (_load().get("active") or {}).get("name") == slug else ""
+    return _store(slug, merged, f"Changed {slug.title()} mode: {_listed(merged)}."
+                  + _left_words(left) + again + back)
+
+
+def reset(name: str) -> str:
+    slug = _slug(name)
+    with _LOCK:
+        data = _load()
+        if slug not in BUILTIN:
+            return f"{slug.title()} mode is your own, so there is no original to go back to."
+        changed = data["custom"].pop(slug, None) is not None
+        hidden = slug in data["hidden"]
+        data["hidden"] = [n for n in data["hidden"] if n != slug]
+        _save(data)
+    if not changed and not hidden:
+        return f"{slug.title()} mode is already as it came."
+    return f"{slug.title()} mode is back to how it came."
+
+
+def copy(name: str, new: str) -> str:
+    slug, to = _slug(name), _slug(new)
+    modes = all_modes()
+    if slug not in modes:
+        return f"You have no mode called {slug}."
+    if not valid_name(new):
+        return _BAD_NAME
+    if to in modes or to in BUILTIN:
+        return f"You already have {to.title()} mode. Pick another name."
+    return _store(to, dict(modes[slug]["values"]),
+                  f"Copied {slug.title()} mode as {to.title()} mode. Say \"change {to} mode to ...\".")
+
+
+def rename(name: str, new: str) -> str:
+    slug, to = _slug(name), _slug(new)
+    if slug in BUILTIN:
+        return f"{slug.title()} mode is one of mine. You can copy it: \"copy {slug} mode as ...\"."
+    if not valid_name(new):
+        return _BAD_NAME
+    with _LOCK:
+        data = _load()
+        if slug not in data["custom"]:
+            return f"You have no mode called {slug}."
+        if to in data["custom"] or to in BUILTIN:
+            return f"You already have {to.title()} mode. Pick another name."
+        data["custom"][to] = data["custom"].pop(slug)
+        if (data.get("active") or {}).get("name") == slug:
+            data["active"]["name"] = to
+        for rule in data["rules"]:
+            if rule["mode"] == slug:
+                rule["mode"] = to
+        _save(data)
+    return f"Renamed {slug.title()} mode to {to.title()} mode."
 
 
 def forget(name: str) -> str:
+    """Remove a mode. The owner's own stay recoverable for 30 days; a built-in is
+    only hidden. A mode that is on is turned off first, putting settings back."""
+    slug = _slug(name)
+    data = _load()
+    if slug not in all_modes(data):
+        return f"You have no mode called {slug}."
+    if (data.get("active") or {}).get("name") == slug:
+        undo()
+    with _LOCK:
+        data = _load()
+        data["rules"] = [r for r in data["rules"] if r["mode"] != slug]
+        if slug in BUILTIN:
+            data["hidden"] = sorted(set(data["hidden"]) | {slug})
+            said = (f"Hid {slug.title()} mode. Say \"bring back {slug} mode\" any time.")
+        else:
+            data["removed"][slug] = {"values": data["custom"].pop(slug), "at": _clock()}
+            said = (f"Removed {slug.title()} mode. Say \"bring back {slug} mode\" within 30 days "
+                    "to get it back.")
+        _save(data)
+    return said
+
+
+def restore(name: str) -> str:
     slug = _slug(name)
     with _LOCK:
         data = _load()
-        if slug in BUILTIN:
-            return f"{slug.title()} mode is one of mine, so I keep it."
-        if slug not in data["custom"]:
-            return f"You have no mode called {slug}."
-        del data["custom"][slug]
-        if data.get("active") and data["active"].get("name") == slug:
-            data["active"] = None
-        _save(data)
-    return f"Forgot {slug.title()} mode."
+        if slug in data["hidden"]:
+            data["hidden"].remove(slug)
+            _save(data)
+            return f"{slug.title()} mode is back."
+        gone = data["removed"].get(slug)
+    if not gone:
+        return f"I have no removed mode called {slug}."
+    return _store(slug, clean(gone.get("values")), f"{slug.title()} mode is back.")
 
 
 def list_words() -> str:
@@ -479,7 +684,34 @@ _SAVE = re.compile(
     _LEAD + r"(?:save|keep|remember)\s+(?:this|these|my settings|how you(?:'re| are) set up|the current settings)"
     r"(?:\s+as)?\s+(?:a\s+|my\s+)?(?:mode\s+(?:called|named)\s+)?(?P<name>[a-z][a-z0-9 ]{0,30}?)(?:\s+mode)?$")
 _FORGET = re.compile(
-    _LEAD + r"(?:forget|delete|remove)\s+(?:my\s+|the\s+)?" + _NAME + r"\s+mode$")
+    _LEAD + r"(?:forget|delete|remove|hide)\s+(?:my\s+|the\s+)?" + _NAME + r"\s+mode$")
+_N = r"(?P<{n}>[a-z][a-z0-9 ]{{0,30}}?)"
+_CREATE = re.compile(
+    _LEAD + r"(?:make|create|build|add|set up)\s+(?:me\s+)?(?:a\s+|an\s+)?(?:new\s+)?"
+    r"(?:mode\s+(?:called|named)\s+(?P<name>[a-z][a-z0-9 ]{0,30}?)"
+    r"|(?P<name2>[a-z][a-z0-9]{0,23})\s+mode)"
+    r"(?:\s*(?::|,|\bwith\b|\bthat (?:has|uses|gives)\b|\bfor\b)\s*(?P<desc>.+))?$")
+_ADD_TO = re.compile(
+    _LEAD + r"add\s+(?P<desc>.+?)\s+to\s+(?:my\s+|the\s+)?" + _N.format(n="name") + r"\s+mode$")
+_CHANGE = re.compile(
+    _LEAD + r"(?:change|edit|update)\s+(?:my\s+|the\s+)?" + _N.format(n="name")
+    + r"\s+mode\s+to\s+(?P<desc>.+)$")
+_RENAME = re.compile(
+    _LEAD + r"rename\s+(?:my\s+|the\s+)?" + _N.format(n="name") + r"\s+mode\s+to\s+"
+    + _N.format(n="to") + r"(?:\s+mode)?$")
+_COPY = re.compile(
+    _LEAD + r"(?:copy|duplicate)\s+(?:my\s+|the\s+)?" + _N.format(n="name")
+    + r"\s+mode\s+(?:as|to|called)\s+" + _N.format(n="to") + r"(?:\s+mode)?$")
+_RESET = re.compile(_LEAD + r"reset\s+(?:my\s+|the\s+)?" + _N.format(n="name") + r"\s+mode$")
+_RESTORE = re.compile(
+    _LEAD + r"(?:bring back|restore|unhide)\s+(?:my\s+|the\s+)?" + _N.format(n="name") + r"\s+mode$")
+
+
+def _known(name: str) -> str:
+    """The name, when it is a mode that exists, is hidden or was removed. Else ""."""
+    slug = _slug(name)
+    data = _load()
+    return slug if slug in BUILTIN or slug in data["custom"] or slug in data["removed"] else ""
 _LIST = re.compile(
     r"^(?:what|which)\s+modes\s+(?:do i have|are there|can i use|do you have)$"
     r"|^(?:list|show)\s+(?:my\s+|the\s+)?modes$"
@@ -727,20 +959,35 @@ def parse(text: str) -> Optional[dict]:
     if m:
         # "turn off dark mode" and "stop focus mode" belong to other features: a
         # NAMED mode must be one of ours, an unnamed "that mode" always is.
-        named = m.group("off")
-        if named and _slug(named) not in all_modes() and _slug(named) not in ("that", "this", "current", "last"):
+        named = _slug(m.group("off") or "")
+        if named in ("that", "this", "current", "last"):
+            named = ""
+        if named and named not in all_modes():
             return None
         if "mode" not in t and not _load().get("active"):
             return None             # a bare "back to normal" is ours only while a mode is on
-        return {"act": "off", "name": ""}
+        return {"act": "off", "name": named}
     m = _SAVE.match(t)
     if m and "mode" in t:
         name = _slug(m.group("name"))
         return {"act": "save", "name": name} if name else None
-    m = _FORGET.match(t)
+    for act, pattern in (("rename", _RENAME), ("copy", _COPY), ("change", _CHANGE),
+                         ("change", _ADD_TO), ("reset", _RESET), ("restore", _RESTORE),
+                         ("forget", _FORGET)):
+        m = pattern.match(t)
+        if m and _known(m.group("name")):
+            got = {"act": act, "name": _slug(m.group("name"))}
+            if "to" in pattern.groupindex:
+                got["to"] = _slug(m.group("to"))
+            if "desc" in pattern.groupindex:
+                got["desc"] = m.group("desc")
+            return got
+    m = _CREATE.match(t)
     if m:
-        name = _slug(m.group("name"))
-        return {"act": "forget", "name": name} if name in all_modes() else None
+        name = _slug(m.group("name") or m.group("name2") or "")
+        # "make a dark mode" belongs to another feature; only a free name is ours.
+        if valid_name(name):
+            return {"act": "create", "name": name, "desc": m.group("desc") or ""}
     m = _APPLY.match(t)
     if m:
         name = find_mode(m.group("name"))
@@ -776,7 +1023,23 @@ def handle(text: str) -> Optional[str]:
     if act == "apply":
         return apply(name)
     if act == "off":
+        on = str((_load().get("active") or {}).get("name") or "")
+        if name and on and name != on:
+            return (f"{name.title()} mode is not on; {on.title()} mode is. Say \"stop {on} mode\" "
+                    "to turn that one off.")
         return undo()
+    if act == "create":
+        return create(name, got["desc"])
+    if act == "change":
+        return change(name, got["desc"])
+    if act == "rename":
+        return rename(name, got["to"])
+    if act == "copy":
+        return copy(name, got["to"])
+    if act == "reset":
+        return reset(name)
+    if act == "restore":
+        return restore(name)
     if act == "save":
         return save_current(name)
     if act == "forget":
