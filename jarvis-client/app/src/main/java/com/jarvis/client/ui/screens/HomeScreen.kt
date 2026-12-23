@@ -4706,16 +4706,7 @@ private fun Reply(
                 // upsell belongs.
                 // "Which one?": the answer lists the choices in words; these
                 // are the same ones to tap. Gone when the PC forgets them.
-                if (choices.isNotEmpty() && !crisis) {
-                    androidx.compose.runtime.LaunchedEffect(choices) {
-                        kotlinx.coroutines.delay(com.jarvis.client.net.AnswerChoices.TTL_MS)
-                        onChoicesExpired()
-                    }
-                    Gap(6)
-                    for (choice in choices) {
-                        Quiet("${choice.id}. ${choice.label}", onClick = { onPickChoice(choice.id) })
-                    }
-                }
+                if (!crisis) ChoiceButtons(choices, onPickChoice, onChoicesExpired)
                 // Buttons inside the answer: a tap types words and sends
                 // them, exactly as typing would; it never approves anything.
                 // Since 2026-12-21 a question card: pick, then tick Send (or Skip).
@@ -4738,64 +4729,11 @@ private fun Reply(
                     Gap(6)
                     Quiet(com.jarvis.client.net.CloudCheck.THINK_AGAIN, onClick = onThinkAgain)
                 }
-                val cloudWorth = cloudCard != null && (cloudCard.held ||
-                    (answerAtMs != null && !com.jarvis.client.net.CloudCheck.verdict(text).ok))
-                if (cloudOffer != null && !crisis && cloudWorth) {
-                    // The words come first: "Try the cloud model" only OPENS the
-                    // card that shows the exact text; "Send it" is the yes.
-                    var confirming by remember(cloudOffer, text) { mutableStateOf(false) }
-                    Gap(6)
-                    if (!confirming) {
-                        Text(
-                            com.jarvis.client.net.CloudOffer.LABEL,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.textLo,
-                        )
-                        Gap(2)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Quiet(com.jarvis.client.net.CloudOffer.BUTTON, onClick = { confirming = true })
-                            Spacer(Modifier.width(4.dp))
-                            Quiet("Not now", color = chrome.textLo, onClick = onDismissCloudOffer)
-                        }
-                        Text(
-                            com.jarvis.client.net.CloudOffer.MICRO,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.textLo,
-                        )
-                    } else {
-                        Text(
-                            com.jarvis.client.net.CloudCheck.CARD_LABEL,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.textLo,
-                        )
-                        Gap(2)
-                        Text(
-                            cloudCard?.words.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = chrome.textMid,
-                        )
-                        Gap(2)
-                        Text(
-                            com.jarvis.client.net.CloudCheck.notSentLine(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.textLo,
-                        )
-                        Gap(2)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Quiet(com.jarvis.client.net.CloudCheck.SEND, onClick = onTryCloud)
-                            Spacer(Modifier.width(4.dp))
-                            Quiet(com.jarvis.client.net.CloudCheck.CANCEL, color = chrome.textLo, onClick = { confirming = false })
-                        }
-                        // "Yes for this session": only when the PC said this
-                        // offer may take it (`session_ok`, 2026-12-19).
-                        val sessionKind = cloudCard?.sessionKind
-                        if (sessionKind != null) {
-                            Quiet(
-                                com.jarvis.client.net.CloudOffer.SESSION_BUTTON,
-                                onClick = { onTryCloudSession(sessionKind) },
-                            )
-                        }
-                    }
+                if (cloudOffer != null && !crisis && cloudWorthShowing(cloudCard, answerAtMs, text)) {
+                    CloudSecondLook(
+                        cloudOffer, cloudCard, text,
+                        onTryCloud, onTryCloudSession, onDismissCloudOffer,
+                    )
                 }
                 // "Used 2 memories": opens the facts this answer used, read
                 // from the PC by id only then (UsedMemoriesPlate.kt).
