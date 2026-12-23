@@ -18,8 +18,13 @@ A CORRECTION IS MADE WITHOUT A CARD ONLY WHEN ALL OF THIS HOLDS
     somebody said;
   * replacing it loses nothing: the old words are short, say one thing, and are
     not a wider or narrower way of saying the new one;
+  * the new words name something ("a Golf", "Leeds"), not a state it is in: "my
+    car is broken now" does not replace "the car is a Fiesta";
   * the old fact is not sensitive, not pinned, and not in a topic switched off.
 Anything else is a card, as before. Nothing is ever deleted here.
+
+A correction said plainly in ordinary chat does not wait for the background
+learner either (quick(), the owner's ask of 2026-12-22).
 
 Fixed rules, no model, no network.
 """
@@ -27,6 +32,8 @@ Fixed rules, no model, no network.
 from __future__ import annotations
 
 import re
+import threading
+from collections import OrderedDict
 from typing import Optional
 
 #: The owner said it was WRONG, in the same sentence as the fact.
@@ -97,6 +104,19 @@ def _one_thing(mine, theirs) -> bool:
     return bool(a) and bool(b) and not (a <= b or b <= a)
 
 
+def _names_something(fact: str) -> bool:
+    """Does the new value name a thing (a capital or a number: "a Golf", "Leeds",
+    "Pixel 9") and not a state ("broken", "constant chaos", "home")?"""
+    got = _slot(fact)
+    if got is None:
+        return False
+    (who, name, prep), value = got
+    if name == "called" or prep == "as" or "favourite" in who or "favorite" in who:
+        return True
+    at = str(fact).lower().rfind(value) if value else -1
+    return at >= 0 and bool(re.search(r"[A-Z0-9]", str(fact)[at:at + len(value)]))
+
+
 def _same_slot(fact: str, store, exclude=()) -> list:
     mine = _slot(fact)
     if mine is None:
@@ -128,7 +148,7 @@ def replaceable(fact: str, store, exclude=()) -> Optional[dict]:
         if (not isinstance(meta, dict) or meta.get("sensitive") or AL.is_sensitive_fact(text)
                 or AL.is_sensitive_fact(fact) or store.is_pinned(int(old["id"]))
                 or int(old["id"]) in store.topic_blocked("visible")
-                or not _one_thing(_slot(fact), theirs)):
+                or not _one_thing(_slot(fact), theirs) or not _names_something(fact)):
             return None
         return {"id": int(old["id"]), "text": text}
     except Exception:                       # noqa: BLE001 - unsure is a card
@@ -157,6 +177,108 @@ def apply(store, new_id: int, old_id: int) -> str:
     if done == "moved":
         store.mark_corrected(int(new_id), target)
     return done
+
+
+# --------------------------------------------------------------------------
+#   A plain correction in ordinary chat, without the learner's wait
+# --------------------------------------------------------------------------
+#
+# The learner waits for a pause and then rests for minutes, because it asks the
+# AI model. "I live in Leeds now" needs no model: this writes the sentence the
+# learner would have written, and jarvis_auto_learn.after_pass puts it through
+# every check it always makes. Only a message that is ONE short plain statement
+# correcting ONE saved fact is taken. Everything else waits as before.
+
+_LEAD = re.compile(_PLAIN.pattern[:_PLAIN.pattern.rindex("(?:i|i'm")] + r"(?=(?:i|i'm|my)\b)", re.I)
+_TAIL = re.compile(r"[\s,]+(?:now|these days|instead|actually)$", re.I)
+#: A word that makes the statement more than "it is now this".
+_MORE = re.compile(
+    r"\b(?:not|never|no|or|for|at|on|to|by|if|so|still|also|too|again|only|just|soon|later|next|last|today"
+    r"|tonight|tomorrow|yesterday|week|weeks|month|months|year|years|day|days|weekend|weekends|right"
+    r"|sometimes|maybe|perhaps|probably|almost|nearly|basically|apparently|used|now|instead|than|like"
+    r"|i|you|he|she|they|we|it)\b", re.I)
+_TO_FACT = (
+    (re.compile(r"^i(?: now)? (live|work|drive) ", re.I), lambda m: f"The owner {m.group(1).lower()}s "),
+    (re.compile(r"^(?:i'm|i am)(?: now)? (living|working) ", re.I),
+     lambda m: f"The owner is {m.group(1).lower()} "),
+    (re.compile(r"^my (?:(?:new|current) )?", re.I), lambda m: "The owner's "),
+)
+_taken: "OrderedDict[str, None]" = OrderedDict()
+_taken_lock = threading.Lock()
+_TAKEN_MOST = 200
+
+
+def as_fact(text) -> str:
+    """The saved-fact sentence for a message that is one short plain statement
+    about the owner, or ""."""
+    said = str(text or "").replace("\u2019", "'").strip()
+    if not said or len(said) > 120 or "\n" in said or "?" in said:
+        return ""
+    m = _LEAD.match(said)
+    if not m:
+        return ""
+    rest = _TAIL.sub("", said[m.end():].rstrip(" .!")).strip()
+    if _JOINED.search(rest) or re.search(r"[.!:;]\s", rest):
+        return ""
+    for rx, put in _TO_FACT:
+        if rx.match(rest):
+            fact = rx.sub(put, rest, count=1)
+            got = _slot(fact)
+            if (got is None or not got[1] or len(got[1].split()) > _MOST_WORDS
+                    or _MORE.search(got[1]) or not _names_something(fact)):
+                return ""
+            return fact
+    return ""
+
+
+def was_taken(text) -> bool:
+    """Was this message already dealt with by quick()? The learner then leaves it out."""
+    with _taken_lock:
+        return " ".join(str(text or "").split()) in _taken
+
+
+def _take(text, on: bool) -> None:
+    key = " ".join(str(text or "").split())
+    with _taken_lock:
+        _taken.pop(key, None)
+        if on:
+            _taken[key] = None
+            while len(_taken) > _TAKEN_MOST:
+                _taken.popitem(last=False)
+
+
+def quick(messages, *, conversation_id=None, learning_on: bool = True, extract=None,
+          publish=None) -> Optional[dict]:
+    """The newest message, if it is a plain correction: after_pass's result, or
+    None when the learner should read it in its own time. Never raises."""
+    try:
+        import jarvis_auto_learn as AL
+        import jarvis_intake
+        last = messages[-1] if isinstance(messages, list) and messages else None
+        text = last.get("content") if isinstance(last, dict) and last.get("role") == "user" else None
+        if not isinstance(text, str) or not text.strip():
+            return None
+        _take(text, False)                  # said again: judged afresh
+        fact = as_fact(text)
+        if not fact or AL.check_settings(learning_on):
+            return None
+        mine = jarvis_intake.owner_turns(messages, jarvis_intake.ORIGIN_OWNER)
+        if not mine or mine[-1].get("content") != text:
+            return None                     # a game, a crisis, a command ...
+        if correctable(fact, [text], AL._store()) is None:
+            return None
+        if extract is None:
+            import jarvis_extract as extract  # type: ignore
+        put = extract.propose_verbatim(fact, source="conversation")
+        if not put.get("queued"):
+            return None
+        _take(text, True)
+        more = {"publish": publish} if publish else {}
+        return AL.after_pass([{"id": put["proposal_id"]}], [{"role": "user", "content": text}],
+                             conversation_id=conversation_id, learning_on=learning_on,
+                             extract=extract, by_rule=True, **more)
+    except Exception:                       # noqa: BLE001 - the learner reads it later
+        return None
 
 
 # --------------------------------------------------------------------------

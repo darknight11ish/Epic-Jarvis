@@ -3060,18 +3060,22 @@ def recheck_pending_proposals(*, model=None, ollama=None,
 
 
 def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
-               learning_on: bool = True, extract=None, publish: Callable = _publish) -> dict:
+               learning_on: bool = True, extract=None, publish: Callable = _publish,
+               by_rule: bool = False) -> dict:
     """Called by the learner after one pass, with what propose() just queued
     (`out`) and the owner turns it read (`turns`, [{"role", "content"}]).
     Saves the proposals that pass every check; the rest stay cards, with
     their reason noted. Returns {"saved": [fact ids], "cards": {pid: reason}}.
+    `by_rule`: a fixed rule wrote the proposal, not a model
+    (jarvis_memory_fix.quick). Every check on the fact still runs; only the
+    check of the learning model and the pass's own housekeeping are left out.
     Never raises."""
     result = {"saved": [], "cards": {}}
     # Q6A (owner's 2026-11-10 10:40 PT ruling): repair a bounded batch of facts
     # that were saved while no embedder was available, BEFORE the "nothing to
     # learn" early return below - a pass that learns nothing is exactly when a
     # keyword-only fact used to sit unembedded for ever. Never raises.
-    result["embedded"] = _backfill_embeddings_safely()
+    result["embedded"] = 0 if by_rule else _backfill_embeddings_safely()
     # The memory review's fix 1: cards nobody answered in a month leave the
     # queue (expired, not rejected). Before the early return, for the same
     # reason as the backfill: a pass that learns nothing still tidies.
@@ -3090,7 +3094,7 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
         if not pids:
             return result
         off = check_settings(learning_on)
-        batch = off or check_intake() or check_local_model(ollama, model)
+        batch = off or check_intake() or ("" if by_rule else check_local_model(ollama, model))
         # 2026-11-09: is this batch reason a FAULT (a broken check) or the
         # owner's own "off"? Only a fault becomes one banner and hides its
         # cards; his own off keeps the cards exactly as it always did.
@@ -3332,7 +3336,7 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
         # 2026-11-03 (Gemini Q3): the pending cards that only waited for the
         # reworded switch graduate by themselves once it is on, on every pass.
         # Only when it is on: off, there is nothing a recheck could change.
-        if paraphrase_on:
+        if paraphrase_on and not by_rule:
             try:
                 again = recheck_pending_proposals(model=model, ollama=ollama,
                                                   learning_on=learning_on,
@@ -3344,7 +3348,8 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                     result["saved"].append(fid)
         if result["saved"]:
             publish(result["saved"])
-            _entity_model_pass(result["saved"], ollama, model)
+            if not by_rule:
+                _entity_model_pass(result["saved"], ollama, model)
         # Counters, so a pass that saves nothing is visible as such rather
         # than as "no news" (2026-10-06).
         note_pass(saved=len(result["saved"]), carded=len(result["cards"]))
@@ -3467,8 +3472,20 @@ def after_remember(res, messages, *, conversation_id=None, learning_on: bool = T
     """Called by the learner right after "Remember: ..." was queued word for
     word (jarvis_intake.remember_from_turn's result is `res`). Saves it
     without a card when the newest turn passes every check. The model is not
-    involved, so there is no model to check. Never raises."""
+    involved, so there is no model to check. Never raises.
+
+    Called after every owner turn, so a plain correction that was not a
+    "Remember: ..." ("I live in Leeds now") is also dealt with here, at once
+    (jarvis_memory_fix.quick, 2026-12-22)."""
     result = {"saved": [], "cards": {}}
+    if res is None:
+        try:
+            import jarvis_memory_fix
+            return jarvis_memory_fix.quick(messages, conversation_id=conversation_id,
+                                           learning_on=learning_on, extract=extract,
+                                           publish=publish) or result
+        except Exception:                   # noqa: BLE001 - the learner reads it later
+            return result
     try:
         if not isinstance(res, dict) or not res.get("queued") \
                 or not isinstance(res.get("proposal_id"), int):

@@ -1243,7 +1243,18 @@ def propose(extract, messages, llm, *, source: str = "conversation",
     With the second graphics card's "Learning in the background" switch on
     and working, the model calls go there instead (jarvis_second_card.
     learning_llm - a loopback address, 127.0.0.1:11435). Otherwise, and if
-    that module is not installed, `llm` is used exactly as before."""
+    that module is not installed, `llm` is used exactly as before.
+
+    A plain correction already made at once (jarvis_memory_fix.quick) is left
+    out, so it is not learned a second time - or put back after an Undo."""
+    try:
+        import jarvis_memory_fix
+        messages = [m for m in messages or []
+                    if not (isinstance(m, dict) and jarvis_memory_fix.was_taken(m.get("content")))]
+        if not messages:
+            return []
+    except Exception:
+        pass
     follow_chat_lane(extract)
     try:
         import jarvis_second_card
