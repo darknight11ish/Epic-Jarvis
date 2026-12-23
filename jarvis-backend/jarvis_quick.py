@@ -8759,6 +8759,8 @@ _WATCH_START = (
     r"(?:start|begin|turn\s+on|switch\s+on)\s+watch(?:ing)?\s+with\s+me(?:\s+(?:for|of)\s+(?P<d2>.+))?",
     r"(?:start|begin)\s+watching\s+(?:my\s+)?screen(?:\s+(?:for|of)\s+(?P<d3>.+))?",
     r"watch\s+(?:my\s+)?screen\s+with\s+me(?:\s+(?:for|of)\s+(?P<d4>.+))?",
+    r"(?:(?:turn|switch)\s+on\s+)?watch(?:ing)?\s+(?:(?:my|this)\s+phone|my\s+screen)"
+    r"(?:\s+with\s+me)?(?:\s+(?:for|of)\s+(?P<d6>.+))?",
     r"watch\s+along(?:\s+with\s+me)?(?:\s+(?:for|of)\s+(?P<d5>.+))?",
 )
 _WATCH_STOP = re.compile(
@@ -9119,6 +9121,10 @@ SCREEN_PC_ONLY = ("Watch with me looks at this PC's screen, so it can only be st
                   "or asked about from this PC.")
 
 
+SCREEN_PHONE_ASK = ("To watch this phone, Android asks you to share the screen - nothing starts "
+                    "unless you say yes. Atlas needs to be open on the phone for that.")
+
+
 def _run_screen(intent: Intent, peer, local) -> Result:
     """"Watch with me" by voice or typing: jarvis_screen's one engine, at
     once, no card. Only from this PC - it is this PC's screen (stopping is
@@ -9129,6 +9135,21 @@ def _run_screen(intent: Intent, peer, local) -> Result:
     except Exception:
         return Result(SCREEN_MISSING, n)
     e = SC.ENGINE
+    # Asked FROM THE PHONE (2026-12-23): it is the phone's own screen. This PC
+    # starts nothing; the answer tells the app that asked, which checks its
+    # switches and then Android asks "share your screen?" every time.
+    # Only a request that SAYS it is the Android app (X-Jarvis-Surface).
+    try:
+        import jarvis_surface as SURF
+        phone = not SC.is_local(peer, local) and SURF.current() == SURF.PHONE
+    except Exception:
+        phone = False
+    if n == "screen_start" and phone:
+        return Result(SCREEN_PHONE_ASK, n, app_setting={"key": "phone_watch", "value": "on"})
+    if n == "screen_stop" and phone:
+        e.stop("owner")
+        return Result("Stopping any screen watching.", n,
+                      app_setting={"key": "phone_watch", "value": "off"})
     if n == "screen_stop":
         out = e.stop("owner")
         return Result("I've stopped watching." if out.get("stopped")

@@ -78,6 +78,8 @@ object AppSettingRoute {
         "quick_stop" to ON_OFF,
         "update_checks" to ON_OFF,
         "live_look" to listOf("full", "classic"),
+        // "Watch my screen", said or typed on this phone (2026-12-23).
+        "phone_watch" to ON_OFF,
     )
 
     /** The Text size buttons on the Appearance screen, smallest first. */

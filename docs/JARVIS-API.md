@@ -15932,9 +15932,14 @@ Whole sentences only, answered with no AI model like a timer:
 "stop watching", "stop watching my screen", "watch 20 more minutes", "keep
 watching a bit longer", "are you watching?". **Start, extend and the status
 answer only from this PC** (they are `local` verbs, 62.9); "stop watching"
-works from anywhere. Asked on a phone, "start" answers "Watch with me looks
-at this PC's screen, so it can only be started, extended ... from the PC" -
-the phone has its own button for its own screen. "Look at this" itself has
+works from anywhere. **Asked from the Android app** (`X-Jarvis-Surface`,
+2026-12-23), "watch my screen" (also "watch this phone", "turn on watch my
+screen") and "stop watching" mean the phone: the PC starts nothing and the
+reply's route carries `app_setting: {"key": "phone_watch", "value":
+"on"|"off"}`. The phone checks its own switches and Android asks to share the
+screen, every time. Asked from any other remote device, "start" answers "Watch
+with me looks at this PC's screen, so it can only be started, extended ...
+from the PC". "Look at this" itself has
 no phrase: it is a key (below) and the assistant gesture, because the words
 "look at this" would be about whatever is being said, not the screen.
 

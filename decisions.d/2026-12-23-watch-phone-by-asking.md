@@ -1,0 +1,1 @@
+- **2026-12-23 — Start phone screen watching by asking:** the owner chose "Screen watch by asking". The owner's own words on the phone start "Watch with me" there; Android's share question is still asked every time, the Security switch and Usage access are still needed, and the model still has no tool that starts watching. The PC starts nothing for a phone's request.

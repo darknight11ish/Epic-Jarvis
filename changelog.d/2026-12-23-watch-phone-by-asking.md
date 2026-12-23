@@ -1,0 +1,1 @@
+- **Ask Atlas to watch your phone's screen.** On the phone, type or say "watch my screen". Android still asks you to share the screen every time, and the same switches must be on as for the button. "Stop watching" stops it.

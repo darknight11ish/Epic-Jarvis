@@ -593,6 +593,9 @@ def t_quick_phrases():
         "Watch with me for 20 minutes": ("screen_start", 20.0),
         "watch with me for an hour": ("screen_start", 60.0),
         "start watching my screen": ("screen_start", None),
+        "watch my screen": ("screen_start", None),
+        "turn on watch my screen": ("screen_start", None),
+        "watch this phone with me for 20 minutes": ("screen_start", 20.0),
         "hey jarvis, watch with me please": ("screen_start", None),
         "stop watching": ("screen_stop", None),
         "stop watching my screen": ("screen_stop", None),
@@ -635,6 +638,18 @@ def t_quick_phrases():
         got = Q.run(Q.match("stop watching"), None, w.clock(), peer="100.101.102.103")
         check("stopping from a phone works (it only makes Jarvis look less)",
               w.engine.status()["state"] == "ended" and "stopped" in got.reply, got.reply)
+        import jarvis_surface as SURF
+        real = SURF.current
+        SURF.current = lambda: SURF.PHONE
+        try:
+            got = Q.run(Q.match("watch my screen"), None, w.clock(), peer="100.101.102.103")
+            check("the phone asking: the phone is told to watch itself, this PC starts nothing",
+                  got.app_setting == {"key": "phone_watch", "value": "on"}
+                  and w.engine.status()["state"] != "watching", got.reply)
+            got = Q.run(Q.match("stop watching"), None, w.clock(), peer="100.101.102.103")
+            check("... and told to stop", got.app_setting == {"key": "phone_watch", "value": "off"})
+        finally:
+            SURF.current = real
         got = Q.run(Q.match("stop watching"), None, w.clock(), peer="127.0.0.1")
         check("stopping when not watching says so", "wasn't watching" in got.reply)
     finally:

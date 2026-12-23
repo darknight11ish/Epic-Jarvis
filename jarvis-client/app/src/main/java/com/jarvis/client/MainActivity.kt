@@ -2498,6 +2498,10 @@ class MainActivity : FragmentActivity() {
             val settings = JarvisRuntime.settings
             val already = com.jarvis.client.net.AppSettingRoute.alreadyLine(change)
             when (change.key) {
+                // The same road as the button: its switches are checked, then
+                // Android's own "share your screen?" question is the yes.
+                "phone_watch" ->
+                    if (on) startPhoneWatch() else com.jarvis.client.net.ScreenWatch.requestStop()
                 "heard_sound" ->
                     if (settings.heardSound.value == on) JarvisRuntime.setNotice(already)
                     else settings.setHeardSound(on)
