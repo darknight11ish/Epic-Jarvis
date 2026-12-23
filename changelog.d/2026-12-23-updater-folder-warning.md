@@ -1,0 +1,1 @@
+- **Updates no longer warn that your program folder is old when it isn't.** Extra files you added there no longer stop it being brought up to date, and the warning now says what to do when you have edited a file.
