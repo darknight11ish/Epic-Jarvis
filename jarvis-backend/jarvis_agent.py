@@ -26637,7 +26637,7 @@ def _already_said_off(answer: str, line: str) -> bool:
     """The answer itself already says this tool is switched off and where to turn
     it on, so the same line under it would say it twice (field test of
     2026-12-22)."""
-    m = re.search(r'Settings, Tools, "([^"]+)" turns it on', line)
+    m = re.search(r'Settings, (?:Tools|What asks first), "([^"]+)" turns it on', line)
     said = str(answer or "").lower()
     return bool(m and "switched off" in said and "settings" in said
                 and m.group(1).lower() in said)
