@@ -658,6 +658,114 @@ window.JARVIS_SPEC = Object.freeze({
         "min": 0.05,
         "substeps_max": 1
       }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "The sixth face (2026-12-22): a grey striped cat sitting with its orb in its lap, ears that turn to a sound and a tail that is never quite still. Its own moves: it washes, kneads, stretches, chases its tail, pounces. All eight states, on the red panda's skeleton with a clock of its own: resting, ears or gills up to listen, looking into its orb to think, talking with the real voice, holding still and looking at you for approval, asleep in standby, a still concerned look at an error, dozing when banked.",
+        "pose": "see the red panda's entry: the same scheme, in critter-cubs.js and CatPose in CubPose.kt",
+        "shader": "jarvis-desktop/critters/common_head.sksl + cat.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py"
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced soft-body character",
+      "heavy": false,
+      "id": "cat",
+      "integrates_per_frame": false,
+      "name": "Cat",
+      "render": {
+        "fit": 1.0,
+        "max_px": 1800,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "The seventh face (2026-12-22): a round, smooth blue penguin with its orb on its feet and flippers that do its talking. Its own moves: it waddles, slides, shakes off water, spins, hops. All eight states, on the red panda's skeleton with a clock of its own: resting, ears or gills up to listen, looking into its orb to think, talking with the real voice, holding still and looking at you for approval, asleep in standby, a still concerned look at an error, dozing when banked.",
+        "pose": "see the red panda's entry: the same scheme, in critter-cubs.js and PenguinPose in CubPose.kt",
+        "shader": "jarvis-desktop/critters/common_head.sksl + penguin.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py"
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced soft-body character",
+      "heavy": false,
+      "id": "penguin",
+      "integrates_per_frame": false,
+      "name": "Penguin",
+      "render": {
+        "fit": 1.0,
+        "max_px": 1800,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "The eighth face (2026-12-22): a pink axolotl with a wide soft head, six feathery gills and a finned tail that never stops. Half afloat, it rolls, somersaults, ripples its gills and blows bubbles. All eight states, on the red panda's skeleton with a clock of its own: resting, ears or gills up to listen, looking into its orb to think, talking with the real voice, holding still and looking at you for approval, asleep in standby, a still concerned look at an error, dozing when banked.",
+        "pose": "see the red panda's entry: the same scheme, in critter-cubs.js and AxolotlPose in CubPose.kt",
+        "shader": "jarvis-desktop/critters/common_head.sksl + axolotl.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py"
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced soft-body character",
+      "heavy": false,
+      "id": "axolotl",
+      "integrates_per_frame": false,
+      "name": "Axolotl",
+      "render": {
+        "fit": 1.0,
+        "max_px": 1800,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "The ninth face (2026-12-22): a small teal dragon with short wings, a ridge down its back and an orb that is its own fire. Its own moves: it blows smoke rings, flutters, guards its orb, sneezes sparks. All eight states, on the red panda's skeleton with a clock of its own: resting, ears or gills up to listen, looking into its orb to think, talking with the real voice, holding still and looking at you for approval, asleep in standby, a still concerned look at an error, dozing when banked.",
+        "pose": "see the red panda's entry: the same scheme, in critter-cubs.js and DragonPose in CubPose.kt",
+        "shader": "jarvis-desktop/critters/common_head.sksl + dragon.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py"
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced soft-body character",
+      "heavy": false,
+      "id": "dragon",
+      "integrates_per_frame": false,
+      "name": "Dragon",
+      "render": {
+        "fit": 1.0,
+        "max_px": 1800,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
     }
   ],
   "frame_rate": {
@@ -749,7 +857,7 @@ window.JARVIS_SPEC = Object.freeze({
       "levels_why": "The ids stay low/medium/high/max so settings saved before the rename still work. The lowest is 'Lower', not 'Battery saver': the phone already has a Battery saver switch, which overrides all of this. desktop_scale is the share of the screen's own pixels the animal is traced at, then enlarged; desktop_supersample 2 traces 2x2 samples per screen pixel and averages them down (the audit measured edge error 9.4 -> 3.2 on 255 for the panda at 240 px). phone_trace is the share of the phone's full resolution the animal is traced at before it is enlarged.",
       "no_shadow_below_px": 200,
       "no_shadow_why": "The soft shadow is skipped (uNoShadow = 1) when the animal's square is drawn under 200 device pixels, or at Lower: at that size it is a few pixels of shading, and it is about a sixth of the panda's cost.",
-      "note": "Owner, 2026-09-28: 'Sharp animals on capable hardware'. The four animal faces (red panda, pygmy owl, sea otter, monkey) and the robot are ray-traced per pixel, so how many pixels they are traced at decides how sharp their edges are and how much graphics work they cost. Both apps read these numbers: the desktop from this file (faces-spec.js), the phone from Kotlin constants that SpecDriftTest holds to it.",
+      "note": "Owner, 2026-09-28: 'Sharp animals on capable hardware'. The animal faces (red panda, pygmy owl, sea otter, monkey, cat, penguin, axolotl, dragon) and the robot are ray-traced per pixel, so how many pixels they are traced at decides how sharp their edges are and how much graphics work they cost. Both apps read these numbers: the desktop from this file (faces-spec.js), the phone from Kotlin constants that SpecDriftTest holds to it.",
       "rest_fps": {
         "auto_happening": 0,
         "auto_headroom": 60,
@@ -2057,6 +2165,24 @@ window.JARVIS_SPEC = Object.freeze({
     "depth_gain_why": "Exponent on the perspective depth factor `d` returned by proj(). d is read only for particle size and alpha, never position, so raising it makes the far side of a cloud smaller and fainter and the near side larger and brighter - the one change that makes the most 3D faces read as volumes at once. 1.0 is raw perspective.",
     "fallback": "Every GPU face keeps its CPU path and uses it whenever the context is missing, blocked or lost. A watchdog also gives the GPU back if a shader-rendered frame exceeds three times the frame budget (or 48 ms, whichever is larger) three times running - which is what happens on a software GL driver, where the CPU path is genuinely faster.",
     "gpu_faces": {
+      "axolotl": {
+        "android": "RuntimeShader (AGSL), same source, traced at reduced resolution and enlarged like the panda.",
+        "kind": "sdf_raymarch",
+        "web": "WebGL2 fragment shader; a flat canvas axolotl as the fallback.",
+        "why": "The same scheme as the red panda, on the same skeleton."
+      },
+      "cat": {
+        "android": "RuntimeShader (AGSL), same source, traced at reduced resolution and enlarged like the panda.",
+        "kind": "sdf_raymarch",
+        "web": "WebGL2 fragment shader; a flat canvas cat as the fallback.",
+        "why": "The same scheme as the red panda, on the same skeleton."
+      },
+      "dragon": {
+        "android": "RuntimeShader (AGSL), same source, traced at reduced resolution and enlarged like the panda.",
+        "kind": "sdf_raymarch",
+        "web": "WebGL2 fragment shader; a flat canvas dragon as the fallback.",
+        "why": "The same scheme as the red panda, on the same skeleton."
+      },
       "membrane": {
         "android": "GLES 3.0 indexed mesh; the Verlet step stays in Kotlin.",
         "kind": "cpu_sim_gpu_mesh",
@@ -2074,6 +2200,12 @@ window.JARVIS_SPEC = Object.freeze({
         "kind": "sdf_raymarch",
         "web": "WebGL2 fragment shader, one pass, full display resolution.",
         "why": "One full lighting solve per pixel. On a CPU it can only be computed into a small buffer and stretched, which is what read as low resolution: a 140 px buffer on a 1089 px display is a 7.8x upscale."
+      },
+      "penguin": {
+        "android": "RuntimeShader (AGSL), same source, traced at reduced resolution and enlarged like the panda.",
+        "kind": "sdf_raymarch",
+        "web": "WebGL2 fragment shader; a flat canvas penguin as the fallback.",
+        "why": "The same scheme as the red panda, on the same skeleton."
       },
       "pygmyowl": {
         "android": "RuntimeShader (AGSL), same source, traced at reduced resolution and enlarged like the panda.",

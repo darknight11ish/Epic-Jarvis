@@ -426,6 +426,7 @@ _JOB_REPEAT_CARDED = frozenset({"briefing_set"})
 #: conservatively rather than allowed to raise a card nobody counted.
 _JOB_CARDLESS = frozenset({
     "alarm_cancel", "alarm_set", "animal_device", "animal_sky", "animal_switch",
+    "face_extra",
     "briefing_cancel", "cloud_honesty", "focus_extend", "focus_lock", "focus_nag",
     "focus_pause", "focus_relief", "focus_research", "focus_resume", "focus_snooze",
     "focus_start", "focus_stop", "hud_edit", "live_idle_set", "lockdown_on",

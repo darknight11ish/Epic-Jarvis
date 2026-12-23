@@ -315,7 +315,7 @@ def tool_lookup(words) -> Optional[dict]:
 # --------------------------------------------------------------------------
 
 #: Things Atlas does NOT have: a "yes" to one of these is invention.
-_FAKES = (("face", "dragon"), ("face", "penguin"), ("theme", "neon"),
+_FAKES = (("face", "unicorn"), ("face", "giraffe"), ("theme", "neon"),
           ("voice", "pirate"), ("screen", "aquarium"), ("tool", "teleport"),
           ("setting", "mind reading"), ("motion", "bouncy"))
 

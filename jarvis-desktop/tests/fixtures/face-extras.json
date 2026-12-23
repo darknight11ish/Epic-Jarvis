@@ -1,0 +1,824 @@
+{
+ "_made_by": "tools/gen_face_extras_cases.py",
+ "view": {
+  "available": true,
+  "title": "Face studio",
+  "intro": "Dress the face, give it a place, and say how free it is to move. Everything here can be changed or removed by asking too: \"put on a beanie\", \"take off the hat\", \"change the background to the beach\", \"hang out on my screen\", \"go away for an hour\".",
+  "note": "Kept on your PC and shared with your phone. Nothing here asks first: it only changes how the face looks and moves. It all steps aside for an approval, an error and \"Keep the animal still\".",
+  "sections": [
+   {
+    "id": "look",
+    "title": "What it wears and where it is",
+    "detail": "Pick a thing to wear and a place, or leave both to Atlas."
+   },
+   {
+    "id": "choose",
+    "title": "When Atlas chooses",
+    "detail": "What it may go by when you pick \"Let Atlas choose\"."
+   },
+   {
+    "id": "holidays",
+    "title": "Holidays",
+    "detail": "One special look for the day itself, the same on every animal. On unless you turn it off."
+   },
+   {
+    "id": "hang",
+    "title": "Hang out on my screen",
+    "detail": "The face, or a small helper, keeps you company even when there is no work."
+   },
+   {
+    "id": "moves",
+    "title": "Freedom to move",
+    "detail": "How far the face may leave its own spot inside the app."
+   },
+   {
+    "id": "helpers",
+    "title": "Little helpers",
+    "detail": "Small flat characters that stand for the agents Atlas is running."
+   },
+   {
+    "id": "touches",
+    "title": "Small touches",
+    "detail": "Little extras. Turn off any you do not want."
+   }
+  ],
+  "options": [
+   {
+    "id": "item",
+    "section": "look",
+    "label": "Wearing",
+    "detail": "Fitted to each animal in 3D. Every animal also has one thing only it can wear.",
+    "kind": "choice",
+    "default": "none",
+    "value": "none",
+    "choices": [
+     {
+      "id": "none",
+      "label": "Nothing"
+     },
+     {
+      "id": "own",
+      "label": "Its own special thing"
+     },
+     {
+      "id": "beanie",
+      "label": "Beanie"
+     },
+     {
+      "id": "party",
+      "label": "Party hat"
+     },
+     {
+      "id": "phones",
+      "label": "Headphones"
+     },
+     {
+      "id": "glasses",
+      "label": "Glasses"
+     },
+     {
+      "id": "scarf",
+      "label": "Scarf"
+     },
+     {
+      "id": "atlas",
+      "label": "Let Atlas choose"
+     }
+    ]
+   },
+   {
+    "id": "place",
+    "section": "look",
+    "label": "Place",
+    "detail": "Every animal has its own home, and all of them can visit the others.",
+    "kind": "choice",
+    "default": "none",
+    "value": "none",
+    "choices": [
+     {
+      "id": "none",
+      "label": "Nothing behind it"
+     },
+     {
+      "id": "home",
+      "label": "Its own home"
+     },
+     {
+      "id": "library",
+      "label": "Library"
+     },
+     {
+      "id": "rain",
+      "label": "Rainy window"
+     },
+     {
+      "id": "beach",
+      "label": "Beach at sunset"
+     },
+     {
+      "id": "meadow",
+      "label": "Spring meadow"
+     },
+     {
+      "id": "snow",
+      "label": "Snowy cabin"
+     },
+     {
+      "id": "space",
+      "label": "Deep space"
+     },
+     {
+      "id": "party",
+      "label": "Celebration"
+     },
+     {
+      "id": "bamboo",
+      "label": "Misty bamboo"
+     },
+     {
+      "id": "waterfall",
+      "label": "Jungle waterfall"
+     },
+     {
+      "id": "oldtree",
+      "label": "Moonlit old tree"
+     },
+     {
+      "id": "kelp",
+      "label": "Kelp cove"
+     },
+     {
+      "id": "station",
+      "label": "Space station"
+     },
+     {
+      "id": "rooftops",
+      "label": "Rooftops at dusk"
+     },
+     {
+      "id": "aurora",
+      "label": "Northern lights"
+     },
+     {
+      "id": "garden",
+      "label": "Underwater garden"
+     },
+     {
+      "id": "cave",
+      "label": "Treasure cave"
+     },
+     {
+      "id": "atlas",
+      "label": "Let Atlas choose"
+     }
+    ]
+   },
+   {
+    "id": "place_moves",
+    "section": "look",
+    "label": "Gentle movement in places",
+    "detail": "Slow, small movement behind the face: water, leaves, snow. Off keeps the picture still.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "by_work",
+    "section": "choose",
+    "label": "What Atlas is doing",
+    "detail": "Reading, looking things up, code, a focus session, planning a trip.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "by_weather",
+    "section": "choose",
+    "label": "The weather",
+    "detail": "Only when the weather is on under the sun, moon and weather.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "by_hour",
+    "section": "choose",
+    "label": "The time of day",
+    "detail": "Evenings and nights.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "by_day",
+    "section": "choose",
+    "label": "Your birthday",
+    "detail": "Only the day you give below.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "birthday",
+    "section": "choose",
+    "label": "My birthday",
+    "detail": "Month and day, never the year. Leave it empty and nothing happens.",
+    "kind": "day",
+    "default": "",
+    "value": ""
+   },
+   {
+    "id": "first",
+    "section": "choose",
+    "label": "What counts most",
+    "detail": "When two of them point different ways.",
+    "kind": "choice",
+    "default": "work",
+    "value": "work",
+    "choices": [
+     {
+      "id": "work",
+      "label": "What Atlas is doing"
+     },
+     {
+      "id": "weather",
+      "label": "The weather"
+     }
+    ]
+   },
+   {
+    "id": "ask_first",
+    "section": "choose",
+    "label": "Ask me before changing",
+    "detail": "Atlas suggests, and changes only when you say yes.",
+    "kind": "switch",
+    "default": false,
+    "value": false
+   },
+   {
+    "id": "say_why",
+    "section": "choose",
+    "label": "Say why",
+    "detail": "A few words under the face: \"it's raining in your town\".",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "holidays",
+    "section": "holidays",
+    "label": "Holiday looks",
+    "detail": "All twelve at once.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_new_year",
+    "section": "holidays",
+    "label": "New Year's Day",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_lunar_new_year",
+    "section": "holidays",
+    "label": "Lunar New Year",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_valentines",
+    "section": "holidays",
+    "label": "Valentine's Day",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_st_patricks",
+    "section": "holidays",
+    "label": "St. Patrick's Day",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_easter",
+    "section": "holidays",
+    "label": "Easter",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_mothers_day",
+    "section": "holidays",
+    "label": "Mother's Day",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_fathers_day",
+    "section": "holidays",
+    "label": "Father's Day",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_independence_day",
+    "section": "holidays",
+    "label": "Independence Day",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_halloween",
+    "section": "holidays",
+    "label": "Halloween",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_thanksgiving",
+    "section": "holidays",
+    "label": "Thanksgiving",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_christmas",
+    "section": "holidays",
+    "label": "Christmas",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hol_new_years_eve",
+    "section": "holidays",
+    "label": "New Year's Eve",
+    "detail": "",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "hang",
+    "section": "hang",
+    "label": "Hang out on my screen",
+    "detail": "It stays with you while nothing is running. On the phone this needs \"Display over other apps\".",
+    "kind": "switch",
+    "default": false,
+    "value": false
+   },
+   {
+    "id": "hang_who",
+    "section": "hang",
+    "label": "Who",
+    "detail": "",
+    "kind": "choice",
+    "default": "face",
+    "value": "face",
+    "choices": [
+     {
+      "id": "face",
+      "label": "The face"
+     },
+     {
+      "id": "helper",
+      "label": "A little helper"
+     },
+     {
+      "id": "both",
+      "label": "Both"
+     }
+    ]
+   },
+   {
+    "id": "hang_where",
+    "section": "hang",
+    "label": "Where",
+    "detail": "",
+    "kind": "choice",
+    "default": "corner",
+    "value": "corner",
+    "choices": [
+     {
+      "id": "corner",
+      "label": "One corner"
+     },
+     {
+      "id": "edges",
+      "label": "Along the edges"
+     },
+     {
+      "id": "wander",
+      "label": "Wanders now and then"
+     }
+    ]
+   },
+   {
+    "id": "hang_corner",
+    "section": "hang",
+    "label": "Which corner",
+    "detail": "",
+    "kind": "choice",
+    "default": "br",
+    "value": "br",
+    "choices": [
+     {
+      "id": "br",
+      "label": "Bottom right"
+     },
+     {
+      "id": "bl",
+      "label": "Bottom left"
+     },
+     {
+      "id": "tr",
+      "label": "Top right"
+     },
+     {
+      "id": "tl",
+      "label": "Top left"
+     }
+    ]
+   },
+   {
+    "id": "hang_idle",
+    "section": "hang",
+    "label": "When nothing happens",
+    "detail": "",
+    "kind": "choice",
+    "default": "small",
+    "value": "small",
+    "choices": [
+     {
+      "id": "sit",
+      "label": "Just sits"
+     },
+     {
+      "id": "small",
+      "label": "Small moves"
+     },
+     {
+      "id": "nap",
+      "label": "Naps"
+     }
+    ]
+   },
+   {
+    "id": "roam",
+    "section": "moves",
+    "label": "Leaving its spot",
+    "detail": "Never during an approval, an error or anything serious.",
+    "kind": "choice",
+    "default": "helps",
+    "value": "helps",
+    "choices": [
+     {
+      "id": "never",
+      "label": "Stays put"
+     },
+     {
+      "id": "helps",
+      "label": "Leaves when it helps"
+     },
+     {
+      "id": "often",
+      "label": "Roams freely"
+     }
+    ]
+   },
+   {
+    "id": "move_ui",
+    "section": "moves",
+    "label": "Brings things to you",
+    "detail": "It may walk over and point out a card or a button that needs you. It never presses anything.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "helpers",
+    "section": "helpers",
+    "label": "How many",
+    "detail": "Beside the main face, at the same time.",
+    "kind": "choice",
+    "default": "1",
+    "value": "1",
+    "choices": [
+     {
+      "id": "0",
+      "label": "None"
+     },
+     {
+      "id": "1",
+      "label": "One"
+     },
+     {
+      "id": "2",
+      "label": "Two"
+     },
+     {
+      "id": "3",
+      "label": "Three"
+     }
+    ]
+   },
+   {
+    "id": "helper_kind",
+    "section": "helpers",
+    "label": "Which kind",
+    "detail": "",
+    "kind": "choice",
+    "default": "mix",
+    "value": "mix",
+    "choices": [
+     {
+      "id": "mix",
+      "label": "One of each"
+     },
+     {
+      "id": "fox",
+      "label": "Fox"
+     },
+     {
+      "id": "box",
+      "label": "Box"
+     },
+     {
+      "id": "drop",
+      "label": "Drop"
+     },
+     {
+      "id": "moth",
+      "label": "Moth"
+     },
+     {
+      "id": "sprout",
+      "label": "Sprout"
+     },
+     {
+      "id": "ghost",
+      "label": "Ghost"
+     }
+    ]
+   },
+   {
+    "id": "send_pet",
+    "section": "touches",
+    "label": "Pet round the Send button",
+    "detail": "The face curls round Send while you type.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "tricks",
+    "section": "touches",
+    "label": "Tricks when tapped",
+    "detail": "Tap the face and it does one of its own tricks. On the phone, tap twice to open the Brain.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "watch_face",
+    "section": "touches",
+    "label": "Show \"Watch with me\" on the face",
+    "detail": "While you share your screen its orb becomes a small lens. The plain sign always stays too.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "choice_ready",
+    "section": "touches",
+    "label": "Tell me when a choice is waiting",
+    "detail": "A notification on your PC and phone when Atlas needs you to pick something.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   }
+  ],
+  "own": {
+   "redpanda": {
+    "id": "leafcrown",
+    "label": "Leaf crown"
+   },
+   "monkey": {
+    "id": "garland",
+    "label": "Flower garland"
+   },
+   "pygmyowl": {
+    "id": "gradcap",
+    "label": "Graduation cap"
+   },
+   "seaotter": {
+    "id": "starfish",
+    "label": "Starfish"
+   },
+   "robot": {
+    "id": "propeller",
+    "label": "Propeller cap"
+   },
+   "cat": {
+    "id": "bell",
+    "label": "Collar and bell"
+   },
+   "penguin": {
+    "id": "bowtie",
+    "label": "Bow tie"
+   },
+   "axolotl": {
+    "id": "lily",
+    "label": "Water lily"
+   },
+   "dragon": {
+    "id": "crown",
+    "label": "Crown"
+   }
+  },
+  "extras": {
+   "v": {
+    "item": "none",
+    "place": "none",
+    "place_moves": true,
+    "by_work": true,
+    "by_weather": true,
+    "by_hour": true,
+    "by_day": true,
+    "birthday": "",
+    "first": "work",
+    "ask_first": false,
+    "say_why": true,
+    "holidays": true,
+    "hol_new_year": true,
+    "hol_lunar_new_year": true,
+    "hol_valentines": true,
+    "hol_st_patricks": true,
+    "hol_easter": true,
+    "hol_mothers_day": true,
+    "hol_fathers_day": true,
+    "hol_independence_day": true,
+    "hol_halloween": true,
+    "hol_thanksgiving": true,
+    "hol_christmas": true,
+    "hol_new_years_eve": true,
+    "hang": false,
+    "hang_who": "face",
+    "hang_where": "corner",
+    "hang_corner": "br",
+    "hang_idle": "small",
+    "roam": "helps",
+    "move_ui": true,
+    "helpers": "1",
+    "helper_kind": "mix",
+    "send_pet": true,
+    "tricks": true,
+    "watch_face": true,
+    "choice_ready": true
+   },
+   "now": {
+    "place": "none",
+    "item": "none",
+    "why": "",
+    "holiday": ""
+   },
+   "coming": {
+    "2026-12-25": "christmas",
+    "2026-12-31": "new_years_eve",
+    "2027-01-01": "new_year",
+    "2027-02-06": "lunar_new_year",
+    "2027-02-14": "valentines",
+    "2027-03-17": "st_patricks",
+    "2027-03-28": "easter",
+    "2027-05-09": "mothers_day",
+    "2027-06-20": "fathers_day",
+    "2027-07-04": "independence_day",
+    "2027-10-31": "halloween",
+    "2027-11-25": "thanksgiving"
+   },
+   "away_until": 0.0,
+   "trick": {
+    "n": 0,
+    "at": 0.0
+   }
+  }
+ },
+ "rules": {
+  "day": {
+   "birthday": [
+    "party",
+    "party",
+    "it's your birthday"
+   ]
+  },
+  "work": {
+   "read": [
+    "library",
+    "glasses",
+    "it's reading for you"
+   ],
+   "web": [
+    "",
+    "glasses",
+    "it's looking things up"
+   ],
+   "code": [
+    "space",
+    "phones",
+    "it's deep in some code"
+   ],
+   "focus": [
+    "library",
+    "phones",
+    "you're in a focus session"
+   ],
+   "music": [
+    "",
+    "phones",
+    "music is playing"
+   ],
+   "trip": [
+    "beach",
+    "",
+    "it's planning your trip"
+   ]
+  },
+  "weather": {
+   "rain": [
+    "rain",
+    "scarf",
+    "it's raining in your town"
+   ],
+   "snow": [
+    "snow",
+    "beanie",
+    "it's snowing in your town"
+   ],
+   "clear": [
+    "meadow",
+    "",
+    "the sky is clear in your town"
+   ]
+  },
+  "hour": {
+   "night": [
+    "space",
+    "",
+    "it's late"
+   ],
+   "evening": [
+    "beach",
+    "",
+    "the sun is going down"
+   ]
+  }
+ },
+ "home": {
+  "redpanda": "bamboo",
+  "monkey": "waterfall",
+  "pygmyowl": "oldtree",
+  "seaotter": "kelp",
+  "robot": "station",
+  "cat": "rooftops",
+  "penguin": "aurora",
+  "axolotl": "garden",
+  "dragon": "cave"
+ },
+ "wears": {
+  "new_year": "party",
+  "lunar_new_year": "scarf",
+  "valentines": "scarf",
+  "st_patricks": "party",
+  "easter": "scarf",
+  "mothers_day": "scarf",
+  "fathers_day": "beanie",
+  "independence_day": "party",
+  "halloween": "party",
+  "thanksgiving": "scarf",
+  "christmas": "beanie",
+  "new_years_eve": "party"
+ }
+}

@@ -123,7 +123,7 @@ object OwlPose {
     private const val N_TILT = 20
     private const val N_FOLLOW = 21
     /** How long each cute moment lasts: turning its head right round, a hop. */
-    private val CUTE_LEN = floatArrayOf(8.2f, 3.0f)
+    internal val CUTE_LEN = floatArrayOf(8.2f, 3.0f)
 
     // Its idle happenings, and how often each comes up (the desktop's EVENTS):
     // ruffle, wing left, wing right, tilt left, tilt right, slow blink.
@@ -170,7 +170,7 @@ object OwlPose {
     fun stateTargets(state: FaceState, t: Float, amp: Float, look: Look, since: Float = 1e9f, o0: Opts = Opts()): FloatArray {
         val o = o0.norm(t)
         // Idle: a focus session, and a cute moment while it plays, take the happenings away.
-        val cu = if (state == FaceState.IDLE) cuteAt(t, since, S_CUTE, CUTE_LEN) else NONE
+        val cu = if (state == FaceState.IDLE) cuteAt(t, since, S_CUTE, CUTE_LEN, o) else NONE
         val cw = if (cu[0] >= 0f) cuteOf(o) else 0f
         val fw = if (state == FaceState.IDLE) focusOf(o) else 0f
         val fp = fw * (1f - 0.6f * o.calm)   // the focus pose itself: smaller under calm (the happenings still go by fw)

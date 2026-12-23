@@ -1,0 +1,107 @@
+// ---- the shared frame of the four CUBS (cat, penguin, axolotl, dragon) ----
+//
+// tools/gen_critters.py puts this where an animal's file says
+// "//@include cub_frame.sksl", and cub_body.sksl at the end of it. The cubs
+// share the red panda's skeleton (critter-cubs.js), so what they are asked for
+// here is what redpanda.sksl has, plus uFeet and uFan. Each cub's own file
+// supplies its constants above this line and its shapes and colours below it.
+
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float uBreath;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float3 uEarL0;
+uniform float3 uEarL1;
+uniform float3 uEarL2;
+uniform float3 uEarR0;
+uniform float3 uEarR1;
+uniform float3 uEarR2;
+uniform float3 uFace;      // eye open L, eye open R, brow
+uniform float3 uMouth;     // open, wide, round - all 0 unless it is speaking
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float3 uShL;
+uniform float3 uShR;
+uniform float3 uPawL;
+uniform float3 uPawR;
+uniform float4 uTail0;
+uniform float4 uTail1;
+uniform float4 uTail2;
+uniform float4 uTail3;
+uniform float4 uTail4;
+uniform float4 uTail5;
+
+uniform float4 uFeet;      // how high each foot is lifted (L, R), how far they part, how far they hang
+uniform float4 uFan;       // wings or gills: how far open L, R; the trick's glow; spare
+
+// Part ids. Returned beside the distance so the shading knows what it hit.
+const float ID_BODY = 1.0;
+const float ID_LIMB = 2.0;
+const float ID_HEAD = 3.0;
+const float ID_EYE = 4.0;
+const float ID_NOSE = 5.0;
+const float ID_MOUTH = 6.0;
+const float ID_EAR = 7.0;
+const float ID_TAIL = 8.0;
+
+const float ID_WING = 10.0;
+const float3 INK = float3(0.004, 0.004, 0.006);
+const float CAM_DIST = 3.35;
+const float CAM_PITCH = 0.0;
+const float BOUND_R = 1.55;
+
+float3 toBody(float3 p) {
+    float3 v = p - uBodyPos;
+    return float3(dot(uBodyR0, v), dot(uBodyR1, v), dot(uBodyR2, v));
+}
+float3 toHead(float3 p) {
+    float3 v = p - uNeck;
+    return float3(dot(uHeadR0, v), dot(uHeadR1, v), dot(uHeadR2, v)) / HEAD_S;
+}
+float2 eyeAt() { return EYE_AT + 0.012 * uLook; }
+float3 toEarL(float3 h) {
+    float3 v = h - float3(-EAR_AT.x, EAR_AT.yz);
+    return float3(dot(uEarL0, v), dot(uEarL1, v), dot(uEarL2, v));
+}
+float3 toEarR(float3 h) {
+    float3 v = h - EAR_AT;
+    return float3(dot(uEarR0, v), dot(uEarR1, v), dot(uEarR2, v));
+}
+// One leg: `at` is its middle, `r` its size; a lifted foot tips up with it.
+float legsOf(float3 b, float3 at, float3 r) {
+    float up = b.x < 0.0 ? uFeet.x : uFeet.y;
+    return sdEllipsoid(float3(abs(b.x) - at.x - uFeet.z, b.y - at.y - up + uFeet.w, b.z - at.z + 0.4 * up), r);
+}
+// The rounded end of each arm is its paw.
+float partArms(float3 p) {
+    return min(sdCapsule(p, uShL, uPawL, ARM_R), sdCapsule(p, uShR, uPawR, ARM_R));
+}
+// The tail: five segments, `r0` thick at its root and `r1` at its tip.
+float tailOf(float3 p, float r0, float r1) {
+    float s = (r1 - r0) * 0.25;
+    float d = sdCapsule(p, uTail0.xyz, uTail1.xyz, r0);
+    d = smin(d, sdCapsule(p, uTail1.xyz, uTail2.xyz, r0 + s), 0.05);
+    d = smin(d, sdCapsule(p, uTail2.xyz, uTail3.xyz, r0 + 2.0 * s), 0.05);
+    d = smin(d, sdCapsule(p, uTail3.xyz, uTail4.xyz, r0 + 3.0 * s), 0.05);
+    return smin(d, sdCapsule(p, uTail4.xyz, uTail5.xyz, r1), 0.05);
+}
+// The mouth: the panda's (redpanda.sksl explains it), placed and widened by
+// MOUTH_AT (the lip's height, how far forward) and MOUTH_W (1: the panda's width).
+float4 mouthSize() {
+    float3 m = uMouth;
+    return float4(MOUTH_AT.x, MOUTH_SMILE + 0.008 * m.y, (0.052 + 0.036 * m.y - 0.025 * m.z + 0.024 * m.x) * MOUTH_W,
+                  m.x * (0.10 - 0.040 * m.y + 0.034 * m.z));
+}
+float mouthH() { return 0.0015 + uMouth.x * (0.035 + dot(uMouth.yz, float2(-0.014, 0.012))); }
+float mouthCarve(float3 h) {
+    float3 m = uMouth;
+    float a = (0.034 + dot(m, float3(0.024, 0.030, -0.020))) * MOUTH_W;
+    float hh = mouthH();
+    float bend = (0.36 * MOUTH_SMILE + 0.0029 * m.y) * h.x * h.x / (a * a);
+    return max(sdEllipsoid(h - float3(0.0, MOUTH_AT.x - 0.004 - hh + bend, MOUTH_AT.y - 0.012 * m.z), float3(a, hh, 0.075)), -hh)
+           + max(0.02 - 0.08 * m.x, 0.0);
+}

@@ -111,6 +111,13 @@ const HUD_FILES = ["jarvis_hud.html", "jarvis-backend/jarvis_hud.html"];
 const SAFE_HTML_SITES = [
   {
     file: "faces.html",
+    rhs: /^LIFE\.was\b/,
+    exprs: [],
+    why: "LIFE.was is JarvisScene.crew()'s SVG (face-scene.js), built only from " +
+      "numbers, flags and a helper kind checked against JarvisScene.KINDS.",
+  },
+  {
+    file: "faces.html",
     rhs: /^`<span class="sw"/,
     exprs: ["swatchFor(st.id)", "st.name"],
     why: "SPEC is window.JARVIS_SPEC, compiled from jarvis-visual-spec.json " +

@@ -165,6 +165,9 @@ import com.jarvis.client.ui.parts.Pill
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Primary
 import com.jarvis.client.ui.parts.Quiet
+import com.jarvis.client.ui.parts.faceHome
+import com.jarvis.client.ui.parts.facePerch
+import com.jarvis.client.ui.parts.sendPet
 import com.jarvis.client.ui.parts.RemindersIcon
 import com.jarvis.client.ui.parts.Rule
 import com.jarvis.client.ui.parts.SettingsIcon
@@ -3384,8 +3387,12 @@ private fun HandlePill() {
  * long press pets it (awake and connected; see the caller) - a long press
  * there is petting, so it does not open the Brain
  * (AnimalNow.pressOpensBrain says when a press still opens it).
+ *
+ * [trick]: whether one tap is a trick just now (ExtrasNow.tapIsTrick: an idle
+ * animal, with "Tricks when tapped" on). Then a second tap straight after it
+ * opens the Brain. TalkBack's own action always opens it at once.
  */
-private fun Modifier.tapThrough(label: String, character: Boolean, onTap: () -> Unit): Modifier = this
+private fun Modifier.tapThrough(label: String, character: Boolean, trick: () -> Boolean = { false }, onTap: () -> Unit): Modifier = this
     // Merged so TalkBack reads the face's own live description ("Jarvis is
     // idle") on the same node that offers the action.
     .semantics(mergeDescendants = true) {
@@ -3405,7 +3412,16 @@ private fun Modifier.tapThrough(label: String, character: Boolean, onTap: () -> 
             // than the petting hold, the same threshold FaceView pets at.
             // With Petting off, or on any other face, every tap opens it, as
             // before. The switch is read as the finger lifts.
-            if (up != null && AnimalNow.pressOpensBrain(up.uptimeMillis - down.uptimeMillis, character)) onTap()
+            if (up == null || !AnimalNow.pressOpensBrain(up.uptimeMillis - down.uptimeMillis, character)) return@awaitEachGesture
+            if (trick()) {
+                // FaceView plays the trick; only a second tap opens the Brain.
+                val again = withTimeoutOrNull(viewConfiguration.doubleTapTimeoutMillis) {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                } ?: return@awaitEachGesture
+                val lift = waitForUpOrCancellation(PointerEventPass.Initial) ?: return@awaitEachGesture
+                if (!AnimalNow.pressOpensBrain(lift.uptimeMillis - again.uptimeMillis, character)) return@awaitEachGesture
+            }
+            onTap()
         }
     }
 
@@ -3490,6 +3506,7 @@ private fun FaceBlock(
                                     character = state.face is CritterFace &&
                                         !state.faceOffline &&
                                         com.jarvis.client.face.CritterPose.awake(state.faceState),
+                                    trick = { com.jarvis.client.face.ExtrasNow.tapIsTrick(state.face is CritterFace, state.faceState) },
                                     onTap = actions.onOpenBrain,
                                 )
                             } else {
@@ -3505,7 +3522,8 @@ private fun FaceBlock(
                         face = state.face,
                         bindings = state.bindings,
                         notches = state.attention.pending,
-                        modifier = Modifier.fillMaxSize(),
+                        // It may go for a walk (FaceLifeLayer); its place is empty then.
+                        modifier = Modifier.fillMaxSize().faceHome(),
                         // Both levels were being measured and thrown away. The recorder
                         // computes an RMS per audio buffer and the speaker one per chunk,
                         // precisely so the reactor breathes with the real voice rather than
@@ -6296,6 +6314,7 @@ private fun Composer(
         Box(
             Modifier
                 .weight(1f)
+                .facePerch()
                 .clip(radii.controlShape)
                 .background(chrome.surface2)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -6345,6 +6364,16 @@ private fun Composer(
         Box(
             Modifier
                 .height(48.dp)
+                // A small copy of the face curls round it while there is
+                // something to send. A picture: it takes no touch.
+                .sendPet(
+                    face = state.face,
+                    words = text,
+                    sending = state.streaming,
+                    quiet = state.faceSerious || state.faceOffline || state.attention.pending > 0 ||
+                        state.faceState == FaceState.APPROVAL || state.faceState == FaceState.ERROR,
+                    still = state.stillAnimal || state.calmMotion,
+                )
                 .clip(radii.controlShape)
                 .background(
                     when {

@@ -1,0 +1,79 @@
+package com.jarvis.client
+
+import com.jarvis.client.net.FaceStudio
+import com.jarvis.client.ui.OpenPlace
+import com.jarvis.client.ui.Screen
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The phone's Face studio, against the PC's own answer (tools/gen_face_extras_cases.py writes the fixture). */
+class FaceStudioTest {
+    private val body = Json.parseToJsonElement(
+        checkNotNull(javaClass.getResource("/face-extras.json")).readText(),
+    ).jsonObject["view"]!!.jsonObject
+    private val view = FaceStudio.parse(body)!!
+
+    @Test
+    fun every_option_the_PC_lists_is_on_exactly_one_tab() {
+        val shown = FaceStudio.TABS.flatMap { t -> listOfNotNull(t.pictures) + t.also + t.sections.flatMap { s -> view.of(s).map { it.id } } }
+        assertEquals("an option twice", shown.size, shown.toSet().size)
+        assertEquals(view.options.map { it.id }.toSet(), shown.toSet())
+        assertEquals("one the phone cannot read", body["options"]!!.let { (it as kotlinx.serialization.json.JsonArray).size }, view.options.size)
+        for (t in FaceStudio.TABS.drop(1)) assertTrue("${t.id} says how to ask", t.say.isNotBlank())
+    }
+
+    @Test
+    fun an_older_PC_is_not_half_a_studio() {
+        assertNull(FaceStudio.parse(Json.parseToJsonElement("""{"available":false}""").jsonObject))
+        assertNull(FaceStudio.parse(Json.parseToJsonElement("""{"values":{}}""").jsonObject))
+        assertTrue(FaceStudio.MISSING.contains("Update Atlas"))
+    }
+
+    @Test
+    fun taking_something_away_never_waits_and_everything_else_does() {
+        assertFalse(FaceStudio.waitsForLink("hang", false))
+        assertFalse(FaceStudio.waitsForLink("item", "none"))
+        assertFalse(FaceStudio.waitsForLink("away_minutes", 60))
+        assertFalse(FaceStudio.waitsForLink("reset", "plain"))
+        assertTrue(FaceStudio.waitsForLink("hang", true))
+        assertTrue(FaceStudio.waitsForLink("item", "beanie"))
+        assertTrue(FaceStudio.waitsForLink("away_minutes", 0))
+        assertTrue(FaceStudio.waitsForLink("reset", "default"))
+    }
+
+    @Test
+    fun one_change_at_a_time_as_the_PC_takes_it() {
+        assertEquals("""{"hang":true}""", FaceStudio.body("hang", true))
+        assertEquals("""{"away_minutes":60}""", FaceStudio.body("away_minutes", 60))
+        assertEquals("""{"place":"beach"}""", FaceStudio.body("place", "beach"))
+    }
+
+    @Test
+    fun a_birthday_is_a_day_and_never_a_year() {
+        assertEquals("03-09", FaceStudio.day(3, 9))
+        assertEquals("March 9", FaceStudio.dayWords("03-09"))
+        assertEquals("February 29", FaceStudio.dayWords("02-29"))
+        assertEquals("", FaceStudio.dayWords("02-30"))
+        assertEquals("", FaceStudio.dayWords(""))
+        assertEquals(29, FaceStudio.daysIn(2))
+    }
+
+    @Test
+    fun each_animals_own_thing_is_named_on_its_own_tile() {
+        val item = view.option("item")!!
+        val own = item.choices.first { it.id == "own" }
+        assertTrue(FaceStudio.choiceLabel(view, item, own, "dragon").endsWith("(only this one has it)"))
+        assertEquals(own.label, FaceStudio.choiceLabel(view, item, own, "nobody"))
+    }
+
+    @Test
+    fun it_is_the_newest_screen_and_can_be_asked_for_by_name() {
+        assertEquals(Screen.FACE_STUDIO, Screen.entries.last())
+        assertEquals(OpenPlace.Where.Go(Screen.FACE_STUDIO, null), OpenPlace.whereFor("face-studio"))
+    }
+}

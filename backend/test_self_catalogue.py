@@ -95,7 +95,7 @@ check("a river otter is not claimed, the Sea Otter is offered",
       reply("do you have a river otter face?").startswith("No")
       and "Sea Otter" in reply("do you have a river otter face?"),
       reply("do you have a river otter face?"))
-for q in ("do you have a dragon face?", "is there a neon theme?",
+for q in ("do you have a unicorn face?", "is there a neon theme?",
           "do you have a teleport tool?"):
     check(f"no: {q}", reply(q).startswith("No"), reply(q))
 check("the face list names them all",
@@ -123,7 +123,7 @@ check("the quiz has questions of all three shapes",
 check("no wrong answer", not result["wrong"], [(w["q"], w["got"][:80]) for w in result["wrong"]])
 check("no blind spot", not result["model"], [q["q"] for q in result["model"]])
 check("an invented yes is marked wrong",
-      not SC.score({"expect": "no"}, "Yes, I have a dragon face!"))
+      not SC.score({"expect": "no"}, "Yes, I have a unicorn face!"))
 check("a short list is marked wrong",
       not SC.score({"expect": "list", "names": ["Arc", "Monkey"]}, "I have Arc."))
 check("\"quiz yourself\" reports", reply("quiz yourself").startswith("I quizzed myself"),

@@ -65,7 +65,7 @@
     const m = mods(o);
     // Idle: a focus session, and a cute moment while it plays, take the
     // happenings away.
-    const cu = state === "idle" ? cuteAt(t, since, S_CUTE, CUTE_LEN) : NONE;
+    const cu = state === "idle" ? cuteAt(t, since, S_CUTE, CUTE_LEN, o) : NONE;
     const cw = cu[0] >= 0 ? cuteOf(o) : 0;
     const fw = state === "idle" ? focusOf(o) : 0;
     const fp = fw * (1 - 0.6 * o.calm);   // the focus pose itself: smaller under calm (the happenings still go by fw)
@@ -516,5 +516,5 @@
     return b[0] >= 0 && b[1] >= 0 && b[1] < C.util.GESTURE_S;
   }
 
-  C.species.seaotter = { KEYS, stateTargets, pose, uniforms, mouth: mouthOf, overlay, busy, gesturing, HELLO_S, GOODBYE_S };
+  C.species.seaotter = { KEYS, stateTargets, pose, uniforms, mouth: mouthOf, overlay, busy, gesturing, tricks: ["Roll over", "Juggle the pebble"], trickLens: CUTE_LEN, HELLO_S, GOODBYE_S };
 })(typeof globalThis !== "undefined" ? globalThis : this);

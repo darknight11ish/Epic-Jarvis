@@ -661,9 +661,10 @@ CATALOGUE = (
         "why": "Choosing how Jarvis looks, and what the expressions mean.",
         "minutes": 2,
         "steps": (
-            {"title": "Four animals and a robot",
+            {"title": "Eight animals and a robot",
              "body": "You can pick a red panda, a pygmy owl, a sea otter, a "
-                     "monkey, or a small robot. Each is drawn by the app from "
+                     "monkey, a cat, a penguin, an axolotl, a dragon, or a "
+                     "small robot. Each is drawn by the app from "
                      "its own parts - nothing is downloaded - and each sits in "
                      "the HUD, the widget, the phone, and a page a browser on "
                      "the PC can open.",
@@ -685,6 +686,13 @@ CATALOGUE = (
                      "choices are shared between the PC and the phone; sharpness "
                      "and frame rate are per device.",
              "where": "Settings → Animal options"},
+            {"title": "The Face studio: clothes, places and holidays",
+             "body": "The Face studio is where the face gets things to wear, a "
+                     "place behind it, a look for 12 holidays, little helpers, "
+                     "and leave to hang out on your screen. Every one can be "
+                     "turned off there, or by asking: \"take off the hat\", "
+                     "\"turn off all the extras\".",
+             "where": "The Faces window on the PC; Settings → Appearance → Face studio on the phone"},
             {"title": "Serious moments stay plain",
              "body": "An approval gets an attentive look, not a wave. An error "
                      "gets a still, concerned mark. A crisis-help answer uses a "

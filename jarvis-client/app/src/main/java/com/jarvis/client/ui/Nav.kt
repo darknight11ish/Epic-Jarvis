@@ -179,6 +179,15 @@ enum class Screen {
      * engine there - the PC already has Ollama.
      */
     LOCAL_AI,
+
+    /**
+     * "Face studio" (ui/screens/FaceStudioScreen.kt, the owner's ask of
+     * 2026-12-22): what the face wears, its place, the holidays, hanging out on
+     * the screen and the little helpers, with the face itself at the top.
+     * Opened from Appearance, from Settings beside it, and by "open the face
+     * studio". Last, for the same reason as every entry above it.
+     */
+    FACE_STUDIO,
 }
 
 /**

@@ -131,10 +131,17 @@ object AnimalOptions {
      */
     const val DOZING = "dozing"
 
+    /** Not a switch either: what the Face studio looks after ([com.jarvis.client.face.FaceExtras]). */
+    const val EXTRAS = "extras"
+
     val DEFAULTS: Map<String, Boolean> = SWITCHES.associate { it.id to it.default } + (DOZING to false)
 
     /** The shared values, every switch present, plus [DOZING]. */
-    data class Shared(val values: Map<String, Boolean> = DEFAULTS) {
+    data class Shared(
+        val values: Map<String, Boolean> = DEFAULTS,
+        /** What it wears, its place and the rest (jarvis_face_extras.public), as the PC sent it; null from an older PC. */
+        val extras: JsonObject? = null,
+    ) {
         val still: Boolean get() = values["still"] == true
         val dozing: Boolean get() = values[DOZING] == true
         fun on(id: String): Boolean = values[id] ?: DEFAULTS[id] ?: false
@@ -142,7 +149,10 @@ object AnimalOptions {
 
     /** Only a real true/false is read; anything else is that switch's default. */
     fun normalise(o: JsonObject?): Shared =
-        Shared(SWITCHES.associate { s -> s.id to (o?.flag(s.id) ?: s.default) } + (DOZING to (o?.flag(DOZING) == true)))
+        Shared(
+            SWITCHES.associate { s -> s.id to (o?.flag(s.id) ?: s.default) } + (DOZING to (o?.flag(DOZING) == true)),
+            o?.get(EXTRAS) as? JsonObject,
+        )
 
     data class View(
         val title: String,
@@ -179,6 +189,7 @@ object AnimalOptions {
         val shared = Shared(
             DEFAULTS + switches.associate { s -> s.id to (values.flag(s.id) ?: s.default) } +
                 (DOZING to (values.flag(DOZING) == true)),
+            values[EXTRAS] as? JsonObject,
         )
         return View(
             title = body.text("title") ?: TITLE,
@@ -208,7 +219,8 @@ object AnimalOptions {
 
     // ---- What the phone keeps (its own copy, and whether the old Still moved) --
 
-    fun encode(s: Shared): String = JsonObject(s.values.mapValues { JsonPrimitive(it.value) }).toString()
+    fun encode(s: Shared): String =
+        JsonObject(s.values.mapValues { JsonPrimitive(it.value) } + (s.extras?.let { mapOf(EXTRAS to it) } ?: emptyMap())).toString()
 
     /** [encode] read back; null when nothing was ever heard from the PC. */
     fun decode(text: String?): Shared? {

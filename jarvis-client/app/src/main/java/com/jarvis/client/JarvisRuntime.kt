@@ -1994,8 +1994,32 @@ object JarvisRuntime {
                 val values = (shared ?: com.jarvis.client.net.AnimalOptions.Shared()).values
                 com.jarvis.client.face.AnimalNow.apply(values, stored = shared != null)
                 com.jarvis.client.face.SeasonNow.on = values["seasonal"] == true
+                val extras = com.jarvis.client.face.FaceExtras.of(shared?.extras)
+                com.jarvis.client.face.ExtrasNow.apply(extras)
+                // "Hang out" is off again: a "Turn off" pressed on this phone
+                // is spent, so asking for it again brings the face back here.
+                if (extras != null && !extras.on("hang")) settings.setHangClosed(false)
             }
         }
+
+        // "Watch with me" on the face too (FaceExtras.kt): the PC's or this
+        // phone's own. The plain sign is what says it; this is only extra.
+        scope.launch {
+            kotlinx.coroutines.flow.combine(_screenWatch, com.jarvis.client.net.ScreenWatch.state) { pc, phone -> pc to phone }
+                .collectLatest { (pc, phone) ->
+                    fun has(k: String) = (pc?.get(k) as? JsonPrimitive)?.content == "true"
+                    do {
+                        com.jarvis.client.face.ExtrasNow.watching(
+                            pcOn = has("on"), pcPaused = (pc?.get("state") as? JsonPrimitive)?.content == "paused",
+                            pcEnding = has("ending_soon"),
+                            phoneLeftMs = if (phone.on) phone.endsAt - com.jarvis.client.net.ScreenWatch.clock() else null,
+                        )
+                        if (phone.on) delay(5_000L)
+                    } while (phone.on)
+                }
+        }
+        // The places, holidays and clothes, read once in the background.
+        com.jarvis.client.face.SceneStage.load(app)
 
         // Inbox tidy (docs/JARVIS-API.md section 95): the newest tidy still
         // open to Undo, read every POLL_MS while connected - a tiny read of
@@ -2972,6 +2996,18 @@ object JarvisRuntime {
             // A Live errand started or ended (2026-12-19, LiveErrands): `{id,
             // state, device}` - never the question and never the answer.
             com.jarvis.client.voice.LiveErrands.EVENT -> onLiveErrandEvent(event)
+            // An answer ended with things to pick from (2026-12-22): told only
+            // while the app is not in sight, and taken back once answered.
+            com.jarvis.client.service.ChoiceNotifier.EVENT -> {
+                val waiting = com.jarvis.client.service.ChoiceNotifier.waiting(event.data)
+                val app = appContext
+                when {
+                    app == null || waiting == null -> Unit
+                    waiting == 0 -> com.jarvis.client.service.ChoiceNotifier.cancel(app)
+                    !replayed && !com.jarvis.client.ui.Haptics.appVisible ->
+                        com.jarvis.client.service.ChoiceNotifier.post(app, waiting)
+                }
+            }
             "activity" -> {
                 // The one field read straight off an event rather than
                 // re-fetched: the progress line is ephemeral and travels on
@@ -5938,6 +5974,26 @@ object JarvisRuntime {
             }
         }
         return com.jarvis.client.net.AnimalOptions.replyLine(r)
+    }
+
+    /** `GET /api/face-extras`: the Face studio ([com.jarvis.client.net.FaceStudio]). */
+    suspend fun faceStudio(): ApiResult<JsonObject> = api.faceStudio()
+
+    /**
+     * ONE change in the Face studio. No card (it is how the face looks); held
+     * on a stale link unless it takes something away
+     * ([com.jarvis.client.net.FaceStudio.waitsForLink]). Answers the PC's
+     * sentence, and the new options when the PC made the change.
+     */
+    suspend fun setFaceStudio(id: String, value: Any): Pair<String, com.jarvis.client.net.FaceStudio.View?> {
+        if (com.jarvis.client.net.FaceStudio.waitsForLink(id, value)) actionBlocker()?.let { return it to null }
+        val r = api.faceStudioPost(com.jarvis.client.net.FaceStudio.body(id, value))
+        val view = ((r as? ApiResult.Ok)?.value?.get("view") as? JsonObject)?.let { com.jarvis.client.net.FaceStudio.parse(it) }
+        // Every face on this phone wears it at once, without waiting for the event.
+        if (view != null) {
+            appearance.setAnimal((appearance.animal.value ?: com.jarvis.client.net.AnimalOptions.Shared()).copy(extras = view.extras))
+        }
+        return com.jarvis.client.net.FaceStudio.replyLine(r) to view
     }
 
     /**

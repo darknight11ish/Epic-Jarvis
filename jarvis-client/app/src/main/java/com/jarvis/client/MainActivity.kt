@@ -1924,8 +1924,14 @@ class MainActivity : FragmentActivity() {
         // Settings, this phone only - one of ChatHistory.IDLE_NEW_CHOICES' five
         // ids, 30 minutes (the default) unless the owner chose another.
         val idleNewChoice by JarvisRuntime.settings.idleNewChoice.collectAsState()
-        LaunchedEffect(floatingAvatar, tick) {
-            if (floatingAvatar == FloatingAvatarMode.OVERLAY &&
+        // "Hang out on my screen" (data/HangOut.kt) uses the same window; the
+        // service itself decides what is in it and when it steps aside.
+        val hangClosed by JarvisRuntime.settings.hangClosed.collectAsState()
+        val hanging = remember(animalShared) {
+            com.jarvis.client.face.FaceExtras.of(animalShared?.extras)?.on("hang") == true
+        }
+        LaunchedEffect(floatingAvatar, hanging, hangClosed, tick) {
+            if ((floatingAvatar == FloatingAvatarMode.OVERLAY || (hanging && !hangClosed)) &&
                 Settings.canDrawOverlays(this@MainActivity)
             ) {
                 AvatarOverlayService.start(this@MainActivity)
@@ -4776,6 +4782,7 @@ class MainActivity : FragmentActivity() {
                         },
                         securitySummary = SecurityRules.summary(security),
                         onOpenSecurity = { nav.go(Screen.SECURITY) },
+                        onOpenFaceStudio = { nav.go(Screen.FACE_STUDIO) },
                         onOpenAppearance = if (paired) {
                             { nav.go(Screen.APPEARANCE) }
                         } else {
@@ -4866,7 +4873,29 @@ class MainActivity : FragmentActivity() {
                         },
                     )
 
+                    Screen.FACE_STUDIO -> com.jarvis.client.ui.screens.FaceStudioScreen(
+                        face = face,
+                        bindings = bindings,
+                        glow = chrome.postScale * look.glow,
+                        calmMotion = calmMotion,
+                        stillMotion = stillAnimal,
+                        onPickFace = {
+                            appearance.setFace(it.id)
+                            scope.launch {
+                                JarvisRuntime.pushAppearance()
+                                JarvisRuntime.refreshCustomVoices()
+                            }
+                        },
+                        onOpenColours = { nav.go(Screen.APPEARANCE) },
+                        onBack = { nav.back() },
+                        modifier = root,
+                        faceVoiceOffer = {
+                            FaceVoiceOfferFromPc(linkBlocker = remember(link, stale) { JarvisRuntime.actionBlocker() })
+                        },
+                    )
+
                     Screen.APPEARANCE -> AppearanceScreen(
+                        onOpenFaceStudio = { nav.go(Screen.FACE_STUDIO) },
                         current = chrome,
                         followSystem = followSystem,
                         face = face,
@@ -5940,6 +5969,17 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+            // The face out of its box ("Freedom to roam"): a picture over the
+            // screen that lets every touch through. A waiting card sends it home.
+            com.jarvis.client.ui.parts.FaceLifeLayer(
+                screen = nav.current,
+                face = face,
+                state = faceState,
+                serious = faceSerious || pending.isNotEmpty(),
+                offline = faceOffline,
+                still = stillAnimal,
+                reduced = calmMotion,
+            )
             // The live activity panel (ui/ActivityPanelView.kt): a small pill at
             // the top while Atlas works, and the panel it opens. Drawn last so it
             // sits above the screen, and outside NavScreens so a screen change

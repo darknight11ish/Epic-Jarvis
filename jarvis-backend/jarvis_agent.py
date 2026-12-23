@@ -15749,6 +15749,13 @@ def _publish_step(step: dict) -> None:
         jarvis_events.BUS.publish("step", step)
     except Exception:
         pass
+    if step.get("phase") == "tool_started":
+        try:
+            # "Let Atlas choose": the tool's NAME only, as a kind of work.
+            import jarvis_face_extras
+            jarvis_face_extras.note_tool(step.get("tool"))
+        except Exception:
+            pass
 
 
 def _headless_offered() -> bool:
@@ -25304,6 +25311,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             raise
         except Exception:                                  # noqa: BLE001
             buttons = None    # no buttons costs the buttons, never the answer
+        # "Tell me when a choice is waiting" (jarvis_face_extras.py): both apps
+        # hear only that there is one, and how many options - never a word of it.
+        if not private and not watch.crisis and not _looks_temporary(request):
+            try:
+                import jarvis_face_extras as _FX
+                _FX.choice_waiting(len(buttons.get("options") or ()) or 2 if buttons else 0)
+            except Exception:                              # noqa: BLE001
+                pass
         # The receipts this answer made that can still be put back, ids only:
         # one `: jarvis-undo <id>` line each before the end (an SSE comment,
         # skipped by an app that does not know it), or `jarvis_undo` in a

@@ -2070,6 +2070,14 @@ permissions = ["allow-form-review-picture"]
 # microphone itself is voice.rs's and only a server on this PC hears it. The
 # Jarvis bar holds the whole set; the always-on-top badge holds it too, so
 # the owner can always end Live from the sign that says it is on.
+[[set]]
+identifier = "face-studio"
+description = "The Face studio in the Faces window (backend/jarvis_face_extras.py): read what the face wears, its place, holidays, helpers and how free it is to move, and change ONE of them. Cosmetic, no card; adding something is held on a stale link."
+permissions = [
+  "allow-get-face-extras",
+  "allow-set-face-extra",
+]
+
 # The one-time animal voice question, for the Faces window: read ONLY the
 # waiting question (never the voices list) and answer it - "Use it" turns
 # "Voice follows the face" on, "Keep my voice" changes nothing. No card

@@ -65,11 +65,14 @@ plus these files:
         galaxy-cosmos.js (the Galaxy's 3D engine, 2026-10-27),
         private-speech.js,
         face-voice.js, face-moments.js, face-tuning.js,
+        face-life.js, face-life.css (the face out of its box, 2026-12-22),
         animal-shared.js, hud-layout.js, hud-layout-store.js,
         hud-web-bridge.js (PWA Slice 2's browser bridge),
         manifest.webmanifest, sw.js and jarvis-180/192/512.png
         (PWA Slice 3b's home-screen files),
-        faces.html and the sixteen scripts it loads - the eleven <script src>s,
+        faces.html and the scripts and stylesheet it loads - its <script src>s
+        (critter-cubs.js, face-scene.js and critters-wear-gen.js since
+        2026-12-22), face-studio.js and face-studio.css (its own window only),
         face-words.js and jarvis-link.js which its inline script imports, and
         card-words.js and replace-confirm.js which jarvis-link.js imports
         (the browser HUD's face, 2026-10-25: the owner chose to serve it),
@@ -81,7 +84,7 @@ and one file this repository DERIVES rather than copies:
     _where.py                backend/_where.py, plus a trailer that says what it is
 ```
 
-The 49 files above that are in the whitelist are the closed-world
+The 58 files above that are in the whitelist are the closed-world
 `STATIC_ASSETS` `jarvis_hud.py` serves at `GET /theme.css`, `/fonts/*`,
 `/<module>.js`, `/faces.html`, `/manifest.webmanifest`, `/sw.js` and `/icons/*`:
 without them the page loads in a browser and every file it

@@ -951,6 +951,13 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
             tauri::async_runtime::spawn(toast_job_done(app.clone(), event.data.clone()));
         }
 
+        // An answer ended with things to pick from (backend
+        // jarvis_face_extras.py `choice_waiting`, 2026-12-22): only how many.
+        // Told while no window of this app is in front, and never at night.
+        "choice" if event.data["state"].as_str() == Some("waiting") => {
+            toast_choice(app, event.data["n"].as_u64().unwrap_or(0));
+        }
+
         // A Live errand ended (backend jarvis_live_errands.py, 2026-12-19):
         // `{"id", "state", "device"}` - never the question or the answer. One
         // asked on THIS PC is told here when Live is no longer on here (the
@@ -1003,6 +1010,8 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
         _ => {}
     }
 
+    crate::hangout::note_event(&event.name, &event.data);
+
     let frame = serde_json::json!({
         "kind": event.name,
         "id": event.id,
@@ -1043,6 +1052,26 @@ async fn toast_handoff(app: AppHandle, data: serde_json::Value) {
         )
     };
     crate::commands::notify(&app, &title, &body);
+}
+
+/// "Atlas has a question for you": the owner asked for one when a multiple
+/// choice waits (2026-12-22; "Tell me when a choice is waiting"). The PC never
+/// says what is asked, so neither can this.
+fn toast_choice(app: &AppHandle, n: u64) {
+    if app
+        .webview_windows()
+        .values()
+        .any(|w| w.is_focused().unwrap_or(false))
+        || !crate::notifications::may_post(app, crate::notifications::Kind::Choice)
+    {
+        return;
+    }
+    let body = if n > 1 {
+        format!("{n} things to pick from. Open Atlas to answer.")
+    } else {
+        "Open Atlas to answer.".to_string()
+    };
+    crate::commands::notify(app, "Atlas has a question for you", &body);
 }
 
 /// Tells the owner a background job ENDED (backend jarvis_jobs.py, 2026-11-16;
