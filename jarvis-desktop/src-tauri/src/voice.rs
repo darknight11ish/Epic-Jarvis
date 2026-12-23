@@ -620,6 +620,12 @@ struct HeardRaw {
     /// The words asked about something private - a hint.
     #[serde(default)]
     question_private: bool,
+    /// Tap-to-fix (dictation only): what comes before the first word, and one
+    /// row per word. Passed to the page as the PC sent them.
+    #[serde(default)]
+    lead: String,
+    #[serde(default)]
+    words: Vec<serde_json::Value>,
     /// May an answer that uses what Jarvis remembers be read aloud, when
     /// nothing else about it is private? True by default on the PC (the
     /// owner's choice, 2026-09-24). Missing (an older PC) is read as `false`.
@@ -720,6 +726,8 @@ pub struct HeardReply {
     pub private_aloud: bool,
     /// The question itself was about something private.
     pub question_private: bool,
+    pub lead: String,
+    pub words: Vec<serde_json::Value>,
     /// Answers that use remembered facts may be read aloud (private-speech.js).
     pub memory_aloud: bool,
     /// Answers that use a sensitive saved fact may be read aloud too
@@ -763,6 +771,8 @@ impl HeardReply {
             silent: false,
             private_aloud: false,
             question_private: false,
+            lead: String::new(),
+            words: Vec::new(),
             memory_aloud: false,
             sensitive_aloud: false,
             screen_aloud: false,
@@ -798,6 +808,8 @@ impl From<HeardRaw> for HeardReply {
             silent: raw.silent,
             private_aloud: raw.private_aloud,
             question_private: raw.question_private,
+            lead: raw.lead,
+            words: raw.words,
             memory_aloud: raw.memory_aloud,
             sensitive_aloud: raw.sensitive_aloud,
             screen_aloud: raw.screen_aloud,
