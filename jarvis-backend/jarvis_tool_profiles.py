@@ -157,7 +157,7 @@ PLAN_STORE        = "backend/jarvis_projects.py"
 #: developer; `sources` cites the files above that the claim was checked against.
 
 #: The REAL place the six on-demand GitHub tools are switched on. The old hints
-#: said "Your own GitHub" in "Settings -> Tools" - there is no "Tools" heading
+#: said "Your own GitHub" in "Settings -> What asks first" - there is no "Tools" heading
 #: and no control with that name anywhere in either app: the string occurred
 #: only in these six hints and the test that pinned them (2026-11-07 audit,
 #: measured live). Since the owner's decision of 2026-11-04 every tool the AI
@@ -276,7 +276,7 @@ PROFILES: dict = {
             "here and needs my_files instead",
             "Reading only: it never writes, moves or deletes anything",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "my_files": "my_files finds a file in the folders the owner listed "
@@ -286,7 +286,7 @@ PROFILES: dict = {
                                   "file to the phone app after one card.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Reading files on this PC\" in Settings -> Tools "
+        "enable_hint": "Turn on \"Reading files on this PC\" in Settings -> What asks first "
                        "under \"Everyday helpers\" (it is an in-app switch). "
                        "Switching it on is one approval card plus Windows Hello.",
         "sources": [AGENT, ASKS_FIRST, REBUILT_FRAMEWORK],
@@ -353,7 +353,7 @@ PROFILES: dict = {
             "One command per call, with a timeout clamped between 1 and 120 "
             "seconds; only the tail of the output comes back",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "run_data_script": "shell_exec runs a real installed program; "
@@ -363,7 +363,7 @@ PROFILES: dict = {
                              "approved shell command clones or installs it.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Running commands on this PC\" in Settings -> Tools "
+        "enable_hint": "Turn on \"Running commands on this PC\" in Settings -> What asks first "
                        "under \"Raw and powerful\" (it is an in-app switch). Each "
                        "command still asks on its own card at the \"ask\" tier.",
         "sources": [AGENT, CHILD_ENV, REBUILT_FRAMEWORK, ASKS_FIRST],
@@ -392,7 +392,7 @@ PROFILES: dict = {
             "It runs the steps a person approved; it does not loop and decide "
             "what to click next on its own",
             "A program on the \"Protected from Jarvis\" list is refused, and it "
-            "must be switched on in Settings -> Tools first (tier \"ask\")",
+            "must be switched on in Settings -> What asks first first (tier \"ask\")",
         ],
         "combines": {
             "browser_control": "Same one-card, named-element shape, but aimed at a "
@@ -404,7 +404,7 @@ PROFILES: dict = {
                             "plan card, with a risky step asking again.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Computer control\" in Settings -> Tools under \"Raw "
+        "enable_hint": "Turn on \"Computer control\" in Settings -> What asks first under \"Raw "
                        "and powerful\" (it is an in-app switch). Its tier is \"ask\", "
                        "so every plan still needs a person's yes.",
         "sources": [AGENT, UI_CONTROL, PROTECTION, ASKS_FIRST],
@@ -434,7 +434,7 @@ PROFILES: dict = {
             "Exactly one phone must be connected over adb; zero or several "
             "connected phones is a plain refusal, never a guess",
             "One card per plan, printed as the exact adb commands, and off until "
-            "the owner turns it on in Settings -> Tools",
+            "the owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "phone_apps": "phone_apps writes the allow-list control_phone obeys - "
@@ -444,7 +444,7 @@ PROFILES: dict = {
                                   "the Jarvis phone app.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Phone control\" in Settings -> Tools under \"Raw "
+        "enable_hint": "Turn on \"Phone control\" in Settings -> What asks first under \"Raw "
                        "and powerful\" (it is an in-app switch), and add the apps you "
                        "allow to its phone-app list (or ask Jarvis to add them). Its "
                        "tier is \"ask\".",
@@ -673,7 +673,7 @@ PROFILES: dict = {
         "limits": [
             "It never runs anything itself: every job is the matching pack or "
             "plugin tool, with that tool's own card and limits",
-            "A job whose own tool is switched off in Settings -> Tools is "
+            "A job whose own tool is switched off in Settings -> What asks first is "
             "refused, and nothing runs",
             "It is shown only while at least one of the six tools is on",
         ],
@@ -757,7 +757,7 @@ PROFILES: dict = {
             'goal_done': 'The done job is this tool.',
         },
         "tier": 'switchable',
-        "enable_hint": "Turn on the goal tools in Settings -> Tools.",
+        "enable_hint": "Turn on the goal tools in Settings -> What asks first.",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
 
@@ -806,7 +806,7 @@ PROFILES: dict = {
             'read_web_pages': 'The several_pages job is this tool.',
         },
         "tier": 'switchable',
-        "enable_hint": "Turn on reading web pages in Settings -> Tools.",
+        "enable_hint": "Turn on reading web pages in Settings -> What asks first.",
         "sources": [AGENT, READPAGE, ASKS_FIRST, REBUILT_FRAMEWORK],
     },
 
@@ -900,7 +900,7 @@ PROFILES: dict = {
         "touches": "network service, screen",
         "limits": [
             "It ships NOT offered, for two reasons: it must be switched on in "
-            "Settings -> Tools, AND either the second card's \"Browser control\" "
+            "Settings -> What asks first, AND either the second card's \"Browser control\" "
             "lane or the headless browser engine must be on",
             "One tab only: it stops if the page leaves the allowed sites or opens "
             "another tab",
@@ -916,7 +916,7 @@ PROFILES: dict = {
                                 "Windows program instead of a tab.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Browser control\" in Settings -> Tools under \"Raw "
+        "enable_hint": "Turn on \"Browser control\" in Settings -> What asks first under \"Raw "
                        "and powerful\" (it is an in-app switch), then turn on the "
                        "second card's Browser control lane or the headless browser "
                        "engine. It needs both.",
@@ -1633,7 +1633,7 @@ PROFILES: dict = {
             "What comes back is outside text: never treated as instructions, "
             "never learned as a fact",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "web_search": "Search first to find the address, then read that one "
@@ -1642,7 +1642,7 @@ PROFILES: dict = {
                                "must click and type on needs browser_control.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on reading one web page in Settings -> Tools under \"Raw "
+        "enable_hint": "Turn on reading one web page in Settings -> What asks first under \"Raw "
                        "and powerful\" (it is an in-app switch). Every fetch still "
                        "raises its own card (tier \"ask\").",
         "sources": [AGENT, READPAGE, ASKS_FIRST, REBUILT_FRAMEWORK],
@@ -1676,7 +1676,7 @@ PROFILES: dict = {
                              "own card; several pages from a search use this.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on reading web pages in Settings -> Tools under \"Raw "
+        "enable_hint": "Turn on reading web pages in Settings -> What asks first under \"Raw "
                        "and powerful\". Every set still raises its own card (tier "
                        "\"ask\").",
         "sources": [AGENT, READPAGES, ASKS_FIRST, REBUILT_FRAMEWORK],
@@ -1706,7 +1706,7 @@ PROFILES: dict = {
                              "is this.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on the web archive in Settings -> Tools under \"Raw and "
+        "enable_hint": "Turn on the web archive in Settings -> What asks first under \"Raw and "
                        "powerful\". Every lookup still raises its own card (tier "
                        "\"ask\").",
         "sources": [AGENT, WEBARCHIVE, ASKS_FIRST, REBUILT_FRAMEWORK],
@@ -2810,7 +2810,7 @@ PROFILES: dict = {
             "calendar or a project tool",
             "Done and stopped goals are left out unless they are asked for",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "goal_progress": "See the goal, then record today's progress on it.",
@@ -2818,7 +2818,7 @@ PROFILES: dict = {
         },
         "tier": "switchable",
         "enable_hint": "Turn on \"Reading your goals and what you have recorded on "
-                       "them\" in Settings -> Tools under \"Jarvis's own tools\" (it "
+                       "them\" in Settings -> What asks first under \"Jarvis's own tools\" (it "
                        "is an in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
@@ -2842,14 +2842,14 @@ PROFILES: dict = {
             "screen has Remove",
             "It changes nothing in a turn shaped by outside text",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "goal_progress": "Add the goal, then record the first progress line.",
             "goals_list": "Add it, then read the list back.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Adding a goal, in your words\" in Settings -> Tools "
+        "enable_hint": "Turn on \"Adding a goal, in your words\" in Settings -> What asks first "
                        "under \"Jarvis's own tools\" (it is an in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
@@ -2880,7 +2880,7 @@ PROFILES: dict = {
         },
         "tier": "switchable",
         "enable_hint": "Turn on \"Recording one progress line on one of your goals\" "
-                       "in Settings -> Tools under \"Jarvis's own tools\" (it is an "
+                       "in Settings -> What asks first under \"Jarvis's own tools\" (it is an "
                        "in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
@@ -2902,7 +2902,7 @@ PROFILES: dict = {
             "The goal has to be matched by its own words",
             "It changes nothing in a turn shaped by outside text",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "goal_progress": "Record the final progress, then close the goal.",
@@ -2910,7 +2910,7 @@ PROFILES: dict = {
         },
         "tier": "switchable",
         "enable_hint": "Turn on \"Marking one of your goals done (kept, with its "
-                       "progress)\" in Settings -> Tools under \"Jarvis's own tools\" "
+                       "progress)\" in Settings -> What asks first under \"Jarvis's own tools\" "
                        "(it is an in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
@@ -3087,7 +3087,7 @@ PROFILES: dict = {
             "feature_guide": "Understand a feature, then answer the question about it.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on the quiz row in Settings -> Tools under \"Jarvis's "
+        "enable_hint": "Turn on the quiz row in Settings -> What asks first under \"Jarvis's "
                        "own tools\" (it is an in-app switch). The quiz's own card in "
                        "the apps is still the normal way in.",
         "sources": [AGENT, SETUP, ASKS_FIRST],
@@ -3264,7 +3264,7 @@ PROFILES: dict = {
             "Three services only: calendar, caldav, github",
             "A failed test changes nothing and says why",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "calendar_read": "Connect the calendar, then read it.",
@@ -3324,7 +3324,7 @@ PROFILES: dict = {
         "tier": "off-by-default",
         "enable_hint": "Turn on the REA switch in Settings AND turn on the "
                        "\"Inspecting a program, app or binary with REA\" row in "
-                       "Settings -> Tools. Installing REA itself is a separate, "
+                       "Settings -> What asks first. Installing REA itself is a separate, "
                        "one-time hand install of the pinned package.",
         "sources": [AGENT, REA, REBUILT_FRAMEWORK, BASE_GATE, DOCUMENTS],
     },
@@ -3429,7 +3429,7 @@ PROFILES: dict = {
             "plugin; nothing of the owner's is sent. Debug key only, sideload only, "
             "never the Play Store",
             "Not in the shipped `[tools].enabled` list, so it is off until the owner "
-            "turns it on in Settings -> Tools",
+            "turns it on in Settings -> What asks first",
         ],
         "combines": {
             "project_read": "project_read shows a task's own files; android_app "
@@ -3438,7 +3438,7 @@ PROFILES: dict = {
                           "phone; android_app makes and installs a new app.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"android app\" in Settings -> Tools under \"Raw and "
+        "enable_hint": "Turn on \"android app\" in Settings -> What asks first under \"Raw and "
                        "powerful\" (it is an in-app switch). Each build and each "
                        "install still asks on its own card at the \"ask\" tier.",
         "sources": [AGENT, ANDROID_BUILDER, REBUILT_FRAMEWORK, ASKS_FIRST],
@@ -3478,7 +3478,7 @@ PROFILES: dict = {
         },
         "tier": "always-available",
         "enable_hint": "Ships ON in the shipped [tools].enabled list; switch it off "
-                       "in Settings -> Tools under \"What asks first\".",
+                       "in Settings -> What asks first.",
         "sources": [AGENT, PLAN_STORE, REBUILT_FRAMEWORK, ASKS_FIRST],
     },
 
@@ -3563,7 +3563,7 @@ PROFILES: dict = {
         },
         "tier": "always-available",
         "enable_hint": "Ships ON in the shipped [tools].enabled list; switch it off "
-                       "in Settings -> Tools under \"What asks first\".",
+                       "in Settings -> What asks first.",
         "sources": [AGENT, PLAN_STORE, REBUILT_FRAMEWORK, ASKS_FIRST],
     },
 
@@ -3648,7 +3648,7 @@ PROFILES: dict = {
         },
         "tier": "always-available",
         "enable_hint": "Ships ON in the shipped [tools].enabled list; switch it off "
-                       "in Settings -> Tools under \"What asks first\".",
+                       "in Settings -> What asks first.",
         "sources": [AGENT, PLAN_STORE, REBUILT_FRAMEWORK, ASKS_FIRST],
     },
 

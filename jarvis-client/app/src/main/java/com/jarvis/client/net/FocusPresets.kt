@@ -252,8 +252,8 @@ object FocusPresets {
      */
     fun cloudLine(cloud: Cloud): String = when {
         cloud.escalateOn && cloud.provider.isNotBlank() ->
-            "The cloud may answer hard questions through ${cloud.provider} - set on your PC."
-        cloud.escalateOn -> "The cloud may answer hard questions - set on your PC."
+            "The cloud is offered for hard questions through ${cloud.provider} - set on your PC."
+        cloud.escalateOn -> "The cloud is offered for hard questions - set on your PC."
         else -> "Cloud escalation is off - set on your PC."
     }
 

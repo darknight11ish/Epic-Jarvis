@@ -237,7 +237,9 @@ def t_a_file_in_use_stays_pending():
     real = os.replace
 
     def busy(a, b):
-        if Path(str(a)).name == "habits.db":          # only the database is "in use"
+        # only the database is "in use": Windows refuses to move an open file
+        # away AND to put another file in its place
+        if "habits.db" in (Path(str(a)).name, Path(str(b)).name):
             raise PermissionError("in use")
         return real(a, b)
     os.replace = busy

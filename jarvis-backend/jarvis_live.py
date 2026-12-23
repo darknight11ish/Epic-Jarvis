@@ -1814,6 +1814,16 @@ def opens_on_phone(*, live: bool, phone: bool) -> bool:
     return open_apps_on() == OPEN_APPS_PHONE
 
 
+def _forget_cloud_yes() -> None:
+    """"One tap per Live session" lasts one session: a session starting or
+    ending forgets the yes (jarvis_live_cloud). Never raises."""
+    try:
+        import jarvis_live_cloud                                # noqa: PLC0415
+        jarvis_live_cloud.end_all_sessions()
+    except Exception:                                           # noqa: BLE001
+        pass
+
+
 class Live:
     """One Jarvis Live session at a time. Every reader is injected, so the
     tests drive the clock, the card queue, the power mode and the lock."""
@@ -1931,6 +1941,7 @@ class Live:
         self.refused_row, self.near_row, self.refused_since = 0, 0, 0.0
         self._trust_end()
         self._gen += 1
+        _forget_cloud_yes()
 
     def _mode(self) -> str:
         try:
@@ -1993,6 +2004,7 @@ class Live:
             self.muted, self.muted_why = False, ""
             self.started_by = by
             self.conversation_id = cid
+            _forget_cloud_yes()
             self.refused_row, self.near_row, self.refused_since = 0, 0, 0.0
             self.turns = 0
             # A fresh session that will warm its engines in the background is

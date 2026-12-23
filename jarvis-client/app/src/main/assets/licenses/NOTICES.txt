@@ -92,7 +92,7 @@ MODELS INSIDE THE APP
 
 openWakeWord pre-trained models, release v0.5.1 - by David Scripka.
 https://github.com/dscripka/openWakeWord
-  melspectrogram.onnx, embedding_model.onnx, hey_jarvis_v0.1.onnx
+  melspectrogram.onnx, embedding_model.onnx
   (in the app's assets/wakeword/). Unmodified.
   Licence: Creative Commons Attribution-NonCommercial-ShareAlike 4.0
   International (CC BY-NC-SA 4.0):

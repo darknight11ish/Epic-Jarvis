@@ -1,13 +1,13 @@
 # The documents, and which ones are current
 
-There are **469 markdown documents** here, adding up to about **15.0 MB**. Neither
+There are **474 markdown documents** here, adding up to about **15.0 MB**. Neither
 number is a guess, and neither is asked to stay still: the documents are written
 to all day, so the count and the size both move. Both were measured on 2026-12-14
 with the two lines below, run from the top of the repository - so run them again
 whenever you want today's numbers rather than this page's:
 
 ```powershell
-(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 469 documents
+(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 474 documents
 "{0:N0}" -f (Get-ChildItem docs -Recurse -Filter *.md |
   Measure-Object -Property Length -Sum).Sum                             # about 15,020,210 bytes
 ```
@@ -73,7 +73,7 @@ Also current, for one area each:
 | [MEMORY-SCOREBOARD.md](MEMORY-SCOREBOARD.md) | The memory/learning self-test numbers, updated after every change - not a one-day snapshot. |
 | [GRAPHENEOS.md](GRAPHENEOS.md) | What to check before moving the phone to GrapheneOS. Nothing needed building yet. |
 | [BUG-AUDIT-2026-10-07.md](BUG-AUDIT-2026-10-07.md) | **Start here for the 2026-10-07 audit.** The whole-program bug audit: the nine bugs fixed in its own pull request (including a truncated approval card that could still be approved, and two money-limit holes that had just merged), what was verified and left alone, and the four things left for the owner to decide. The eight working reports behind it are in [audit-2026-10-07/](audit-2026-10-07/README.md). |
-| [designs/](designs/) | Draft designs not built yet (an MCP bridge, a skills system), each in its own subfolder with the draft's own README. |
+| [designs/](designs/) | Draft designs not built yet (an MCP bridge, a skills system, a settings "search or change" bar), each in its own subfolder with the draft's own README. |
 | [FEATURE-REVIEW-2026-10-04.md](FEATURE-REVIEW-2026-10-04.md) | A whole-project feature review (2026-10-04): what Atlas has, what is missing next to other projects, what to remove, what to change, and the risks. A review, not a plan - it ends with six decisions for the owner. |
 | [COMPETITORS-2026-10-05.md](COMPETITORS-2026-10-05.md) | Atlas next to Meta's Muse, OpenAI's ChatGPT "Dots" and the rest, as of 2026-10-05: the one-page matrix, where Atlas is ahead and behind, what to copy and what never to copy. Updates the three 2026-09-25 competitor audits. |
 | [PATCH-ANCHOR-FRAGILITY-2026-10-09.md](PATCH-ANCHOR-FRAGILITY-2026-10-09.md) | Why one patch in the installer keeps breaking (2026-10-09): forty-one patches insert a block before the same line in `jarvis_hud.py`, each naming the block above it as its context, so every new patch at that line breaks the last one. The failure shows only on the repair pass - which is the one the owner's PC takes. Proposes a sentinel anchor and a test to enforce it, and records a separate malformed patch that blocks installs on its own. |
@@ -97,6 +97,7 @@ Also current, for one area each:
 | [CHAT-TAGS-DESIGN.md](CHAT-TAGS-DESIGN.md) | **Chat tags and sections in History: design (2026-09-30).** Status: built (re-checked 2026-10-05: backend/jarvis_chat_log.py holds the tags from line 455, backend/jarvis_quick.py the asking, and JARVIS-API section 99 the shapes and words both apps build from; this page called itself a design until the claims register re-checked it). |
 | [CHATBOT-DRIVER-DESIGN.md](CHATBOT-DRIVER-DESIGN.md) | **Chatbot driver: Atlas talks to ChatGPT or Gemini for you (design).** Status (corrected 2026-09-28): built, reachable from both apps, not yet tried against the real sites. |
 | [CLOUD-BRAIN-DESIGN.md](CLOUD-BRAIN-DESIGN.md) | **A cloud brain, and the second opinion: design only.** Status: DESIGN. No code, no patch, nothing switched on. |
+| [CLOUD-SETTINGS-DESIGN.md](CLOUD-SETTINGS-DESIGN.md) | **Simpler cloud settings: the approved design.** One main choice (Off, Ask every time or Ask once per chat) on both apps and in chat, the rest under Advanced, and the settings that do nothing removed. Status: APPROVED 2026-12-22, not built yet. |
 | [DEFECT-REGISTER.md](DEFECT-REGISTER.md) | **Defect register.** Where the agents on this repo write down a defect before they touch it, so two of them do not repair the same thing twice and nobody has to guess who is on what. |
 | [DESIGN-5C-SIGNED-TYPED-PHONE-JOBS.md](DESIGN-5C-SIGNED-TYPED-PHONE-JOBS.md) | **Design 5C - signed, typed phone jobs.** A design only: nothing built, no route, no test. What the phone may ask the PC to run, how a job is signed and typed, and the findings that changed the plan. |
 | [DOCKER-INTEGRATION-DESIGN.md](DOCKER-INTEGRATION-DESIGN.md) | **More Docker integration — design note.** Written 2026-10-09, for the owner's request in his own words: "add more docker integration into jarvis that can be toggled with settings inside both the android app and desktop program." This note does three things: says honestly what Docker does in Atlas today, sets out three separate things "more integration" could mean so the owner can pick (they are not one feature), and writes down the safety shape that is not up for a vote whatever he picks. |
@@ -188,6 +189,8 @@ what changed when.
 | 2026-10-09 | [SUMMARY-UI-RESEARCH-2026-10-09.md](SUMMARY-UI-RESEARCH-2026-10-09.md) | **Jarvis UI research — the short version.** What this is: a plain-language summary of everything in UI-CUTTING-EDGE-2026-10-09.md. |
 | 2026-10-09 | [THEME-VALUE-PARITY-FINDINGS.md](THEME-VALUE-PARITY-FINDINGS.md) | **Theme value parity — the measurement.** What this is. The measurement docs/HANDOFF-UI-RESEARCH-2026-10-09.md Phase B asks for before a generator is built: every theme value that the desktop and the phone both carry, the exact value on each side, and a verdict on each pair. |
 | 2026-10-09 | [UI-CUTTING-EDGE-2026-10-09.md](UI-CUTTING-EDGE-2026-10-09.md) | **Making the Jarvis UI better — cutting edge, simple, and customizable.** Research date: 2026-10-09. Scope: the Android app (jarvis-client, Jetpack Compose) and the Windows desktop app (jarvis-desktop, Tauri 2 + WebView2), plus the shared look between them. |
+| 2026-12-22 | [UI-RESEARCH-2026-12-22.md](UI-RESEARCH-2026-12-22.md) | **Making Settings easier: what others do, and what to copy.** Research for an ask-or-search bar, live cards, areas and "All settings", with three choices for the owner. |
+| 2026-12-22 | [UI-COLOR-GLASS-2026-12-22.md](UI-COLOR-GLASS-2026-12-22.md) | **Colour and glass: what they do today, and a modest rethink.** Read from the code; includes a small mockup ([ui-color-mockup-2026-12-22.svg](ui-color-mockup-2026-12-22.svg)) and three choices for the owner. |
 | 2026-10-08 | [ANDROID-AUDIT-2026-10-08.md](ANDROID-AUDIT-2026-10-08.md) | **Android client audit — 2026-10-08.** Nothing here was compiled, run, installed or tested. |
 | 2026-10-08 | [AUDIT-JOB-LIST-2026-10-08.md](AUDIT-JOB-LIST-2026-10-08.md) | **Audit: the job list (2026-10-08).** Standing instruction (CLAUDE.md, "Every new feature gets its own audit, without being asked"): a feature lands with its own audit. |
 | 2026-10-06 | [BACKEND-PUBLISH-INVENTORY-2026-10-06.md](BACKEND-PUBLISH-INVENTORY-2026-10-06.md) | **Publishing the base backend — a file-by-file inventory.** Read-only analysis. Nothing was published, no repository was created, the live backend folder was not modified. |

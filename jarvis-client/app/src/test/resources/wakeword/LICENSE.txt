@@ -1,0 +1,11 @@
+hey_jarvis_v0.1.onnx is openWakeWord's pre-trained model, release v0.5.1, by
+David Scripka: https://github.com/dscripka/openWakeWord
+
+  SHA-256 94A13CFE60075B132F6A472E7E462E8123EE70861BC3FB58434A73712EE0D2CB
+
+It is unmodified and licensed under Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International:
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+It is here for tests only and is not in the app: backend/test_wakeword.py and
+backend/test_voice_upgrades.py build a pretend PC model folder from it.

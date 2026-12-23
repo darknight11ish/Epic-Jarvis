@@ -1855,10 +1855,16 @@ def _duckduckgo(p: Plan) -> list:
                     "in a few minutes, or switch web search to another provider.")) from None
             if "timeout" in name.lower() or "timed out" in text:
                 raise SearchError("timeout", "DuckDuckGo did not answer in time.") from None
+            if any(w in text for w in ("connecterror", "connection", "dns", "resolve",
+                                       "unreachable", "error sending request")):
+                raise SearchError("failed", (
+                    "Jarvis could not reach DuckDuckGo. Check the PC's internet "
+                    "connection.")) from None
             if "no results" in text:
                 raise SearchError("no_results", (
-                    "DuckDuckGo sent back no results. There may be none - or DuckDuckGo may "
-                    "be limiting searches from this PC for a while (it does not say which)."
+                    "DuckDuckGo sent back no results. There may be none, this PC may have no "
+                    "internet, or DuckDuckGo may be limiting searches from this PC for a "
+                    "while (it does not say which)."
                 )) from None
             raise SearchError("failed", f"The DuckDuckGo search failed ({name}). It can "
                                         f"break when DuckDuckGo changes its pages; "
@@ -1871,6 +1877,14 @@ def _duckduckgo(p: Plan) -> list:
 _PROVIDER_CALL = {"searxng": _searxng, "duckduckgo": _duckduckgo,
                   "exa": _exa, "tavily": _tavily, "brave": _brave,
                   "deepseek": _deepseek}
+
+
+def _offline_mode() -> bool:
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
 
 
 def run(p: Plan, *, approved: bool = False) -> dict:
@@ -1887,6 +1901,10 @@ def run(p: Plan, *, approved: bool = False) -> dict:
     # The card said whether a key goes with the words; the provider and the
     # SearXNG address are the ones the card named. If settings changed in
     # between, this is not the plan that was allowed.
+    if _offline_mode():
+        # Before any provider: SearXNG on this PC would go out for us.
+        return {"ok": False, "state": "offline",
+                "error": "Offline mode is on, so Atlas did not search the web."}
     now = settings()
     if now.get("enabled", True) is not True:
         return {"ok": False, "state": "turned_off", "error": OFF_SAID}

@@ -111,7 +111,10 @@ def t_basic_tools_are_always_there_in_one_order():
 
 
 def t_look_alikes_do_not_hide_it():
+    # my_files is offered only once a folder is listed (offered_tools), which a
+    # fresh test machine has not done: add it, so both checks below mean something.
     names = shipped_tools(("calendar_read",))
+    names = names + [n for n in ("my_files",) if n not in names]
     got = shown(names, "find me a good deal on a 1tb ssd")
     check("a shopping question is not shown my_files", "my_files" not in got, got)
     got = shown(names, "what's on my calendar this week")

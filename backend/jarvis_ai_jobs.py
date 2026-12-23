@@ -194,7 +194,10 @@ def forget(job_id: str) -> None:
         if everything.pop(str(job_id), None) is None:
             return
         try:
-            answers_path().write_text(json.dumps(everything), encoding="utf-8")
+            path = answers_path()
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(everything), encoding="utf-8")
+            os.replace(tmp, path)
         except Exception:
             pass
 

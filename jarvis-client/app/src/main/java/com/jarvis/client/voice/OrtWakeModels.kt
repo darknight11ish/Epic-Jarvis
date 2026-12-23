@@ -97,9 +97,9 @@ class OrtWakeModels private constructor(
          * `jarvis_wakeword.KNOWN_FILES` and checked against this copy by
          * `backend/test_voice_upgrades.py`.
          *
-         * `hey_jarvis_v0.1.onnx` is still in the folder: no code here loads it,
-         * but it is this repository's only real copy of openWakeWord's pinned
-         * bytes and two backend suites build a fake PC model folder from it.
+         * `hey_jarvis_v0.1.onnx` left the app on 2026-12-22: no code here loads
+         * it. It is in `src/test/resources/wakeword/`, because two backend
+         * suites build a fake PC model folder from it.
          */
         const val WAKE_FILE = "hey_atlas.onnx"
 

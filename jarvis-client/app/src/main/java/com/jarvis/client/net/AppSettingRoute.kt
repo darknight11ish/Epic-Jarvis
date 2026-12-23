@@ -30,6 +30,7 @@ object AppSettingRoute {
     val PHONE_KEYS: Map<String, List<String>> = mapOf(
         "follow_system" to ON_OFF,
         "heard_sound" to ON_OFF,
+        "keep_reading" to ON_OFF,
         "theme" to listOf("reactor", "daylight", "contrast"),
         // The glass look (2026-12-19): Look.glass, by its GlassPref id.
         "glass" to listOf("off", "full", "lite"),
@@ -53,6 +54,7 @@ object AppSettingRoute {
         "tab_dots" to ON_OFF,
         "answer_thumbs" to ON_OFF,
         "answer_steps" to ON_OFF,
+        "answer_usage" to ON_OFF,
         "task_board" to ON_OFF,
         "job_card" to ON_OFF,
         "floating_bubble" to ON_OFF,
@@ -120,6 +122,16 @@ object AppSettingRoute {
     const val FLOATING_SIZE_SAVED_ONLY =
         "Saved. You'll see the new size when Floating Jarvis is set to the small icon " +
             "(Overlay)."
+
+    /** Every [alreadyLine]: news that nothing changed, not a fault. */
+    private val ALREADY_LINES: Set<String> by lazy {
+        listOf("theme", "text_size", "glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "other")
+            .flatMap { key -> listOf("on", "off", "bigger", "smaller").map { alreadyLine(Change(key, it)) } }
+            .toSet()
+    }
+
+    /** Whether a notice is only saying a setting was already that way. */
+    fun isAlreadyLine(text: String): Boolean = text in ALREADY_LINES
 
     /** The line shown when the setting was already that way, so nothing changed. */
     fun alreadyLine(change: Change): String = when (change.key) {

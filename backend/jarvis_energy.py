@@ -294,8 +294,10 @@ class EnergyLog:
             over = len(lines) - self.max_rows
             if over <= 0:
                 return
-            with open(self.path, "w", encoding="utf-8") as f:
+            tmp = f"{self.path}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
                 f.writelines(lines[over:])
+            os.replace(tmp, self.path)
         except OSError:
             return
 

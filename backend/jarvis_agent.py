@@ -4215,7 +4215,7 @@ def _execute_change_setting(args: dict, state):
 ESCALATION_TOOL = "cloud_escalation"
 
 #: Tools that ride along with another tool's being switched on, rather than
-#: being a Settings -> Tools switch of their own. `cloud_escalation` is the
+#: being a Settings -> What asks first switch of their own. `cloud_escalation` is the
 #: only door in chat to a PRESETS switch, so it cannot be gated behind a hand
 #: edit of `[tools].enabled`: wherever `change_setting` is offered, this is
 #: offered too - the same ride-along rule GRANT_ASK_TOOLS follows with
@@ -6335,7 +6335,7 @@ REVOKE_ACTION = "revoke_web_search_grant"
 #: alone. So they ride with web search: offered whenever `web_search` itself is
 #: offered, gone when the owner switches web search off (the one switch that
 #: decides whether any of this can happen). They are no longer rows in
-#: Settings -> Tools ("Safety and sharing"), because a switch whose state the
+#: Settings -> What asks first ("Safety and sharing"), because a switch whose state the
 #: turn ignored would be a lie - see jarvis_asks_first.py's own note.
 GRANT_ASK_TOOLS = (GRANT_TOOL, REVOKE_TOOL)
 
@@ -9619,7 +9619,7 @@ def expand_combined_call(call: dict, names) -> tuple:
     member, renames, fixed = spec[do]
     if member not in set(names or ()):
         return None, (f"{name} cannot {do.replace('_', ' ')} here: that part is "
-                      f"switched off in Settings -> Tools. Nothing ran; tell the "
+                      f"switched off in Settings -> What asks first. Nothing ran; tell the "
                       f"owner it is off.")
     margs = {renames[k]: v for k, v in args.items() if k in renames}
     margs.update(fixed)
@@ -13186,6 +13186,24 @@ def _note_prompt_use(prompt_tokens: Optional[int], cached_tokens: Optional[int],
                                  prompt_eval_ms=prompt_eval_ms, load_ms=load_ms)
     except Exception:
         pass
+
+
+def _usage_line(use: dict) -> Optional[str]:
+    """`: jarvis-usage {json}` - this answer's token counts and speed, for the
+    "Tokens and speed under answers" switch (the owner's ask, 2026-12-22). An
+    SSE comment, so an app that does not know it skips it. Numbers only. A
+    count the model did not report is left out, never sent as 0; with none
+    at all there is no line."""
+    body: dict = {}
+    for src, dst in (("prompt", "in"), ("completion", "out")):
+        value = use.get(src)
+        if value:
+            body[dst] = int(value)
+    if use.get("timed_tokens") and use.get("timed_ms"):
+        body["per_second"] = round(use["timed_tokens"] * 1000.0 / use["timed_ms"], 1)
+    if not body:
+        return None
+    return ": jarvis-usage " + json.dumps(body, separators=(",", ":"))
 
 
 class _ThinkStripper:
@@ -20000,6 +20018,9 @@ class _Round:
         # (26B) lane, because it carries no `cached_tokens`. A reused prompt
         # reads in tens of ms; a fresh one in seconds. None = not said.
         self.prompt_eval_ms: Optional[int] = None
+        # Time spent writing the answer (Ollama's native `eval_duration`),
+        # for the tokens-per-second line; None on a wire that does not say.
+        self.eval_ms: Optional[int] = None
         self.load_ms: Optional[int] = None
 
     def add_calls(self, deltas) -> None:
@@ -20090,6 +20111,7 @@ def _native_as_chunk(obj: dict) -> dict:
     # Timings (nanoseconds on the native wire) -> whole milliseconds, so the
     # speed record can tell a reused prompt from a re-read one on this wire.
     for src, dst in (("prompt_eval_duration", "prompt_eval_ms"),
+                     ("eval_duration", "eval_ms"),
                      ("load_duration", "load_ms")):
         value = obj.get(src)
         if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
@@ -20127,7 +20149,7 @@ def _read_chunk(obj: dict, rnd: _Round, on_text: Callable[[str], None]) -> None:
             rnd.cached_tokens = ct
         if isinstance(done, int) and not isinstance(done, bool) and done >= 0:
             rnd.completion_tokens = done
-        for key in ("prompt_eval_ms", "load_ms"):
+        for key in ("prompt_eval_ms", "eval_ms", "load_ms"):
             val = usage.get(key)
             if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
                 setattr(rnd, key, val)
@@ -23700,6 +23722,18 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     if not watch.crisis and _phone_open_applies(_newest_user_text(messages),
                                                 live=bool(live_turn)):
         convo = list(convo) + [{"role": "system", "content": PHONE_OPEN_NOTE}]
+    # A question about Atlas itself - its features, what is new, a setting, a
+    # model or an update - gets the facts it is about, looked up in code
+    # (jarvis_atlas_facts.py, 2026-12-22): typed chat and Atlas Live alike.
+    # Nothing of the owner's is in them; a cloud model is not sent them.
+    if not watch.crisis and not _is_cloud_model(model):
+        try:
+            import jarvis_atlas_facts
+            _facts = jarvis_atlas_facts.note_for(_newest_user_text(messages))
+        except Exception:                                  # noqa: BLE001
+            _facts = ""
+        if _facts:
+            convo = list(convo) + [{"role": "system", "content": _facts}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok:
@@ -23940,7 +23974,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # what it read back - None when no round carried one, and then it is said
     # as unknown, never as 0 (R7, 2026-11-16).
     prompt_use: dict = {"prompt": None, "cached": None, "completion": None,
-                        "prompt_eval_ms": None, "load_ms": None}
+                        "prompt_eval_ms": None, "load_ms": None,
+                        "timed_tokens": 0, "timed_ms": 0}
     # This turn's biggest prompt and what the model said it read of it - see
     # dropped_prompt_note. `tokens` is Jarvis's own estimate of what it sent.
     sent_use: dict = {"tokens": 0, "read": None}
@@ -24398,6 +24433,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                          ("load_ms", rnd.load_ms)):
             if got is not None:
                 prompt_use[key] = (prompt_use[key] or 0) + got
+        # Speed counts only rounds that reported both halves, so a round
+        # without a time can never inflate it.
+        if rnd.completion_tokens is not None and rnd.eval_ms:
+            prompt_use["timed_tokens"] += rnd.completion_tokens
+            prompt_use["timed_ms"] += rnd.eval_ms
         # What this round SENT, against what the model said it read (see
         # "When the model was not given the whole conversation"). Kept per
         # round: the longest prompt is the one with the most to lose, and a
@@ -25263,6 +25303,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         if out.sse:
             for _rid in undo_ids:
                 out.send((_UNDO_MARK + _rid + "\n\n").encode("utf-8"))
+            usage_line = _usage_line(prompt_use)
+            if usage_line and not watch.crisis:
+                out.send((usage_line + "\n\n").encode("utf-8"))
             if last is not None and (last.ended or last.finish):
                 out.send(_sse(_chunk(cid, created, cur["model"], {}, finish or "stop")))
                 out.send(_sse("[DONE]"))
@@ -26154,7 +26197,7 @@ def _setting_denial_line(text: str, owner_words: str) -> str:
 # The other three DO have a gating door, and the rule for them is the prompt's
 # (LANE_SYSTEM) and the tools' own texts: call it. When the tool is switched off
 # in `[tools].enabled` - the email and skill-pack tools ship off - the honest
-# answer is the switch's name in Settings -> Tools, never "Jarvis cannot".
+# answer is the switch's name in Settings -> What asks first, never "Jarvis cannot".
 #
 # EVERY LINE HERE IS DRIVEN BY THE OWNER'S OWN NEWEST WORDS, not by the model's
 # answer, and every one is skipped once the tool really ran: a wrong line after
@@ -26191,13 +26234,13 @@ def _phone_only_switch_line(owner_words: str) -> str:
 
 
 #: A request that names one of the doors that ship switched off, with the
-#: switch's own name in Settings -> Tools. `enabled_tools_for_turn` is what
+#: switch's own name in Settings -> What asks first. `enabled_tools_for_turn` is what
 #: decides whether it is off - never a guess about the answer.
 _OFF_TOOL_ASKS = (
-    # (request pattern, tool, what the switch is called in Settings -> Tools)
+    # (request pattern, tool, what the switch is called in Settings -> What asks first)
     # SEND, not "write": a request to WRITE an email is `draft_email`'s own door,
     # and this line's "nothing ran" is false once a draft really ran. The label
-    # below is only a fallback - the real Settings -> Tools row is quoted at
+    # below is only a fallback - the real Settings -> What asks first row is quoted at
     # answer time by `_settings_tool_label` (2026-11-07, #1209 audit).
     (re.compile(r"\b(?:send|sending|sent)\b(?:[^.!?\n]|\.(?=\S)){0,80}?"
                 r"\b(?:e-?mail|mail)\b"
@@ -26261,12 +26304,12 @@ _HOW_TO_ASK = re.compile(r"^\s*(?:how\b|what\b|why\b|where\b|when\b)", re.I)
 
 
 def _settings_tool_label(tool: str, fallback: str) -> str:
-    """The tool's own row label in Settings -> Tools, or `fallback` when that
+    """The tool's own row label in Settings -> What asks first, or `fallback` when that
     page's module cannot be imported here.
 
     Quoted, never paraphrased: the settings page builds each row's title with
     `jarvis_asks_first.tool_label`, which reads its words from
-    `jarvis_reach.TOOL_NAMES`, so a correction that says "Settings, Tools,
+    `jarvis_reach.TOOL_NAMES`, so a correction that says "Settings, What asks first,
     \"<label>\"" names the row the owner will actually look for.
     """
     try:
@@ -26281,7 +26324,7 @@ def _settings_tool_label(tool: str, fallback: str) -> str:
 
 OFF_TOOL_CORRECTION = (
     "(The {what} tool is switched off on this PC, so nothing ran and no approval "
-    "card was raised. Settings, Tools, \"{label}\" turns it on - then ask me again "
+    "card was raised. Settings, What asks first, \"{label}\" turns it on - then ask me again "
     "and I will raise its card.)")
 
 #: A skill pack or a plugin is added from a file on this PC; there is no URL
@@ -26378,7 +26421,7 @@ def _off_tool_hint(owner_words: str, enabled=None) -> str:
                 f"\"{_settings_tool_label(tool, label)}\" tool, and that tool is "
                 "switched off on this PC right now, so you cannot do it this turn. "
                 "Your FIRST sentence must say that plainly: it is switched off, and "
-                "Settings, Tools, "
+                "Settings, What asks first, "
                 f"\"{_settings_tool_label(tool, label)}\" turns it on. Do not "
                 "open with \"I cannot\", \"I can't\" or \"I am unable\", and do not "
                 "say Atlas lacks the ability - it is only switched off.")
@@ -27639,6 +27682,27 @@ def _say_on_pc_first(watch, tell_owner) -> None:
             pass
 
 
+OFFLINE_REFUSED = ("Offline mode is on, so this was not done: it needs the internet. "
+                   "Turn offline mode off to use it.")
+
+#: Tools that reach the internet in ways jarvis_offline's socket block cannot
+#: see. Everything else that goes out is stopped by the block itself.
+OFFLINE_TOOLS = frozenset({
+    "web_search", "read_web_page", "read_web_pages", "read_web", "web_archive",
+    "browser_control", "cloud_escalation", "product_check",
+})
+
+
+def _offline_refuses(name: str) -> bool:
+    if not (name in OFFLINE_TOOLS or name.startswith(("github_", "mcp__"))):
+        return False
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
+
+
 def _one_call(call: dict, names: list, convo: list, steps: list, checker,
               announce, out: "_Out", say_step, *, watch: Optional[_TurnWatch] = None,
               tell_owner: Optional[Callable[[str], None]] = None,
@@ -27707,6 +27771,17 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "content": _tool_content({"ok": False, "error": problem})})
         return
     tool = every[name]
+    if _offline_refuses(name):
+        # Offline mode (jarvis_offline.py): these reach the internet through a
+        # helper the socket block cannot see (the search box on this PC, git,
+        # a browser, a plug-in program). Refused before any card.
+        steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+        say_step("tool_refused", name)
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content({
+                          "ok": False, "error": OFFLINE_REFUSED,
+                          "tell_the_owner": "Say this plainly. Do not try another way."})})
+        return
     # A tool from a plug-in program (jarvis_mcp.py): its own gate action,
     # and it runs only on a person's yes, whatever the tier says.
     outside_program = getattr(tool, "outside_program", False) is True
