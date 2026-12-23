@@ -1,0 +1,1 @@
+- **2026-12-22 — Settings bar: shown, then pressed, desktop first:** the owner chose to build the settings design with the desktop first and the phone to follow; a typed change is shown and only happens when Change is pressed, which sends the same sentence through ordinary chat.

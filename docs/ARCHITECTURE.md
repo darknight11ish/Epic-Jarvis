@@ -2724,6 +2724,8 @@ are architectural rather than configuration:
 
 **Show me where to click reads one window and draws, never clicks** (2026-12-13): `jarvis_show_where.py` asks `jarvis_screen.pause_reason` and the desktop hard denylist about the top window behind Atlas, reads its control names and rectangles, and publishes a `show_where` event of numbers only; `show_where.rs` draws a click-through frame. It is a separate module from `jarvis_ui_control.py`'s plan/run path on purpose: nothing here can reach `deliver` or `run`.
 
+**One-sided for now: the Settings box's "Change it" row** (2026-12-22) is on the desktop only. The owner chose desktop first; the phone's bar follows (`docs/designs/settings-ask-bar/`).
+
 **One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.
 
 **Desktop** (`jarvis-desktop/`): Tauri 2, nine windows (quickbar, widget,

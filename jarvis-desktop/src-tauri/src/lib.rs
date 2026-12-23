@@ -104,6 +104,7 @@ pub mod cloud_kinds;
 pub mod commands;
 pub mod crash_notes;
 pub mod devices;
+pub mod draw_sleep;
 pub mod email_sending;
 pub mod focus_presets;
 pub mod folders;
@@ -166,6 +167,7 @@ pub mod protected;
 pub mod pyfind;
 pub mod reach;
 pub mod search_everywhere;
+pub mod setting_preview;
 
 pub mod routines;
 // "Show me where to click" (2026-12-13): the outline round one control, drawn
@@ -532,6 +534,10 @@ pub mod events {
     /// page puts them in the box for the owner to read and send themselves -
     /// it never sends anything.
     pub const PREFILL_CHAT: &str = "prefill-chat";
+    /// Payload: one settings sentence (a string). Sent to the Atlas bar by
+    /// [`crate::setting_preview::apply_setting`], the Change button: the bar
+    /// sends it as ordinary chat.
+    pub const RUN_SETTING: &str = "run-setting";
 }
 
 /// Cancellation handle for the one chat stream the spotlight may have running.
@@ -1763,6 +1769,8 @@ pub fn run() {
             // on-screen search reads. Settings window only.
             search_everywhere::get_search_everywhere,
             search_everywhere::set_search_everywhere,
+            setting_preview::preview_setting,
+            setting_preview::apply_setting,
             // Settings' "Hands off, you take over" (2026-12-19; backend
             // jarvis_hands_off.py): the switch and what happens after a
             // takeover - at once, no card, never held on a stale link.
@@ -2448,6 +2456,9 @@ pub fn run() {
             if let Err(err) = tray::create_tray(&handle) {
                 eprintln!("[jarvis] tray icon unavailable: {err}");
             }
+
+            // Hidden and minimised windows stop drawing (draw_sleep.rs).
+            draw_sleep::start(handle.clone());
 
             // Build order step 4. Off unless switched on, and even then it
             // attaches to a backend that is already listening rather than
