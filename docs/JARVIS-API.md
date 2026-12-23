@@ -20434,6 +20434,14 @@ Meshnet, scrambled) and through the PC's memory for that one input; it is
 never logged or kept. Tried against a fake page in a real Chromium
 (`test_handoff.py`); not yet against a real captcha.
 
+**A tab of Jarvis's own browser (2026-12-23).** When a `browser_control` run stops
+with `needs_owner` (a captcha, a verification code or a sign-in page), that tab
+is offered too: `handoff.kind` is `"browser"` and `id` is `br_` plus 8 hex
+digits. The routes are the same. It stops being offered when the tab's new
+page asks nothing of the owner, when the tab closes, or after an hour. There is
+no Resume: the owner asks Jarvis to carry on. Not covered: a sign-in opened in
+the PC's everyday browser (Google), which cannot be pictured.
+
 ### 87.8.1 What that window does while it waits (`jarvis_handoff_front.py`, 2026-10-09)
 
 The owner's own decision of 2026-10-09, his words: **"1 by default with the

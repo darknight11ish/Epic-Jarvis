@@ -296,7 +296,7 @@ fun HandoffScreen(
                     }
                 }
 
-                Text(Handoff.THEN_RESUME, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                Text(if (offer?.kind == "browser") Handoff.THEN_BROWSER else Handoff.THEN_RESUME, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                 Text(Handoff.NEW_WINDOW, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
