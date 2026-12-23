@@ -1,7 +1,7 @@
 # Modes: review, ideas, and a Coding mode (2026-12-23)
 
-Checked against `main`, this branch and the titles of the 40 open pull requests (the related ones were read). **Nothing here
-is built.** Sentences were run through `backend/jarvis_modes.py`; nothing was run
+Checked against `main`, this branch and the titles of the 40 open pull requests (the related ones were read). **First part
+built since** (see "Built so far"); the rest is a plan. Sentences were run through `backend/jarvis_modes.py`; nothing was run
 on the owner's PC or phone.
 
 ## The short answer
@@ -23,6 +23,18 @@ on the owner's PC or phone.
    chat format.
 4. **Add and remove modes with Atlas's help**, including describing one and working
    it out together (next section but one).
+
+## Built so far
+
+- Findings M2 to M4 are fixed, and M1 in part: "coding mode", "writing mode",
+  "research mode" and "meeting mode" now work, for **wording only**.
+- "Make a mode called trips with short answers and no jokes", then change, copy,
+  rename, reset or remove it by asking. Removed modes come back for 30 days.
+- **No Focus mode:** "focus mode" is already the focus timer.
+- **Not built:** choosing a model or project with a mode (M6), a screen for modes
+  (M5), chat formats, the question-by-question builder and Coding mode.
+
+The findings below describe how things were before this.
 
 ## What exists now
 
