@@ -96,6 +96,10 @@ pub(crate) const BROWSER_MODES: [&str; 3] = ["ask", "app", "file"];
 /// Windows Hello on the PC, that turns it off (held on a stale link).
 pub(crate) const LOCKDOWN: &str = "lockdown";
 
+/// Offline mode (2026-12-22, `jarvis_offline.py`): the same route as Lockdown.
+/// `ask: true` turns it on at once; `ask: false` asks for one approval card.
+pub(crate) const OFFLINE: &str = "offline";
+
 /// The master GROUP switch (2026-11-10, the owner's ruling): ONE switch that
 /// offers/removes the twenty union tools together, sent through the SAME
 /// `set_tool_enabled` command and `POST /api/asks_first/tools` body as a tool
@@ -376,7 +380,7 @@ pub(crate) fn browser_body(mode: &str) -> Result<serde_json::Value, String> {
 /// The body of one switch, or why not: only an action on [`SWITCHABLE`], or
 /// [`LOCKDOWN`].
 pub(crate) fn tier_body(action: &str, ask: bool) -> Result<serde_json::Value, String> {
-    if action != LOCKDOWN && !SWITCHABLE.contains(&action) {
+    if action != LOCKDOWN && action != OFFLINE && !SWITCHABLE.contains(&action) {
         return Err(NOT_ON_LIST.to_string());
     }
     Ok(serde_json::json!({ "action": action, "ask": ask }))
@@ -393,7 +397,11 @@ pub(crate) const CHOICES: [&str; 3] = ["allow", "ask", "block"];
 /// decides (it refuses anything that is not a row of its page, and the few
 /// actions that cannot be blocked).
 pub(crate) fn choice_body(action: &str, choice: &str) -> Result<serde_json::Value, String> {
-    if !CHOICES.contains(&choice) || action == LOCKDOWN || !plausible_tool_name(action) {
+    if !CHOICES.contains(&choice)
+        || action == LOCKDOWN
+        || action == OFFLINE
+        || !plausible_tool_name(action)
+    {
         return Err(NOT_ON_LIST.to_string());
     }
     if choice == "allow" && !SWITCHABLE.contains(&action) {

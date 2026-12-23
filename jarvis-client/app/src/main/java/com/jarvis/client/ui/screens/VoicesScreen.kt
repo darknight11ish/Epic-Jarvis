@@ -396,6 +396,8 @@ fun VoicesScreen(
 
                     BetterVoicePlate(s, busy, linkBlocker, onSet = { on -> act { setBetter(on) } })
 
+                    com.jarvis.client.ui.parts.MyWordsPlate()
+
                     Plate {
                         Text("How Atlas speaks", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
                         Gap(6)
