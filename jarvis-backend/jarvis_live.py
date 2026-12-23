@@ -1472,20 +1472,15 @@ TRIGGER_LIVE_START = "live_start"
 VOICE_CHECK_TRIGGERS = (TRIGGER_MIC_PRESS, TRIGGER_WAKE, TRIGGER_LIVE_START)
 #: The card that turning it ON raises (the looser direction asks, the stricter
 #: one is at once), and the two lines the phone's switch shows. Fixed words:
-#: they say exactly what changes and nothing more. THE WAKE WORD'S HALF IS NOT
-#: APPLIED YET (DEF-033): the wake route cannot carry the phone's lock state
-#: until the patch wave, so a wake clip is still checked on an unlocked phone -
-#: more checking than the rule asks, never less - and these words say so
-#: instead of claiming it.
+#: they say exactly what changes and nothing more.
 VOICE_CHECK_CARD = ("Only check your voice when you say \"Hey Atlas\" on a locked phone? "
-                    "Starting Atlas Live on an unlocked phone does not ask, and the mic "
-                    "button never does. Saying \"Hey Atlas\" on an unlocked phone is still "
-                    "checked for now - a later PC update stops that.")
+                    "On an unlocked phone, with App lock off, neither \"Hey Atlas\" nor "
+                    "starting Atlas Live checks, so anyone near it can use them. The mic "
+                    "button never checks.")
 VOICE_CHECK_CARD_WHY = ("only check your voice when you say \"Hey Atlas\" on your locked phone")
 VOICE_CHECK_ON_WORDS = ("Your voice is checked when you say \"Hey Atlas\" on a locked phone and "
-                        "when Atlas Live starts on a locked phone. Starting Live on an unlocked "
-                        "phone does not check it. \"Hey Atlas\" on an unlocked phone is still "
-                        "checked for now.")
+                        "when Atlas Live starts on a locked phone. On an unlocked phone with "
+                        "App lock off it is not checked.")
 VOICE_CHECK_OFF_WORDS = ("Your voice is checked every time you say \"Hey Atlas\" and every time "
                          "Atlas Live starts, locked or not. The mic button never checks.")
 

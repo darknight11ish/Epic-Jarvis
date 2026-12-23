@@ -1942,6 +1942,7 @@ def status() -> dict:
         "tts_engine": tts_engine_name,
         "tts_available": tts_ok,
         "wake_word_enabled": wake_on,
+        "wake_lock_state": True,        # reads wake_word_unlocked / _locked
         "wake_phrase": _cfg("wake_phrase", "hey_atlas"),
         # The route's own comment explains why: a client that transcribed
         # locally would send text, and the owner-voice gate would have
@@ -2060,6 +2061,12 @@ def status() -> dict:
 # --------------------------------------------------------------------------
 
 SOURCE_WAKE_WORD = "wake_word"
+#: The same "Hey Atlas" clip from a phone that also says whether its screen
+#: was locked (2026-12-23; `status()["wake_lock_state"]` tells the app this PC
+#: reads them, so an older PC is never sent one). "Unlocked" is only sent with
+#: App lock off.
+SOURCE_WAKE_UNLOCKED = "wake_word_unlocked"
+SOURCE_WAKE_LOCKED = "wake_word_locked"
 #: A Jarvis Live clip (jarvis_live.py): no "hey Jarvis" needed while that
 #: device's session is on; refused, unchecked, otherwise.
 SOURCE_LIVE = "live"
@@ -3079,7 +3086,7 @@ def _live_errand(text: str) -> Optional[str]:
         return None
 
 
-def _live_start(mic: str) -> Optional[dict]:
+def _live_start(mic: str, locked: Optional[bool] = None) -> Optional[dict]:
     """Starts Live on `mic` (the owner's own words, checked; `started_by`
     voice). None when there is nothing to start it on - no device named (an
     older app), or no jarvis_live.py; else jarvis_live's answer, which says
@@ -3087,7 +3094,9 @@ def _live_start(mic: str) -> Optional[dict]:
     if jarvis_live is None or not _norm_mic(mic):
         return None
     try:
-        return jarvis_live.ENGINE.start(mic, by="voice")
+        if locked is None:
+            return jarvis_live.ENGINE.start(mic, by="voice")
+        return jarvis_live.ENGINE.start(mic, by="voice", locked=locked)
     except Exception:
         return None
 
@@ -3125,6 +3134,30 @@ class _SessionTrusted:
 
     def __init__(self, strictness: str = ""):
         self.strictness = str(strictness or "")
+
+
+def _wake_unchecked(mic: str) -> bool:
+    """May this unlocked phone's "Hey Atlas" skip the voice check? Any doubt
+    is no."""
+    try:
+        return not jarvis_live.voice_check_needed(
+            jarvis_live.TRIGGER_WAKE, device=mic, locked=False)
+    except Exception:
+        return False
+
+
+class _UnlockedPhone:
+    """"Hey Atlas" on an unlocked phone, deliberately NOT voice-checked (the
+    owner, 2026-11-03 and 2026-12-23). Not a passed check: no strictness and no
+    voice print, so nothing private is read aloud on it and nothing is learned
+    on its say-so (the same as `_QuickMessage`)."""
+    is_owner = True
+    score = 0.0
+    threshold = 0.0
+    mode = "unlocked_phone"
+    voice_print = ""
+    strictness = ""
+    reason = "unlocked phone"
 
 
 class _QuickMessage:
@@ -3819,6 +3852,14 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
     mic = str(mic or "").strip().lower()
     if mic not in ("phone", "desktop"):
         mic = ""
+    phone_locked = None
+    if source in (SOURCE_WAKE_UNLOCKED, SOURCE_WAKE_LOCKED):
+        if mic == "phone":
+            phone_locked = source == SOURCE_WAKE_LOCKED
+        source = SOURCE_WAKE_WORD
+    # Unlocked phone, and the owner's own setting says not to check there
+    # (jarvis_live.voice_check_needed, the one rule).
+    unchecked = phone_locked is False and _wake_unchecked(mic)
     # The phone's own mic press, and only that, skips the owner check below
     # (the owner's request of 2026-11-02; the whole rule and its cost are in
     # the module docstring and in `_QuickMessage`).
@@ -3894,6 +3935,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
     # taken (the owner's request of 2026-11-02 - a "short verbal message"
     # was being refused as too short to check).
     short = need > 0 and spoken < need and _has_print(mic) and not quick
+    short = short and not unchecked
 
     # 3. The wake word. Switched on? Then: is "hey Jarvis" in it?
     via_window = False
@@ -4157,6 +4199,11 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         embedder = None
         steps["owner_check"] = 0.0
         steps["owner_check_early"] = 0.0
+    elif unchecked:
+        # "Hey Atlas" on an unlocked phone: no speaker model, and, like the
+        # mic press, nothing that needs a real check is granted.
+        verdict = _UnlockedPhone()
+        embedder = None
     elif quick:
         # The phone's mic press: no speaker model is run, at all - the one
         # surface the owner asked for on 2026-11-02. `_QuickMessage` is
@@ -4430,7 +4477,8 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         # owner's 2026-09-28 rule "NO LIVE WITHOUT A REAL VOICE CHECK" is not
         # loosened by a route that skips the check.
         said = None if quick else _live_phrase(text)
-        started = _live_start(mic) if said is not None and said[0] == "start" else None
+        started = (_live_start(mic, locked=phone_locked)
+               if said is not None and said[0] == "start" else None)
         if started is not None:
             # "Let's talk" - with the talk button, or in the window after a
             # bare "Hey Jarvis." - starts Live on this device. No card: the
@@ -4471,8 +4519,10 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         # still just opens the window. Refused (Live already on elsewhere, the
         # hands-free Live setting, standby) or no device named: the window,
         # as before, so a quick question still works.
-        if not short and _wake_alone_starts():
-            started = _live_start(mic)
+        # On a locked phone a plain "Hey Atlas" only listens: Live takes
+        # "Hey Atlas, let's talk" there (the owner, 2026-12-23).
+        if not short and phone_locked is not True and _wake_alone_starts():
+            started = _live_start(mic, locked=phone_locked)
             if started is not None and started.get("ok"):
                 return _live_started(started, engine, True, common, mic=mic,
                                      verdict=verdict)
@@ -4488,7 +4538,8 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
     if not _claim_wake(mic, t_in, spot.score if spot else 0.0):
         return other_device()
     said = _live_phrase(rest)
-    started = _live_start(mic) if said is not None and said[0] == "start" else None
+    started = (_live_start(mic, locked=phone_locked)
+               if said is not None and said[0] == "start" else None)
     if started is not None:
         # "Hey Jarvis, let's talk": Jarvis Live starts on the device that
         # heard it (docs/LIVE-DESIGN.md section 2). No card - and this
