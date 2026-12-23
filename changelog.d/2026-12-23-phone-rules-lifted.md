@@ -1,0 +1,1 @@
+- **Rules updated:** the phone is now allowed a model list, memory map editing and deep settings, with the same approval cards as the PC. They are not built yet.

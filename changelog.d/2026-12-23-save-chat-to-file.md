@@ -1,0 +1,1 @@
+- **Save a chat to a file.** The phone's History now has "Save to a file" on an open chat (it goes to Downloads/Jarvis), and both apps say first that the file is not encrypted. Incognito chats are not kept in History, so there is nothing of theirs to save.

@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.channels.Channel
@@ -199,6 +200,7 @@ fun FaceView(
     val seriousNow by rememberUpdatedState(serious)
     val stillNow by rememberUpdatedState(stillMotion)
     val offlineNow by rememberUpdatedState(offline)
+    val tapsTrick by rememberUpdatedState(face is CritterFace)
 
     // Clamped once, here, so no draw below can be handed more than 1. NaN is
     // treated as "the designed amount" rather than passed on, because
@@ -542,6 +544,15 @@ fun FaceView(
                         host.onTap(it, size.width.toFloat())
                         wake.trySend(Unit)
                     },
+                    // A short tap on an animal: one of its own tricks, when
+                    // "Tricks when tapped" is on. (Home's own tap still
+                    // opens the Brain - see its tapThrough.)
+                    onTap = {
+                        if (ExtrasNow.tapIsTrick(tapsTrick, liveState)) {
+                            ExtrasNow.trick()
+                            wake.trySend(Unit)
+                        }
+                    },
                 )
             }
             .pointerInput(Unit) {
@@ -670,13 +681,27 @@ fun FaceThumbnail(
 }
 
 /**
+ * One still picture of an animal dressed as [look] says, for the Face studio's
+ * tiles. Like [FaceThumbnail] it has no clock: [draw] shows the same moment
+ * each time, with the clothes and garlands that are ready by then.
+ */
+class FaceStill(private val face: CritterFace, bindings: Bindings, look: Look) {
+    private val frame = FaceHost(ExtrasFeed(fixed = look)).let { host ->
+        repeat(STILL_FRAME_STEPS) { host.advance(1f / 30f, FaceState.IDLE, null, null, bindings, face) }
+        host.snapshot()
+    }
+
+    fun DrawScope.draw(background: Color) = drawFace(frame, face, notches = 0, glow = null, background = background, glowScale = 1f)
+}
+
+/**
  * About a second and a quarter of IDLE, in the same 30 fps steps the live
  * loop takes for that state - enough for the angles to leave zero, so a
  * thumbnail is not every face at its starting pose, and for the colour to be
  * the resolved one rather than the host's initial placeholder.
  */
 private fun stillFrameOf(face: Face, bindings: Bindings): FaceFrame {
-    val host = FaceHost()
+    val host = FaceHost(extras = null)
     repeat(STILL_FRAME_STEPS) {
         host.advance(1f / 30f, FaceState.IDLE, null, null, bindings, face)
     }
@@ -1119,6 +1144,10 @@ data class FaceFrame(
      * another face - see its Canvas.
      */
     val faceId: String? = null,
+    /** What it wears, where it is, its helpers and the watching lens (FaceExtras.kt). Characters only. */
+    val extra: ExtraFrame = ExtraFrame.NONE,
+    /** The host's own scenery, which draws [extra]; null for a still picture. */
+    val scenery: Scenery? = null,
 )
 
 /**
@@ -1173,7 +1202,11 @@ private const val SWITCH_SETTLE_S = 1f
  */
 internal const val PACE_SLACK_S = 0.002f
 
-class FaceHost {
+/**
+ * @param extras what it wears, its place and its helpers; null for none (a
+ *   picker's still picture). The face over other apps passes its own.
+ */
+class FaceHost(private val extras: ExtrasFeed? = ExtrasFeed()) {
 
     private val governor = FlashGovernor()
 
@@ -1275,6 +1308,10 @@ class FaceHost {
     private var bornAt = 0f
     // Seconds this host has been drawing, never wrapped (see [onScreenS]).
     private var onScreen = 0.0
+    // The date, for the holidays: looked up every few seconds, not every frame.
+    private var today = ""
+    private var todayAt = -99.0
+    private val scenery = if (extras == null) null else Scenery()
     // A face switch: 0 none, 1 the goodbye, 2 the hello; since when (t).
     private var switchPhase = 0
     private var switchAt = 0f
@@ -1562,11 +1599,13 @@ class FaceHost {
         // mouths while speaking. An approval, an error and listening are left
         // alone. The desktop's faces.html does the same (lipState).
         if (voiceMouth != null) heardAt = t
-        val shown = if (wanted in TALKS_OVER && t - heardAt < VOICE_STATE_HOLD_S) {
+        val heard = if (wanted in TALKS_OVER && t - heardAt < VOICE_STATE_HOLD_S) {
             FaceState.SPEAKING
         } else {
             wanted
         }
+        // Hanging out over other apps it may nap (ExtrasFeed.resting).
+        val shown = if (face is CritterFace) extras?.resting(heard, still) ?: heard else heard
         if (shown != state) onStateChange(shown)
         begun = true
         // Gestures on the phrase ends: decided as the voice is first heard in
@@ -1629,6 +1668,13 @@ class FaceHost {
         }
         val dt = accum
         accum = 0f
+        if (extras != null && face is CritterFace) {
+            if (onScreen - todayAt > 5) {
+                todayAt = onScreen
+                today = java.time.LocalDate.now().toString()
+            }
+            extras.step(dt, face.id, state, calm, still, serious, today, face.trickLens)
+        }
 
         // Envelopes, in seconds, so the feel does not change with refresh rate.
         mic = smooth(mic, (micIn ?: 0f).coerceIn(0f, 1f), dt, Spec.MIC_ATTACK_S, Spec.MIC_RELEASE_S)
@@ -1746,7 +1792,7 @@ class FaceHost {
         // A fact's nod, a long answer's glow, the focus stretch and being
         // stroked are drawn at the full rate while they play (calm makes them
         // smaller, not still).
-        val moment = !quiet && feed.momentPlaying()
+        val moment = !quiet && (feed.momentPlaying() || extras?.lively() == true)
         // An idle happening, or a cute moment: the pose finds it from how
         // long the face has been idle and its switches (only idle has any,
         // so the opts are made only then - this runs on every vsync). Not
@@ -1899,6 +1945,8 @@ class FaceHost {
             behave = behave,
             alpha = alpha,
             faceId = faceId,
+            extra = if (character && extras != null) extras.snapshot() else ExtraFrame.NONE,
+            scenery = scenery,
             // A new three-float array only while a voice plays: a frame is
             // an immutable snapshot, and the draw may still hold the last.
             mouth = if (voiced) floatArrayOf(mouthOpen, mouthWide, mouthRound) else null,
@@ -1956,6 +2004,23 @@ private fun dimmed(c: Color, dim: Float, bg: Color): Color = mix(bg, c, dim)
  *   thumbnail, which has no business holding its own 100 KB bitmap).
  * @param glowScale 0..1, already clamped by the caller - see FaceView's `glow`.
  */
+/** The small things round a face must never cost the face: one that throws is left out from then on. */
+private val failedExtras = java.util.Collections.synchronizedSet(java.util.HashSet<String>())
+
+private inline fun DrawScope.guarded(what: String, draw: DrawScope.() -> Unit) {
+    if (what in failedExtras) return
+    val canvas = drawContext.canvas.nativeCanvas
+    val depth = canvas.saveCount
+    try {
+        draw()
+    } catch (e: RuntimeException) {
+        failedExtras.add(what)
+        android.util.Log.w("JarvisFace", "$what would not draw; left out", e)
+    } finally {
+        canvas.restoreToCount(depth)
+    }
+}
+
 /** Faces whose draw threw on this device; the default face is drawn instead. */
 private val failedFaces = java.util.Collections.synchronizedSet(java.util.HashSet<String>())
 
@@ -2023,13 +2088,15 @@ private fun tokamakWashBrush(hot: Color, glow: Float, radius: Float): Brush {
     return made
 }
 
-private fun DrawScope.drawFace(
+internal fun DrawScope.drawFace(
     f: FaceFrame,
     face: Face,
     notches: Int,
     glow: ImageBitmap?,
     background: Color,
     glowScale: Float,
+    /** Over other apps: no ground, no sky, no place - what is behind it shows through. */
+    floating: Boolean = false,
 ) {
     val w = size.minDimension
     val cx = size.width / 2f
@@ -2042,15 +2109,23 @@ private fun DrawScope.drawFace(
     // which showed as a differently tinted rectangle behind every one; this
     // keeps that single-ground guarantee while letting the ground itself be
     // themed, since a theme applies to every face identically or not at all.
-    drawRect(background, size = Size(size.width, size.height))
+    if (!floating) drawRect(background, size = Size(size.width, size.height))
+    val scenery = f.scenery.takeIf { face is CritterFace && !f.still }
     // The sun, moon and weather behind an animal, when the owner has switched
     // them on (the owner's decisions of 2026-09-28; SkyDraw.kt). Before the
     // animal, so it is in front; never on a picker's still thumbnail.
     if (face is CritterFace && !f.still) {
-        drawSkyBehind(face, f, background)
-        // And the seasonal touches (off by default; SeasonDraw.kt), right
-        // after the sky, before the animal.
-        drawSeasonBehind(face, f, background)
+        // A place has a sky of its own, so the plain one gives way to it.
+        if (!floating && scenery?.covers(f.extra) != true) {
+            drawSkyBehind(face, f, background)
+            // And the seasonal touches (off by default; SeasonDraw.kt), right
+            // after the sky, before the animal.
+            drawSeasonBehind(face, f, background)
+        }
+        // Its place, and a holiday's garland (SceneStage.kt).
+        if (scenery != null && f.extra.any) guarded("The face's place") {
+            with(scenery) { drawBehind(f.extra, if (floating) 1f else face.dimFor(f), background) }
+        }
     }
 
     val hot = dimmed(f.swatch.a, f.dim, background)
@@ -2100,9 +2175,24 @@ private fun DrawScope.drawFace(
         // fixes for the mesh faces. Catch it, remember the face, and draw the
         // default face instead for the rest of the process (the 2026-10-24
         // round-2 audit, M9).
-        val drew = drawOneFace(face, f, cx, cy, radius * push, lifted, cool, background)
+        // Only its helper is out over other apps ("Who hangs out"): the animal fades away.
+        val away = f.extra.hide
+        val canvas = drawContext.canvas.nativeCanvas
+        val faded = away > 0f && away < 1f
+        if (faded) canvas.saveLayerAlpha(0f, 0f, size.width, size.height, ((1f - away) * 255).toInt())
+        val drew = away >= 1f || drawOneFace(face, f, cx, cy, radius * push, lifted, cool, background)
         if (!drew && face.id != Faces.default.id) {
             drawOneFace(Faces.default, f, cx, cy, radius * push, lifted, cool, background)
+        }
+        if (faded) canvas.restore()
+        // In front of it: a trick's sparks, a holiday's corners, the watching
+        // lens and the helpers.
+        if (drew && scenery != null && face is CritterFace && (f.extra.any || f.extra.trick >= 0 || face.id == "axolotl")) {
+            guarded("What is in front of the face") {
+                val c = lifted
+                val hex = "#%02x%02x%02x".format((c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
+                with(scenery) { drawFront(face, f, if (floating) 1f else face.dimFor(f), hex) }
+            }
         }
 
         when (f.overlay) {

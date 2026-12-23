@@ -573,7 +573,10 @@ pub fn sweep(app: &AppHandle) {
     let set = to_set(excluded, last, &mut reached, &present);
     for label in set {
         if let Some(window) = app.get_webview_window(label) {
-            set_affinity(&window, excluded);
+            // While it hangs about, the face is in no capture (hangout.rs).
+            let hidden =
+                label == crate::windows::FLOATING_LABEL && crate::hangout::hidden_from_captures();
+            set_affinity(&window, excluded || hidden);
         }
     }
     *swept = Some((excluded, reached));

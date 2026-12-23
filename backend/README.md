@@ -2985,7 +2985,7 @@ as safe on a lock screen as before. An action with no phrase reads `Jarvis
 wants your OK for "<its name in words>"`; without the module at all (an older
 copy), `notice_for` builds that same fallback itself.
 
-The same module holds the card's label ("Needs your OK"), the button order
+The same module holds the card's label ("Needs your yes"), the button order
 (Deny left, Approve right), what Jarvis says aloud about a card during a
 spoken question, and how a card's answer ends in `jarvis_quick.py` ("Nothing
 is set up until you approve the card." - it used to say "until you say yes",

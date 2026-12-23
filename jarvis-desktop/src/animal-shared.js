@@ -85,6 +85,9 @@ export function normaliseAnimal(raw) {
   const out = {};
   for (const s of SWITCHES) out[s.id] = typeof v[s.id] === "boolean" ? v[s.id] : s.default;
   out[DOZING] = v[DOZING] === true;
+  // What it wears, where it is, how free it is to move (face-extras.js reads
+  // it; faces.html draws it): the PC's own answer, passed on as it came.
+  if (v.extras && typeof v.extras === "object" && v.extras.v && v.extras.now) out.extras = v.extras;
   return out;
 }
 

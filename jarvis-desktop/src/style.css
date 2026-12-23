@@ -4325,3 +4325,29 @@ thead .st-cell {
 .heard-word[aria-expanded="true"] {
   border-color: var(--accent-text);
 }
+
+/* "Needs your yes": a filled amber label with a hand, used for a waiting
+   approval card and nothing else. Cautions stay text and outlines, so the two
+   do not look alike (2026-12-22). */
+.needs-yes {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--warn);
+  color: var(--surface-1);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Forced colours paint no fill, so the label keeps an outline there. */
+@media (forced-colors: active) {
+  .needs-yes {
+    border: 1px solid CanvasText;
+  }
+}

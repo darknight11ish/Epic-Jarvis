@@ -53,7 +53,7 @@ object ChatTags {
     val INK_LIGHT = listOf(0x1D4ED8, 0x146C36, 0x8A5300, 0x6D28D9, 0x0F766E, 0xBE123C, 0x475569, 0xB43A00)
 
     /** Text ink on a tinted header, dark theme, as 0xRRGGBB. */
-    val INK_DARK = listOf(0x93B4FF, 0x86E0A6, 0xF5C26B, 0xC4A8FF, 0x7ADFD3, 0xFF9AB5, 0xB6C2D1, 0xFFB385)
+    val INK_DARK = listOf(0x93AEE3, 0x8BC9AE, 0xCEB78B, 0xB0A7E3, 0x84C8C9, 0xD49FB7, 0xB6C2D1, 0xD4AE9A)
 
     /** The header's tint is the ink at 12% (light) or 16% (dark) over the surface. */
     const val TINT_LIGHT = 0.12f

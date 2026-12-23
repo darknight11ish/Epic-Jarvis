@@ -3107,6 +3107,20 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+**Faces and the Face studio (2026-12-22), on both sides**, with these
+differences: (a) the pet round Send is not in the PC's quick bar (no room
+there); it is in the HUD's chat box; (b) the phone's floating face can show up
+in a screen recording or a shared screen, because Android tells no app that one
+is running; the PC's hides; (c) the two mesh faces (Tokamak and Membrane) do
+not float or roam; (d) Android 15 and later may refuse to start the floating
+face from the background until Atlas is opened once. Not tried on real hardware.
+
+- **The Font setting has three choices on the PC, two on the phone** (2026-12-22).
+  The phone's usual look already uses the phone's own font, so a "System" button
+  would change nothing there: it shows Standard and Easy to read, and takes "set
+  the font to system" as Standard. Not dressed: the PC's HUD and faces pages
+  (the PC server keeps copies of them), code and ids (monospace), and the phone's
+  home screen widgets and notifications.
 - **The waiting list on the desktop is in two places** (2026-12-21). The mic lives in the Jarvis bar and typing with a list lives in the big HUD window, two separate windows, so each has its own list with the same rules (`follow-up-queue.js`, held to the HUD's block by `tests/mic-queue.mjs`). The bar's list holds spoken messages only and has no Edit button; the phone has one list for both.
 - **Meetings are recorded on the PC only** (2026-12-20; `docs/JARVIS-API.md`,
   "Meetings recorded on the PC"). Only the PC can hear what the PC plays, so
@@ -5922,6 +5936,8 @@ what is missing is only the Settings screen agreeing about who turned it off.
 - **The per-repository GitHub watcher has no screen in either app, on purpose (2026-11-07).** It is controlled entirely by one sentence in chat and in Jarvis Live - the same matcher, the same runner, the same store - and what it would have said is read from the existing `GET /api/watch/decisions` route. So neither app gains a page, a toggle or a card: adding a screen to only one of them would be the one-sided case, and adding the same screen to both would duplicate a control the owner asked to be conversational ("through jarvis live and chat").
 
 
+- **"Check for new models" is on BOTH apps since 2026-12-23** (the owner lifted the
+  "no model catalogue on the phone" rule). Older entries here that say otherwise are history.
 - **"Loaded now" and "Measured results" are on BOTH apps since 2026-12-12; until then they were the PC's alone.** The owner made the phone their main app and asked for every feature to work there. The two Brain Model plates read `GET /api/models/resources` (what is loaded, on which card, at what context, and what Atlas itself uses; JARVIS-API section 160.1) and `GET /api/models/measured` (the benchmark rows already stored; section 160.2). Both are reads that name no model the PC does not already have, so they are not the model catalogue the owner keeps off the phone, and neither loads, switches, measures or downloads anything. The backend now lets a paired phone make exactly these two reads (`jarvis_model_recommendations.PHONE_READABLE`; the server's own origin and token checks still run), while the Hugging Face lookup and the advisor's recommendations stay PC-only and still answer 403 to a phone before a body is read. (The benchmark and the two preset routes joined the phone later the same day, as the Brain's "Preset suggestions" plate: JARVIS-API section 160.3.) The phone's plates (`ui/screens/ModelStatusPlate.kt`, shapes in `net/ModelStatus.kt`) show the PC's own sentences and warnings, up to five stored runs or scorecards, and when the PC read them; a missing number is never shown as zero, and starting a benchmark is the separate "Preset suggestions" plate. Until 2026-12-12 both plates were desktop-only on purpose, because a phone copy would be a staler view of facts only the PC can measure; the plates now say when the PC read them, which is the answer to that.
 
 - **The automatic read-aloud switch is PC-only, and the phone has its own on-device switch - one-sided on purpose (2026-11-07).** The owner asked for a real control over Jarvis reading replies aloud: typed answers stay silent by default, voice answers are spoken, and an answer that uses what Jarvis remembers is read aloud by default in Jarvis Live too, unless it is extremely sensitive. The PC half is the backend-owned `GET/POST /api/read-aloud` switch (ON by default), wired from brain to mouth by the ready plug-in `plugins/ready/read-aloud` (`backend/jarvis_read_aloud.py`, `backend/test_read_aloud.py`): the Settings switch, the chat/Live sentences and the HUD quickbar all speak the same state, and a model answer can never toggle it. The phone half is its own local switch (`MemoryAloud`, `PrivateAloud`, default ON including "hey Jarvis"/Live), its own chat sentences and its own per-answer Read out loud in the message menu; the phone never calls `/api/read-aloud`. That is deliberate: the PC route controls the PC's speakers, and a phone change must not silence or unmute the desktop by accident. `tools/check_parity.py` classifies `/api/read-aloud` as `deliberate` with that reason; what is one-sided is the *switch's owner*, not the permission, and both apps still show every answer and the same sensitive-answer rule.

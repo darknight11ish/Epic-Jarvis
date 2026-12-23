@@ -1,0 +1,1 @@
+- **Four new faces and a Face studio:** Cat, Penguin, Axolotl and Dragon join the animals in both apps. A new Face studio screen lets you dress them, give them a place, choose holiday looks, small helpers and how freely they move, by click or by asking. None of it has been tried on a real phone or PC yet.

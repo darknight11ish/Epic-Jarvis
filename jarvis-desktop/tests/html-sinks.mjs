@@ -32,6 +32,14 @@ export const SAFE_SITES = [
     // decorateDiff(): `html` is rebuilt from escapeHtml(line) pieces only.
     exprs: [],
   },
+  {
+    file: "face-life.js",
+    target: "svg.innerHTML",
+    rhs: /^globalThis\.JarvisScene\.hug\(/,
+    // The pet round Send: SVG built by face-scene.js from the face's colours
+    // in its own table, the button's size and clock numbers. No text input.
+    exprs: [],
+  },
 ];
 
 const SINK =

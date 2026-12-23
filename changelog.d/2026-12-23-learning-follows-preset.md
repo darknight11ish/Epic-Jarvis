@@ -1,0 +1,1 @@
+- **Automatic learning works with the big-model presets.** After picking one, Atlas asked the wrong local server, so it silently learned nothing.

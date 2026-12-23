@@ -1,0 +1,15 @@
+//@lens glasses
+const float ITEM_SHADE = 0.26;
+// Glass in the frames: barely there, with one streak of light across it.
+float4 lensOver(float3 a, float3 rd) {
+    float3 h = toHead(a);
+    float2 e = float2(abs(h.x) - W_EYE.x, h.y - W_EYE.y);
+    if (h.z > 0.0 || length(e) > W_EYE.z - 0.008 * W_U) return float4(0.0);
+    float s = (h.x < 0.0 ? h.x + W_EYE.x : h.x - W_EYE.x) / W_EYE.z + 0.8 * e.y / W_EYE.z + 2.0 * rd.x;
+    float g = 0.05 + 0.20 * smoothstep(0.16, 0.10, abs(s + 0.55)) + 0.12 * smoothstep(0.06, 0.03, abs(s + 0.22));
+    return float4(0.90, 0.97, 1.0, 1.0) * g;
+}
+//@lens none
+const float ITEM_SHADE = 0.56;
+float4 lensOver(float3 a, float3 rd) { return float4(0.0); }
+//@done

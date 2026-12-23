@@ -162,6 +162,18 @@ class JarvisApp : Application() {
             },
         )
 
+        // "Atlas has a question for you" (2026-12-22): a sound, never a pop-up.
+        manager.createNotificationChannel(
+            NotificationChannel(
+                com.jarvis.client.service.ChoiceNotifier.CHANNEL_ID,
+                getString(R.string.channel_choices_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = getString(R.string.channel_choices_desc)
+                setShowBadge(true)
+            },
+        )
+
         // Finished background tasks (2026-12-12): LOW, so a task ending shows
         // in the shade without a sound or a pop-up. A new channel, because
         // Android never lets an app lower a channel it already made - these

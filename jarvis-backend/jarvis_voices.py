@@ -1209,6 +1209,13 @@ FACE_VOICES = {
     # (Also made and measured: Sarah, Adam, Lewis and Isabella, faster and
     # a step or two higher.)
     "robot": {"name": "Robot", "speaker": "bf_emma", "speed": 1.15, "semitones": 2.0},
+    # The four of 2026-12-22. Each a voice that ships in both packs, picked for
+    # the character; NOT heard or measured yet - the owner can change any of
+    # them in Settings -> Voice, or by asking.
+    "cat": {"name": "Cat", "speaker": "bf_isabella", "speed": 1.0, "semitones": 1.0},
+    "penguin": {"name": "Penguin", "speaker": "bm_lewis", "speed": 1.15, "semitones": 3.0},
+    "axolotl": {"name": "Axolotl", "speaker": "af_heart", "speed": 1.0, "semitones": 3.0},
+    "dragon": {"name": "Dragon", "speaker": "bm_george", "speed": 1.0, "semitones": 2.0},
 }
 #: The pitch the owner may pick for an animal, in semitones ("steps" on
 #: screen): 3 deeper to 4 higher, in half steps.
@@ -1443,8 +1450,8 @@ def face_voice_view() -> dict:
         line = "Off: the built-in voice stays the same whatever the face."
     elif row is None:
         if (_config_dir() / "appearance.json").is_file():
-            line = ("The face showing has no voice of its own. Choose the Red Panda, "
-                    "Pygmy Owl, Sea Otter, Monkey or Robot face to hear one.")
+            line = ("The face showing has no voice of its own. Choose an animal "
+                    "or the Robot to hear one.")
         else:
             line = "No face is saved on this PC yet, so there is no animal voice to use."
     elif answer is None:
@@ -1492,7 +1499,7 @@ def set_face_voice(body) -> tuple:
                  "face_voice": face_voice_view()}
 
 
-_NO_ANIMAL = "choose the Red Panda, the Pygmy Owl, the Sea Otter, the Monkey or the Robot"
+_NO_ANIMAL = "choose one of the animals or the Robot"
 
 
 def answer_face_offer(body) -> tuple:

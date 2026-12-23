@@ -5622,6 +5622,7 @@ function paintBarFace(link) {
     focus: signal.focus === true,
     waiting: Number(signal.waiting) || 0,
     serious: signal.serious === true,
+    watch: signal.watch || null,
   };
   const key = JSON.stringify(message);
   if (key === barFaceSent) return;

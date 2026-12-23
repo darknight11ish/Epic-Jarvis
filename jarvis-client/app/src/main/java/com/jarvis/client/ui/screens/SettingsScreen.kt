@@ -234,6 +234,8 @@ fun SettingsScreen(
      * as a destination before there is a desktop to push to.
      */
     onOpenAppearance: (() -> Unit)? = null,
+    /** The Face studio (ui/screens/FaceStudioScreen.kt); offered beside Appearance. */
+    onOpenFaceStudio: () -> Unit = {},
     /**
      * "Home screen" (2026-11-02): the phone's own Edit HUD - the four sections,
      * the five read-only presets, the owner's own copies and the JSON
@@ -1053,6 +1055,15 @@ fun SettingsScreen(
                             val openAppearance = onOpenAppearance
                             if (openAppearance != null) {
                                 Secondary("Appearance", modifier = Modifier.fillMaxWidth(), onClick = openAppearance)
+                                Gap(8)
+                                Text(
+                                    "The Face studio has what the face wears, its place, the holidays, hanging out " +
+                                        "on your screen and the little helpers.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = chrome.textMid,
+                                )
+                                Gap(8)
+                                Secondary("Face studio", modifier = Modifier.fillMaxWidth(), onClick = onOpenFaceStudio)
                             } else {
                                 Text(
                                     "Pair with your desktop first - Appearance shares the face and " +

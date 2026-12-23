@@ -1,0 +1,20 @@
+// Where along the tail a point sits, 0 at the base and 1 at the tip - for
+// the rings.
+float tailParam(float3 p) {
+    float best = 100000.0;
+    float par = 0.0;
+    float3 a = uTail0.xyz;
+    float3 b = uTail1.xyz;
+    for (int i = 0; i < 5; i++) {
+        if (i == 1) { a = uTail1.xyz; b = uTail2.xyz; }
+        if (i == 2) { a = uTail2.xyz; b = uTail3.xyz; }
+        if (i == 3) { a = uTail3.xyz; b = uTail4.xyz; }
+        if (i == 4) { a = uTail4.xyz; b = uTail5.xyz; }
+        float3 ba = b - a;
+        float k = clamp(dot(p - a, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+        float d = length(p - a - ba * k);
+        if (d < best) { best = d; par = (float(i) + k) / 5.0; }
+    }
+    return par;
+}
+

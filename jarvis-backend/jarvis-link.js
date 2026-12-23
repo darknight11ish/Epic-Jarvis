@@ -743,6 +743,8 @@ export function faceSignal(state = link, now = Date.now()) {
     offline,
     waiting: Number.isFinite(pending) && pending > 0 ? pending : 0,
     serious: faceSerious(now),
+    // "Watch with me": the orb is a lens while it is on (faceWatch).
+    watch: faceWatch(now),
     // The resting face is a focus session's Quiet (the focus buddy), not
     // asleep: only the screen reader's words differ (face-words.js).
     focus: !offline && shown === "idle" && focusQuiet(state),
@@ -799,6 +801,35 @@ export function noteWellbeing(frame, now = Date.now()) {
   // Every `true` is passed on, not only a change: a second crisis turn is
   // the same moment carried on, and a window that just opened needs it.
   if (frame.data.serious || before) fanout(seriousSubs, faceSerious(now));
+}
+
+/* "Watch with me" on the face (2026-12-22): the orb becomes a lens while the
+ * owner shares the screen. Only whether - `{state, ending}` - ever goes to a
+ * face frame, never the pause's reason and nothing about the screen. It runs
+ * out by itself with the session (`left_s`, and never past two hours), so a
+ * missed "ended" cannot leave a face looking like it watches. */
+let watching = null;
+let watchTimer = null;
+
+/** `{state: "watching"|"paused", ending}` for the face frames, or null. */
+export function faceWatch(now = Date.now()) {
+  return watching && now < watching.until ? { state: watching.state, ending: watching.ending } : null;
+}
+
+/** A `screen_watch` event, or the status this app read (`screen-status`). */
+export function noteWatch(status, now = Date.now()) {
+  const d = status && status.kind === "screen_watch" ? status.data : status && !status.kind ? status : null;
+  if (!d || typeof d.state !== "string") return;
+  const before = JSON.stringify(faceWatch(now));
+  if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; }
+  if (d.state === "watching" || d.state === "paused") {
+    const left = Number.isFinite(Number(d.left_s)) && d.left_s !== null ? Math.min(7200, Math.max(0, Number(d.left_s))) : 7200;
+    watching = { state: d.state, ending: d.ending_soon === true, until: now + left * 1000 + 5000 };
+    watchTimer = setTimeout(() => { watching = null; fanout(seriousSubs, faceSerious()); }, left * 1000 + 5050);
+  } else {
+    watching = null;
+  }
+  if (JSON.stringify(faceWatch(now)) !== before) fanout(seriousSubs, faceSerious(now));
 }
 
 /**
@@ -1586,6 +1617,7 @@ export function start() {
 
   TAURI.event.listen(EV_EVENT, (event) => {
     noteWellbeing(event.payload);
+    noteWatch(event.payload);
     fanout(eventSubs, event.payload);
   });
 

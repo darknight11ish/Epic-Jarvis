@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 192 rows from features/features.json.
+The owner's feature list, as data: 193 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 68f9d55fe3138477a6dd5299d6ec1ac76f80eba5a3f33a6a4c11d3d4ae23440d); the apps' Features pages read their own
+`features/features.json` (sha256 c554723d4fcec2b07b49e32cc52e7b5b3e3ae8415e9343c401e38f8a0f744c4c); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "68f9d55fe3138477a6dd5299d6ec1ac76f80eba5a3f33a6a4c11d3d4ae23440d"
+SOURCE_SHA256 = "c554723d4fcec2b07b49e32cc52e7b5b3e3ae8415e9343c401e38f8a0f744c4c"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1470,7 +1470,7 @@ FEATURES = (
         "id": "faces",
         "group": "The PC itself",
         "title": "Choose Jarvis's face",
-        "what": "Faces drawn live - five of them animals or a robot.",
+        "what": "Faces drawn live - eight of them animals, one a robot.",
         "where": "Settings, Appearance, then Open Faces on the PC. On the phone, Appearance. The HUD's face page also shows in a browser on the PC. Or just ask - \"change your face to Spiral\", \"use the Orbit face\".",
         "asks": "The first time you pick an animal face in the Faces window, one line asks whether to use its own voice; asking for a face in chat changes the face on both apps at once and leaves the voice alone, and the answer says so. A face never changes the voice by itself, and an approval never gets a wave or anything cute.",
         "limit": "Animal voices are Jarvis's own voices, blends and pitch - never a real person's.",
@@ -1487,6 +1487,17 @@ FEATURES = (
         "limit": "The \"Voice follows the face\" switch starts off.",
         "surface": "both",
         "covers": ["settings.animal-options", "faces"],
+    },
+    {
+        "id": "face-studio",
+        "group": "The PC itself",
+        "title": "Face studio",
+        "what": "Dress the face up: what it wears, the place behind it, a look for each of 12 holidays, hanging out on your screen, walking about the app, the little helpers and the small touches.",
+        "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"go away for an hour\", \"turn off all the extras\".",
+        "asks": "Nothing here raises a card: it is only how the face looks, so it changes at once on both apps. \"Ask before changing\" makes Atlas ask before it picks something new by itself.",
+        "limit": "Only the animals and the robot wear things and have places. Nothing cute happens during an approval, an error or a serious moment. On the phone, showing over other apps needs Android's own permission, and the face can be seen in a screen recording.",
+        "surface": "both",
+        "covers": ["faces"],
     },
     {
         "id": "first-run",

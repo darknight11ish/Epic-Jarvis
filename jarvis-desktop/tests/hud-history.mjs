@@ -534,7 +534,7 @@ check("Export and Copy are ON the live row's menu, between Move and Archive", ()
     "the live row's menu has no Export item");
   assert.match(live, /menuItem\(ACTION_LABELS\.copy, "copy"\)/,
     "the live row's menu has no Copy item");
-  assert.match(live, /exportChat\(row\)/, "Export is not wired to the export action");
+  assert.match(live, /askExport\(row, anchor\)/, "Export is not wired to the export action");
   assert.match(live, /copyChat\(row\)/, "Copy is not wired to the copy action");
   assert.match(live, /menu\.appendChild\(exportItem\)/,
     "the Export item is built but never drawn");
@@ -557,7 +557,7 @@ check("Export and Copy are on the ARCHIVED row's menu too", () => {
     "an archived chat cannot be exported");
   assert.match(archView, /menuItem\(ACTION_LABELS\.copy, "copy"\)/,
     "an archived chat cannot be copied");
-  assert.match(archView, /exportChat\(row\)/);
+  assert.match(archView, /askExport\(row, anchor\)/);
   assert.match(archView, /copyChat\(row\)/);
   assert.match(archView, /menu\.appendChild\(expArch\)/);
   assert.match(archView, /menu\.appendChild\(copyArch\)/);
@@ -645,6 +645,15 @@ check("the Markdown export keeps every turn's words, in order", () => {
   assert.match(md, /\*\*You:\*\*/);
   assert.match(md, /\*\*Atlas:\*\*/);
   assert.doesNotMatch(md, /<[a-z!/]/i, "the export wraps the words in HTML");
+});
+
+check("saving a chat to a file says first that the file is not encrypted", () => {
+  const at = MODULE.indexOf("function askExport(row, anchor)");
+  assert.notEqual(at, -1, "there is no question before Export");
+  const fn = MODULE.slice(at, MODULE.indexOf("/* ---- wiring ---- */", at));
+  assert.match(fn, /EXPORT_WARNING/);
+  assert.match(fn, /exportChat\(row\)/);
+  assert.match(MODULE, /The file is not encrypted/);
 });
 
 check("Export and Copy reuse Open's read and open nothing", () => {

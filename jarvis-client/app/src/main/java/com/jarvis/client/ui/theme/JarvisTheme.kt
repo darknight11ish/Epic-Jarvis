@@ -1,5 +1,6 @@
 package com.jarvis.client.ui.theme
 
+import com.jarvis.client.R
 import android.provider.Settings
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -237,11 +239,9 @@ val JarvisEase: Easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
  * Body is 17sp, not Material's 14. This is a thing you read at arm's length
  * with one hand, often outdoors.
  *
- * TODO: the product's own face is IBM Plex Sans, bundled on the desktop under
- * the OFL. It is not bundled here — no font CDN is reachable from this build
- * environment — so this rides the platform font at the right weights and
- * tracking. Dropping the TTFs into res/font/ and pointing [sans] at them is the
- * only change needed.
+ * The usual look rides the platform font at the right weights and tracking.
+ * The Font setting's "Easy to read" swaps in [easy], Atkinson Hyperlegible
+ * (Braille Institute, SIL OFL 1.1), bundled in res/font/.
  */
 object JarvisType {
 
@@ -250,7 +250,15 @@ object JarvisType {
     /** For machine-authored strings only: ids, hashes, paths, model names. */
     val mono: FontFamily = FontFamily.Monospace
 
-    val typography: Typography = Typography().let { base ->
+    val easy: FontFamily = FontFamily(
+        Font(R.font.atkinson_hyperlegible_400, FontWeight.Normal),
+        Font(R.font.atkinson_hyperlegible_700, FontWeight.Bold),
+    )
+
+    val typography: Typography = typographyFor(sans)
+
+    /** The same scale in another family (the Font setting). */
+    fun typographyFor(sans: FontFamily): Typography = Typography().let { base ->
         Typography(
             displaySmall = TextStyle(
                 fontFamily = sans, fontWeight = FontWeight.Light,
@@ -371,6 +379,7 @@ fun JarvisTheme(
     compact: Boolean = false,
     sharp: Boolean = false,
     textScale: Float = 1f,
+    easyFont: Boolean = false,
     edges: PlateEdges = PlateEdges.HAIRLINE,
     transitions: Boolean = true,
     glass: GlassMode = GlassMode.OFF,
@@ -494,6 +503,10 @@ fun JarvisTheme(
         }
     }
 
+    val typography = remember(easyFont) {
+        if (easyFont) JarvisType.typographyFor(JarvisType.easy) else JarvisType.typography
+    }
+
     CompositionLocalProvider(
         LocalChrome provides shown,
         LocalAccent provides accent,
@@ -507,11 +520,11 @@ fun JarvisTheme(
             (transitions && !motionChoice.areaStill(MotionArea.PAGES, reduced)),
         LocalDensity provides density,
         LocalContentColor provides shown.textHi,
-        LocalTextStyle provides JarvisType.typography.bodyLarge,
+        LocalTextStyle provides typography.bodyLarge,
     ) {
         MaterialTheme(
             colorScheme = scheme,
-            typography = JarvisType.typography,
+            typography = typography,
             content = content,
         )
     }

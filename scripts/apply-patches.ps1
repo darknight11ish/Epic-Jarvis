@@ -2612,6 +2612,7 @@ $SHIPPED = @(
     'jarvis_sky_places.py'       # the towns jarvis_sky.py finds a place in, carried on this PC (GeoNames, CC BY 4.0) - never looked up online
     # --- Animal options (2026-09-28, animal.patch) ---
     'jarvis_animal.py'           # animal.patch: GET/POST /api/animal - "Keep the animal still" and the behaviour switches, shared by both apps, no card
+    'jarvis_face_extras.py'      # the Face studio (2026-12-22): GET/POST /api/face-extras - what the face wears, its place, the holidays, hanging out, the helpers; installed by jarvis_animal.py's own routes (animal.patch), no card
     # --- pairing a phone by QR code, a key per device (2026-09-28, devices.patch) ---
     'jarvis_devices.py'          # devices.patch: every request's key checked (a device key never falls back to the shared one), the registry of key hashes, ONE pairing at a time, the pair_device card (PC only, Windows Hello), Remove and Retire
     # --- "Quiz me on a text" (2026-09-30, quiz.patch) ---
@@ -2716,6 +2717,8 @@ $SHIPPED = @(
     'static/private-speech.js'
     'static/face-voice.js'
     'static/face-moments.js'
+    'static/face-life.js'
+    'static/face-life.css'
     'static/face-tuning.js'
     'static/animal-shared.js'
     'static/hud-layout.js'
@@ -2747,6 +2750,11 @@ $SHIPPED = @(
     'static/critter-otter.js'
     'static/critter-monkey.js'
     'static/critter-robot.js'
+    'static/critter-cubs.js'
+    'static/face-scene.js'
+    'static/critters-wear-gen.js'
+    'static/face-studio.js'
+    'static/face-studio.css'
     'static/critters-gen.js'
     'static/lipsync.js'
     'static/sky.js'

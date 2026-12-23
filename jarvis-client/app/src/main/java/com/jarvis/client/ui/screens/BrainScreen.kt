@@ -1504,6 +1504,8 @@ fun BrainScreen(
                                     onOpenApprovals = onOpenApprovals,
                                 )
                                 Gap(12)
+                                ModelFinderSection(canAct = canAct && !modelBusy, onInstall = onInstallModel)
+                                Gap(12)
                                 ModelDiskSection(canAct = canAct)
                             }
                         }

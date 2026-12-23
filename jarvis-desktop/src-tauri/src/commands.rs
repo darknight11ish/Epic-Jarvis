@@ -4461,9 +4461,16 @@ pub async fn set_floating(
         app.state::<windows::FloatingState>()
             .update(|prefs| prefs.click_through = click_through);
     }
+    // It may be out to hang about (hangout.rs) with this switch off: a new
+    // size or click-through alone must not send it away.
+    let was = app.state::<windows::FloatingState>().snapshot().enabled;
+    let hanging = !enabled && !was && crate::hangout::hidden_from_captures();
+    if !hanging {
+        crate::hangout::by_hand(enabled);
+    }
     if enabled {
         windows::show_floating(&app)?;
-    } else if windows::floating_is_open(&app) {
+    } else if !hanging && windows::floating_is_open(&app) {
         // Already off is not an error: the checkbox and the tray's toggle
         // can both reach this, and the second one to run must not fail
         // just because the first already did the work.

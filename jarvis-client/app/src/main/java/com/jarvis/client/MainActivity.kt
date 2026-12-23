@@ -1924,8 +1924,14 @@ class MainActivity : FragmentActivity() {
         // Settings, this phone only - one of ChatHistory.IDLE_NEW_CHOICES' five
         // ids, 30 minutes (the default) unless the owner chose another.
         val idleNewChoice by JarvisRuntime.settings.idleNewChoice.collectAsState()
-        LaunchedEffect(floatingAvatar, tick) {
-            if (floatingAvatar == FloatingAvatarMode.OVERLAY &&
+        // "Hang out on my screen" (data/HangOut.kt) uses the same window; the
+        // service itself decides what is in it and when it steps aside.
+        val hangClosed by JarvisRuntime.settings.hangClosed.collectAsState()
+        val hanging = remember(animalShared) {
+            com.jarvis.client.face.FaceExtras.of(animalShared?.extras)?.on("hang") == true
+        }
+        LaunchedEffect(floatingAvatar, hanging, hangClosed, tick) {
+            if ((floatingAvatar == FloatingAvatarMode.OVERLAY || (hanging && !hangClosed)) &&
                 Settings.canDrawOverlays(this@MainActivity)
             ) {
                 AvatarOverlayService.start(this@MainActivity)
@@ -2615,6 +2621,13 @@ class MainActivity : FragmentActivity() {
                     if (next == null) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(textScale = next))
                 }
+                // Font (2026-12-22): the same save the Appearance buttons make.
+                "text_font" -> {
+                    val nowLook = appearance.look.value
+                    val next = com.jarvis.client.data.FontPref.byId(change.value)
+                    if (next == nowLook.textFont) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(textFont = next))
+                }
                 // This phone's own media volume (2026-12-22), asked for in the
                 // owner's words. Android draws its usual volume slider.
                 "phone_volume" -> runCatching {
@@ -3267,6 +3280,7 @@ class MainActivity : FragmentActivity() {
             compact = look.compact,
             sharp = look.sharp,
             textScale = look.textScale,
+            easyFont = look.textFont == com.jarvis.client.data.FontPref.EASY,
             // Mapped by name: the store keeps its own enum so a stored choice
             // survives a rename in the theme code, and the two are kept in
             // step by having the same three names.
@@ -4519,6 +4533,7 @@ class MainActivity : FragmentActivity() {
                     )
 
                     Screen.LIVE -> com.jarvis.client.ui.screens.LiveScreen(
+                        memoryHidden = privateHidden,
                         onBack = { nav.back() },
                         // "Show the card": the cards are on Home. Back comes
                         // back to Live (the review's C7: it reset the stack).
@@ -4767,6 +4782,7 @@ class MainActivity : FragmentActivity() {
                         },
                         securitySummary = SecurityRules.summary(security),
                         onOpenSecurity = { nav.go(Screen.SECURITY) },
+                        onOpenFaceStudio = { nav.go(Screen.FACE_STUDIO) },
                         onOpenAppearance = if (paired) {
                             { nav.go(Screen.APPEARANCE) }
                         } else {
@@ -4857,7 +4873,29 @@ class MainActivity : FragmentActivity() {
                         },
                     )
 
+                    Screen.FACE_STUDIO -> com.jarvis.client.ui.screens.FaceStudioScreen(
+                        face = face,
+                        bindings = bindings,
+                        glow = chrome.postScale * look.glow,
+                        calmMotion = calmMotion,
+                        stillMotion = stillAnimal,
+                        onPickFace = {
+                            appearance.setFace(it.id)
+                            scope.launch {
+                                JarvisRuntime.pushAppearance()
+                                JarvisRuntime.refreshCustomVoices()
+                            }
+                        },
+                        onOpenColours = { nav.go(Screen.APPEARANCE) },
+                        onBack = { nav.back() },
+                        modifier = root,
+                        faceVoiceOffer = {
+                            FaceVoiceOfferFromPc(linkBlocker = remember(link, stale) { JarvisRuntime.actionBlocker() })
+                        },
+                    )
+
                     Screen.APPEARANCE -> AppearanceScreen(
+                        onOpenFaceStudio = { nav.go(Screen.FACE_STUDIO) },
                         current = chrome,
                         followSystem = followSystem,
                         face = face,
@@ -5409,6 +5447,20 @@ class MainActivity : FragmentActivity() {
                                         }
                                     }
                                 },
+                                onEditMine = { words ->
+                                    // A new message under the same rules; the old one stays. A
+                                    // half-typed message is never overwritten.
+                                    if (draft.isBlank()) {
+                                        val from = chat.thread.value.lastOrNull { it.question == words }
+                                            ?.asked?.lastOrNull()?.provenance
+                                        draft = words
+                                        draftPasted = from != Provenance.TYPED && from != Provenance.VOICE
+                                    } else {
+                                        android.widget.Toast.makeText(
+                                            this@MainActivity, "Clear the box first.", android.widget.Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                },
                                 onEditQueued = { id ->
                                     // Only into an empty box: a half-typed message is never overwritten.
                                     if (draft.isBlank()) {
@@ -5917,6 +5969,17 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+            // The face out of its box ("Freedom to roam"): a picture over the
+            // screen that lets every touch through. A waiting card sends it home.
+            com.jarvis.client.ui.parts.FaceLifeLayer(
+                screen = nav.current,
+                face = face,
+                state = faceState,
+                serious = faceSerious || pending.isNotEmpty(),
+                offline = faceOffline,
+                still = stillAnimal,
+                reduced = calmMotion,
+            )
             // The live activity panel (ui/ActivityPanelView.kt): a small pill at
             // the top while Atlas works, and the panel it opens. Drawn last so it
             // sits above the screen, and outside NavScreens so a screen change

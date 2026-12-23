@@ -44,12 +44,20 @@ CRITTERS = ROOT / "jarvis-desktop" / "critters"
 # Each animal: its face id (also its .sksl file name), and the name of its
 # shader constant on the phone. The desktop's copy is keyed by the face id.
 ANIMALS = [("redpanda", "RED_PANDA"), ("pygmyowl", "PYGMY_OWL"), ("seaotter", "SEA_OTTER"), ("monkey", "MONKEY"),
-           ("robot", "ROBOT")]
+           ("robot", "ROBOT"), ("cat", "CAT"), ("penguin", "PENGUIN"), ("axolotl", "AXOLOTL"), ("dragon", "DRAGON")]
 # The pose code, in load order: critter-pose.js holds the shared helpers and
 # the panda; each other animal's file registers itself with it.
 POSE_JS = [ROOT / "jarvis-desktop" / "src" / f
-           for f in ("critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js")]
+           for f in ("critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js", "critter-cubs.js")]
 OUT_JS = ROOT / "jarvis-desktop" / "src" / "critters-gen.js"
+# What an animal wears (critters/wear/, 2026-12-22): a second, smaller shader laid
+# over the first. Its pieces, which each app joins when an item is first worn:
+# base[animal] + item[item] + tail. 54 whole shaders would be 2 MB of text.
+OUT_WEAR_JS = ROOT / "jarvis-desktop" / "src" / "critters-wear-gen.js"
+OUT_WEAR_PHONE = (ROOT / "jarvis-client" / "app" / "src" / "main" / "assets" / "critter-wear.json")
+# The one thing only that animal can wear.
+OWN = {"redpanda": "leafcrown", "monkey": "garland", "pygmyowl": "gradcap", "seaotter": "starfish",
+       "robot": "propeller", "cat": "bell", "penguin": "bowtie", "axolotl": "lily", "dragon": "crown"}
 OUT_KT = (ROOT / "jarvis-client" / "app" / "src" / "main" / "java" / "com" / "jarvis"
           / "client" / "face" / "CritterShaders.kt")
 OUT_GOLDEN = (ROOT / "jarvis-client" / "app" / "src" / "test" / "resources"
@@ -72,7 +80,8 @@ OUT_BUSY = OUT_GOLDEN.with_name("critter-busy-golden.json")
 # with the step count) - the numbers are in docs/CRITTERS.md. The PHONE's copy
 # (CritterShaders.kt) always keeps the number in the .sksl, and
 # tools/shader_size.py measures that copy.
-DESKTOP_STEPS = {"redpanda": 64, "pygmyowl": 72, "seaotter": 96, "monkey": 64, "robot": 96}
+DESKTOP_STEPS = {"redpanda": 64, "pygmyowl": 72, "seaotter": 96, "monkey": 64, "robot": 96,
+                 "cat": 64, "penguin": 72, "axolotl": 72, "dragon": 64}
 MARCH_LINE = re.compile(r"const int MARCH_STEPS = (\d+);")
 
 GLSL_HEAD = """#version 300 es
@@ -125,8 +134,10 @@ STATES = ["idle", "listening", "thinking", "speaking", "approval", "standby", "e
 MOMENTS = {
     # A blink starting (each animal blinks on its own clock), and one of the
     # double blinks.
-    "blink": {"redpanda": 4.0, "pygmyowl": 7.285, "seaotter": 5.45, "monkey": 3.465, "robot": 2.595},
-    "double": {"redpanda": 54.9, "pygmyowl": 18.32, "seaotter": 24.26, "monkey": 6.71, "robot": 15.72},
+    "blink": {"redpanda": 4.0, "pygmyowl": 7.285, "seaotter": 5.45, "monkey": 3.465, "robot": 2.595,
+              "cat": 6.065, "penguin": 1.05, "axolotl": 4.77, "dragon": 4.36},
+    "double": {"redpanda": 54.9, "pygmyowl": 18.32, "seaotter": 24.26, "monkey": 6.71, "robot": 15.72,
+               "cat": 49.72, "penguin": 1.05, "axolotl": 21.005, "dragon": 4.36},
     # The middle of each idle happening, in the order of its kinds.
     "happen": {
         "redpanda": [117.15, 81.4, 70.3, 150.1, 132.51],              # stretch, tail flick, scratch, hears L, R
@@ -134,12 +145,18 @@ MOMENTS = {
         "seaotter": [101.83, 56.48, 23.65, 39.48, 163.71],           # face wash, roll L, R, kick, pebble rub
         "monkey": [5.26, 83.68, 101.51, 70.01, 17.96, 214.61],      # scratch, banana, kick, swing, look round, tail
         "robot": [20.94, 69.74, 244.65, 52.35, 162.97, 101.947],     # fin flick, curious look, dip, mitten, squint, zip
+        "cat": [84.05, 6.94, 131.02, 35.69, 18.42],         # wash, knead, bat the orb, tail question, slow blink
+        "penguin": [35.23, 50.34, 80.11, 18.92, 148.24],    # waddle, flap, shake dry, rock the egg, bow
+        "axolotl": [104.1, 73.32, 169.53, 12.2, 329.85],    # gill flutter, wave, wriggle, bubble, peek
+        "dragon": [107.18, 28.39, 189.43, 43.62, 173.04],   # stretch wings, puff, guard the orb, sneeze, shrug
     },
     # Half a second into each speaking gesture: a nod, a paw (wing) lifted, a tilt.
     "gesture": {"redpanda": [44.78, 52.85, 12.84], "pygmyowl": [64.77, 12.88, 16.7],
                 "seaotter": [18.64, 55.01, 65.06], "monkey": [3.09, 32.78, 127.06],
                 # (the robot's five: a nod, the right mitten, the left, both, a tilt)
-                "robot": [2.97, 6.81, 8.53, 104.89, 102.9]},
+                "robot": [2.97, 6.81, 8.53, 104.89, 102.9],
+                "cat": [32.66, 8.98, 7.08], "penguin": [19.72, 6.06, 7.9],
+                "axolotl": [29.9, 59.74, 7.8], "dragon": [17.86, 33.78, 25.82]},
 }
 # Clock values exactly representable as 32-bit floats (the phone's clock is
 # one): a day, and three. (Much past a week the phone's own clock only
@@ -289,6 +306,9 @@ def golden_cases(species):
             cases.extend(lid_cases(sp))
     if "robot" in species:
         cases.extend(robot_cases())
+    for sp in ("cat", "penguin", "axolotl", "dragon"):
+        if sp in species:
+            cases.extend(cub_cases(sp))
     # The owl's orb kept clear of its head while the pointer turns the head
     # toward it (the push in critter-owl.js's clearOfHead is working here),
     # and coming up its side into the thinking circle.
@@ -306,7 +326,8 @@ def golden_cases(species):
 # scanning the pose code, like MOMENTS - if the timings change these stop
 # landing on a moment, so find new ones the same way (cuteAt, since 1e6).
 CUTE = {"redpanda": (102.082, 408.591), "pygmyowl": (173.461, 313.491),
-        "seaotter": (101.685, 403.501), "monkey": (87.92, 426.323), "robot": (130.566, 452.031)}
+        "seaotter": (101.685, 403.501), "monkey": (87.92, 426.323), "robot": (130.566, 452.031),
+        "cat": (30.498, 225.121), "penguin": (243.183, 6.434), "axolotl": (397.655, 298.063), "dragon": (172.822, 505.011)}
 
 
 def behaviour_cases(sp):
@@ -501,6 +522,23 @@ def robot_cases():
     return cases
 
 
+def cub_cases(sp):
+    """A cub's own (critter-cubs.js): each of its seven small things asked for
+    by hand, at the start, the middle and the end, and under calm, still and
+    a serious moment; and none of them outside idle."""
+    cases = []
+    for k in range(7):
+        for ago in (0.4, 1.3, 2.2, 3.1):
+            cases.append({"species": sp, "state": "idle", "prev": "idle", "since": 50.0, "t": 600.0 + ago, "amp": 0.0,
+                          "look": {}, "opts": {"trick": [k, ago]}})
+        for opts in ({"calm": 1}, {"still": 1}, {"serious": 1}):
+            cases.append({"species": sp, "state": "idle", "prev": "idle", "since": 50.0, "t": 601.5, "amp": 0.0,
+                          "look": {"x": 0.4, "y": 0.1, "w": 1}, "opts": dict(opts, trick=[k, 1.5])})
+        cases.append({"species": sp, "state": "approval", "prev": "approval", "since": 50.0, "t": 601.5, "amp": 0.28,
+                      "look": {}, "opts": {"trick": [k, 1.5]}})
+    return cases
+
+
 NODE = r"""
 for (const f of process.argv.slice(1)) require(f);
 const C = globalThis.CritterPose;
@@ -607,6 +645,19 @@ process.stdout.write(JSON.stringify(out, null, 1) + '\n');
 """
 
 
+INCLUDE = re.compile(r"^//@include (\w+\.sksl)\n", re.M)
+FUR = re.compile(r"^//@fur\n(.*?)^//@end\n", re.M | re.S)
+
+
+def whole(head, src, tail):
+    """One animal's full shader: its //@include lines filled in (the four cubs'
+    shared parts), and common_tail's fur block kept only for an animal that
+    brings its own hairs()."""
+    src = INCLUDE.sub(lambda m: (CRITTERS / m.group(1)).read_text(encoding="utf-8"), src)
+    keep = r"\1" if "float hairs(" in src else ""
+    return head + "\n" + src + "\n" + FUR.sub(keep, tail)
+
+
 def animals():
     """The animals that exist so far, each with its full shader source."""
     head = (CRITTERS / "common_head.sksl").read_text(encoding="utf-8")
@@ -615,8 +666,38 @@ def animals():
     for face_id, const in ANIMALS:
         src = CRITTERS / f"{face_id}.sksl"
         if src.exists():
-            out.append((face_id, const, head + "\n" + src.read_text(encoding="utf-8") + "\n" + tail))
+            out.append((face_id, const, whole(head, src.read_text(encoding="utf-8"), tail)))
     return out
+
+
+def wear():
+    """What animals wear, in pieces: {base: {animal: ..}, item: {item: ..}, tail, own}."""
+    d = CRITTERS / "wear"
+
+    def blocks(name, kind):
+        text = (d / name).read_text(encoding="utf-8")
+        return {m.group(1): m.group(2)
+                for m in re.finditer(r"^//@%s (\w+)\n(.*?)(?=^//@)" % kind, text, re.M | re.S)}
+
+    def tight(text):
+        return re.sub(r"\n\s*\n+", "\n", re.sub(r"[ \t]*//[^\n]*", "", text))
+
+    fits, items, lens = blocks("fits.sksl", "for"), blocks("items.sksl", "item"), blocks("lens.sksl", "lens")
+    shared = fits.pop("shared")
+    head = (CRITTERS / "common_head.sksl").read_text(encoding="utf-8")
+    base = {}
+    for face_id, _ in ANIMALS:
+        src = INCLUDE.sub(lambda m: (CRITTERS / m.group(1)).read_text(encoding="utf-8"),
+                          (CRITTERS / f"{face_id}.sksl").read_text(encoding="utf-8"))
+        base[face_id] = tight(head + "\n" + src + shared + fits[face_id])
+    return {"base": base, "item": {i: tight(t + lens.get(i, lens["none"])) for i, t in items.items()},
+            "tail": tight((d / "wear_tail.sksl").read_text(encoding="utf-8")), "own": OWN}
+
+
+def wear_whole(w, animal, item, glsl):
+    """One animal's one item as a whole shader: the join both apps make."""
+    main = (GLSL_MAIN if glsl else AGSL_MAIN).replace("critter(p)", "wearing(p)")
+    return (GLSL_HEAD if glsl else "") + w["base"][animal] + w["item"][item] + w["tail"] + main
 
 
 def build():
@@ -650,6 +731,14 @@ def build():
         + "\n".join(kt_rows) +
         "}\n"
     )
+    w = wear()
+    js_wear = (
+        "// GENERATED by tools/gen_critters.py from jarvis-desktop/critters/wear/*.sksl.\n"
+        "// Do not edit: edit the .sksl and re-run `python3 tools/gen_critters.py`.\n"
+        "window.JARVIS_WEAR = Object.freeze("
+        + json.dumps({**w, "head": GLSL_HEAD, "main": GLSL_MAIN.replace("critter(p)", "wearing(p)")}, indent=1) + ");\n"
+    )
+    phone_wear = json.dumps({**w, "main": AGSL_MAIN.replace("critter(p)", "wearing(p)")}, indent=1) + "\n"
     pose_files = [str(f) for f in POSE_JS if f.exists()]
     res = subprocess.run(["node", "-e", NODE, *pose_files],
                          input=json.dumps(golden_cases([a for a, _, _ in animals()])),
@@ -661,7 +750,7 @@ def build():
     drift = subprocess.run(["node", "-e", DRIFT_NODE, *pose_files],
                            input=json.dumps({"times": DRIFT_TIMES, "ahead": AHEAD_STEPS}),
                            capture_output=True, text=True, check=True)
-    return {OUT_JS: js, OUT_KT: kt, OUT_GOLDEN: res.stdout, OUT_ZS: zs.stdout, OUT_BUSY: busy.stdout, OUT_DRIFT: drift.stdout}
+    return {OUT_JS: js, OUT_WEAR_JS: js_wear, OUT_WEAR_PHONE: phone_wear, OUT_KT: kt, OUT_GOLDEN: res.stdout, OUT_ZS: zs.stdout, OUT_BUSY: busy.stdout, OUT_DRIFT: drift.stdout}
 
 
 def main():

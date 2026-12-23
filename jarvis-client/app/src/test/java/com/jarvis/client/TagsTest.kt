@@ -52,7 +52,7 @@ class TagsTest {
             ChatTags.INK_LIGHT.map { "#" + "%06x".format(it) },
         )
         assertEquals(
-            listOf("#93b4ff", "#86e0a6", "#f5c26b", "#c4a8ff", "#7adfd3", "#ff9ab5", "#b6c2d1", "#ffb385"),
+            listOf("#93aee3", "#8bc9ae", "#ceb78b", "#b0a7e3", "#84c8c9", "#d49fb7", "#b6c2d1", "#d4ae9a"),
             ChatTags.INK_DARK.map { "#" + "%06x".format(it) },
         )
     }
