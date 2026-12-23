@@ -302,6 +302,7 @@ TITLES = {
     # 2026-11-02: "Save facts even when Atlas had to reword them" - the ONE
     # check it relaxes is "not in your own words", and the card says so.
     "learning_paraphrase_enable": "save facts in Atlas's own words",
+    "learning_suggestions_enable": "count sent suggestions as your words",
     "history_enable": "keep your chat history",
     "memory_manage": "change what it remembers",
     # jarvis_topics.py (2026-09-30): turning a private topic back on, and the
@@ -678,6 +679,7 @@ SUMMARY = {
     "learning_auto_enable": "turn on automatic learning",
     "learning_sensitive_enable": "learn sensitive topics automatically",
     "learning_paraphrase_enable": "save facts even in Atlas's own words",
+    "learning_suggestions_enable": "count sent suggestions as your own words",
     "history_enable": "keep your chat history",
     "memory_manage": "change what it remembers",
     "topic_loosen": "turn a private topic back on",

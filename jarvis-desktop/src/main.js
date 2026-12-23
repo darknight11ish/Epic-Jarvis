@@ -181,6 +181,7 @@ import {
 } from "./plain-errors.js";
 import {
   boxTagAfter,
+  coachedTag,
   CHAT_GONE,
   CHAT_GONE_KEY,
   commitExchange,
@@ -413,6 +414,9 @@ async function listen(event, handler) {
    ========================================================================== */
 
 const $ = (id) => document.getElementById(id);
+
+/** Set once the prompt coach is mounted (see "Coach this" below). */
+let coachBoxChanged = () => {};
 
 const dom = {
   root: document.documentElement,
@@ -1173,9 +1177,9 @@ const formReview = dom.approvalPicture
  *  - "Send mine" hands back exactly what is in the box, unchanged, through the
  *    same `send()` the Enter key uses;
  *  - "Send the suggestion" puts the rewritten prompt in the box and sends
- *    that. Writing it marks the box "typed" - the words are a question for
- *    Jarvis written for the owner to read and send, not something pasted in
- *    from elsewhere (chat-history.js `boxTagAfter`, which holds that rule).
+ *    that. The coach wrote those words, so the box is marked "suggestion",
+ *    never "typed" (chat-history.js `coachedTag`): nothing is learned from
+ *    them unless the owner turns that on in Settings.
  *
  * ... and one control that sends NOTHING: each issue's fix is also a chip
  * ("Add this"), which APPENDS that one clarification to the box - the owner's
@@ -1192,28 +1196,28 @@ const promptCoach = dom.coachPanel
     invoke: (command, args) => invokeStrict(command, args),
     boxText: () => dom.prompt.value,
     history: () => historyFor(state.thread),
-    sendMine: (text) => send(text, state.boxTag),
-    sendSuggestion: async (text) => {
+    // Both go the way Enter goes, so the box empties and the advice closes.
+    sendMine: () => submitCurrentPrompt(),
+    sendSuggestion: (text) => {
+      // The coach wrote these words, so they are never tagged as typed: the
+      // PC decides whether a "suggestion" counts as the owner's (off unless
+      // they turn it on), and pasted text stays pasted (chat-history.js).
+      state.boxTag = coachedTag(state.boxTag, state.thread);
       dom.prompt.value = text;
-      // A rewritten question is the owner's own typing, not a paste: it was
-      // written for them to read and send, and every rule about pasted words
-      // stays with words that really were pasted (chat-history.js).
-      state.boxTag = boxTagAfter("typed", "edit", text);
       state.historyIndex = null;
       autoGrowPrompt();
-      await send(text, state.boxTag);
+      submitCurrentPrompt();
     },
     // A fix chip: the owner's words stay, one clarification is added after
     // them, and NOTHING is sent. He reads the joined question and presses
-    // Send himself. The box is marked "typed" for the same reason the
-    // suggestion above is: these are words written for him to read, not a
-    // paste from outside.
+    // Send himself. The added words are the coach's, so the box is tagged the
+    // way a sent suggestion is, never "typed".
     addFix: (fix) => {
       const before = String(dom.prompt.value || "").trimEnd();
       const after = withClarification(before, fix);
       if (after === before) return;
+      state.boxTag = coachedTag(state.boxTag, state.thread);
       dom.prompt.value = after;
-      state.boxTag = boxTagAfter("typed", "edit", after);
       state.historyIndex = null;
       autoGrowPrompt();
       dom.prompt.focus();
@@ -1223,6 +1227,7 @@ const promptCoach = dom.coachPanel
     onChange: () => syncWindowHeight(),
   })
   : null;
+if (promptCoach) coachBoxChanged = () => promptCoach.boxChanged();
 
 /** Tools that ran (`step` events) and drops of the event stream, for the
  *  private-answer rule - fed below, where this window subscribes to the
@@ -6976,6 +6981,8 @@ async function dismiss() {
 function autoGrowPrompt() {
   dom.prompt.style.height = "auto";
   dom.prompt.style.height = `${Math.min(dom.prompt.scrollHeight, 56)}px`;
+  // Every change to the box comes through here: advice about old words closes.
+  coachBoxChanged();
   syncWindowHeight();
 }
 

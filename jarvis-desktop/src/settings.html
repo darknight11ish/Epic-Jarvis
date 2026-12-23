@@ -1875,7 +1875,7 @@
            (docs/PROMPT-COACH-DESIGN.md; prompt-coach-settings.js;
            src-tauri/src/prompt_coach.rs get_prompt_coach, set_prompt_coach;
            backend jarvis_prompt_coach.py). OFF by default. ON, a "Coach this"
-           button sits beside the box where you type and asks the model on this
+           button sits above the box where you type and asks the model on this
            PC what is missing from the question - advice only, never a send,
            never a change to the owner's own words. That button and the panel
            it opens are a later piece of work (they belong to the Jarvis bar);
@@ -1901,7 +1901,7 @@
            exactly as before. -->
       <section class="card" id="prompt-coach">
         <h2>Prompt coach</h2>
-        <p class="note">A "Coach this" button beside the box where you type. Pressing it asks the model on your own PC what is missing from your question - a score, the gaps, and a rewritten version you can send instead of yours. It is advice only: it never sends anything by itself, and it never changes your words unless you pick the rewritten one. It also coaches for the AI you are sending to, using what Atlas knows about that one.</p>
+        <p class="note">Advice on a question before you send it.</p>
 
         <p class="state" id="coach-state" role="status">Asking Atlas…</p>
 

@@ -979,6 +979,9 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
 @Immutable
 data class HomeActions(
     val onDraftChange: (String) -> Unit,
+    /** Words the prompt coach wrote or added to go in the box, tagged as such
+     *  (never "typed"; [com.jarvis.client.net.Provenance.coachedTag]). */
+    val onCoachDraft: (String) -> Unit,
     val onSend: () -> Unit,
     val onInterrupt: () -> Unit,
     /** Put the words in the box on the waiting list instead of sending now. */
@@ -6364,7 +6367,7 @@ private fun Composer(
         // sees the words that went, and the box is empty afterwards exactly as
         // after an ordinary Send.
         sendSuggestion = { suggestion ->
-            actions.onDraftChange(suggestion)
+            actions.onCoachDraft(suggestion)
             actions.onSend()
         },
         // A fix chip: his words STAY, one clarification is added after them,
@@ -6375,7 +6378,7 @@ private fun Composer(
         onAddFix = { fix ->
             val said = draft().trimEnd()
             val joined = com.jarvis.client.net.PromptCoach.withClarification(said, fix)
-            if (joined != said) actions.onDraftChange(joined)
+            if (joined != said) actions.onCoachDraft(joined)
         },
     )
     // An empty chat, with nothing at all said yet: where the old chats went and

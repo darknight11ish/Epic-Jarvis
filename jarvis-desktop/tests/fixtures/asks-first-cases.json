@@ -3229,6 +3229,24 @@
        "windows_hello": false
       },
       {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
+       "windows_hello": false
+      },
+      {
        "action": "history_enable",
        "confirmations": 1,
        "fixed": false,
@@ -8258,6 +8276,24 @@
        "windows_hello": false
       },
       {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
+       "windows_hello": false
+      },
+      {
        "action": "history_enable",
        "confirmations": 1,
        "fixed": false,
@@ -13280,6 +13316,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -18321,6 +18375,24 @@
        "windows_hello": false
       },
       {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
+       "windows_hello": false
+      },
+      {
        "action": "history_enable",
        "confirmations": 1,
        "fixed": false,
@@ -23359,6 +23431,24 @@
        "windows_hello": false
       },
       {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
+       "windows_hello": false
+      },
+      {
        "action": "history_enable",
        "confirmations": 1,
        "fixed": false,
@@ -28389,6 +28479,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -33427,6 +33535,24 @@
        "windows_hello": false
       },
       {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
+       "windows_hello": false
+      },
+      {
        "action": "history_enable",
        "confirmations": 1,
        "fixed": false,
@@ -38457,6 +38583,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -43504,6 +43648,24 @@
        "windows_hello": false
       },
       {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
+       "windows_hello": false
+      },
+      {
        "action": "history_enable",
        "confirmations": 1,
        "fixed": false,
@@ -48542,6 +48704,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -53587,6 +53767,24 @@
        "windows_hello": false
       },
       {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
+       "windows_hello": false
+      },
+      {
        "action": "history_enable",
        "confirmations": 1,
        "fixed": false,
@@ -58617,6 +58815,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {

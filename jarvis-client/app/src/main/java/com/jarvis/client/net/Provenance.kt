@@ -31,6 +31,10 @@ import java.util.Locale
  *   alongside a picture. Pasted or shared words sent with a picture keep
  *   their own tag ([ChatHistory.asking]).
  *
+ * - [SUGGESTION] - the prompt coach wrote some or all of the words ("Send the
+ *   suggestion", "Add this"). Whether the PC counts them as the owner's own is
+ *   the owner's setting there, off by default.
+ *
  * The desktop also has "clipboard" (its hotkey prefill). The phone has no
  * such path, so it never sends it.
  *
@@ -43,6 +47,10 @@ object Provenance {
     const val SHARED = "shared"
     const val PASTED = "pasted"
     const val PICTURE_CAPTION = "picture_caption"
+    const val SUGGESTION = "suggestion"
+
+    /** Tags of words typed or said, or a suggestion built only from those. */
+    private val CLEAN_FOR_COACH = setOf(TYPED, VOICE, SUGGESTION)
 
     /** More than this many characters arriving in one edit is a paste, not typing. */
     const val PASTE_CHARS = 40
@@ -79,7 +87,25 @@ object Provenance {
     }
 
     /** The chat box's own tag. A picture's words are tagged by [ChatHistory.asking]. */
-    fun forComposer(pasted: Boolean): String = if (pasted) PASTED else TYPED
+    fun forComposer(pasted: Boolean, coached: Boolean = false): String = when {
+        pasted -> PASTED
+        coached -> SUGGESTION
+        else -> TYPED
+    }
+
+    /**
+     * The tag for words the prompt coach wrote or added to: [SUGGESTION] only
+     * when the box ([boxTag]) and every earlier message the coach was shown
+     * ([shown]) were the owner's own. Otherwise [PASTED]: the rewrite may carry
+     * pasted or shared words. The desktop's `coachedTag` is the same rule.
+     */
+    fun coachedTag(boxTag: String, shown: List<String>): String =
+        if (boxTag in CLEAN_FOR_COACH && shown.all { it in CLEAN_FOR_COACH }) SUGGESTION else PASTED
+
+    /** Whether the box still holds coach-written words after one edit: it stops
+     *  once the box has been emptied. */
+    fun coachedAfter(wasCoached: Boolean, before: String, after: String): Boolean =
+        wasCoached && before.isNotEmpty() && after.isNotEmpty()
 
     /**
      * Text shared from another app while some is already held: kept, both of

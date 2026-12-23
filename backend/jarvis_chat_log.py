@@ -182,7 +182,8 @@ KEY_TARGET = "Jarvis Backend/chat history key"
 #: What an app may say a user message's words came from. Anything else, or
 #: nothing, is recorded as "unknown" - and "unknown" counts as NOT the
 #: owner's own words to everything that cares.
-PROVENANCES = ("typed", "voice", "shared", "clipboard", "pasted", "picture_caption")
+PROVENANCES = ("typed", "voice", "shared", "clipboard", "pasted", "picture_caption",
+               "suggestion")  # the prompt coach wrote some or all of the words
 #: The authors of a customer-support chat's rows (record_support, role
 #: "support"): the company's side (outside text), Jarvis writing in the
 #: owner's name, the owner's own words (typed in the window or in an app),
@@ -1361,7 +1362,7 @@ def _title_from(rows) -> str:
     (typed or said) when there are some, else of the first message - so a
     chat that began with shared text is titled with what the owner asked, not
     with the start of an email (the chat audit, 2026-09-28)."""
-    own = [r[0] for r in rows if r[0].strip() and r[1] in ("typed", "voice", "picture_caption")]
+    own = [r[0] for r in rows if r[0].strip() and r[1] in ("typed", "voice", "picture_caption", "suggestion")]
     first = own[0] if own else next((r[0] for r in rows if r[0].strip()), "")
     return (first.strip().splitlines() or [""])[0][:TITLE_CHARS]
 
@@ -2400,7 +2401,7 @@ class ChatLog:
             prov = m.get("provenance")
             prov = prov if prov in PROVENANCES else "unknown"
             voice_check = None
-            if picture and prov in ("typed", "voice"):
+            if picture and prov in ("typed", "voice", "suggestion"):
                 # Only the owner's own words become "picture_caption". Pasted,
                 # clipboard and shared text sent with a picture keep their
                 # less-trusted tag, and a missing tag stays "unknown".

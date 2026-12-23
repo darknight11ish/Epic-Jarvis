@@ -1593,6 +1593,7 @@ object ChatLog {
         Provenance.PASTED -> "pasted"
         "clipboard" -> "from clipboard"
         Provenance.PICTURE_CAPTION -> "sent with a picture"
+        Provenance.SUGGESTION -> "written by the prompt coach"
         "voice_unverified" -> "said aloud, but not confirmed by this PC"
         else -> UNKNOWN_MARK
     }

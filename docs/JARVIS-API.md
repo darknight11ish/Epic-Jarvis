@@ -5043,6 +5043,7 @@ On each `role: "user"` message:
   | `clipboard` | put in the box from the clipboard (the desktop hotkey) and not edited before sending |
   | `pasted` | pasted or dropped into the box (desktop: a `paste` or `drop` on the box since it was last empty; phone: one edit that inserted more than 40 characters at once) |
   | `picture_caption` | words sent with a picture |
+  | `suggestion` | the prompt coach wrote or added to these words and the owner sent them (section 120.10); never the owner's own words for a permission shortcut, and learned from only if the owner turned that on |
 
   Missing, or any other value, is recorded as **`unknown`**, and unknown
   counts as "not the owner's own words" everywhere it matters. The apps keep
@@ -6144,7 +6145,8 @@ ALL of these, or it stays a card. The words in quotes are what the card's
      conversation this was"
    - `pasted` / `shared` / `clipboard` / `picture_caption`: "from pasted
      text" / "from shared text" / "from the clipboard" / "from words sent with
-     a picture"; `unknown`: "not marked as typed or said by you";
+     a picture"; `suggestion`: "written by the prompt coach, not by you" (unless
+     `counts_as_mine` is on, 120.10); `unknown`: "not marked as typed or said by you";
      `voice_unverified`: "said aloud, but this PC could not check it was your
      voice"
    - a tool ran in that turn or earlier in the conversation: "the
@@ -25174,29 +25176,27 @@ the old ones keeps working.
                                      "send_suggestion",
                                      "settings": [one row per setting, each
                                        {key, name, names, value, default,
-                                        choices: [{value, name, detail}]}],
-                                     "targets": ["local", "openai_api", ...],
-                                     "stale_days": 180}
+                                        choices: [{value, name, detail}]}]}
     POST /api/prompt/coach          {"text", "history": [{"who", "text"}],
-                                     "target": "<which AI this is for>"}
+                                     "platform": "phone" (the phone only)}
                                      -> {"ok", "coach": {"score", "clear",
                                         "issues": [{what, why, fix}],
                                         "missing", "suggestion",
-                                        "advice_given", "said",
-                                        "target": {known, id, name, advice,
-                                                   quirks, style, checked,
-                                                   source, stale},
+                                        "advice_given", "said", "suggestion_note",
                                         "settings": {the four as they were}}}
     POST /api/prompt/coach/setting  {"enabled": bool} -> the GET shape
                                     {"key", "value"}   -> the GET shape
                                     both together      -> the GET shape
+                                    ("counts_as_mine" "yes" answers 202 with
+                                     "waiting" and "message" while its card is
+                                     open, 120.10)
 
 `handle_post` and `handle_setting` answer the HTTP code themselves and
 `jarvis_hud.py` forwards the pair, which is the house shape (the string
 `Refused` appears nowhere in `jarvis_hud.py`). A body that is not an object is
 400; a refusal is 409 with a plain sentence; `enabled` must be a real true or
 false, because guessing would mean "your switch moved" when it did not; and a
-`key` or a `value` that is not one of the four settings' real names or choices
+`key` or a `value` that is not one of the settings' real names or choices
 is a 409 that NAMES the real ones rather than a guess.
 
 **120.3 The switch.** `prompt_coach` is a `BoolSetting` in
@@ -25206,7 +25206,8 @@ calls `jarvis_prompt_coach.set_enabled()` - so the voice/chat path and both
 apps' switches end in **one writer**. It is off by default, and a missing,
 unreadable, malformed or non-boolean setting file all fail to off.
 
-**Both directions are instant and neither raises a card.** That is a decision,
+**Both directions of the master switch are instant and neither raises a card**
+(120.10 is the one setting that does). That is a decision,
 not an oversight: the coach reads words the chat is about to send to the same
 model on the same PC anyway, takes no action, and opens no way out of the PC.
 The reasoning is written in the setter's own docstring so the next reader does
@@ -25217,8 +25218,8 @@ not "fix" it.
 - **never sends anything, never changes the owner's words**: it returns text;
   the owner presses Send mine or Send the suggestion. There is no
   improve-and-send, and no per-message mode - the owner chose the button.
-- **approves nothing, acts on nothing**: no import of `jarvis_gate`, no tool, no
-  card, and **the score is never a gate** - a 1 out of 10 still sends.
+- **approves nothing, acts on nothing**: critiquing uses no `jarvis_gate`, no
+  tool and no card (only the 120.10 setting raises one), and **the score is never a gate** - a 1 out of 10 still sends.
 - **never leaves the PC**: the model comes from
   `jarvis_sensitive.learner_model()` and the address is checked with
   `jarvis_auto_learn.check_local_model()` **before** the request is built. The
@@ -25289,47 +25290,38 @@ moves under it; the setting's DECLARATION is already in the right place.
 spoken phrase that moves one, so `jarvis_settings_registry.py` is unchanged and
 this section claims nothing more.
 
-**120.8 Which AI the prompt is headed for (added 2026-10-09).** The owner's
-words: *"make sure it is aware of what model of cloud AI I am using because each
-kind has their own intricacies and make sure this can stay up to date."* The
-request carries `target` - a chatbot id, a website adapter's id, or a model name
-- and `jarvis_prompt_coach.advice_for()` looks it up in `DEFAULT_TARGETS`: one
-row per AI, each with what that one handles badly, what style suits it, and the
-date it was last checked. A known target's notes go into the local model's own
-instructions; an **unknown one is reported as unknown, in the app's words and in
-the model's instructions**, under an explicit "do not guess, do not describe how
-it behaves, do not invent a claim" - never a nearest-name guess and never the
-local model's notes by default.
-
-**How it stays current, three ways.** (1) `unknown_targets()` lists every
-service in `jarvis_chatbot_api.PRESETS` and every website in
-`jarvis_chatbot.ADAPTERS` that has no row, and `backend/test_prompt_coach.py`
-**fails while that list is not empty** - so a new AI cannot arrive unnoticed.
-(2) A row is added to `DEFAULT_TARGETS`. (3)
-`prompt-coach-targets.json` in the settings folder: the owner's own rows, laid
-over the shipped ones **field by field** (so one quirk can be corrected without
-retyping the row), or a brand-new target - which needs a name, and gets today's
-date and a source of its own so an undated claim never reads as fresh. A row
-older than `STALE_DAYS` (180) says "may be out of date" wherever its words are
-shown, in the app and to the model. A file that cannot be read is one plain
-sentence, not a crash, and the shipped table still answers.
-
-**From the chatbot driver, so it is the driver's own list.** The ids come from
-`jarvis_chatbot_api.PRESETS` (OpenAI `gpt-5-mini`, DeepSeek, Mistral, xAI,
-OpenRouter, Groq) and `jarvis_chatbot.ADAPTERS` (the website adapters), and the
-short names the owner types at a terminal (`py -3 jarvis_chatbot_api.py key
-openai`) are read from the presets' own `short` field rather than typed twice.
-Nothing about a target changes where the critique RUNS: still this PC's model,
-still `check_local_model()` before the request, still nothing sent anywhere.
+**120.8 Which AI the prompt is headed for - removed 2026-12-23.** The per-AI
+notes added on 2026-10-09 (the `target` request field, the `target` answer
+field, `targets`/`stale_days`, and `prompt-coach-targets.json`) are gone, by the
+owner's decision: neither app ever sent a target, so they were never used. An
+old `prompt-coach-targets.json` in the settings folder is simply ignored.
 
 **120.9 What is still unmeasured (2026-10-09).** No test in this tree measures
 whether coaching **helps** - only that it fires, that it refuses properly and
 that the four settings change what it says. There is no before/after comparison
 of a prompt and its answer, and no feedback signal wired to the coach (the
 thumbs-up/down buttons mark a chat turn, not a critique). `test_prompt_coach.py`
-covers the gate's ordering, the parse, the four settings, the target table and
+covers the gate's ordering, the parse, the four settings and
 both routes, with **no model at all**; nobody has run this against the real 8B
-model, so the advice's quality and its latency are both unmeasured.
+model, so the advice's quality and its latency are both unmeasured. The owner
+can measure the first with `docs/PROMPT-COACH-TEST.md` (added 2026-12-23).
+
+**120.10 The review of 2026-12-23.**
+- **A sent suggestion is not the owner's words.** Both apps tag a sent or added
+  suggestion `suggestion`. If the box held pasted text, or any of the last six
+  turns was not `typed`, `voice` or `suggestion`, the less trusted tag stays.
+  A document attached to an earlier turn changes no tag, so the apps cannot see
+  that case.
+- **The setting.** `counts_as_mine` (`no` by default, `yes`): turning it on
+  raises the card `learning_suggestions_enable`; off is immediate and withdraws
+  a waiting card. It affects learning only, never a permission shortcut.
+- **`platform`** in the request is `"phone"` from the phone, so "quieter on the
+  phone" leaves the PC alone.
+- **Long requests.** Older turns are dropped or shortened to fit the model's
+  loaded window; a question that cannot fit is refused. A reply cut off by the
+  length limit is a refusal.
+- **A rewrite that strays** (answers the question, grows far too long, loses a
+  number or changes subject) is left out and `suggestion_note` says why.
 
 ## 121. Thinking levels: how long a model may think before it answers (added 2026-10-09)
 

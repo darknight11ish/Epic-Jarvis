@@ -14631,6 +14631,9 @@ _MAX_SCAN_CHARS = 250_000
 #: here reads as "unknown".
 OWN_WORDS = frozenset({"typed", "voice"})
 _NOT_OWN_WORDS = {"pasted": "was pasted in, not typed",
+                  # Never "own words" here, whatever the coach's learning
+                  # setting says: that setting is about learning only.
+                  "suggestion": "was written by the prompt coach, not typed by you",
                   "shared": "was shared from another app",
                   "clipboard": "came from the clipboard",
                   "picture_caption": "came with a picture, which can show text you did not write",
