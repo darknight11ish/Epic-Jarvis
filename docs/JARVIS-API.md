@@ -46515,3 +46515,36 @@ choices): `tools` (`on_pc` / `cloud_asks`) and `results` (`private_safe` /
 - Once a round is answered on the PC, the rest of that turn stays on the PC.
 
 Tests: `backend/test_live_cloud_tools.py`.
+
+## 262. The face options: items, places, holidays, moving about (added 2026-12-22)
+
+`jarvis_face_extras.py`, answered by the same `install()` as the animal options
+(`animal.patch`, `jarvis_animal.py`), so it needs no patch of its own.
+
+- **`GET /api/face-extras`** returns `{available, title, intro, note, sections,
+  options, own, extras}`. Every option carries `id`, `section`, `label`,
+  `detail`, `kind` (`switch`, `choice` or `day`), `default`, `value` and, for a
+  choice, `choices`. Both apps draw the Face studio from this and name nothing
+  themselves. `own` is each animal's own item.
+- **`POST /api/face-extras`** takes ONE change per request: `{"<option id>":
+  value}`, `{"away_minutes": n}` (0: come back), `{"trick": true}`,
+  `{"answer": true|false}` to "Change the look?", or `{"reset":
+  "plain"|"default"}`. The reply is `{ok, said | error, view, changed}`. No
+  card: these only change how the face looks, and it can be undone.
+- **`extras`**, also carried as `animal.extras` in `GET /api/appearance`, is
+  `{v, now, coming, away_until, trick}`. `now` is what the face shows at this
+  moment (`place`, `item`, `why`, `holiday`, `ask`?); the apps put it aside for
+  an approval, an error or a serious moment. A change rings the `appearance`
+  event.
+- **The `choice` event** (`{state: "waiting" | "gone", n}`) says only that an
+  answer ended with `n` things to pick from, never the question or the options.
+  `jarvis_agent` calls it once per kept answer; not for private, temporary or
+  crisis turns. The option "Tell me when a choice is waiting" turns it off.
+- **By chat**, without the AI model: whole sentences only, for example "put on
+  a beanie", "take off the hat", "change the background to the beach", "go
+  home", "you choose the outfit", "why are you wearing that?", "turn off holiday
+  looks", "hang out on my screen", "go away for an hour", "show two helpers",
+  "do a trick", "turn off all the extras" (`jarvis_quick`, intent `face_extra`).
+- **Tests:** `backend/test_face_extras.py`; the two apps' copies of the rules are
+  held equal by `tools/gen_face_extras_cases.py` and `tools/gen_face_scene.py`.
+  **Not field-tested** (`docs/FIELD-TEST-FACES-2026-12-23.md`).

@@ -3101,6 +3101,14 @@ with its reason, so a gap is never mistaken for an oversight (or an
 oversight for a decision). `tools/check_parity.py` checks the ones that are
 backend routes, in both directions; the rest are listed here only.
 
+**Faces and the Face studio (2026-12-22), on both sides**, with these
+differences: (a) the pet round Send is not in the PC's quick bar (no room
+there); it is in the HUD's chat box; (b) the phone's floating face can show up
+in a screen recording or a shared screen, because Android tells no app that one
+is running; the PC's hides; (c) the two mesh faces (Tokamak and Membrane) do
+not float or roam; (d) Android 15 and later may refuse to start the floating
+face from the background until Atlas is opened once. Not tried on real hardware.
+
 - **The waiting list on the desktop is in two places** (2026-12-21). The mic lives in the Jarvis bar and typing with a list lives in the big HUD window, two separate windows, so each has its own list with the same rules (`follow-up-queue.js`, held to the HUD's block by `tests/mic-queue.mjs`). The bar's list holds spoken messages only and has no Edit button; the phone has one list for both.
 - **Meetings are recorded on the PC only** (2026-12-20; `docs/JARVIS-API.md`,
   "Meetings recorded on the PC"). Only the PC can hear what the PC plays, so
