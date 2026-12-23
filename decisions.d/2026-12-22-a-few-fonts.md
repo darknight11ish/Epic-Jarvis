@@ -1,0 +1,1 @@
+- **2026-12-22 — A few fonts:** asked about choosing a font, the owner picked "Yes, a few fonts": about three choices (the current look, a plain system font, an easy-to-read one), in both apps, changeable in Settings and by chat, like Text size.

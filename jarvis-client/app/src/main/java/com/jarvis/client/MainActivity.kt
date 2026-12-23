@@ -2617,6 +2617,13 @@ class MainActivity : FragmentActivity() {
                     if (next == null) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(textScale = next))
                 }
+                // Font (2026-12-22): the same save the Appearance buttons make.
+                "text_font" -> {
+                    val nowLook = appearance.look.value
+                    val next = com.jarvis.client.data.FontPref.byId(change.value)
+                    if (next == nowLook.textFont) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(nowLook.copy(textFont = next))
+                }
                 // This phone's own media volume (2026-12-22), asked for in the
                 // owner's words. Android draws its usual volume slider.
                 "phone_volume" -> runCatching {
@@ -3269,6 +3276,7 @@ class MainActivity : FragmentActivity() {
             compact = look.compact,
             sharp = look.sharp,
             textScale = look.textScale,
+            easyFont = look.textFont == com.jarvis.client.data.FontPref.EASY,
             // Mapped by name: the store keeps its own enum so a stored choice
             // survives a rename in the theme code, and the two are kept in
             // step by having the same three names.
@@ -4536,6 +4544,7 @@ class MainActivity : FragmentActivity() {
                     )
 
                     Screen.LIVE -> com.jarvis.client.ui.screens.LiveScreen(
+                        memoryHidden = privateHidden,
                         onBack = { nav.back() },
                         // "Show the card": the cards are on Home. Back comes
                         // back to Live (the review's C7: it reset the stack).
@@ -5424,6 +5433,20 @@ class MainActivity : FragmentActivity() {
                                                 JarvisRuntime.setNotice(com.jarvis.client.net.FollowUpQueue.TOO_LONG)
                                             com.jarvis.client.net.FollowUpQueue.Add.EMPTY -> Unit
                                         }
+                                    }
+                                },
+                                onEditMine = { words ->
+                                    // A new message under the same rules; the old one stays. A
+                                    // half-typed message is never overwritten.
+                                    if (draft.isBlank()) {
+                                        val from = chat.thread.value.lastOrNull { it.question == words }
+                                            ?.asked?.lastOrNull()?.provenance
+                                        draft = words
+                                        draftPasted = from != Provenance.TYPED && from != Provenance.VOICE
+                                    } else {
+                                        android.widget.Toast.makeText(
+                                            this@MainActivity, "Clear the box first.", android.widget.Toast.LENGTH_SHORT,
+                                        ).show()
                                     }
                                 },
                                 onEditQueued = { id ->

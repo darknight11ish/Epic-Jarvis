@@ -194,8 +194,8 @@ field test.
    credit in THIRD-PARTY-NOTICES.txt, share-alike, no redistribution
    against their terms.
 
-Also standing: do not build the model catalogue, the memory graph, or deep
-config editing on the phone. A client must not do speech-to-text. (One narrow
+Also standing (the phone's model catalogue, memory graph and deep config
+editing were on this list until 2026-12-23, see below). A client must not do speech-to-text. (One narrow
 exception, the owner's choice of 2026-12-14: while the PC cannot be reached, the
 phone's talk button on an unlocked phone may turn speech into words ON THE PHONE
 for the phone's own tools and model, sending nothing - `offline/speech`,
@@ -246,6 +246,13 @@ This reverses only the "no picture/canvas on the phone" part of the rule
 above: nothing on the picture can create, edit, delete, merge or drag a
 name, it adds no route, and `/api/graph` stays off the phone. The desktop
 keeps the interactive map.
+
+Amended by the owner on 2026-12-23: **the phone may browse the model list, edit
+the memory map and edit deep settings**, with the same approval cards as the PC.
+This replaces the phone limits above: "do not build" those three, "browsing is
+still off the phone", and the read-only Galaxy picture. Still off: approving in
+bulk, clearing a rush latch, public tunnels and speech-to-text in a client
+(with the one offline exception above).
 
 ## The dated decision log lives in `docs/DECISIONS.md`
 

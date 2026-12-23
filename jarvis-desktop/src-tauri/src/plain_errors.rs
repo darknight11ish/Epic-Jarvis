@@ -69,7 +69,7 @@ pub(crate) const PC_UNREACHABLE_FIX: &str = "It may be asleep or switched off, o
      NordVPN Meshnet may be off at one end. Wake the PC, check the private network on both, \
      then try again.";
 /// `timeout`: connected, then no answer in time.
-pub(crate) const TIMEOUT_SAYS: &str = "Jarvis took too long to answer.";
+pub(crate) const TIMEOUT_SAYS: &str = "Atlas took too long to answer.";
 pub(crate) const TIMEOUT_FIX: &str =
     "Try again in a moment. If it keeps happening, restart Ollama on the PC.";
 /// `connection_dropped`: the request broke on the way.
