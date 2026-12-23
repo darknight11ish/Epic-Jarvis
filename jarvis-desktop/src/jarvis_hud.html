@@ -672,10 +672,10 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 .msg.jarvis .speak-answer:focus-visible{outline:2px solid var(--ice); outline-offset:2px;
   color:var(--ice); border-color:var(--line-hot);}
 .msg.jarvis .speak-answer svg{width:14px; height:14px;}
-:is(.msg.user .speak-mine, .msg.user .edit-mine){display:inline-block; margin:6px 6px 0 0; padding:2px 8px; font:inherit; font-size:12px;
+:is(.msg.user .speak-mine, .msg.user .edit-mine, .msg .reply-part){display:inline-block; margin:6px 6px 0 0; padding:2px 8px; font:inherit; font-size:12px;
   background:none; color:var(--muted, var(--text)); border:1px solid var(--line-hot); border-radius:6px; cursor:pointer;}
-:is(.msg.user .speak-mine, .msg.user .edit-mine):hover{color:var(--text);}
-:is(.msg.user .speak-mine, .msg.user .edit-mine):focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
+:is(.msg.user .speak-mine, .msg.user .edit-mine, .msg .reply-part):hover{color:var(--text);}
+:is(.msg.user .speak-mine, .msg.user .edit-mine, .msg .reply-part):focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
 .msg.system .body{
   background:none; border:1px dashed var(--line); color:var(--dim); font-size:13px;
 }
@@ -8487,6 +8487,44 @@ function addEditMineButton(el, text){
   });
   el.appendChild(btn);
 }
+
+/** "Reply to this part": select words in an answer and a button under it
+ *  quotes them into the box. The quote is Atlas's words, not the owner's, so
+ *  the box counts as "pasted", exactly as if the owner had copied and pasted
+ *  them. What is already typed stays, under the quote. */
+function quoteIntoBox(part){
+  const box = $("input");
+  const quote = String(part).trim().split(/\r?\n/).map((line) => "> " + line).join("\n");
+  box.value = quote + "\n\n" + box.value;
+  S.inputTag = "pasted";
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+}
+
+document.addEventListener("selectionchange", () => {
+  const sel = window.getSelection();
+  const part = sel ? sel.toString().trim() : "";
+  const node = sel && sel.anchorNode;
+  const from = node && (node.nodeType === 1 ? node : node.parentElement);
+  const msg = part && from && from.closest("#log .msg.jarvis");
+  document.querySelectorAll(".reply-part").forEach((b) => { if(b.parentElement !== msg) b.remove(); });
+  if(!msg || !msg.querySelector(".body").contains(sel.focusNode)) return;
+  let btn = msg.querySelector(".reply-part");
+  if(!btn){
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "reply-part";
+    btn.textContent = "Reply to this part";
+    // A press must not clear the selection before the click reads it.
+    btn.addEventListener("mousedown", (e) => e.preventDefault());
+    btn.addEventListener("click", () => {
+      quoteIntoBox(btn.dataset.part);
+      btn.remove();
+    });
+    msg.appendChild(btn);
+  }
+  btn.dataset.part = part;
+});
 
 function addMessage(role, text, at){
   const el = document.createElement("div");
