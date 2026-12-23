@@ -11532,6 +11532,7 @@ object JarvisRuntime {
                     com.jarvis.client.net.Schedule.partAsk(it)
                 } ?: job?.ask),
                 step = if (late) null else step,
+                repeats = part == null && job?.repeats == true && job.state == "active",
             )
         }
     }

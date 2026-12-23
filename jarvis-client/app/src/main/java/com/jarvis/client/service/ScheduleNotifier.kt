@@ -257,6 +257,8 @@ object ScheduleNotifier {
          * Stop is lost.
          */
         ask: com.jarvis.client.net.Schedule.Ask? = null,
+        /** A repeating job: its notification also offers [TURN_OFF]. */
+        repeats: Boolean = false,
         /**
          * WHICH PART of a routine this notification is about (2026-11-03), or
          * null for every ordinary job. Each part is its own notice - its own
@@ -350,6 +352,9 @@ object ScheduleNotifier {
                 // buttons are what he wrote. Swiping the notification away and
                 // the content tap still close it.
                 if (!quiet && !openBriefing && ask == null) {
+                    if (repeats && kind in SNOOZABLE) {
+                        addAction(0, TURN_OFF, turnOffIntent(context, jobId, key))
+                    }
                     addAction(0, STOP, stopIntent(context, key))
                 }
             }
@@ -617,6 +622,9 @@ object ScheduleNotifier {
                         snoozeIntent(context, jobId, key),
                     )
                 }
+                if (repeats && kind in SNOOZABLE) {
+                    addAction(0, TURN_OFF, turnOffIntent(context, jobId, key))
+                }
             }
             .build()
         n.flags = n.flags or Notification.FLAG_INSISTENT
@@ -625,7 +633,26 @@ object ScheduleNotifier {
             .isSuccess
     }
 
-    /** Stop: to [EventService], which cancels this one notification - nothing else. */
+    /**
+     * Turn off, on a repeating job only: to [EventService], which pauses it on
+     * the PC. It can be resumed in Coming up.
+     */
+    private fun turnOffIntent(context: Context, jobId: String, key: String): PendingIntent =
+        PendingIntent.getService(
+            context,
+            0,
+            Intent(context, EventService::class.java)
+                .setAction(EventService.ACTION_TURN_OFF_JOB)
+                .setData(keyData(key))
+                .putExtra(EXTRA_JOB_ID, jobId)
+                .putExtra(EXTRA_TAG, key),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    /**
+     * Stop: to [EventService], which cancels this one notification and tells
+     * the PC this time is over (`{"do": "stop"}`).
+     */
     private fun stopIntent(context: Context, key: String): PendingIntent =
         PendingIntent.getService(
             context,
@@ -667,18 +694,31 @@ object ScheduleNotifier {
 
     /**
      * The quick phrase "Stop": exactly what each ringing notice's own Stop
-     * button does ([stopRinging]), for every one ringing now. Nothing is sent
-     * and nothing decided. Returns how many were stopped.
+     * button does, for every one ringing now: it goes from this phone and the
+     * PC is told this time is over. Nothing is decided. Returns how many were
+     * stopped.
      */
     fun stopAllRinging(context: Context): Int {
         val tags = ringingTags(context)
-        for (tag in tags) stopRinging(context, tag)
+        for (tag in tags) {
+            stopRinging(context, tag)
+            runCatching {
+                context.startService(
+                    Intent(context, EventService::class.java)
+                        .setAction(EventService.ACTION_STOP_RINGING)
+                        .putExtra(EXTRA_TAG, tag),
+                )
+            }.onFailure { Log.w(TAG, "could not tell the PC a ring was stopped", it) }
+        }
         return tags.size
     }
 
     /** The alarm channel (JarvisApp creates it): alarms and urgent "tell me when"s. */
     const val ALARM_CHANNEL_ID = "jarvis_alarm"
     const val STOP = "Stop"
+
+    /** The button that pauses a repeating job on the PC. */
+    private const val TURN_OFF = "Turn off"
 
     private fun locked(context: Context, lockScreen: String): Notification =
         NotificationCompat.Builder(context, SCHEDULE_CHANNEL_ID)
