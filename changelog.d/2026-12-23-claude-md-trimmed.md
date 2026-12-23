@@ -1,0 +1,1 @@
+- **The project rule file is shorter.** `CLAUDE.md` was close to the size limit past which its end is silently cut off. It now holds the rules only, and the history and reasoning moved to `docs/CLAUDE-MD-BACKGROUND.md`. No rule changed.
