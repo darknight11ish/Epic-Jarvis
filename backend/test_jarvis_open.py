@@ -586,6 +586,22 @@ def t_show_the_named_project_opens_the_projects_screen():
         sys.modules.pop("jarvis_projects", None)
 
 
+def t_run_a_job_is_not_run_a_program():
+    """"Run a competitiveness audit" was "open a program called
+    competitiveness audit" (2026-12-23)."""
+    for said in ("run a competitiveness audit", "run competitiveness audit",
+                 "run my weekly review", "can you run a virus scan",
+                 "please run another comparison", "start school mode",
+                 "start a coding session"):
+        got = Q.match(said)
+        check(f"{said!r} opens no program", got is None or got.name != "open_app", got)
+    for said in ("run notepad", "run spotify", "run the calculator", "run a calculator",
+                 "start photoshop", "run visual studio code", "run task manager",
+                 "run disk cleanup", "open weekly review"):
+        got = Q.match(said)
+        check(f"{said!r} still opens a program", got is not None and got.name == "open_app", got)
+
+
 def main():
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

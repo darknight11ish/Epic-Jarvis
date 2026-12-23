@@ -40556,6 +40556,25 @@ _OPEN_OLD_CHAT = re.compile(
 _OPEN_ON_PHONE = re.compile(r"\s(?:on|in|from)\s+(?:my|the)\s+phone\s*$", re.I)
 
 
+#: "RUN A COMPETITIVENESS AUDIT" IS NOT "RUN AN APP" (2026-12-23): "run" and
+#: "start" are open verbs, so any job said that way was opened as a program of
+#: that name. A program is named, not described: "run notepad", never "run a
+#: notepad". So a name the PC does not already know is left to the model when it
+#: comes after "a"/"an", or ends in a word for a job or a way of working.
+_RUN_JOB = re.compile(
+    r"^\s*(?:please\s+)?(?:jarvis[\s,]+|atlas[\s,]+)?(?:(?:can|could|would)\s+you\s+)?"
+    r"(?:run|start)\s+(?P<article>(?:an?|another)\s+)?", re.I)
+_JOB_WORDS = re.compile(
+    r"\b(?:audit|check|checkup|check-up|review|report|test|scan|search|comparison|"
+    r"compare|analysis|research|summary|digest|roundup|round-up|sweep|task|routine|"
+    r"job|mode|session|diagnostics?)$", re.I)
+
+
+def _run_is_a_job(s: str, what: str) -> bool:
+    m = _RUN_JOB.match(str(s or ""))
+    return bool(m) and bool(m.group("article") or _JOB_WORDS.search(str(what or "")))
+
+
 def _open(s: str) -> Optional[Intent]:
     """"open Notion", "open settings", "open Jarvis settings" (jarvis_open.py,
     the owner's request of 2026-10-10), and Jarvis's own windows and places
@@ -40606,6 +40625,9 @@ def _open(s: str) -> Optional[Intent]:
                                       "subject": "Opening an app on your phone",
                                       "action": "control_phone"})
     opened = OPEN.resolve(what, is_jarvis)
+    if (getattr(opened, "kind", "") == "app" and not getattr(opened, "built", False)
+            and _run_is_a_job(s, what)):
+        return None
     # "OPEN MY OLD CONVERSATION" IS NOT AN APP (2026-12-12, the tool exam's
     # coverage cases): "open my old conversation about the car loan" asked this
     # PC to open a PROGRAM called "old conversation about the car loan". A kept

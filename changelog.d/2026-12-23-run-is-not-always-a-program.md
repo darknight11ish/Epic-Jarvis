@@ -1,0 +1,1 @@
+- **"Run a ..." is no longer taken for opening a program.** "Run a competitiveness audit" or "run my weekly review" used to ask the PC to open a program with that name. Now only real program names do, like "run notepad".
