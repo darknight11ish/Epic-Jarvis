@@ -302,7 +302,10 @@ export function start() {
     b.dataset.state = id; b.addEventListener("click", () => { state = id; post(); paint(); });
     $("studio-states").append(b);
   }
+  // Set here, not in the HTML: a display frame is this same page, and an
+  // iframe in the markup would load a preview inside every preview.
   $("studio-preview").addEventListener("load", post);
+  $("studio-preview").src = "faces.html?mode=display&feed=parent";
   $("studio-trick").addEventListener("click", () => { state = "idle"; post(); change({ trick: true }); });
   $("studio-yes").addEventListener("click", () => change({ answer: true }));
   $("studio-no").addEventListener("click", () => change({ answer: false }));

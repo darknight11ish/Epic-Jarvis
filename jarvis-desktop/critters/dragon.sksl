@@ -5,8 +5,8 @@
 // amber wings that fold at rest and really beat when it flies.
 
 const float HEAD_S = 1.12;
-const float HEAD_R = 0.86;
-const float WING_R = 0.72;
+const float HEAD_R = 0.94;
+const float WING_R = 0.84;
 const float2 EYE_AT = float2(0.165, 0.390);
 const float EYE_Z = -0.305;
 const float3 EYE_R = float3(0.074, 0.086, 0.055);
