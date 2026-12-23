@@ -712,17 +712,6 @@ def _work(name: str, deps: dict) -> None:
                                         % type(exc).__name__)
 
 
-def _listed_work(name: str, deps: dict) -> None:
-    import contextlib
-    try:
-        import jarvis_task_control as TC
-        listed = TC.busy("saved_task", "Saved task: " + name, tell=True)
-    except Exception:                                     # noqa: BLE001
-        listed = contextlib.nullcontext()
-    with listed:
-        _work(name, deps)
-
-
 def _stop_reason() -> str:
     stop = JD._stopped()
     if stop:
@@ -761,7 +750,7 @@ def start(name, *, spawn: bool = True, stopped: Optional[str] = None,
                 task["name"], task["name"])
         _set(task["name"], state="searching", note="", report="")
     if spawn:
-        threading.Thread(target=_listed_work, args=(task["name"], deps), daemon=True).start()
+        threading.Thread(target=_work, args=(task["name"], deps), daemon=True).start()
     else:
         _work(task["name"], deps)
     return ("Running \"%s\" now: searching and reading only what you approved. Say \"show the "
