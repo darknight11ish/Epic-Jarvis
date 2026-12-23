@@ -327,6 +327,10 @@ export function applyLook(box, look) {
   set("--board-accent", ACCENTS[chosen.accent].hex);
   set("--board-bg-a", cssAlpha(shade.alpha));
   set("--board-surface-a", cssAlpha(shade.surfaceAlpha));
+  // A see-through or high-contrast widget keeps that look under glass
+  // (glass.css leaves its panel alone), as the phone's widgets do.
+  const ownLook = chosen.shade !== "solid" || chosen.contrast !== "normal";
+  box.toggleAttribute?.("data-own-look", ownLook);
 }
 
 /** A shade's 0-255 byte as the 0-1 number CSS takes (`color-mix`), to three
