@@ -1213,6 +1213,10 @@ class JarvisApi(
     suspend fun forgetFact(id: Long): ApiResult<JsonObject> =
         postForJob(AutoLearn.FORGET_PATH, AutoLearn.forgetBody(id))
 
+    /** `POST /api/memory/edit`: ONE fact reworded, the desktop's "Reword". */
+    suspend fun editFact(id: Long, text: String): ApiResult<JsonObject> =
+        postForJob(AutoLearn.EDIT_PATH, AutoLearn.editBody(id, text))
+
     /**
      * `POST /api/memory/erase`: "Erase the words" of ONE fact - its words
      * wiped from the PC for good, its dates kept (the owner's decision,
