@@ -4107,6 +4107,27 @@ def apply_for_model_pick(preset_id) -> tuple:
     return _apply_body({"preset": pid}, owner_ui=True)
 
 
+def apply_for_scheduled_mode(preset_id, job_id) -> tuple:
+    """A scheduled mode's preset step (jarvis_scheduled_modes, 2026-12-22):
+    the uncarded road, approved by the ONE card that set the mode up.
+
+    The fifth literal caller of that road, and narrow like auto-pick: checked
+    here again, never trusted from the caller - `job_id` must be a mode that is
+    still on the list, approved and not paused, one of its own steps must name
+    this preset, and the cloud is refused. `(status, body)`, never raises."""
+    pid = current_id(preset_id)
+    try:
+        import jarvis_scheduled_modes as SM
+        listed = pid != "cloud" and SM.mode_names_preset(job_id, pid)
+    except Exception:                            # noqa: BLE001
+        listed = False
+    if not listed:
+        return 409, {"ok": False,
+                     "error": "no approved scheduled mode asks for this preset, so "
+                              "nothing was switched"}
+    return _apply_body({"preset": pid}, owner_ui=True)
+
+
 def install(Handler, *, origin_ok, token_ok, read_body):
     """Wire GET /api/work and GET /api/presets (the preset contract),
     POST /api/work/apply, POST /api/work/cloud-escalate and

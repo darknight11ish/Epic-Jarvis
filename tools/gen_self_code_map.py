@@ -498,7 +498,7 @@ SUBSYSTEMS = (
             "jarvis_watch_notify", "jarvis_watch_policy", "jarvis_focus",
             "jarvis_today", "jarvis_standby_schedule", "jarvis_next_time",
             "jarvis_briefing", "jarvis_power_switch", "jarvis_wifi",
-            "jarvis_referee", "jarvis_ai_jobs",
+            "jarvis_referee", "jarvis_ai_jobs", "jarvis_scheduled_modes",
         ),
         "paths": ("backend/rebuilt/jarvis_power.py",
                   "backend/rebuilt/jarvis_sleep.py"),
