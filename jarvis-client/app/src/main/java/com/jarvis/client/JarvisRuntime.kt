@@ -2031,23 +2031,30 @@ object JarvisRuntime {
         // his lanes were dead for about five hours that way.
         // Skipped while the link is down - a PC that cannot be reached has no
         // opinion on its own model, and the link line is already saying so.
+        //
+        // Only while the app is in sight (2026-12-22): Home and Settings are the
+        // only places that draw it, and with the app closed these two reads were
+        // up to 1,920 requests a day. Back in sight, both are read at once.
         scope.launch {
-            while (true) {
-                runCatching { refreshModelState() }
-                // And the lane the PC's chat uses, on the SAME beat - so the one
-                // action beside that line can be offered (the owner's decision of
-                // 2026-10-13), and so the phone can say what Jarvis did about a
-                // dead lane by itself (the owner's decision of 2026-10-14:
-                // "Also restart the lane automatically when it dies").
-                //
-                // Read whether or not the line is drawn. It used to be read only
-                // while the line was up, which is exactly when "the model went
-                // down and Jarvis started it again" can never be said: that is
-                // news about a lane that has just come BACK. It is one more small
-                // read of one route on a beat that already exists, not a second
-                // timer.
-                runCatching { refreshModelLane() }
-                delay(com.jarvis.client.ModelWords.POLL_MS)
+            _inSight.collectLatest { seen ->
+                if (!seen) return@collectLatest
+                while (true) {
+                    runCatching { refreshModelState() }
+                    // And the lane the PC's chat uses, on the SAME beat - so the one
+                    // action beside that line can be offered (the owner's decision of
+                    // 2026-10-13), and so the phone can say what Jarvis did about a
+                    // dead lane by itself (the owner's decision of 2026-10-14:
+                    // "Also restart the lane automatically when it dies").
+                    //
+                    // Read whether or not the line is drawn. It used to be read only
+                    // while the line was up, which is exactly when "the model went
+                    // down and Jarvis started it again" can never be said: that is
+                    // news about a lane that has just come BACK. It is one more small
+                    // read of one route on a beat that already exists, not a second
+                    // timer.
+                    runCatching { refreshModelLane() }
+                    delay(com.jarvis.client.ModelWords.POLL_MS)
+                }
             }
         }
 

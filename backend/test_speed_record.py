@@ -708,6 +708,40 @@ def t_the_file_never_breaks_an_answer():
           f"{tail}")
 
 
+def t_the_file_has_a_size_limit():
+    """2026-12-22: past MAX_BYTES the oldest rows go, whole rows only, the newest
+    stay, and a trim that cannot happen loses nothing."""
+    old = S.MAX_BYTES, S.KEEP_BYTES
+    S.MAX_BYTES, S.KEEP_BYTES = 4000, 2000
+    try:
+        log = tmplog()
+        for i in range(400):
+            log.append({"kind": "answer", "model": "m", "words": i})
+        raw = log.path.read_bytes()
+        words = [json.loads(x)["words"] for x in raw.splitlines()]
+        check("the file stays under its limit", len(raw) <= 4000, len(raw))
+        check("the newest rows are kept, in order, with none missing",
+              words and words == list(range(words[0], 400)), words[:3])
+        check("no leftover file beside it", [p.name for p in log.path.parent.iterdir()]
+              == [log.path.name], list(log.path.parent.iterdir()))
+        real = S.os.replace
+        S.os.replace = lambda *a: (_ for _ in ()).throw(PermissionError("in use"))
+        try:
+            while log.path.stat().st_size <= 4000:
+                log.append({"kind": "answer", "model": "m", "words": 1})
+            before = log.path.read_bytes()
+            ok = log.append({"kind": "answer", "model": "m", "words": 777})
+        finally:
+            S.os.replace = real
+        check("a trim that fails still records the answer and drops nothing",
+              ok is True and log.path.read_bytes().startswith(before)
+              and log.tail(1)[0]["words"] == 777)
+    finally:
+        S.MAX_BYTES, S.KEEP_BYTES = old
+    check("the real limit keeps what the token report reads",
+          S.KEEP_BYTES >= 8 * 1024 * 1024 and S.MAX_BYTES > S.KEEP_BYTES)
+
+
 def t_the_switch_speed_check():
     reply = {"eval_count": 64, "eval_duration": 1_600_000_000,
              "prompt_eval_duration": 50_000_000, "load_duration": 3_000_000_000,
@@ -873,7 +907,7 @@ if __name__ == "__main__":
                t_reuse_share_on_the_screens,
                t_the_other_stream_shapes, t_tools_and_summaries,
                t_latency_statistics, t_the_speed_meter_sentence,
-               t_the_file_never_breaks_an_answer, t_the_switch_speed_check,
+               t_the_file_never_breaks_an_answer, t_the_file_has_a_size_limit, t_the_switch_speed_check,
                t_measure_stays_on_this_pc, t_the_patch_context, t_the_real_file):
         print(f"\n--- {fn.__name__} ---")
         try:

@@ -6152,10 +6152,10 @@ SHA-256. **The two devices must agree on the phrase:** the PC re-reads every
 clip, `jarvis_speech.hear()` requires the transcript to start with the
 configured phrase's name, so a PC still on `wake_phrase = "hey_jarvis"` will
 refuse a clip the phone woke on. A fresh install already sets
-`wake_phrase = "hey_atlas"`; on an existing PC it is that one line. The phone keeps openWakeWord's `hey_jarvis_v0.1.onnx`
-in its assets although no phone code loads it: it is this repository's only real
-copy of those bytes and the two wake-word suites build a fake PC model folder
-from it.
+`wake_phrase = "hey_atlas"`; on an existing PC it is that one line. openWakeWord's `hey_jarvis_v0.1.onnx`
+is no longer in the phone app (2026-12-22): no phone code loads it. It is kept in
+`jarvis-client/app/src/test/resources/wakeword/`, because the two wake-word suites
+build a fake PC model folder from it.
 
 **6. Put the new code on the PC**, from this repository's folder. It copies
 in `jarvis_speech.py` and the new `jarvis_wakeword.py` (backing up older
