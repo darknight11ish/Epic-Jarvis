@@ -166,6 +166,7 @@ pub mod protected;
 pub mod pyfind;
 pub mod reach;
 pub mod search_everywhere;
+pub mod setting_preview;
 
 pub mod routines;
 // "Show me where to click" (2026-12-13): the outline round one control, drawn
@@ -532,6 +533,10 @@ pub mod events {
     /// page puts them in the box for the owner to read and send themselves -
     /// it never sends anything.
     pub const PREFILL_CHAT: &str = "prefill-chat";
+    /// Payload: one settings sentence (a string). Sent to the Atlas bar by
+    /// [`crate::setting_preview::apply_setting`], the Change button: the bar
+    /// sends it as ordinary chat.
+    pub const RUN_SETTING: &str = "run-setting";
 }
 
 /// Cancellation handle for the one chat stream the spotlight may have running.
@@ -1763,6 +1768,8 @@ pub fn run() {
             // on-screen search reads. Settings window only.
             search_everywhere::get_search_everywhere,
             search_everywhere::set_search_everywhere,
+            setting_preview::preview_setting,
+            setting_preview::apply_setting,
             // Settings' "Hands off, you take over" (2026-12-19; backend
             // jarvis_hands_off.py): the switch and what happens after a
             // takeover - at once, no card, never held on a stale link.
