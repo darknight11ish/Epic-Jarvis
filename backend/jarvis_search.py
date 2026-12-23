@@ -135,6 +135,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import urllib.robotparser
 import uuid as _uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -352,10 +353,11 @@ def settings() -> dict:
         raw = settings_path().read_text(encoding="utf-8")
     except FileNotFoundError:
         return {"provider": DEFAULT_PROVIDER, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": False, "enabled": True, "archive": True, "why": ""}
+                "ask_every_time": False, "enabled": True, "archive": True,
+                "read_pages": True, "why": ""}
     except OSError as exc:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": True, "enabled": True, "archive": False,
+                "ask_every_time": True, "enabled": True, "archive": False, "read_pages": False,
                 "why": f"the web search settings file could not be read "
                        f"({type(exc).__name__}), so Jarvis searches nothing"}
     try:
@@ -364,7 +366,7 @@ def settings() -> dict:
             raise ValueError
     except Exception:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": True, "enabled": True, "archive": False,
+                "ask_every_time": True, "enabled": True, "archive": False, "read_pages": False,
                 "why": _DAMAGED}
     provider = doc.get("provider", DEFAULT_PROVIDER)
     url = doc.get("searxng_url", DEFAULT_SEARXNG_URL)
@@ -386,8 +388,12 @@ def settings() -> dict:
     archive = doc.get("archive", True)
     if not isinstance(archive, bool):
         archive, why = False, why or _DAMAGED
+    # Opening the top result pages (read_top below) has its own switch here.
+    read_pages = doc.get("read_pages", True)
+    if not isinstance(read_pages, bool):
+        read_pages, why = False, why or _DAMAGED
     return {"provider": provider, "searxng_url": url, "ask_every_time": ask,
-            "enabled": enabled, "archive": archive, "why": why}
+            "enabled": enabled, "archive": archive, "read_pages": read_pages, "why": why}
 
 
 def _save(**changes) -> dict:
@@ -399,7 +405,8 @@ def _save(**changes) -> dict:
                "searxng_url": cur["searxng_url"],
                "ask_every_time": cur["ask_every_time"],
                "enabled": cur["enabled"],
-               "archive": cur["archive"]}
+               "archive": cur["archive"],
+               "read_pages": cur["read_pages"]}
         new.update(changes)
         new["changed"] = time.time()
         p = settings_path()
@@ -1925,6 +1932,92 @@ def tool_result(out: dict) -> dict:
     return {"ok": False, "error": said,
             "tell_the_owner": ("Say this to the owner in plain words. Do not try to search "
                                "another way, and do not guess the results.")}
+
+
+# --------------------------------------------------------------------------
+#   Reading the top result pages (the owner, 2026-12-22: "Yes, by itself")
+# --------------------------------------------------------------------------
+# A snippet is rarely enough to answer. After a chat search the PC opens the
+# first READ_PAGES results, from different sites, with no card of their own.
+# Only addresses the search itself returned - never one the model wrote, never
+# a link found on a page. Same guards as "read me this page" (jarvis_readpage:
+# no private addresses, no sign-in, no cookies, nothing sent but the address),
+# plus the site's robots.txt. The words are outside text, like the snippets;
+# nothing is written to disk.
+
+READ_PAGES = 2
+READ_CHARS = 1500           # of each page
+READ_SECONDS = 8.0          # for both together; a slow page is left out
+
+#: Added to a search's card, when it has one.
+READ_CARD_LINE = (f"Atlas will also open up to {READ_PAGES} of the pages it finds, to "
+                  f"read them. Those websites will see this PC's address. Only the "
+                  f"page's address is sent to them.")
+
+
+def will_read_pages(s: Optional[dict] = None) -> bool:
+    """The owner's switch. Offline mode needs nothing here: it refuses the
+    search itself, so there are no results to open."""
+    s = s if s is not None else settings()
+    return s.get("read_pages") is True
+
+
+def _robots_allows(url: str, fetch) -> bool:
+    """The site's robots.txt. None there: allowed. The site refuses us the
+    file itself (401, 403): not allowed."""
+    parts = urllib.parse.urlsplit(url)
+    try:
+        body, _ = fetch(f"{parts.scheme}://{parts.netloc}/robots.txt")
+    except urllib.error.HTTPError as exc:
+        return exc.code not in (401, 403)
+    except Exception:
+        return True
+    rules = urllib.robotparser.RobotFileParser()
+    rules.parse(body.decode("utf-8", "replace").splitlines())
+    return rules.can_fetch("Atlas", url)
+
+
+def read_top(results, *, seconds: float = READ_SECONDS) -> list:
+    """[{title, url, text}] for the first READ_PAGES results from different
+    sites; a page that is refused, slow or empty is simply left out. Never
+    raises."""
+    try:
+        import jarvis_readpage as RP
+    except Exception:
+        return []
+    fetch = RP.DEPS.fetch or RP._default_fetch
+    chosen, hosts = [], set()
+    for r in results if isinstance(results, list) else []:
+        url = str(r.get("url") or "") if isinstance(r, dict) else ""
+        host = (urllib.parse.urlsplit(url).hostname or "").removeprefix("www.")
+        if not host or host in hosts:
+            continue
+        hosts.add(host)
+        chosen.append((url, str(r.get("title") or "")))
+        if len(chosen) == READ_PAGES:
+            break
+    got: dict = {}
+    until = time.monotonic() + seconds
+
+    def one(i: int, url: str, title: str) -> None:
+        try:
+            page = RP.prepare(url)
+            # Past the time allowed, nothing more is asked of the site.
+            if not _robots_allows(page.url, fetch) or time.monotonic() > until:
+                return
+            out = RP.run(page, chars=READ_CHARS)
+            if out.get("ok") and out.get("text"):
+                got[i] = {"title": title, "url": url, "text": out["text"]}
+        except Exception:
+            return
+
+    threads = [threading.Thread(target=one, args=(i, u, t), daemon=True)
+               for i, (u, t) in enumerate(chosen)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(max(0.0, until - time.monotonic()))
+    return [got[i] for i in sorted(got)]
 
 
 # --------------------------------------------------------------------------

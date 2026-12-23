@@ -29038,6 +29038,10 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     # is sent, and every other tool still asks under its own action.
     grant = None if _lockdown_on() else web_search_grant(watch.conversation_id)
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
+    # Opening the top results too (jarvis_search.read_top). Not under
+    # Lockdown, and not when the owner set page reading to "never".
+    read_pages = (WS.will_read_pages(s) and not _lockdown_on()
+                  and _tier_of("read_web_page") != "never")
     if grant is not None and lines:
         # "granted" is the turn's own record that this search ran with nobody
         # asked because a standing approval covered it, and it is only ever
@@ -29059,6 +29063,8 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
         """This search's card words: (detail, prompt). One place, so the card
         a person approves and a carried search's check are built the same way."""
         text = WS.describe(p) + "\n\n" + "\n".join(lines)
+        if read_pages:
+            text = f"{text}\n\n{WS.READ_CARD_LINE}"
         shaped = watch.shaped_by(args)
         if shaped:
             text = f"{text}\n\nWhat shaped this request:\n{shaped}"
@@ -29168,6 +29174,13 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     step["ran"] = True
     try:
         result = WS.tool_result(WS.run(p, approved=True))
+        # A standing approval that replaced a warning card covers the search
+        # only: in that turn no page is opened.
+        if (read_pages and result.get("ok") is True and not watch.stopped()
+                and (pre_approved is not None or not (grant is not None and lines))):
+            pages = WS.read_top(result.get("results"))
+            if pages:
+                result = dict(result, pages=pages)
     except Exception as exc:
         result = {"ok": False, "error": f"{type(exc).__name__}: the search failed. Nothing "
                                         f"else was tried."}

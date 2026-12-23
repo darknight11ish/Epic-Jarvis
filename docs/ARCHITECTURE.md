@@ -1618,6 +1618,11 @@ that is not sensitive reaches the words unasked only if it is REWORDED
 (its words, numbers and names are checked; "vegetarian" saved and
 "meat-free" searched is not caught). Sensitive facts always ask.
 
+**Reading the top results** (the owner, 2026-12-22). A chat search also opens its
+first 2 results with no card of their own, so those two websites see this PC's
+address. Only the page's address is sent. The limits and when it is skipped are in
+docs/JARVIS-API.md section 23.
+
 The cloud filter deserves a note because it was broken in the least obvious
 way: it ran once, above the degrade loop, and the loop could go cloud → local
 → cloud. It now re-derives from the lane it is **about to call**. The loop's
