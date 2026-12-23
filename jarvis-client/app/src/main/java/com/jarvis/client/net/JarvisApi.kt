@@ -3164,6 +3164,13 @@ class JarvisApi(
         postWrite(AsksFirst.TIER_PATH, AsksFirst.lockdownBody())
 
     /**
+     * `POST /api/asks_first/tier {"action": "offline", "ask": on}` - offline
+     * mode on (at once) or off (one approval card).
+     */
+    suspend fun setOffline(on: Boolean): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, AsksFirst.offlineBody(on))
+
+    /**
      * `POST /api/asks_first/tier {"action": "browser_read_named", "mode": "ask"}`
      * - "Reading a website you named" back to "Always ask" (2026-12-12). At
      * once, no card. The phone never sends a looser choice ([AsksFirst]).
@@ -4780,6 +4787,13 @@ class JarvisApi(
      * answer leaves the button hidden rather than showing one that posts audio
      * into a 404.
      */
+    /** Tap-to-fix's list, kept on the PC (docs/JARVIS-API.md). */
+    suspend fun voiceFixes(): ApiResult<JsonObject> = probe("/api/voice/fixes")
+
+    /** One change the owner tapped: the PC's status and its answer. */
+    suspend fun voiceFix(body: JsonObject): ApiResult<Pair<Int, JsonObject?>> =
+        postVoice("/api/voice/fixes", body.toString())
+
     suspend fun voiceStatus(): ApiResult<VoiceStatus> =
         voiceStatusRead().map { it.first }
 

@@ -1,0 +1,1 @@
+- **The PC can learn a word Atlas keeps getting wrong.** After Dictate or a voice draft, the PC now says which words it heard and offers others, and the same fix made twice is applied by itself, marked, with undo. The buttons for it in the two apps follow.

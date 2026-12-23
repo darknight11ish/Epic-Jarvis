@@ -46537,6 +46537,69 @@ choices): `tools` (`on_pc` / `cloud_asks`) and `results` (`private_safe` /
 
 Tests: `backend/test_live_cloud_tools.py`.
 
+## 262. Offline mode (added 2026-12-22)
+
+`jarvis_offline.py`. One switch: Atlas stops its own use of the internet. This PC, the home network and Meshnet/Tailscale stay.
+
+| Request | Who | Answer |
+|---|---|---|
+| `GET /api/asks_first` | either app | the view now carries `"offline": {"on", "waiting", "why", "last", "label", "detail", "says"}` |
+| `POST /api/asks_first/tier {"action": "offline", "ask": true}` | either app, chat ("go offline") | **200** at once, no card |
+| `POST /api/asks_first/tier {"action": "offline", "ask": false}` | either app, chat ("go back online") | **202** `{"waiting": true}` while ONE card (`loosen_what_asks_first`) waits; only a yes turns it off. That action is PC-only (Windows Hello), so a request from the phone is approved on the PC. Both apps hold it on a stale link. |
+
+A change publishes the `lockdown` event, with `"offline": true|false` beside Lockdown's `"on"`, so both apps reload the view.
+
+While on: a guard in the backend process refuses any connection, name lookup or internet program (git fetch, pip, npm, curl and the like) that would leave this PC or the private network, with "Offline mode is on, so Atlas did not use the internet." Web tools, GitHub tools and MCP tools are refused before any card (web search too, because the local SearXNG helper goes online itself). Cloud models are not offered. Model downloads and research pause and resume by themselves; news, watches and tool-update checks say they are paused. Both apps skip their own update checks. The state is `offline-mode.json` in the config folder; a file that cannot be read counts as on.
+
+**Not covered:** programs outside the backend process (Ollama, Docker, Home Assistant). The optional `scripts/offline-firewall.ps1` (-On / -Off, administrator, run by the owner) blocks python, Ollama and Docker from public addresses. It has not been run.
+
+## Tap-to-fix for dictation (added 2026-12-22)
+
+The owner taps a word Atlas got wrong after **Dictate** or a voice draft,
+picks or types the right one, and Atlas learns from it
+(`backend/jarvis_voice_fixes.py`). No patch: it rides on the answer-style
+drop-in. Same token and origin checks as every route.
+
+**Extra fields on `POST /api/voice/utterance?source=dictate`** (both absent or
+empty from an older PC, and for every other source):
+
+```json
+{"text": "Open Kokoro, please.", "lead": "",
+ "words": [{"w": "Open", "after": " ", "was": "", "suggest": []},
+           {"w": "Kokoro", "after": ", ", "was": "cocoro", "suggest": ["Kokoro"]}]}
+```
+
+`lead + w + after + ...` is `text` exactly, so an app swaps one word and
+rebuilds it. `was` is set where a learned fix changed the word; choosing `was`
+again undoes it. `suggest` holds up to three words: earlier fixes, the owner's
+own words that sound or are spelled alike, and same-sounding English words.
+The speech model gives one answer, so these are not its second guesses.
+
+**`GET /api/voice/fixes`**
+`{"ok": true, "enabled": true, "words": ["Kokoro"], "fixes": [{"id": "a1b2c3d4e5f6", "heard": "cocoro", "meant": "Kokoro", "times": 2, "auto": true}]}`
+
+**`POST /api/voice/fixes`**, one `op`:
+
+| op | fields | does |
+|---|---|---|
+| `fix` | `heard`, `meant` | the owner changed a word. The same fix twice makes it automatic. Changing it back forgets the pair |
+| `always` | `heard`, `meant` | automatic at once |
+| `add_word` | `word` | one of the owner's own words |
+| `forget` | `id` or `word` | removes one fix or word |
+| `enable` | `on` (bool) | turns applying fixes on or off |
+
+A refusal is `400` with `{"ok": false, "error": "words"}`; `503` when the
+list cannot be opened. No approval card: each call is the owner's own tap, and
+it only changes how words are written into a box.
+
+Rules: a pair containing yes, no, stop, cancel, approve, deny, confirm, "not",
+"Atlas" or "hey" is refused. A swap of an ordinary word (a short built-in
+list, with the same-sounding pairs such as their/there) is never automatic
+unless the owner says `always`. Fixes apply only to `dictate` clips, never to
+a talk, wake or Live turn. Only pairs of words are kept, never a sentence or
+audio, in `voice_fixes.enc`, encrypted with a key in Credential Manager. It is
+not in backups.
+
 ## Setting preview (2026-12-22)
 
 What a typed sentence **would** change, for the Settings search box's "Change it" row. In `backend/jarvis_setting_preview.py`; installed by `jarvis_brain_reads.install()`, so no new patch.
@@ -46545,3 +46608,7 @@ What a typed sentence **would** change, for the Settings search box's "Change it
 - Shown for an app setting the PC app keeps, an on/off switch and a named choice. Questions, sentences with "and" or "then", and anything else answer `null`.
 - **Desktop:** the Change button sends the same sentence through the Atlas bar as ordinary chat, so approval cards and refusals are chat's own. Held while the link is stale. An older PC shows no row.
 - **Phone:** not built yet.
+
+## Scheduled modes (2026-12-22)
+
+A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no new gate row). Set up by chat, or `POST /api/schedule/add {"kind": "mode", "text": "switch to the coding preset; turn on quiet hours", "repeat": {"every": "day", "at": "09:00"}}` (202 `waiting` until its one `schedule_repeat` card is approved; 400 for a step that is not allowed). Listed, paused, resumed and deleted through `GET /api/schedule` and `POST /api/schedule/act`; `edit` answers 409. Internet steps raise `schedule_action` at run time. After a run, a `schedule` event `{"id", "kind": "mode", "state": "fired", "notify": true, "text"}`. Chat's `quick` is `mode_set`, `mode_list` or `mode_act`. Design: `docs/SCHEDULED-MODES.md`.
