@@ -1212,8 +1212,11 @@ _LOCK = threading.RLock()
 
 def _db(sched=None):
     import sqlite3
+    import jarvis_sqlite
     path = (sched or _sched()).path
-    c = sqlite3.connect(path, timeout=30)
+    # The scheduler's own file, so it is opened the scheduler's way: a locked
+    # schedule.db needs its key, and plain sqlite3 says "file is not a database".
+    c = jarvis_sqlite.connect(path, timeout=30)
     c.row_factory = sqlite3.Row
     c.executescript(_SCHEMA)
     have = {r["name"] for r in c.execute("PRAGMA table_info(tellme)").fetchall()}
@@ -2906,6 +2909,14 @@ def _is_email_watch(job_id: str, sched) -> bool:
     return row is not None and (watch or {}).get("source") == "email"
 
 
+def _offline_mode() -> bool:
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
+
+
 def _look(job_id: str, deps: Deps, sched, nudged: bool) -> dict:
     row, rule, watch = _watch_of(job_id, sched)
     if row is None or row["state"] not in ("active", "fired"):
@@ -2934,6 +2945,10 @@ def _look(job_id: str, deps: Deps, sched, nudged: bool) -> dict:
         # arrived: no sign-in this time (a full look still happens every
         # SAFETY_MINUTES).
         return {"ok": True, "matched": 0, "instant": True}
+    if watch["source"] != "home" and _offline_mode():
+        # Paused, not broken: no warning, no "it did not happen" verdict.
+        _save(job_id, sched, looked_at=now, look_said="Paused: offline mode is on.")
+        return {"ok": True, "matched": 0, "paused": True}
     ready = readiness(watch["source"], deps)
     if ready:
         n, said = 0, "Could not look: " + ready[0].lower() + ready[1:]

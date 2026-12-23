@@ -1,0 +1,1 @@
+- **Tokens and speed under answers.** A new switch, off by default, on both apps and by chat ("turn on tokens and speed under answers"): under the latest answer it shows the tokens read, the tokens written and the tokens per second. A count your PC does not know is left out, and quick answers made without the model show nothing.

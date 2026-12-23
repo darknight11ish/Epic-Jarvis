@@ -1,0 +1,1 @@
+- **Settings shows less at first, on both apps.** The everyday settings are on screen; the rest are behind "More settings". Search still finds everything, and nothing was removed.

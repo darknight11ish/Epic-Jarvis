@@ -1067,6 +1067,18 @@ fun AppearanceScreen(
                                     onPick = { onLookChange(look.copy(answerSteps = it)) },
                                 )
                             }
+                            // Tokens and speed (2026-12-22, net/AnswerUsage.kt).
+                            Setting(
+                                title = com.jarvis.client.net.AnswerUsage.TITLE,
+                                caption = com.jarvis.client.net.AnswerUsage.CAPTION,
+                            ) {
+                                Choices(
+                                    options = listOf(false, true),
+                                    isSelected = { it == look.answerUsage },
+                                    label = { if (it) "On" else "Off" },
+                                    onPick = { onLookChange(look.copy(answerUsage = it)) },
+                                )
+                            }
                             // The floating "Atlas needs you" card (2026-12-19, net/NeedsYouCard.kt).
                             Setting(
                                 title = "Floating needs-you card",

@@ -4931,6 +4931,11 @@ APP_SETTINGS: tuple = (
                 "the heard you sound"),
                pc_row="voice-heard-sound",
                noun='the "I heard you" sound'),
+    # The phone only: the desktop already reads on when a new message is sent.
+    AppSetting("keep_reading", "When I send a new message, keep reading aloud", (APP_PHONE,),
+               ("keep reading aloud when i send a new message", "keep reading aloud",
+                "keep reading out loud", "reading on when i send a message"),
+               noun="reading on when you send a new message"),
     AppSetting("open_bar_button", "The Open the Atlas bar button", (APP_PC,),
                ("the open the atlas bar button", "the atlas bar button",
                 "the open the jarvis bar button", "the jarvis bar button"),
@@ -5050,6 +5055,14 @@ APP_SETTINGS: tuple = (
                 "the answer steps", "steps on answers", "the steps on answers",
                 "the step checklist", "step checklist", "the steps checklist"),
                noun="steps under answers"),
+    # Tokens and speed under answers (2026-12-22, the owner's ask): the
+    # answer's token counts and tokens per second, from `: jarvis-usage`.
+    AppSetting("answer_usage", "Tokens and speed under answers", (APP_PC, APP_PHONE),
+               ("tokens and speed under answers", "tokens and speed", "the token count",
+                "token count", "token counts", "the token counts", "tokens under answers",
+                "the tokens under answers", "tokens per second", "speed under answers",
+                "answer speed", "the answer speed"),
+               noun="tokens and speed under answers"),
     # The task board (2026-12-19, another Duet pick): lanes with counts over
     # the background jobs - Needs you, Working, Stopped, Done. A view only.
     AppSetting("task_board", "Task board", (APP_PC, APP_PHONE),
