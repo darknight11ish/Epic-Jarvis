@@ -217,6 +217,9 @@ CLASSIFICATION = {
     # "Needs input" (2026-12-21): the chats where Atlas asked something and is
     # waiting, with the same question card. Backend: jarvis_answer_buttons.py.
     "/api/needs-input": ("ported", "The chats where Atlas asked you something and is waiting are listed with their question cards, and an answer carries that chat on with the words typed for you. Desktop: Brain, History, Needs input (needs-input.js, get_needs_input, brain_continue_chat with a reply). Phone: the top of History (net/NeedsInput.kt, QuestionCard.kt). A card only sends words; anything it starts still asks first."),
+    # Tap-to-fix for dictation (2026-12-22): the word list and learned fixes,
+    # kept on the PC (backend/jarvis_voice_fixes.py).
+    "/api/voice/fixes": ("planned", "The owner's words and the fixes learned from tapping a wrong word after Dictate: the desktop has the strip under the box and My words in Settings, Voice. The phone's half follows."),
     # "What left this PC" (2026-12-21): every outside connection, kept on the PC
     # (backend/jarvis_outside_log.py; inventory in docs/OUTSIDE-EXITS.md).
     "/api/outside-log": ("ported", "The list of every outside connection the PC's Atlas made (when, which feature, which service, how big; never content, never a secret) is kept on the PC and read-only on both apps, with the PC's own sentences about what it cannot see. Desktop: Brain, Trust, What left this PC (outside_log.rs get_outside_log, outside-log.js). Phone: Settings, What left this PC (net/OutsideLog.kt, OutsideLogSection.kt). Each app's own connections (the desktop's update check, the phone's update download) are not in it, and the screen says so."),
