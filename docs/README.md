@@ -1,13 +1,13 @@
 # The documents, and which ones are current
 
-There are **474 markdown documents** here, adding up to about **15.0 MB**. Neither
+There are **477 markdown documents** here, adding up to about **15.0 MB**. Neither
 number is a guess, and neither is asked to stay still: the documents are written
 to all day, so the count and the size both move. Both were measured on 2026-12-14
 with the two lines below, run from the top of the repository - so run them again
 whenever you want today's numbers rather than this page's:
 
 ```powershell
-(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 474 documents
+(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 477 documents
 "{0:N0}" -f (Get-ChildItem docs -Recurse -Filter *.md |
   Measure-Object -Property Length -Sum).Sum                             # about 15,020,210 bytes
 ```
@@ -132,6 +132,7 @@ Also current, for one area each:
 | [SNAPSHOT-ENCRYPTION.md](SNAPSHOT-ENCRYPTION.md) | **Your weekly snapshots are encrypted now, and the key is the thing to look after.** Turned on 2026-10-14 with Windows EFS: exactly which two folders are encrypted (and why the live databases in `~/.openjarvis` deliberately are not), the `cipher /e` plus `cipher /e /s:` pair that catches the files already there, the measured proof that a restore from an encrypted snapshot still returns the same 604 rows, the export command that puts the key on your Desktop for you to move off this PC, and what happens if it is lost. |
 | [SETTINGS-BY-CONVERSATION.md](SETTINGS-BY-CONVERSATION.md) | **Changing every setting by talking to Atlas.** Owner's decision, 2026-10-10 (.dsh-scratch/QUEUE-OWNER-DECISIONS-2026-10-10.md, Decision 4). |
 | [SETTINGS-UX-DESIGN.md](SETTINGS-UX-DESIGN.md) | **Settings: simpler and searchable.** Written 2026-10-09 for the owner's request: "make the settings page in both jarvis on desktop and jarvis on android a lot more visually simple, with a search bar in settings. I still want everything adjustable, just easier to find and more efficient." The answer, up front: the search bar is the whole of the win, and it is the only part that is unambiguous. |
+| [SCHOOL-MODE-AND-MODE-LOOKS-PLAN-2026-12-23.md](SCHOOL-MODE-AND-MODE-LOOKS-PLAN-2026-12-23.md) | **School mode and each mode's default look: a plan (2026-12-23).** Status: nothing built. What school mode would do with the study tools Atlas already has, and a starting screen, movement and panel order for every mode, all changeable. |
 | [STUDY-FROM-TEXT-DESIGN.md](STUDY-FROM-TEXT-DESIGN.md) | **Study from text and video: design (2026-09-30).** Status: built (re-checked 2026-10-05; this page called itself a design until the claims register re-checked it): the paste-in quiz is backend/jarvis_quiz.py quiz.patch (JARVIS-API section 98), the YouTube slice is backend/jarvis_youtube.py + youtube.patch behind one card (section 112), and "grade this better" is backend/jarvis_quiz_cloud.py + quiz-cloud.patch (section 113). |
 | [TOPIC-CONTROLS-DESIGN.md](TOPIC-CONTROLS-DESIGN.md) | **Topic controls: include or exclude topics in Atlas's brain (design, 2026-09-30).** Status: backend and both apps built 2026-09-30 (a first audit's fixes are in). |
 | [TUTORIALS-DESIGN.md](TUTORIALS-DESIGN.md) | **Tutorials and FAQ — design.** Status: BUILT (2026-10-05), with one part added 2026-10-30 that is text only. Sections 1-8 are implemented; the interactive-tutorials part after them is its first slice, and the `try`/`used` part after that is design only, as its own heading says. The part dated 2026-10-30 at the very end is written but NOT yet in `backend/jarvis_tutorials.py`. |
