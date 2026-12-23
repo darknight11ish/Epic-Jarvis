@@ -339,6 +339,12 @@ object SettingsSearch {
             source = JUMP + listOf(PLATES + "WebSearchPlate.kt"),
         ),
         Row(
+            key = "docker", title = "Docker",
+            label = "Containers; SearXNG; start web search by itself; code box",
+            quotes = listOf("Start web search by itself"),
+            source = JUMP + listOf(PLATES + "DockerPlate.kt", "net/Docker.kt"),
+        ),
+        Row(
             key = "browser-engine", title = "Browser without a window",
             label = "Headless browser; Obscura; read a page; no window",
             quotes = listOf("Browser without a window (Obscura)"),

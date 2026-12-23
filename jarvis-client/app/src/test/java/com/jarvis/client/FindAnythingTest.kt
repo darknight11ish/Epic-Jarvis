@@ -314,7 +314,7 @@ class FindAnythingTest {
             // `settings.chat-fullness`, `settings.show-where`); each branch had
             // counted only its own.
             "the catalogue must still carry the names at all",
-            143,
+            144,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

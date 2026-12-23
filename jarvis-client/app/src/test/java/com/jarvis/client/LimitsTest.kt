@@ -493,7 +493,7 @@ class LimitsTest {
         // by one.
         // 41, not 40, since 2026-12-15: "Search everywhere" (its own Settings row, at 9) sits above it too.
         // 42, not 41: "Run routines by name" (its own Settings row, at 10) sits above it too.
-        assertTrue("the index map has no limits row", map.contains("\"limits\" to 42"))
+        assertTrue("the index map has no limits row", map.contains("\"limits\" to 43"))
     }
 
     // ------------------------------------------- a time of day, and the PC's
