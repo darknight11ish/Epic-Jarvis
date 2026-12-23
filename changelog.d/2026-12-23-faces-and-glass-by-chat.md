@@ -1,0 +1,1 @@
+- **Faces and the glass look, in your own words.** "Load the dragon model" or "turn on the glass widgets with medium transparency" now work, for every face, and small typos are fixed (when Atlas is unsure it asks "did you mean ...?"). The glass look has a new Low, Medium or High transparency setting on both apps.

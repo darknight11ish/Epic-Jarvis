@@ -283,7 +283,11 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
 /// ride with `web_search`. Refusing them with "this PC does not know that name"
 /// would be false, so the PC's own explanation is sent before the request is
 /// made.
-pub(crate) const TOOLS_NO_SWITCH: [(&str, &str); 5] = [
+pub(crate) const TOOLS_NO_SWITCH: [(&str, &str); 6] = [
+    (
+        "github_plan",
+        "This one rides with the GitHub tools that can change something: when one of them is offered, the AI is offered this too, so it can ask for a whole job on one card. It has no switch of its own, so nothing was changed here.",
+    ),
     (
         "run_data_script",
         "The data and maths sandbox has its own switch: Settings, Data sandbox \

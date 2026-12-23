@@ -49,7 +49,9 @@ import com.jarvis.client.data.floatingAvatarShowsContent
 import com.jarvis.client.face.ExtrasNow
 import com.jarvis.client.net.ActivityPanel
 import com.jarvis.client.net.AnimalOptions
+import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.Steps
+import com.jarvis.client.net.TaskSteps
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -772,7 +774,10 @@ class AvatarOverlayService : Service() {
         val chip = ActivityPanel.chip(activity, linkUp, pending.size, run, now)
         val locked = settings.security.value.appLock
         val running = run != null && run.endedMs == null
-        val lines = ActivityPanel.overlayLines(
+        val steps = TaskSteps.of(
+            JarvisRuntime.panelLog.value, run, activity, CardWords.waiting(pending)?.title, now,
+        )
+        val lines = if (steps != null) TaskSteps.overlayLines(chip, steps, locked) else ActivityPanel.overlayLines(
             chip = chip,
             current = ActivityPanel.current(activity, JarvisRuntime.activityDetail.value),
             rows = ActivityPanel.rows(JarvisRuntime.panelLog.value, running),
@@ -780,7 +785,6 @@ class AvatarOverlayService : Service() {
             clock = { Steps.clock(it) },
         )
         panel.removeAllViews()
-        panel.addView(text(ActivityPanel.TITLE, titleColor, 15f))
         lines.forEachIndexed { i, line ->
             val view = text(line, if (i == 0) titleColor else bodyColor, if (i == 0) 14f else 13f)
             // The status line is read out when it changes (Working, Waiting...).
@@ -791,7 +795,7 @@ class AvatarOverlayService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
         }
-        buttons.addView(button(if (pending.isNotEmpty()) "Open the card" else "Open Atlas", titleColor) {
+        buttons.addView(button(if (pending.isNotEmpty()) TaskSteps.REVIEW else "Open Atlas", titleColor) {
             closePanel()
             openAppPlain()
         })

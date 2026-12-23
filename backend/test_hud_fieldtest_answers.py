@@ -602,7 +602,7 @@ def t_naming_gmail_raises_the_connect_card():
             check(f"... with the route naming the card ({said!r})",
                   r.intent == "connect_account", r.intent)
             check(f"... it says one card is waiting and where ({said!r})",
-                  "One card is waiting in the HUD window on this PC" in r.reply, r.reply)
+                  "One card is waiting on your phone and in the HUD window" in r.reply, r.reply)
             check(f"... it names the boxes to type ({said!r})",
                   "Gmail address" in r.reply and "App password" in r.reply, r.reply)
             check(f"... it says a value is never typed into the chat ({said!r})",

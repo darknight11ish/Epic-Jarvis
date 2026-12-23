@@ -115,6 +115,10 @@
       "title": "Atlas wants to read a window you named on this PC"
     },
     {
+      "action": "connect_account",
+      "title": "Atlas wants to connect an account"
+    },
+    {
       "action": "connect_mail",
       "title": "Atlas wants to connect your mail account"
     },
@@ -189,6 +193,10 @@
     {
       "action": "devices_cleanup",
       "title": "Atlas wants to clean up duplicate or inactive devices"
+    },
+    {
+      "action": "docker_autostart_on",
+      "title": "Atlas wants to start web search by itself when it is needed"
     },
     {
       "action": "docker_service_start",
@@ -295,6 +303,10 @@
       "title": "Atlas wants to open a pull request for a new branch"
     },
     {
+      "action": "github_plan",
+      "title": "Atlas wants to approve all the GitHub writes for one job"
+    },
+    {
       "action": "github_pr_review",
       "title": "Atlas wants to post a pull request review, never an approval"
     },
@@ -313,6 +325,10 @@
     {
       "action": "github_search_run_authenticated",
       "title": "Atlas wants to search GitHub signed in as you"
+    },
+    {
+      "action": "github_trusted_mode",
+      "title": "Atlas wants to trust Atlas with GitHub for one hour"
     },
     {
       "action": "github_workflow",
@@ -385,6 +401,10 @@
     {
       "action": "learning_sensitive_enable",
       "title": "Atlas wants to also learn sensitive topics automatically"
+    },
+    {
+      "action": "learning_suggestions_enable",
+      "title": "Atlas wants to count sent suggestions as your words"
     },
     {
       "action": "live_cloud_tool_result",
@@ -1097,6 +1117,18 @@
       }
     },
     {
+      "action": "connect_account",
+      "notice": {
+        "title": "Atlas wants to connect an account",
+        "summary": "Atlas wants to connect an account.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "connect_mail",
       "notice": {
         "title": "Atlas wants to connect your mail account",
@@ -1317,6 +1349,18 @@
       "notice": {
         "title": "Atlas wants to clean up duplicate or inactive devices",
         "summary": "Atlas wants to clean up inactive devices.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "docker_autostart_on",
+      "notice": {
+        "title": "Atlas wants to start web search by itself when it is needed",
+        "summary": "Atlas wants to start web search by itself.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
@@ -1637,6 +1681,18 @@
       }
     },
     {
+      "action": "github_plan",
+      "notice": {
+        "title": "Atlas wants to approve all the GitHub writes for one job",
+        "summary": "Atlas wants to approve all the GitHub writes for one job.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "github_pr_review",
       "notice": {
         "title": "Atlas wants to post a pull request review, never an approval",
@@ -1691,6 +1747,18 @@
         "summary": "Atlas wants to search GitHub signed in as you.",
         "full": "searches GitHub signed in with the token saved on this PC, so GitHub sees which account asked; nothing on GitHub changes. nothing has happened yet.",
         "body": "searches GitHub signed in with the token saved on this PC, so GitHub sees which account asked; nothing on GitHub changes. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "github_trusted_mode",
+      "notice": {
+        "title": "Atlas wants to trust Atlas with GitHub for one hour",
+        "summary": "Atlas wants to trust Atlas with GitHub for one hour.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
@@ -1908,6 +1976,18 @@
         "full": "lets Jarvis also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "body": "lets Jarvis also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
         "weight": "normal",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "learning_suggestions_enable",
+      "notice": {
+        "title": "Atlas wants to count sent suggestions as your words",
+        "summary": "Atlas wants to count sent suggestions as your own words.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
         "deny_ok": true,
         "approve_ok": false
       }
@@ -3262,6 +3342,7 @@
   "pc_only_actions": [
     "change_approval_policy",
     "github_mode",
+    "github_trusted_mode",
     "handoff_bring_to_front",
     "handoff_keep_offering",
     "loosen_what_asks_first",

@@ -4815,6 +4815,85 @@ _RISK.update({
 _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
     "live_cloud_tool_result",  # jarvis_live_cloud_tools.py acts only on this card: a denial keeps that one result on this PC (2026-12-19)
 }
+
+# --------------------------------------------------------------------------
+#   The model-switch card names the new model (the owner's choice, 2026-12-22)
+# --------------------------------------------------------------------------
+# The second card that names its subject (see notice_for's own note on the
+# first). jarvis_card_words.name_the_model takes only a plain model name.
+_notice_without_model = notice_for
+
+
+def notice_for(item: dict) -> dict:
+    notice = _notice_without_model(item)
+    try:
+        import jarvis_card_words
+        return jarvis_card_words.name_the_model(item, notice)
+    except Exception:
+        return notice
 _RISK.update({
     "live_cloud_tool_result": ("no", "outbound", "sends exactly the text shown on the card - one tool's result, cut to at most 3,500 characters, which can be a file's text or an email - to Live's free cloud service so it can finish answering your Live question; anything that looks like a password, key or card number is never sent, and what is sent cannot be taken back"),
+})
+
+# --------------------------------------------------------------------------
+#   One plan card per job, and trusted mode (jarvis_trusted.py, 2026-12-23)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above.
+#
+# Neither writes anything on GitHub by itself. A yes on `github_plan` lets the
+# writes listed on that card run without a card each; a yes on
+# `github_trusted_mode` does the same for GitHub writes in one repository for at
+# most an hour. A denial is about that one card, so no standing rule comes of it.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "github_plan",
+    "github_trusted_mode",
+}
+_TOOL_ACTIONS.update({"github_plan": "github_plan"})
+_RISK.update({
+    "github_plan": ("no", "outbound", "says yes ahead of time to every GitHub write listed on the card, each once, on the repository, pull request, branch, file and commit it names, for at most an hour; anything not listed asks on its own card, and a write that has happened may not be undoable"),
+    "github_trusted_mode": ("no", "outbound", "for at most one hour, lets Atlas merge, push to a pull request's branch, comment, open and close issues and do its other GitHub writes in one repository without asking each time; it never covers email, files, passwords or spending, and what was merged or pushed cannot be taken back"),
+})
+
+# --------------------------------------------------------------------------
+#   Actions that had no rating (the owner's choice of 2026-12-23)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above. Without a
+# row each was "unclassified": treated as the worst case, so approving it
+# always asked for a fingerprint or Windows Hello. No tier changes: each
+# still asks exactly when it asked before.
+_RISK.update({
+    "memory_manage": ("hard", "local", "marks one saved fact as forgotten, so Atlas stops using it; it stays in the history marked forgotten"),
+    "import_notion_export": ("hard", "local", "writes a new folder of notes into your vault from a Notion export on this PC; the export itself is not changed"),
+    "organize_obsidian_vault": ("hard", "local", "tidies the notes in your vault as the plan shows, keeping a copy of each original so one Undo puts them back; no note is deleted"),
+    "conversation_clear": ("no", "local", "deletes one saved chat from this PC and it cannot be brought back; the facts learned from it are kept"),
+    "desktop_update": ("hard", "outbound", "downloads the new version of Atlas and replaces the program and the backend folder on this PC"),
+    "sandbox_file_run": ("hard", "local", "runs the script shown on the card with read access to the files it names; the files are not changed"),
+    "check_tool_updates": ("yes", "outbound", "asks PyPI, crates.io and GitHub over the internet whether newer versions of your tools exist; nothing is installed"),
+})
+
+# --------------------------------------------------------------------------
+#   "A sent suggestion counts as your words" (jarvis_prompt_coach.py,
+#   2026-12-23)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "learning_suggestions_enable",  # jarvis_prompt_coach.py acts only on tier "ask": ONE card to turn the setting on; a denial answers that one card (2026-12-23)
+}
+_RISK.update({
+    "learning_suggestions_enable": ("yes", "local", "lets Jarvis save facts about you from a prompt coach suggestion you chose to send, although the coach wrote the words; pasted or shared text still never counts, sensitive topics still wait for your yes, nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate"),
+})
+
+# --------------------------------------------------------------------------
+#   "Start web search by itself" (jarvis_docker.py, 2026-12-23)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above.
+# One card turns it on; after that SearXNG starts when a search needs it, with
+# no card. "outbound", so the card asks for Windows Hello on the PC and the
+# screen lock on the phone, as every standing loosening does.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "docker_autostart_on",  # jarvis_docker.py acts only on tier "ask": one card turns it on; a "no" answers that one (2026-12-23)
+}
+_RISK.update({
+    "docker_autostart_on": ("yes", "outbound", "lets Jarvis start SearXNG, the search program on this PC that asks outside search engines, when a web search needs it, without a card each time; only the container already on this PC is started, nothing is downloaded or created, and turning it off is instant"),
 })

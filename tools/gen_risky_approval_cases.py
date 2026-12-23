@@ -122,7 +122,13 @@ def rows() -> list:
                             "why": "x"})),
     ] + [("no risk object at all", _strip(_row("a15", LOCAL_UNDOABLE), "risk")),
          ("no notice: the prompt names the action instead",
-          _strip(_row("a16", LOCAL_UNDOABLE), "notice"))] + _small_rows() + _card_only_rows()
+          _strip(_row("a16", LOCAL_UNDOABLE), "notice"))] + _small_rows() + _card_only_rows() + [
+        # The owner's choice of 2026-12-23: the check, whatever the row says.
+        (f"always checked: {action}",
+         _with_risk(f"w-{action}", {"classified": True, "reach": "local",
+                                    "reversible": "yes", "why": "turns something on"},
+                    action=action))
+        for action in sorted(OC.ALWAYS_CHECKED_ACTIONS)]
 
 
 #: THE SMALL READ-ONLY CARDS (the owner's request of 2026-11-01): every action
@@ -137,6 +143,10 @@ SMALL_ACTIONS = (
     "github_read",          # public GitHub data
     "github_inspect",       # your own GitHub, read on demand (2026-11-03)
     "browse_model_catalog", # a fixed public query
+    "github_search_run",    # GitHub's public index (2026-12-23)
+    "github_search_run_authenticated",
+    "research_authenticated",
+    "check_tool_updates",   # asks whether a newer version exists
     "calendar_read",
     "email_read",
     "notes_search",
@@ -158,6 +168,10 @@ _LIVE_ONLY_RISK = {
     "read_calendar": ("local", "reads the calendar; changes nothing in it"),
     "read_files_readonly": ("local", "opens the file; writes nothing back"),
     "read_joplin_note": ("local", "opens the note; the vault is unchanged"),
+    "github_search_run": ("outbound", "searches GitHub's public index; nothing changes"),
+    "github_search_run_authenticated": ("outbound", "searches GitHub signed in; nothing changes"),
+    "research_authenticated": ("outbound", "identifies you to GitHub; nothing is written"),
+    "check_tool_updates": ("outbound", "asks whether newer versions exist; nothing is installed"),
 }
 
 

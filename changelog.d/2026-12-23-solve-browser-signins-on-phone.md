@@ -1,0 +1,1 @@
+- **Sign-ins and codes reach your phone:** when Atlas, working in its own browser, stops at a sign-in page, a verification code or a captcha, your phone is alerted and offers "Solve it here", the same small live picture as for chatbot sites. You solve it; Atlas never does, and nothing you type is saved. Afterwards, ask Atlas to carry on.

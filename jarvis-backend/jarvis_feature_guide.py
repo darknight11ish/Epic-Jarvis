@@ -3790,7 +3790,10 @@ def _quick_intent(phrase: str) -> Optional[str]:
 SETTINGS_ROW_IDS = {"protected-items": "protection",
                     # 2026-10-31: the same shape for the send-file feature - the
                     # section is the surface its Settings row IS, not a setting inside it.
-                    "file-from-pc": "files"}
+                    "file-from-pc": "files",
+                    # 2026-12-23: the same shape for the Docker list - the
+                    # section holds the list, not a setting of this feature.
+                    "docker-containers": "docker"}
 
 
 def _sections_in(row: dict) -> list:

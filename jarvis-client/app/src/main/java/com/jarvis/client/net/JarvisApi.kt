@@ -335,6 +335,12 @@ class JarvisApi(
         .callTimeout(20, TimeUnit.SECONDS)
         .build()
 
+    /** "Coach this" is one model call on the PC, which can take a minute or two. */
+    internal val coachCall: OkHttpClient = client.newBuilder()
+        .readTimeout(PromptCoach.WAIT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(PromptCoach.WAIT_SECONDS, TimeUnit.SECONDS)
+        .build()
+
     /**
      * The preset apply POST waits for the owner's ONE approval card. The
      * backend's default approval timeout is 900 s, so the call must outlast it
@@ -1212,6 +1218,10 @@ class JarvisApi(
      */
     suspend fun forgetFact(id: Long): ApiResult<JsonObject> =
         postForJob(AutoLearn.FORGET_PATH, AutoLearn.forgetBody(id))
+
+    /** `POST /api/memory/edit`: ONE fact reworded, the desktop's "Reword". */
+    suspend fun editFact(id: Long, text: String): ApiResult<JsonObject> =
+        postForJob(AutoLearn.EDIT_PATH, AutoLearn.editBody(id, text))
 
     /**
      * `POST /api/memory/erase`: "Erase the words" of ONE fact - its words
@@ -2132,6 +2142,22 @@ class JarvisApi(
     // an id. Since 2026-11-14 a download is ONE SLICE PER REQUEST (`offset`,
     // `length`), so the 2 GiB cap is a loop of 1 MiB answers rather than one
     // impossible answer.
+
+    /**
+     * `GET /api/docker/containers`: `{"docker", "services", "words", "why"}` -
+     * the containers on Jarvis's OWN list (`backend/jarvis_docker.py`'s
+     * `SERVICES`), their state, and the PC's own sentences for the screen. A
+     * read: it starts nothing and changes nothing (docs/DOCKER-INTEGRATION-DESIGN.md).
+     */
+    suspend fun dockerContainers(): ApiResult<JsonObject> = probe(Docker.PATH_LIST)
+
+    /**
+     * One start or stop. A start answers 202 waiting while its approval card is
+     * up; a stop only ever makes Jarvis do less, so it is immediate. Nothing but
+     * a body [Docker.body] made is sent.
+     */
+    suspend fun setDockerService(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Docker.PATH_SERVICE, body)
 
     /**
      * ONE call whose status AND body come back whole, so a route that answers a
@@ -3060,7 +3086,7 @@ class JarvisApi(
                 .toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
-                shortCall.newCall(req).execute().use { resp ->
+                coachCall.newCall(req).execute().use { resp ->
                     val text = resp.body?.string().orEmpty()
                     val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
                         .getOrNull()
@@ -3859,6 +3885,27 @@ class JarvisApi(
      * either way - it changes only how answers are worded. Nothing but a
      * body [Manner.body] made is sent.
      */
+    suspend fun confidence(): ApiResult<JsonObject> = probe(Confidence.PATH)
+
+    /** `POST /api/answer-style {"confidence"}`: one change, no card. */
+    suspend fun confidencePost(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(Confidence.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /** See [Manner]. */
     suspend fun mannerPost(json: String): ApiResult<JsonObject> =
         withContext(Dispatchers.IO) {
             val target = url(Manner.PATH) ?: return@withContext ApiResult.Failed(
@@ -4429,6 +4476,39 @@ class JarvisApi(
                             ApiResult.Failed(errorFor(it))
                         }
                     }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /** `GET /api/connect-account/pending`: the PC's waiting connect cards. No value is in them. */
+    suspend fun connectCards(): ApiResult<JsonObject> = probeKeeping503(ConnectAccount.PENDING_PATH)
+
+    /**
+     * One POST to the connect card's routes, status and body together. The
+     * save body carries what the owner typed, so neither it nor the answer is
+     * ever logged.
+     */
+    suspend fun connectPost(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
+        withContext(Dispatchers.IO) {
+            if (path != ConnectAccount.CHALLENGE_PATH && path != ConnectAccount.SAVE_PATH &&
+                path != ConnectAccount.CANCEL_PATH
+            ) {
+                return@withContext ApiResult.Failed(ApiError.Malformed("not a connect route"))
+            }
+            val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            // The save runs one real test on the PC (up to about half a minute).
+            val call = if (path == ConnectAccount.SAVE_PATH) {
+                shortCall.newBuilder().readTimeout(60, TimeUnit.SECONDS).callTimeout(75, TimeUnit.SECONDS).build()
+            } else {
+                shortCall
+            }
+            runCatching {
+                call.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+                    if (resp.code == 401) ApiResult.Failed(ApiError.BadToken) else ApiResult.Ok(resp.code to obj)
                 }
             }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
         }

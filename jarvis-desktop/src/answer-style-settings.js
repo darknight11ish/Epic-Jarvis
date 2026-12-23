@@ -85,6 +85,37 @@ function paintWords(state) {
   }
 }
 
+// "How sure Atlas is": the PC's own choices, on the same route.
+function paintConfidence(state) {
+  const box = $("as-confidence");
+  const list = $("as-confidence-list");
+  if (!box || !list) return;
+  box.replaceChildren();
+  const conf = state.available === false ? null : state.confidence;
+  list.hidden = !conf;
+  if (!conf || !Array.isArray(conf.choices)) return;
+  for (const c of conf.choices) {
+    const row = node("label", "theme-row");
+    row.dataset.choice = c.id;
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "as-confidence";
+    radio.value = c.id;
+    radio.checked = c.id === conf.mode;
+    radio.disabled = busy;
+    radio.dataset.live = "true";
+    radio.addEventListener("change", () => {
+      if (radio.checked) save({ confidence: c.id });
+    });
+    const text = node("span", "theme-text");
+    text.append(node("span", "theme-name", c.label), node("span", "theme-blurb", c.why));
+    const tick = node("span", "theme-check", "✓");
+    tick.setAttribute("aria-hidden", "true");
+    row.append(radio, text, tick);
+    box.append(row);
+  }
+}
+
 function paint(state, message, mood) {
   view = state;
   const box = $("as-choices");
@@ -92,6 +123,7 @@ function paint(state, message, mood) {
   const detail = $("as-detail");
   const title = $("as-title");
   paintWords(state);
+  paintConfidence(state);
   if (title && state.title) title.textContent = state.title;
   if (detail && state.detail) detail.textContent = state.detail;
   if (box) {

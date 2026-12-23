@@ -86,7 +86,7 @@ check("a tag the PC does not know is sent as none - unknown, never guessed", () 
   assert.deepEqual(userMessage("q", undefined), { role: "user", content: "q" });
   assert.deepEqual(userMessage("q", "shared"), { role: "user", content: "q", provenance: "shared" });
   assert.deepEqual(PROVENANCE,
-    ["typed", "voice", "shared", "clipboard", "pasted", "picture_caption"]);
+    ["typed", "voice", "shared", "clipboard", "pasted", "picture_caption", "suggestion"]);
 });
 
 check("the clipboard prefill is tagged clipboard until the box is empty again, like pasted text", () => {

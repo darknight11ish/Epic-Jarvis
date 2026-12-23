@@ -1066,6 +1066,29 @@ export const MENUS = [
     ]
   },
   {
+    "id": "settings.docker",
+    "title": "Docker",
+    "about": "The containers Jarvis uses on this PC, and starting or stopping one.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "settings",
+    "view": "",
+    "kind": "card",
+    "group": null,
+    "parent": null,
+    "hide": true,
+    "collapse": true,
+    "why": "",
+    "names": [
+      "docker",
+      "docker settings",
+      "the containers",
+      "containers"
+    ]
+  },
+  {
     "id": "settings.browser-engine",
     "title": "Browser without a window",
     "about": "Which browser Jarvis uses for plain reading.",
@@ -3263,6 +3286,7 @@ export const ALIASES = {
   "connection": "settings.connection",
   "connection settings": "settings.connection",
   "connection status line": "entry.checks",
+  "containers": "settings.docker",
   "content risk": "brain.trust.content-risk",
   "conversations": "brain.history.conversations",
   "crash notes": "settings.crash-notes",
@@ -3276,6 +3300,8 @@ export const ALIASES = {
   "deep questions": "brain.memory.deep",
   "desktop notifications": "settings.notifications",
   "devices": "settings.devices",
+  "docker": "settings.docker",
+  "docker settings": "settings.docker",
   "does the browser window come to the front": "settings.handoff-front",
   "drawing pictures": "settings.pictures",
   "email sending": "settings.email-sending",

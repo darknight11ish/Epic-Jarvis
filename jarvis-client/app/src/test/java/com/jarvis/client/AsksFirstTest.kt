@@ -214,7 +214,7 @@ class AsksFirstTest {
         assertTrue("its own words explain what it does", vault.what.contains("tidy-up"))
         assertTrue("its state is in words", AsksFirst.vaultState(vault).isNotEmpty())
         val no = requireNotNull(t.notSwitchable) { "the not-a-switch list is missing" }
-        assertEquals("6 tools have no switch of their own", 6, no.labels.size)
+        assertEquals("7 tools have no switch of their own", 7, no.labels.size)
         assertTrue("... and full GitHub mode is one of them, with its own label",
             no.labels.any { it.first == AsksFirst.GITHUB_MODE }
                 && no.labels.first { it.first == AsksFirst.GITHUB_MODE }.second

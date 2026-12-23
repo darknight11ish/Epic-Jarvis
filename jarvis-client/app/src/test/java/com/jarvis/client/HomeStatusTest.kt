@@ -10,7 +10,7 @@ import org.junit.Test
 class HomeStatusTest {
     @Test
     fun theNoticeLeadsAndNothingIsDropped() {
-        assertEquals(Kind.entries.toList(), HomeStatus.order(true, true, true, true, true, chatOnly = false))
+        assertEquals(Kind.entries.toList(), HomeStatus.order(true, true, true, true, true, chatOnly = false, trusted = true))
         assertEquals(
             listOf(Kind.NOTICE, Kind.LOCKDOWN, Kind.APPROVALS_OFF),
             HomeStatus.order(true, true, true, true, true, chatOnly = true),

@@ -9344,8 +9344,8 @@
       "id": "docker-containers",
       "name": "Docker containers Jarvis ships",
       "group": "The PC itself",
-      "surface": "desktop",
-      "where": "Routes only, no app page: GET /api/docker/containers and /api/docker/service. The Docker plugin ships the containers.",
+      "surface": "both",
+      "where": "Settings, Docker (in both apps): a list with Start and Stop, and a switch to start web search by itself.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -9355,28 +9355,30 @@
         "intent": "feature_switch_refused"
       },
       "desktop": {
-        "section": null,
-        "location": "Routes only, no app page: GET /api/docker/containers and /api/docker/service. The Docker plugin ships the containers.",
+        "section": "docker",
+        "location": "Settings > docker",
         "search": [
+          "docker",
           "Docker containers Jarvis ships"
         ],
         "found": true
       },
       "phone": {
-        "section": null,
-        "location": "Routes only, no app page: GET /api/docker/containers and /api/docker/service. The Docker plugin ships the containers.",
+        "section": "docker",
+        "location": "Settings > docker",
         "search": [
-          "docker containers jarvis ships"
+          "docker",
+          "Docker containers Jarvis ships"
         ],
-        "found": false
+        "found": true
       },
       "status": "not-a-setting",
       "owner": "none-needed",
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
-      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label": "Command-Only (Runs When You Ask \u2014 No Switch Needed)",
       "label_evidence": {
         "example_phrase": "turn on Docker containers Jarvis ships",
-        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+        "screen_path": "desktop Settings: docker; phone Settings: docker"
       },
       "command": {
         "status": "not-a-setting",
@@ -9384,7 +9386,7 @@
         "owner": "none-needed",
         "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
         "settings_gap": null,
-        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+        "label_source": "Command-Only (Runs When You Ask \u2014 No Switch Needed)"
       },
       "own_keys": [],
       "own_intents": [],
@@ -12472,6 +12474,16 @@
       "in_phone_catalog": false
     },
     {
+      "id": "dk-auto-box",
+      "label": "Start web search by itself",
+      "section": "docker",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
       "id": "ws-ask",
       "label": "Ask before every web search",
       "section": "web-search",
@@ -13284,6 +13296,19 @@
         "looking at my screen",
         "watch with me settings",
         "the screen settings"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
+      "id": "docker",
+      "names": [
+        "docker",
+        "docker settings",
+        "the containers",
+        "containers"
       ],
       "app": "both",
       "where": "settings",

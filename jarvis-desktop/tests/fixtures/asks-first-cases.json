@@ -1090,6 +1090,42 @@
        "windows_hello": false
       },
       {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
+       "windows_hello": false
+      },
+      {
        "action": "web_search_enable",
        "confirmations": 1,
        "fixed": false,
@@ -2470,6 +2506,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -3190,6 +3244,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -3929,7 +4001,7 @@
      ],
      "total": 20,
      "waiting": true,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": true,
@@ -4956,6 +5028,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -4965,6 +5038,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -4982,6 +5056,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": null
   },
@@ -6075,6 +6155,42 @@
        "windows_hello": false
       },
       {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
+       "windows_hello": false
+      },
+      {
        "action": "web_search_enable",
        "confirmations": 1,
        "fixed": false,
@@ -7455,6 +7571,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -8175,6 +8309,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -8914,7 +9066,7 @@
      ],
      "total": 20,
      "waiting": false,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": true,
@@ -9937,6 +10089,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -9946,6 +10099,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -9963,6 +10117,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": null
   },
@@ -11056,6 +11216,42 @@
        "windows_hello": false
       },
       {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
+       "windows_hello": false
+      },
+      {
        "action": "web_search_enable",
        "confirmations": 1,
        "fixed": false,
@@ -12436,6 +12632,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -13156,6 +13370,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -13895,7 +14127,7 @@
      ],
      "total": 20,
      "waiting": false,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": true,
@@ -14926,6 +15158,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -14935,6 +15168,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -14952,6 +15186,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": null
   },
@@ -16048,6 +16288,42 @@
        "windows_hello": false
       },
       {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
+       "windows_hello": false
+      },
+      {
        "action": "web_search_enable",
        "confirmations": 1,
        "fixed": false,
@@ -17429,6 +17705,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -18150,6 +18444,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -18889,7 +19201,7 @@
      ],
      "total": 20,
      "waiting": false,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": true,
@@ -19920,6 +20232,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -19929,6 +20242,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -19946,6 +20260,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": null
   },
@@ -21042,6 +21362,42 @@
        "windows_hello": false
       },
       {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
+       "windows_hello": false
+      },
+      {
        "action": "web_search_enable",
        "confirmations": 1,
        "fixed": false,
@@ -22423,6 +22779,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -23144,6 +23518,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -23883,7 +24275,7 @@
      ],
      "total": 20,
      "waiting": false,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": true,
@@ -24914,6 +25306,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -24923,6 +25316,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -24940,6 +25334,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": null
   },
@@ -26030,6 +26430,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Ask before every web search in this chat again",
+       "windows_hello": false
+      },
+      {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
        "windows_hello": false
       },
       {
@@ -27413,6 +27849,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -28133,6 +28587,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -28872,7 +29344,7 @@
      ],
      "total": 20,
      "waiting": false,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": true,
@@ -29903,6 +30375,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -29912,6 +30385,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -29929,6 +30403,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": null
   },
@@ -31024,6 +31504,42 @@
        "windows_hello": false
       },
       {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
+       "windows_hello": false
+      },
+      {
        "action": "web_search_enable",
        "confirmations": 1,
        "fixed": false,
@@ -32404,6 +32920,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -33124,6 +33658,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -33863,7 +34415,7 @@
      ],
      "total": 20,
      "waiting": false,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": true,
@@ -34894,6 +35446,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -34903,6 +35456,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -34920,6 +35474,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": null
   },
@@ -36013,6 +36573,42 @@
        "windows_hello": false
       },
       {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
+       "windows_hello": false
+      },
+      {
        "action": "web_search_enable",
        "confirmations": 1,
        "fixed": false,
@@ -37393,6 +37989,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -38113,6 +38727,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -38867,7 +39499,7 @@
      ],
      "total": 20,
      "waiting": false,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": true,
@@ -39894,6 +40526,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -39903,6 +40536,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -39920,6 +40554,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": null
   },
@@ -41013,6 +41653,42 @@
        "windows_hello": false
       },
       {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
+       "windows_hello": false
+      },
+      {
        "action": "web_search_enable",
        "confirmations": 1,
        "fixed": false,
@@ -42393,6 +43069,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -43113,6 +43807,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -43862,7 +44574,7 @@
      ],
      "total": 20,
      "waiting": false,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": true,
@@ -44889,6 +45601,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -44898,6 +45611,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -44915,6 +45629,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": null
   },
@@ -46010,6 +46730,42 @@
        "windows_hello": false
       },
       {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
+       "windows_hello": false
+      },
+      {
        "action": "web_search_enable",
        "confirmations": 1,
        "fixed": false,
@@ -47390,6 +48146,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -48110,6 +48884,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -48849,7 +49641,7 @@
      ],
      "total": 20,
      "waiting": false,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": false,
@@ -49880,6 +50672,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -49889,6 +50682,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -49906,6 +50700,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": {
     "action": "calendar_read",
@@ -51006,6 +51806,42 @@
        "windows_hello": false
       },
       {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
+       "windows_hello": false
+      },
+      {
        "action": "web_search_enable",
        "confirmations": 1,
        "fixed": false,
@@ -52387,6 +53223,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -53108,6 +53962,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -53847,7 +54719,7 @@
      ],
      "total": 20,
      "waiting": false,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": false,
@@ -54878,6 +55750,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -54887,6 +55760,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -54904,6 +55778,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": null
   },
@@ -55994,6 +56874,42 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Ask before every web search in this chat again",
+       "windows_hello": false
+      },
+      {
+       "action": "github_plan",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_plan",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Approve all the GitHub writes for one job",
+       "windows_hello": false
+      },
+      {
+       "action": "github_trusted_mode",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "github_trusted_mode",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Trust Atlas with GitHub for one hour",
        "windows_hello": false
       },
       {
@@ -57377,6 +58293,24 @@
        "windows_hello": false
       },
       {
+       "action": "docker_autostart_on",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "docker_autostart_on",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start web search by itself when it is needed",
+       "windows_hello": false
+      },
+      {
        "action": "app_merge_change",
        "confirmations": 1,
        "fixed": false,
@@ -58097,6 +59031,24 @@
        "says": "Asks you first, every time",
        "tier": "ask",
        "title": "Save facts in Atlas's own words",
+       "windows_hello": false
+      },
+      {
+       "action": "learning_suggestions_enable",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "learning_suggestions_enable",
+       "note": "Always asks. This cannot be changed from an app.",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "always"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Count sent suggestions as your words",
        "windows_hello": false
       },
       {
@@ -58836,7 +59788,7 @@
      ],
      "total": 20,
      "waiting": false,
-     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered."
+     "what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered."
     },
     "github_mode": {
      "can_enable": false,
@@ -59867,6 +60819,7 @@
      "ids": [
       "run_data_script",
       "product_check",
+      "github_plan",
       "approve_web_search_for_conversation",
       "stop_web_search_approval",
       "cloud_escalation",
@@ -59876,6 +60829,7 @@
       "approve_web_search_for_conversation": "Letting web searches in THIS chat run without a card each time (one card, once; search only - everything else still asks; until you say stop or 8 hours pass)",
       "cloud_escalation": "Cloud escalation (its card is the Presets menu's Cloud row switch)",
       "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's own switch; it can only be turned on from the PC)",
+      "github_plan": "One card for all the GitHub writes a job needs",
       "product_check": "Checking one Amazon product page's reviews for sponsored-review patterns (one page, one PC-only card, read-only; off unless you switch it on)",
       "run_data_script": "Running a small Python script for data or maths (read-only, no network)",
       "stop_web_search_approval": "Putting the card back in front of every web search in this chat (instant, no card)"
@@ -59893,6 +60847,12 @@
      "waiting": false,
      "what": "Plan a tidy-up of the Obsidian vault, then ONE card writes the whole batch; one Undo puts it back."
     }
+   },
+   "trusted": {
+    "ended": "",
+    "ended_at": "",
+    "line": "",
+    "on": false
    },
    "waiting": null
   }
@@ -60071,7 +61031,7 @@
    "review_changes",
    "check_records"
   ],
-  "github_group_what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says. Off: instantly, none of them is offered.",
+  "github_group_what": "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is offered.",
   "lights_detail": "When you name a light, plug or fan yourself - \"turn off the kitchen light\" - Jarvis switches it without an approval card. Locks, doors, alarms, covers and garage doors always ask, each with a card of its own, and so does everything after Jarvis has read outside text in the chat. Turning this on shows you an approval card first; turning it off happens at once.",
   "lights_label": "Lights, plugs and fans without a card",
   "lights_waiting": "Waiting for your yes on the approval card, on your PC or phone.",
@@ -60089,6 +61049,7 @@
   "no_switch_note": {
    "approve_web_search_for_conversation": "This one rides with Web search: with Web search offered, the AI is offered this too, and without it this tool could not search anyway. It has no switch of its own, so nothing was changed here.",
    "cloud_escalation": "This one is not a switch of its own: it rides with \"Change one of Jarvis's own settings\", and while that tool is offered the AI is offered this too. Its card is the Presets menu's Cloud row switch, so nothing was changed here.",
+   "github_plan": "This one rides with the GitHub tools that can change something: when one of them is offered, the AI is offered this too, so it can ask for a whole job on one card. It has no switch of its own, so nothing was changed here.",
    "product_check": "The product check has its own switch: the line [product_check] enabled = true in jarvis-framework.toml. That line is what offers this tool, so a line in [tools].enabled would change nothing. Nothing was changed here.",
    "run_data_script": "The data and maths sandbox has its own switch: Settings, Data sandbox (or the sandbox row on the What asks first page). That switch is what offers this tool, so a line in [tools].enabled would change nothing. Nothing was changed here.",
    "stop_web_search_approval": "This one rides with Web search: with Web search offered, the AI is offered this too. It has no switch of its own, so nothing was changed here."

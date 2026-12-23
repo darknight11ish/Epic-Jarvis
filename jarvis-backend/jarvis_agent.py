@@ -3666,6 +3666,9 @@ _PLAN_EXCLUDED_STEPS = frozenset({"send_email", "draft_email", "tidy_inbox", "pr
                                   # the chat the owner is in, which a plan step
                                   # does not carry. Literal, like the two above.
                                   "github_mode",
+                                  # A plan card needs the chat's own id, like
+                                  # the grant tools below (PLAN_TOOL).
+                                  "github_plan",
                                   # "phone_apps" (2026-11-02): the management of the phone's
                                   # [phone_apps] allow-list. Its own gate is the card this tool
                                   # raises (one change_own_config per app), and its list half
@@ -4394,7 +4397,7 @@ def _connect_tool_text() -> str:
     return ("Raise ONE card that connects a calendar, GitHub or a mail mailbox "
             "(Gmail) to Atlas. Use when the owner asks to connect, set up or link "
             "one. The OWNER types the token, private link or username and password "
-            "into that card on this PC; it is saved into Windows Credential Manager "
+            "into that card (phone or PC); it is saved into Windows Credential Manager "
             "and tested for real. NEVER take a password, token or private link in "
             "the chat and never pass one here: this tool has no field for a value. "
             "For any other account say Settings-only.")
@@ -4439,8 +4442,8 @@ def _run_connect_tool(args: dict) -> dict:
             "service_label": card["service_label"],
             "fields": [f["label"] for f in card["fields"]],
             "stored_in": "Windows Credential Manager, on this PC",
-            "said": ("One card is waiting in the HUD window on this PC. The owner "
-                     "types the value there and presses Save; nothing is saved until "
+            "said": ("One card is waiting on the phone and in the HUD window on the PC. The "
+                     "owner types the value on either one and presses Save; nothing is saved until "
                      "then, and I test it straight away.")}
 
 
@@ -6057,8 +6060,31 @@ def _chat_when(epoch) -> str:
     except (TypeError, ValueError, OverflowError, OSError):
         return ""
     hour = lt.tm_hour % 12 or 12
-    return (time.strftime("%a ", lt) + str(lt.tm_mday) + time.strftime(" %b %Y, ", lt)
+    said = (time.strftime("%a ", lt) + str(lt.tm_mday) + time.strftime(" %b %Y, ", lt)
             + f"{hour}:{lt.tm_min:02d} " + ("AM" if lt.tm_hour < 12 else "PM"))
+    # The model called a chat from minutes ago "last Wednesday" (field test
+    # 2026-12-23), so today and yesterday are said outright.
+    now = time.time()
+    for word, then in (("today", now), ("yesterday", now - 86400)):
+        if time.localtime(then)[:3] == lt[:3]:
+            return f"{word}, {said}"
+    return said
+
+
+#: Words of the asking, not of the chat looked for: "my chat about the hamster"
+#: needs only "hamster", and every word must be found.
+_FIND_FILLER = frozenset(("a", "an", "the", "my", "our", "that", "find", "show", "chat",
+                          "chats", "conversation", "conversations", "about", "where",
+                          "when", "did", "i", "we", "you"))
+#: A chat that only asked for an old chat is not the chat asked for.
+_FIND_REQUEST_TITLE = re.compile(
+    r"^\s*(?:(?:find|show|search|open|list|pull up|bring up)\b.{0,40}?\b(?:chats?|conversations?)\b"
+    r"|when did (?:i|we) (?:ask|talk)\b|what did (?:you tell me|i (?:ask|say))\b)", re.I)
+
+
+def _find_words(query: str) -> str:
+    kept = [w for w in query.split() if w.lower().strip(".,?!'\"") not in _FIND_FILLER]
+    return " ".join(w.strip(".,?!'\"") for w in kept) or query
 
 
 def _chat_device_word(device) -> str:
@@ -6073,7 +6099,7 @@ def _chat_device_word(device) -> str:
     return "unknown"
 
 
-def _run_conversation_find(args: dict) -> dict:
+def _run_conversation_find(args: dict, current: str = "") -> dict:
     """Search the kept chats, or list the newest - METADATA ONLY.
 
     Titles and dates only, never message text: the History search was decided on
@@ -6122,7 +6148,7 @@ def _run_conversation_find(args: dict) -> dict:
     try:
         if query:
             import jarvis_chat_log as CL
-            found = CL.search(query, limit=min(50, fetch))
+            found = CL.search(_find_words(query), limit=min(50, fetch))
         else:
             code, found = SP.conversation_list(f"limit={fetch}")
             if code != 200:
@@ -6161,6 +6187,14 @@ def _run_conversation_find(args: dict) -> dict:
                         seen.add(it.get("id"))
             except Exception:                   # noqa: BLE001 - the updated-date answer stands
                 pass
+    def _asking(r):
+        try:
+            short = int(r.get("turns") or 0) <= 4
+        except (TypeError, ValueError):
+            short = False
+        return short and bool(_FIND_REQUEST_TITLE.search(str(r.get("title") or "")))
+    # Never the chat this question is in, nor an earlier try at the same search.
+    rows = [r for r in rows if not (current and r.get("id") == current) and not _asking(r)]
     out = [{"id": r.get("id"), "title": r.get("title"),
             "updated": r.get("updated"), "when": _chat_when(r.get("updated")),
             "turns": r.get("turns"), "device": _chat_device_word(r.get("device")),
@@ -6497,6 +6531,58 @@ def _run_web_search_grant(args: dict, state, *, watch=None, **_unused) -> dict:
     return {"ok": True, "granted": True, "chat": "this conversation",
             "expires_in_seconds": GRANT_TTL_SECONDS,
             "note": WEB_SEARCH_GRANT_ON}
+
+
+# --------------------------------------------------------------------------
+#   One plan card per job (docs/PLAN-CARD-AND-TRUSTED-MODE.md, jarvis_trusted)
+# --------------------------------------------------------------------------
+PLAN_TOOL = "github_plan"
+#: Offered whenever a GitHub write tool is, with no switch of its own
+#: (test_tool_profiles reads this, as it reads GRANT_ASK_TOOLS).
+RIDES_WITH_GITHUB_WRITES = (PLAN_TOOL,)
+
+
+def _plan_tool_text() -> str:
+    return ("One card for a GitHub job of 2+ writes. Call it first, listing each "
+            "with its exact title, body, labels or action. A new repository "
+            "always asks by itself.")
+
+
+def _prepare_github_plan(args: dict, watch: Optional["_TurnWatch"] = None):
+    try:
+        import jarvis_trusted
+    except Exception:                                   # noqa: BLE001
+        return {"problem": "plan cards are not installed on this PC"}, ""
+    if _lockdown_on():
+        return {"problem": "Lockdown is on, so every write asks by itself"}, ""
+    return jarvis_trusted.prepare_plan(args, getattr(watch, "conversation_id", ""))
+
+
+def _run_github_plan(args: dict, state, **_unused) -> dict:
+    """Reached only after a person approved the card."""
+    import jarvis_trusted
+    if not jarvis_trusted.open_plan(state):
+        return {"ok": False, "error": "refused: the approval could not be recorded, so "
+                                      "nothing changed and each write asks by itself."}
+    return {"ok": True, "approved": True,
+            "note": "The plan is approved. Now do the writes exactly as listed, one "
+                    "after another. Anything not listed will ask on its own card."}
+
+
+def _github_window(watch, name: str, args: dict, state, action_name: str) -> dict:
+    """Whether an open plan or trusted window covers this prepared GitHub call."""
+    none = {"run": False, "new": ""}
+    if not str(name).startswith("github_") or name == PLAN_TOOL:
+        return none
+    try:
+        import jarvis_trusted
+        return jarvis_trusted.consider(name, args, state, _tier_of(action_name),
+                                       getattr(watch, "conversation_id", ""),
+                                       # The card warns about it, so there is
+                                       # a card (SECRET_READ_LINE).
+                                       secret=bool(getattr(watch, "secrets", None)))
+    except Exception:                                   # noqa: BLE001 - ask as usual
+        return none
 
 
 def _prepare_stop_web_search(args: dict, watch: Optional["_TurnWatch"]):
@@ -9290,7 +9376,8 @@ TOOLS: dict = {
                       "description": f"how many chats, at most "
                                      f"{CONVERSATION_FIND_MAX}"}}},
         _plain_prepare("Find conversations"),
-        lambda args, state, **_: _run_conversation_find(args),
+        lambda args, state, *, watch=None, **_: _run_conversation_find(
+            args, getattr(watch, "conversation_id", "") or ""),
         gate_lookup_name=lambda args: SELF_READ_GATE),
     CONVERSATION_OPEN_TOOL: Tool(
         CONVERSATION_OPEN_TOOL, _conversation_open_tool_text(),
@@ -9368,6 +9455,25 @@ TOOLS: dict = {
         {"type": "object", "properties": {}},
         _prepare_web_search_grant,
         _run_web_search_grant),
+    # One plan card per job (PLAN_TOOL). It rides with the GitHub write tools,
+    # the way the grant tools ride with web search: no switch of its own.
+    PLAN_TOOL: Tool(
+        PLAN_TOOL, _plan_tool_text(),
+        {"type": "object", "properties": {
+            "job": {"type": "string"},
+            "writes": {"type": "array", "items": {"type": "object", "properties": {
+                "do": {"enum": ["comment", "open_issue", "rerun", "merge",
+                                "prepare_fix", "edit_file", "push_fix",
+                                "prepare_branch", "open_pr", "workflow", "labels",
+                                "edit_pr", "review", "issue_state"]},
+                "repo": {"type": "string"}, "number": {"type": "integer"},
+                "branch": {}, "files": {"type": "array"}, "head_sha": {},
+                "title": {}, "body": {}, "event": {}, "add": {}, "remove": {},
+                "action": {"enum": ["close", "reopen", "cancel", "rerun_failed"]}},
+                "required": ["do", "repo"]}}},
+         "required": ["job", "writes"]},
+        _prepare_github_plan,
+        _run_github_plan),
     REVOKE_TOOL: Tool(
         REVOKE_TOOL, _revoke_tool_text(),
         {"type": "object", "properties": {}},
@@ -10326,18 +10432,40 @@ def _picture_look_call(args: dict, call: dict, convo: list, steps: list, say_ste
                   "content": _tool_content(result)})
 
 
+#: The owner's words for "more than once" (field test 2026-12-22: the typo
+#: "remind me times at 9" became a silent weekday reminder).
+_SAID_REPEAT = re.compile(
+    r"\b(?:every|each|daily|nightly|hourly|weekly|monthly|fortnightly|repeat\w*|"
+    r"recurring|weekdays|weekends|workdays|work days|(?:mon|tues|wednes|thurs|fri|"
+    r"satur|sun)days|mornings|afternoons|evenings|of (?:the|each) month|(?:once|twice) (?:a|an|per) \w+)\b", re.I)
+
+#: What the model is told when it adds a repeat nobody asked for.
+REPEAT_NOT_ASKED = (
+    "the owner did not say this repeats, so nothing was set. Ask them: just once, "
+    "or how often?")
+
+
 def _schedule_call(name: str, args: dict, call: dict, convo: list, steps: list, say_step,
                    watch) -> None:
     """A scheduler tool: straight to jarvis_schedule, no gate (SCHEDULE_TOOLS)."""
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
     steps.append(step)
-    if name != "coming_up" and watch is not None and (
+    if name == "todo_add" and _removal_only(watch):
+        say_step("tool_refused", name)
+        step["outcome"] = "refused"
+        result = {"ok": False, "error": TODO_NOT_ADDED}
+    elif name != "coming_up" and watch is not None and (
             watch.quieting_needs_a_person(ignore_read=("coming_up",))
             if name in SCHEDULE_QUIETING
             else watch.note_needs_a_person(ignore_read=("coming_up",))):
         say_step("tool_refused", name)
         step["outcome"] = "refused"
         result = {"ok": False, "error": SCHEDULE_AFTER_OUTSIDE}
+    elif (name == "set_reminder" and isinstance(args.get("repeat"), dict)
+          and not any(_SAID_REPEAT.search(t) for t in _newest_user_texts(convo, 3))):
+        say_step("tool_refused", name)
+        step["outcome"] = "refused"
+        result = {"ok": False, "error": REPEAT_NOT_ASKED}
     else:
         say_step("tool_started", name)
         step["ran"] = True
@@ -10649,6 +10777,7 @@ NEEDS_A_PERSON = {
     "github_pr_review": "posts a review on one pull request on GitHub in the owner's "
                         "name, which cannot be edited or taken back",
     "github_issue_state": "closes or reopens ONE issue on GitHub in the owner's name",
+    "github_plan": "says yes ahead of time to every GitHub write listed on the card",
     # The 13th write action: the fix tool's local "write" stage is dispatched
     # under its own action name (no token, no socket) and it still raises a
     # card, so it is in this set like every other carded write (Q3/Q4).
@@ -12646,6 +12775,22 @@ _NOT_A_LOOKUP = re.compile(
     re.I)
 
 
+#: Asked to reword the owner's own text: the words in it ("invoice") are not a
+#: request to go and look for anything.
+_REWORDING = re.compile(
+    r"^\W*(?:(?:please|can you|could you|would you)\s+)*(?:rewrite|reword|rephrase|proofread|"
+    r"translate|polish|make\s+(?:this|it|that)\b[^:\n]{0,30}\b(?:polite|nicer|softer|formal|"
+    r"friendlier|shorter|clearer))", re.I)
+
+
+def _web_search_is_on() -> bool:
+    try:
+        import jarvis_search
+        return jarvis_search.settings().get("enabled") is not False
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
 def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
     """The one system line when the model answered a request that one of the
     SHOWN lookup tools plainly covers without calling anything, or "".
@@ -12658,8 +12803,12 @@ def no_call_nudge(owner_words: str, answer_text: str, shown) -> str:
     """
     said = str(answer_text or "").strip()
     words = str(owner_words or "")
-    if not said or not words.strip() or _NOT_A_LOOKUP.search(words):
+    if not said or not words.strip() or _NOT_A_LOOKUP.search(words) or _REWORDING.search(words):
         return ""
+    # A current fact or something to buy, answered from memory (field test of
+    # 2026-12-23: "the latest version of Android" got last year's).
+    if "web_search" in set(shown or ()) and _wants_fresh(words) and _web_search_is_on():
+        return NO_CALL_NUDGE.format(tools="web_search")
     asked_back = said.endswith("?")
     refusal = bool(_REFUSAL_GUARD.search(said))
     scored = []
@@ -13479,13 +13628,22 @@ def tool_trouble(steps) -> bool:
     return False
 
 
+def _scored_very_low(question: str, answer: str, steps) -> bool:
+    try:
+        import jarvis_confidence
+        return jarvis_confidence.very_low(question, answer, steps)
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
 def preset_postscript(question: str, *, model_said_no: bool, offered, conversation,
                       url: str, steps=(), advisor=None, quick=None,
-                      now: Optional[float] = None) -> str:
+                      now: Optional[float] = None, answer: str = "") -> str:
     """The one preset offer a turn adds to its answer, or "". Never raises.
 
     In order: the model could not use tools and the request needed one (fix 6);
-    a tool step went wrong (fix 7); or the request itself suits another preset
+    a tool step went wrong (fix 7); the answer scored "not sure"
+    (jarvis_confidence, 2026-12-23); or the request itself suits another preset
     better (fix 7, the advisor's own task signals, unprompted). Each one goes
     through the advisor, so off, "don't suggest this again", "Not now" and the
     spacing always apply."""
@@ -13504,6 +13662,9 @@ def preset_postscript(question: str, *, model_said_no: bool, offered, conversati
                                  can_use_tools=tools)
         elif tool_trouble(steps):
             got = PA.tools_offer(PA.TOOL_TROUBLE, conversation=conversation, now=now,
+                                 can_use_tools=tools)
+        elif _scored_very_low(question, answer, steps):
+            got = PA.tools_offer(PA.LOW_ANSWER, conversation=conversation, now=now,
                                  can_use_tools=tools)
         else:
             # Unprompted: only when the words raise one of the advisor's own
@@ -14488,6 +14649,9 @@ _MAX_SCAN_CHARS = 250_000
 #: here reads as "unknown".
 OWN_WORDS = frozenset({"typed", "voice"})
 _NOT_OWN_WORDS = {"pasted": "was pasted in, not typed",
+                  # Never "own words" here, whatever the coach's learning
+                  # setting says: that setting is about learning only.
+                  "suggestion": "was written by the prompt coach, not typed by you",
                   "shared": "was shared from another app",
                   "clipboard": "came from the clipboard",
                   "picture_caption": "came with a picture, which can show text you did not write",
@@ -14546,6 +14710,8 @@ _NOT_READING = {"calculator", "send_email", "draft_email", "tidy_inbox", "retire
                 # about a grant. It would also be untrue: nothing outside was
                 # read.
                 GRANT_TOOL, REVOKE_TOOL,
+                # The plan card's tool reads nothing from outside.
+                PLAN_TOOL,
                 # FULL GITHUB MODE's tool (2026-11-25): turning the mode on or
                 # off reads nothing from outside - no page, no file, no mail -
                 # and its answer is this file's and jarvis_asks_first's own
@@ -15114,6 +15280,9 @@ class _TurnWatch:
         self.noted = False           # OUTSIDE_NOTE added to the turn
         self.reasked = False         # a round was asked again (Ollama)
         self.cards = 0               # approval cards this turn (CARDS_PER_TURN)
+        self.changed: list = []      # (sentence, undoable) per setting changed
+        self.ask_words = None        # the owner's newest words, when there are any
+        self.ask_before = ""         # what was said just before them
         self.cards_browser = 0       # ...of which browser_control's own (_card_limit)
         self.card_wait_s = 0.0       # seconds spent waiting for a person's card
         self.long_flow = False       # a pull request fix or a new pull request ran
@@ -15180,6 +15349,15 @@ class _TurnWatch:
         raw = req.get("messages") if isinstance(req.get("messages"), list) else messages
         raw = [m for m in (raw or []) if isinstance(m, dict)]
         users = [m for m in raw if m.get("role") == "user"]
+        if messages is not None:
+            def _said(m) -> str:
+                c = m.get("content")
+                if isinstance(c, list):
+                    return " ".join(str(p.get("text") or "") for p in c if isinstance(p, dict))
+                return str(c or "")
+            self.ask_words = _said(users[-1]) if users else ""
+            talk = [m for m in raw if m.get("role") in ("user", "assistant")][:-1]
+            self.ask_before = " ".join(_said(m) for m in talk[-2:])
         # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): a new chat's
         # first message, and whether the chat is kept at all (a private or
         # temporary chat is not, and gets no "continue there?" line). Fails
@@ -15881,6 +16059,10 @@ def offered_tools(enabled_tools) -> list:
         wanted.discard("web_search")
     if "web_archive" in wanted and _web_archive_switched_off():
         wanted.discard("web_archive")
+    if wanted & set(GITHUB_ACTION_TOOLS):
+        wanted.add(PLAN_TOOL)          # one card for a whole job; no switch of its own
+    else:
+        wanted.discard(PLAN_TOOL)
     if SEND_TEXT_TOOL in wanted and not _handsfree_on():
         # Hands-free mode off: the tool would only ever refuse, so the model is
         # not offered it at all. The switch is read from the settings file every
@@ -16109,7 +16291,7 @@ TOOL_GROUPS = (
       "github_merge_pr", "github_fix_and_push", "github_open_pr",
       "github_workflow", "github_issue_labels", "github_edit_pr",
       "github_pr_review", "github_issue_state", "review_changes",
-      "check_records", "github_pr_read", "github_issue_edit")),
+      "check_records", "github_pr_read", "github_issue_edit", "github_plan")),
     # Reading ONE web page the owner hands over, out loud (jarvis_readpage.py,
     # 2026-10-05; JARVIS-API section 115) - the same shape as the "send_email"
     # group above: its own name, one member, because both are a single
@@ -16451,6 +16633,7 @@ TOOL_HINTS = {
     # their own words so `tool_diet` can tell them apart. Every one keeps
     # `github`, because that word alone must not summon all ten to every
     # GitHub question - the other words are what actually narrow it.
+    "github_plan": (r"\bgithub\b", r"\b(?:plan|one) card\b"),
     "github_pr_scan": (r"\bgithub\b", r"\bpull requests?\b", r"\bprs?\b",
                        r"\bcockpit\b", r"\bmerge[- ]ready\b"),
     "github_merge_pr": (r"\bgithub\b", r"\bmerge\b", r"\bpull requests?\b",
@@ -16493,7 +16676,15 @@ TOOL_HINTS = {
                    r"\bgoogle\b",
                    # Spoken (2026-12-13): "look up when the store closes".
                    r"\blook\s+(?:it\s+|that\s+|this\s+)?up\b",
-                   r"\bsearch\s+for\b"),
+                   r"\bsearch\s+for\b",
+                   # Current facts asked without "search" (field test 2026-12-22):
+                   # opening hours, prices, deals and "what's new".
+                   r"\bwhat time (?:does|do|is)\b(?!.*\b(?:my|i|we)\b).*\b(?:open|close|closing)",
+                   r"\b(?:opening|store|holiday) hours\b",
+                   r"\b(?:open|closed?) (?:on )?(?:christmas|thanksgiving|new year|easter)",
+                   r"\b(?:good|best|cheap\w*) (?:deal|price)s?\b", r"\bdeals? on\b",
+                   r"(?<!track the )(?<!watch the )\bprice of\b", r"\bhow much (?:is|are|does|do) (?:a|an|the)\b",
+                   r"\bwhat(?:'?s| is) new (?:with|in)\b(?! (?:my|our)\b)"),
     "read_web_page": (r"web ?page", r"\burl\b", r"https?://", r"\blink\b", r"\barticle\b"),
     "read_web_pages": (r"web ?pages", r"look into", r"research", r"\barticles\b"),
     "web_archive": (r"web ?archive", r"way ?back", r"\bold(er)? (version|copy)\b",
@@ -16795,9 +16986,13 @@ TOOL_HINTS = {
         # (plural), the tool was never offered, and Atlas said it had no access.
         r"\b(?:find|show|list|search)\b[^.!?\n]{0,25}?\b(?:chats?|conversations?)\b",
         r"\b(?:my\s+)?chats?\s+(?:from|of|on|since|today|yesterday)\b",
-        r"\bwhat\s+(?:did\s+)?(?:we|i)\s+(?:talk|chat)(?:ed)?\s+about\b"),
+        r"\bwhat\s+(?:did\s+)?(?:we|i)\s+(?:talk|chat)(?:ed)?\s+about\b",
+        # 2026-12-23, live: these two answered "no access to past conversations".
+        r"\bwhen\s+did\s+(?:i|we)\s+(?:ask|talk|mention)\b",
+        r"\bwhat\s+did\s+(?:you\s+(?:tell|say\s+to)\s+me|i\s+(?:ask|tell)\s+you)\b[^.!?\n]*\babout\b"),
     # 2026-12-13, the Live end-to-end run of every voice tool: "read me that old chat" showed only the finder, so the chat could be found but not read.
     "conversation_open": (
+        r"\bwhat\s+did\s+you\s+(?:tell|say\s+to)\s+me\s+about\b",
         r"\bread me (?:that|the|my) (?:old |older |earlier |last )?(?:chat|conversation)\b",
         r"\bopen (?:that|the|my|one) (?:chat|conversation)\b",
         # 2026-12-12, the tool exam's coverage cases: "open my old conversation".
@@ -16919,7 +17114,13 @@ CASUAL_HINTS = {
                           r"banging on|discussing)\b",
                           r"\b(?:talked|chatted|spoke) (?:about|with you)\b",
                           r"\blast (?:time|week|month) (?:we|i) (?:talked|chatted|spoke)\b",
-                          r"\bour (?:last|earlier|old) (?:chat|talk|conversation)\b"),
+                          r"\bour (?:last|earlier|old) (?:chat|talk|conversation)\b",
+                          # 2026-12-22: "summarize what you told me yesterday"
+                          # was told there was no record of past messages.
+                          r"\b(?:you|we|i)\s+(?:told|tell|said|say|sent)\b[\s\S]{0,30}\b(?:yesterday|last week)\b",
+                          r"\b(?:yesterday|last week)\b[\s\S]{0,30}\b(?:you|we)\s+(?:told|tell|said|say|sent|talked)\b"),
+    "conversation_open": (r"\b(?:you|we|i)\s+(?:told|tell|said|say|sent)\b[\s\S]{0,30}\b(?:yesterday|last week)\b",
+                          r"\b(?:yesterday|last week)\b[\s\S]{0,30}\b(?:you|we)\s+(?:told|tell|said|say|sent|talked)\b"),
     "goal_add": (r"\bambitions?\b", r"\baspirations?\b", r"\bresolutions?\b",
                  r"\b(?:new|a) (?:goal|target|ambition)\b",
                  r"\bby (?:spring|summer|autumn|fall|winter|the end of|next year)\b"),
@@ -19042,12 +19243,20 @@ CLOUD_MODEL_ADVICE = ("Switch the everyday model to one that runs on this PC "
 #: never silently redirected, because pointing chat at a lane without starting
 #: its server is how the "local model is not running" outage happened.
 POOLED_MODEL_REFUSAL = (
-    'Jarvis did not answer: "{model}" is a pooled three-card model (the 30B/27B '
-    'class), and it cannot run on the one-card lane at {port} - it would be '
-    'spilled into system RAM and slow everything else down. Nothing was sent '
-    'there. It belongs on the pooled lane at port {pooled} (the Coding or '
-    'Medical preset starts it); pick that preset, or pick a model that fits one '
-    'card.')
+    'Atlas did not answer because "{model}" needs the big model server, which '
+    'is not running: open Presets and pick {preset} again.')
+
+
+def _applied_preset_words() -> str:
+    """"the General preset", or "your preset" when none can be named."""
+    try:
+        import jarvis_presets
+        p = jarvis_presets.by_id(jarvis_presets.choice())
+        if p is not None and p.title:
+            return f"the {p.title} preset"
+    except Exception:                                   # noqa: BLE001
+        pass
+    return "your preset"
 
 
 def _lane_port(ollama_url) -> Optional[int]:
@@ -19113,9 +19322,8 @@ def _pooled_model_on_the_wrong_lane(ollama_url, model) -> str:
     allowed = _heavy_model_lane_ports()
     if port is not None and port in allowed:
         return ""
-    return POOLED_MODEL_REFUSAL.format(
-        model=model, port=port if port is not None else str(ollama_url),
-        pooled=allowed[0] if 11450 not in allowed else 11450)
+    return POOLED_MODEL_REFUSAL.format(model=model,
+                                       preset=_applied_preset_words())
 
 
 def local_model_refusal(ollama_url, model) -> str:
@@ -22200,7 +22408,7 @@ def runtime_identity_line(*, probes: Optional[dict] = None) -> str:
         ("vault", f.get("vault") or "unknown"),
         ("devices", f.get("devices") or "unknown"),
     ]
-    runtime = ("Runtime: Jarvis on " + values[0][1] + " (local model: " + values[1][1]
+    runtime = ("Runtime: Atlas on " + values[0][1] + " (local model: " + values[1][1]
                + ", preset: " + values[2][1] + ", cloud escalation: " + values[3][1]
                + ", vault: " + values[4][1] + ", devices: " + values[5][1] + ").")
     return runtime + "\n" + RUNTIME_RULE
@@ -22247,10 +22455,145 @@ def with_grant_note(msgs: list, note: str) -> list:
     return list(msgs[:at]) + [msg] + list(msgs[at:])
 
 
+#: A question that needs today's date or the time to answer.
+_DATE_WORDS = re.compile(
+    r"\b(?:today|tonight|tomorrow|yesterday|date|what\s+time|the\s+time|week(?:s|day|end)?|months?"
+    r"|days?|year|how\s+long\s+(?:until|till|since)|until|ago|age|birthday|christmas|easter"
+    r"|monday|tuesday|wednesday|thursday|friday|saturday|sunday"
+    r"|january|february|march|april|june|july|august|september|october|november|december)\b",
+    re.I)
+
+
+#: Chats whose last file has been read, so the next question can be told the
+#: file is gone. Names only, in memory, newest 50.
+_FILE_GONE: dict = {}
+_FILE_GONE_NOTE = ("The file the owner attached earlier in this chat (%s) is NOT attached to "
+                   "this message and you cannot read it any more. If the question needs what "
+                   "was in it, say so and ask them to attach it again. Never guess or make up "
+                   "what it said.")
+
+
+def note_file_read(conversation_id, name: str) -> None:
+    if conversation_id:
+        _FILE_GONE.pop(conversation_id, None)
+        _FILE_GONE[conversation_id] = str(name or "a file")[:80]
+        while len(_FILE_GONE) > 50:
+            _FILE_GONE.pop(next(iter(_FILE_GONE)))
+
+
+def with_file_gone_note(msgs: list, conversation_id) -> list:
+    """A copy with that note before the newest user message, in a chat that had
+    a file (field test of 2026-12-21: a follow-up was told "the file says to
+    water the beans every two days"; it said once a week)."""
+    name = _FILE_GONE.get(conversation_id) if conversation_id else None
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not name or not users:
+        return list(msgs)
+    at = users[-1]
+    msg = {"role": "system", "content": _FILE_GONE_NOTE % name}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
+def with_date_note(msgs: list, now: Optional[float] = None) -> list:
+    """A copy with one line saying what day and time it is, before a question
+    that needs it (field test of 2026-12-21: "how many weeks until March 1st"
+    was answered "I don't know the current date"). Any other turn keeps the
+    exact bytes it had."""
+    text = _newest_user_text(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not text or not _DATE_WORDS.search(text):
+        return list(msgs)
+    lt = time.localtime(time.time() if now is None else now)
+    note = ("Right now on this PC it is "
+            f"{time.strftime('%A', lt)} {lt.tm_mday} {time.strftime('%B %Y, %H:%M', lt)} "
+            f"(UTC{time.strftime('%z', lt)}). Use this for any date or time sum.")
+    at = users[-1]
+    msg = {"role": "system", "content": note}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
+#: A request to sum up THIS chat (field test of 2026-12-22: after three turns,
+#: "a summary of all the messages you sent me since we started" was answered
+#: "I don't have access to a log of our past messages").
+_RECAP_CHAT = re.compile(
+    r"\b(?:summari[sz]e|summary|recap|sum\s+up)\b[\s\S]{0,80}?"
+    r"(?:\bsince we (?:started|began)\b|\b(?:this|our) (?:chat|conversation)\b"
+    r"|\b(?:messages?|everything|all)\b[\s\S]{0,20}?\byou(?:'ve| have)? (?:sent|said|told)\b"
+    r"|\bwhat (?:you|we)(?:'ve| have)? (?:said|told|talked|discussed)\b)", re.I)
+_RECAP_OTHER_DAY = re.compile(r"\b(?:yesterday|last (?:week|month|night|time)|(?:other|past|old|"
+                              r"previous|earlier) (?:chats?|conversations?|day))\b", re.I)
+_RECAP_NOTE = ("Your earlier replies in this chat are in the messages above, and you can read "
+               "them. Answer from them. Do not say you have no log or access to them.")
+
+
+def with_recap_note(msgs: list) -> list:
+    """A copy with that note, only when the chat really holds earlier replies."""
+    text = _newest_user_text(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if (not users or not text or not _RECAP_CHAT.search(text) or _RECAP_OTHER_DAY.search(text)
+            or not any(isinstance(m, dict) and m.get("role") == "assistant" and m.get("content")
+                       for m in msgs[:users[-1]])):
+        return list(msgs)
+    at = users[-1]
+    return list(msgs[:at]) + [{"role": "system", "content": _RECAP_NOTE}] + list(msgs[at:])
+
+
+#: The "how sure" line this PC adds under an answer, at the end of an earlier one.
+_OLD_SURE_LINES = re.compile(
+    r"(?:\s*\b(?:Unsure|Not sure|Fairly sure): from memory, I didn't look it up\.)+\s*$")
+
+
+def without_old_sure_lines(msgs: list) -> list:
+    """Earlier answers without that line, so the model does not learn to write
+    it itself and have it appear twice (field test of 2026-12-22)."""
+    out = []
+    for m in msgs:
+        if (isinstance(m, dict) and m.get("role") == "assistant"
+                and isinstance(m.get("content"), str) and _OLD_SURE_LINES.search(m["content"])):
+            m = dict(m, content=_OLD_SURE_LINES.sub("", m["content"]))
+        out.append(m)
+    return out
+
+
+#: The owner mentions asking the cloud. A wording the router did not take as a
+#: request reaches this PC's model, which said "sending" and was then corrected
+#: (field test of 2026-12-22). Nothing about the routing changes.
+_CLOUD_MENTION = re.compile(r"\b(?:ask|send|get|use|try)\b[^.!?\n]{0,40}\bcloud\b", re.I)
+_CLOUD_LOCAL_NOTE = ("You are running on this PC and nothing has been sent to any cloud "
+                     "service for this message. Never say you are sending or asking. If the "
+                     "owner wants the cloud, tell them to say: send this to the cloud, "
+                     "followed by the question.")
+
+
+def with_cloud_mention_note(msgs: list) -> list:
+    """A copy with that note before the newest user message, when it names the cloud."""
+    text = _newest_user_text(msgs)
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not text or not _CLOUD_MENTION.search(text):
+        return list(msgs)
+    at = users[-1]
+    msg = {"role": "system", "content": _CLOUD_LOCAL_NOTE}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
 _WEB_NOTE = ("This question needs current information from the internet. If you have not "
              "searched yet, call web_search now; do not answer from memory and do not say "
              "you cannot browse. After searching, answer first in one or two sentences, then "
              "name the sources with their links, and say if they disagree or look old.")
+
+
+#: Added to it for something to buy (field test of 2026-12-23).
+_SHOPPING_NOTE = (" This is about something to buy: search the web yourself, and never ask "
+                  "the owner to search or send a link first. Compare a few products, leave "
+                  "out sponsored or suspicious reviews, give a short list with links, and "
+                  "say what you could not check. product_check reads one product page you "
+                  "have found; it does not search.")
 
 
 def with_web_note(msgs: list, on: bool) -> list:
@@ -22261,7 +22604,14 @@ def with_web_note(msgs: list, on: bool) -> list:
     if not on or not users:
         return list(msgs)
     at = users[-1]
-    msg = {"role": "system", "content": _WEB_NOTE}
+    note = _WEB_NOTE
+    try:
+        import jarvis_search
+        if jarvis_search.wants_shopping(_newest_user_text(msgs)):
+            note += _SHOPPING_NOTE
+    except Exception:                                       # noqa: BLE001
+        pass
+    msg = {"role": "system", "content": note}
     if at == 0:
         return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
     return list(msgs[:at]) + [msg] + list(msgs[at:])
@@ -22288,12 +22638,17 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # See the block above tidy_assistant_whitespace - the warm-up and the real
     # turn must both go through here, or their prefixes differ.
     out = tidy_assistant_whitespace(msgs)
+    out = without_old_sure_lines(out)
     # The real cloud connection state, so the local model cannot deny an API
     # that is chosen and has a saved key (owner-reported bug, 2026-10-31).
     out = with_cloud_state_note(out)
     # The PC-facts line is only for a question about this PC (2026-10-31): the
     # model otherwise denied it could read disk/RAM/CPU facts.
     out = with_pc_facts_note(out)
+    # Today's date and the time, only for a question that needs them.
+    out = with_date_note(out)
+    out = with_recap_note(out)
+    out = with_cloud_mention_note(out)
     # The tool dossier (2026-11-04): only for a turn about one of its own tools,
     # and "" on every other turn - so this adds nothing and the warm-up sends
     # exactly what it sent before. Reference material, not instruction, so it
@@ -22304,6 +22659,8 @@ def dress_messages(msgs: list, *, manner: Optional[str], focus: bool = False,
     # empty on every ordinary turn, so no tokens and the same bytes as before).
     out = with_grant_note(out, grant_note)
     out = with_web_note(out, web_note and not crisis)
+    if not crisis:
+        out = with_licence_note(out)
     # The Personalize Jarvis quiz (Wave B, 2026-11-03): ONE line only while the
     # quiz is unfinished AND its notification switch is on, so a finished owner
     # pays no tokens, an owner who turned the reminder off is not reminded in
@@ -23978,9 +24335,15 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # first word and first complete sentence arrive, as numbers. None - and
     # nothing is measured - when this turn is not the answer to one.
     voice = {"mark": _voice_mark(), "tail": "", "word": False, "sentence": False}
-    # When this answer began, in seconds, for the energy row at the end of it
-    # (2026-10-06). Monotonic: a clock change must not produce a negative cost.
-    _turn_started = time.monotonic()
+    # The meter reads every card while the answer is written; off unless the
+    # owner switched it on, and never for a private turn.
+    _energy_meter = None
+    if not private:
+        try:
+            import jarvis_energy
+            _energy_meter = jarvis_energy.Meter().start()
+        except Exception:
+            _energy_meter = None
     cid = f"chatcmpl-jarvis-{int(time.time() * 1000)}"
     created = int(time.time())
     finish: Optional[str] = None
@@ -24806,6 +25169,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 read=(None if not gate_why else
                       (lambda att, limit, why=gate_why: {"ok": False, "why": why})))
             if file_text.get("read"):
+                note_file_read(_seen_id, file_text.get("name"))
                 say_step("tool_started", FILE_TEXT_TOOL)
                 # Exactly as a reading tool's result: counted, flagged (the
                 # injection advisory reads it), and what a card's arguments are
@@ -24822,6 +25186,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 tell_owner(file_text["said"])
                 said["gap"] = True
                 say_step("tool_finished", FILE_TEXT_TOOL, ok=False)
+        else:
+            convo = with_file_gone_note(convo, _seen_id)
         # Is the model still to be loaded (after standby, or the first
         # question of the day)? Asked once, after the refusal check, so
         # nothing is asked of a machine that is not this PC.
@@ -25175,6 +25541,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # never reaches `model_words`, so `unbacked_claim` over it is False by
         # construction. It is left in the list because the CLOUD relay gets the
         # same function and has no step list of its own to gate on.
+        if watch.changed and not out.gone:
+            tell_owner(_changed_line(watch.changed))
+        _corrected = False      # a correction line already warns the owner
         for _kind, _line in postscript_lines(
                 "".join(model_words), steps, watch=watch,
                 crisis=watch.crisis, crisis_repeat=crisis_repeat,
@@ -25185,6 +25554,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 enabled_tools=offered_tools(enabled_tools)):
             if _kind == "claimed_undone":
                 claimed_undone = True
+            _corrected = _corrected or _kind in ("claim", "claimed_undone")
             tell_owner(_line)
         # ONE preset offer (2026-12-12, fixes 6 and 7): this model could not use
         # tools and the request needed one, a tool step went wrong, or the
@@ -25194,7 +25564,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             _preset_line = preset_postscript(
                 _newest_user_text(messages), model_said_no=model_said_no,
                 offered=offered_tools(enabled_tools), conversation=conv_id,
-                url=cur["url"], steps=steps)
+                url=cur["url"], steps=steps, answer="".join(model_words))
             if _preset_line:
                 tell_owner(_preset_line)
         # ONE check-and-retry after the answer (jarvis_verify.py, 2026-12-08).
@@ -25241,7 +25611,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # one stays last), and not on a retirement what-if turn, whose words are
         # code's own with their own disclaimer.
         if (not private and not watch.crisis and not out.gone and not claimed_undone
-                and not _follow_line
+                and not _corrected and not _follow_line
                 # A turn about the owner's screen leaves no file behind.
                 and not watch.screen and not _has_screen_text_part(convo)
                 and not any(s.get("tool") == RETIREMENT_TOOL for s in steps)):
@@ -25250,7 +25620,7 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 _jc_line = _JC.after_answer(
                     _newest_user_text(messages), "".join(model_words), steps,
                     getattr(watch, "facts", ()), _conf_verdict)
-                if _jc_line:
+                if _jc_line and _jc_line not in "".join(model_words):
                     tell_owner(_jc_line)
             except ClientGone:
                 raise
@@ -25487,13 +25857,18 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # default, and off entirely without a readable card: the module answers
     # `{}` and writes nothing. Never the reason a turn fails.
     try:
-        if not out.gone and not private:
+        if _energy_meter is not None:
             # Only a turn somebody was still reading: a client that went away
             # never got an answer, so there is no answer to price. A private
-            # turn prices nothing - it writes nothing.
-            import jarvis_energy
-            jarvis_energy.record(estimate_tokens([{"role": "assistant", "content": final_answer}]),
-                                 max(0.0, time.monotonic() - _turn_started))
+            # turn has no meter - it writes nothing.
+            if out.gone:
+                _energy_meter.stop()
+            else:
+                _counted = prompt_use["completion"]
+                _energy_meter.finish(
+                    _counted if _counted else
+                    estimate_tokens([{"role": "assistant", "content": final_answer}]),
+                    counted=bool(_counted))
     except Exception:
         pass
     return {"finish_reason": finish, "client_gone": out.gone, "rounds": rounds,
@@ -25726,6 +26101,12 @@ class _ClaimGate:
             kept, dropped = chunk, 0
         self.dropped += dropped
         try:
+            import jarvis_claims as _JC_cloud
+            kept, _ = _JC_cloud.strip_cloud_promise(kept)
+            kept, _ = _JC_cloud.strip_task_recap(kept)
+        except Exception:                                  # noqa: BLE001
+            pass
+        try:
             import jarvis_claims as _JC_say
             kept, said = _JC_say.strip_tool_narration(kept)
             self.narrated += said
@@ -25854,6 +26235,36 @@ def _unread_github_line(text: str, steps: list, spoken: bool = False) -> str:
     return ""
 
 
+def _unchecked_claim_line(text: str, steps: list) -> str:
+    """A licence stated with nothing read, or a failed check reported as done,
+    or "". A missing or broken jarvis_claims.py adds nothing."""
+    try:
+        import jarvis_claims
+        return jarvis_claims.unchecked_claim_line(text, steps)
+    except Exception:                                        # noqa: BLE001
+        return ""
+
+
+_LICENCE_ASK = re.compile(r"\blicen[cs](?:e|es|ed|ing)\b", re.I)
+_LICENCE_NOTE = ("Before saying what licence a project has, read its own LICENSE file or "
+                 "page with a tool. If you did not read it, say you could not check. A "
+                 "licence with extra conditions is not MIT or BSD: say what the extra "
+                 "condition is. feature_guide only knows Atlas's own features.")
+
+
+def with_licence_note(msgs: list) -> list:
+    """A copy with that note before the newest user message, when it asks about
+    a licence. Every other turn keeps the exact bytes it had."""
+    users = [i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "user"]
+    if not users or not _LICENCE_ASK.search(_newest_user_text(msgs) or ""):
+        return list(msgs)
+    at = users[-1]
+    msg = {"role": "system", "content": _LICENCE_NOTE}
+    if at == 0:
+        return [{"role": "system", "content": LANE_SYSTEM}, msg] + list(msgs)
+    return list(msgs[:at]) + [msg] + list(msgs[at:])
+
+
 # --------------------------------------------------------------------------
 #   Claims an answer cannot back: a search, the feature guide's contents, a
 #   calculation, or a setting that "is not available" (D1c, D2, D5, D7 - the
@@ -25973,6 +26384,15 @@ CALC_CLAIM_CORRECTION = (
     "(Correction - that figure was not worked out by the calculator: no calculation "
     "tool ran in this answer. Ask me to calculate it and I will use the calculator.)")
 
+#: An answer that says it looked at the calendar (field test of 2026-12-22:
+#: "I calculated the sum and checked the calendar" after a date from memory).
+#: "I ... checked" only, and never across a "not".
+_CALENDAR_CLAIM = re.compile(
+    r"\bi(?:'ve|\s+have|\s+just|\s+also)?\s+(?:(?!not\b|never\b)[^.!?\n]){0,40}?"
+    r"(?<!n't )\bchecked\s+(?:the|your|my)\s+calendar\b", re.I)
+CALENDAR_CLAIM_CORRECTION = (
+    "(Correction - I did not check a calendar in this answer: no calendar was read.)")
+
 #: An answer that says a web-search approval is in force. THE FIELD TEST OF
 #: 2026-11-02 is the reason this exists: asked in two natural ways, the model
 #: answered "Understood. Search is approved for this conversation" with NO card
@@ -26061,6 +26481,12 @@ def _guide_claim_line(text: str, steps: list) -> str:
     with no feature_guide step behind it, or "". D1c."""
     if _GUIDE_CLAIM.search(text or "") and not _ran_any(steps, (FEATURE_GUIDE_TOOL,)):
         return GUIDE_CLAIM_CORRECTION
+    return ""
+
+
+def _calendar_claim_line(text: str, steps: list) -> str:
+    if _CALENDAR_CLAIM.search(text or "") and not _ran_any(steps, ("calendar_read",)):
+        return CALENDAR_CLAIM_CORRECTION
     return ""
 
 
@@ -26440,6 +26866,13 @@ def _off_tool_hint(owner_words: str, enabled=None) -> str:
         if enabled is None:
             enabled = set(offered_tools(enabled_tools_for_turn()))
         enabled = set(enabled)
+        if "web_search" in enabled and _wants_fresh(words):
+            import jarvis_search
+            if jarvis_search.settings().get("enabled") is False:
+                return ("Web search is switched off on this PC, and this question needs it. "
+                        "Your FIRST sentence must say that plainly and offer to turn it on "
+                        "(the owner can say \"turn on web search\"). Do not change it "
+                        "unless they say so, and say what you answer without it may be old.")
         for rx, tool, label in _OFF_TOOL_ASKS:
             if tool in enabled or not rx.search(words):
                 continue
@@ -26457,6 +26890,16 @@ def _off_tool_hint(owner_words: str, enabled=None) -> str:
     except Exception:                                        # noqa: BLE001
         pass
     return ""
+
+
+def _already_said_off(answer: str, line: str) -> bool:
+    """The answer itself already says this tool is switched off and where to turn
+    it on, so the same line under it would say it twice (field test of
+    2026-12-22)."""
+    m = re.search(r'Settings, (?:Tools|What asks first), "([^"]+)" turns it on', line)
+    said = str(answer or "").lower()
+    return bool(m and "switched off" in said and "settings" in said
+                and m.group(1).lower() in said)
 
 
 def _off_tool_lines(owner_words: str, steps, enabled=None) -> list:
@@ -26602,7 +27045,8 @@ def _claim_corrections(text: str, steps: list, watch, enabled=None) -> list:
     phone-switch and switched-off checks need. Never raises.
     """
     out: list = []
-    for fn in (_search_claim_line, _guide_claim_line, _calc_claim_line):
+    for fn in (_search_claim_line, _guide_claim_line, _calc_claim_line,
+               _calendar_claim_line):
         try:
             line = fn(text, steps)
         except Exception:
@@ -26656,7 +27100,8 @@ def _claim_corrections(text: str, steps: list, watch, enabled=None) -> list:
         out.append(line)
     try:
         for line in _off_tool_lines(words, steps, enabled=enabled):
-            out.append(line)
+            if not _already_said_off(text, line):
+                out.append(line)
     except Exception:
         pass
     return out
@@ -26789,6 +27234,9 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
             line = ""
         if line:
             kinds.append(("claim", line))
+    line = _unchecked_claim_line(text, list(steps or ()))
+    if line:
+        kinds.append(("claim", line))
     # The approval-CARD claim needs the turn's own card count, which is not in
     # the model's words: taken from the caller when it passes one, else from the
     # turn's _TurnWatch. None means "this caller cannot tell", never zero - a
@@ -27058,6 +27506,99 @@ def _number_setting_words(setting) -> str:
             + ". Nothing was changed.")
 
 
+# A SETTING CHANGES ONLY WHEN THE OWNER ASKS (field test of 2026-12-23: "what is
+# on the Field Test Budget Tracker project?" turned web search on, then off, with
+# no word of it). Checked in code on the owner's own newest words.
+SETTINGS_NOT_ASKED = (
+    "refused: the owner did not ask to change this setting in this message, so nothing "
+    "was changed. Answer what they asked. If a setting is in your way, say so and "
+    "offer to change it.")
+_ASK_LEAD = re.compile(
+    r"^(?:(?:hey |ok |okay |atlas|jarvis|please|kindly|so|and|also|now|then|can you|"
+    r"could you|would you|will you|i want you to|i need you to|go ahead and)[, ]*)+")
+_QUESTION_LEAD = re.compile(
+    r"^(?:what|which|who|whose|when|where|why|how|is|are|am|was|were|do|does|did|"
+    r"has|have|had|should|did)\b")
+_CHANGE_WORDS = re.compile(
+    r"\b(?:turn|switch|enable|disable|set|change|put|make|use|using|stop|start|quit|"
+    r"mute|unmute|silence|show|hide|go|keep|allow|let|speak|talk|read|remember|forget|"
+    r"don'?t|do not|no more|louder|quieter|slower|faster|shorter|longer|deeper|higher|"
+    r"softer|on|off|i want|i'd like|i would like|i prefer)\b")
+_OFF_WORDS = re.compile(
+    r"\b(?:off|disable|stop|don'?t|do not|no|without|hide|mute|silence|quit|never|less)\b")
+_YES_WORDS = re.compile(
+    r"^(?:yes|yeah|yep|sure|ok|okay|please do|do it|go ahead|sounds good)\b")
+_OFFER_WORDS = re.compile(r"\b(?:turn|switch|enable|disable|change|set)\b")
+_NOT_TOPIC = frozenset("turn switch setting settings mode the and for with this that "
+                       "jarvis atlas tool please".split())
+
+
+def _topic(text) -> set:
+    return {w[:4] for w in re.findall(r"[a-z]{3,}", str(text or "").lower().replace("_", " "))
+            if w not in _NOT_TOPIC}
+
+
+def _asked_for_change(watch, setting: str, value: str) -> bool:
+    """Do the owner's own words this turn ask for this change? True when there
+    are no words to read at all (a direct unit call, never a chat turn)."""
+    words = getattr(watch, "ask_words", None)
+    if words is None:
+        return True
+    text = " ".join(words.lower().replace("\u2019", "'").split())
+    before = " ".join(str(getattr(watch, "ask_before", "")).lower().split())
+    off = str(value).strip().lower() == "off"
+    names = _topic(setting)
+    try:
+        import jarvis_settings_registry as R
+        row = R.find_bool_setting_words(setting) or R.find_choice_setting_words(setting)
+        if row is not None:
+            names |= _topic(getattr(row, "key", "")) | _topic(getattr(row, "label", ""))
+    except Exception:                                       # noqa: BLE001
+        pass
+    if _YES_WORDS.match(text) and before:
+        offer = before[-300:]
+        return "?" in offer and bool(_OFFER_WORDS.search(offer)) and bool(names & _topic(offer))
+    for part in re.split(r"[.!?;\n]+", text):
+        part = _ASK_LEAD.sub("", part.strip())
+        if not part or _QUESTION_LEAD.match(part) or not _CHANGE_WORDS.search(part):
+            continue
+        if off and not _OFF_WORDS.search(part):
+            continue
+        if not off and str(value).lower() == "on" and _OFF_WORDS.search(part) \
+                and not re.search(r"\bon\b", part):
+            continue
+        about = _topic(part)
+        if re.search(r"\b(?:it|that|this|them)\b", part):
+            about |= _topic(before)
+        if names & about or re.search(
+                r"\b(?:louder|quieter|softer|slower|faster|shorter|longer|deeper|higher)\b", part):
+            return True
+    return False
+
+
+def _changed_line(changed) -> str:
+    """What the owner is told about settings this turn really changed."""
+    lines = []
+    for said, can_undo in changed or ():
+        tail = ' Say "undo" to put it back.' if can_undo else " Tell me if you want it put back."
+        lines.append(f"Setting changed: {str(said).rstrip()}{tail}")
+    return "\n".join(lines)
+
+
+_REMOVAL_ASK = re.compile(
+    r"\b(?:take\b[^.?!\n]{0,60}\boff|remove|delete|cross(?:ed)?\b[^.?!\n]{0,40}\boff|"
+    r"get rid of|scratch)\b", re.I)
+_ADD_ASK = re.compile(r"\b(?:add|put|instead|replace|swap)\b", re.I)
+TODO_NOT_ADDED = (
+    "refused: the owner asked to take something off, not to add it, so nothing was added. "
+    "Say plainly whether it came off; if you could not remove it, say that.")
+
+
+def _removal_only(watch) -> bool:
+    words = str(getattr(watch, "ask_words", None) or "")
+    return bool(_REMOVAL_ASK.search(words)) and not _ADD_ASK.search(words)
+
+
 def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
                    *, watch: "_TurnWatch") -> None:
     """One change_setting call - the whole of the model-facing settings tool.
@@ -27116,6 +27657,8 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         return stop(CARD_LIMIT_ERROR.format(n=CARDS_PER_TURN))
     value = str(args.get("value") or "").strip().lower()
     asked = str(args.get("setting") or "").strip()
+    if not _asked_for_change(watch, asked, value):
+        return stop(SETTINGS_NOT_ASKED)
     try:
         import jarvis_settings_registry as R
     except Exception as exc:
@@ -27255,6 +27798,7 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
     receipt_before = None
     receipt_since = ""
     receipt_q = None
+    receipted = False
     if receipt_f is not None:
         try:
             import jarvis_quick as receipt_q
@@ -27285,8 +27829,11 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
                                  **receipt_f}, summary, since=receipt_since,
                 own_tool=receipt_q._self_receipt_tool(str(key)),
                 receipt_id=getattr(got, "receipt_id", ""))
+            receipted = True
         except Exception:                   # noqa: BLE001 - the change already happened
             pass
+    if ok and not waiting and hasattr(watch, "changed"):
+        watch.changed.append((said or f"{key} is now {value}.", receipted))
     if waiting:
         # The setting's own card is up, raised from the setter. It IS a card
         # this turn raised, so it counts against CARDS_PER_TURN like any other:
@@ -28127,7 +28674,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # tool validating its own arguments, e.g. {"days_ahead": "seven"} - comes
     # back as a tool RESULT the model can read and retry from.
     try:
-        if (name in (GRANT_TOOL, REVOKE_TOOL)
+        if name == PLAN_TOOL and tool.prepare is _prepare_github_plan:
+            state, plan_text = tool.prepare(args, watch)
+        elif (name in (GRANT_TOOL, REVOKE_TOOL)
                 and tool.prepare in (_prepare_web_search_grant,
                                      _prepare_stop_web_search)):
             # The two web-search-grant tools need the TURN's own conversation
@@ -28423,6 +28972,15 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "outcome": "no card needed" if ran else "refused"})
         return
 
+    if name == PLAN_TOOL and isinstance(state, dict) and state.get("problem"):
+        # A plan the card cannot name exactly is never put to the owner.
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content(
+                          {"ok": False,
+                           "error": f"refused: {state['problem']}. Nobody was asked."})})
+        steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+        say_step("tool_refused", name)
+        return
     if name in (GRANT_TOOL, REVOKE_TOOL):
         # Nothing to ask about: no conversation id to scope a grant to, or a
         # grant already on for this chat. Refused BEFORE any card is raised - a
@@ -28631,7 +29189,14 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # one, when Lockdown is on, when the mode is off, and when this chat has no
     # live approval - see _github_fix_write_grant.
     github_fix_grant = _github_fix_write_grant(watch, name, action_name, args)
-    if (pre_approved is None and github_fix_grant is None
+    # A plan card or trusted mode (jarvis_trusted.py): a covered write raises no
+    # card; one an approved plan did not name says so at the top of its card.
+    cover = ({"run": False, "new": ""} if pre_approved is not None
+             or github_fix_grant is not None
+             else _github_window(watch, name, args, state, action_name))
+    if cover.get("new"):
+        plan_text = f"{cover['new']}\n\n{plan_text}"
+    if (pre_approved is None and github_fix_grant is None and not cover.get("run")
             and _card_would_be_cut(name, action_name, plan_text)):
         # Refused BEFORE a card is raised - see _card_would_be_cut.
         convo.append({"role": "tool",
@@ -28663,7 +29228,7 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         say_step("tool_refused", name)
         return
     if (pre_approved is None and watch.cards >= _card_limit(watch, name)
-            and not lights_ok and github_fix_grant is None
+            and not lights_ok and github_fix_grant is None and not cover.get("run")
             and _would_ask(name, action_name)):
         # Refused BEFORE a card is raised - see CARDS_PER_TURN.
         convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
@@ -28688,8 +29253,10 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         own `plan.says`, with the exact command, folder, SDK, JDK and the
         download disclosure - the one thing the owner is approving."""
         words = (plan_text if (name in (SEND_FILE_TOOL, ANDROID_APP_TOOL)
-                               or name in PROJECT_TOOLS)
+                               or name in PROJECT_TOOLS or name == PLAN_TOOL)
                  else _gate_prompt(name, args))
+        if cover.get("new"):
+            words = f"{cover['new']}\n\n{words}"
         if name in (SEND_TEXT_TOOL, SEND_MESSAGE_TOOL):
             words = plan_text
         if on_pc:
@@ -28720,6 +29287,11 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # the gate and not an approval - nobody is asked, and the audit log
         # says so.
         verdict = _LightsNoCard()
+    elif cover.get("run"):
+        # A person approved a plan card naming this write, or opened trusted
+        # mode: the same "yes a person gave earlier" shape as the line below.
+        # jarvis_grants has already written the `granted` line.
+        verdict = _GrantedByStanding()
     elif github_fix_grant is not None:
         # COVERED BY THE MODE'S OWN CARD: a person approved full GitHub mode in
         # this chat, and that card's words said the fix loop's file writes would
@@ -28910,6 +29482,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # and the only thing that says which chat's grant to write or
             # clear. See WEB_SEARCH_GRANT and _prepare_web_search_grant.
             kwargs["watch"] = watch
+        if name == CONVERSATION_FIND_TOOL:
+            # So the search can leave out the chat it was asked in.
+            kwargs["watch"] = watch
         if name == "propose_plan":
             # The extra context this ONE tool's execute() needs to dispatch
             # each of its own steps through the exact same per-tool
@@ -29056,6 +29631,14 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         if task_id is not None and isinstance(result, dict):
             result = _after_task(tc, task_id, name, action_name, state, result)
         step["ok"] = isinstance(result, dict) and result.get("ok") is True
+        if cover.get("run"):
+            try:
+                import jarvis_trusted
+                line = jarvis_trusted.did(cover, step["ok"])
+                if line and tell_owner is not None:
+                    tell_owner(line)
+            except Exception:
+                pass
         if (not step["ok"] and name in GITHUB_ACTION_TOOLS
                 and pre_approved is None and tell_owner is not None
                 and _a_person_said_yes(verdict)):
@@ -29116,7 +29699,12 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
         return reply({"ok": False, "error": WEB_SEARCH_OFF})
     try:
         s = WS.settings()
-        p = WS.plan(args.get("query", ""), s=s)
+        # "Near me": the owner's saved town, when their own message asks
+        # (jarvis_search.with_town). Never in a temporary chat.
+        asked = args.get("query", "")
+        query = WS.with_town(asked, getattr(watch, "newest_own_words", ""),
+                             bool(getattr(watch, "off_record", True)), s=s)
+        p = WS.for_chat(WS.plan(query, s=s), watch.owner_words)
     except Exception as exc:
         steps.append({"tool": name, "ran": False, "ok": False, "outcome": "unknown"})
         say_step("tool_finished", name, ok=False)
@@ -29129,7 +29717,10 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
         steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
         say_step("tool_refused", name)
         return reply(WS.tool_result(WS.run(p, approved=True)))
-    lines = web_search_card_lines(watch, bool(s.get("ask_every_time")), p.query)
+    # The town is the owner's own choice, so it does not count as a saved fact
+    # slipping in: the checks read the words without it. A card shows them all.
+    lines = web_search_card_lines(watch, bool(s.get("ask_every_time")),
+                                  p.query if query == asked else str(asked))
     # THE CONVERSATION-SCOPED APPROVAL (WEB_SEARCH_GRANT above): while one is
     # live for THIS chat, the search's own card is not raised and the search
     # runs - that is the one thing the owner approved, in this one chat.
@@ -29142,6 +29733,10 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     # is sent, and every other tool still asks under its own action.
     grant = None if _lockdown_on() else web_search_grant(watch.conversation_id)
     step = {"tool": name, "ran": False, "ok": False, "outcome": "no card needed"}
+    # Opening the top results too (jarvis_search.read_top). Not under
+    # Lockdown, and not when the owner set page reading to "never".
+    read_pages = (WS.will_read_pages(s) and not _lockdown_on()
+                  and _tier_of("read_web_page") != "never")
     if grant is not None and lines:
         # "granted" is the turn's own record that this search ran with nobody
         # asked because a standing approval covered it, and it is only ever
@@ -29163,6 +29758,8 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
         """This search's card words: (detail, prompt). One place, so the card
         a person approves and a carried search's check are built the same way."""
         text = WS.describe(p) + "\n\n" + "\n".join(lines)
+        if read_pages:
+            text = f"{text}\n\n{WS.READ_CARD_LINE}"
         shaped = watch.shaped_by(args)
         if shaped:
             text = f"{text}\n\nWhat shaped this request:\n{shaped}"
@@ -29272,6 +29869,13 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
     step["ran"] = True
     try:
         result = WS.tool_result(WS.run(p, approved=True))
+        # A standing approval that replaced a warning card covers the search
+        # only: in that turn no page is opened.
+        if (read_pages and result.get("ok") is True and not watch.stopped()
+                and (pre_approved is not None or not (grant is not None and lines))):
+            pages = WS.read_top(result.get("results"))
+            if pages:
+                result = dict(result, pages=pages)
     except Exception as exc:
         result = {"ok": False, "error": f"{type(exc).__name__}: the search failed. Nothing "
                                         f"else was tried."}

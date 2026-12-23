@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -114,6 +113,11 @@ internal fun RemindersScreen(
     var readError by remember { mutableStateOf<String?>(null) }
     var busyId by remember { mutableStateOf<String?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
+    // The row being changed ("Edit").
+    var editing by remember { mutableStateOf<Schedule.Job?>(null) }
+    editing?.let { job ->
+        ScheduleEditDialog(job, canAct, onSaid = { said = it }, onClose = { editing = null })
+    }
     // Which of the two choices is on show. Saved by value, so a rotation comes
     // back on the same one instead of jumping to the reminders.
     var tab by rememberSaveable { mutableStateOf(Reminders.DEFAULT_TAB) }
@@ -225,7 +229,7 @@ internal fun RemindersScreen(
     // times stay, so a timer still counts down; only the owner's words go.
     val shown = view?.let { if (privateHidden) Schedule.hide(it) else it }
 
-    Column(modifier.fillMaxSize().glassPage(chrome)) {
+    Column(modifier.fillMaxSize().background(chrome.surface0)) {
         TopBar(
             Reminders.TITLE,
             onBack,
@@ -354,6 +358,7 @@ internal fun RemindersScreen(
                                     canAct && busyId == null,
                                     onSaid = { s -> said = s },
                                     onHelp = onHelp,
+                                    onEdit = { editing = it },
                                 ) { a -> act(job, a) }
                             }
                         }
@@ -367,6 +372,7 @@ internal fun RemindersScreen(
                                 canAct && busyId == null,
                                 carry = Reminders.itemTag(job, list.todoMode),
                                 onHelp = onHelp,
+                                onEdit = { editing = it },
                             ) { a -> act(job, a) }
                         }
                     }
@@ -465,6 +471,7 @@ internal fun RemindersScreen(
                                     canAct && busyId == null,
                                     onSaid = { s -> said = s },
                                     onAnswer = { p, b -> answer(job, p, b) },
+                                    onEdit = { editing = it },
                                 ) { a -> act(job, a) }
                             }
                             // "Also on my phone": the one line saying what it

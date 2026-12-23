@@ -517,7 +517,7 @@ def _port_words(down: list) -> str:
     words = (" Not back yet: the model server on port " +
              ", ".join(str(p) for p in down) + ".")
     if 11450 in down:
-        words += " Apply your Coding or Medical preset again to bring the big model back."
+        words += " Open Presets and pick your preset again to bring the big model back."
     return words
 
 

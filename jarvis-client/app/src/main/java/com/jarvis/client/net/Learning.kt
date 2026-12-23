@@ -215,6 +215,9 @@ enum class MemoryCardKind {
     /** Something new to remember. Keep or Discard. */
     NEW_FACT,
 
+    /** "Are these the same?" about two names. No fact changes either way. */
+    MERGE,
+
     /** A new fact that would replace (retire) an old one. */
     CORRECTION,
 
@@ -287,6 +290,13 @@ object MemoryCards {
      */
     const val CORRECTION_SOURCE = "feedback_correction"
 
+    /** `jarvis_extract.MERGE_SOURCE`: "are these the same?" (the desktop's words). */
+    const val MERGE_SOURCE = "entity_merge"
+    const val MERGE_ACCEPT = "Yes, the same"
+    const val MERGE_DISCARD = "No, keep them apart"
+    const val MERGE_EXPLAINER =
+        "Saying yes joins them. No fact is changed, added or forgotten either way."
+
     /** `source` of a card queued from a "Remember:" message. */
     const val REMEMBER_SOURCE = "remember"
 
@@ -304,7 +314,7 @@ object MemoryCards {
      * never asks, so it no longer uses the day's card up before the phone or
      * the Brain window can show it.
      */
-    const val PENDING_PATH = "/api/memory/pending?retire_cards=1&sleep_offer=1"
+    const val PENDING_PATH = "/api/memory/pending?retire_cards=1&sleep_offer=1&merge_cards=1"
 
     const val KEEP_BOTH_PATH = "/api/memory/keep_both"
 
@@ -387,6 +397,23 @@ object MemoryCards {
         // exactly. One source: the constants in [MemoryCards].
         val fromFeedbackCorrection = source == CORRECTION_SOURCE
         val fromFeedbackRetire = source == RETIRE_SOURCE
+        if (source == MERGE_SOURCE) {
+            return MemoryCardView(
+                id = id,
+                kind = MemoryCardKind.MERGE,
+                fact = text ?: "(no text)",
+                replaces = null,
+                reason = null,
+                acceptLabel = MERGE_ACCEPT,
+                discardLabel = MERGE_DISCARD,
+                explainer = MERGE_EXPLAINER,
+                bothAreTrue = false,
+                warnings = emptyList(),
+                checked = null,
+                ownWords = false,
+                sourceLine = null,
+            )
+        }
         val kind = when {
             fromFeedbackRetire -> MemoryCardKind.RETIRE
             hasTarget || fromFeedbackCorrection -> MemoryCardKind.CORRECTION

@@ -1,0 +1,546 @@
+[
+ {
+  "name": "plain chat answer shows nothing",
+  "input": {
+   "log": [],
+   "busy": true,
+   "paused": false,
+   "card": null,
+   "title": null,
+   "plan": null,
+   "before": null
+  },
+  "view": null
+ },
+ {
+  "name": "a card with no tool run shows nothing",
+  "input": {
+   "log": [],
+   "busy": true,
+   "paused": false,
+   "card": "Send an email",
+   "title": null,
+   "plan": null,
+   "before": null
+  },
+  "view": null
+ },
+ {
+  "name": "GitHub work waiting for an OK",
+  "input": {
+   "log": [
+    {
+     "phase": "tool_started",
+     "tool": "github_create_repo"
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "github_create_repo",
+     "ok": true
+    },
+    {
+     "phase": "tool_started",
+     "tool": "github_fix_and_push"
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "github_fix_and_push",
+     "ok": true
+    },
+    {
+     "phase": "tool_started",
+     "tool": "shell_exec"
+    }
+   ],
+   "busy": true,
+   "paused": false,
+   "card": "Run a command",
+   "title": null,
+   "plan": null,
+   "before": null
+  },
+  "view": {
+   "title": "GitHub work",
+   "count": "Number of steps not known yet",
+   "earlier": 0,
+   "rows": [
+    {
+     "mark": "done",
+     "text": "Created a project on GitHub",
+     "review": false
+    },
+    {
+     "mark": "done",
+     "text": "Changed files and pushed them",
+     "review": false
+    },
+    {
+     "mark": "waiting",
+     "text": "Waiting for your OK: run a command",
+     "review": true
+    }
+   ],
+   "problem": null,
+   "changed": null
+  }
+ },
+ {
+  "name": "card raised before the tool started uses its title",
+  "input": {
+   "log": [
+    {
+     "phase": "tool_started",
+     "tool": "web_search"
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "web_search",
+     "ok": true
+    }
+   ],
+   "busy": true,
+   "paused": false,
+   "card": "Send an email",
+   "title": null,
+   "plan": null,
+   "before": null
+  },
+  "view": {
+   "title": "Research",
+   "count": "Number of steps not known yet",
+   "earlier": 0,
+   "rows": [
+    {
+     "mark": "done",
+     "text": "Searched the web",
+     "review": false
+    },
+    {
+     "mark": "waiting",
+     "text": "Waiting for your OK: Send an email",
+     "review": true
+    }
+   ],
+   "problem": null,
+   "changed": null
+  }
+ },
+ {
+  "name": "repeated failures are one line",
+  "input": {
+   "log": [
+    {
+     "phase": "tool_started",
+     "tool": "github_read_file"
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "github_read_file",
+     "ok": false
+    },
+    {
+     "phase": "tool_started",
+     "tool": "github_read_file"
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "github_read_file",
+     "ok": false
+    },
+    {
+     "phase": "tool_started",
+     "tool": "github_read_file"
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "github_read_file",
+     "ok": false
+    },
+    {
+     "phase": "tool_started",
+     "tool": "github_read_file"
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "github_read_file",
+     "ok": false
+    },
+    {
+     "phase": "tool_started",
+     "tool": "web_search"
+    }
+   ],
+   "busy": true,
+   "paused": false,
+   "card": null,
+   "title": null,
+   "plan": null,
+   "before": null
+  },
+  "view": {
+   "title": "GitHub work",
+   "count": "Number of steps not known yet",
+   "earlier": 0,
+   "rows": [
+    {
+     "mark": "current",
+     "text": "Searching the web",
+     "review": false
+    }
+   ],
+   "problem": "Problem: couldn't read a file on GitHub (tried 4 times)",
+   "changed": null
+  }
+ },
+ {
+  "name": "a failure that later worked is not a problem",
+  "input": {
+   "log": [
+    {
+     "phase": "tool_started",
+     "tool": "web_search"
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "web_search",
+     "ok": false
+    },
+    {
+     "phase": "tool_started",
+     "tool": "web_search"
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "web_search",
+     "ok": true
+    }
+   ],
+   "busy": false,
+   "paused": false,
+   "card": null,
+   "title": null,
+   "plan": null,
+   "before": null
+  },
+  "view": {
+   "title": "Research",
+   "count": "Finished",
+   "earlier": 0,
+   "rows": [
+    {
+     "mark": "done",
+     "text": "Searched the web",
+     "review": false
+    }
+   ],
+   "problem": null,
+   "changed": null
+  }
+ },
+ {
+  "name": "refused is said once and not as a failure too",
+  "input": {
+   "log": [
+    {
+     "phase": "tool_refused",
+     "tool": "send_email"
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "send_email",
+     "ok": false
+    }
+   ],
+   "busy": true,
+   "paused": false,
+   "card": null,
+   "title": null,
+   "plan": null,
+   "before": null
+  },
+  "view": {
+   "title": "Working on your request",
+   "count": "Number of steps not known yet",
+   "earlier": 0,
+   "rows": [
+    {
+     "mark": "current",
+     "text": "Working out the next step",
+     "review": false
+    }
+   ],
+   "problem": "Problem: not allowed to send an email",
+   "changed": null
+  }
+ },
+ {
+  "name": "repeats fold and older rows are counted",
+  "input": {
+   "log": [
+    {
+     "phase": "tool_finished",
+     "tool": "file_read",
+     "ok": true
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "file_read",
+     "ok": true
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "web_search",
+     "ok": true
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "calculator",
+     "ok": true
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "notes_search",
+     "ok": true
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "some_new_tool",
+     "ok": true
+    },
+    {
+     "phase": "tool_finished",
+     "tool": "calendar_read",
+     "ok": true
+    }
+   ],
+   "busy": false,
+   "paused": false,
+   "card": null,
+   "title": "Plan the trip",
+   "plan": null,
+   "before": null
+  },
+  "view": {
+   "title": "Plan the trip",
+   "count": "Finished",
+   "earlier": 2,
+   "rows": [
+    {
+     "mark": "done",
+     "text": "Did a calculation",
+     "review": false
+    },
+    {
+     "mark": "done",
+     "text": "Searched your notes",
+     "review": false
+    },
+    {
+     "mark": "done",
+     "text": "Did a step",
+     "review": false
+    },
+    {
+     "mark": "done",
+     "text": "Checked your calendar",
+     "review": false
+    }
+   ],
+   "problem": null,
+   "changed": null
+  }
+ },
+ {
+  "name": "paused",
+  "input": {
+   "log": [
+    {
+     "phase": "tool_finished",
+     "tool": "github_pr_scan",
+     "ok": true
+    },
+    {
+     "phase": "tool_started",
+     "tool": "github_merge_pr"
+    }
+   ],
+   "busy": true,
+   "paused": true,
+   "card": null,
+   "title": null,
+   "plan": null,
+   "before": null
+  },
+  "view": {
+   "title": "GitHub work",
+   "count": "Number of steps not known yet",
+   "earlier": 0,
+   "rows": [
+    {
+     "mark": "done",
+     "text": "Checked your open pull requests",
+     "review": false
+    },
+    {
+     "mark": "current",
+     "text": "Paused: merge the pull request",
+     "review": false
+    }
+   ],
+   "problem": null,
+   "changed": null
+  }
+ },
+ {
+  "name": "device steps have a known count",
+  "input": {
+   "log": [
+    {
+     "phase": "tool_started",
+     "tool": "control_computer"
+    },
+    {
+     "device": {
+      "step": 1,
+      "of": 5,
+      "action": "a click",
+      "where": "PC"
+     }
+    },
+    {
+     "device": {
+      "step": 2,
+      "of": 5,
+      "action": "typing",
+      "where": "PC"
+     }
+    }
+   ],
+   "busy": true,
+   "paused": false,
+   "card": null,
+   "title": null,
+   "plan": null,
+   "before": null
+  },
+  "view": {
+   "title": "Working on your PC",
+   "count": "Step 2 of 5",
+   "earlier": 0,
+   "rows": [
+    {
+     "mark": "done",
+     "text": "A click · PC",
+     "review": false
+    },
+    {
+     "mark": "current",
+     "text": "Typing · PC",
+     "review": false
+    },
+    {
+     "mark": "todo",
+     "text": "3 more steps",
+     "review": false
+    }
+   ],
+   "problem": null,
+   "changed": null
+  }
+ },
+ {
+  "name": "a known plan shows what is still to do",
+  "input": {
+   "log": [],
+   "busy": true,
+   "paused": false,
+   "card": "Run a command",
+   "title": "Add multiply to your test project",
+   "plan": {
+    "tools": [
+     "github_create_repo",
+     "github_fix_and_push",
+     "shell_exec",
+     "github_open_pr",
+     "github_ci_status"
+    ],
+    "at": 2
+   },
+   "before": null
+  },
+  "view": {
+   "title": "Add multiply to your test project",
+   "count": "Step 3 of 5",
+   "earlier": 0,
+   "rows": [
+    {
+     "mark": "done",
+     "text": "Created a project on GitHub",
+     "review": false
+    },
+    {
+     "mark": "done",
+     "text": "Changed files and pushed them",
+     "review": false
+    },
+    {
+     "mark": "waiting",
+     "text": "Waiting for your OK: run a command",
+     "review": true
+    },
+    {
+     "mark": "todo",
+     "text": "Open a pull request",
+     "review": false
+    },
+    {
+     "mark": "todo",
+     "text": "Check GitHub's tests",
+     "review": false
+    }
+   ],
+   "problem": null,
+   "changed": null
+  }
+ },
+ {
+  "name": "a changed plan says what changed",
+  "input": {
+   "log": [],
+   "busy": true,
+   "paused": false,
+   "card": null,
+   "title": null,
+   "plan": {
+    "tools": [
+     "web_search",
+     "draft_email"
+    ],
+    "at": 0
+   },
+   "before": [
+    "web_search",
+    "send_email"
+   ]
+  },
+  "view": {
+   "title": "Working on your request",
+   "count": "Step 1 of 2",
+   "earlier": 0,
+   "rows": [
+    {
+     "mark": "current",
+     "text": "Searching the web",
+     "review": false
+    },
+    {
+     "mark": "todo",
+     "text": "Write an email draft",
+     "review": false
+    }
+   ],
+   "problem": null,
+   "changed": "Plan changed: added: write an email draft; removed: send an email"
+  }
+ }
+]

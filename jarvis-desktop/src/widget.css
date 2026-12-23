@@ -371,10 +371,10 @@ body {
   background: var(--bad);
   box-shadow: 0 0 6px var(--bad-fill);
   transition:
-    background 200ms var(--ease),
-    border-radius 200ms var(--ease),
-    transform 200ms var(--ease),
-    box-shadow 200ms var(--ease);
+    background calc(200ms * var(--pace, 1)) var(--ease),
+    border-radius calc(200ms * var(--pace, 1)) var(--ease),
+    transform calc(200ms * var(--pace, 1)) var(--ease),
+    box-shadow calc(200ms * var(--pace, 1)) var(--ease);
 }
 
 .dot.online {
@@ -456,9 +456,9 @@ body {
   font-size: var(--text-2xs);
   cursor: pointer;
   transition:
-    color 140ms var(--ease),
-    border-color 140ms var(--ease),
-    background 140ms var(--ease);
+    color calc(140ms * var(--pace, 1)) var(--ease),
+    border-color calc(140ms * var(--pace, 1)) var(--ease),
+    background calc(140ms * var(--pace, 1)) var(--ease);
 }
 
 .icon-btn:hover {
@@ -498,7 +498,7 @@ body {
 }
 
 .toggle-btn svg {
-  transition: transform 200ms var(--ease);
+  transition: transform calc(200ms * var(--pace, 1)) var(--ease);
 }
 
 [data-state="expanded"] .toggle-btn svg {
@@ -609,7 +609,7 @@ body {
      frame also costs a DWM recomposite of the whole window rect. scaleX is
      compositor-only and free. */
   transform-origin: left center;
-  transition: transform 400ms var(--ease);
+  transition: transform calc(400ms * var(--pace, 1)) var(--ease);
 }
 
 /* The bar warms as the resource saturates — readable without the number. */
@@ -750,7 +750,7 @@ body {
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
-  transition: filter 140ms var(--ease), background 140ms var(--ease);
+  transition: filter calc(140ms * var(--pace, 1)) var(--ease), background calc(140ms * var(--pace, 1)) var(--ease);
 }
 
 .appr-option:hover:not(:disabled) {
@@ -931,8 +931,8 @@ body {
   font-weight: 650;
   cursor: pointer;
   transition:
-    filter 140ms var(--ease),
-    background 140ms var(--ease);
+    filter calc(140ms * var(--pace, 1)) var(--ease),
+    background calc(140ms * var(--pace, 1)) var(--ease);
 }
 
 .btn:focus-visible {
@@ -1176,6 +1176,18 @@ body {
     outline-offset: 2px;
   }
 }
+
+/* The bar is a fixed 320px. With note buttons on it the route pill was cut to
+   "O..."; the pill now always shows its whole word, the buttons sit closer,
+   and with two or more note buttons the temperature (also in the open card)
+   steps aside. */
+.widget-bar { gap: 6px; }
+.widget-bar .route-pill { min-width: max-content; }
+.widget-bar .quick-actions { gap: 2px; }
+.widget-bar .quick-actions .icon-btn:not(.pin-btn):not(.toggle-btn):not(#btn-settings) { padding-inline: 4px; min-width: 0; }
+.widget-bar:has(.quick-actions #btn-quick-log:not([hidden]) ~ #btn-quick-joplin:not([hidden])) .status-indicator .val,
+.widget-bar:has(.quick-actions #btn-quick-log:not([hidden]) ~ #btn-quick-obs:not([hidden])) .status-indicator .val,
+.widget-bar:has(.quick-actions #btn-quick-joplin:not([hidden]) ~ #btn-quick-obs:not([hidden])) .status-indicator .val { display: none; }
 
 /* "Needs your yes": a filled amber label with a hand, used for a waiting
    approval card and nothing else. Cautions stay text and outlines, so the two

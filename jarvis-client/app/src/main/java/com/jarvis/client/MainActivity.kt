@@ -17,8 +17,11 @@ import android.provider.Settings
 import android.util.Rational
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -1002,7 +1005,13 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         // An NFC tag that opened Atlas reads as the app's own action from here on.
         intent?.let { setIntent(fromNfcTag(it, announce = savedInstanceState == null)) }
-        enableEdgeToEdge()
+        // The app is dark whatever the phone is set to. The automatic bar style
+        // drew black icons on it, and a white strip at the bottom, on a phone in
+        // light mode (field test, 2026-12-22).
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         // Restored BEFORE the first composition, so the sheet is composed on
         // the first frame and its `rememberSaveable` note text is found again.
         quickNoteOpen.value = savedInstanceState?.getBoolean(STATE_QUICK_NOTE_OPEN) == true
@@ -1644,6 +1653,8 @@ class MainActivity : FragmentActivity() {
         // Sent as the question's `provenance` - chat history, JARVIS-API.md
         // section 18. Saveable alongside the draft it describes.
         var draftPasted by rememberSaveable { mutableStateOf(false) }
+        // Whether the prompt coach wrote or added to the words in the box.
+        var draftCoached by rememberSaveable { mutableStateOf(false) }
         // Text shared from another app, held apart from the draft as the
         // "Shared text" chip above the box, and sent as its OWN message,
         // tagged "shared", right before the owner's typed one (section 18).
@@ -2084,6 +2095,7 @@ class MainActivity : FragmentActivity() {
         val faceSerious by JarvisRuntime.faceSerious.collectAsState()
         val power by JarvisRuntime.power.collectAsState()
         val lockdown by JarvisRuntime.lockdown.collectAsState()
+        val trusted by JarvisRuntime.trusted.collectAsState()
 
         // "Photo to reminder": the PC's proposal for the attached picture.
         // Nothing is set up until one of its buttons is tapped; the add is
@@ -2545,10 +2557,20 @@ class MainActivity : FragmentActivity() {
                 // The glass look (2026-12-19): a paint choice in the Look
                 // record, the same save the Appearance buttons make.
                 "glass" -> {
-                    val want = com.jarvis.client.data.GlassPref.byId(change.value)
                     val nowLook = appearance.look.value
-                    if (nowLook.glass == want) JarvisRuntime.setNotice(already)
-                    else appearance.setLook(nowLook.copy(glass = want))
+                    val wantLook = when (change.value) {
+                        "off", "on" -> nowLook.copy(glass = com.jarvis.client.data.GlassPref.byId(change.value))
+                        "more", "less" -> nowLook.copy(
+                            glass = com.jarvis.client.data.GlassPref.ON,
+                            glassLevel = nowLook.glassLevel.step(change.value == "more"),
+                        )
+                        else -> nowLook.copy(
+                            glass = com.jarvis.client.data.GlassPref.ON,
+                            glassLevel = com.jarvis.client.data.GlassLevel.byId(change.value),
+                        )
+                    }
+                    if (nowLook == wantLook) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(wantLook)
                 }
                 // How switches move (2026-12-20): the same save the Appearance
                 // buttons make.
@@ -3286,9 +3308,6 @@ class MainActivity : FragmentActivity() {
             // step by having the same three names.
             edges = PlateEdges.valueOf(look.edges.name),
             transitions = look.transitions,
-            // The glass look, mapped by name like the edges above: the store's
-            // GlassPref and the theme's GlassMode keep the same three names.
-            glass = com.jarvis.client.ui.theme.GlassMode.valueOf(look.glass.name),
             switchStyle = com.jarvis.client.ui.theme.SwitchStyle.valueOf(look.toggleStyle.name),
             motionChoice = look.motionChoice,
         ) {
@@ -3347,6 +3366,10 @@ class MainActivity : FragmentActivity() {
                 // how the gap was found; one inset on the root covers those
                 // too, and a screen never repeats another screen's inset.
                 .imePadding()
+                // A tablet or a turned phone: keep the content a comfortable
+                // width in the middle instead of stretching every row.
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = com.jarvis.client.net.ScreenFit.CONTENT_MAX_DP.dp)
             // Calm motion for the face: the owner's Motion choice, or the
             // phone's own "remove animations", read from the same flag the
             // theme's Motion already reads. Only ever slows the face.
@@ -3661,6 +3684,17 @@ class MainActivity : FragmentActivity() {
                 return@JarvisTheme
             }
 
+            // The live activity panel (ui/ActivityPanelView.kt): a small pill in
+            // its own row above the screen while Atlas works, and the panel it
+            // opens. Opening a card from it is the same path as the waiting line.
+            com.jarvis.client.ui.ActivityPanelHost(
+                pending = pending,
+                onOpenCard = { id ->
+                    nav.resetTo(Screen.HOME)
+                    focusApproval.value = id
+                    scope.launch { JarvisRuntime.refreshPending() }
+                },
+            ) {
             // A short fade between screens (screens-13), or an instant cut when
             // the owner turned transitions off or the phone asks for less
             // motion. Each screen draws from `screen`, not `nav.current`:
@@ -4327,6 +4361,7 @@ class MainActivity : FragmentActivity() {
                             // Reminders' "Help with this". Nothing is sent.
                             onBenchInChat = { words ->
                                 draftPasted = false
+                                draftCoached = false
                                 draft = words
                                 nav.resetTo(Screen.HOME)
                             },
@@ -4377,6 +4412,7 @@ class MainActivity : FragmentActivity() {
                                     draft = got.text
                                     // Copied words are never learned as typed ones.
                                     draftPasted = true
+                                    draftCoached = false
                                 }
                                 nav.resetTo(Screen.HOME)
                             }
@@ -4496,6 +4532,7 @@ class MainActivity : FragmentActivity() {
                         // the chat box and Home opens. Nothing is sent.
                         onHelp = { words ->
                             draftPasted = false
+                            draftCoached = false
                             draft = words
                             nav.resetTo(Screen.HOME)
                         },
@@ -5252,6 +5289,7 @@ class MainActivity : FragmentActivity() {
                             showPrivateBusy = ownerCheckBusy.value,
                             noticeProblem = shownProblem,
                             lockdown = lockdown,
+                            trusted = trusted,
                             promptCoach = promptCoach,
                         ),
                         // A lambda, so a streamed token redraws the reply and
@@ -5275,7 +5313,20 @@ class MainActivity : FragmentActivity() {
                             HomeActions(
                                 onDraftChange = {
                                     draftPasted = Provenance.pastedAfter(draftPasted, draft, it)
+                                    draftCoached = Provenance.coachedAfter(draftCoached, draft, it)
                                     draft = it
+                                },
+                                onCoachDraft = { words ->
+                                    // Read BEFORE the box changes: what was there,
+                                    // and what the coach was shown of the chat.
+                                    val tag = Provenance.coachedTag(
+                                        Provenance.forComposer(draftPasted, draftCoached && draft.isNotEmpty()),
+                                        chat.thread.value.takeLast(PromptCoach.MAX_TURNS)
+                                            .flatMap { ex -> ex.asked.map { it.provenance } },
+                                    )
+                                    draftPasted = tag == Provenance.PASTED
+                                    draftCoached = tag == Provenance.SUGGESTION
+                                    draft = words
                                 },
                                 onDropShared = { sharedHeld = null },
                                 // The standing model line's ONE action
@@ -5313,7 +5364,7 @@ class MainActivity : FragmentActivity() {
                                     // Where the words came from, and any shared
                                     // text held beside them - both read NOW,
                                     // as the question goes (section 18).
-                                    val tag = Provenance.forComposer(draftPasted)
+                                    val tag = Provenance.forComposer(draftPasted, draftCoached)
                                     val shared = sharedHeld
                                     // `#log`, `#obs`, `#joplin` ... at the start
                                     // files the rest as a note instead of asking
@@ -5346,6 +5397,7 @@ class MainActivity : FragmentActivity() {
                                             if (draft == text) {
                                                 draft = ""
                                                 draftPasted = false
+                                                draftCoached = false
                                             }
                                         }
                                     } else if (note != null) {
@@ -5353,11 +5405,13 @@ class MainActivity : FragmentActivity() {
                                             if (JarvisRuntime.fileChatNote(note) && draft == text) {
                                                 draft = ""
                                                 draftPasted = false
+                                                draftCoached = false
                                             }
                                         }
                                     } else if (pic == null) {
                                         draft = ""
                                         draftPasted = false
+                                        draftCoached = false
                                         sharedHeld = null
                                         // The chip goes as the bytes leave: a
                                         // name left behind would look attached
@@ -5388,6 +5442,7 @@ class MainActivity : FragmentActivity() {
                                             } else {
                                                 draft = ""
                                                 draftPasted = false
+                                                draftCoached = false
                                                 if (sharedHeld == shared) sharedHeld = null
                                                 picture.value = null
                                                 attachedFile.value = null
@@ -5426,17 +5481,19 @@ class MainActivity : FragmentActivity() {
                                             taskRunning = JarvisRuntime.taskProgress.value.taskRunning,
                                             sideInFlight = JarvisRuntime.sideQuestions.inFlight(),
                                         ) &&
-                                        JarvisRuntime.askOnTheSide(text, Provenance.forComposer(draftPasted))
+                                        JarvisRuntime.askOnTheSide(text, Provenance.forComposer(draftPasted, draftCoached))
                                     if (aside) {
                                         draft = ""
                                         draftPasted = false
+                                        draftCoached = false
                                     } else if (!plain) {
                                         JarvisRuntime.setNotice(com.jarvis.client.net.FollowUpQueue.ONLY_WORDS)
                                     } else {
-                                        when (JarvisRuntime.followUps.add(text, Provenance.forComposer(draftPasted))) {
+                                        when (JarvisRuntime.followUps.add(text, Provenance.forComposer(draftPasted, draftCoached))) {
                                             com.jarvis.client.net.FollowUpQueue.Add.ADDED -> {
                                                 draft = ""
                                                 draftPasted = false
+                                                draftCoached = false
                                                 JarvisRuntime.kickFollowUps()
                                             }
                                             com.jarvis.client.net.FollowUpQueue.Add.FULL ->
@@ -5454,12 +5511,19 @@ class MainActivity : FragmentActivity() {
                                         val from = chat.thread.value.lastOrNull { it.question == words }
                                             ?.asked?.lastOrNull()?.provenance
                                         draft = words
-                                        draftPasted = from != Provenance.TYPED && from != Provenance.VOICE
+                                        draftCoached = from == Provenance.SUGGESTION
+                                        draftPasted = !draftCoached &&
+                                            from != Provenance.TYPED && from != Provenance.VOICE
                                     } else {
                                         android.widget.Toast.makeText(
                                             this@MainActivity, "Clear the box first.", android.widget.Toast.LENGTH_SHORT,
                                         ).show()
                                     }
+                                },
+                                onReplyTo = { part ->
+                                    draft = com.jarvis.client.net.ReplyQuote.draft(part, draft)
+                                    // Quoted words are Atlas's, never learned as typed ones.
+                                    draftPasted = true
                                 },
                                 onEditQueued = { id ->
                                     // Only into an empty box: a half-typed message is never overwritten.
@@ -5467,6 +5531,7 @@ class MainActivity : FragmentActivity() {
                                         JarvisRuntime.followUps.remove(id)?.let {
                                             draft = it.text
                                             draftPasted = it.provenance == Provenance.PASTED
+                                            draftCoached = it.provenance == Provenance.SUGGESTION
                                         }
                                     }
                                 },
@@ -5980,18 +6045,10 @@ class MainActivity : FragmentActivity() {
                 still = stillAnimal,
                 reduced = calmMotion,
             )
-            // The live activity panel (ui/ActivityPanelView.kt): a small pill at
-            // the top while Atlas works, and the panel it opens. Drawn last so it
-            // sits above the screen, and outside NavScreens so a screen change
-            // never draws two. Outside the pill and the panel, touches pass
-            // through. Opening a card from it is the same path as the line above.
-            com.jarvis.client.ui.ActivityPanelHost(
-                pending = pending,
-                onOpenCard = { id ->
-                    nav.resetTo(Screen.HOME)
-                    focusApproval.value = id
-                    scope.launch { JarvisRuntime.refreshPending() }
-                },
+            }
+            // "Connect my Gmail": the PC's card, typed here (2026-12-23).
+            com.jarvis.client.ui.screens.ConnectAccountHost(
+                save = { card, typed -> signedConnectSave(card, typed) },
             )
         }
     }
@@ -6189,6 +6246,62 @@ class MainActivity : FragmentActivity() {
                 false
             }
         }
+    }
+
+    /**
+     * Saving a connect card (2026-12-23): the same signature a risky approval
+     * needs, over the card's own words, then the typed values go to the PC.
+     */
+    private suspend fun signedConnectSave(
+        card: com.jarvis.client.net.ConnectAccount.Card,
+        typed: Map<String, String>,
+    ): Pair<String, Boolean> {
+        val read = JarvisRuntime.signedApprovalRead()
+        val path = SignedApproval.pathFor(true, read?.state)
+        val device = read?.device
+        if (path != SignedApproval.Path.SIGNED || device == null) {
+            val words = SignedApproval.noticeFor(path) ?: SignedApproval.OFFER_WORDS
+            return "$words Turn it on in Settings, Devices." to false
+        }
+        val (challenge, why) = JarvisRuntime.connectChallenge(card)
+        if (challenge == null) return why to false
+        val key = try {
+            ApprovalKey.newSignature()
+        } catch (e: KeyPermanentlyInvalidatedException) {
+            return SignedApproval.OFFER_AGAIN_WORDS to false
+        } catch (e: Exception) {
+            return SignedApproval.SIGN_FAILED to false
+        }
+        val s = currentSecurity()
+        var result: BiometricGate.Signed? = null
+        val outcome = withOwnerCheck {
+            val signed = BiometricGate.sign(this, card.item(), s.method, key)
+            result = signed
+            signed.outcome
+        }
+        when (val verdict = SecurityRules.afterApprovalCheck(s, outcome)) {
+            SecurityRules.Verdict.Go -> Unit
+            is SecurityRules.Verdict.Stop -> return (verdict.say ?: "Not saved.") to false
+        }
+        val unlocked = result?.signature ?: return SignedApproval.SIGN_FAILED to false
+        val der = try {
+            unlocked.update(
+                SignedApproval.signedMessage(
+                    card.id,
+                    com.jarvis.client.net.ConnectAccount.SIGN_ACTION,
+                    challenge.nonce,
+                    card.wordsSha256(),
+                ),
+            )
+            unlocked.sign()
+        } catch (e: java.security.GeneralSecurityException) {
+            return SignedApproval.SIGN_FAILED to false
+        }
+        return JarvisRuntime.connectSave(
+            card,
+            typed,
+            SignedApproval.Signature(device, challenge.nonce, SignedApproval.b64url(der)),
+        )
     }
 
     /**

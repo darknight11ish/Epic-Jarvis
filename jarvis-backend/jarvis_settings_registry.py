@@ -150,6 +150,7 @@ exact wording and exact refusal shapes - read it before changing either.
 """
 from __future__ import annotations
 
+import contextvars
 import re
 import threading
 import uuid
@@ -581,6 +582,16 @@ SECTIONS: tuple = (
     # its own Settings row for picture mode).
     Section("screen-look", ("look at this and watch with me", "look at this", "watch with me", "looking at my screen",
                             "watch with me settings", "the screen settings")),
+    # "Docker" (the owner's request of 2026-10-09: "add more docker integration
+    # into jarvis that can be toggled with settings inside both the android app
+    # and desktop program"; docs/DOCKER-INTEGRATION-DESIGN.md). Docker is used
+    # for exactly one thing today - SearXNG, the default web-search provider
+    # (jarvis_search.py:121-122, needs_docker at :1303) - and it is started by
+    # hand. This is the section for managing that: the containers on Jarvis's
+    # own list (jarvis_docker.py's SERVICES), their state, and a start or stop
+    # for one. A card on the desktop and a Settings row on the phone, both fed
+    # by the same words from the PC - `jarvis_docker.WORDS`, one table.
+    Section("docker", ("docker", "docker settings", "the containers", "containers")),
     # The headless browser, Obscura (2026-09-29): its own card on the desktop
     # and its own Settings row on the phone - the switch, which browser Jarvis
     # uses, and the install line.
@@ -3139,6 +3150,20 @@ SETTINGS_ROWS: tuple = (
         has_detail=True,
         fallback=True),
     SettingRow(
+        "dk-auto-box",
+        None,
+        "",
+        "dk-auto-label",
+        "dk-auto-detail",
+        'Start web search by itself',
+        '',
+        37,
+        "docker",
+        "desktop",
+        indent=12,
+        has_detail=True,
+        fallback=True),
+    SettingRow(
         "spd-accept",
         None,
         "spd-accept-wrap",
@@ -3146,7 +3171,7 @@ SETTINGS_ROWS: tuple = (
         "",
         '',
         "",
-        37,
+        38,
         "spending",
         "desktop",
         indent=12,
@@ -3163,7 +3188,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Turn on Picture mode (slow)',
         "",
-        38,
+        39,
         "screen-look",
         "desktop",
         indent=10,
@@ -3176,7 +3201,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas use the windowless browser (Obscura)',
         "",
-        39,
+        40,
         "browser-engine",
         "desktop",
         indent=10,
@@ -3205,7 +3230,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Making pictures',
         "",
-        40,
+        41,
         "pictures",
         "desktop",
         indent=10,
@@ -3218,7 +3243,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas Desktop start and stop Atlas',
         "",
-        41,
+        42,
         "start-jarvis",
         "desktop",
         indent=10),
@@ -3230,7 +3255,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Start Atlas Desktop when Windows starts',
         "",
-        42,
+        43,
         "more-options",
         "desktop",
         indent=10),
@@ -3246,7 +3271,7 @@ SETTINGS_ROWS: tuple = (
         "",
         'Let Atlas run small Python scripts for sums and averages',
         "",
-        43,
+        44,
         "sandbox",
         "desktop",
         indent=10,
@@ -3259,7 +3284,7 @@ SETTINGS_ROWS: tuple = (
         "hf-enabled-detail",
         'Hands-free mode',
         '',
-        44,
+        45,
         "handsfree",
         "desktop",
         indent=10,
@@ -5017,23 +5042,29 @@ APP_SETTINGS: tuple = (
                choices=_THEME_CHOICES),
     # The glass look (2026-12-19, the owner: "I really like the glass widgets
     # on ios. Can we integrate the full glass widgets as an option into
-    # atlas"). Off by default. Full is see-through panels with a soft blur
-    # and a light edge; Lite keeps the see-through panels and the edge and
-    # drops the blur, for a phone or PC where blur is slow. Each app keeps its
-    # own (desktop: glass-look.js; phone: Look.glass), and on the phone it
-    # also dresses the home screen widgets. Paint only: it changes no
-    # permission, reaches nothing and approves nothing, so no card.
+    # atlas"). Off by default, and Off or On: floating things only (the
+    # owner, 2026-12-22) - the PC's bar and widget, the phone's home screen
+    # widgets. "Full" and "lite" were the older choices and now mean On. Each
+    # app keeps its own (desktop: glass-look.js; phone: Look.glass). Paint
+    # only: it changes no permission, reaches nothing and approves nothing.
     AppSetting("glass", "Glass look", (APP_PC, APP_PHONE),
                ("the glass look", "glass look", "glass", "the glass style",
                 "glass style", "the glass effect", "glass effect", "glass mode",
                 "the frosted glass look", "frosted glass", "the frosted look",
-                "frosted look", "liquid glass", "the liquid glass look"),
-               choices=(("off", "off"), ("none", "off"), ("full", "full"),
-                        ("full glass", "full"), ("on", "full"), ("lite", "lite"),
-                        ("lite glass", "lite"), ("lighter", "lite"),
-                        ("the lite version", "lite"), ("no blur", "lite"),
-                        ("without blur", "lite")),
-               on_value="full", off_value="off",
+                "frosted look", "liquid glass", "the liquid glass look",
+                "the glass widgets", "glass widgets", "the glass widget", "glass widget",
+                "the glass transparency", "glass transparency", "the glass strength",
+                "glass strength"),
+               choices=(("off", "off"), ("none", "off"), ("on", "on"),
+                        ("full", "on"), ("full glass", "on"), ("lite", "on"),
+                        ("lite glass", "on"),
+                        # How see-through (2026-12-23): turns the look on too.
+                        ("low", "low"), ("low transparency", "low"),
+                        ("medium", "medium"), ("medium transparency", "medium"),
+                        ("high", "high"), ("high transparency", "high"),
+                        ("more transparent", "more"), ("more see through", "more"),
+                        ("less transparent", "less"), ("less see through", "less")),
+               on_value="on", off_value="off",
                noun="the glass look"),
     # The floating "Atlas needs you" card (2026-12-19, the owner, of Claude
     # Duet's floating "Claude needs you" card: "I like this mini screen
@@ -5068,7 +5099,9 @@ APP_SETTINGS: tuple = (
     AppSetting("answer_steps", "Steps under answers", (APP_PC, APP_PHONE),
                ("steps under answers", "the steps under answers", "answer steps",
                 "the answer steps", "steps on answers", "the steps on answers",
-                "the step checklist", "step checklist", "the steps checklist"),
+                "the step checklist", "step checklist", "the steps checklist",
+                "tool steps under answers", "the tool steps under answers",
+                "tool steps under the answers", "the tool steps under the answers"),
                noun="steps under answers"),
     # Tokens and speed under answers (2026-12-22, the owner's ask): the
     # answer's token counts and tokens per second, from `: jarvis-usage`.
@@ -5152,11 +5185,17 @@ def app_setting_for_row(dom_id: str) -> Optional[AppSetting]:
 def find_app_setting(words: str) -> Optional[AppSetting]:
     """The app setting a WHOLE name belongs to, or None. Closed-world: a
     sentence naming nothing here falls through untouched."""
-    bare = _bare(words)
+    # "under your answers" is "under answers": Atlas Live missed it and the
+    # model then claimed a change (field test of 2026-12-23).
+    def same(x):
+        return re.sub(r"\bunder (?:your|my|the) (?:answers|replies)\b", "under answers",
+                      _bare(x))
+
+    bare = same(words)
     if not bare:
         return None
     for a in APP_SETTINGS:
-        if any(bare == _bare(n) for n in a.names):
+        if any(bare == same(n) for n in a.names):
             return a
     return None
 
@@ -5178,6 +5217,8 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
                 f"change it when you ask from there."), None
     place = _APP_PLACE[surface]
     shown = setting.value_words(value)
+    if setting.key == "glass":
+        return _glass_words(value, place), {"key": setting.key, "value": value}
     if setting.key == "floating_size":
         return _floating_size_words(value, surface, place), {"key": setting.key, "value": value}
     if setting.key == "text_size":
@@ -5206,9 +5247,6 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     if setting.key == "needs_you_card" and value:
         lead += (" It shows while an approval card waits, on every screen but the "
                  "main one, and only opens the card - Approve and Deny stay on the card.")
-    if setting.key == "glass" and value == "full":
-        lead += (" If it feels slow, say \"set the glass look to lite\" - it keeps the "
-                 "see-through panels and drops the blur.")
     if setting.key == "floating_icon" and value:
         lead += (" If the phone has not been allowed to draw over other apps yet, it "
                  "says so and shows you where to allow it - Android asks you that once.")
@@ -5217,6 +5255,24 @@ def app_setting_words(setting: AppSetting, value, surface: str) -> tuple:
     # AppSettingRoute.kt).
     wire = value if setting.choices else ("on" if value else "off")
     return lead + undo, {"key": setting.key, "value": wire}
+
+
+def _glass_words(value: str, place: str) -> str:
+    """The answer for the glass look and how see-through it is (2026-12-23).
+    A strength also turns the look on, and the answer says so."""
+    off = 'To undo it, say "turn off the glass look".'
+    if value == "off":
+        return f"On {place}, turning off the glass look. To undo it, say \"turn on the glass look\"."
+    if value == "on":
+        return (f"On {place}, turning on the glass look. For how see-through it is, say "
+                f"\"set glass transparency to low\" (or medium or high). {off}")
+    if value in ("more", "less"):
+        back = "less" if value == "more" else "more"
+        return (f"On {place}, turning on the glass look and making it one step {value} "
+                f"see-through, if there is a step left. To change it back, say "
+                f"\"make the glass {back} transparent\".")
+    return (f"On {place}, turning on the glass look with {value} transparency. To change it, "
+            f"say \"set glass transparency to low\" (or medium or high). {off}")
 
 
 def _text_size_words(value: str, place: str) -> str:
@@ -5684,6 +5740,41 @@ def set_my_voice(value: str, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+def _set_face_through_older_server():
+    """`_appearance_set_face` for a server that can save the appearance but is
+    too old to have it, or None.
+
+    Field test of 2026-12-22: updates deliver this file, but a server already
+    patched kept the older appearance code, so asking for a face told the owner
+    to run a script. That older save REPLACES the whole document, so the stored
+    state colours are sent back with the new face; if they cannot be read,
+    nothing is saved.
+    """
+    save = _hud_function("_appearance_save")
+    view = _hud_function("_appearance_view")
+    if save is None or view is None:
+        return None
+
+    def set_face_now(face_id: str):
+        rows = _face_rows()
+        if not rows:
+            return 503, {"reason": "The list of faces was not found on this PC, so "
+                                   "nothing was changed."}
+        if face_id not in {row["id"] for row in rows}:
+            return 400, {"faces": [row["name"] for row in rows]}
+        stored = view()
+        if (not isinstance(stored, dict) or stored.get("available") is False
+                or stored.get("error")):
+            return 503, {"reason": "The saved appearance could not be read, so "
+                                   "nothing was changed."}
+        body = {"face": face_id, "bindings": dict(stored.get("bindings") or {})}
+        if stored.get("galaxy"):
+            body["galaxy"] = stored["galaxy"]
+        return save(body)
+
+    return set_face_now
+
+
 def set_face(value: str, *, peer=None, local=None) -> Outcome:
     """ONE face, at once, from either app or by asking - cosmetic, no card.
 
@@ -5696,13 +5787,13 @@ def set_face(value: str, *, peer=None, local=None) -> Outcome:
     animal-voice question belongs to the Faces window, not to a chat turn that
     would be answering it for the owner.
     """
-    fn = _hud_function("_appearance_set_face")
+    fn = _hud_function("_appearance_set_face") or _set_face_through_older_server()
     if fn is None:
-        # Honesty path: the repo ships patches, and this PC may not have run
-        # this one. Words, never a traceback and never a silent success.
-        return Outcome(False, "This PC's Jarvis cannot change the face by "
-                              "asking yet - run apply-patches.ps1. Nothing was "
-                              "changed.")
+        # A server with no way to save a face at all. Words, never a traceback
+        # and never a silent success.
+        return Outcome(False, "This PC's copy of Atlas is too old to change the "
+                              "face by asking. Pick it in the Faces window "
+                              "instead. Nothing was changed.")
     code, out = fn(str(value))
     if code >= 400:
         out = out if isinstance(out, dict) else {}
@@ -9518,12 +9609,26 @@ def _chat_card_gate(action: str, detail: dict, prompt: str):
     return JL._gate(action, detail, prompt)
 
 
-def chat_change_card(setting, value) -> str:
+#: How long a chat turn waits for its card. The phone gives up on a silent chat
+#: after 90 seconds and says Atlas took too long (field test 2026-12-23: a Deny
+#: tapped after 130 seconds), so the answer goes out well before that.
+CHAT_CARD_WAIT_SECONDS = 60.0
+CHAT_CARD_STILL_WAITING = ("The card is still waiting on your approvals list. Nothing "
+                           "changes unless you approve it.")
+_APPROVED_LATE = threading.local()
+
+
+def chat_change_card(setting, value, again: Optional[Callable] = None) -> str:
     """Put one chat-asked change to the owner on a card first.
 
     "" means go ahead (approved, not needed, or the owner's own tier for this
     action is auto); otherwise the sentence to answer with, and nothing has
-    been written."""
+    been written.
+
+    With `again` (the change, run once more from the start) the answer does not
+    wait past `CHAT_CARD_WAIT_SECONDS`; a yes given later runs `again`."""
+    if getattr(_APPROVED_LATE, "yes", False):
+        return ""
     try:
         needs, was, now = chat_change_needs_card(setting, value)
     except Exception:                       # noqa: BLE001 - never guess a direction
@@ -9541,6 +9646,39 @@ def chat_change_card(setting, value) -> str:
     detail = {"text": prompt, "what": str(title).lower(), "was": was, "now": now,
               "setting": setting.key, "asked_in_chat": True,
               "leaves_this_pc": False}
+    if again is None:
+        return _chat_card_answer(detail, prompt)
+    answer: list = []
+    gave_up = threading.Event()
+    done = threading.Event()
+    lock = threading.Lock()
+
+    def ask() -> None:
+        said = _chat_card_answer(detail, prompt)
+        with lock:
+            answer.append(said)
+            done.set()
+            late = gave_up.is_set()
+        if late and not said:
+            _APPROVED_LATE.yes = True
+            try:
+                again()
+            finally:
+                _APPROVED_LATE.yes = False
+
+    # The turn's own context (Incognito and the like) goes with it.
+    threading.Thread(target=contextvars.copy_context().run, args=(ask,),
+                     daemon=True, name="jarvis-chat-card").start()
+    done.wait(CHAT_CARD_WAIT_SECONDS)
+    with lock:
+        if answer:
+            return answer[0]
+        gave_up.set()
+    return CHAT_CARD_STILL_WAITING
+
+
+def _chat_card_answer(detail: dict, prompt: str) -> str:
+    """Ask, wait, and say "" for go ahead or why not."""
     try:
         verdict = _chat_card_gate(CHAT_CHANGE_ACTION, detail, prompt)
     except Exception:                       # noqa: BLE001 - said, never swallowed

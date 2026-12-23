@@ -223,3 +223,7 @@ jarvis_plugins/
 skills-off/
 skills-incoming/
 skills-quarantine/
+
+# The prompt coach blind test (tools/prompt_coach_blind_test.py): private.
+prompt-coach-questions.txt
+prompt-coach-results.txt

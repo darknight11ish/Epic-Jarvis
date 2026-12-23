@@ -118,8 +118,11 @@ def t_the_page_lists_every_action():
     # not a row in a group.
     shown = set(ids) | set(AF.OLDER_NAMES) | {AF.BROWSER_ACTION, AF.APP_NOTES_ACTION}
     check("the browser choice has its block", AF.view(here=False)["browser"]["choices"])
-    check("every action a card can name is on the page",
-          not [a for a in W.TITLES if a not in shown], [a for a in W.TITLES if a not in shown])
+    # "connect_account" has card words because the phone signs its connect card
+    # under that name (jarvis_connect_account.SIGN_ACTION). The gate card itself
+    # is change_own_config, which has its own row.
+    unlisted = [a for a in W.TITLES if a not in shown and a != "connect_account"]
+    check("every action a card can name is on the page", not unlisted, unlisted)
     check("an older name's row is on the page, and the older name is not",
           all(new in ids and old not in ids for old, new in AF.OLDER_NAMES.items()))
     check("each is listed once", len(ids) == len(set(ids)))
@@ -931,8 +934,9 @@ def t_offering_a_tool_is_a_different_thing_from_loosening():
           set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH) == own,
           sorted(own ^ (set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH))))
     check("the exceptions are the sandbox, the product check, the two "
-          "web-search grant tools and the cloud escalation switch",
-          set(AF.NOT_A_SWITCH) == {"run_data_script", "product_check"}
+          "web-search grant tools, the GitHub plan card and the cloud "
+          "escalation switch",
+          set(AF.NOT_A_SWITCH) == {"run_data_script", "product_check", "github_plan"}
           | set(AG.GRANT_ASK_TOOLS) | set(AG.RIDES_WITH_SETTINGS)
           and AF.CLOUD_RIDES_WITH_SETTINGS == AG.RIDES_WITH_SETTINGS,
           AF.NOT_A_SWITCH)

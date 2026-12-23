@@ -1,0 +1,1 @@
+- **2026-12-22 — Glass on floating things only:** asked where the glass look should appear, the owner picked "Floating things": only the bar and widgets, a simple Off or On; a saved Full or Lite becomes On; High Contrast stays solid.

@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -79,7 +78,7 @@ fun PinnedScreen(
     val total = pins.size + pcRows.size
     val now = rememberTickingNow(total)
 
-    Column(modifier.fillMaxSize().glassPage(chrome)) {
+    Column(modifier.fillMaxSize().background(chrome.surface0)) {
         TopBar(
             ChatPins.TITLE,
             onBack,

@@ -1016,7 +1016,8 @@ def t_merge_and_push_exist_only_behind_their_own_cards():
               "comment, dispatch a workflow, use a gist, close or reopen more "
               "than one issue at a time, or delete/close repositories or "
               "branches; every merge, push, edit, review, label change or issue "
-              "close requires its own approval card."), GH.never_words())
+              "close needs your yes: its own approval card, a plan card that "
+              "names it, or a trusted hour you opened."), GH.never_words())
     check("the module names every ban that remains",
           {"force_push", "squash_merge", "rebase_merge", "admin_bypass",
            "auto_merge", "bypass_required_checks", "push_to_main",
@@ -1274,6 +1275,9 @@ def t_the_gate_knows_the_ten_tools_and_six_actions():
         # GitHub tools, and its action is the mode's own card. It shares the
         # `github` prefix only because it is the mode's name.
         "github_mode": "github_mode",
+        # The plan card (2026-12-23): one card for one job's writes, gated
+        # under its own name like the mode's card above.
+        "github_plan": "github_plan",
     }
     for tool, action in EXPECTED.items():
         check(f"the gate maps {tool} to {action}",

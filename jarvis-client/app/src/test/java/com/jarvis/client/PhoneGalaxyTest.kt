@@ -325,7 +325,8 @@ class PhoneGalaxyTest {
         // changes a saved fact or a name, checked in the shipped source: a
         // write added here fails, rather than being noticed later.
         val writes = listOf(
-            "forgetAutoFact", "eraseFact", "pinFact", "unpinFact",
+            // Reword and Forget of one fact are allowed (owner, 2026-12-23).
+            "eraseFact", "pinFact", "unpinFact",
             "markShared", "unmarkShared", "forgetRange", "memoryErase",
             "entitiesMerge", "entitiesRename", "entitiesForget", "entityForget",
             "linkEntities", "mergeEntities", "renameEntity", "forgetEntity",

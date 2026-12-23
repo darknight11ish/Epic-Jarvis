@@ -3,7 +3,7 @@
 The owner's feature list, as data: 193 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 c554723d4fcec2b07b49e32cc52e7b5b3e3ae8415e9343c401e38f8a0f744c4c); the apps' Features pages read their own
+`features/features.json` (sha256 d8c53f18e780d54a54759cac5c64f75704794c4c8e4e375d5b867be8ea08697e); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "c554723d4fcec2b07b49e32cc52e7b5b3e3ae8415e9343c401e38f8a0f744c4c"
+SOURCE_SHA256 = "d8c53f18e780d54a54759cac5c64f75704794c4c8e4e375d5b867be8ea08697e"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -37,9 +37,9 @@ FEATURES = (
         "id": "prompt-coach",
         "group": "Talking",
         "title": "Check a prompt before you send it",
-        "what": "Press Coach this beside the box you type in and Jarvis reads what you wrote - not to answer it, but to say what is missing: a score, up to four gaps with the smallest fix for each, questions it would have to ask, and one rewritten version of your request.",
+        "what": "Press Coach this above the box you type in and Atlas reads what you wrote - not to answer it, but to say what is missing: a score, up to four gaps with the smallest fix for each, questions it would have to ask, and one rewritten version of your request.",
         "where": "Settings, Prompt coach, to turn it on. Then the Coach this button appears in the Jarvis bar on the PC and on the phone. Read the advice, then press Send mine, Send the suggestion, or Add this beside one fix to put that one clarification after your own words.",
-        "asks": "No card, either way. Turning it on and turning it off both happen at once, because it reads words the chat is about to send to the same model on your own PC anyway, takes no action, and opens no way out of the PC.",
+        "asks": "Turning the coach on or off needs no card: both happen at once, because it reads words the chat is about to send to the same model on your own PC anyway, takes no action, and opens no way out of the PC. One setting does need your approval to turn on: whether a sent suggestion counts as your own words for learning. It is off unless you say so.",
         "limit": "It never sends anything by itself, and it never REPLACES your words unless you pick the rewritten one - Add this only adds a clarification after what you wrote. A low score does not stop you sending what you wrote. It runs on the small model on this PC, so its advice is sometimes wrong and it misses things a bigger model would catch.",
         "surface": "both",
         "covers": ["settings.prompt-coach", "how-it-talks"],
@@ -2050,13 +2050,12 @@ FEATURES = (
         "group": "The PC itself",
         "title": "Docker containers Jarvis ships",
         "what": "List the Docker containers Jarvis ships (such as its own SearXNG) and start or stop one.",
-        "where": "Routes only, no app page: GET /api/docker/containers and /api/docker/service. The Docker plugin ships the containers.",
-        "asks": "Starting a container is the give-more direction and must ask (tier ask); stopping is the give-less direction and is instant unless your settings make it ask. Listing is free.",
+        "where": "Settings, Docker (in both apps): a list with Start and Stop, and a switch to start web search by itself.",
+        "asks": "Starting a container asks with a card; stopping is instant unless your settings make it ask. Turning on starting web search by itself asks once, and turning it off is instant. Listing is free.",
         "limit": "Only the containers Jarvis itself ships; it never pulls a new image.",
-        "surface": "desktop",
-        "surface_reason": "Docker runs on this PC only; the phone has no Docker screen.",
+        "surface": "both",
         "aliases": ["docker", "containers", "manages docker containers"],
-        "covers": ["docker-containers"],
+        "covers": ["docker-containers", "settings.docker"],
     },
     {
         "id": "model-knowledge",

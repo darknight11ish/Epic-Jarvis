@@ -104,6 +104,7 @@ pub mod cloud_kinds;
 pub mod commands;
 pub mod crash_notes;
 pub mod devices;
+pub mod docker;
 pub mod draw_sleep;
 pub mod email_sending;
 pub mod focus_presets;
@@ -125,6 +126,8 @@ pub mod hud_nav;
 pub mod hud_proxy;
 pub mod hud_schedule;
 pub mod hud_secret_handoff;
+#[cfg(windows)]
+pub mod instance_guard;
 pub mod keep_awake;
 pub mod limits;
 pub mod live;
@@ -1150,6 +1153,19 @@ pub fn run() {
     // creation - all of it, above) leaves a note behind too. Never changes
     // what a panic does; see crash_notes.rs's own doc comment.
     crash_notes::install_panic_hook();
+    #[cfg(windows)]
+    if !autostart::restart_after_a_crash() {
+        logfile::log("[jarvis] Windows will not restart this app after a crash");
+    }
+
+    // The plugin below runs a second copy when the first holds its lock but has
+    // no window yet (or no longer). See instance_guard.rs.
+    let context = tauri::generate_context!();
+    #[cfg(windows)]
+    let Some(starting) = instance_guard::enter(&context.config().identifier) else {
+        eprintln!("[jarvis] another copy is running and did not answer; not starting a second");
+        return;
+    };
 
     let mut builder = tauri::Builder::default();
 
@@ -2068,6 +2084,7 @@ pub fn run() {
             // own decision of 2026-10-08): the choice, and the ONE approval card
             // (with Windows Hello, on this PC) that choosing "Keep offering it"
             // raises. Settings only.
+            docker::docker_containers,
             handoff::handoff_mode,
             // What a captcha does about the browser window it is blocking
             // (handoff.rs `handoff_front`; the owner's decision of 2026-10-09:
@@ -2322,7 +2339,10 @@ pub fn run() {
     });
 
     let app = builder
-        .setup(|app| {
+        .setup(move |app| {
+            // Every plugin is set up by now, the single-instance window included.
+            #[cfg(windows)]
+            starting.done();
             let handle = app.handle().clone();
 
             // FIRST, before anything that might fail. Until this runs, every
@@ -2662,7 +2682,7 @@ pub fn run() {
 
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("failed to build the Jarvis Desktop application");
 
     app.run(|app, event| match event {

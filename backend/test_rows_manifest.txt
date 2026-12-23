@@ -221,6 +221,7 @@ toggle br-senders
 toggle coach-enabled
 toggle cv-better-switch
 toggle cv-face-switch
+toggle dk-auto-box
 toggle face-auto
 toggle floating-click-through
 toggle floating-enabled

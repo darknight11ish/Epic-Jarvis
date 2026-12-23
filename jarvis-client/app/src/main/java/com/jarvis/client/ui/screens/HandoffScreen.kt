@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
@@ -173,7 +172,7 @@ fun HandoffScreen(
     val site = offer?.site ?: ""
     val subtitle = offer?.let { "${it.site}: ${Handoff.reasonWords(it.reason)}" }
 
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding().imePadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding().imePadding()) {
         TopBar(Handoff.TITLE, onBack = onBack, subtitle = subtitle)
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -296,7 +295,7 @@ fun HandoffScreen(
                     }
                 }
 
-                Text(Handoff.THEN_RESUME, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                Text(if (offer?.kind == "browser") Handoff.THEN_BROWSER else Handoff.THEN_RESUME, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                 Text(Handoff.NEW_WINDOW, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

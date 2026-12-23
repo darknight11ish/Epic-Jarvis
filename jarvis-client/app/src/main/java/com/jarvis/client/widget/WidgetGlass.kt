@@ -8,6 +8,7 @@ import androidx.glance.background
 import androidx.glance.unit.ColorProvider
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.R
+import com.jarvis.client.data.GlassLevel
 import com.jarvis.client.data.GlassPref
 
 /**
@@ -15,13 +16,11 @@ import com.jarvis.client.data.GlassPref
  * really like the glass widgets on ios. Can we integrate the full glass
  * widgets as an option into atlas").
  *
- * While the phone's Glass look ([GlassPref], Settings, Appearance) is Full or
- * Lite, every Atlas widget's card is drawn from [R.drawable.widget_glass]
- * instead of its solid colour: a dark tint the wallpaper shows faintly
- * through, a light sheen fading down from the top and a light rim. Full and
- * Lite look the same here: a widget cannot blur the wallpaper behind it
- * (`RemoteViews` has no blur at all), so the blur that sets Full apart inside
- * the app does not exist on a home screen. That is said in Settings too.
+ * While the phone's Glass look ([GlassPref], Settings, Appearance) is On,
+ * every Atlas widget's card is drawn from [R.drawable.widget_glass] instead of
+ * its solid colour: a dark tint the wallpaper shows faintly through, a light
+ * sheen fading down from the top and a light rim. A widget cannot blur the
+ * wallpaper behind it (`RemoteViews` has no blur at all).
  *
  * Words never change: they keep the widgets' own solid colours, and
  * `WidgetGlassTest` holds them to 4.5:1 over a white and a black wallpaper
@@ -33,9 +32,30 @@ import com.jarvis.client.data.GlassPref
  */
 internal object WidgetGlass {
 
-    /** The tint over the wallpaper: #0A1119 at 0xDB (86%). Mirrors widget_glass.xml. */
+    /** The tint over the wallpaper: #0A1119. */
     const val TINT_RGB = 0x0A1119
-    const val TINT_ALPHA = 0xDB
+
+    /**
+     * How much of the tint each strength keeps, mirrored by the drawables. High
+     * (0xDB, 86%) is as see-through as the widgets' words allow: GlassTest
+     * holds every level to 4.5:1 over a white and a black wallpaper.
+     */
+    fun tintAlpha(level: GlassLevel): Int = when (level) {
+        GlassLevel.LOW -> 0xF0
+        GlassLevel.MEDIUM -> 0xE6
+        GlassLevel.HIGH -> 0xDB
+    }
+
+    /** The drawable for one strength; [round] is the quick-link card's. */
+    fun drawable(level: GlassLevel, round: Boolean): Int = when (level) {
+        GlassLevel.LOW -> if (round) R.drawable.widget_glass_low_round else R.drawable.widget_glass_low
+        GlassLevel.MEDIUM -> if (round) R.drawable.widget_glass_round else R.drawable.widget_glass
+        GlassLevel.HIGH -> if (round) R.drawable.widget_glass_high_round else R.drawable.widget_glass_high
+    }
+
+    /** The strength picked, Medium before the app has ever run. */
+    private fun level(): GlassLevel =
+        runCatching { JarvisRuntime.appearance.look.value.glassLevel }.getOrDefault(GlassLevel.MEDIUM)
 
     /** The sheen's strongest point, at the top edge: white at 0x0A (4%). */
     const val SHEEN_ALPHA = 0x0A
@@ -63,7 +83,7 @@ internal object WidgetGlass {
         round: Boolean = false,
     ): GlanceModifier =
         if (glass) {
-            background(ImageProvider(if (round) R.drawable.widget_glass_round else R.drawable.widget_glass))
+            background(ImageProvider(drawable(level(), round)))
                 .cornerRadius(radius)
         } else {
             background(solid).cornerRadius(radius)
@@ -77,10 +97,10 @@ internal object WidgetGlass {
      * sheen is strongest) over a wallpaper of [wallpaperRgb]. Pure, for the
      * contrast test.
      */
-    fun worstGround(wallpaperRgb: Int): Int {
+    fun worstGround(wallpaperRgb: Int, level: GlassLevel = GlassLevel.HIGH): Int {
         fun ch(rgb: Int, shift: Int) = (rgb shr shift) and 0xFF
         val out = intArrayOf(16, 8, 0).map { s ->
-            val tinted = mix(ch(TINT_RGB, s), ch(wallpaperRgb, s), TINT_ALPHA)
+            val tinted = mix(ch(TINT_RGB, s), ch(wallpaperRgb, s), tintAlpha(level))
             mix(0xFF, tinted, SHEEN_ALPHA)
         }
         return (out[0] shl 16) or (out[1] shl 8) or out[2]

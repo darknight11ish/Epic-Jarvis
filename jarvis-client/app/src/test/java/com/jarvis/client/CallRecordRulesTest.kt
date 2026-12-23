@@ -333,6 +333,21 @@ class CallRecordRulesTest {
         assertEquals(Event.OWNER_STOP, CallRecordRules.eventOf("stop"))
         assertNull(CallRecordRules.eventOf("pause"))
     }
+
+    @Test
+    fun `near silence warns at three minutes and stops at six`() {
+        val silent = ByteArray(CallRecordRules.SAMPLE_RATE * CallRecordRules.BYTES_PER_SAMPLE)
+        // Every sample 0x2000: a quarter of full scale.
+        val talk = ByteArray(silent.size) { if (it % 2 == 0) 0 else 0x20 }
+        val quiet = CallRecordRules.Quiet()
+        val first = (1..CallRecordRules.QUIET_WARN_SECS).map { quiet.push(silent) }
+        assertEquals(CallRecordRules.Hush.WARN, first.last())
+        assertEquals(1, first.count { it != CallRecordRules.Hush.CARRY })
+        val rest = (CallRecordRules.QUIET_WARN_SECS + 1..CallRecordRules.QUIET_STOP_SECS).map { quiet.push(silent) }
+        assertEquals(CallRecordRules.Hush.STOP, rest.last())
+        assertEquals(CallRecordRules.Hush.CARRY, quiet.push(talk))
+        assertEquals(0, quiet.seconds)
+    }
 }
 
 /** A recording in progress with [bytes] already cut, for the endings above. */

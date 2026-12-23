@@ -1424,8 +1424,41 @@ fn now_ms() -> u128 {
 pub fn notify(app: &AppHandle, title: &str, body: &str) {
     use tauri_plugin_notification::NotificationExt;
 
+    let body = short_toast(body);
     if let Err(err) = app.notification().builder().title(title).body(body).show() {
         eprintln!("[jarvis] notification failed: {err}");
+    }
+}
+
+/// The longest body a Windows toast is given. The full words stay where the
+/// notice came from, in the app.
+const TOAST_BODY_MAX: usize = 200;
+
+/// `body` cut to a short toast, at a word where there is one. Every sender goes
+/// through [`notify`], so this covers them all.
+fn short_toast(body: &str) -> String {
+    if body.chars().count() <= TOAST_BODY_MAX {
+        return body.to_string();
+    }
+    let cut: String = body.chars().take(TOAST_BODY_MAX - 1).collect();
+    let cut = match cut.rfind(char::is_whitespace) {
+        Some(at) if at > cut.len() / 2 => &cut[..at],
+        _ => cut.as_str(),
+    };
+    format!("{}\u{2026}", cut.trim_end())
+}
+
+#[cfg(test)]
+mod short_toast_tests {
+    use super::{short_toast, TOAST_BODY_MAX};
+
+    #[test]
+    fn a_long_body_is_cut_and_a_short_one_is_not() {
+        assert_eq!(short_toast("Done."), "Done.");
+        let long = "pull request waiting; ".repeat(50);
+        let short = short_toast(&long);
+        assert!(short.chars().count() <= TOAST_BODY_MAX);
+        assert!(short.ends_with('\u{2026}'));
     }
 }
 
@@ -7163,7 +7196,7 @@ pub fn toggle_hud(app: AppHandle) -> Result<bool, String> {
 /// Grows or shrinks the quickbar so the streaming answer card fits underneath
 /// the input. The frontend calls this whenever the card's height changes.
 #[tauri::command]
-pub fn resize_quickbar(app: AppHandle, height: f64) -> Result<(), String> {
+pub fn resize_quickbar(app: AppHandle, height: f64) -> Result<Option<f64>, String> {
     windows::resize_quickbar(&app, height).map_err(|e| e.to_string())
 }
 

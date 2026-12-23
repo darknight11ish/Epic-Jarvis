@@ -112,7 +112,8 @@ def expected_tier(name: str, shipped: set) -> str:
     needs no action (except the five scheduler tools above, which keep their
     switch), a tool with its own module switch is governed by that switch before
     anything else, then the in-app switches, then the rest."""
-    if name in A.GRANT_ASK_TOOLS or name in A.RIDES_WITH_SETTINGS:
+    if (name in A.GRANT_ASK_TOOLS or name in A.RIDES_WITH_SETTINGS
+            or name in getattr(A, "RIDES_WITH_GITHUB_WRITES", ())):
         return "always-available"
     # picture_look (2026-12-15) is offered on any turn with a picture in it,
     # never from the tool list (jarvis_agent._with_picture_look).
@@ -403,6 +404,10 @@ def t_always_available_really_is():
         # ... and picture_look rides with a picture in the chat (2026-12-15).
         if name in getattr(A, "RIDES_WITH_A_PICTURE", ()):
             continue
+        # ... and the plan card rides with the GitHub write tools (2026-12-23).
+        # They are off until switched on, so it is too (jarvis_agent.offered_tools).
+        if name in getattr(A, "RIDES_WITH_GITHUB_WRITES", ()):
+            continue
         # A combined tool rides with the tools it stands in for (2026-12-12).
         if (name in getattr(A, "COMBINED_TOOLS", {})
                 and set(A.combined_members(name)) & set(shipped)):
@@ -644,7 +649,10 @@ PHRASINGS = (
 def t_answer_about_the_expected_phrasings():
     for question, tool in PHRASINGS:
         answer = T.answer_about(question)
-        ok = isinstance(answer, str) and tool in answer and len(answer) > 200
+        # Short and plain since the field test of 2026-12-21: the tool's title,
+        # never its code name.
+        ok = (isinstance(answer, str) and T.PROFILES[tool]["title"] in answer
+              and "_" not in answer and 60 < len(answer) < 700)
         check(f"answer_about({question!r}) answers about {tool}", ok,
               repr(answer)[:200])
         block = T.context_for(question)
@@ -657,7 +665,8 @@ def t_answer_about_the_document_question():
     check("'which tools work together for a document' is answered as the files family",
           isinstance(answer, str) and T.FAMILIES["files"]["title"] in answer,
           repr(answer)[:200])
-    named = [t for t in T.FAMILIES["files"]["tools"] if t in (answer or "")]
+    named = [t for t in T.FAMILIES["files"]["tools"]
+             if T._plain(T.PROFILES[t]["title"]) in (answer or "")]
     check("... and the answer actually names the tools that work together",
           len(named) >= 2, str(named))
     check("the same question produces the same answer twice (deterministic)",

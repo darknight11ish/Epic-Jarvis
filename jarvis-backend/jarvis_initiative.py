@@ -525,6 +525,103 @@ def _mirrored(row: dict) -> dict:
     return out
 
 
+# --------------------------------------------------------------------------
+#   One short headline per notice (the owner's ask of 2026-12-23)
+# --------------------------------------------------------------------------
+# A notice used to reach the apps as one long paragraph, which in the HUD was
+# tall enough to push the chat box off the screen. The limit is HERE, on the
+# way out (`drain`), so every sender is covered: `message` is a short headline
+# and `detail` is a list of short lines the apps show only when asked. What a
+# check filed (`finding`) is left exactly as it was.
+HEADLINE_MAX = 100
+DETAIL_LINES = 20
+DETAIL_CHARS = 200
+
+
+def _detail_of(finding) -> str:
+    return str(finding.get("detail") or "") if isinstance(finding, dict) else ""
+
+
+def _clip(text: str, limit: int) -> str:
+    text = " ".join(str(text).split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit - 1]
+    if " " in cut[limit // 2:]:
+        cut = cut.rsplit(" ", 1)[0]
+    return cut.rstrip(" ,;:.") + "\u2026"
+
+
+def _lines(value) -> list:
+    """A sender's text as separate lines: a list as it is, a string split on
+    new lines and on "; ", and a long line on its sentence ends."""
+    if value is None:
+        return []
+    parts = value if isinstance(value, (list, tuple)) else str(value).split("\n")
+    out = []
+    for part in parts:
+        for piece in str(part).split("; "):
+            piece = " ".join(piece.split())
+            while len(piece) > DETAIL_CHARS:
+                end = piece.rfind(". ", 0, DETAIL_CHARS)
+                if end < 0:
+                    end = piece.rfind(" ", 0, DETAIL_CHARS)
+                end = DETAIL_CHARS - 1 if end <= 0 else end
+                out.append(piece[:end + 1].strip())
+                piece = piece[end + 1:].strip()
+            if piece:
+                out.append(piece)
+    return out
+
+
+def _capped(lines: list) -> list:
+    if len(lines) <= DETAIL_LINES:
+        return lines
+    keep = lines[:DETAIL_LINES - 1]
+    return keep + [f"and {len(lines) - len(keep)} more"]
+
+
+def _shaped(row: dict) -> dict:
+    """A mirrored row with `message` cut to a headline and `detail` filled in."""
+    finding = row.get("finding")
+    given = finding.get("detail") if isinstance(finding, dict) else None
+    full = row.get("message") or ""
+    first = _lines(full)
+    headline = _clip(first[0], HEADLINE_MAX) if first else ""
+    detail = _lines(given)
+    if not detail and first and (len(first) > 1 or headline != " ".join(full.split())):
+        detail = first
+    row["message"] = headline
+    row["detail"] = detail
+    return row
+
+
+def _grouped(rows: list) -> list:
+    """Repeated notes from one check become ONE row: the newest headline, with
+    the earlier ones kept in its detail. Alerts are never folded away."""
+    out, at = [], {}
+    for row in rows:
+        row = _shaped(row)
+        key = (row.get("source"), row.get("check"))
+        if row.get("level") == "alert" or not row["message"]:
+            row["detail"] = _capped(row["detail"])
+            out.append(row)
+            continue
+        if key in at:
+            old = out[at[key]]
+            earlier = old["detail"] or [old["message"]]
+            newer = row["detail"] or [row["message"]]
+            row["detail"] = newer + [x for x in earlier if x not in newer]
+            row["updates"] = old.get("updates", 1) + 1
+            out[at[key]] = row
+        else:
+            at[key] = len(out)
+            out.append(row)
+    for row in out:
+        row["detail"] = _capped(row["detail"])
+    return out
+
+
 class Engine:
     """Runs registered checks on a heartbeat and collects what they find."""
 
@@ -743,13 +840,14 @@ class Engine:
         ("2 jobs stuck" -> "3 jobs stuck") is news and is filed."""
         at = time.time() if now is None else float(now)
         probe = _mirrored({"source": str(source), "finding": finding})
-        key = (probe["check"], probe["level"], probe["message"])
+        key = (probe["check"], probe["level"], probe["message"], _detail_of(finding))
         with self._lock:
             for row in reversed(self.findings):
                 if row.get("source") != str(source):
                     continue
                 old = _mirrored(row)
-                if (old["check"], old["level"], old["message"]) != key:
+                if (old["check"], old["level"], old["message"],
+                        _detail_of(row.get("finding"))) != key:
                     continue
                 if not row.get("seen") or at - float(row.get("at") or 0) < REPEAT_AFTER_S:
                     return True
@@ -783,7 +881,7 @@ class Engine:
         fix is here rather than in the vendored page.
         """
         with self._lock:
-            out = [_mirrored(f) for f in self.findings if not f["seen"]]
+            out = _grouped([_mirrored(f) for f in self.findings if not f["seen"]])
             for f in self.findings:
                 f["seen"] = True
         return out

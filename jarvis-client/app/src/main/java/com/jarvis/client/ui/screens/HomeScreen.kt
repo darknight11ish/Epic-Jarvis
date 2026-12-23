@@ -1,6 +1,7 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
+import androidx.compose.foundation.clickable
+import com.jarvis.client.net.ReplyQuote
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
@@ -77,6 +78,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -102,6 +104,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -215,6 +218,9 @@ private val FACE_PANE_CHROME = 80.dp
  * cannot hold both simply gives the face less than it asked for.
  */
 private val MIN_LIST_HEIGHT = 132.dp
+
+/** The face pane when it is too short for a face: the three doors and their edges. */
+private val DOORS_ONLY_HEIGHT = 64.dp
 
 /** Neither pane may be dragged away entirely - each keeps at least this much. */
 private const val MIN_FACE_FRACTION = 0.20f
@@ -888,6 +894,8 @@ data class HomeState(
      * [com.jarvis.client.JarvisRuntime.lockdown].
      */
     val lockdown: Boolean = false,
+    /** Trusted mode's line or summary ([com.jarvis.client.JarvisRuntime.trusted]). */
+    val trusted: com.jarvis.client.net.AsksFirst.Trusted? = null,
     /**
      * The prompt coach's switch as the PC last had it
      * ([com.jarvis.client.net.PromptCoach], ui/screens/PromptCoachBar.kt): the
@@ -973,6 +981,9 @@ private fun HomeNotice(state: HomeState, actions: HomeActions) {
 @Immutable
 data class HomeActions(
     val onDraftChange: (String) -> Unit,
+    /** Words the prompt coach wrote or added to go in the box, tagged as such
+     *  (never "typed"; [com.jarvis.client.net.Provenance.coachedTag]). */
+    val onCoachDraft: (String) -> Unit,
     val onSend: () -> Unit,
     val onInterrupt: () -> Unit,
     /** Put the words in the box on the waiting list instead of sending now. */
@@ -980,6 +991,8 @@ data class HomeActions(
     val onEditQueued: (Long) -> Unit = {},
     /** "Edit" under a message the owner sent: its words go back into the box. */
     val onEditMine: (String) -> Unit = {},
+    /** "Reply to part": that part of an answer is quoted into the box. */
+    val onReplyTo: (String) -> Unit = {},
     val onRemoveQueued: (Long) -> Unit = {},
     val onSendNextQueued: () -> Unit = {},
     /** The owner's "Send now" on one waiting message ([com.jarvis.client.JarvisRuntime.sendFollowUpNow]). */
@@ -1449,7 +1462,11 @@ fun HomeScreen(
     // always on screen - see StatusLine for why that is not negotiable.
     // rememberSaveable, so turning the phone does not snap an open row shut.
     var navOpen by rememberSaveable { mutableStateOf(false) }
-    val navShown = state.navAlwaysShown || navOpen
+    // A short screen (split screen, a phone on its side) has no room to keep
+    // the navigation row open: it folds behind the status line there.
+    val shortScreen = com.jarvis.client.net.ScreenFit.isShort(LocalConfiguration.current.screenHeightDp)
+    val navPinned = state.navAlwaysShown && !shortScreen
+    val navShown = navPinned || navOpen
 
     // The one More menu, shared by the chat composer and the full-screen face
     // bar (the owner's ask of 2026-10-25: one shared menu rather than two that
@@ -1538,8 +1555,9 @@ fun HomeScreen(
     // turning the phone mid-peek does not snap the chat away.
     var peekChat by rememberSaveable(state.faceSize) { mutableStateOf(false) }
     val taskShowing = state.activity == Activity.WORKING || state.activity == Activity.PAUSED
+    // Landscape or split screen: no height for the face pane (net/ScreenFit).
     val voiceMode = state.faceSize.voiceOnly && state.voiceOffered &&
-        !hasPending && !taskShowing && !peekChat && !chatOnly
+        !hasPending && !taskShowing && !peekChat && !chatOnly && !shortScreen
 
     // Whether the keyboard is up. A derived boolean over the inset, so the
     // keyboard's own slide - a new inset every frame - flips this once
@@ -1602,7 +1620,7 @@ fun HomeScreen(
     Column(
         modifier
             .fillMaxSize()
-            .glassPage(LocalChrome.current)
+            .background(LocalChrome.current.surface0)
             .navigationBarsPadding()
             .imePadding(),
     ) {
@@ -1610,7 +1628,7 @@ fun HomeScreen(
             state = state,
             actions = actions,
             navShown = navShown,
-            onNavToggle = if (state.navAlwaysShown) null else { shown -> navOpen = shown },
+            onNavToggle = if (navPinned) null else { shown -> navOpen = shown },
         )
         // Slides, not pops. With a fade alone AnimatedVisibility hands over
         // the row's whole height on the first frame and takes it back on the
@@ -1793,7 +1811,7 @@ fun HomeScreen(
                 hasFinishedAnswer = hasFinishedAnswer,
             )
         } else {
-            if (state.faceSize.hidden || chatOnly) {
+            if (state.faceSize.hidden || chatOnly || shortScreen) {
                 // No face at all: the conversation takes the whole room, and
                 // there is no split, so no handle either. Nothing about the
                 // face is composed, so its frame loop does not run.
@@ -1814,6 +1832,7 @@ fun HomeScreen(
                     )
                     ConversationList(
                         state = state,
+                        showStopPlate = chatOnly,
                         actions = actions,
                         reply = reply,
                         listState = listState,
@@ -1865,6 +1884,7 @@ fun HomeScreen(
 
                         ConversationList(
                             state = state,
+                            showStopPlate = chatOnly,
                             actions = actions,
                             reply = reply,
                             listState = listState,
@@ -1911,6 +1931,14 @@ fun HomeScreen(
                     val listFloor = with(density) { MIN_LIST_HEIGHT.toPx().roundToInt() }
                     val most = (room - listFloor).coerceAtLeast(0)
                     faceHeight = maxOf(faceHeight, wanted).coerceIn(0, most)
+                    // Too short to draw the face at all: keep just the row of
+                    // doors, and give the rest of the pane to the conversation
+                    // rather than leave a blank gap above a waiting card.
+                    val doorsOnly = with(density) { DOORS_ONLY_HEIGHT.roundToPx() }
+                    val smallestFacePane = with(density) {
+                        (com.jarvis.client.net.ScreenFit.FACE_MIN_DP.dp + FACE_PANE_CHROME).roundToPx()
+                    }
+                    if (faceHeight < smallestFacePane) faceHeight = minOf(faceHeight, doorsOnly)
                     val face = measurables.first { it.layoutId == PANE_FACE }
                         .measure(Constraints.fixed(width, faceHeight))
                     val list = measurables.first { it.layoutId == PANE_LIST }
@@ -2023,10 +2051,32 @@ private fun ConversationList(
     openAnswerMenuServed: Int = 0,
     /** The answer has looked at that request, so it is used up. */
     onAnswerMenuServed: (Int) -> Unit = {},
+    /** True when the bar with "Emergency stop" is hidden ("chat only"). */
+    showStopPlate: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
     val motion = LocalMotion.current
+    // The cards are on screen here, so the floating pill stays out of the way.
+    DisposableEffect(Unit) {
+        com.jarvis.client.ui.HomeCardList.shown += 1
+        onDispose { com.jarvis.client.ui.HomeCardList.shown -= 1 }
+    }
+    // The step view (net/TaskSteps): in the list itself, under the cards, so
+    // it never covers one. It follows the live activity panel's setting.
+    val panelMode by com.jarvis.client.JarvisRuntime.settings.activityPanel.collectAsState()
+    val panelLog by com.jarvis.client.JarvisRuntime.panelLog.collectAsState()
+    val panelRun by com.jarvis.client.JarvisRuntime.panelRun.collectAsState()
+    val stepsNow = com.jarvis.client.ui.parts.rememberTickingNow(panelRun, 15_000L)
+    val steps = if (panelMode == com.jarvis.client.data.ActivityPanelMode.OFF) {
+        null
+    } else {
+        com.jarvis.client.net.TaskSteps.of(
+            panelLog, panelRun, state.activity,
+            com.jarvis.client.net.CardWords.waiting(state.pending)?.title, stepsNow,
+        )
+    }
+    val stepsScope = rememberCoroutineScope()
     // The PC's own card setting (net/CardSummary, the owner's request of
     // 2026-10-09): read here from the runtime's flow, the same way this file
     // already reads the live status and the pending queue - so a change made on
@@ -2041,71 +2091,17 @@ private fun ConversationList(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // "Stop everything" (the owner's decision of 2026-09-25; the
-        // desktop's Alt+Shift+X). Shown whenever Jarvis is doing anything -
-        // on the PC, or talking on this phone - and never held on a stale
-        // link: see JarvisRuntime.stopEverything.
-        val busy = (state.activity != Activity.IDLE && state.activity != Activity.ERROR) ||
-            state.streaming || state.voicePhase == VoiceSession.Phase.SPEAKING
-        if (busy) {
-            item(key = "stop-everything") { StopEverythingPlate(actions) }
-        }
-        // "Jarvis is watching" (owner, 2026-09-28): the PC's Watch with me,
-        // said here too, with Stop. Stop is never held on a stale link.
-        if (state.watchSign != null) {
-            item(key = "pc-watching") { PcWatchingPlate(state.watchSign, actions.onStopWatching, pcScreen = true) }
-        }
-        // ...and the same for THIS phone's screen ("Watch this phone with me").
-        if (state.phoneWatchSign != null) {
-            item(key = "phone-watching") { PcWatchingPlate(state.phoneWatchSign, { actions.onStopPhoneWatch(); null }) }
-        }
-        // AUTONOMY-PROPOSALS.md §3d. Shown only while the server itself
-        // reports a task running or paused - never while merely thinking
-        // about a chat reply, which WORKING is also used for elsewhere;
-        // that overlap is accepted here the same way the status line's own
-        // THINKING/WORKING merge already is, since a stray control on a
-        // short chat turn costs nothing and hiding it during a real task
-        // would cost the one thing this section exists for.
-        if (state.activity == Activity.WORKING || state.activity == Activity.PAUSED) {
-            item(key = "task-controls") {
-                TaskControlsPlate(paused = state.activity == Activity.PAUSED, actions = actions)
-            }
-        }
-
-        // Quick note is NOT a row in this list any more (2026-11-01). It was
-        // appended at the end, so a tap could open it below the fold - and in
-        // full screen this list is not composed at all. It is now the sheet
-        // [QuickNoteSheet], drawn above both layouts.
-
-        // "Playing on your PC" (2026-09-28): play, pause, next, previous -
-        // greyed while the link is stale (rule 4), no card.
-        item(key = "pc-media") {
-            PcMediaPlate(
-                canAct = state.link == LinkState.CONNECTED && !state.stale,
-                actions = actions,
-            )
-        }
-
-        // "Inbox tidy by voice" (2026-09-28): ten minutes of Undo after a
-        // tidy card was approved. A strip, not a card - it approves nothing.
-        state.inboxTidy?.let { strip ->
-            item(key = "inbox-tidy") {
-                InboxTidyPlate(strip, busy = state.inboxTidyBusy, onUndo = actions.onInboxUndo)
-            }
-        }
-
+        // Approval cards come first: what needs the owner is at the top, with
+        // nothing above it to scroll past (the owner, 2026-12-23).
         if (state.pending.isNotEmpty()) {
-            item(key = "approvals-label") {
-                Column {
-                    Kicker(
-                        if (state.pending.size == 1) "Waiting on you" else "${state.pending.size} waiting on you",
-                        color = chrome.warnInk,
-                    )
-                    // With several cards, said once here instead of under every
-                    // card, where the same line repeated down the list. A single
-                    // card keeps it in its own footer. Wording only: it gates
-                    // nothing.
-                    if (state.pending.size > 1) {
+            // One card needs no heading: the status line already says it is
+            // waiting, and the card says the rest.
+            if (state.pending.size > 1) {
+                item(key = "approvals-label") {
+                    Column {
+                        Kicker("${state.pending.size} waiting on you", color = chrome.warnInk)
+                        // Said once here instead of under every card. Wording
+                        // only: it gates nothing.
                         Gap(4)
                         Text(
                             "Nothing runs until you decide.",
@@ -2165,6 +2161,87 @@ private fun ConversationList(
             }
         }
 
+        // "Stop everything" (the owner's decision of 2026-09-25; the
+        // desktop's Alt+Shift+X). Shown whenever Jarvis is doing anything -
+        // on the PC, or talking on this phone - and never held on a stale
+        // link: see JarvisRuntime.stopEverything.
+        val busy = (state.activity != Activity.IDLE && state.activity != Activity.ERROR) ||
+            state.streaming || state.voicePhase == VoiceSession.Phase.SPEAKING
+        if (busy && showStopPlate) {
+            item(key = "stop-everything") { StopEverythingPlate(actions) }
+        }
+        // "Jarvis is watching" (owner, 2026-09-28): the PC's Watch with me,
+        // said here too, with Stop. Stop is never held on a stale link.
+        if (state.watchSign != null) {
+            item(key = "pc-watching") { PcWatchingPlate(state.watchSign, actions.onStopWatching, pcScreen = true) }
+        }
+        // ...and the same for THIS phone's screen ("Watch this phone with me").
+        if (state.phoneWatchSign != null) {
+            item(key = "phone-watching") { PcWatchingPlate(state.phoneWatchSign, { actions.onStopPhoneWatch(); null }) }
+        }
+        // AUTONOMY-PROPOSALS.md §3d. Shown only while the server itself
+        // reports a task running or paused - never while merely thinking
+        // about a chat reply, which WORKING is also used for elsewhere;
+        // that overlap is accepted here the same way the status line's own
+        // THINKING/WORKING merge already is, since a stray control on a
+        // short chat turn costs nothing and hiding it during a real task
+        // would cost the one thing this section exists for.
+        if (steps != null) {
+            item(key = "task-steps") {
+                Plate {
+                    com.jarvis.client.ui.TaskStepsView(
+                        steps,
+                        // The cards are the list's first items.
+                        onReview = { stepsScope.launch { listState.animateScrollToItem(0) } },
+                        details = {
+                            com.jarvis.client.net.ActivityPanel
+                                .rows(panelLog, running = panelRun?.endedMs == null)
+                                .takeLast(com.jarvis.client.net.ActivityPanel.SHOWN)
+                                .forEach {
+                                    Text(
+                                        com.jarvis.client.net.ActivityPanel.glyph(it.mark) + " " + it.text,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = chrome.textMid,
+                                    )
+                                }
+                        },
+                    )
+                }
+            }
+        }
+        if (state.activity == Activity.WORKING || state.activity == Activity.PAUSED) {
+            item(key = "task-controls") {
+                TaskControlsPlate(
+                    paused = state.activity == Activity.PAUSED,
+                    cardWaiting = state.pending.isNotEmpty(),
+                    stepsShown = steps != null,
+                    actions = actions,
+                )
+            }
+        }
+
+        // Quick note is NOT a row in this list any more (2026-11-01). It was
+        // appended at the end, so a tap could open it below the fold - and in
+        // full screen this list is not composed at all. It is now the sheet
+        // [QuickNoteSheet], drawn above both layouts.
+
+        // "Playing on your PC" (2026-09-28): play, pause, next, previous -
+        // greyed while the link is stale (rule 4), no card.
+        item(key = "pc-media") {
+            PcMediaPlate(
+                canAct = state.link == LinkState.CONNECTED && !state.stale,
+                actions = actions,
+            )
+        }
+
+        // "Inbox tidy by voice" (2026-09-28): ten minutes of Undo after a
+        // tidy card was approved. A strip, not a card - it approves nothing.
+        state.inboxTidy?.let { strip ->
+            item(key = "inbox-tidy") {
+                InboxTidyPlate(strip, busy = state.inboxTidyBusy, onUndo = actions.onInboxUndo)
+            }
+        }
+
         // Always the last item - the follow-the-reply effect relies on it.
         item(key = REPLY_KEY) {
             Reply(
@@ -2207,6 +2284,7 @@ private fun ConversationList(
                 // the thread is the chat's own words (the owner, 2026-09-28).
                 thread = if (state.memoryHidden) emptyList() else state.thread,
                 onEditMine = actions.onEditMine,
+                onReplyTo = actions.onReplyTo,
                 readOutside = state.readOutside,
                 idleNextLine = state.idleNextLine,
                 waiting = state.chatWaiting,
@@ -2323,6 +2401,7 @@ private fun StatusLine(
     val (dot, label) = when {
         !linked -> chrome.badMark to com.jarvis.client.LinkWords.statusLine(state.linkDetail)
         state.stale -> chrome.warnMark to "Catching up…"
+        state.pending.isNotEmpty() -> chrome.warnMark to "Waiting for your OK"
         else -> when (state.activity) {
             Activity.LISTENING -> chrome.warnMark to "Listening"
             Activity.THINKING, Activity.WORKING -> accent to "Thinking"
@@ -2358,7 +2437,6 @@ private fun StatusLine(
                 "local" -> add("Local")
                 "cloud" -> add("Cloud")
             }
-            if (state.pending.isNotEmpty()) add("${state.pending.size} waiting")
             state.status?.model?.let { add(it) }
             // Hands-free: whether this PC is reading cards out to this phone.
             // Last but one, so the model's own warning below keeps the final
@@ -3206,6 +3284,7 @@ private fun HomeStatusBlock(state: HomeState, actions: HomeActions, chatOnly: Bo
     val kinds = HomeStatus.order(
         notice = state.notice != null,
         lockdown = state.lockdown,
+        trusted = state.trusted != null,
         approvalsOff = state.approvalsOff,
         keepAlive = state.keepAliveOffer != null,
         update = state.updateLine != null,
@@ -3219,6 +3298,9 @@ private fun HomeStatusBlock(state: HomeState, actions: HomeActions, chatOnly: Bo
             when (kind) {
                 HomeStatus.Kind.NOTICE -> Column(inset) { HomeNotice(state, actions) }
                 HomeStatus.Kind.LOCKDOWN -> Column(inset) { LockdownPlate() }
+                HomeStatus.Kind.TRUSTED -> state.trusted?.let {
+                    Column(inset) { TrustedPlate(it) }
+                }
                 HomeStatus.Kind.APPROVALS_OFF -> Column(inset) { ApprovalsOffPlate() }
                 HomeStatus.Kind.KEEP_ALIVE -> state.keepAliveOffer?.let {
                     KeepAliveOffer(it, actions.onKeepLinkAlive, actions.onDismissKeepAlive)
@@ -3495,6 +3577,16 @@ private fun FaceBlock(
                                     .size(state.faceSize.sizeDp.dp)
                             },
                         )
+                        // A pane folded small (a card waiting) left the face a
+                        // smudge a few dp high: draw nothing there instead.
+                        .layout { measurable, constraints ->
+                            if (constraints.maxHeight < com.jarvis.client.net.ScreenFit.FACE_MIN_DP.dp.roundToPx()) {
+                                layout(0, 0) {}
+                            } else {
+                                val placed = measurable.measure(constraints)
+                                layout(placed.width, placed.height) { placed.place(0, 0) }
+                            }
+                        }
                         .then(
                             if (opensMind) {
                                 Modifier.tapThrough(
@@ -3828,6 +3920,29 @@ private fun StopEverythingPlate(actions: HomeActions) {
 }
 
 /**
+ * Trusted mode (2026-12-23): the PC's own words. No button to open it - that
+ * is on the PC only, with Windows Hello. "trusted mode off" in chat ends it.
+ */
+@Composable
+private fun TrustedPlate(trusted: com.jarvis.client.net.AsksFirst.Trusted) {
+    val chrome = LocalChrome.current
+    Plate(outline = chrome.warnInk.copy(alpha = 0.35f)) {
+        Kicker("TRUSTED MODE", color = chrome.warnInk)
+        Gap(6)
+        Text(
+            trusted.text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = chrome.textMid,
+        )
+        if (!trusted.open) {
+            androidx.compose.material3.TextButton(
+                onClick = { com.jarvis.client.JarvisRuntime.dismissTrusted() },
+            ) { Text("OK") }
+        }
+    }
+}
+
+/**
  * "Lockdown is on" (2026-09-28): the one line Home shows while every way out
  * of the PC asks first. No button: turning it off is on the PC only, with an
  * approval card and Windows Hello ([com.jarvis.client.net.AsksFirst]).
@@ -4079,7 +4194,7 @@ private fun InboxTidyPlate(
 }
 
 @Composable
-private fun TaskControlsPlate(paused: Boolean, actions: HomeActions) {
+private fun TaskControlsPlate(paused: Boolean, cardWaiting: Boolean, stepsShown: Boolean, actions: HomeActions) {
     val chrome = LocalChrome.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -4096,22 +4211,33 @@ private fun TaskControlsPlate(paused: Boolean, actions: HomeActions) {
     }
 
     Plate {
-        Text(
-            if (paused) "A task is paused" else "A task is running",
-            style = MaterialTheme.typography.titleSmall,
-            color = chrome.textHi,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            if (paused) {
-                "Resume asks you first: an approval card lists the steps that are left. " +
-                    "Stop forgets the task."
-            } else {
-                "Pause and Stop take effect before the next step. Steps already done stay done."
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = chrome.textLo,
-        )
+        // With the step view above, its title and count already say this.
+        if (!stepsShown) {
+            Text(
+                if (paused) "A task is paused" else "A task is running",
+                style = MaterialTheme.typography.titleSmall,
+                color = chrome.textHi,
+            )
+            // What Pause, Resume and Stop do: said the first time only.
+            val showHint = rememberSaveable(paused) {
+                val settings = com.jarvis.client.JarvisRuntime.settings
+                val key = if (paused) "task_paused" else "task_running"
+                !settings.hintSeen(key).also { settings.markHintSeen(key) }
+            }
+            if (showHint) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    if (paused) {
+                        "Resume asks you first: an approval card lists the steps that are left. " +
+                            "Stop forgets the task."
+                    } else {
+                        "Pause and Stop take effect before the next step. Steps already done stay done."
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = chrome.textLo,
+                )
+            }
+        }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (paused) {
@@ -4121,6 +4247,8 @@ private fun TaskControlsPlate(paused: Boolean, actions: HomeActions) {
             }
             Quiet("Stop", color = chrome.badInk, enabled = !busy, onClick = { act(actions.onStopTask) })
         }
+        // While a card waits, its own note box is the one to use.
+        if (cardWaiting) return@Plate
         Spacer(Modifier.height(10.dp))
         // A note here never touches the steps already approved and running -
         // AUTONOMY-PROPOSALS.md §3d. It is queued for the NEXT proposal, the
@@ -4440,6 +4568,7 @@ private fun Reply(
     onNewConversation: () -> Unit = {},
     thread: List<com.jarvis.client.net.ChatHistory.Exchange> = emptyList(),
     onEditMine: (String) -> Unit = {},
+    onReplyTo: (String) -> Unit = {},
     readOutside: Boolean = false,
     idleNextLine: String? = null,
     waiting: String? = null,
@@ -4778,6 +4907,27 @@ private fun Reply(
                         }
                     }
                 }
+                var choosingPart by remember(text) { mutableStateOf(false) }
+                if (choosingPart) {
+                    Gap(8)
+                    Text(ReplyQuote.PICK, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                    ReplyQuote.parts(text).forEach { part ->
+                        Text(
+                            part,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textHi,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) {
+                                    choosingPart = false
+                                    onReplyTo(part)
+                                }
+                                .padding(vertical = 12.dp),
+                        )
+                    }
+                }
                 Gap(8)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Quiet("Copy", color = chrome.textMid) {
@@ -4794,6 +4944,10 @@ private fun Reply(
                             putExtra(Intent.EXTRA_TEXT, text)
                         }
                         context.startActivity(Intent.createChooser(intent, null))
+                    }
+                    Quiet(ReplyQuote.BUTTON, color = chrome.textMid) {
+                        val parts = ReplyQuote.parts(text)
+                        if (parts.size == 1) onReplyTo(parts[0]) else choosingPart = !choosingPart
                     }
                     // "Read aloud" (the owner's ask, 2026-10-27): one control
                     // beside Copy, drawn only on the one answer the runtime
@@ -5949,6 +6103,7 @@ private fun PickUpLine(offer: com.jarvis.client.net.PickUp.Offer, actions: HomeA
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Composer(
     state: HomeState,
@@ -6243,7 +6398,7 @@ private fun Composer(
         // sees the words that went, and the box is empty afterwards exactly as
         // after an ordinary Send.
         sendSuggestion = { suggestion ->
-            actions.onDraftChange(suggestion)
+            actions.onCoachDraft(suggestion)
             actions.onSend()
         },
         // A fix chip: his words STAY, one clarification is added after them,
@@ -6254,7 +6409,7 @@ private fun Composer(
         onAddFix = { fix ->
             val said = draft().trimEnd()
             val joined = com.jarvis.client.net.PromptCoach.withClarification(said, fix)
-            if (joined != said) actions.onDraftChange(joined)
+            if (joined != said) actions.onCoachDraft(joined)
         },
     )
     // An empty chat, with nothing at all said yet: where the old chats went and
@@ -6264,15 +6419,27 @@ private fun Composer(
     // no conversation, no answer arriving and no note - so it disappears for
     // good the moment there is a chat to look at.
     if (state.lastUserText == null && state.conversationTurns == 0 && !state.streaming &&
-        state.chatNote == null
-    ) {
-        Text(
-            MoreMenuWords.EMPTY_HINT,
-            style = MaterialTheme.typography.labelSmall,
-            color = chrome.textLo,
-            modifier = Modifier.padding(bottom = 6.dp),
+        state.chatNote == null && com.jarvis.client.net.ScreenFit.showStarterLines(
+            state.pending.size,
+            LocalConfiguration.current.screenHeightDp,
         )
-        state.pickUp?.let { offer -> PickUpLine(offer, actions) }
+    ) {
+        val showHint = rememberSaveable {
+            val settings = com.jarvis.client.JarvisRuntime.settings
+            !settings.hintSeen("empty_chat").also { settings.markHintSeen("empty_chat") }
+        }
+        if (showHint) {
+            Text(
+                MoreMenuWords.EMPTY_HINT,
+                style = MaterialTheme.typography.labelSmall,
+                color = chrome.textLo,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+        }
+        // Not while something is running or waiting for the owner.
+        if (state.pending.isEmpty() && state.activity == Activity.IDLE) {
+                state.pickUp?.let { offer -> PickUpLine(offer, actions) }
+        }
     }
     // "Was this answer right?" with no finished answer on screen to open a
     // menu for: said here, right above the box the words are in, rather than
@@ -6425,14 +6592,21 @@ private fun Composer(
     // NOT sent - the owner reads them and taps Send. Not a voice turn.
     if (state.voiceOffered && !handsfreeNow.listening && !state.streaming) {
         var heardWords by remember { mutableStateOf<com.jarvis.client.voice.Dictated.Words?>(null) }
-        com.jarvis.client.ui.parts.DictateButton(
-            onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
-            onHeard = { heardWords = it },
-        )
-        com.jarvis.client.ui.parts.VoiceDraftBar(
-            onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
-            onHeard = { heardWords = it },
-        )
+        // Side by side, not a row each: every row here is a row the chat and
+        // an approval card do not get. An open voice draft takes its own line.
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            com.jarvis.client.ui.parts.DictateButton(
+                onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+                onHeard = { heardWords = it },
+            )
+            com.jarvis.client.ui.parts.VoiceDraftBar(
+                onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+                onHeard = { heardWords = it },
+            )
+        }
         com.jarvis.client.ui.parts.HeardWordsStrip(heardWords, text, actions.onDraftChange)
     }
     // The talk button's own state while a hands-free answer window is open:

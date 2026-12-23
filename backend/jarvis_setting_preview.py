@@ -42,7 +42,7 @@ def preview(text, *, surface: str = "pc") -> dict:
     this PC cannot read it (an app keeps its own settings)."""
     none = {"ok": True, "change": None}
     words = " ".join(str(text or "").split())
-    if not words or len(words) > MAX_TEXT or words.endswith("?") or _SEVERAL.search(words):
+    if not words or len(words) > MAX_TEXT or words.endswith("?"):
         return none
     try:
         import jarvis_quick as Q
@@ -79,6 +79,12 @@ def preview(text, *, surface: str = "pc") -> dict:
             to = next((said for said, kept in setting.options().items() if kept == value),
                       str(value))
         else:
+            return none
+        # "tokens and speed under answers" is one setting's name, not two asks.
+        rest = words.lower()
+        for name in sorted(getattr(setting, "names", ()), key=len, reverse=True):
+            rest = rest.replace(str(name).lower(), " ")
+        if _SEVERAL.search(rest):
             return none
     except Exception:  # noqa: BLE001 - a preview that cannot be made is no preview
         return none

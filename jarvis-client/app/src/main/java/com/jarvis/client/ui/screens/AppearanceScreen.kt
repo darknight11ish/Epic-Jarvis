@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import com.jarvis.client.ui.parts.rememberSwitchMove
 import com.jarvis.client.ui.parts.chargeSweep
 import androidx.compose.runtime.key
@@ -417,7 +416,7 @@ fun AppearanceScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         TopBar("Appearance", onBack)
 
         LazyColumn(
@@ -1016,6 +1015,17 @@ fun AppearanceScreen(
                                     isSelected = { it == look.glass },
                                     label = { it.label },
                                     onPick = { onLookChange(look.copy(glass = it)) },
+                                )
+                            }
+                            Setting(
+                                title = com.jarvis.client.ui.theme.GlassWords.LEVEL_TITLE,
+                                caption = com.jarvis.client.ui.theme.GlassWords.LEVEL_CAPTION,
+                            ) {
+                                Choices(
+                                    options = com.jarvis.client.data.GlassLevel.entries,
+                                    isSelected = { it == look.glassLevel },
+                                    label = { it.label },
+                                    onPick = { onLookChange(look.copy(glassLevel = it)) },
                                 )
                             }
                             // How switches move (2026-12-20, SwitchStyle.kt).

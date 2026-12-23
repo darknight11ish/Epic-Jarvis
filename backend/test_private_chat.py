@@ -966,7 +966,10 @@ def t_the_agent_runs_no_tool_in_a_private_chat():
         AG.TOOLS["calculator"].execute = lambda args, state, **kw: {"ok": True,
                                                                    "value": 4}
         sys.modules["jarvis_energy"] = _stub("jarvis_energy",
-                                            record=lambda *a, **k: energy.append(1))
+                                            Meter=lambda *a, **k: types.SimpleNamespace(
+                                                start=lambda: types.SimpleNamespace(
+                                                    finish=lambda *b, **c: energy.append(1),
+                                                    stop=lambda: None)))
         try:
             # A tool that does NOT go through the gate (change_setting: the
             # settings shortcut is the one the first review found reachable)

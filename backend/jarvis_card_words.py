@@ -54,6 +54,8 @@ Standard library only. No I/O.
 """
 from __future__ import annotations
 
+import json
+
 import re
 
 #: What Atlas wants to do, finishing the sentence "Atlas wants to ...".
@@ -246,6 +248,8 @@ TITLES = {
     # card in one chat. Its own title, because it is a loosening in the same
     # family as change_approval_policy, not a single tool being offered.
     "github_mode": "turn on full GitHub mode",
+    "github_plan": "approve all the GitHub writes for one job",
+    "github_trusted_mode": "trust Atlas with GitHub for one hour",
     "github_search_run": "search GitHub",
     "github_search_run_authenticated": "search GitHub signed in as you",
     "check_records": "check repository records before a push",
@@ -300,6 +304,7 @@ TITLES = {
     # 2026-11-02: "Save facts even when Atlas had to reword them" - the ONE
     # check it relaxes is "not in your own words", and the card says so.
     "learning_paraphrase_enable": "save facts in Atlas's own words",
+    "learning_suggestions_enable": "count sent suggestions as your words",
     "history_enable": "keep your chat history",
     "memory_manage": "change what it remembers",
     # jarvis_topics.py (2026-09-30): turning a private topic back on, and the
@@ -355,6 +360,7 @@ TITLES = {
     # "ask" on a fresh install (unknown_action_tier), so it needs a phrase too.
     "docker_service_start": "start one of the containers it uses on this PC",
     "docker_service_stop": "stop one of the containers it uses on this PC",
+    "docker_autostart_on": "start web search by itself when it is needed",
     # --- backups
     "restore_backup": "restore from a backup, replacing what it knows now",
     # --- devices (jarvis_devices.py, docs/PAIRING-DESIGN.md, 2026-09-28)
@@ -465,6 +471,8 @@ TITLES = {
     # in Credential Manager. The title is spoken and drawn on a lock screen, so
     # it names the account, never the provider's product name.
     "connect_mail": "connect your mail account",
+    # An account connected from the phone, signed with its fingerprint.
+    "connect_account": "connect an account",
     # The price and flight radar's ONE switch (2026-11-27): one card to turn it
     # on, instant to turn it off.
     "price_radar_enable": "turn on the price radar",
@@ -625,6 +633,8 @@ SUMMARY = {
     # Full GitHub mode: the short line. It says "mode", not "enable", because
     # what the card turns on is a switch over several abilities.
     "github_mode": "turn on full GitHub mode",
+    "github_plan": "approve all the GitHub writes for one job",
+    "github_trusted_mode": "trust Atlas with GitHub for one hour",
     "github_search_run": "search GitHub",
     "github_search_run_authenticated": "search GitHub signed in as you",
     "check_records": "check repository records before a push",
@@ -672,6 +682,7 @@ SUMMARY = {
     "learning_auto_enable": "turn on automatic learning",
     "learning_sensitive_enable": "learn sensitive topics automatically",
     "learning_paraphrase_enable": "save facts even in Atlas's own words",
+    "learning_suggestions_enable": "count sent suggestions as your own words",
     "history_enable": "keep your chat history",
     "memory_manage": "change what it remembers",
     "topic_loosen": "turn a private topic back on",
@@ -699,6 +710,7 @@ SUMMARY = {
     # --- Docker (jarvis_docker.py): Atlas's OWN containers, never the owner's
     "docker_service_start": "start one of its containers",
     "docker_service_stop": "stop one of its containers",
+    "docker_autostart_on": "start web search by itself",
     # --- its own code (2026-10-26): one card, both halves, then a restart
     "desktop_update": "update Atlas, then restart it",
     # --- backups
@@ -775,6 +787,8 @@ SUMMARY = {
     # glance - the full card says the value goes to Credential Manager and that
     # the one test reads only a count.
     "connect_mail": "connect your mail account",
+    # An account connected from the phone, signed with its fingerprint.
+    "connect_account": "connect an account",
     # The price and flight radar's ONE switch (2026-11-27): one card to turn it
     # on, instant to turn it off.
     "price_radar_enable": "turn on the price radar",
@@ -1076,6 +1090,29 @@ def _short_enough(words: str) -> bool:
     longer than this on purpose, and fall through to the card's first sentence
     instead."""
     return len(str(words or "").split()) <= SUMMARY_MAX_WORDS
+
+
+#: A model's name as Ollama writes it: no spaces, so no sentence can ride in it.
+_MODEL_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}")
+
+
+def name_the_model(item, notice: dict) -> dict:
+    """`notice` with the new model's name in the title and the short line, for
+    the switch card only (the owner's choice, 2026-12-22: it also shows on the
+    lock screen). Anything that is not a plain model name leaves it unchanged."""
+    try:
+        if str(item.get("action") or "") != "switch_model":
+            return notice
+        detail = item.get("detail")
+        if isinstance(detail, str):
+            detail = json.loads(detail)
+        to = str(detail.get("to") or "")
+        if not _MODEL_REF.fullmatch(to):
+            return notice
+        return dict(notice, title='Atlas wants to switch to the AI model "%s"' % to,
+                    summary="Atlas wants to switch to the AI model %s." % to)
+    except Exception:                               # noqa: BLE001
+        return notice
 
 
 def summary_for(action, full: str = "") -> str:

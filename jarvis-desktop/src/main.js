@@ -181,6 +181,7 @@ import {
 } from "./plain-errors.js";
 import {
   boxTagAfter,
+  coachedTag,
   CHAT_GONE,
   CHAT_GONE_KEY,
   commitExchange,
@@ -287,6 +288,7 @@ import { mountFormReview } from "./form-review.js";
 // What a `step` event means, in words - shared with Brain's Live tab
 // (item 10, UI-AUDIT-2026-09-26.md).
 import { stepText } from "./step-words.js";
+import { createStepRun, paintTaskSteps } from "./task-steps.js";
 import { DEVICE_CHANGES, LOOK_CHANGES, stepLook, stepTuning } from "./animal-shared.js";
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
@@ -413,6 +415,9 @@ async function listen(event, handler) {
 
 const $ = (id) => document.getElementById(id);
 
+/** Set once the prompt coach is mounted (see "Coach this" below). */
+let coachBoxChanged = () => {};
+
 const dom = {
   root: document.documentElement,
   reactor: $("reactor"),
@@ -435,6 +440,9 @@ const dom = {
   // it is still how a chat the PC itself made temporary (a game) says so.
   temporaryStrip: $("temporary-strip"),
   lockdownStrip: $("lockdown-strip"),
+  trustedStrip: $("trusted-strip"),
+  trustedLine: $("trusted-line"),
+  trustedDismiss: $("trusted-dismiss"),
   temporaryLine: $("temporary-line"),
   temporaryRefused: $("temporary-refused"),
   private: $("private"),
@@ -1169,9 +1177,9 @@ const formReview = dom.approvalPicture
  *  - "Send mine" hands back exactly what is in the box, unchanged, through the
  *    same `send()` the Enter key uses;
  *  - "Send the suggestion" puts the rewritten prompt in the box and sends
- *    that. Writing it marks the box "typed" - the words are a question for
- *    Jarvis written for the owner to read and send, not something pasted in
- *    from elsewhere (chat-history.js `boxTagAfter`, which holds that rule).
+ *    that. The coach wrote those words, so the box is marked "suggestion",
+ *    never "typed" (chat-history.js `coachedTag`): nothing is learned from
+ *    them unless the owner turns that on in Settings.
  *
  * ... and one control that sends NOTHING: each issue's fix is also a chip
  * ("Add this"), which APPENDS that one clarification to the box - the owner's
@@ -1188,28 +1196,28 @@ const promptCoach = dom.coachPanel
     invoke: (command, args) => invokeStrict(command, args),
     boxText: () => dom.prompt.value,
     history: () => historyFor(state.thread),
-    sendMine: (text) => send(text, state.boxTag),
-    sendSuggestion: async (text) => {
+    // Both go the way Enter goes, so the box empties and the advice closes.
+    sendMine: () => submitCurrentPrompt(),
+    sendSuggestion: (text) => {
+      // The coach wrote these words, so they are never tagged as typed: the
+      // PC decides whether a "suggestion" counts as the owner's (off unless
+      // they turn it on), and pasted text stays pasted (chat-history.js).
+      state.boxTag = coachedTag(state.boxTag, state.thread);
       dom.prompt.value = text;
-      // A rewritten question is the owner's own typing, not a paste: it was
-      // written for them to read and send, and every rule about pasted words
-      // stays with words that really were pasted (chat-history.js).
-      state.boxTag = boxTagAfter("typed", "edit", text);
       state.historyIndex = null;
       autoGrowPrompt();
-      await send(text, state.boxTag);
+      submitCurrentPrompt();
     },
     // A fix chip: the owner's words stay, one clarification is added after
     // them, and NOTHING is sent. He reads the joined question and presses
-    // Send himself. The box is marked "typed" for the same reason the
-    // suggestion above is: these are words written for him to read, not a
-    // paste from outside.
+    // Send himself. The added words are the coach's, so the box is tagged the
+    // way a sent suggestion is, never "typed".
     addFix: (fix) => {
       const before = String(dom.prompt.value || "").trimEnd();
       const after = withClarification(before, fix);
       if (after === before) return;
+      state.boxTag = coachedTag(state.boxTag, state.thread);
       dom.prompt.value = after;
-      state.boxTag = boxTagAfter("typed", "edit", after);
       state.historyIndex = null;
       autoGrowPrompt();
       dom.prompt.focus();
@@ -1219,11 +1227,28 @@ const promptCoach = dom.coachPanel
     onChange: () => syncWindowHeight(),
   })
   : null;
+if (promptCoach) coachBoxChanged = () => promptCoach.boxChanged();
 
 /** Tools that ran (`step` events) and drops of the event stream, for the
  *  private-answer rule - fed below, where this window subscribes to the
  *  link (private-speech.js `createToolWatch`). */
 const toolWatch = createToolWatch();
+
+/** The step view's own memory of this run (task-steps.js). */
+const stepRun = createStepRun();
+
+/** Draws the step view. "Review" brings the waiting card into view. */
+function paintStepView() {
+  const card = state.approval ? cardTitle(state.approval) : null;
+  paintTaskSteps($("task-steps"), stepRun.view(card), stepRun.details(), () => {
+    if (!state.approval) return;
+    dom.approval.scrollIntoView({ block: "nearest" });
+    dom.approval.focus({ preventScroll: true });
+  });
+  // The steps already say it: not the same thing twice.
+  if (!$("task-steps").hidden) dom.progressLine.hidden = true;
+  syncWindowHeight();
+}
 
 /** Jarvis Live's state in this bar (the Jarvis Live section below). */
 const LIVE_ME = "desktop";
@@ -1404,7 +1429,11 @@ function commitWindowHeight() {
   if (!pendingHeight || Math.abs(pendingHeight - lastReportedHeight) < 2) return;
   lastReportedHeight = pendingHeight;
   lastResizeAt = performance.now();
-  invoke("resize_quickbar", { height: pendingHeight });
+  // Rust answers with the tallest this screen lets the bar be, so the page
+  // can scroll inside that instead of pushing its buttons off the screen.
+  Promise.resolve(invoke("resize_quickbar", { height: pendingHeight })).then((room) => {
+    if (room > 0) document.documentElement.style.setProperty("--screen-room", `${room}px`);
+  }).catch(() => {});
 }
 
 if (typeof ResizeObserver !== "undefined") {
@@ -6952,6 +6981,8 @@ async function dismiss() {
 function autoGrowPrompt() {
   dom.prompt.style.height = "auto";
   dom.prompt.style.height = `${Math.min(dom.prompt.scrollHeight, 56)}px`;
+  // Every change to the box comes through here: advice about old words closes.
+  coachBoxChanged();
   syncWindowHeight();
 }
 
@@ -7779,6 +7810,28 @@ clipboardDrawer = mountClipboardDrawer({
 });
 syncTaskControls();
 startVoice(dom.root);
+// Trusted mode (2026-12-23): the PC's own words. The summary of a window that
+// ended stays until the owner dismisses it.
+let trustedSeen = "";
+let trustedDismissed = "";
+function paintTrusted(link) {
+  if (!dom.trustedStrip) return;
+  const ended = link.trusted_ended || "";
+  trustedSeen = ended;
+  const text = link.trusted || (ended !== trustedDismissed ? ended : "");
+  const dismiss = !link.trusted && Boolean(text);
+  if (dom.trustedLine.textContent === text && dom.trustedStrip.hidden === !text) return;
+  dom.trustedLine.textContent = text;
+  dom.trustedStrip.hidden = !text;
+  dom.trustedDismiss.hidden = !dismiss;
+  syncWindowHeight();
+}
+dom.trustedDismiss?.addEventListener("click", () => {
+  trustedDismissed = trustedSeen;
+  dom.trustedStrip.hidden = true;
+  syncWindowHeight();
+});
+
 // Subscribed before the link starts, so the first state it reports counts.
 onLink((link) => {
   toolWatch.link(link);
@@ -7792,6 +7845,7 @@ onLink((link) => {
     dom.lockdownStrip.hidden = !link.lockdown;
     syncWindowHeight();
   }
+  paintTrusted(link);
   // Forget and Erase under "Used in this answer" are held on a stale link.
   answerMemory.linkChanged();
 });
@@ -7810,6 +7864,8 @@ onEvent((frame) => {
   if (frame && frame.kind === "step") {
     recheckSpeech();
     maybeSayOneMoment(frame.data);
+    stepRun.step(frame.data, stepText(frame.data));
+    paintStepView();
     // Item 10 (UI-AUDIT-2026-09-26.md): the card used to feed a step only to
     // speech (above) and never to the screen, so it said "Working…" through
     // the whole of a tool call. Brain's Live tab already turns the same
@@ -8998,6 +9054,8 @@ onLink((link) => {
   if (progressDetail) dom.progressLine.textContent = progressDetail;
 
   state.taskActivity = link.connected ? link.activity : "idle";
+  stepRun.link(state.taskActivity, link.activityDetail);
+  paintStepView();
   dom.taskControls.hidden = state.taskActivity !== "working" && state.taskActivity !== "paused";
   syncTaskControls();
   syncWindowHeight();
@@ -9014,6 +9072,8 @@ onQueue((queue) => {
 
   const open = queue.items.find((item) => !state.parked.has(item.id)) || null;
   syncParkedBar();
+  // After the card itself is opened or closed below.
+  queueMicrotask(paintStepView);
   if (!open) {
     if (state.approval) {
       // It left the queue: answered here, in the widget, on the phone, or it

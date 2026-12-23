@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -71,13 +73,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import com.jarvis.client.ui.theme.LocalGlass
-import com.jarvis.client.ui.theme.GlassMode
-import com.jarvis.client.ui.theme.glassActive
-import com.jarvis.client.ui.theme.glassCatch
-import com.jarvis.client.ui.theme.glassEdge
-import com.jarvis.client.ui.theme.glassPanel
-import com.jarvis.client.ui.theme.glassSheen
 import com.jarvis.client.ui.theme.LocalPlateEdges
 import com.jarvis.client.ui.theme.LocalSpacing
 import com.jarvis.client.ui.theme.PlateEdges
@@ -173,14 +168,8 @@ fun Plate(
     // included: with no tone difference, None would leave no boundary at all.
     // An explicit `outline` from the caller always wins.
     val flat = chrome.surface1 == chrome.surface0
-    // The glass look (Glass.kt): see-through, a lighter edge and a light catch
-    // along the top. A caller's own `tone` is a colour that means something
-    // (a warning plate), so it stays solid; High Contrast is never glass.
-    val glassMode = LocalGlass.current
-    val glass = tone == null && glassActive(chrome, glassMode)
     val effectiveOutline = outline ?: when {
         flat -> chrome.hairlineStrong
-        glass -> glassEdge(chrome)
         edges == PlateEdges.NONE -> null
         else -> chrome.hairline
     }
@@ -191,7 +180,6 @@ fun Plate(
     // invisible, so there it is the plain hairline and reads as an engraved
     // top edge instead.
     val catchColor = when {
-        glass -> glassCatch(chrome)
         chrome.dark -> chrome.hairlineStrong
         else -> chrome.hairline
     }
@@ -200,16 +188,9 @@ fun Plate(
         modifier
             .fillMaxWidth()
             .clip(s)
-            .background(tone ?: if (glass) glassPanel(chrome) else chrome.surface1)
+            .background(tone ?: chrome.surface1)
             .then(
-                if (glass && glassMode == GlassMode.FULL) {
-                    Modifier.background(glassSheen(chrome))
-                } else {
-                    Modifier
-                },
-            )
-            .then(
-                if (edges == PlateEdges.BEVEL || glass) {
+                if (edges == PlateEdges.BEVEL) {
                     Modifier.drawBehind {
                         val stroke = 1.dp.toPx()
                         // Below the 1dp border when there is one, so the two
@@ -809,6 +790,11 @@ fun Notice(
 ) {
     val chrome = LocalChrome.current
     var open by remember(text) { mutableStateOf(false) }
+    // A long message is a short headline here, with all of it under Details,
+    // so no sender can fill the screen (NoticeShape).
+    val shaped = remember(text) { com.jarvis.client.net.NoticeShape.shape(text, limit = 160) }
+    val more = if (shaped.lines.isEmpty()) emptyList() else shaped.lines
+    val all = (more + listOfNotNull(details?.takeIf { it.isNotBlank() })).joinToString("\n")
     val ink = if (calm) chrome.textHi else chrome.warnInk
     Plate(
         tone = if (calm) chrome.surface1 else chrome.warnInk.copy(alpha = 0.10f),
@@ -816,9 +802,11 @@ fun Notice(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text,
+                shaped.headline,
                 style = MaterialTheme.typography.bodyMedium,
                 color = ink,
+                maxLines = 3,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 // Spoken when it appears or changes. A refused theme change or
                 // a failed send used to appear in silence for a TalkBack user.
                 modifier = Modifier.weight(1f).liveStatus(),
@@ -826,7 +814,7 @@ fun Notice(
             Spacer(Modifier.width(8.dp))
             Quiet("Dismiss", onClick = onDismiss)
         }
-        val hasDetails = !details.isNullOrBlank()
+        val hasDetails = all.isNotEmpty()
         if ((onAction != null && !actionLabel.isNullOrBlank()) || hasDetails) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onAction != null && !actionLabel.isNullOrBlank()) {
@@ -843,9 +831,11 @@ fun Notice(
             // (ease-of-use audit 2026-09-27, #6). No Copy button: the
             // desktop's clipboard can sync off the PC, and one wording and
             // one way for both apps.
-            SelectionContainer {
+            SelectionContainer(
+                Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()),
+            ) {
                 Text(
-                    details.orEmpty(),
+                    all,
                     style = MaterialTheme.typography.labelSmall,
                     color = chrome.textLo,
                 )

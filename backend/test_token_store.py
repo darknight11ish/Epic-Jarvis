@@ -90,6 +90,22 @@ def no_secret_in_banner(name, got):
 
 # ------------------------------------------------------------- resolve()
 
+def t_a_client_that_hangs_up_is_one_line():
+    import contextlib
+    import io
+    import socketserver
+    import jarvis_token_store  # noqa: F401
+    out = io.StringIO()
+    with contextlib.redirect_stderr(out):
+        try:
+            raise ConnectionAbortedError("gone")
+        except ConnectionAbortedError:
+            socketserver.BaseServer.handle_error(None, None, ("127.0.0.1", 1))
+    check("one short line, no traceback",
+          out.getvalue().strip() == "a client hung up before the answer was finished",
+          out.getvalue())
+
+
 def t_first_run_makes_one_in_the_store():
     d, f = scratch()
     store = FakeStore()
@@ -459,7 +475,7 @@ def t_live_windows_round_trip():
 
 
 if __name__ == "__main__":
-    for fn in (t_first_run_makes_one_in_the_store, t_the_old_file_is_moved_in_and_deleted,
+    for fn in (t_a_client_that_hangs_up_is_one_line, t_first_run_makes_one_in_the_store, t_the_old_file_is_moved_in_and_deleted,
                t_a_file_that_disagrees_wins, t_a_refusing_store_keeps_the_old_file,
                t_a_refusing_store_with_no_file_writes_nothing, t_the_environment_still_wins,
                t_blank_and_unreadable_files, t_the_old_file_in_any_encoding_windows_writes,

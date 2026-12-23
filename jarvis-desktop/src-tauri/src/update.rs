@@ -733,7 +733,8 @@ pub async fn install_update(app: AppHandle) -> Result<String, String> {
         say_in_hud(&app, "failed", &why);
         return Err(why);
     }
-    let backend_commit = crate::backend_update::repo_commit(here.repo.as_deref());
+    let backend_commit =
+        crate::backend_update::backend_commit(here.repo.as_deref(), here.backend.as_deref());
     // Said before anything is downloaded: on Windows this process ends when the
     // installer starts, so there is no second chance to say it.
     crate::logfile::log(&format!("[jarvis] {INSTALL_CLOSES_AND_RESTARTS}"));
@@ -2112,11 +2113,12 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     // the backend half will be installed from, so git can be asked which of the
     // two commits contains the other - the difference between "the backend is
     // newer, which is fine" and "the backend is older, which is the problem".
-    let backend_commit = crate::backend_update::repo_commit(here.repo.as_deref());
+    let commit_now =
+        || crate::backend_update::backend_commit(here.repo.as_deref(), here.backend.as_deref());
     let halves = crate::backend_update::halves_line_in(
         here.repo.as_deref(),
         crate::backend_update::app_commit().as_deref(),
-        backend_commit.as_deref(),
+        commit_now().as_deref(),
     );
     let mut steps: Vec<Step> = Vec::new();
 
@@ -2221,6 +2223,8 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     // by the NEXT launch. The `Ok` arm below is reached only when the installer
     // was not launched (or off Windows), and it says only what that arm can know.
     announce_step(&app, &step_starting(STEP_DESKTOP, None));
+    // Read again: the backend run has just changed what the backend holds.
+    let backend_commit = commit_now();
     let ready = match prepare_desktop_half(&app, Some(backend_half), backend_commit).await {
         Ok(ready) => ready,
         Err(err) => {

@@ -24,22 +24,10 @@
       } catch (e) {
         /* private mode, cleared site data - the default theme is correct */
       }
-      /* The glass look (glass-look.js): this computer's own choice, painted
-         before first paint like the theme. Off unless it says "full" or "lite". */
-      try {
-        document.documentElement.setAttribute("data-glass-ground", "");
-        var glassLook = localStorage.getItem("jarvis.glass");
-        if (glassLook === "full" || glassLook === "lite") {
-          document.documentElement.setAttribute("data-glass", glassLook);
-        }
-      } catch (e) {
-        /* private mode, cleared site data - solid panels are correct */
-      }
     </script>
     <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="settings.css" />
     <link rel="stylesheet" href="needs-you-card.css" />
-    <link rel="stylesheet" href="glass.css" />
     <link rel="stylesheet" href="switches.css" />
     <link rel="stylesheet" href="motion.css" />
     <script type="module" src="motion-on.js"></script>
@@ -228,6 +216,7 @@
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">Searching the web</span>
             <a href="#web-search">Web search</a>
+            <a href="#docker">Docker</a>
           </div>
           <div class="settings-jump-place">
             <span class="settings-jump-place-label">More on this PC</span>
@@ -930,8 +919,15 @@
           <span class="label" id="glass-label">Glass look</span>
           <div class="choices" id="glass-look" role="group" aria-labelledby="glass-label"></div>
           <p class="note" id="glass-note">
-            See-through panels with a light edge, like iOS's glass widgets. Off
-            to start. Or ask Atlas: "turn on the glass look".
+            See-through bar and widget with a light edge. Settings and approval
+            cards stay solid. Off to start. Or ask Atlas: "turn on the glass look".
+          </p>
+          <span class="label" id="glass-level-label">Glass transparency</span>
+          <div class="choices" id="glass-level" role="group" aria-labelledby="glass-level-label"></div>
+          <p class="note">
+            How see-through the glass is. Medium to start. Small text is drawn
+            stronger when the panel is more see-through, so it stays readable. Or
+            ask Atlas: "set glass transparency to high".
           </p>
         </div>
 
@@ -1536,6 +1532,12 @@
             <legend class="label">Wording</legend>
             <div id="as-words"></div>
           </fieldset>
+          <!-- How sure Atlas is (2026-12-23): jarvis_confidence.py's "show"
+               setting, on the same route ({"confidence": ...}). -->
+          <fieldset class="theme-list" id="as-confidence-list" hidden>
+            <legend class="label">How sure Atlas is</legend>
+            <div id="as-confidence"></div>
+          </fieldset>
           <p class="status" id="as-status" role="status"></p>
           <!-- Teaching (2026-12-09; tutor-settings.js, src-tauri/src/tutor_settings.rs
                get_tutor_settings/set_tutor_settings; backend jarvis_tutor_prefs.py,
@@ -1874,7 +1876,7 @@
            (docs/PROMPT-COACH-DESIGN.md; prompt-coach-settings.js;
            src-tauri/src/prompt_coach.rs get_prompt_coach, set_prompt_coach;
            backend jarvis_prompt_coach.py). OFF by default. ON, a "Coach this"
-           button sits beside the box where you type and asks the model on this
+           button sits above the box where you type and asks the model on this
            PC what is missing from the question - advice only, never a send,
            never a change to the owner's own words. That button and the panel
            it opens are a later piece of work (they belong to the Jarvis bar);
@@ -1900,7 +1902,7 @@
            exactly as before. -->
       <section class="card" id="prompt-coach">
         <h2>Prompt coach</h2>
-        <p class="note">A "Coach this" button beside the box where you type. Pressing it asks the model on your own PC what is missing from your question - a score, the gaps, and a rewritten version you can send instead of yours. It is advice only: it never sends anything by itself, and it never changes your words unless you pick the rewritten one. It also coaches for the AI you are sending to, using what Atlas knows about that one.</p>
+        <p class="note">Advice on a question before you send it.</p>
 
         <p class="state" id="coach-state" role="status">Asking Atlas…</p>
 
@@ -3110,6 +3112,16 @@
           <p class="note" id="ws-address-note"></p>
           <p class="note">SearXNG is a search program that runs on this PC, inside Docker (a free program that runs other programs in a sealed box). Setting it up is in backend/README.md, "Web search".</p>
 
+          <div id="ws-town-block">
+            <h3 class="subhead">Near me</h3>
+            <label class="label" id="ws-town-label" for="ws-town">Your town</label>
+            <div class="row sc-command">
+              <input id="ws-town" type="text" spellcheck="false" autocomplete="off" maxlength="60" />
+              <button class="btn small" id="ws-town-save" type="button">Save town</button>
+            </div>
+            <p class="note" id="ws-town-note"></p>
+          </div>
+
           <h3 class="subhead">Keys</h3>
           <p class="note" id="ws-key-entry"></p>
           <div id="ws-keys"></div>
@@ -3117,6 +3129,35 @@
           <div class="row">
             <span class="status" id="ws-status" role="status"></span>
           </div>
+        </div>
+      </section>
+
+      <!-- ── Docker: the containers Jarvis itself uses on this PC ───────────
+           The owner's requests of 2026-10-09 and 2026-12-23 (docker.js;
+           docker.rs docker_containers; backend jarvis_docker.py; docs/
+           DOCKER-INTEGRATION-DESIGN.md). Start and Stop through the same
+           approval gate as everything else; "Start web search by itself" is
+           one card to turn on and instant to turn off. -->
+      <section class="card" id="docker">
+        <h2>Docker</h2>
+        <p class="state" id="dk-state" role="status">Asking Atlas…</p>
+        <div id="dk-body" hidden>
+          <p class="note" id="dk-detail"></p>
+          <p class="note" id="dk-line" role="status" hidden></p>
+          <div id="dk-rows"></div>
+          <div id="dk-auto">
+            <label class="toggle">
+              <input id="dk-auto-box" type="checkbox" />
+              <span>
+                <span id="dk-auto-label">Start web search by itself</span>
+                <span class="toggle-detail" id="dk-auto-detail"></span>
+              </span>
+            </label>
+            <p class="note" id="dk-auto-line" role="status"></p>
+          </div>
+          <p class="note" id="dk-waiting-link"></p>
+          <button class="btn ghost small" id="dk-refresh" type="button">Refresh</button>
+          <span class="status" id="dk-status" role="status"></span>
         </div>
       </section>
 
@@ -5000,7 +5041,6 @@
       .tabpanel[hidden] { display: none; }
     </style>
     <script src="settings-tabs.js"></script>
-    <script type="module" src="glass-follow.js"></script>
     <script type="module" src="switches-on.js"></script>
     <script type="module" src="first-run-settings.js"></script>
     <script type="module" src="settings-search.js"></script>
@@ -5015,6 +5055,7 @@
     <script type="module" src="briefing-settings.js"></script>
     <script type="module" src="notifications-settings.js"></script>
     <script type="module" src="web-search-settings.js"></script>
+    <script type="module" src="docker.js"></script>
     <script type="module" src="account-secrets-settings.js"></script>
     <script type="module" src="chatbot-api-keys-settings.js"></script>
     <script type="module" src="reach-settings.js"></script>

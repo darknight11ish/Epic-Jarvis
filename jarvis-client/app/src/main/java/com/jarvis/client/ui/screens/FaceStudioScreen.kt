@@ -80,7 +80,6 @@ import com.jarvis.client.ui.parts.pressable
 import com.jarvis.client.ui.theme.LocalAccent
 import com.jarvis.client.ui.theme.LocalChrome
 import com.jarvis.client.ui.theme.LocalRadii
-import com.jarvis.client.ui.theme.glassPage
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
@@ -152,7 +151,7 @@ fun FaceStudioScreen(
 
     fun set(o: FaceStudio.Option, value: Any) = send(o.id, value, o.value)
 
-    Column(modifier.fillMaxSize().glassPage(chrome)) {
+    Column(modifier.fillMaxSize()) {
         TopBar(title = FaceStudio.TITLE, onBack = onBack, subtitle = "The same on your phone and PC")
 
         // ---- the face, as it is now ----

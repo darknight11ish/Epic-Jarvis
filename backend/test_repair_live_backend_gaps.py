@@ -170,7 +170,9 @@ def a_live_folder(gate: str = None, hud: str = None) -> Path:
         "        # Said, never quoted. That something tried to rush you is the fact that\n"
         "        # changes your decision; its actual words are not needed to convey it,\n"
         "        pass\n"
-        "    return {}\n"
+        "    return {\n"
+        '        "approve_ok": False,\n'
+        "    }\n"
         "\n"
         "\n"
         "def pending():\n"
@@ -508,6 +510,28 @@ def t_the_devices_cleanup_rows_repair_a_live_gate_without_them():
                         "devices_cleanup") == 2)
     check("... with exactly one backup for the one write",
           len(list(live.glob("jarvis_gate.py.before-repair-*"))) == 1)
+
+
+def t_a_gate_saved_with_windows_line_endings_is_repaired():
+    """The owner's live jarvis_gate.py was CRLF on every line (2026-12-22), and
+    every multi-line anchor then "was not there any more": web_archive and 30
+    other actions stayed unclassified."""
+    mod = load_tool()
+    repair = mod.REPAIRS["web-archive-gate-rows"]
+    live = a_live_folder()
+    gate = live / "jarvis_gate.py"
+    plain = gate.read_bytes().replace(b"\r\n", b"\n")
+    gate.write_bytes(plain.replace(b"\n", b"\r\n"))
+    check("CRLF gate: the rows are reported missing, not refused",
+          mod.check_one(live, repair) == "missing")
+    check("... one apply writes them",
+          mod.apply_one(live, repair, stamp="crlf") == "applied")
+    after = gate.read_bytes()
+    check("... the file keeps Windows line endings, none bare",
+          after.count(b"\r\n") == after.count(b"\n") and b"\r\r" not in after)
+    check("... the row is there", b'"web_archive": ("no", "outbound",' in after)
+    check("... a second apply is a no-op",
+          mod.apply_one(live, repair, stamp="crlf2") == "already")
 
 
 def load_reconcile():

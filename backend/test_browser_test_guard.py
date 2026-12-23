@@ -130,7 +130,9 @@ BROWSER_CONTROL_IMPORTERS = (
     # 2026-12-20: search-then-book and website logins (jarvis_web_tasks.py). Its
     # plans read a fake page (`Form.read`) and its one real run injects
     # read/act/observe, so it never reaches the module's own launch.
-    "test_web_tasks.py")
+    "test_web_tasks.py",
+    # 2026-12-23: "Solve it here" for a stopped tab. Fake pages only.
+    "test_handoff_browser.py")
 
 #: The workflow whose backend jobs run the suites on a machine with no
 #: Playwright browser, and must therefore carry the opt-in. The sweep job is

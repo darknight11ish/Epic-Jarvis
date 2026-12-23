@@ -21,10 +21,10 @@ import org.junit.Test
  *
  * WHAT THIS COVERS, and why it is here rather than in a hand-written fixture:
  * the four settings that arrived on 2026-10-09 (when it speaks up, how blunt
- * it is, what it coaches on, per-platform behaviour) and the per-AI notes that
- * came with them. Every one of their names and lines is the PC's, so the
+ * it is, what it coaches on, per-platform behaviour).
+ * Every one of their names and lines is the PC's, so the
  * payloads below are the SHAPE `jarvis_prompt_coach.status()` and `.parse()`
- * really write - key for key, including `targets` and `stale_days` - and the
+ * really write - key for key - and the
  * checks are that this side reads them without inventing a word of its own.
  *
  * A PC that answers with none of it (an older backend) must draw the switch
@@ -36,7 +36,6 @@ class PromptCoachTest {
     private fun view(
         on: Boolean = true,
         settings: kotlinx.serialization.json.JsonArray? = null,
-        targets: kotlinx.serialization.json.JsonArray? = null,
     ): JsonObject = buildJsonObject {
         put("ok", true)
         put("on", on)
@@ -48,8 +47,6 @@ class PromptCoachTest {
         put("send_mine", "Send mine")
         put("send_suggestion", "Send the suggestion")
         if (settings != null) put("settings", settings)
-        if (targets != null) put("targets", targets)
-        put("stale_days", 180)
     }
 
     /** The four, exactly as `jarvis_prompt_coach.settings_rows()` builds them. */
@@ -100,17 +97,6 @@ class PromptCoachTest {
         assertEquals("A gentle nudge", v.settings[1].choices[0].name)
         assertEquals("Content too", v.settings[2].choices[1].name)
         assertEquals("Quieter on the phone", v.settings[3].choices[1].name)
-        // The list of AIs Jarvis has notes for rides with them.
-        assertEquals(
-            listOf("local", "openai_api"),
-            PromptCoach.parse(
-                view(
-                    settings = settings,
-                    targets = Json.parseToJsonElement("""["local","openai_api"]""")
-                        as kotlinx.serialization.json.JsonArray,
-                ),
-            )!!.targets,
-        )
     }
 
     @Test
@@ -141,7 +127,6 @@ class PromptCoachTest {
     fun anOlderPcDrawsNoPickersAndStillWorks() {
         val old = PromptCoach.parse(view(settings = null))!!
         assertEquals(emptyList<String>(), old.settings)
-        assertEquals(emptyList<String>(), old.targets)
         assertTrue(old.on)
         assertTrue(old.routeKnown)
     }
@@ -205,83 +190,6 @@ class PromptCoachTest {
         assertEquals("""{"enabled":false}""", PromptCoach.enabledBody(false))
     }
 
-    // ---- Which AI the prompt is headed for --------------------------------
-
-    @Test
-    fun theCritiqueCarriesTheAiItWasCoachedFor() {
-        val body = Json.parseToJsonElement(
-            """
-            {"ok": true, "coach": {
-               "score": 4, "clear": false,
-               "issues": [{"what": "No output shape", "why": "prose or a list", "fix": "Say: a table."}],
-               "missing": ["Which PC is this for?"],
-               "suggestion": "Compare them as a table.",
-               "advice_given": true, "said": "",
-               "target": {"known": true, "id": "openai_api",
-                          "name": "ChatGPT (OpenAI API, gpt-5-mini)",
-                          "advice": "ChatGPT (OpenAI API, gpt-5-mini). gpt-5-mini is the preset's default.",
-                          "quirks": ["Hidden reasoning can shorten the visible answer."],
-                          "style": ["State the deliverable first."],
-                          "checked": "2026-09-28", "source": "preset notes in jarvis_chatbot_api.py",
-                          "stale": false}
-            }}
-            """.trimIndent(),
-        ).let { PromptCoach.parseCritique(it as JsonObject) }!!
-        val t = body.target!!
-        assertTrue(t.known)
-        assertEquals("openai_api", t.id)
-        assertEquals("ChatGPT (OpenAI API, gpt-5-mini)", t.name)
-        assertEquals(listOf("Hidden reasoning can shorten the visible answer."), t.quirks)
-        assertEquals("2026-09-28", t.checked)
-        assertFalse(t.stale)
-        assertTrue(t.advice.startsWith("ChatGPT (OpenAI API"))
-        assertEquals("What Atlas knows, from preset notes in jarvis_chatbot_api.py",
-            PromptCoach.sourceLine(t.source))
-    }
-
-    @Test
-    fun anAiJarvisDoesNotKnowIsSaidSoAndNothingIsInventedForIt() {
-        // The owner's words of 2026-10-09: it must SAY it does not know, not
-        // guess. The PC sends known=false with its own sentence and no notes.
-        val body = PromptCoach.parseCritique(
-            Json.parseToJsonElement(
-                """
-                {"ok": true, "coach": {"score": 5, "clear": false, "issues": [], "missing": [],
-                  "suggestion": "", "advice_given": true, "said": "",
-                  "target": {"known": false, "id": "", "name": "",
-                             "advice": "Atlas does not know \"mystery-9000\" yet, so it cannot say what that one handles badly.",
-                             "quirks": [], "style": [], "checked": "", "source": "", "stale": false}}}
-                """.trimIndent(),
-            ) as JsonObject,
-        )!!
-        val t = body.target!!
-        assertFalse(t.known)
-        assertEquals(emptyList<String>(), t.quirks)
-        assertEquals(emptyList<String>(), t.style)
-        assertEquals("", t.checked)
-        assertTrue(t.advice.contains("does not know"))
-        assertEquals(PromptCoach.UNKNOWN_TITLE, "Jarvis does not know this AI yet")
-        assertEquals(PromptCoach.TARGET_TITLE, "The AI this is going to")
-    }
-
-    @Test
-    fun anOldSetOfNotesSaysItMayBeOutOfDate() {
-        val body = PromptCoach.parseCritique(
-            Json.parseToJsonElement(
-                """
-                {"ok": true, "coach": {"score": 5, "clear": false, "issues": [], "missing": [],
-                  "suggestion": "", "advice_given": true, "said": "",
-                  "target": {"known": true, "id": "local", "name": "the model on this PC (Ollama)",
-                             "advice": "the model on this PC (Ollama). (Last checked 2001-01-01 - this may be out of date.)",
-                             "quirks": [], "style": [], "checked": "2001-01-01",
-                             "source": "the shipped table", "stale": true}}}
-                """.trimIndent(),
-            ) as JsonObject,
-        )!!
-        assertTrue(body.target!!.stale)
-        assertTrue(body.target!!.advice.contains("may be out of date"))
-    }
-
     // ---- "Only when the prompt is weak" ------------------------------------
 
     @Test
@@ -302,7 +210,6 @@ class PromptCoachTest {
         assertFalse(held.adviceGiven)
         assertTrue(held.said.startsWith("Nothing here was weak enough"))
         assertEquals(9, held.score)
-        assertNull(held.target)
         // An older backend sends neither field, and "it had advice to give" is
         // what it did then - never "it held something back".
         val older = PromptCoach.parseCritique(

@@ -521,6 +521,11 @@ class ClientSettings(context: Context) : HostSource {
         _security.value = value
     }
 
+    /** A one-time hint that has already been shown ("Show first time"). */
+    fun hintSeen(key: String): Boolean = prefs.getBoolean("hint_seen_$key", false)
+
+    fun markHintSeen(key: String) = prefs.edit { putBoolean("hint_seen_$key", true) }
+
     /** The PC's offline mode as last heard (2026-12-22). */
     var pcOfflineSeen: Boolean
         get() = prefs.getBoolean("pc_offline_seen", false)

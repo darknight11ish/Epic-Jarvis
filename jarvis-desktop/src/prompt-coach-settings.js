@@ -19,7 +19,7 @@
  * HEADING, BUTTON, SEND_MINE and SEND_SUGGESTION - kept byte for byte as the
  * fallback for a read that fails or a PC that answers without them, the same
  * copy asks-first.js keeps for the lights setting. They are exported for the
- * Jarvis bar's own piece of this work: the "Coach this" button beside the box,
+ * Jarvis bar's own piece of this work: the "Coach this" button above the box,
  * and the panel that shows a critique, are a later piece, and they send and
  * read through their own commands. This file is only the switch.
  *
@@ -38,8 +38,11 @@
  *
  * One setting moves at a time through the same route: `set_prompt_coach
  * {key, value}`, at once, no card either way, for the same reason the master
- * switch has none - none of the four opens a way out of the PC, takes an
- * action, or changes what the coach is allowed to READ.
+ * switch has none - none of those four opens a way out of the PC, takes an
+ * action, or changes what the coach is allowed to READ. The ONE exception is
+ * `counts_as_mine` (whether a sent suggestion counts as the owner's words):
+ * turning it on raises an approval card and is held on a stale link; turning
+ * it off is immediate.
  *
  * The command names are written out at each call rather than through a
  * wrapper like web-search-settings.js's own `invoke(command, args)`, so
@@ -59,9 +62,10 @@ const $ = (id) => document.getElementById(id);
 
 export const LABEL = "Prompt coach";
 export const DETAIL =
-  "Off by default. Adds a \"Coach this\" button that suggests a better version of " +
-  "your question. It never sends or changes anything by itself. It runs on your " +
-  "PC, and its advice can be wrong.";
+  "Off (the default): nothing is read and there is no Coach this button. On: " +
+  "Coach this suggests a better version of your question. It never sends or " +
+  "changes anything by itself. It runs on your PC with a small model, so its " +
+  "advice can be wrong. Switching it on or off needs no approval card.";
 export const HEADING = "Prompt coach";
 export const BUTTON = "Coach this";
 export const SEND_MINE = "Send mine";
@@ -180,6 +184,9 @@ export function readPromptCoach(answer) {
     available: true,
     on: a.on === true,
     why: words(a.why),
+    // Set on the answer to a change that raised an approval card.
+    waiting: a.waiting === true,
+    message: words(a.message),
     label: words(a.label) || LABEL,
     detail: words(a.detail) || DETAIL,
     heading: words(a.heading) || HEADING,
@@ -187,11 +194,6 @@ export function readPromptCoach(answer) {
     sendMine: words(a.send_mine) || SEND_MINE,
     sendSuggestion: words(a.send_suggestion) || SEND_SUGGESTION,
     groups: readGroups(a.settings),
-    // The AIs Jarvis has notes for, and the number of days after which its own
-    // notes say they may be out of date - so the card can say what the coach
-    // knows about, and how fresh that is.
-    targets: Array.isArray(a.targets) ? a.targets.filter((t) => typeof t === "string") : [],
-    staleDays: typeof a.stale_days === "number" ? a.stale_days : 0,
   };
 }
 
@@ -330,7 +332,8 @@ async function change(on) {
   syncBusy();
 }
 
-/** ONE of the four settings. Same route, same rules: at once, no card. */
+/** ONE of the settings. Same route. All apply at once except turning on "a
+ *  suggestion counts as your words", which raises an approval card. */
 async function changeChoice(key, value) {
   const pc = els();
   if (busy || !pc.section) return;
@@ -351,7 +354,9 @@ async function changeChoice(key, value) {
     );
     const group = out.groups.find((g) => g.key === key);
     const picked = group && group.choices.find((c) => c.value === value);
-    const said = picked ? `${nameOf(key)}: ${picked.name}.` : `${nameOf(key)} changed.`;
+    const said = out.waiting
+      ? out.message || "Waiting for your approval card."
+      : picked ? `${nameOf(key)}: ${picked.name}.` : `${nameOf(key)} changed.`;
     say(pc.status, said, "ok");
     announce(said);
     view = out;

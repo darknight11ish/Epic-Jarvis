@@ -93,6 +93,13 @@ def note(said):
     return {"role": "system", "content": AG.CUT_OFF_NOTE.format(said=said)}
 
 
+def without_date_note(msgs):
+    """The messages less the "Right now on this PC" line a date question gets
+    (test_field_fixes_messages covers that line itself)."""
+    return [m for m in msgs
+            if not str(m.get("content", "")).startswith("Right now on this PC it is ")]
+
+
 def turn(request_messages):
     """One turn the way jarvis_hud does it: the loop gets `messages` without
     the apps' fields, and `request` as it arrived. Returns (the messages sent
@@ -141,7 +148,7 @@ def turn(request_messages):
         AG._get_json = real_get
     check("the caller's messages are not changed by the turn",
           json.dumps(passed_in) == before, json.dumps(passed_in)[:300])
-    return sent[0]["messages"], passed_in
+    return without_date_note(sent[0]["messages"]), passed_in
 
 
 # Not "what is the weather tomorrow": since 2026-09-26 that plain question

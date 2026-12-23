@@ -81,6 +81,11 @@ export const ADDRESS_NOTE =
   "This PC or your own network only (your home network, Tailscale or NordVPN Meshnet). Leave " +
   "it empty for this PC's http://127.0.0.1:8888.";
 export const ADDRESS_SAVE = "Save address";
+export const TOWN_LABEL = "Your town";
+export const TOWN_DETAIL =
+  "Added to \"near me\" searches, so the search service you chose sees it in those searches. " +
+  "Never added to other searches or in a temporary chat. Leave it empty to remove it.";
+export const TOWN_SAVE = "Save town";
 export const KEYS_TITLE = "Keys";
 export const KEY_SAVE = "Save key";
 export const KEY_FORGET = "Remove key";
@@ -151,6 +156,10 @@ export function readSearch(answer) {
     askLabel: String(a.ask_every_time_label || ASK_LABEL),
     askDetail: String(a.ask_every_time_detail || ASK_DETAIL),
     keyEntry: String(a.key_entry || KEY_ENTRY),
+    // The town for "near me" searches. An older PC does not send it: hidden.
+    town: typeof a.town === "string" ? a.town : null,
+    townLabel: String(a.town_label || TOWN_LABEL),
+    townDetail: String(a.town_detail || TOWN_DETAIL),
     waiting: a.waiting === true,
     last: a.last && typeof a.last === "object" ? String(a.last.message || "") : "",
   };

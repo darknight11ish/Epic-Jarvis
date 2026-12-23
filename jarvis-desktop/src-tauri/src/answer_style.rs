@@ -135,12 +135,17 @@ pub async fn set_answer_style(
     app: AppHandle,
     style: Option<String>,
     words: Option<String>,
+    confidence: Option<String>,
 ) -> Result<serde_json::Value, String> {
     let base = jarvis_base(&app);
     let response = jarvis_client(Some(WRITE_TIMEOUT))?
         .post(format!("{base}{ANSWER_STYLE_PATH}"))
         .headers(jarvis_headers(&app)?)
-        .json(&change_body(style.as_deref(), words.as_deref()))
+        .json(&match confidence {
+            // The "how sure" line is one change of its own.
+            Some(mode) => serde_json::json!({ "confidence": mode }),
+            None => change_body(style.as_deref(), words.as_deref()),
+        })
         .send()
         .await
         .map_err(|e| backend_unreachable(&e, &base))?;

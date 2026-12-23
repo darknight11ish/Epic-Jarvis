@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import android.os.Build
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -138,42 +137,43 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "reach" to 13,
     "app-control" to 14,
     "web-search" to 15,
-    "browser-engine" to 16,
-    "handoff" to 17,
-    "handoff-front" to 18,
-    "email-sending" to 19,
-    "folders" to 20,
-    "files" to 21,
-    "protection" to 22,
-    "screen-look" to 23,
-    "sandbox" to 24,
+    "docker" to 16,
+    "browser-engine" to 17,
+    "handoff" to 18,
+    "handoff-front" to 19,
+    "email-sending" to 20,
+    "folders" to 21,
+    "files" to 22,
+    "protection" to 23,
+    "screen-look" to 24,
+    "sandbox" to 25,
     // ── Security, devices and backups ──
-    "security" to 25,
-    "devices" to 26,
-    "backup" to 27,
-    "phone-backup" to 28,
+    "security" to 26,
+    "devices" to 27,
+    "backup" to 28,
+    "phone-backup" to 29,
     // ── Notifications ──
-    "watch-notify" to 29,
-    "phone-notify" to 30,
-    "jarvis-notify" to 31,
+    "watch-notify" to 30,
+    "phone-notify" to 31,
+    "jarvis-notify" to 32,
     // ── How it looks ──
     // The desktop's ids for two things the phone draws inside Appearance
     // (MenuPlaces.SETTINGS_ALIAS maps them to this row).
-    "appearance-card" to 32,
-    "animal-options" to 32,
-    "approval-cards" to 33,
-    "edit-hud" to 34,
-    "menu-visibility" to 35,
-    "floating-avatar" to 36,
-    "pip-mode" to 37,
-    "quick-tiles" to 38,
-    "screen-rate" to 39,
+    "appearance-card" to 33,
+    "animal-options" to 33,
+    "approval-cards" to 34,
+    "edit-hud" to 35,
+    "menu-visibility" to 36,
+    "floating-avatar" to 37,
+    "pip-mode" to 38,
+    "quick-tiles" to 39,
+    "screen-rate" to 40,
     // ── AI model, limits and the rest ──
-    "model-lane" to 40,
-    "on-device-model" to 41,
-    "limits" to 42,
-    "calendar" to 43,
-    "all-features" to 44,
+    "model-lane" to 41,
+    "on-device-model" to 42,
+    "limits" to 43,
+    "calendar" to 44,
+    "all-features" to 45,
 )
 
 /**
@@ -430,7 +430,7 @@ fun SettingsScreen(
     val menus by JarvisRuntime.menus.view.collectAsState()
     DisposableEffect(Unit) { onDispose { JarvisRuntime.menus.endVisit() } }
 
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         TopBar("Settings", onBack)
 
         // Scrolls BY KEY, not by position: a hidden menu (docs/JARVIS-API.md section 109) moves
@@ -707,6 +707,9 @@ fun SettingsScreen(
             if (menus.shows("settings.manner")) if (drawn("manner")) if (menus.shows("settings.manner")) item(key = "manner") {
                 MenuFrame(menus, "settings.manner") {
                     MannerSection(canAct = canAct)
+                    // "How sure Atlas is" (2026-12-23): the desktop keeps it
+                    // on the same card.
+                    ConfidencePlate(canAct = canAct)
                     // "Anti-Slop filter" (2026-10-28, jarvis_antislop.py;
                     // JARVIS-API section 159): the master switch and the
                     // During/After mode, under this same card - the desktop's
@@ -830,6 +833,11 @@ fun SettingsScreen(
             if (drawn("app-control")) item(key = "app-control") { AppControlSection(stale = stale) }
 
             if (menus.shows("settings.web-search")) if (drawn("web-search")) if (menus.shows("settings.web-search")) item(key = "web-search") { MenuFrame(menus, "settings.web-search") { WebSearchSection(canAct = canAct) } }
+
+            // Docker (jarvis_docker.py): the containers Jarvis itself uses on the
+            // PC, start and stop, and "Start web search by itself". The words
+            // come from the PC.
+            if (drawn("docker")) if (menus.shows("settings.docker")) item(key = "docker") { MenuFrame(menus, "settings.docker") { DockerSection(canAct = canAct) } }
 
             // The headless browser, Obscura (the owner's decision of 2026-09-29):
             // Jarvis may choose a browser with no window for plain reading.
@@ -1388,7 +1396,7 @@ private fun SettingsGroupHeading(
         animationSpec = LocalMotion.current.micro(),
         label = "settings-heading-chevron",
     )
-    Column(Modifier.fillMaxWidth().animateContentSize()) {
+    Column(Modifier.fillMaxWidth().animateContentSize(LocalMotion.current.size())) {
         Row(
             Modifier
                 .fillMaxWidth()

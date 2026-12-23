@@ -186,7 +186,12 @@ it works.
    `.lan` and `.home.arpa`, and the whole 100.64.0.0/10 block (also used by
    some mobile carriers' own networks, not only Tailscale and Meshnet).
 3. **No auto-approve anywhere, and no approve-all control anywhere.** One
-   action, one decision. Do not build one.
+   action, one decision - except a yes the owner gave for a window they
+   opened. That is a grant, not an auto-approve: a person answered a card to
+   write it, it names what it covers, it expires, it dies on restart, and it
+   lists every action it took. A queue, a pending list, or a set of items the
+   owner has not seen is never covered, and there is still no control that
+   approves in bulk. Do not build one.
 
    This invariant has been violated once, in the gate itself. `confirm_auto()`
    returned True for tier `ask` with nobody asked, behind a `--auto-approve`
@@ -1618,6 +1623,16 @@ that is not sensitive reaches the words unasked only if it is REWORDED
 (its words, numbers and names are checked; "vegetarian" saved and
 "meat-free" searched is not caught). Sensitive facts always ask.
 
+**"Near me"** (the owner, 2026-12-22). The town the owner typed once (desktop
+or phone Settings, or by chat) is added to a chat search only when their own
+message asks for something near them. It leaves the PC inside those search
+words and no others. See docs/JARVIS-API.md section 23.
+
+**Reading the top results** (the owner, 2026-12-22). A chat search also opens its
+first 2 results with no card of their own, so those two websites see this PC's
+address. Only the page's address is sent. The limits and when it is skipped are in
+docs/JARVIS-API.md section 23.
+
 The cloud filter deserves a note because it was broken in the least obvious
 way: it ran once, above the degrade loop, and the loop could go cloud → local
 → cloud. It now re-derives from the lane it is **about to call**. The loop's
@@ -2117,6 +2132,8 @@ was kept (docs/MEMORY-SCOREBOARD.md):
   fact fills the same one-at-a-time slot, the new fact replaces it at once;
   both apps show "Updated. Was: ..." with Undo (`docs/JARVIS-API.md`,
   "Corrections made at once"). Any doubt is the ordinary correction card.
+  One short plain correction is made right after the answer, by fixed rules
+  and the same checks; anything longer waits for the learner's quiet spell.
   These two are the only places automatic learning retires a fact.
 - **The overnight tidy raises cards and nothing else** (`jarvis_tidy.py`).
   It is ON in a fresh install (since 2026-12-11) and off on an existing PC until the owner's "Overnight memory tidying" switch is turned on; one
@@ -4336,24 +4353,17 @@ that keeps it:
   below). No card on the phone can carry a secret, and none of the differences
   above may ever be "fixed" by adding one.
 
-**Connecting an account: the card is the PC's alone, and that is one-sided on
-purpose** (2026-10-28; the owner's ask: *"if I need to put in a password a
-notification will pop up ... it should be able to connect all features just
-through me talking to jarvis"*; JARVIS-API §162). The card that takes a token, a
-private calendar link or a CalDAV username and password is drawn only by the
-desktop HUD, and the phone has no version of it: its three routes
-(`/api/connect-account/{pending,save,cancel}`) are classified `deliberate` in
-`tools/check_parity.py`, because a phone-side card would have to send the value
-over the network to reach this PC's Credential Manager - which is worse than the
-store it is meant to be kept out of, and the rule the owner's own note already
-states ("the secret is typed on this PC, into the host, and the phone has no
-card to type it into"). **What the phone does get** is the answer: asking
-"connect my calendar" or "is my calendar connected?" in the phone's chat reaches
-the same quick path (`jarvis_quick.py`) and gets the same honest reply - the
-card is waiting on the PC, or the test's verdict - because those sentences need
-no card. The model's `connect_account` tool ships OFF like every other tool that
-is not in the shipped `[tools].enabled` list, and it only ever raises the same
-PC card; nothing about it can save a value from a model turn.
+**Connecting an account is on both apps since 2026-12-23** (it was the PC's alone
+from 2026-10-28; JARVIS-API §162). The owner asked for full parity, so a paired
+phone now draws the same card. What keeps it safe: the value goes only over the
+paired Tailscale or Meshnet connection, only with the phone's own key, only with
+an answer signed by its fingerprint or PIN, and only into the PC's Windows
+Credential Manager - never chat, a log, history or a file, on either device. The
+PC can switch it off per phone (Settings, Devices), and Lockdown refuses it.
+**Two things stay on the PC:** a Google sign-in is finished in the PC's browser
+(Google sends its code back to an address only the PC can reach), and the typed
+boxes in Settings (web search and account keys) are not on the phone yet. The
+model's `connect_account` tool still has no argument for a value.
 
 **Building an Android app and putting it on the phone is the desktop's PC, and
 neither app has a screen for it - one-sided on purpose** (2026-10-30; the
@@ -5091,7 +5101,7 @@ are deliberate and recorded rather than left to be discovered:
 | The memory graph (`/api/graph`) | Out of scope on the phone (`CLAUDE.md`). Since 2026-09-28 only the desktop's HUD window reads it (the Brain's Galaxy is drawn from people and things instead, privacy finding B1, docs/JARVIS-API.md §71.3), and the HUD's copy loses its fact and person dots while the memory lists are hidden. |
 | Galaxy, made of people and things (Brain -> Advanced, 2026-09-28) | Editing the memory graph stays off the phone (`CLAUDE.md`); since 2026-10-26 the phone also draws a **read-only picture** of the same Galaxy - the desktop's zen-ring layout, at most 48 names, no labels on the canvas (a picture of one name names its dot in one line below it, 2026-11-02), a tap opens the existing facts view, no write and no new route (`net/GalaxyPicture.kt`). It reads `/api/memory/entities` (the row below), so no route of its own. |
 | "History of this fact" (`/api/memory/fact-history`, 2026-09-28, docs/JARVIS-API.md §71.2) | The phone lists only facts saved automatically that are still in use ("Saved automatically"). Those are never corrections, so they almost never have an earlier wording, and a view that brings back the retired wordings of any fact is the deep memory editing that stays on the desktop (the rows below about Forget and Erase draw the same line). The phone's "What did I believe on this date?" still shows retired facts as they were on a date. |
-| People and things (`/api/memory/entities`): the names under each fact, "About <name>", and the "are these the same?" card (memory wave 3, 2026-09-25) | The same rule: editing the links between facts and the people and things they name, and joining two entries, is the memory graph, which stays off the phone (`CLAUDE.md`). The phone shows the names read-only and never asks for the merge card (its pending list leaves out `?merge_cards=1`, so the card waits for the desktop). What the layer is for reaches the phone anyway: chat recall runs on the PC, so "where is my sister getting married?" finds Priya's wedding from either app. **Changed 2026-09-30 (owner, GALAXY-PANEL-DESIGN option B): the phone gets a list, not a map** - Brain -> "People and things", names grouped by kind with a fact count, tap one for the facts behind it (newest first, 20 at a time, read by id from `/api/memory/used`); no picture, no links, no merge card, read-only, hidden under "Hide memory lists and chat history", and it leaves out Off-topic facts. **Widened 2026-10-11 (owner): the phone shows the Galaxy's connections, still without the map.** The owner asked to see the Galaxy on his phone and chose a light, read-only version, so the same list now also says which other names appear in the same saved facts ("Shares facts with", `Entities.connections`) - the desktop's dot-to-dot edge, in words, worked out from the `/api/memory/entities` read already in hand by intersecting `fact_ids`. This was the standing rule narrowed for one screen and no further at the time: the phone had no canvas, no force layout, no dragging and **no write** - no Forget, Erase, Pin, merge or rename from this screen, where this app offers Forget a few plates away. **A1 (2026-10-21, owner + Gemini approved): the phone's list gains kind filter chips, a search over names, the shared-facts count on each row, and read-only as-of chips (Now / 7d / 30d / a picked date) that narrow each name to the facts active then through the existing `?known_at=` read, the retired ones shown muted - still no new route, no write, no card, no canvas, and still hidden under "Hide memory lists and chat history". The read-only Capabilities/Neural list mode was deferred because no `/api/galaxy/capabilities` route exists on the PC yet; the phone did not invent one. The map's own floating search box, hover and drag stay the desktop's. It reads no new route; `/api/graph` stays off the phone "by rule" (JARVIS-API section 6). The names under each fact and "About <name>" stay the desktop's; the picture the phone draws since 2026-10-26 is read-only and adds nothing else. **Corrected 2026-10-26 (owner): the phone now draws a READ-ONLY Galaxy picture** - at most 48 names (1 centre + 32 halo + 15 first ring) with the desktop's deterministic zen-ring layout, no label text on the canvas, a TalkBack line per dot and a tap that opens the existing facts/connections view. It reads nothing new (`/api/memory/entities` only), writes nothing and adds no route; there is no force layout, no dragging, no merge and no Forget/Erase/Pin from the picture, and the desktop keeps the interactive map (three presets, hover, drag), the merge card and the names under each fact. The band above the list stays the best-connected list view. |
+| People and things (`/api/memory/entities`): the names under each fact, "About <name>", and the "are these the same?" card (memory wave 3, 2026-09-25) | **Lifted by the owner on 2026-12-23** (CLAUDE.md): the phone now has Reword and Forget on a name's facts and answers the "are these the same?" card. The names under each fact and "About <name>" are still the desktop's. Earlier history: The same rule: editing the links between facts and the people and things they name, and joining two entries, is the memory graph, which stays off the phone (`CLAUDE.md`). The phone shows the names read-only and never asks for the merge card (its pending list leaves out `?merge_cards=1`, so the card waits for the desktop). What the layer is for reaches the phone anyway: chat recall runs on the PC, so "where is my sister getting married?" finds Priya's wedding from either app. **Changed 2026-09-30 (owner, GALAXY-PANEL-DESIGN option B): the phone gets a list, not a map** - Brain -> "People and things", names grouped by kind with a fact count, tap one for the facts behind it (newest first, 20 at a time, read by id from `/api/memory/used`); no picture, no links, no merge card, read-only, hidden under "Hide memory lists and chat history", and it leaves out Off-topic facts. **Widened 2026-10-11 (owner): the phone shows the Galaxy's connections, still without the map.** The owner asked to see the Galaxy on his phone and chose a light, read-only version, so the same list now also says which other names appear in the same saved facts ("Shares facts with", `Entities.connections`) - the desktop's dot-to-dot edge, in words, worked out from the `/api/memory/entities` read already in hand by intersecting `fact_ids`. This was the standing rule narrowed for one screen and no further at the time: the phone had no canvas, no force layout, no dragging and **no write** - no Forget, Erase, Pin, merge or rename from this screen, where this app offers Forget a few plates away. **A1 (2026-10-21, owner + Gemini approved): the phone's list gains kind filter chips, a search over names, the shared-facts count on each row, and read-only as-of chips (Now / 7d / 30d / a picked date) that narrow each name to the facts active then through the existing `?known_at=` read, the retired ones shown muted - still no new route, no write, no card, no canvas, and still hidden under "Hide memory lists and chat history". The read-only Capabilities/Neural list mode was deferred because no `/api/galaxy/capabilities` route exists on the PC yet; the phone did not invent one. The map's own floating search box, hover and drag stay the desktop's. It reads no new route; `/api/graph` stays off the phone "by rule" (JARVIS-API section 6). The names under each fact and "About <name>" stay the desktop's; the picture the phone draws since 2026-10-26 is read-only and adds nothing else. **Corrected 2026-10-26 (owner): the phone now draws a READ-ONLY Galaxy picture** - at most 48 names (1 centre + 32 halo + 15 first ring) with the desktop's deterministic zen-ring layout, no label text on the canvas, a TalkBack line per dot and a tap that opens the existing facts/connections view. It reads nothing new (`/api/memory/entities` only), writes nothing and adds no route; there is no force layout, no dragging, no merge and no Forget/Erase/Pin from the picture, and the desktop keeps the interactive map (three presets, hover, drag), the merge card and the names under each fact. The band above the list stays the best-connected list view. |
 | Rewording a stored fact (`/api/memory/edit`), and forgetting one from a list of every fact | Deep memory editing. It stays on the desktop's Brain → Memory tab. Forget (`/api/memory/forget`) itself is no longer desktop-only: since 2026-09-24 the phone calls it for facts in the "Saved automatically" list (JARVIS-API §19), and since 2026-09-25 for a fact shown under "Used in this answer" or "Jarvis remembered N things" - one the owner just saw Jarvis use or save, not a browse of the whole store. |
 | "Erase the words" beside Forget under "Used in this answer" and "Jarvis remembered N things" | The phone offers Erase in one place only, Brain → Saved automatically, for facts saved automatically that are still in use (the row below). A fact an answer used may be any fact, history included (a question about the past recalls facts that were corrected or have ended - never forgotten ones, since the memory review of 2026-09-27, B15), and erasing any fact at all is deep memory editing. On the phone those two lists offer Forget; the desktop offers both, as it does on every fact. |
 | "Erase the words" (`/api/memory/erase`) on a fact that was already forgotten, or was never saved automatically | The same line as Forget, above: the phone lists only facts saved automatically that are still in use, and a list of every fact, forgotten ones included, is deep memory editing. The phone offers Erase wherever it offers Forget (Brain → Saved automatically), so the route itself is on both apps. |
@@ -5402,16 +5412,9 @@ design. No new command, grant, capability, inline script or CSP change; the
 phone's own stale-approval and App-lock rules are unchanged (this rail is the HUD
 window's face of facts the phone already shows in its own surfaces).
 
-**Reminders Phase 2 editing is on the desktop first, and that is one-sided on
-purpose for now** (2026-10-22, backend #730). The PC's backend already offers
-`edit`/`move`/`reorder` to every client, and the HUD's Reminders panel and the
-Brain's Coming up draw them; the phone's Coming up stays a read surface, because
-a phone-side row editor is its own slice (a small screen, a keyboard-free
-picker, and the phone's own stale-link/App-lock handling), and building it
-half-tested in this one would be worse than saying so. Nothing is faked on the
-phone: it calls none of the three verbs, so `tools/check_parity.py` sees no
-drift. The verbs are ready for it, and JARVIS-API section 21 documents the
-shapes it will use.
+**Reminders editing is on both apps since 2026-12-23** ("Edit" in Coming up and
+the phone's Reminders screen; `net/ScheduleEdit.kt`). Reordering and moving a
+to-do item up or down are still the desktop's; on the phone, ask in chat.
 
 **A list item's note is edited on both apps and by chat** (2026-12-15,
 phone 2026-12-16). The Brain's Coming up editor has a Note box for a to-do
@@ -5942,7 +5945,8 @@ what is missing is only the Settings screen agreeing about who turned it off.
 
 - **The automatic read-aloud switch is PC-only, and the phone has its own on-device switch - one-sided on purpose (2026-11-07).** The owner asked for a real control over Jarvis reading replies aloud: typed answers stay silent by default, voice answers are spoken, and an answer that uses what Jarvis remembers is read aloud by default in Jarvis Live too, unless it is extremely sensitive. The PC half is the backend-owned `GET/POST /api/read-aloud` switch (ON by default), wired from brain to mouth by the ready plug-in `plugins/ready/read-aloud` (`backend/jarvis_read_aloud.py`, `backend/test_read_aloud.py`): the Settings switch, the chat/Live sentences and the HUD quickbar all speak the same state, and a model answer can never toggle it. The phone half is its own local switch (`MemoryAloud`, `PrivateAloud`, default ON including "hey Jarvis"/Live), its own chat sentences and its own per-answer Read out loud in the message menu; the phone never calls `/api/read-aloud`. That is deliberate: the PC route controls the PC's speakers, and a phone change must not silence or unmute the desktop by accident. `tools/check_parity.py` classifies `/api/read-aloud` as `deliberate` with that reason; what is one-sided is the *switch's owner*, not the permission, and both apps still show every answer and the same sensitive-answer rule.
 
-- **The typed answer's layout picker is the desktop's, and the phone changes the same value through chat - one-sided on purpose (2026-11-25).** The owner asked: *"if atlas has a long response can it be put with bullet points"*, and *"make sure I can adjust it in the settings and adjust it through chat if i want to"*. The PC half is the one setting `answer-style.json` beside `manner.json` (`backend/jarvis_answer_style.py`, `backend/test_answer_style.py`): `auto` puts a list of three or more parts on bullets, `bullets` bullets any answer with more than one part, and `prose` adds no note at all (0 tokens, the bytes the model got before this existed). `jarvis_agent.with_style_note` places the note just before the newest question on a TYPED turn only - never on a spoken one, whose own note forbids lists - and the module's `GET/POST /api/answer-style` route is installed by the ready plug-in `plugins/ready/answer-style`, so no patch carries it. The desktop's Settings -> How Jarvis talks -> Long answers is the three-choice picker (`src-tauri/src/answer_style.rs` get_answer_style/set_answer_style, `src/answer-style-settings.js`). **The phone has no picker in this slice, and it does not need one to change the value:** every phone chat turn already sends the sentence that changes the SAME PC-wide setting ("use bullet points", "no bullet points", "plain paragraphs", "bullet points when it helps", each also after "from now on ..."), answered on the PC by `jarvis_quick.py` through `jarvis_answer_style.handle_set()`. A phone-side picker is the remaining screen slice, not a missing permission - nothing here leaves the PC, raises a card or changes what Jarvis does. `tools/check_parity.py` classifies `/api/answer-style` as `deliberate` with that reason. **The honest limit:** a conversation's FIRST question keeps the exact request it always had (the layout note starts with the first follow-up), because that request is pinned byte for byte by `backend/test_agent.py` and by the warm-up prefix. **Simple words (2026-12-05) is the same one-sided shape:** a second switch in the same file, picked in the desktop's Settings (two radios under Long answers) and set on the phone through chat ("use simple words", "explain things simply", "keep it simple"); with it off nothing changes, and with it on its one note also goes on a first question.
+- **Trusted mode opens on the PC only - one-sided on purpose (2026-12-23).** Both apps show the trusted line and its summary, and "trusted mode off" works from either; the phone cannot open the hour, because the opening card needs Windows Hello (`jarvis_owner_check.PC_ONLY_ACTIONS`). The "How sure Atlas is" choice on `/api/answer-style` is on both apps.
+- **The typed answer's layout picker is the desktop's, and the phone changes the same value through chat - one-sided on purpose (2026-11-25).** The owner asked: *"if atlas has a long response can it be put with bullet points"*, and *"make sure I can adjust it in the settings and adjust it through chat if i want to"*. The PC half is the one setting `answer-style.json` beside `manner.json` (`backend/jarvis_answer_style.py`, `backend/test_answer_style.py`): `auto` puts a list of three or more parts on bullets, `bullets` bullets any answer with more than one part, and `prose` adds no note at all (0 tokens, the bytes the model got before this existed). `jarvis_agent.with_style_note` places the note just before the newest question on a TYPED turn only - never on a spoken one, whose own note forbids lists - and the module's `GET/POST /api/answer-style` route is installed by the ready plug-in `plugins/ready/answer-style`, so no patch carries it. The desktop's Settings -> How Jarvis talks -> Long answers is the three-choice picker (`src-tauri/src/answer_style.rs` get_answer_style/set_answer_style, `src/answer-style-settings.js`). **The phone has no picker in this slice, and it does not need one to change the value:** every phone chat turn already sends the sentence that changes the SAME PC-wide setting ("use bullet points", "no bullet points", "plain paragraphs", "bullet points when it helps", each also after "from now on ..."), answered on the PC by `jarvis_quick.py` through `jarvis_answer_style.handle_set()`. A phone-side picker is the remaining screen slice, not a missing permission - nothing here leaves the PC, raises a card or changes what Jarvis does. `tools/check_parity.py` classifies `/api/answer-style` as `ported` since 2026-12-23, when the phone began calling it for the "How sure Atlas is" choice; the layout picker itself is still the desktop's. **The honest limit:** a conversation's FIRST question keeps the exact request it always had (the layout note starts with the first follow-up), because that request is pinned byte for byte by `backend/test_agent.py` and by the warm-up prefix. **Simple words (2026-12-05) is the same one-sided shape:** a second switch in the same file, picked in the desktop's Settings (two radios under Long answers) and set on the phone through chat ("use simple words", "explain things simply", "keep it simple"); with it off nothing changes, and with it on its one note also goes on a first question.
 
 - **The auto Wi-Fi reconnect is the PC's, and only the PC's** (2026-11-08; the
   owner's ask: *"add a feature to jarvis that defaults on but can be changed in
@@ -6576,6 +6580,11 @@ it waits for a both-apps setting with its own card rather than a quiet toggle.
 Preparing the box downloads (a Java image, Gradle, the plugin and SDK parts), so
 it is a command the owner types on the PC and never a route, a card or a chat
 step. No route, no card of its own.
+
+Since 2026-12-23 the same box also runs the GitHub fix-and-push check stage, on a
+throwaway copy of the pull request's folder; `python jarvis_code_box.py prepare`
+now builds that test image too. When the box is not ready and the mode is
+`box_when_ready`, the checks run as before and the card says so.
 
 - **The first cloud review path is backend-only, with no screen of its own** (2026-12-18;
   `jarvis_cloud_review.py`, `docs/JARVIS-API.md` section 247). The owner's decision is a

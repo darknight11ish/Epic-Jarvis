@@ -32,6 +32,10 @@ with tempfile.TemporaryDirectory() as tmp:
         check(f"{said!r} is taken", Q._went_wrong_intent(said) is not None)
     check("a question about the owner's own code is not",
           Q._went_wrong_intent("why did my script crash") is None)
+    check("'what went wrong today?' is taken", Q._went_wrong_intent("What went wrong today?") is not None)
+    check("... and an old note is not called today's",
+          "no crash or hang noted today" in Q._run_went_wrong(False, True).reply
+          or "newest first" in Q._run_went_wrong(False, True).reply)
     reply = Q._run_went_wrong(False).reply
     check("the answer names what happened", "did not close properly" in reply and "Last lines" in reply, reply)
     check("a private chat goes to the model", Q._run_went_wrong(True) is None)

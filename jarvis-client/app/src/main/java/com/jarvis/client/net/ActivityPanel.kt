@@ -52,11 +52,6 @@ object ActivityPanel {
 
     const val TITLE = "Live activity"
 
-    const val NOTE =
-        "What Atlas is doing on your PC and phone, newest at the bottom. It shows step " +
-            "numbers and tool names only - never what is on a screen, a window's name or " +
-            "what is typed. Those stay on the approval card."
-
     const val EMPTY = "Nothing yet. Steps appear here while Atlas works."
 
     /** Where a step happens - read from the end of the PC's own sentence. */
@@ -218,27 +213,11 @@ object ActivityPanel {
         return out
     }
 
-    /**
-     * One line that sums a run up, the way a collapsed group of steps does:
-     * "Used 2 tools · 4 steps on your PC · 1 step on your phone". Null when
-     * there is nothing to sum up.
-     */
-    fun summary(rows: List<Row>): String? {
-        val parts = mutableListOf<String>()
-        val tools = rows.count { it.mark == Mark.OK && it.text.startsWith("Used ") }
-        val failed = rows.count { it.mark == Mark.FAILED }
-        if (tools > 0) parts += "Used $tools " + if (tools == 1) "tool" else "tools"
-        if (failed > 0) parts += "$failed failed"
-        val steps = rows.filter { it.where != null }
-        val pc = steps.count { it.where == Where.PC || it.where == Where.BROWSER }
-        val phone = steps.count { it.where == Where.PHONE }
-        if (pc > 0) parts += "$pc " + (if (pc == 1) "step" else "steps") + " on your PC"
-        if (phone > 0) parts += "$phone " + (if (phone == 1) "step" else "steps") + " on your phone"
-        return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
-    }
-
     /** A run: from when Atlas got busy to when it went quiet again. */
     data class Run(val startedMs: Long, val endedMs: Long? = null, val stopped: Boolean = false)
+
+    /** Busy again within this of going quiet is the same run. */
+    const val SAME_RUN_MS = 5_000L
 
     /** Whether the PC's state word means Atlas is busy with something. */
     fun busy(activity: Activity): Boolean =
@@ -247,6 +226,10 @@ object ActivityPanel {
 
     /** The run after the PC said [activity] at [nowMs]. */
     fun nextRun(prev: Run?, activity: Activity, nowMs: Long): Run? = when {
+        // Quiet only for a moment (a card answered mid-task): the same run,
+        // so the step view keeps its finished steps.
+        busy(activity) && prev?.endedMs != null && !prev.stopped && nowMs - prev.endedMs in 0..SAME_RUN_MS ->
+            prev.copy(endedMs = null)
         busy(activity) && (prev == null || prev.endedMs != null) -> Run(nowMs)
         !busy(activity) && prev != null && prev.endedMs == null -> prev.copy(endedMs = nowMs)
         else -> prev

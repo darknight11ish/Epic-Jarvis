@@ -1432,6 +1432,25 @@ object JarvisRuntime {
     val lockdown: StateFlow<Boolean> = _lockdown.asStateFlow()
 
     /**
+     * Trusted mode (backend jarvis_trusted.py, 2026-12-23): the PC's line
+     * while the hour is open, then its summary until dismissed. Read at every
+     * handshake, then from the `trusted` event.
+     */
+    private val _trusted = MutableStateFlow<com.jarvis.client.net.AsksFirst.Trusted?>(null)
+    val trusted: StateFlow<com.jarvis.client.net.AsksFirst.Trusted?> = _trusted.asStateFlow()
+
+    fun dismissTrusted() {
+        if (_trusted.value?.open == false) _trusted.value = null
+    }
+
+    private suspend fun readTrusted() {
+        val view = api.asksFirst() as? ApiResult.Ok ?: return
+        _trusted.value = com.jarvis.client.net.AsksFirst.trustedFrom(
+            view.value["trusted"] as? JsonObject,
+        )
+    }
+
+    /**
      * The PC's "Watch with me" status - `{on, state, left_s, ...}`, never a
      * word from the screen ([com.jarvis.client.net.ScreenRules], JARVIS-API
      * section 62) - so Home can show the same "Jarvis is watching" sign the
@@ -2351,7 +2370,7 @@ object JarvisRuntime {
         }
         glassWidgetJob?.cancel()
         glassWidgetJob = scope.launch {
-            combine(appearance.look, appearance.chrome) { look, theme -> look.glass to theme.id }
+            combine(appearance.look, appearance.chrome) { look, theme -> Triple(look.glass, look.glassLevel, theme.id) }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect {
@@ -2414,6 +2433,7 @@ object JarvisRuntime {
                 // A new handshake may be a different (or upgraded) server:
                 // ask it about the appearance route afresh.
                 appearanceRoute = null
+                scope.launch { readTrusted() }
             }
             is ApiResult.Failed -> _notice.value = describe(result.error, handshake = true)
         }
@@ -3133,6 +3153,8 @@ object JarvisRuntime {
             // line follows it; "What asks first" reads itself again when shown.
             "lockdown" -> com.jarvis.client.net.AsksFirst.lockdownFrom(event.data as? JsonObject)
                 ?.let { _lockdown.value = it }
+            "trusted" -> _trusted.value =
+                com.jarvis.client.net.AsksFirst.trustedFrom(event.data as? JsonObject)
             // A focus session started, changed (locked on, a drift began or
             // ended, paused...) or ended (`{"state"}` only, or a callout's
             // number - a doorbell, never what was in front). Mind's "Focus
@@ -4301,6 +4323,52 @@ object JarvisRuntime {
         view.preset(preset.id) != null &&
             view.chosen == preset.id &&
             !FocusPresets.chosenNotRunning(view)
+
+    /**
+     * `GET /api/docker/containers` - the containers on Jarvis's OWN list on the
+     * PC, their state, and the PC's own sentences for the screen
+     * (`backend/jarvis_docker.py`; docs/DOCKER-INTEGRATION-DESIGN.md). A read:
+     * it starts nothing and changes nothing.
+     */
+    suspend fun dockerContainers(): ApiResult<JsonObject> = api.dockerContainers()
+
+    /**
+     * One start or stop of a container Jarvis itself uses on the PC.
+     *
+     * A START or a STOP is held on a stale link (rule 4; the design note gives a
+     * container no exception). A start raises ONE approval card on the PC -
+     * nothing is started until a person approves it.
+     *
+     * @return the sentence to show under the row.
+     */
+    suspend fun dockerService(service: String, action: String): String {
+        val body = com.jarvis.client.net.Docker.body(service, action)
+            ?: return "That is not a start or a stop."
+        actionBlocker()?.let { return it }
+        return sendDocker(body)
+    }
+
+    /**
+     * "Start web search by itself". ON raises ONE card and is held on a stale
+     * link; OFF is immediate and never held.
+     */
+    suspend fun dockerAutoStart(on: Boolean): String {
+        if (on) actionBlocker()?.let { return it }
+        return sendDocker(com.jarvis.client.net.Docker.autoBody(on))
+    }
+
+    private suspend fun sendDocker(body: String): String =
+        when (val r = writeNoticingCards { api.setDockerService(body) }) {
+            is ApiResult.Ok -> when (val o = r.value) {
+                is com.jarvis.client.net.DesktopWrite.Outcome.Refused ->
+                    "Not changed. " + o.why
+                is com.jarvis.client.net.DesktopWrite.Outcome.Done -> o.said
+                    ?: com.jarvis.client.net.Docker.ASKING
+                is com.jarvis.client.net.DesktopWrite.Outcome.Waiting ->
+                    o.said ?: com.jarvis.client.net.Docker.WAITING
+            }
+            is ApiResult.Failed -> "Not changed. " + describe(r.error)
+        }
 
     /**
      * Re-reads `/api/work` every [PRESET_POLL_INTERVAL_MS] until the PC reports
@@ -5487,6 +5555,18 @@ object JarvisRuntime {
      * only how answers are worded), but held on a stale link like every
      * change sent to the PC ([actionBlocker], rule 4).
      */
+    suspend fun confidence(): ApiResult<JsonObject> = api.confidence()
+
+    /** "How sure Atlas is": one change, held on a stale link (rule 4). */
+    suspend fun setConfidence(id: String): String {
+        actionBlocker()?.let { return it }
+        return when (val r = api.confidencePost(com.jarvis.client.net.Confidence.body(id))) {
+            is ApiResult.Ok -> com.jarvis.client.net.WebSearch.replyLine(r)
+            is ApiResult.Failed -> noticeFor(r.error)
+        }
+    }
+
+    /** ONE change to the manner. */
     suspend fun setManner(manner: String): String {
         actionBlocker()?.let { return it }
         val body = com.jarvis.client.net.Manner.body(manner)
@@ -8899,6 +8979,64 @@ object JarvisRuntime {
         )
     }
 
+    // ── The connect card (2026-12-23) ────────────────────────────────────
+
+    /** The PC's waiting connect cards; empty when there is none or it cannot be asked. */
+    suspend fun connectCards(): List<com.jarvis.client.net.ConnectAccount.Card> {
+        if (actionBlocker() != null) return emptyList()
+        val r = api.connectCards()
+        return if (r is ApiResult.Ok) com.jarvis.client.net.ConnectAccount.cards(r.value) else emptyList()
+    }
+
+    /** A nonce for signing [card], or the sentence saying why not. Held on a stale link. */
+    suspend fun connectChallenge(
+        card: com.jarvis.client.net.ConnectAccount.Card,
+    ): Pair<SignedApproval.ChallengeAnswer.Got?, String> {
+        actionBlocker()?.let { return null to it }
+        val post = api.connectPost(
+            com.jarvis.client.net.ConnectAccount.CHALLENGE_PATH,
+            com.jarvis.client.net.ConnectAccount.cardIdBody(card.id),
+        )
+        if (post !is ApiResult.Ok) return null to describe((post as ApiResult.Failed).error)
+        val (code, body) = post.value
+        return when (val answer = SignedApproval.challengeAnswer(code, body)) {
+            is SignedApproval.ChallengeAnswer.Got ->
+                if (answer.wordsSha256.equals(card.wordsSha256(), ignoreCase = true)) answer to ""
+                else null to SignedApproval.CARD_CHANGED
+            SignedApproval.ChallengeAnswer.NoApprovalKey -> null to SignedApproval.OFFER_WORDS
+            SignedApproval.ChallengeAnswer.CardGone -> null to "That card is no longer waiting. Ask again."
+            is SignedApproval.ChallengeAnswer.Refused -> null to answer.words
+        }
+    }
+
+    /**
+     * Sends one signed card. @return the PC's sentence, and whether the card is
+     * spent (the PC spends it before it writes anything). Nothing typed is
+     * logged or kept here.
+     */
+    suspend fun connectSave(
+        card: com.jarvis.client.net.ConnectAccount.Card,
+        typed: Map<String, String>,
+        signature: SignedApproval.Signature,
+    ): Pair<String, Boolean> {
+        actionBlocker()?.let { return it to false }
+        val post = api.connectPost(
+            com.jarvis.client.net.ConnectAccount.SAVE_PATH,
+            com.jarvis.client.net.ConnectAccount.saveBody(card, typed, signature),
+        )
+        if (post !is ApiResult.Ok) return describe((post as ApiResult.Failed).error) to false
+        val (code, body) = post.value
+        return com.jarvis.client.net.ConnectAccount.saveWords(code, body) to (code == 200)
+    }
+
+    /** Says no to one card. Never held: it only drops. */
+    suspend fun connectCancel(card: com.jarvis.client.net.ConnectAccount.Card) {
+        api.connectPost(
+            com.jarvis.client.net.ConnectAccount.CANCEL_PATH,
+            com.jarvis.client.net.ConnectAccount.cardIdBody(card.id),
+        )
+    }
+
     /** What the Keystore holds, read off the main thread. */
     suspend fun approvalKeyLocal(): SignedApproval.Local =
         kotlinx.coroutines.withContext(Dispatchers.IO) { com.jarvis.client.platform.ApprovalKey.state() }
@@ -9398,6 +9536,18 @@ object JarvisRuntime {
      * such fact (404) counts as gone. @return whether it is gone now, and the
      * sentence to show.
      */
+    /** Rewords ONE fact. Held on a stale link like Forget (rule 4). */
+    suspend fun rewordFact(id: Long, text: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        return when (val r = api.editFact(id, text)) {
+            is ApiResult.Ok -> {
+                _profileTick.update { it + 1 }
+                true to "Reworded. The old wording is kept as history."
+            }
+            is ApiResult.Failed -> false to ("Not reworded. " + describe(r.error))
+        }
+    }
+
     suspend fun forgetAutoFact(id: Long): Pair<Boolean, String> {
         actionBlocker()?.let { return false to it }
         return when (val r = api.forgetFact(id)) {
@@ -9828,6 +9978,16 @@ object JarvisRuntime {
      * and the desktop's `brain_schedule_act`. @return whether it changed, and
      * the sentence to show.
      */
+    suspend fun scheduleEdit(body: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        return when (val r = api.scheduleWrite(com.jarvis.client.net.Schedule.ACT_PATH, body)) {
+            is ApiResult.Ok -> com.jarvis.client.net.Schedule.said(r.value).also {
+                _scheduleTick.update { n -> n + 1 }
+            }
+            is ApiResult.Failed -> false to ("Not changed. " + describe(r.error))
+        }
+    }
+
     suspend fun scheduleAct(id: String, action: String): Pair<Boolean, String> {
         actionBlocker()?.let { return false to it }
         val body = com.jarvis.client.net.Schedule.actBody(id, action)

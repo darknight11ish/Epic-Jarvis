@@ -60,12 +60,12 @@ for said, key, value in (
     ("make the floating atlas bigger", "floating_size", "bigger"),
     ("turn on the floating bubble", "floating_bubble", True),
     # The glass look, on both apps (2026-12-19).
-    ("turn on the glass look", "glass", "full"),
+    ("turn on the glass look", "glass", "on"),
     ("turn off the glass look", "glass", "off"),
-    ("set the glass look to lite", "glass", "lite"),
-    ("set the glass look to full", "glass", "full"),
-    ("change the glass effect to no blur", "glass", "lite"),
-    ("turn on frosted glass on this phone", "glass", "full"),
+    ("set the glass look to lite", "glass", "on"),
+    ("set the glass look to full", "glass", "on"),
+    ("set the glass effect to on", "glass", "on"),
+    ("turn on frosted glass on this phone", "glass", "on"),
     ("turn the glass look off", "glass", "off"),
     # How switches move, on both apps (2026-12-20).
     ("make my switches plain", "toggle_style", "plain"),
@@ -98,6 +98,9 @@ for said, key, value in (
     ("turn off the step checklist", "answer_steps", False),
     ("turn on tokens and speed under answers", "answer_usage", True),
     ("turn off the token count", "answer_usage", False),
+    ("show tokens and speed under your answers", "answer_usage", True),
+    ("can you show tokens and speed under your answers", "answer_usage", True),
+    ("turn off steps under my answers", "answer_steps", False),
     ("turn on the task board", "task_board", True),
     ("turn off the kanban board", "task_board", False),
     ("turn on job cards", "job_card", True),
@@ -156,16 +159,16 @@ _, res = run("turn on the small floating icon", "hud")
 check("the PC is told the small icon is the phone's, with nothing to apply",
       res is not None and res.app_setting is None and "phone app" in res.reply)
 _, res = run("turn on the glass look", "hud")
-check("glass on the PC is applied there and says how to make it lighter",
-      res is not None and res.app_setting == {"key": "glass", "value": "full"}
-      and "lite" in res.reply and "this computer" in res.reply)
+check("glass on the PC is applied there, with the way back",
+      res is not None and res.app_setting == {"key": "glass", "value": "on"}
+      and "this computer" in res.reply and "off" in res.reply)
 _, res = run("turn on the floating card", "hud")
 check("the floating card on the PC is applied there and says it only opens cards",
       res is not None and res.app_setting == {"key": "needs_you_card", "value": "on"}
       and "only opens" in res.reply)
 _, res = run("set the glass look to lite", "phone")
-check("glass lite on the phone is applied there, with the way back",
-      res is not None and res.app_setting == {"key": "glass", "value": "lite"}
+check("an old 'lite' on the phone means on, with the way back",
+      res is not None and res.app_setting == {"key": "glass", "value": "on"}
       and "this phone" in res.reply and "off" in res.reply)
 
 

@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import dataclasses
 import sys
+import types
+import threading
 import traceback
 from pathlib import Path
 from types import SimpleNamespace
@@ -237,6 +239,39 @@ def t_a_settings_tap_is_untouched():
         R.CHAT_CARD_GATE = saved
     check("calling a setter directly (the Settings tap) raises no chat card",
           gate.cards == [] and setter.calls == [True])
+
+
+def t_a_card_nobody_answers_soon_does_not_hold_the_chat():
+    import time
+    row = bool_row("web_search")
+    saved = (R.current_value, R.CHAT_CARD_GATE, R.CHAT_CARD_WAIT_SECONDS)
+    for outcome, runs in (("denied", 0), ("approved", 1)):
+        answer = threading.Event()
+        ran = []
+
+        def gate(action, detail, prompt, answer=answer, outcome=outcome):
+            answer.wait(10)
+            return types.SimpleNamespace(outcome=outcome, allowed=outcome == "approved",
+                                         tier="ask")
+
+        R.current_value = lambda _s: row.on_word
+        R.CHAT_CARD_GATE, R.CHAT_CARD_WAIT_SECONDS = gate, 0.2
+        try:
+            began = time.monotonic()
+            said = R.chat_change_card(row, False, lambda: ran.append(
+                R.chat_change_card(row, False)))
+            took = time.monotonic() - began
+            check(f"{outcome}: the chat is answered while the card waits",
+                  said == R.CHAT_CARD_STILL_WAITING and took < 5, (said, took))
+            answer.set()
+            for t in threading.enumerate():
+                if t.name == "jarvis-chat-card":
+                    t.join(5)
+            check(f"{outcome}: the change runs {runs} time(s) afterwards, with no second card",
+                  ran == [""] * runs, ran)
+        finally:
+            answer.set()
+            R.current_value, R.CHAT_CARD_GATE, R.CHAT_CARD_WAIT_SECONDS = saved
 
 
 def main() -> int:

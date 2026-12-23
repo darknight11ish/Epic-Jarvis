@@ -177,7 +177,7 @@ def t_a_tainted_turn_whose_saved_model_is_pooled_answers_with_the_lane_model():
           and detail[0].get("model") == EVERYDAY_MODEL,
           detail)
     check("... and WHY, in the refusal's own words",
-          isinstance(detail, list) and "pooled three-card model" in str(detail[0].get("why"))
+          isinstance(detail, list) and "big model server" in str(detail[0].get("why"))
           and detail[0].get("code") == RT.MODEL_CANNOT_RUN_HERE, detail)
     check("... the reason names both models too, so the header alone is "
           "diagnosable", POOLED in d.reason and EVERYDAY_MODEL in d.reason, d.reason)
@@ -298,10 +298,10 @@ def t_the_spill_refusal_still_refuses_the_pooled_model_on_a_one_card_lane():
     refusal = AG.local_model_refusal(ONE_CARD, POOLED)
     check("the existing refusal STILL refuses a pooled model on the one-card "
           "lane - this change chooses another model, it never allows the spill",
-          "pooled three-card model" in refusal and "Nothing was sent" in refusal,
+          "big model server" in refusal and "open Presets" in refusal,
           refusal)
     check("... the same on the named everyday lane",
-          "pooled three-card model" in AG.local_model_refusal(NAMED_EVERYDAY, POOLED))
+          "big model server" in AG.local_model_refusal(NAMED_EVERYDAY, POOLED))
     check("... and the same model IS allowed on the pooled lane itself, so no "
           "fallback is made where it can really run",
           AG.local_model_refusal(POOLED_LANE, POOLED) == ""

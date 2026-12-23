@@ -177,8 +177,8 @@ class EntitiesTest {
         val api = repoFile("$main/net/JarvisApi.kt").readText()
         assertTrue(api.contains("suspend fun memoryEntities(): ApiResult<JsonObject> = probe(Entities.PATH)"))
         val plate = repoFile("$main/ui/screens/EntitiesPlate.kt").readText()
-        // Read-only: no write, no Forget/Erase/Pin control, no other route.
-        for (banned in listOf("forgetAutoFact", "eraseFact", "\"/api/", "api.post", "ChatHistory", "/api/graph")) {
+        // Reword and Forget only (owner, 2026-12-23): no Erase, no other route.
+        for (banned in listOf("eraseFact", "\"/api/", "api.post", "ChatHistory", "/api/graph")) {
             assertFalse("the People and things plate must not use $banned", plate.contains(banned))
         }
         assertTrue(plate.contains("JarvisRuntime.memoryUsed("))

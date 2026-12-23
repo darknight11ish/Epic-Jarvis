@@ -3045,7 +3045,7 @@
   "type": "function",
   "function": {
    "name": "connect_account",
-   "description": "Raise ONE card that connects a calendar, GitHub or a mail mailbox (Gmail) to Atlas. Use when the owner asks to connect, set up or link one. The OWNER types the token, private link or username and password into that card on this PC; it is saved into Windows Credential Manager and tested for real. NEVER take a password, token or private link in the chat and never pass one here: this tool has no field for a value. For any other account say Settings-only.",
+   "description": "Raise ONE card that connects a calendar, GitHub or a mail mailbox (Gmail) to Atlas. Use when the owner asks to connect, set up or link one. The OWNER types the token, private link or username and password into that card (phone or PC); it is saved into Windows Credential Manager and tested for real. NEVER take a password, token or private link in the chat and never pass one here: this tool has no field for a value. For any other account say Settings-only.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -3357,6 +3357,79 @@
    "parameters": {
     "type": "object",
     "properties": {}
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "github_plan",
+   "description": "One card for a GitHub job of 2+ writes. Call it first, listing each with its exact title, body, labels or action. A new repository always asks by itself.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "job": {
+      "type": "string"
+     },
+     "writes": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "do": {
+         "enum": [
+          "comment",
+          "open_issue",
+          "rerun",
+          "merge",
+          "prepare_fix",
+          "edit_file",
+          "push_fix",
+          "prepare_branch",
+          "open_pr",
+          "workflow",
+          "labels",
+          "edit_pr",
+          "review",
+          "issue_state"
+         ]
+        },
+        "repo": {
+         "type": "string"
+        },
+        "number": {
+         "type": "integer"
+        },
+        "branch": {},
+        "files": {
+         "type": "array"
+        },
+        "head_sha": {},
+        "title": {},
+        "body": {},
+        "event": {},
+        "add": {},
+        "remove": {},
+        "action": {
+         "enum": [
+          "close",
+          "reopen",
+          "cancel",
+          "rerun_failed"
+         ]
+        }
+       },
+       "required": [
+        "do",
+        "repo"
+       ]
+      }
+     }
+    },
+    "required": [
+     "job",
+     "writes"
+    ]
    }
   }
  },
