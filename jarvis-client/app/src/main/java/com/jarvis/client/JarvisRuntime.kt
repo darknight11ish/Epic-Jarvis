@@ -11605,7 +11605,16 @@ object JarvisRuntime {
      * "Move it here" - the same chat carries on; otherwise a new Live session
      * is a new chat (docs/LIVE-DESIGN.md section 3.7; the review's C4).
      */
-    suspend fun liveStart(resume: Boolean = false, move: Boolean = false): String? {
+    suspend fun liveStart(
+        resume: Boolean = false,
+        move: Boolean = false,
+        /**
+         * A headset press behind the lock screen: the PC is told the phone is
+         * locked even where Android says the device is not (Extend Unlock with
+         * the headset as a trusted device), so the voice check always runs.
+         */
+        lockedPress: Boolean = false,
+    ): String? {
         actionBlocker()?.let { return it }
         // BEFORE anything is sent or started (LM-3A): the microphone is read
         // FRESH at every start, so a permission Android 17 auto-revoked after
@@ -11637,7 +11646,7 @@ object JarvisRuntime {
             resume && !move -> chat.conversationIdNow()
             else -> com.jarvis.client.net.ChatHistory.newConversationId()
         }
-        return when (val r = api.liveWrite(rules.startBody(cid, phoneLockedForVoiceCheck()))) {
+        return when (val r = api.liveWrite(rules.startBody(cid, if (lockedPress) true else phoneLockedForVoiceCheck()))) {
             is ApiResult.Ok -> {
                 val (code, body) = r.value
                 if (code !in 200..299 || body?.get("ok")?.let { (it as? JsonPrimitive)?.content } != "true") {

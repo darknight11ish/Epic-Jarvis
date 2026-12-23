@@ -16468,11 +16468,13 @@ each uses the ones above.
   opens the Live screen, where the owner taps Start. With the phone's own
   switch "Start Atlas Live from my headphone button" (Settings, Security; off
   by default, turning it on asks for the fingerprint or PIN) the press starts
-  Live with no tap, only while the phone is unlocked, a Bluetooth headset with
-  a microphone is connected and App lock is not asking
-  (`voice/HeadsetStart.kt`). Any app can send that signal, so another app
-  could start it too while the switch is on. It starts through the same route
-  and voice check as the Start button; no route changed.
+  Live with no tap while a Bluetooth headset with a microphone is connected
+  (`voice/HeadsetStart.kt`). Unlocked: App lock must not be asking. **Locked
+  (2026-12-22):** only with App lock switched off; `HeadsetActivity` shows one
+  line over the lock screen and the start is sent with `locked: true`, so the
+  PC checks the owner's voice before anything is answered. Approval cards need
+  the phone unlocked. Any app can send that signal, so another app could start
+  it too while the switch is on. No route changed.
 - **"Live ended - Resume"** (phone): after Live ended here and the PC says
   `resumable`, a notification kept on the phone offers Resume Live for the
   rest of `limits.resume_s`; Resume opens the app and starts Live in the

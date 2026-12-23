@@ -24010,6 +24010,15 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     beat = threading.Thread(target=_heartbeat, name="jarvis-keepalive", daemon=True,
                             args=(out, stop_beat, keepalive_seconds, status_delay))
     beat.start()
+    # Live does not end "because it was quiet" while this answer is being made.
+    live_working = None
+    if live_turn:
+        try:
+            import jarvis_live
+            jarvis_live.ENGINE.work_started()
+            live_working = jarvis_live.ENGINE
+        except Exception:                                         # noqa: BLE001
+            pass
     # Model auto-pick's switch (2026-12-13): HERE, once the keepalives run, so
     # the app keeps its stream while the other model loads. Never on a crisis
     # or a Live turn; a refusal or failure answers on the model already loaded.
@@ -25441,6 +25450,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
             serious_moment("end", len("".join(answer).split()))
         stop_beat.set()
         beat.join(timeout=2)
+        if live_working is not None:
+            try:
+                live_working.work_ended()
+            except Exception:                                     # noqa: BLE001
+                pass
         # After the answer, so counting can never delay it, and in a
         # `finally` because the tools above ran whether or not the answer
         # made it to the client. Only the tools are recorded - see
