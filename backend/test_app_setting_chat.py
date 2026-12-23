@@ -100,6 +100,8 @@ for said, key, value in (
     ("turn off the kanban board", "task_board", False),
     ("turn on job cards", "job_card", True),
     ("turn the progress cards off", "job_card", False),
+    ("turn on keep reading aloud", "keep_reading", True),
+    ("turn off keep reading aloud", "keep_reading", False),
 ):
     intent = Q.match(said)
     check(f"{said!r} is {key} {value}",

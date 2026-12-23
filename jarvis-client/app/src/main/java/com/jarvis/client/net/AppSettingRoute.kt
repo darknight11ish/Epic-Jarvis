@@ -30,6 +30,7 @@ object AppSettingRoute {
     val PHONE_KEYS: Map<String, List<String>> = mapOf(
         "follow_system" to ON_OFF,
         "heard_sound" to ON_OFF,
+        "keep_reading" to ON_OFF,
         "theme" to listOf("reactor", "daylight", "contrast"),
         // The glass look (2026-12-19): Look.glass, by its GlassPref id.
         "glass" to listOf("off", "full", "lite"),
