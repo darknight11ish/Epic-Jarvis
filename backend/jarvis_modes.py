@@ -533,6 +533,9 @@ def create(name: str, words: str) -> str:
     slug = _slug(name)
     if not valid_name(name):
         return _BAD_NAME
+    if slug in _load()["hidden"]:
+        return (f"{slug.title()} mode is one of mine and is hidden. Say \"bring back {slug} "
+                "mode\" first, or pick another name.")
     if slug in all_modes():
         return f"You already have {slug.title()} mode. Say \"change {slug} mode to ...\" to edit it."
     values, left = describe(words)

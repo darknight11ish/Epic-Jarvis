@@ -190,6 +190,12 @@ check("... but not after 30 days", "gentle" not in X._load()["removed"])
 X._clock = real
 reset()
 
+X.handle("remove study mode")
+said = X.handle("make a study mode with short answers")
+check("a hidden built-in's name is not quietly taken", "is hidden" in said
+      and "study" not in X._load()["custom"])
+reset()
+
 # --- 7. the quick path ------------------------------------------------------
 import jarvis_quick as Q  # noqa: E402
 
