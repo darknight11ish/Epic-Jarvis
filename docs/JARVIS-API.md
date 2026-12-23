@@ -46744,7 +46744,7 @@ until it is dismissed.
 "title", "detail", "choices"}`; `POST /api/answer-style {"confidence": id}`
 changes it, at once, with no card. It is one change per request.
 
-## 263. Docker: the screens, auto-start and boxed checks (added 2026-12-23)
+## 264. Docker: the screens, auto-start and boxed checks (added 2026-12-23)
 
 **Screens.** Both apps now have Settings, Docker: the containers on Atlas's own list, with Start and Stop, using `GET /api/docker/containers` and `POST /api/docker/service` as before. Starting is held while the event link is stale; on the phone a stop is held too.
 

@@ -14,12 +14,12 @@ import jarvis_browser_control as B  # noqa: E402
 import jarvis_handoff as HO  # noqa: E402
 
 FAILS = []
+PASSES = []
 
 
 def check(name, ok, detail=""):
     print(("  ok   " if ok else "  FAIL ") + name + ("" if ok else f"  {detail}"))
-    if not ok:
-        FAILS.append(name)
+    (PASSES if ok else FAILS).append(name)
 
 
 class Page:
@@ -76,7 +76,7 @@ def main():
     except KeyError:
         check("an error crosses back from the browser thread", True)
 
-    print(f"\n{len(FAILS)} failed" if FAILS else "\nall passed")
+    print(f"\n{len(PASSES)} passed, {len(FAILS)} failed")
     return 1 if FAILS else 0
 
 

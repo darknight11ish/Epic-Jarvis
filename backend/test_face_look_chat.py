@@ -13,7 +13,9 @@ proves:
 """
 from __future__ import annotations
 
-import _where  # noqa: F401
+import json
+
+import _where
 
 import jarvis_quick as Q
 import jarvis_settings_registry as R
@@ -39,6 +41,15 @@ def face(fid):
 def glass(value):
     return ("app_setting", {"key": "glass", "value": value})
 
+
+# run_suites.py runs a COPY of backend/ with no face spec beside it, and the
+# module's own repo fallback looks next to that copy. Read this repository's
+# spec through _where.REPO instead.
+if not R._face_rows():
+    _SPEC = _where.REPO / "jarvis-desktop" / "src" / "jarvis-visual-spec.json"
+    _ROWS = [{"id": str(f["id"]), "name": str(f.get("name") or f["id"])}
+             for f in json.loads(_SPEC.read_text(encoding="utf-8"))["faces"]]
+    R._faces_from_repo_spec = lambda: list(_ROWS)
 
 FACE_ROWS = R._face_rows()
 check("there is a list of faces to test", len(FACE_ROWS) >= 20)

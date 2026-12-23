@@ -221,7 +221,7 @@ check("every new decision is reflected in the rules", not problems, "; ".join(pr
 #: The rulebook's own rules section, as last copied into jarvis_rules.py. When
 #: this fails: update the rules there (with a `changed` line), regenerate the
 #: document, then put the new number here.
-RULEBOOK_SHA = "583d790edb4569ba"
+RULEBOOK_SHA = "8b0e4562e8e4a9b4"
 book = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 part = flat(book[book.index("## The five rules that are not negotiable"):
                  book.index("## The dated decision log")])

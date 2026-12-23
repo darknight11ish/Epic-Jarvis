@@ -17,8 +17,8 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **Keys are kept secret.** Atlas may hold keys for services you connect. A key goes only to the service it belongs to, is never written in a log, and is never saved as plain text.  
   *Who and when:* You decided on 17 September 2026 to allow keys. Before that they were banned completely.  
   *Change it:* This one is fixed: no switch turns it off.
-- **Atlas never approves its own requests.** When something needs your yes, only you can give it. If an app may be showing old information, you cannot approve until it reconnects.  
-  *Who and when:* It is the fourth of the five fixed rules. The record I have does not say what day it was set.  
+- **Atlas never approves its own requests.** When something needs your yes, only you can give it. A yes can cover one named job, or trusted mode for one hour; it expires, ends on restart and lists what it did. If an app may be showing old information, you cannot approve until it reconnects.  
+  *Who and when:* It is the fourth of the five fixed rules. You reworded it on 23 December 2026 so a yes can cover one job or one hour.  
   *Change it:* This one is fixed: no switch turns it off.
 - **Atlas is not for sale.** Atlas is a personal project. It is not sold or listed in the Play Store.  
   *Who and when:* It is the fifth fixed rule. You said on 28 September 2026 that it will never be commercialized.  

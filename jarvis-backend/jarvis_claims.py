@@ -303,6 +303,8 @@ ACTING_TOOLS = frozenset({
     # claimed "nothing was done" after it must be corrected exactly like a
     # settings change, not treated as a read.
     "github_mode",
+    # The plan card: a yes to it lets the listed GitHub writes run.
+    "github_plan",
     "draft_email", "home_control", "protect_from_jarvis", "run_data_script",
     "send_email",
     # "send_file_to_phone" (2026-10-31, Gemini Q7): ONE file from the PC's
