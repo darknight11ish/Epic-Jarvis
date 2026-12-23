@@ -2726,6 +2726,18 @@ checks the origin and the token like every other private route.
 | `POST /api/pending/<id>/amend` | `{"note": "…"}` (≤ 1000 chars kept) | 200 `{"ok", "id", "kept": true, "message"}`; **400** empty; **409** card no longer waiting; **503** queue unreadable | Kept with that one card, which does not change. Given to the model with the owner's answer, approve or deny. |
 | `GET /api/task` | — | `{"available", "now", "running", "paused", "last_resumed", "recent", "history"}`; `now` (2026-12-04) lists what is being worked on: `{"kind": "task"\|"benchmark"\|"preset"\|"answer"\|"approval"\|"download"\|"tool"\|"tidy"\|"job"\|"model_test"\|"model_compare"\|"deep_research"\|"transcripts", "title", "step", "of", "percent", "seconds", "seconds_left", "estimated"}`, with `null` wherever there is nothing real to count, and never any chat, note or search text. Each `running` entry is `{"id", "tool", "started"}` (`started` in seconds since 1970, the PC's clock). **Since 2026-12-18 a turn's `answer` item carries optional `conversation_id` and `device`** (the same validated values as the activity event), and its `title` is the real task label ("GitHub: merging pull request #2191") when a tool has named one - the generic state words remain the fallback. The raw `detail` still never appears on this list: the floating "Atlas is working" box and the chat answer both read it. The box draws `device: "phone"` as "from Android" and turns an item with a `conversation_id` into an "Open conversation" button that opens that chat window through the desktop's existing `open_conversation_window` (navigation only; App lock applies) | Ids, tool names and step counts. Never a note's text. Since 2026-09-28 the desktop widget reads it, every 2 s and only while `activity` is `"working"`, for "Jarvis is working on your screen, 0:42 - Stop": shown while a `running` entry has `tool: "control_computer"`, timed from its `started` (or from when first seen, if the two clocks disagree by hours). That Stop calls the same stop as the Stop everything key (`POST /api/stop_all`). Since 2026-12-08 the `now` item with `kind: "preset"` is also drawn as one line in the desktop command bar and above the phone's Home chat box ("Loading the \"General\" preset · 23 s so far · about 17 s left (estimate)" - the PC's title, then times; `seconds_left` only when it has an estimate from last time), cleared when the PC stops listing it. Since 2026-12-11 `now` also lists a waiting approval card ("Waiting for your OK: <the gate's own safe title>", never the card's text), a model download, a tool that has run 3 s or more, the overnight memory tidy once it has run 3 s, and a background job. Since 2026-12-13 a `job` item's title names the job in everyday words (`JOB_NAMES` in `jarvis_task_control.py`, or "A background job: <its code name in plain words>" for one it does not know), never the job's label; its `seconds` counts from the run's start (or, if a row somehow has none, its last sign of life, then when it was made); and once the job has been silent longer than `[jobs] stale_running_seconds` it also carries `"stuck": true` and a fixed `"note"` ("No word from it for N min, so it may be stuck. You can cancel it in Work."), which the floating box and chat both say (a row that never beat is judged from when it was made). Those two keys appear on a stuck job only. Since the same day `POST /api/jobs/cancel` ends a running job at once when it has been quiet past that limit (it used to only set the flag, which nobody was left to read), and the start-up clean-up judges a row by `COALESCE(heartbeat, started, created)`, so a row marked running that never beat - one from a 2026-11-16 test sat in the owner's box for four weeks - is failed as "never started" instead of kept forever; while a card waits, the `activity_detail` beside "thinking"/"working" says the same instead of staying empty (`effective_activity`). Chat answers "how's it going", "any update", "is it done yet" and similar from this list. Since 2026-12-21 it also lists a model comparison (step, percent, time left marked as an estimate), a model test (the same when it only measures window sizes; with several models, which one; otherwise the time so far), deep research (which of four stretches it is on, no time) and recording transcripts (which recording of how many), each under a fixed title. The phone reads this route with GET only and draws nothing else from it; the new optional keys are ignored by its current parser. **Since 2026-12-15 (progress, time left and the Recent list):** a `task` item (a multi-step plan) has its `step` and `of` (the plan's length from the agent, the step from the module's own "Step i/n: <fixed word>" line - `observe()`), a `percent` from the step, and `seconds_left` with `estimated: true` when there is something to work it out from, plus two keys only a `task` item carries: `id` and `basis` (`"steps"` = the average of its finished steps times the steps left, less the time into this one; `"last_time"` = the middle of the last five finished runs of the same tool, less the time so far; `null` = no estimate). Neither is given when it would be under 1 s. The answer also carries **`history`**: up to 20 finished entries, newest first, `{"id", "kind", "tool", "title", "outcome": "done"\|"failed"\|"stopped"\|"paused"\|"ended", "started", "finished", "seconds", "step", "of", "steps_done", "lines": [{"step", "words", "seconds"}]}` - finished plans (in memory: a restart forgets them), busy runs that lasted 10 s or more, and finished background jobs read from the job queue (by their everyday name, never their label; only when the queue is already open in that process). A step line's `words` is kept only when it is exactly "Step i/n: <one of `STEP_WORDS`> <on the phone\|in another program's window\|in the browser>"; anything else keeps its numbers only. Each entry carries everything its "See more" shows, so opening one sends nothing. Both apps draw `history` and the time left: the desktop Jarvis bar's Tasks panel (`task-progress.js`, from the progress reader's beat in `progress_box.rs`, event `task-progress`) and the phone's Task progress card on Brain plus one line above Home's chat box (`TaskProgress.kt`, from the 4-second read it already made). An older PC sends no `history` and no `basis`; both apps then show less. The screen-control widget line is desktop only (ARCHITECTURE §8). |
 
+**A paused or running screen task survives a restart (2026-12-23).** The
+plan of `control_computer`, `control_phone` and `browser_control` is kept in
+`paused-tasks.bin` in the settings folder, sealed with a key in Windows
+Credential Manager (no key: nothing is written, memory only). After a crash or
+restart it comes back **paused**, never running; `GET /api/task`'s `paused`
+entry carries `"interrupted": true` if it was running, and the resume card
+says the first step listed may already have happened. Resume still raises a
+card. A plan not touched for 24 hours is dropped at start; after a start the
+one-hour limit on a paused task counts from that start. Chatbot and support
+sessions are live browser windows and are not saved. A dropped connection
+does not stop a plan: it runs on the PC.
+
 `activity: "paused"` (with `activity_detail` like "Paused with 2 steps not
 run…") is reported from the moment a run stops at a pause until it is
 resumed, stopped, or an hour old. Clients must keep showing Resume only on
@@ -20607,7 +20619,7 @@ bad field), `403` (PC only), `404` (no such project, benchmark or number),
 | `/api/projects` | GET | - | `{"ok", "available": true, "title": "Projects", "projects": [summary], "empty", "max": 30}` |
 | `/api/projects` | POST | `{"name", "kind": "coding"\|"life", "instructions"?, "notes"?, "goals"?, "work_list"?, "folder"?}` | `{"ok", "project": full}` |
 | `/api/projects/<id>` | GET | - | `{"ok", "project": full}` |
-| `/api/projects/<id>` | POST | any of `name`, `instructions`, `notes`, `goals`, `work_list`, `folder`, `"shareable": false` | `{"ok", "project": full}`. `"shareable": true` is refused here (use `/shareable`); `kind` never changes |
+| `/api/projects/<id>` | POST | any of `name`, `instructions`, `notes`, `goals`, `work_list`, `folder`, `"shareable": false`, `"paused": true\|false` (88.2) | `{"ok", "project": full}`. `"shareable": true` is refused here (use `/shareable`); `kind` never changes |
 | `/api/projects/<id>/delete` | POST | `{}` | `{"ok", "deleted": true}` - its benchmarks and numbers go with it (the apps ask "are you sure?" first) |
 | `/api/projects/<id>/shareable` | POST | `{"on": true\|false}` | off: `200` at once. on: `202` `{"ok", "waiting": true, ...}` and ONE card; the outcome shows as `shareable_last` |
 | `/api/projects/<id>/benchmarks` | POST | `{"name", "kind": "number"\|"command", "unit"?, "better"?: "higher"\|"lower", "target"?, "sensitive"?, "command"?}` | `{"ok", "benchmark": view}` |
@@ -20618,6 +20630,18 @@ bad field), `403` (PC only), `404` (no such project, benchmark or number),
 | `/api/projects/<id>/benchmarks/<bid>/results/<rid>/delete` | POST | `{}` | `{"ok", "deleted": true}` (a typo) |
 | `/api/projects/<id>/benchmarks/<bid>/unmark` | POST | `{}` | the owner's own mark comes off at once: `200` `{"ok", "changed", "benchmark", "message"}`; a mark Jarvis made from the name: `202` `{"ok", "waiting": true, "changed", "benchmark", "message"}` and ONE card (a waiting card: `409`). Both marks: the owner's comes off at once and the card is for Jarvis's. Nothing to take off: `200` with `changed: false` |
 
+**Pause and resume (2026-12-23).** `"paused": true` sets the project's
+`status` to `paused` in `projects.db` (so it survives a restart or a crash);
+`false` sets it back to `active`. No card: it starts nothing, and Recent
+changes can undo it. A `done` or `archived` project cannot be paused (400).
+While paused, its ready work items and work list are not offered as next
+work. In chat: "pause the Garden project", "resume project Garden" (the word
+"project" is required). "add compost to the work list of Garden" (or "...to
+the Garden work list", or in that project's chat "add compost to the work
+list") adds to the project's named list, or a work item when it has none;
+"add a work item ... to Garden" always adds a work item. "what is on the work
+list of Garden" reads both.
+
 **A project** (`full`; the list's `summary` leaves out `instructions`,
 `notes` and `benchmark_list`): `id`, `name`, `kind`, `instructions`,
 `notes` (list of lines), `folder` (`null` or `{"path", "name", "listed",
@@ -20627,7 +20651,7 @@ bad field), `403` (PC only), `404` (no such project, benchmark or number),
 "title"}` - a named list on the one scheduler, §21; its items are read
 and added through `/api/schedule` like any named list), `goals` (goal
 ids), `benchmarks` (a count), `benchmark_list`, `created`, `changed`,
-`max`.
+`max`, `paused` (true or false).
 
 **A benchmark** (`view`): `id`, `name`, `kind`, `unit`, `better`,
 `target`, `sensitive`, `sensitive_why` (`"health"`, `"money"`, another

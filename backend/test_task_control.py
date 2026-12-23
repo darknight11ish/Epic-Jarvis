@@ -12,6 +12,10 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import os
+import tempfile
+# Never the owner's own saved tasks: this suite gets a file of its own.
+os.environ["JARVIS_PAUSED_TASKS"] = str(Path(tempfile.mkdtemp()) / "paused.bin")
 import jarvis_task_control as TC
 
 FAILED, PASSED = [], []

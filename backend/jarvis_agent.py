@@ -28935,6 +28935,15 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                     _set_plan(task_id, len(getattr(state, "steps", None) or []))
                 except Exception:
                     pass
+            # Kept on disk while it runs, so a crash leaves it paused rather
+            # than lost (2026-12-23). getattr for a stand-in in a test.
+            _keep = getattr(tc, "remember_running", None)
+            if _keep is not None:
+                try:
+                    _keep(task_id, tool=name, action=action_name,
+                          module=_TASK_MODULES[name], plan=state)
+                except Exception:
+                    pass
             if _observe is not None and "announce" in kwargs:
                 _said = kwargs["announce"]
 

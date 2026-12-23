@@ -129,6 +129,11 @@ WORDS = {
     "shareable": "Shareable",
     "shareable_under": ("Off by default: nothing from this project is shared. Turning it on "
                         "asks you with an approval card first; turning it off is instant."),
+    "paused": "Paused",
+    "pause": "Pause project",
+    "resume": "Resume project",
+    "paused_under": "Paused: Atlas does not suggest its work. Nothing is deleted, and it stays paused after a restart until you resume it.",
+    "pause_under": "Pausing stops Atlas suggesting this project's work. Nothing is deleted.",
     "work_list": "Work list",
     "work_list_none": "No work list.",
     "work_list_under": "A named list in Coming up. Add to it there, or say \"add ... to the {name}\".",

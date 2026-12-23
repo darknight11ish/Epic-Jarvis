@@ -623,7 +623,7 @@ def _safe_note_name(name: str) -> str:
 #: closed, and no OPEN `blocks` link points at it.
 _READY_WHERE = (
     "w.status IN ('backlog', 'ready') "
-    "AND (p.status IS NULL OR p.status NOT IN ('done', 'archived')) "
+    "AND (p.status IS NULL OR p.status NOT IN ('done', 'archived', 'paused')) "
     "AND NOT EXISTS (SELECT 1 FROM work_edges e JOIN work_items b ON b.id = e.src "
     "                WHERE e.kind = 'blocks' AND e.dst = w.id "
     "                  AND b.status NOT IN ('done', 'cancelled'))")
@@ -1357,6 +1357,9 @@ class Projects:
                         "This folder is no longer on \"Folders Jarvis may look in\" (or is "
                         "gone), so Jarvis does not look in it."} if folder else None),
             "work_list": ({"name": wl, "title": _list_title(wl)} if wl else None),
+            # The owner's own Pause (2026-12-23): kept in projects.db, so it
+            # survives a restart, a crash and a dropped connection.
+            "paused": r["status"] == "paused",
             "goals": json.loads(r["goals"] or "[]"),
             "benchmarks": len(benches),
             "created": r["created"], "changed": r["changed"],
@@ -1605,6 +1608,15 @@ class Projects:
                     sets.append("shareable = 0")
                 elif s is not True:
                     raise ValueError("shareable is true or false")
+            if "paused" in body:
+                want = body.get("paused")
+                if want is not True and want is not False:
+                    raise ValueError("paused is true or false")
+                if want and r["status"] in CLOSED_PROJECT_STATUSES:
+                    raise ValueError("a finished or archived project cannot be paused")
+                if want != (r["status"] == "paused"):
+                    sets.append("status = ?")
+                    args.append("paused" if want else "active")
             if "auto_route_cloud" in body:
                 a = body.get("auto_route_cloud")
                 if a is True and not r["auto_route_cloud"]:
@@ -2101,7 +2113,7 @@ class Projects:
         blockers = self._direct_open_blockers(c, r["id"])
         project_open = bool(project is not None
                             and (project["status"] is None
-                                 or project["status"] not in CLOSED_PROJECT_STATUSES))
+                                 or project["status"] not in CLOSED_PROJECT_STATUSES + ("paused",)))
         return {
             "id": r["id"], "project": r["project"],
             "project_name": project["name"] if project is not None else "",
@@ -2617,6 +2629,8 @@ class Projects:
                 lists = {}
                 for project in (self.list() if self.exists() else []):
                     if project_id is not None and project.get("id") != project_id:
+                        continue
+                    if project.get("paused"):
                         continue
                     work = project.get("work_list") or {}
                     if work.get("name"):
@@ -4446,6 +4460,7 @@ def next_on_project(pid: str, *, store: Optional[Projects] = None,
     p = store.get(pid)
     out = {
         "ok": True, "id": pid, "name": p.get("name") or "",
+        "paused": bool(p.get("paused")),
         "date": time.strftime("%Y-%m-%d", time.localtime(now)),
         "work_list": None, "goals": [], "goals_missing": [],
         "benchmarks_due": [], "benchmarks_private": 0,
@@ -5328,7 +5343,8 @@ def request_auto_route(pid: str, body, *, store: Optional[Projects] = None,
 #: its own instant-OFF, and an Undo button that silently turned one of them
 #: back ON would be a loosening nobody approved - the exact thing rule 4
 #: forbids. Putting the words back is not a loosening.
-UNDOABLE_FIELDS = ("name", "instructions", "notes", "goals", "work_list", "folder")
+UNDOABLE_FIELDS = ("name", "instructions", "notes", "goals", "work_list", "folder",
+                   "paused")
 
 
 def _snapshot(r) -> dict:
@@ -5336,7 +5352,8 @@ def _snapshot(r) -> dict:
     return {"name": r["name"], "instructions": r["instructions"],
             "notes": json.loads(r["notes"] or "[]"),
             "goals": json.loads(r["goals"] or "[]"),
-            "work_list": r["work_list"], "folder": r["folder"]}
+            "work_list": r["work_list"], "folder": r["folder"],
+            "paused": r["status"] == "paused"}
 
 
 def restore_project(pid: str, before: dict, *, store: Optional[Projects] = None) -> bool:

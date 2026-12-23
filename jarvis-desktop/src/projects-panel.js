@@ -484,6 +484,12 @@ async function deleteProject(p) {
   if (out) await backToList();
 }
 
+/** Pause or resume: the project's own field, no card (Undo in Recent changes). */
+async function setPaused(p, on) {
+  await write("update", { project: p.id, body: { paused: on } },
+    { done: on ? WORDS.paused_under : `${WORDS.resume}: done.` });
+}
+
 async function setShareable(p, on, box) {
   box.disabled = true;
   await write("shareable", { project: p.id, body: { on } });
@@ -1016,6 +1022,7 @@ function listCard() {
         : (p.kind === "coding" ? WORDS.coding : WORDS.life)));
       const main = el("div", "row-main");
       main.append(el("span", "row-title", p.name));
+      if (p.paused) main.append(el("span", "row-meta", WORDS.paused));
       for (const line of projectMeta(p)) main.append(el("span", "row-meta", line));
       item.append(main);
       const actions = el("div", "row-actions");
@@ -1099,6 +1106,10 @@ function projectCard(p) {
   card.append(h);
   card.append(el("p", "note", p.app ? APP_WORDS.new_app
     : (p.kind === "coding" ? WORDS.kind_coding : WORDS.kind_life)));
+  const pauseRow = el("div", "row");
+  pauseRow.append(button(p.paused ? WORDS.resume : WORDS.pause, () => setPaused(p, !p.paused)));
+  card.append(pauseRow, el("p", p.paused ? "pj-warn" : "note",
+    p.paused ? WORDS.paused_under : WORDS.pause_under));
   if (state.error) card.append(el("p", "empty failed", `Could not read it again: ${state.error}.`));
 
   // How Jarvis should work on this, and the notes.

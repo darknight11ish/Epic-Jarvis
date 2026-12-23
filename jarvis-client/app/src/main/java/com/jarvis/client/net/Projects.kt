@@ -69,6 +69,11 @@ object Projects {
         "folder_under" to "Only a folder on \"Folders Jarvis may look in\" (Settings), or one inside it.",
         "shareable" to "Shareable",
         "shareable_under" to "Off by default: nothing from this project is shared. Turning it on asks you with an approval card first; turning it off is instant.",
+        "paused" to "Paused",
+        "pause" to "Pause project",
+        "resume" to "Resume project",
+        "paused_under" to "Paused: Atlas does not suggest its work. Nothing is deleted, and it stays paused after a restart until you resume it.",
+        "pause_under" to "Pausing stops Atlas suggesting this project's work. Nothing is deleted.",
         "work_list" to "Work list",
         "work_list_none" to "No work list.",
         "work_list_under" to "A named list in Coming up. Add to it there, or say \"add ... to the {name}\".",
@@ -217,6 +222,8 @@ object Projects {
         val maxInstructions: Int,
         /** A Jarvis-built app's part (the list's short form or the full one), or null. */
         val app: AppInfo? = null,
+        /** The owner's own Pause: kept on the PC, survives a restart. */
+        val paused: Boolean = false,
     )
 
     data class ListView(
@@ -382,6 +389,7 @@ object Projects {
             benchList = benches,
             maxInstructions = o.obj("max")?.whole("instructions") ?: 1500,
             app = parseApp(o.obj("app")),
+            paused = o.flag("paused"),
         )
     }
 
@@ -972,6 +980,8 @@ object Projects {
     }.toString()
 
     fun shareableBody(on: Boolean): String = "{\"on\":$on}"
+
+    fun pausedBody(paused: Boolean): String = "{\"paused\":$paused}"
 
     fun logBody(value: Double): String = buildJsonObject { put("value", value) }.toString()
 

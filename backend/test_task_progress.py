@@ -18,6 +18,10 @@ os.environ["OPENJARVIS_CONFIG_DIR"] = tempfile.mkdtemp(prefix="task-progress-oj-
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import jarvis_quick as Q  # noqa: E402
+import os  # noqa: E402
+import tempfile  # noqa: E402
+# Never the owner's own saved tasks.
+os.environ["JARVIS_PAUSED_TASKS"] = os.path.join(tempfile.mkdtemp(), "paused.bin")
 import jarvis_task_control as TC  # noqa: E402
 
 PASSED = FAILED = 0

@@ -50,24 +50,37 @@ The run() loops still import nothing from here. jarvis_agent.py is the
 caller: it registers a running task with begin()/end(), hands each run() a
 `checkpoint` lambda, and records a paused plan with remember_paused().
 
-Kept deliberately small: in-memory dicts behind a lock, not a database
-table or a JSON sidecar. The only two things on either end of a real HTTP
-route - the request handler and the thread running a plan - are the SAME
-process (jarvis_hud.py is the HTTP server; run() executes on a thread
-that server starts), so nothing here needs to survive a restart. A task
-that was mid-run when the server restarted is not resumable anyway - the
-client watching it would see the connection drop first.
+SURVIVING A RESTART OR A CRASH (2026-12-23, the owner's ask). The signals,
+notes and Recent list are still in memory only. The one thing kept on disk is
+a paused or running SCREEN plan (control_computer, control_phone,
+browser_control - the three in _SAVED_MODULES), so a crash, a restart or a
+power cut does not lose it:
+
+  * it is sealed (AES-256-GCM, the key in Windows Credential Manager), because
+    a plan can hold text that would be typed; with no key available nothing is
+    written and the task is kept in memory only, as before;
+  * a plan that was running when Jarvis stopped comes back PAUSED, never
+    running, and its resume card says the step in progress may already have
+    happened;
+  * nothing about approval changes: Resume still raises a card listing every
+    remaining step, and only a person's yes continues it.
+
+A dropped connection between an app and the PC does not stop a running plan at
+all (the plan runs on the PC); the app sees it on reconnect.
 """
 from __future__ import annotations
 
 import collections
 import dataclasses
 import importlib
+import json
+import os
 import re
 import secrets
 import threading
 import sys
 import time
+from pathlib import Path
 from typing import Callable, Optional
 
 _lock = threading.Lock()
@@ -256,12 +269,196 @@ def _set_activity(state: str, detail: str = "") -> None:
         pass
 
 
+# ---- keeping paused and running screen plans on disk (2026-12-23) -------------
+
+#: The only plan modules whose plans are saved: the three screen planners,
+#: whose plan is a plain dataclass of steps that re-checks its target before
+#: each one. A chatbot or support session is a live browser session and cannot
+#: be rebuilt from a file.
+_SAVED_MODULES = ("jarvis_ui_control", "jarvis_android_control", "jarvis_browser_control")
+
+#: A saved plan not touched for this long is dropped when Jarvis next starts.
+SAVED_MAX_AGE_SECONDS = 24 * 3600
+
+SAVED_ENV = "JARVIS_PAUSED_TASKS"
+KEY_TARGET = "EpicJarvis:paused-tasks-key"
+_SAVED_AAD = b"jarvis-paused-tasks-v1"
+
+_save_lock = threading.RLock()
+_restored = False
+_key_provider: Optional[Callable[[], bytes]] = None     # tests set this
+_not_saved_why = ""
+
+
+def saved_path() -> Path:
+    env = os.environ.get(SAVED_ENV)
+    if env:
+        return Path(env)
+    for name in ("OPENJARVIS_CONFIG_DIR", "JARVIS_CONFIG_DIR"):
+        if os.environ.get(name):
+            return Path(os.path.expanduser(os.environ[name])) / "paused-tasks.bin"
+    try:
+        import jarvis_framework
+        return Path(jarvis_framework.CONFIG_DIR) / "paused-tasks.bin"
+    except Exception:
+        return Path(os.path.expanduser("~")) / ".openjarvis" / "paused-tasks.bin"
+
+
+def _cipher():
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    if _key_provider is not None:
+        key = _key_provider()
+    else:
+        from jarvis_chat_log import CredentialKey
+        key = CredentialKey(KEY_TARGET)()
+    return AESGCM(bytes(key))
+
+
+def _plan_dict(plan) -> Optional[dict]:
+    try:
+        if not dataclasses.is_dataclass(plan) or not getattr(plan, "steps", None):
+            return None
+        out = dataclasses.asdict(plan)
+        json.dumps(out)
+        return out
+    except Exception:
+        return None
+
+
+def _build_plan(module, saved: dict):
+    fields = {f.name for f in dataclasses.fields(module.Plan)}
+    step_fields = {f.name for f in dataclasses.fields(module.Step)}
+    data = {k: v for k, v in saved.items() if k in fields}
+    data["steps"] = [module.Step(**{k: v for k, v in s.items() if k in step_fields})
+                     for s in saved.get("steps") or []]
+    return module.Plan(**data)
+
+
+def _save() -> None:
+    """Write what is paused and running, sealed. Never raises: a task must not
+    fail because its copy could not be written."""
+    global _not_saved_why
+    with _save_lock:
+        try:
+            with _lock:
+                paused_out = [dict(rec, id=tid) for tid, rec in _paused.items()]
+                running_out = [dict(run["save"], id=tid, step=run.get("step"),
+                                    at=time.time())
+                               for tid, run in _running.items() if run.get("save")]
+
+            def plain(rec):
+                if rec.get("module") not in _SAVED_MODULES:
+                    return None
+                plan = rec.get("saved_plan") or _plan_dict(rec.get("plan"))
+                if plan is None:
+                    return None
+                out = {k: v for k, v in rec.items() if k not in ("plan", "saved_plan")}
+                out["plan"] = plan
+                return out
+
+            doc = {"paused": [x for x in map(plain, paused_out) if x],
+                   "running": [x for x in map(plain, running_out) if x]}
+            path = saved_path()
+            if not doc["paused"] and not doc["running"]:
+                if path.exists():
+                    path.unlink()
+                return
+            aead = _cipher()
+            nonce = secrets.token_bytes(12)
+            blob = nonce + aead.encrypt(nonce, json.dumps(doc).encode("utf-8"), _SAVED_AAD)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_bytes(blob)
+            os.replace(tmp, path)
+            _not_saved_why = ""
+        except Exception as exc:
+            _not_saved_why = f"{type(exc).__name__}: {exc}"[:200]
+
+
+def not_saved_reason() -> str:
+    """Why the last save failed, or "" (used by the tests and the audit log)."""
+    return _not_saved_why
+
+
+def restore() -> None:
+    """Once per process: bring back what the last run left on disk. A plan that
+    was RUNNING comes back paused and marked interrupted - it is never carried
+    on. Never raises; an unreadable file is left alone."""
+    global _restored
+    with _save_lock:
+        if _restored:
+            return
+        _restored = True
+        try:
+            path = saved_path()
+            if not path.is_file():
+                return
+            blob = path.read_bytes()
+            aead = _cipher()
+            doc = json.loads(aead.decrypt(blob[:12], blob[12:], _SAVED_AAD))
+        except Exception as exc:
+            _audit("restore_failed", {"error": type(exc).__name__})
+            return
+        now = time.time()
+        found = []
+        for kind in ("paused", "running"):
+            for rec in doc.get(kind) or []:
+                try:
+                    if (rec["module"] not in _SAVED_MODULES
+                            or now - float(rec["at"]) > SAVED_MAX_AGE_SECONDS):
+                        continue
+                    steps = rec["plan"]["steps"]
+                    out = {"tool": str(rec["tool"]), "action": str(rec["action"]),
+                           "module": rec["module"], "plan": None,
+                           "saved_plan": dict(rec["plan"]), "at": now,
+                           "restored": True, "interrupted": kind == "running",
+                           "not_run": int(rec.get("not_run") or 0),
+                           "done": int(rec.get("done") or 0)}
+                    if kind == "running":
+                        step = rec.get("step")
+                        first = step - 1 if isinstance(step, int) and 0 < step <= len(steps) else 0
+                        out["saved_plan"]["steps"] = steps[first:]
+                        out["done"] = first
+                        out["not_run"] = len(steps) - first
+                    else:
+                        out["interrupted"] = bool(rec.get("interrupted"))
+                    if out["not_run"] <= 0:
+                        continue
+                    found.append((float(rec["at"]), str(rec["id"]), out))
+                except Exception:
+                    continue
+        if found:
+            # One paused task at a time, the newest (see remember_paused).
+            _, tid, out = max(found, key=lambda f: f[0])
+            with _lock:
+                if not _paused:
+                    _paused[tid] = out
+            _audit("restored", {"task": tid, "interrupted": out["interrupted"]})
+        _save()
+
+
+def remember_running(task_id: str, *, tool: str, action: str, module: str, plan) -> None:
+    """Keep a copy of a running plan, so a crash leaves something to resume."""
+    restore()
+    saved = _plan_dict(plan)
+    if saved is None or module not in _SAVED_MODULES:
+        return
+    with _lock:
+        run = _running.get(task_id)
+        if run is None:
+            return
+        run["save"] = {"tool": str(tool), "action": str(action), "module": str(module),
+                       "saved_plan": saved}
+    _save()
+
+
 def new_task_id() -> str:
     return "task_" + secrets.token_hex(6)
 
 
 def begin(task_id: str, tool: str) -> None:
     """A multi-step plan has been approved and is starting to run."""
+    restore()
     with _lock:
         _running[task_id] = {"tool": str(tool), "started": time.time()}
 
@@ -282,6 +479,8 @@ def end(task_id: str) -> None:
         _signals.pop(task_id, None)
         if run is not None:
             _history.append(_finished(task_id, run, now))
+    if run is not None and run.get("save"):
+        _save()
 
 
 def running() -> list:
@@ -394,6 +593,9 @@ def observe(task_id: Optional[str], text) -> None:
         lines = run.setdefault("lines", [])
         if len(lines) < MAX_STEP_LINES:
             lines.append({"step": step, "words": words, "seconds": None})
+        saving = bool(run.get("save"))
+    if saving:
+        _save()
 
 
 def _close_step(run: dict, now: float) -> None:
@@ -522,18 +724,25 @@ def remember_paused(task_id: str, *, tool: str, action: str, module: str,
                             "module": str(module), "plan": plan,
                             "not_run": int(not_run), "done": int(done),
                             "at": time.time()}
+    _save()
 
 
 def _current_paused() -> Optional[tuple]:
     """(task_id, record) for the paused task, or None. Expires a stale one."""
+    restore()
+    found, expired = None, False
     with _lock:
         for tid, rec in list(_paused.items()):
             if time.time() - rec["at"] > PAUSED_TTL_SECONDS:
                 _paused.pop(tid, None)
                 _notes.pop(tid, None)
+                expired = True
                 continue
-            return tid, rec
-    return None
+            found = (tid, rec)
+            break
+    if expired:
+        _save()
+    return found
 
 
 def paused() -> Optional[dict]:
@@ -546,7 +755,8 @@ def paused() -> Optional[dict]:
         waiting = tid in _resuming
     return {"id": tid, "tool": rec["tool"], "steps_done": rec["done"],
             "steps_left": rec["not_run"], "paused_at": rec["at"],
-            "resume_waiting_for_approval": waiting}
+            "resume_waiting_for_approval": waiting,
+            "interrupted": bool(rec.get("interrupted"))}
 
 
 def effective_activity(state: str, detail: str = "") -> tuple:
@@ -584,7 +794,11 @@ def effective_activity(state: str, detail: str = "") -> tuple:
     if p["resume_waiting_for_approval"]:
         return "paused", "Waiting for your approval to continue."
     left = p["steps_left"]
-    return "paused", (f"Paused with {left} step{'s' if left != 1 else ''} not run. "
+    steps = f"{left} step{'s' if left != 1 else ''}"
+    if p.get("interrupted"):
+        return "paused", (f"Atlas stopped while a task was running; {steps} may not "
+                          f"have run. Resume asks you first; Stop forgets it.")
+    return "paused", (f"Paused with {steps} not run. "
                       f"Resume asks you first; Stop forgets it.")
 
 
@@ -1346,6 +1560,10 @@ def resume_card_text(task_id: str, rec: dict, module) -> str:
             first = str(header(rec["plan"], done))
         except Exception:
             first = None
+    if rec.get("interrupted"):
+        first = (f"Atlas stopped unexpectedly while this task was running. {done} "
+                 f"step{'s' if done != 1 else ''} had finished. The first step below had "
+                 f"started and may ALREADY have happened - look before you say yes.")
     lines = [first or (f"Continue the task Jarvis paused? {done} step{'s' if done != 1 else ''} "
                        f"already ran and stay done. Only the steps below would run, and each "
                        f"one is checked against the screen again just before it runs."), ""]
@@ -1372,6 +1590,8 @@ def _resume_worker(task_id: str, rec: dict, by: str, gate_check: Callable,
     try:
         try:
             module = importer(rec["module"])
+            if rec.get("plan") is None:
+                rec["plan"] = _build_plan(module, rec["saved_plan"])
             text = resume_card_text(task_id, rec, module)
         except Exception as exc:
             _audit("resume_failed", {"task": task_id, "by": by,
@@ -1401,11 +1621,14 @@ def _resume_worker(task_id: str, rec: dict, by: str, gate_check: Callable,
                 # later Stop wins over an approval of the earlier question.
                 return
             _paused.pop(task_id, None)
+        _save()
         _audit("resumed", {"task": task_id, "by": by,
                            "outcome": str(getattr(verdict, "outcome", ""))})
         new_id = new_task_id()
         begin(new_id, rec["tool"])
         set_plan(new_id, len(getattr(rec["plan"], "steps", None) or []))
+        remember_running(new_id, tool=rec["tool"], action=rec["action"],
+                         module=rec["module"], plan=rec["plan"])
 
         def _say(t, tid=new_id):
             observe(tid, t)
@@ -1544,6 +1767,7 @@ def handle_post(route: str, body, *, by: str = "",
             with _lock:
                 _paused.pop(forgot, None)
                 _notes.pop(forgot, None)
+            _save()
         if not ids and forgot is None:
             return 409, {"ok": False, "error": "nothing is running or paused"}
         _audit("stop", {"tasks": ids, "forgot_paused": forgot, "by": by})

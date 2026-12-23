@@ -5547,6 +5547,15 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _project_next(s)
     if got is not None:
         return got
+    # --- pause or resume a project, and add to its work list (2026-12-23) ----
+    got = _project_change(s)
+    if got is not None:
+        if got.name == "project_add":
+            # The owner's own capitals, not the matcher's lower case.
+            at = str(text).casefold().find(got.f["item"])
+            if at >= 0:
+                got.f["item"] = str(text)[at:at + len(got.f["item"])]
+        return got
     # --- the workout log (the workout coach, 2026-12-12, step 2) --------------
     # BEFORE the named-benchmark lane, whose "log N <unit> on <name>" shape
     # would otherwise read "log 5 rounds on the bag" as a benchmark and refuse
@@ -18275,7 +18284,7 @@ def _project_next_words(PJ, date: str, sched, project_name: Optional[str] = None
             + "; ".join(parts) + ".")
 
 
-def _project_worklist_words(PJ, date: str, target: str) -> str:
+def _project_worklist_words(PJ, date: str, target: str, sched=None) -> str:
     """"What is on the work list of X?": X's work items and their status, as the
     store holds them. A name that matches no project, or two, says so."""
     target = " ".join(str(target or "").split())
@@ -18298,16 +18307,33 @@ def _project_worklist_words(PJ, date: str, target: str) -> str:
         names = ", ".join(f'"{p.get("name")}"' for p in found[:5])
         return f"More than one project fits \"{target}\" ({names}). Say which one."
     project = found[0]
-    items = store.work_items(project["id"])
+    items = list(store.work_items(project["id"]))
+    paused = " It is paused." if project.get("paused") else ""
+    # The project's named list too (2026-12-23): "add to the X list" puts
+    # things there, and an answer from the plan alone said they were not saved.
+    wl = project.get("work_list") or {}
+    source, unread = "projects.db", ""
+    if wl.get("name") and sched is not None:
+        try:
+            listed = [{"title": str(t.get("text") or ""), "status": "on the list"}
+                      for t in sched.todos()
+                      if (t.get("list") or "") == wl["name"]
+                      and t.get("state") in ("active", "paused")]
+        except Exception:                   # noqa: BLE001 - said, not guessed
+            listed, unread = [], " I could not read its named list."
+        if listed:
+            source = "projects.db and its list" if items else "its list"
+            items += listed
     if not items:
         return (f'The "{project["name"]}" project has no work items yet '
-                f"(projects.db, read {date}).")
+                f"(projects.db, read {date}).{paused}{unread}")
     shown = items[:_MAX_NEXT_ITEMS * 3]
     parts = [f'"{i["title"]}" ({_project_status_words(i["status"])})' for i in shown]
     more = len(items) - len(shown)
     return (f'The "{project["name"]}" work list has '
-            f"{_project_count(len(items), 'item')} (read {date}): " + "; ".join(parts)
-            + (f"; and {more} more" if more > 0 else "") + ".")
+            f"{_project_count(len(items), 'item')} (read {source}, {date}): "
+            + "; ".join(parts) + (f"; and {more} more" if more > 0 else "") + "."
+            + paused + unread)
 
 
 def _project_resolve(store, target) -> Optional[tuple]:
@@ -18538,7 +18564,7 @@ def _run_project_answers(name: str, f: dict, sched, now: Optional[float]) -> Res
         if name == "project_working":
             said = _project_working_words(PJ, date)
         elif name == "project_worklist":
-            said = _project_worklist_words(PJ, date, str(fields.get("name") or ""))
+            said = _project_worklist_words(PJ, date, str(fields.get("name") or ""), sched)
         elif name == "project_next":
             wanted = str(fields.get("name") or fields.get("project") or "")
             said = _project_next_words(PJ, date, sched,
@@ -45415,6 +45441,178 @@ def _project_next(s: str) -> Optional[Intent]:
     return None
 
 
+#: "pause the Atlas project", "resume project Atlas", "unpause this project".
+#: The word "project" is required, so "pause the music" and "resume the timer"
+#: keep their own lanes.
+_PROJECT_PAUSE = re.compile(
+    r"(?:please\s+)?(?P<verb>pause|resume|unpause)\s+"
+    r"(?:(?P<this>(?:this|the|my|our)\s+project)|"
+    r"(?:(?:the|my|our)\s+)?project\s+(?P<a>[^,;!?]{1,60}?)|"
+    r"(?:(?:the|my|our)\s+)?(?P<b>[^,;!?]{1,60}?)\s+project)\s*[.!]*")
+
+_PROJECT_ADD_VERB = r"(?:please\s+)?(?:add|put|write)\s+"
+_PROJECT_ADD = (
+    # "add buy paint to the work list of Garden" / "... for the Garden project"
+    ("list_of", re.compile(
+        _PROJECT_ADD_VERB + r"(?P<item>.{1,300}?)\s+(?:to|on|onto)\s+(?:the\s+|my\s+)?work\s*list"
+        r"\s+(?:of|for|in)\s+(?P<name>.{1,90}?)\s*[.!]*")),
+    # "add a work item buy paint to Garden"
+    ("work_item", re.compile(
+        _PROJECT_ADD_VERB + r"(?:a\s+|the\s+)?(?:new\s+)?work\s+item\s*[:,-]?\s*(?P<item>.{1,300}?)"
+        r"\s+(?:to|on|onto|in)\s+(?P<name>(?:the\s+|my\s+)?[^,;:]{1,90}?)\s*[.!]*")),
+    # "add buy paint to the work list" / "... to this project" (a project chat)
+    ("this", re.compile(
+        _PROJECT_ADD_VERB + r"(?P<item>.{1,300}?)\s+(?:to|on|onto)\s+"
+        r"(?:(?:this|the)\s+work\s*list|this\s+project(?:'s\s+work\s*list)?)\s*[.!]*")),
+    # "add buy paint to the Garden work list" - only when Garden is a project
+    ("named_list", re.compile(
+        _PROJECT_ADD_VERB + r"(?P<item>.{1,300}?)\s+(?:to|on|onto)\s+(?:the\s+|my\s+)?"
+        r"(?P<name>[^,;:]{1,90}?)(?:'s)?\s+work\s*list\s*[.!]*")),
+)
+
+
+def _project_hits(name: str) -> Optional[list]:
+    """The projects a said name fits (whole name first, then a part of it), or
+    None when there is no project store to look in."""
+    try:
+        import jarvis_projects as PJ
+        store = PJ.get()
+        if not store.exists():
+            return None
+        wanted = " ".join(str(name or "").split()).casefold()
+        projects = store.list()
+        hits = [p for p in projects if str(p.get("name") or "").casefold() == wanted]
+        return hits or [p for p in projects
+                        if wanted and wanted in str(p.get("name") or "").casefold()]
+    except Exception:                       # noqa: BLE001 - never a chat crash
+        return None
+
+
+def _project_said_name(name: str) -> str:
+    name = re.sub(r"^(?:the|my|our)\s+", "", " ".join(str(name or "").split()))
+    return re.sub(r"\s+project(?:'s)?$", "", re.sub(r"^project\s+", "", name)).strip(" '\"")
+
+
+def _project_change(s: str) -> Optional[Intent]:
+    """Pause/resume a project, or add to its work list. Whole sentences only."""
+    m = _PROJECT_PAUSE.fullmatch(s)
+    if m:
+        name = "" if m.group("this") else _project_said_name(m.group("a") or m.group("b"))
+        if name in ("this", "the", "my", "our"):
+            name = ""
+        if not name or _project_hits(name) is not None:
+            return Intent("project_pause", {"name": name,
+                                            "paused": m.group("verb") == "pause"})
+        return None
+    for shape, rx in _PROJECT_ADD:
+        m = rx.fullmatch(s)
+        if not m:
+            continue
+        item = m.group("item").strip(" \t\"'.,;:")
+        item = re.sub(r"^(?:a|an)\s+(?:new\s+)?(?:work\s+item|item)\s*[:,-]?\s*", "", item)
+        if not item or re.fullmatch(_VAGUE, item):
+            return None
+        name = "" if shape == "this" else _project_said_name(m.group("name"))
+        if shape == "named_list" and not _project_hits(name):
+            return None
+        if shape in ("list_of", "work_item") and _project_hits(name) is None:
+            return None
+        return Intent("project_add", {"name": name, "item": item,
+                                      "work_item": shape == "work_item"})
+    return None
+
+
+def _project_pick(f: dict, project, nothing: str):
+    """(project view, None) or (None, the sentence to say) for a said name or
+    the chat's own project. (None, None): not ours."""
+    name = str(f.get("name") or "")
+    if not name:
+        if not isinstance(project, dict) or not project.get("given"):
+            return None, None
+        if not project.get("ok"):
+            return None, str(project.get("error") or f"That project could not be read, "
+                                                     f"so {nothing}.")
+        name = str(project.get("name") or "")
+        try:
+            import jarvis_projects as PJ
+            return PJ.get().get(project["id"]), None
+        except Exception:                   # noqa: BLE001
+            return None, f"I could not read that project, so {nothing}."
+    hits = _project_hits(name)
+    if not hits:
+        return None, f'I don\'t see a project called "{name}", so {nothing}.'
+    if len(hits) > 1:
+        names = ", ".join(f'"{p.get("name")}"' for p in hits[:5])
+        return None, f'More than one project fits "{name}" ({names}). Say which one.'
+    return hits[0], None
+
+
+def _run_project_pause(f: dict, project) -> Optional[Result]:
+    """The owner's own Pause or Resume of a project. No card: it starts
+    nothing, and it is one of the project's own fields (Undo in Recent
+    changes, like any project edit)."""
+    n = "project_pause"
+    pause = bool(f.get("paused"))
+    found, said = _project_pick(f, project, "nothing was changed")
+    if found is None:
+        if said is None:
+            return Result(f'Which project? Say it with the name, like "'
+                          f'{"pause" if pause else "resume"} the Garden project".', n)
+        return Result(said, n, private=True)
+    name = found.get("name") or "that project"
+    if pause == bool(found.get("paused")):
+        return Result(f'"{name}" is already paused.' if pause else
+                      f'"{name}" is not paused.', n, private=True)
+    try:
+        import jarvis_projects as PJ
+        PJ.get().update(found["id"], {"paused": pause}, here=False)
+    except (KeyError, ValueError, OverflowError) as exc:
+        return Result(f"Nothing was changed: {exc}.", n, private=True)
+    except Exception as exc:                # noqa: BLE001
+        return Result(f"Nothing was changed: the project could not be saved "
+                      f"({type(exc).__name__}).", n, private=True)
+    if pause:
+        return Result(f'Paused "{name}". It stays paused, even after a restart, until '
+                      f'you resume it. I will not suggest it as next work.', n, private=True)
+    return Result(f'Resumed "{name}".', n, private=True)
+
+
+def _run_project_add(f: dict, project, sched) -> Optional[Result]:
+    """One thing added to a project's work list: its named list when it has
+    one (the list the project page names), else a work item in its plan.
+    The answer says which, and only after it was really saved."""
+    n = "project_add"
+    item = str(f.get("item") or "")
+    found, said = _project_pick(f, project, "nothing was added")
+    if found is None:
+        if said is None:
+            # "add X to the work list" outside a project chat: the list called
+            # "work", exactly as before.
+            import jarvis_schedule as S
+            return _add_to_list({"text": item}, S.list_key("work"), sched)
+        return Result(said, n, private=True)
+    name = found.get("name") or "that project"
+    wl = found.get("work_list") or {}
+    try:
+        if wl.get("name") and not f.get("work_item"):
+            j = sched.add_todo(item, source="quick", list_name=wl["name"])
+            if j.get("already"):
+                return Result(f'That is already on the work list of "{name}".', n,
+                              private=True)
+            return Result(f'Added "{item}" to the work list of "{name}".', n, [j["id"]],
+                          private=True, made=[j["id"]],
+                          what=f'the item just added to the work list of "{name}"',
+                          nouns=("item",))
+        import jarvis_projects as PJ
+        PJ.get().add_work_item(found["id"], {"title": item, "status": "backlog"})
+    except (KeyError, ValueError, OverflowError) as exc:
+        return Result(f"Nothing was added: {exc}.", n, private=True)
+    except Exception as exc:                # noqa: BLE001
+        return Result(f"Nothing was added: it could not be saved "
+                      f"({type(exc).__name__}).", n, private=True)
+    return Result(f'Added "{item}" to the work items of "{name}".', n, private=True)
+
+
 def _project_number_log(s: str) -> Optional[Intent]:
     """The exact shape _PROJECT_NUMBER_LOG above reads, or None."""
     m = _PROJECT_NUMBER_LOG.fullmatch(s)
@@ -45463,6 +45661,9 @@ def _next_words(nxt: dict) -> str:
     """The "what's next" answer: what was read first, then the real items."""
     files = [str(f) for f in (nxt.get("read") or ["projects.db"])]
     parts = [f'Read from {_join(files)} on this PC on {nxt.get("date")}.', ""]
+    if nxt.get("paused"):
+        parts = [f'Read from {_join(files)} on this PC on {nxt.get("date")}. This '
+                 f'project is paused - say "resume this project" to carry on.', ""]
     name = nxt.get("name") or "this project"
     wl = nxt.get("work_list")
     if wl and wl.get("read"):
@@ -49206,6 +49407,10 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             # The scoped sentence with no project named: the model asks which,
             # exactly as before this lane existed (the #1411 control).
             return None
+    if n == "project_pause":
+        return _run_project_pause(f, project)
+    if n == "project_add":
+        return _run_project_add(f, project, sched)
     if n == "project_open":
         return _run_project_open(f, peer, local)
     if n in _PROJECT_INTENTS:

@@ -413,7 +413,8 @@ internal fun ProjectsSection(
                                         if (a.mergeWaiting) append(" · ").append(Projects.aw("app_waiting"))
                                     }
                                 }
-                                Text("$kind · $n ${if (n == 1) "benchmark" else "benchmarks"}$appNote",
+                                val pausedNote = if (p.paused) " · ${Projects.w("paused")}" else ""
+                                Text("$kind · $n ${if (n == 1) "benchmark" else "benchmarks"}$appNote$pausedNote",
                                     style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                             }
                             Quiet(Projects.w("open"), modifier = Modifier.semantics {
@@ -517,6 +518,16 @@ private fun ProjectView(
     Text(p.name, style = MaterialTheme.typography.titleMedium, color = chrome.textHi)
     Text(if (p.kind == "coding") Projects.w("kind_coding") else Projects.w("kind_life"),
         style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+
+    // Pause or resume (2026-12-23): the project's own field, no card.
+    Gap(8)
+    Quiet(if (p.paused) Projects.w("resume") else Projects.w("pause"), enabled = canAct && !busy, onClick = {
+        change("update", Projects.writePath("update", p.id), Projects.pausedBody(!p.paused),
+            "Done.", false, null) {}
+    })
+    Text(if (p.paused) Projects.w("paused_under") else Projects.w("pause_under"),
+        style = MaterialTheme.typography.labelSmall,
+        color = if (p.paused) chrome.warnInk else chrome.textLo)
 
     Gap(10)
     TextInput(
