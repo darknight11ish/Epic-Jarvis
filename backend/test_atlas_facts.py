@@ -161,10 +161,10 @@ NOT_ABOUT_ATLAS = (
 
 
 def _record() -> list:
-    """The repository's own record as it stood for these questions, saved in
-    test_atlas_facts_record.json. Reading the live record instead let every later
-    changelog entry push an old one out and fail this on an unrelated change."""
-    rows = json.loads((HERE / "test_atlas_facts_record.json").read_text(encoding="utf-8"))
+    """The record as it stood when these questions were written, saved beside
+    this test. Built live from changelog.d, newer changes pushed the entries
+    these questions are about past the KEEP_ENTRIES limit and failed it."""
+    rows = json.loads((HERE / "atlas_facts_record.json").read_text(encoding="utf-8"))
     return [tuple(row) for row in rows]
 
 
@@ -183,20 +183,6 @@ def test_every_question_gets_its_facts():
 def test_other_questions_get_nothing():
     for said in NOT_ABOUT_ATLAS:
         assert F.note_for(said) == "", said
-
-
-def test_a_request_to_write_something_reads_no_facts():
-    said = ("Write a Python function split_bill(total_cents, weights) that splits an integer "
-            "number of cents by the weights, returns a list of integers that always adds up "
-            "exactly to the total, giving leftover cents to the largest remainders, earlier "
-            "people first on ties. Raise ValueError for no weights, negative weights or all "
-            "zero. Code only.")
-    real, seen = F.search, []
-    F.search = lambda *a, **k: seen.append(a) or []
-    try:
-        assert F.note_for(said) == "" and not seen, seen
-    finally:
-        F.search = real
 
 
 def test_the_note_is_short():

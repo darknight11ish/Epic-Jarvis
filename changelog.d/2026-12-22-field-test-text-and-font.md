@@ -1,0 +1,1 @@
+- **Text size and font:** "it's too small for me" makes the text bigger, asking for a different font now says neither app has one, and the phone's bottom button labels are no longer cut short with big text.
