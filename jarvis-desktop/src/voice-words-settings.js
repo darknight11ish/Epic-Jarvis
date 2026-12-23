@@ -14,6 +14,8 @@ export const DETAIL =
   "Names and words Atlas should spell your way, and fixes it learned when you " +
   "tapped a wrong word after Dictate. Kept on your PC only.";
 
+export const NOT_THERE = "Your PC cannot keep this list yet. Update Atlas on your PC.";
+
 export function fixLine(fix) {
   return `${fix.heard} → ${fix.meant} (${fix.auto ? "changes by itself" : "suggested only"})`;
 }
@@ -70,6 +72,15 @@ function mount(root) {
   async function load() {
     try {
       const data = await invoke("voice_fixes");
+      // A PC that predates this list answers with something else: say so plainly.
+      if (!Array.isArray(data?.words) || !Array.isArray(data?.fixes)) {
+        toggle.hidden = true;
+        row.hidden = true;
+        list.replaceChildren();
+        status.textContent = NOT_THERE;
+        return;
+      }
+      row.hidden = false;
       enabled = data.enabled !== false;
       toggle.textContent = enabled ? "Stop applying fixes" : "Apply fixes again";
       toggle.hidden = false;
