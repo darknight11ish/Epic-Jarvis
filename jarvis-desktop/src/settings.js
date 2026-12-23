@@ -131,7 +131,10 @@ import {
   AREA_LABELS, MOTION_AREAS, MOTION_INFO, MOTION_STYLES, SYSTEM_NOTE,
   readMotion, saveMotionArea, saveMotionStyle, systemAsksStill,
 } from "./motion.js";
-import { GLASS_INFO, GLASS_MODES, HIGH_CONTRAST_NOTE, readGlass, saveGlass } from "./glass-look.js";
+import {
+  GLASS_INFO, GLASS_LEVEL_LABELS, GLASS_LEVELS, GLASS_MODES, HIGH_CONTRAST_NOTE, readGlass,
+  readGlassLevel, saveGlass, saveGlassLevel,
+} from "./glass-look.js";
 // The pilot's ONE generated binding call (2026-11-16). It is a module of its
 // own because the page is plain JavaScript: nothing reads the generated JSDoc
 // types unless a type-checked file calls them, and this file is far too big to
@@ -1042,7 +1045,13 @@ const glassBox = $("glass-look");
 const glassNote = $("glass-note");
 const GLASS_NOTE = glassNote ? glassNote.textContent.trim().replace(/\s+/g, " ") : "";
 
+const glassLevelBox = $("glass-level");
+
 function paintGlassRow() {
+  const level = readGlassLevel();
+  for (const b of glassLevelBox?.querySelectorAll("button") ?? []) {
+    b.setAttribute("aria-pressed", String(b.dataset.glassLevel === level));
+  }
   if (!glassBox) return;
   const now = readGlass();
   for (const b of glassBox.querySelectorAll("button")) {
@@ -1072,6 +1081,25 @@ if (glassBox) {
       announce(`Glass look ${GLASS_INFO[mode].label}.`);
     });
     glassBox.append(b);
+  }
+}
+
+if (glassLevelBox) {
+  for (const level of GLASS_LEVELS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.glassLevel = level;
+    b.textContent = GLASS_LEVEL_LABELS[level];
+    b.addEventListener("click", () => {
+      if (!saveGlassLevel(level)) {
+        if (glassNote) glassNote.textContent = "This computer would not save that. Nothing changed.";
+        return;
+      }
+      paintGlassRow();
+      announce(`Glass transparency ${GLASS_LEVEL_LABELS[level]}.`);
+    });
+    glassLevelBox.append(b);
   }
 }
 

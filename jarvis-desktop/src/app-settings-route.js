@@ -14,7 +14,7 @@
  * PC never sends one to the PC app, and a route that did would change nothing.
  */
 
-import { saveGlass } from "./glass-look.js";
+import { nextGlassLevel, readGlassLevel, saveGlass, saveGlassLevel } from "./glass-look.js";
 import { saveMotionArea, saveMotionStyle } from "./motion.js";
 import { setFont } from "./font-choice.js";
 import { saveSwitchStyle } from "./switch-style.js";
@@ -44,7 +44,8 @@ export const PC_KEYS = Object.freeze({
   // How switches move (2026-12-20): this computer's own, in switch-style.js.
   toggle_style: ["importance", "charge", "drop", "plain"],
   // The glass look (2026-12-19): this computer's own, in glass-look.js.
-  glass: ["off", "on"],
+  // low/medium/high/more/less set how see-through it is, and turn it on.
+  glass: ["off", "on", "low", "medium", "high", "more", "less"],
   // The floating "Atlas needs you" card (2026-12-19): needs-you-card.js.
   needs_you_card: ["on", "off"],
   // "A new conversation starts after ..." (2026-12-20, the settings review):
@@ -140,8 +141,8 @@ export function failedLine(error) {
  *   invoke(command, args) - a Tauri call that REJECTS on failure;
  *   saveHeard(on), saveOpenBarShown(on) - return whether they saved.
  *   textSize(), setTextSize(factor) - this computer's Text size.
- *   saveGlass(mode) - optional, glass-look.js's own by default; returns
- *     whether it saved.
+ *   saveGlass(mode), saveGlassLevel(level), readGlassLevel() - optional,
+ *     glass-look.js's own by default; the saves return whether they saved.
  *   saveSwitchStyle(mode) - optional, switch-style.js's own by default.
  *   saveMotionStyle(style), saveMotionArea(area, on) - optional, motion.js.
  *   saveHeard(on), saveOpenBarShown(on) - return whether they saved;
@@ -255,7 +256,13 @@ export async function applyAppSetting(change, deps) {
       }
       case "glass": {
         const save = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;
-        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+        if (change.value === "on" || change.value === "off") {
+          return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+        }
+        const level = typeof deps.saveGlassLevel === "function" ? deps.saveGlassLevel : saveGlassLevel;
+        const readLevel = typeof deps.readGlassLevel === "function" ? deps.readGlassLevel : readGlassLevel;
+        const want = nextGlassLevel(change.value, readLevel());
+        return level(want) && save("on") ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "idle_new":
         // saveIdleNewChoice answers with what was really saved.

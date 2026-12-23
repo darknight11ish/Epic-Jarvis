@@ -129,8 +129,54 @@ const css = read("src/glass.css");
 
 await check("the stylesheet uses the same numbers glass-look.js gives the test", () => {
   const n = G.GLASS_NUMBERS;
-  assert.ok(css.includes(`${Math.round(n.panelMix * 100)}%, transparent)`), "panel mix");
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  const rule = (sel) => css.slice(css.indexOf(`${sel} {`), css.indexOf("\n}", css.indexOf(`${sel} {`)));
+  const skip = ':not([data-theme="high-contrast"])';
+  const base = rule(`html[data-glass]${skip}`);
+  assert.ok(base.includes(`--glass-board: ${pct(n.board.medium)};`), "board medium");
+  assert.ok(base.includes(`--glass-bar: ${pct(n.bar.medium)};`), "bar medium");
+  for (const level of ["low", "high"]) {
+    const r = rule(`html[data-glass][data-glass-level="${level}"]${skip}`);
+    assert.ok(r.includes(`--glass-board: ${pct(n.board[level])};`), `board ${level}`);
+    assert.ok(r.includes(`--glass-bar: ${pct(n.bar[level])};`), `bar ${level}`);
+    assert.ok(rule(`html[data-glass][data-theme="paper"][data-glass-level="${level}"]`)
+      .includes(`--glass-bar: ${pct(n.barDaylight[level])};`), `Daylight bar ${level}`);
+  }
+  assert.ok(css.includes(`--glass-bar: ${pct(n.barDaylight.medium)};`), "Daylight bar medium");
+  assert.ok(css.includes("var(--glass-board), transparent)"), "panel mix");
+  assert.ok(css.includes("var(--glass-bar), transparent)"), "bar mix");
   assert.ok(css.includes(`blur(${n.blurPx}px)`), "blur");
+});
+
+await check("approval cards stay solid: the bar keeps its own panel while one is up", () => {
+  assert.ok(css.includes(".shell:not(:has(.approval:not([hidden])))"));
+  assert.ok(read("src/index.html").includes('class="approval"'));
+});
+
+await check("a strength is kept, stepped and painted", () => {
+  const st = fakeStorage();
+  const root = fakeRoot();
+  assert.equal(G.readGlassLevel(st), "medium");
+  assert.equal(G.saveGlassLevel("high", st, root), true);
+  assert.equal(root.attrs["data-glass-level"], "high");
+  assert.equal(G.saveGlassLevel("medium", st, root), true);
+  assert.equal("data-glass-level" in root.attrs, false);
+  assert.equal(G.saveGlassLevel("max", st, root), false);
+  assert.equal(G.nextGlassLevel("more", "medium"), "high");
+  assert.equal(G.nextGlassLevel("more", "high"), "high");
+  assert.equal(G.nextGlassLevel("less", "medium"), "low");
+  assert.equal(G.nextGlassLevel("low", "high"), "low");
+});
+
+await check("asking for a strength by chat turns the look on at that strength", async () => {
+  const got = [];
+  const deps = {
+    saveGlass: (m) => { got.push(m); return true; },
+    saveGlassLevel: (l) => { got.push(l); return true; },
+    readGlassLevel: () => "medium",
+  };
+  assert.equal(await A.applyAppSetting({ key: "glass", value: "more" }, deps), "");
+  assert.deepEqual(got, ["high", "on"]);
 });
 
 await check("High Contrast is left alone", () => {
@@ -217,23 +263,42 @@ const ratio = (a, b) => {
 const theme = read("src/theme.css");
 const root = block(theme, ":root");
 
-for (const [label, selector] of [["Reactor", '[data-theme="deep-space"]'], ["Daylight", '[data-theme="paper"]']]) {
-  await check(`${label}: text stays readable on a glass panel`, () => {
-    const b = block(theme, selector);
-    const bg = token(b, root, "bg-window");
-    const surface = token(b, root, "surface-1");
-    const n = G.GLASS_NUMBERS;
-    let worst = Infinity;
-    for (const desk of [[0, 0, 0, 1], [255, 255, 255, 1]]) {
-      let ground = over(bg, desk);
-      const panel = over([surface[0], surface[1], surface[2], surface[3] * n.panelMix], ground);
-      for (const tier of ["text", "text-muted"]) {
-        worst = Math.min(worst, ratio(token(b, root, tier), panel));
+const mixInk = { text: "text", "text-muted": "text-muted", "text-faint": "text-faint" };
+/* What each tier is really drawn in at a level (glass.css): faint as muted,
+   and at High muted (so faint too) as full text. */
+const drawnAs = (tier, level) => {
+  const t = tier === "text-faint" ? "text-muted" : mixInk[tier];
+  return level === "high" && t === "text-muted" ? "text" : t;
+};
+const COLOURED = ["accent", "ok", "warn", "bad-text"];
+const DESKTOPS = [[0, 0, 0, 1], [255, 255, 255, 1]];
+
+for (const [label, selector, bar] of [["Reactor", '[data-theme="deep-space"]', "bar"],
+  ["Daylight", '[data-theme="paper"]', "barDaylight"]]) {
+  for (const level of G.GLASS_LEVELS) {
+    await check(`${label}, ${level}: text stays readable on the widget and the bar`, () => {
+      const b = block(theme, selector);
+      const bg = token(b, root, "bg-window");
+      const surface = token(b, root, "surface-1");
+      const n = G.GLASS_NUMBERS;
+      const faded = (c, m) => [c[0], c[1], c[2], c[3] * m];
+      let worst = Infinity;
+      for (const desk of DESKTOPS) {
+        const panels = [
+          over(faded(surface, n.board[level]), over(bg, desk)),
+          over(faded(bg, n[bar][level]), desk),
+        ];
+        for (const panel of panels) {
+          const tiers = ["text", "text-muted", "text-faint"].map((t) => drawnAs(t, level));
+          for (const tier of [...tiers, ...COLOURED]) {
+            worst = Math.min(worst, ratio(token(b, root, tier), panel));
+          }
+        }
       }
-    }
-    assert.ok(worst >= 4.5, `worst text contrast ${worst.toFixed(2)}:1, needs 4.5:1`);
-    console.log(`      worst text contrast ${worst.toFixed(2)}:1`);
-  });
+      assert.ok(worst >= 4.5, `worst text contrast ${worst.toFixed(2)}:1, needs 4.5:1`);
+      console.log(`      worst text contrast ${worst.toFixed(2)}:1`);
+    });
+  }
 }
 
 if (fails.length) {

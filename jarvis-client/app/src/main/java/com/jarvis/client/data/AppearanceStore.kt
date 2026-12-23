@@ -603,6 +603,7 @@ class AppearanceStore(context: Context) {
         put("edges", l.edges.id)
         put("transitions", l.transitions)
         put("glass", l.glass.id)
+        put("glass_level", l.glassLevel.id)
         put("toggle_style", l.toggleStyle.id)
         put("needs_you_card", l.needsYouCard)
         put("tab_dots", l.tabDots)
@@ -657,6 +658,7 @@ class AppearanceStore(context: Context) {
             edges = EdgePref.byId(o.optString("edges")),
             transitions = b("transitions", d.transitions),
             glass = GlassPref.byId(o.optString("glass")),
+            glassLevel = GlassLevel.byId(o.optString("glass_level")),
             toggleStyle = SwitchStylePref.byId(o.optString("toggle_style")),
             needsYouCard = b("needs_you_card", d.needsYouCard),
             tabDots = b("tab_dots", d.tabDots),
@@ -868,6 +870,26 @@ enum class GlassPref(val id: String, val label: String) {
 }
 
 /**
+ * How see-through the glass look is (2026-12-23). Medium unless picked. It
+ * only changes the widgets' tint; High Contrast keeps them solid anyway.
+ */
+enum class GlassLevel(val id: String, val label: String) {
+    LOW("low", "Low"),
+    MEDIUM("medium", "Medium"),
+    HIGH("high", "High"),
+    ;
+
+    /** One step [more] see-through, or less, stopping at the ends. */
+    fun step(more: Boolean): GlassLevel =
+        entries[(ordinal + if (more) 1 else -1).coerceIn(0, entries.lastIndex)]
+
+    companion object {
+        /** Anything unknown, or a record saved before this existed, is Medium. */
+        fun byId(id: String?): GlassLevel = entries.firstOrNull { it.id == id } ?: MEDIUM
+    }
+}
+
+/**
  * The Font setting (2026-12-22): the phone's own font (Atlas's usual look
  * here), or Atkinson Hyperlegible, made for easy reading.
  */
@@ -959,6 +981,8 @@ data class Look(
     val transitions: Boolean = true,
     /** The glass look. See [GlassPref]. Off unless the owner picks it. */
     val glass: GlassPref = GlassPref.OFF,
+    /** How see-through the glass look is. See [GlassLevel]. */
+    val glassLevel: GlassLevel = GlassLevel.MEDIUM,
     /** How switches move. See [SwitchStylePref]. */
     val toggleStyle: SwitchStylePref = SwitchStylePref.IMPORTANCE,
     /**

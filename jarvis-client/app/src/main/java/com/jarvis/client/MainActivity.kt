@@ -2545,10 +2545,20 @@ class MainActivity : FragmentActivity() {
                 // The glass look (2026-12-19): a paint choice in the Look
                 // record, the same save the Appearance buttons make.
                 "glass" -> {
-                    val want = com.jarvis.client.data.GlassPref.byId(change.value)
                     val nowLook = appearance.look.value
-                    if (nowLook.glass == want) JarvisRuntime.setNotice(already)
-                    else appearance.setLook(nowLook.copy(glass = want))
+                    val wantLook = when (change.value) {
+                        "off", "on" -> nowLook.copy(glass = com.jarvis.client.data.GlassPref.byId(change.value))
+                        "more", "less" -> nowLook.copy(
+                            glass = com.jarvis.client.data.GlassPref.ON,
+                            glassLevel = nowLook.glassLevel.step(change.value == "more"),
+                        )
+                        else -> nowLook.copy(
+                            glass = com.jarvis.client.data.GlassPref.ON,
+                            glassLevel = com.jarvis.client.data.GlassLevel.byId(change.value),
+                        )
+                    }
+                    if (nowLook == wantLook) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(wantLook)
                 }
                 // How switches move (2026-12-20): the same save the Appearance
                 // buttons make.

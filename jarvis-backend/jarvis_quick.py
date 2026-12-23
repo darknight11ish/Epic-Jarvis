@@ -336,6 +336,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import itertools
 import re
 import sys
 import threading
@@ -3924,6 +3925,14 @@ def match(text, now: Optional[float] = None,
             # idle": a program's name never ends in a time, so this is a
             # setting the model can help with, not an app to launch.
             got = None
+    # Faces and the glass look in everyday words, and with typos (2026-12-23).
+    # Only over a miss or an unknown face, so no other reader loses a sentence.
+    if got is None or got.name == "feature_unknown" or (
+            got.name == "settings_choice_bad" and got.f.get("key") == "face") or (
+            got.name == "control_bad" and got.f.get("control") == "face"):
+        look = _face_look_fallback(text, said)
+        if look is not None:
+            got = look
     # "Do you have a monkey face?", "what themes are there?", "quiz yourself"
     # (jarvis_self_catalogue.py, 2026-12-21). LAST on purpose: it only takes a
     # sentence every other reader left (or could only call unknown), and only
@@ -10993,6 +11002,17 @@ _APP_TOGGLE = re.compile(r"(?:please )?(?:(?P<on>" + _APP_ON + r")|(?P<off>" + _
                          + r")) (?P<name>.+?)" + _APP_TAIL)
 _APP_TOGGLE_AFTER = re.compile(r"(?:please )?(?:turn|switch) (?P<name>.+?) (?P<dir>on|off)"
                                + _APP_TAIL)
+#: "Turn on the glass widgets with medium transparency", "make the glass
+#: look more see-through" (2026-12-23). How see-through is a value of the one
+#: `glass` setting, so these name it directly; "turn on the glass look" alone
+#: is _APP_TOGGLE's.
+_APP_GLASS_WITH = re.compile(
+    r"(?:please )?(?:(?:" + _APP_ON + r") (?P<name>.+?) (?:with|at|on) "
+    r"(?P<level>low|medium|high) (?:transparency|see[- ]through)"
+    r"|(?:make|set) (?P<name2>.+?) (?P<level2>low|medium|high) transparency)" + _APP_TAIL)
+_APP_GLASS_STEP = re.compile(
+    r"(?:please )?make (?P<name>.+?) (?:a (?:bit|little) )?(?P<way>more|less) "
+    r"(?:transparent|see[- ]through)" + _APP_TAIL)
 _APP_THEME = re.compile(r"(?:please )?(?:switch|change|go) (?:over )?to (?:the )?(?P<value>.+?)"
                         r" (?:theme|mode)" + _APP_TAIL
                         + r"|(?:please )?use (?:the )?(?P<value2>.+?) theme" + _APP_TAIL)
@@ -11090,6 +11110,18 @@ def _app_setting(s: str) -> Optional[Intent]:
     value = _text_size_value(s)
     if value is not None:
         return Intent("app_setting", {"key": "text_size", "value": value})
+    m = _APP_GLASS_WITH.fullmatch(s)
+    if m:
+        name = m.group("name") or m.group("name2")
+        setting = R.find_app_setting(name)
+        if setting is not None and setting.key == "glass":
+            return Intent("app_setting", {"key": "glass",
+                                          "value": m.group("level") or m.group("level2")})
+    m = _APP_GLASS_STEP.fullmatch(s)
+    if m:
+        setting = R.find_app_setting(m.group("name"))
+        if setting is not None and setting.key == "glass":
+            return Intent("app_setting", {"key": "glass", "value": m.group("way")})
     m = _APP_SET.fullmatch(s)
     if m:
         setting = R.find_app_setting(m.group("name"))
@@ -11397,6 +11429,202 @@ def _run_backup(intent: Intent) -> Result:
                   "that is shown only once and must not stay in a chat. Opening Backups in "
                   "Settings: press \"Back up now\" there and save the code. " + last,
                   n, open_settings="backup")
+
+
+# --------------------------------------------------------------------------
+#   Faces and the glass look in everyday words, and with typos (2026-12-23,
+#   the owner: "load the dragon model", "tunr on glass look"). Both are
+#   cosmetic, change at once and need no card, which is the whole reason
+#   typos may be guessed at here: nothing on this road can delete, send or
+#   ask for an approval, and `_face_look_intent` can return nothing else.
+#   Tried only when nothing else claimed the sentence (see `match`).
+# --------------------------------------------------------------------------
+
+_FACE_PHRASE = re.compile(
+    r"(?:please )?(?P<verb>load|switch over to|change over to|switch to|change to|wear|go with"
+    r"|bring up|show me|show|give me|put on|use|try)"
+    r" (?:the |a |an |my |your )?(?P<name>[a-z][a-z' -]*?)"
+    r"(?P<suffix> (?:atlas )?(?:face model|face|model|avatar|look)| atlas)?"
+    r"(?: please)?")
+#: Verbs that may name a face with nothing after it ("load the dragon").
+_FACE_BARE_VERBS = frozenset({"load", "switch over to", "change over to", "switch to",
+                              "change to", "wear"})
+_FACE_TO_PHRASE = re.compile(
+    r"(?:please )?(?:change|switch|set) (?:the |your |my )?face (?:to|into) "
+    r"(?:the |a |an )?(?P<name>[a-z][a-z' -]*?)(?: (?:atlas )?(?:face model|face|model))?"
+    r"(?: please)?")
+
+
+def _face_named(words: str) -> str:
+    """The face id `words` names exactly, or ""."""
+    try:
+        import jarvis_settings_registry as R
+    except Exception:
+        return ""
+    face = next((c for c in R.CHOICE_SETTINGS if c.key == "face"), None)
+    return (R.choice_from_words(face, words) or "") if face else ""
+
+
+def _face_phrase(s: str) -> Optional[Intent]:
+    """"load the dragon model", "switch to the dragon face", "load the dragon" -
+    the face, only when the name is exactly a face this PC has. A name that is
+    also an AI model is asked about, never guessed."""
+    m = _FACE_TO_PHRASE.fullmatch(s)
+    if m:
+        fid = _face_named(m.group("name"))
+        return Intent("settings_choice", {"key": "face", "value": fid}) if fid else None
+    m = _FACE_PHRASE.fullmatch(s)
+    if m is None:
+        return None
+    name, suffix = m.group("name").strip(), (m.group("suffix") or "").strip()
+    if not suffix and m.group("verb") not in _FACE_BARE_VERBS:
+        return None
+    fid = _face_named(name)
+    if not fid:
+        return None
+    if suffix == "model" and _resolve_model(name):
+        return Intent("face_look_ask", {"say": [f"use the {name} face",
+                                                f"switch to the model {name}"]})
+    return Intent("settings_choice", {"key": "face", "value": fid})
+
+
+def _face_look_intent(s: str) -> Optional[Intent]:
+    """A face or glass-look change that `s` says exactly, or None. It can
+    return nothing else, so a guessed sentence can never reach a card."""
+    got = _face_phrase(s)
+    if got is not None:
+        return got
+    got = _app_setting(s)
+    if got is not None:
+        return got if got.name == "app_setting" and got.f.get("key") == "glass" else None
+    for pattern in (_FACE_USE, _FACE_MAKE, _FACE_PUT_ON):
+        m = pattern.fullmatch(s)
+        if m:
+            fid = _face_named(m.group(1))
+            return Intent("settings_choice", {"key": "face", "value": fid}) if fid else None
+    return None
+
+
+#: The words these sentences are made of; a typo is only ever corrected to one.
+_FL_WORDS = frozenset((
+    "please turn switch on off over the my your an to with at go use wear load change set make "
+    "put try show give me bring up face faces model avatar atlas look glass widgets widget "
+    "effect transparency transparent see through low medium high more less bit little "
+    "enable disable").split())
+#: Real words that are one letter from one of ours: asked, never just taken.
+_FL_REAL_WORDS = frozenset(("class", "grass", "gloss", "mass", "fact", "fade", "lace", "pace",
+                            "race", "mode", "moles", "modal", "warm", "look", "cook", "hook"))
+
+
+def _fl_face_words() -> frozenset:
+    try:
+        import jarvis_settings_registry as R
+        face = next(c for c in R.CHOICE_SETTINGS if c.key == "face")
+        return frozenset(w for key in face.options() for w in key.split())
+    except Exception:
+        return frozenset()
+
+
+def _fl_distance(a: str, b: str) -> tuple:
+    """(edits, only_swaps): Damerau-Levenshtein, two letters swapped = 1."""
+    if abs(len(a) - len(b)) > 2:
+        return 99, False
+    prev2, prev = None, list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] != b[j - 1]))
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]:
+                cur[j] = min(cur[j], prev2[j - 2] + 1)
+        prev2, prev = prev, cur
+    swap = len(a) == len(b) and prev[-1] == 1 and sorted(a) == sorted(b)
+    return prev[-1], swap
+
+
+def _face_look_say(intent: Intent, corrected: str) -> str:
+    """The sentence a "did you mean" offers, in words the owner can repeat."""
+    if intent.name == "settings_choice":
+        import jarvis_settings_registry as R
+        return f"use the {R._face_label(intent.f['value'])} face"
+    return corrected
+
+
+def _face_look_typo(s: str) -> Optional[Intent]:
+    """`s` with its typos fixed, when it then says a face or glass change.
+
+    Sure (two swapped letters, or one wrong letter in a word of five or more):
+    done. Less sure: "did you mean ...?" and nothing changes."""
+    words = s.split()
+    if not 2 <= len(words) <= 12:
+        return None
+    faces = _fl_face_words()
+    vocab = _FL_WORDS | faces
+    options, sure = [], True
+    fixed = 0
+    for w in words:
+        if w in vocab or not re.fullmatch(r"[a-z]{2,}", w):
+            options.append([w])
+            continue
+        near = {}
+        for v in vocab:
+            d, swap = _fl_distance(w, v)
+            if d == 1 or (d == 2 and len(w) >= 6 and len(v) >= 6):
+                near[v] = (d, swap)
+        if not near:
+            return None
+        best = min(d for d, _ in near.values())
+        picks = sorted(v for v, (d, _) in near.items() if d == best)
+        fixed += 1
+        d, swap = near[picks[0]]
+        if len(picks) > 1 or not (swap or (d == 1 and len(w) >= 5)) or w in _FL_REAL_WORDS:
+            sure = False
+            # A short word that is only a letter off a face name ("car" /
+            # "cat") is not evidence of anything unless the sentence says face.
+            if picks[0] in faces and not swap and len(w) <= 4 and not (
+                    {"face", "model"} & set(words)):
+                return None
+        options.append(picks[:3])
+    if not 1 <= fixed <= 2:
+        return None
+    found = []
+    for combo in itertools.islice(itertools.product(*options), 9):
+        line = " ".join(combo)
+        got = _face_look_intent(line)
+        if got is not None and got.name != "face_look_ask":
+            found.append((got, line))
+    if not found:
+        return None
+    distinct = {}
+    for got, line in found:
+        distinct.setdefault((got.name, str(sorted(got.f.items()))), (got, line))
+    if sure and len(distinct) == 1:
+        return found[0][0]
+    return Intent("face_look_ask",
+                  {"say": [_face_look_say(g, l) for g, l in list(distinct.values())[:2]]})
+
+
+_FACE_LOOK_YES = frozenset(("yes", "yes please", "yeah", "yep", "yes do that", "do that"))
+
+
+def _face_look_fallback(text, said: Optional[str]) -> Optional[Intent]:
+    """The last reader for faces and the glass look: everyday words, then
+    typos, then "yes" to the one thing a "did you mean" offered."""
+    s = normalize_spoken_command(text)
+    if not s or len(s) > 80 or "\n" in s:
+        return None
+    if s in _FACE_LOOK_YES:
+        offered = re.findall(r'"([^"]+)"', said or "")
+        if not (said or "").startswith("Did you mean") or len(set(offered)) != 1:
+            return None
+        return _face_look_intent(normalize_spoken_command(offered[0]))
+    return _face_look_intent(s) or _face_look_typo(s)
+
+
+def _run_face_look_ask(f: dict) -> Result:
+    says = [f'"{x}"' for x in f.get("say") or ()]
+    lead = f"Did you mean {says[0]}" if len(says) == 1 else f"Did you mean {' or '.join(says)}"
+    return Result(f"{lead}? Nothing has changed yet. Say it like that and I will do it.",
+                  "face_look_ask")
 
 
 def _squash(words: str) -> str:
@@ -49545,6 +49773,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_colour_ask(f, peer, local, client_surface)
     if n == "app_setting":
         return _run_app_setting(f, peer, local, client_surface)
+    if n == "face_look_ask":
+        return _run_face_look_ask(f)
     if n == "volume_change":
         return _run_volume(f, peer, local, client_surface)
     if n.startswith("quiet_time_"):

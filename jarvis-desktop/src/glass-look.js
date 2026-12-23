@@ -4,7 +4,8 @@
  * into atlas").
  *
  * WHAT IT IS. An optional style, OFF by default, for the two things that float
- * over other windows: the Atlas bar and the widget window. Their panels go
+ * over other windows: the Atlas bar and the widget window. How see-through they
+ * are is Low, Medium (the default) or High. Their panels go
  * see-through with a soft blur and a light catch along the top edge. Settings,
  * the Brain and approval cards stay solid (the owner's choice, 2026-12-22:
  * "Floating things", a simple Off or On). A "full" or "lite" saved by an
@@ -45,6 +46,59 @@ export const GLASS_INFO = Object.freeze({
     line: "The bar and the widget are see-through, with a soft blur and a light edge.",
   }),
 });
+
+/** How see-through a glass panel is (2026-12-23), the default in the middle. */
+export const GLASS_LEVEL_KEY = "jarvis.glassLevel";
+export const GLASS_LEVELS = Object.freeze(["low", "medium", "high"]);
+export const GLASS_LEVEL_DEFAULT = "medium";
+export const GLASS_LEVEL_LABELS = Object.freeze({ low: "Low", medium: "Medium", high: "High" });
+
+/** Any value read from storage or the wire, as one of the three. */
+export function normaliseGlassLevel(value) {
+  return GLASS_LEVELS.includes(value) ? value : GLASS_LEVEL_DEFAULT;
+}
+
+/** This computer's strength. Unreadable storage is the default. */
+export function readGlassLevel(storage = globalThis.localStorage) {
+  try {
+    return normaliseGlassLevel(storage ? storage.getItem(GLASS_LEVEL_KEY) : null);
+  } catch {
+    return GLASS_LEVEL_DEFAULT;
+  }
+}
+
+/** The level after "low", "medium", "high", or one step "more" or "less". */
+export function nextGlassLevel(value, now = GLASS_LEVEL_DEFAULT) {
+  if (GLASS_LEVELS.includes(value)) return value;
+  const at = GLASS_LEVELS.indexOf(normaliseGlassLevel(now));
+  const step = value === "more" ? 1 : value === "less" ? -1 : 0;
+  return GLASS_LEVELS[Math.min(GLASS_LEVELS.length - 1, Math.max(0, at + step))];
+}
+
+/** Saves a strength and paints it on this window; an unknown one is refused. */
+export function saveGlassLevel(level, storage = globalThis.localStorage, root = globalThis.document?.documentElement) {
+  if (!GLASS_LEVELS.includes(level)) return false;
+  try {
+    if (!storage) return false;
+    storage.setItem(GLASS_LEVEL_KEY, level);
+  } catch {
+    return false;
+  }
+  paintGlassLevel(level, root);
+  return true;
+}
+
+/** Sets `data-glass-level` on <html>; medium is the stylesheet's default. */
+export function paintGlassLevel(level, root = globalThis.document?.documentElement) {
+  const l = normaliseGlassLevel(level);
+  if (!root) return l;
+  if (l === GLASS_LEVEL_DEFAULT) {
+    if (root.hasAttribute && root.hasAttribute("data-glass-level")) root.removeAttribute("data-glass-level");
+  } else if (!root.getAttribute || root.getAttribute("data-glass-level") !== l) {
+    root.setAttribute("data-glass-level", l);
+  }
+  return l;
+}
 
 /** Said under the buttons while High Contrast is the theme. */
 export const HIGH_CONTRAST_NOTE =
@@ -107,9 +161,12 @@ export function paintGlass(mode, root = globalThis.document?.documentElement) {
 export function followGlass(win = globalThis.window, storage = globalThis.localStorage,
   root = globalThis.document?.documentElement) {
   if (!win || typeof win.addEventListener !== "function") return () => {};
-  const repaint = () => paintGlass(readGlass(storage), root);
+  const repaint = () => {
+    paintGlass(readGlass(storage), root);
+    paintGlassLevel(readGlassLevel(storage), root);
+  };
   const onStorage = (event) => {
-    if (!event || event.key === null || event.key === GLASS_KEY) repaint();
+    if (!event || event.key === null || event.key === GLASS_KEY || event.key === GLASS_LEVEL_KEY) repaint();
   };
   win.addEventListener("storage", onStorage);
   win.addEventListener("focus", repaint);
@@ -123,9 +180,16 @@ export function followGlass(win = globalThis.window, storage = globalThis.localS
 /**
  * The see-through numbers glass.css uses, kept here too so the contrast test
  * reads the same figures the stylesheet does (tests/glass-look.mjs checks the
- * two agree). `panelMix` is how much of a panel's own colour is kept.
+ * two agree). Each figure is how much of a panel's own colour is kept.
+ *
+ * `board` is the widget's card, which sits on the widget window's own ground.
+ * `bar` is the bar, which sits straight on the Windows desktop: text there has
+ * to stay readable over a white screen, so it can only go a little see-through,
+ * and less so on Daylight (a light panel over a dark desktop turns grey).
  */
 export const GLASS_NUMBERS = Object.freeze({
-  panelMix: 0.72,
+  board: Object.freeze({ low: 0.85, medium: 0.72, high: 0.6 }),
+  bar: Object.freeze({ low: 0.94, medium: 0.88, high: 0.82 }),
+  barDaylight: Object.freeze({ low: 0.96, medium: 0.93, high: 0.89 }),
   blurPx: 16,
 });

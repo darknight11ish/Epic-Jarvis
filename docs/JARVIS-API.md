@@ -979,13 +979,25 @@ only: no card, nothing leaves the device.
 everywhere", "turn off switch animations" means `"plain"`). Each app keeps its own: the
 desktop in localStorage `jarvis.switches` (`switch-style.js`), the phone in
 `Look.toggleStyle`. Movement only: no card, nothing leaves the device.
-**`glass`** (2026-12-19; Off or On since 2026-12-22), on both apps: `"off"` or `"on"` -
-the optional glass look, on floating things only ("turn on the glass look"; an older
-"full" or "lite" means on). Each app keeps its own: the desktop in localStorage
-`jarvis.glass` (`glass-look.js`, painted as `data-glass` on the bar and the widget
-window), the phone in its Look record (`Look.glass`), where it dresses the home screen
-widgets. Settings, the Brain, the phone's screens and approval cards stay solid. Paint
-only: no card, nothing leaves the device.
+**`glass`** (2026-12-19; Off or On since 2026-12-22; strength since 2026-12-23), on both
+apps: `"off"`, `"on"`, `"low"`, `"medium"`, `"high"`, `"more"` or `"less"` - the optional
+glass look, on floating things only ("turn on the glass widgets with medium transparency";
+an older "full" or "lite" means on). `low`/`medium`/`high` set how see-through it is and
+turn it on; `more`/`less` move one step and turn it on. Each app keeps its own: the desktop
+in localStorage `jarvis.glass` and `jarvis.glassLevel` (`glass-look.js`, painted as
+`data-glass` and `data-glass-level` on the bar and the widget window), the phone in its Look
+record (`Look.glass`, `Look.glassLevel`), where it dresses the home screen widgets.
+Settings, the Brain, the phone's screens and approval cards stay solid. Every strength keeps
+text at 4.5:1 or better over a white or black background (the desktop draws small text
+stronger when the glass is more see-through). Paint only: no card, nothing leaves the device.
+
+**Faces and the glass look in everyday words** (2026-12-23). "load the dragon model",
+"switch to the dragon", "load the dragon atlas face model" pick the face, for every face in
+the visual spec. A real AI model wins: "load qwen3:8b" still switches models, and a face
+name that is also an installed model gets a "did you mean" (`face_look_ask`, which changes
+nothing). Typos are fixed for these two only, never for anything that needs a card, deletes
+or sends: two swapped letters or one wrong letter in a longer word is done, anything less
+sure is asked ("Did you mean ...?"), and "yes" takes the one thing offered.
 
 **`text_size`** (2026-12-22), on both apps: `"bigger"` or `"smaller"` (one of that app's
 own Text size buttons up or down) or a percent, `"90"`, `"100"`, `"120"`, `"130"` or

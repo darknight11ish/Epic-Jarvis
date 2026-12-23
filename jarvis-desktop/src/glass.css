@@ -9,14 +9,42 @@
    window link this sheet. Settings, the Brain and approval cards stay solid.
    High Contrast is left alone: that theme is for flat, strong panels.
 
-   The numbers (72% of the panel kept, a 16px blur) are GLASS_NUMBERS in
-   glass-look.js, and tests/glass-look.mjs measures text contrast on the
-   result and checks the two files agree.
+   The numbers are GLASS_NUMBERS in glass-look.js (how much of each panel is
+   kept at Low, Medium and High, and a 16px blur); tests/glass-look.mjs
+   measures text contrast on the result at every level and theme and checks
+   the two files agree. Faint text is drawn as muted text on glass, and at
+   High muted text is drawn as full text, so small words stay readable.
    ========================================================================== */
 
 html[data-glass]:not([data-theme="high-contrast"]) {
   --glass-edge: color-mix(in srgb, var(--text) 16%, transparent);
   --glass-catch: color-mix(in srgb, var(--text) 24%, transparent);
+  --glass-board: 72%;
+  --glass-bar: 88%;
+  --text-faint: var(--text-muted);
+}
+
+html[data-glass][data-glass-level="low"]:not([data-theme="high-contrast"]) {
+  --glass-board: 85%;
+  --glass-bar: 94%;
+}
+
+html[data-glass][data-glass-level="high"]:not([data-theme="high-contrast"]) {
+  --glass-board: 60%;
+  --glass-bar: 82%;
+  --text-muted: var(--text);
+}
+
+html[data-glass][data-theme="paper"] {
+  --glass-bar: 93%;
+}
+
+html[data-glass][data-theme="paper"][data-glass-level="low"] {
+  --glass-bar: 96%;
+}
+
+html[data-glass][data-theme="paper"][data-glass-level="high"] {
+  --glass-bar: 89%;
 }
 
 /* On Daylight the light catch is the white card colour itself: a line of ink
@@ -28,13 +56,24 @@ html[data-glass][data-theme="paper"] {
 /* The widget's board. Not the board round a see-through or high-contrast
    widget: a glass panel behind it would make it look solid. */
 html[data-glass]:not([data-theme="high-contrast"]) .board:not(:has(.board-blocks[data-own-look]:not([hidden]))) {
-  background-color: color-mix(in srgb, var(--bg-raised, var(--surface-1)) 72%, transparent);
+  background-color: color-mix(in srgb, var(--bg-raised, var(--surface-1)) var(--glass-board), transparent);
   border-color: var(--glass-edge);
   box-shadow: inset 0 1px 0 var(--glass-catch);
 }
 
 html[data-glass]:not([data-theme="high-contrast"]) .shell {
   border-color: var(--glass-edge);
+}
+
+/* The bar over the desktop. Not while an approval card is up: approval cards
+   stay solid (the owner, 2026-12-22). */
+html[data-glass]:not([data-theme="high-contrast"]) .shell:not(:has(.approval:not([hidden]))) {
+  background: linear-gradient(
+      180deg,
+      rgb(var(--sheen-rgb) / 0.045) 0%,
+      rgb(var(--sheen-rgb) / 0) 42%
+    ),
+    color-mix(in srgb, var(--bg-window) var(--glass-bar), transparent);
 }
 
 html[data-glass]:not([data-theme="high-contrast"]) .board:not(:has(.board-blocks[data-own-look]:not([hidden]))),
