@@ -1755,6 +1755,7 @@ fun HomeScreen(
                 speechMouth = speechMouth,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
+            ReadingStopLine()
             VoiceBar(
                 state,
                 actions,
@@ -1940,6 +1941,7 @@ fun HomeScreen(
                     waiting = state.pending.size,
                 )
             }
+            ReadingStopLine()
             Composer(
                 state,
                 draft,
@@ -2850,6 +2852,34 @@ private fun PresetLoadingLine() {
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
     )
+}
+
+/**
+ * With "keep reading aloud" on, a reading outlives the answer it came from, so
+ * its Stop sits above the chat box until it ends (the owner's ask, 2026-12-22).
+ * With the setting off nothing is drawn: the answer's own control is enough.
+ */
+@Composable
+private fun ReadingStopLine() {
+    val reading by com.jarvis.client.JarvisRuntime.readingAloud.collectAsState()
+    if (!reading) return
+    val keep by com.jarvis.client.JarvisRuntime.settings.keepReading.collectAsState()
+    if (!keep) return
+    val chrome = LocalChrome.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "Reading aloud",
+            style = MaterialTheme.typography.labelMedium,
+            color = chrome.textMid,
+            modifier = Modifier.weight(1f),
+        )
+        Quiet(com.jarvis.client.voice.ReadAloud.STOP, color = chrome.textHi) {
+            com.jarvis.client.JarvisRuntime.stopReadingAloud()
+        }
+    }
 }
 
 @Composable

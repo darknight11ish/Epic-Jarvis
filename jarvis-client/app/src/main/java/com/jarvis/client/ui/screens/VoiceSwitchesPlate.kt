@@ -83,6 +83,8 @@ internal fun WakeWordSwitchesCard(
     onOneMoment: ((Boolean) -> Unit)? = null,
     heardSound: Boolean? = null,
     onHeardSound: ((Boolean) -> Unit)? = null,
+    keepReading: Boolean? = null,
+    onKeepReading: ((Boolean) -> Unit)? = null,
     hapticLevel: com.jarvis.client.ui.HapticLevel? = null,
     onHapticLevel: ((com.jarvis.client.ui.HapticLevel) -> Unit)? = null,
     /** "Mic button while Atlas is busy" ([MicPress]); null hides the row. */
@@ -564,6 +566,33 @@ internal fun WakeWordSwitchesCard(
                 enabled = true,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { onHeardSound(!heardSound) },
+            )
+        }
+
+        // "Read aloud" and a new typed message (2026-12-22). This phone's own.
+        if (keepReading != null && onKeepReading != null) {
+            Gap(12)
+            Text(
+                "When I send a new message, keep reading aloud",
+                style = MaterialTheme.typography.labelLarge,
+                color = chrome.textHi,
+            )
+            Gap(4)
+            Text(
+                if (keepReading) {
+                    "On. An answer being read aloud carries on to the end. Stop ends it, and so does talking to Atlas."
+                } else {
+                    "Off. Sending a new message stops the reading."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = chrome.textMid,
+            )
+            Gap(6)
+            Secondary(
+                text = if (keepReading) "Stop reading when I send" else "Keep reading",
+                enabled = true,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onKeepReading(!keepReading) },
             )
         }
 

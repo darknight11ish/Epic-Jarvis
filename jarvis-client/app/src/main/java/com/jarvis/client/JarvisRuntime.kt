@@ -12723,8 +12723,9 @@ object JarvisRuntime {
 
     fun sendFollowUpNow(id: Long) {
         if (!followUps.jumpTo(id)) return
-        // A reply still being spoken is cut off too: the picked message goes now.
-        voice.stopSpeaking()
+        // A reply still being spoken is cut off too: the picked message goes
+        // now. A tapped read-aloud the owner asked to keep is not a reply.
+        if (!keepReadingNow()) voice.stopSpeaking()
         if (!chat.streaming.value) {
             kickFollowUps()
             return
@@ -12794,7 +12795,7 @@ object JarvisRuntime {
         // the new answer finished there was no way to stop it, and the control
         // then said "Stop" for the answer before this one. Guarded so a typed
         // question sent over a SPOKEN answer does not cut the voice's speech.
-        if (readingAloud.value) stopReadingAloud()
+        if (readingAloud.value && !keepReadingNow()) stopReadingAloud()
         _readAloud.value = null
         if (!fromPcWait) _phoneOffer.value = null
         // Read now, so switching Incognito mid-send cannot get this one kept.
@@ -13090,6 +13091,10 @@ object JarvisRuntime {
             com.jarvis.client.service.ReadAloudService.stop(appContext)
         }
     }
+
+    /** A read-aloud is running and the owner asked for new messages to leave it. */
+    private fun keepReadingNow(): Boolean =
+        ::settings.isInitialized && settings.keepReading.value && _readingAloud.value
 
     /** Stop a read-aloud in progress (the control says Stop while speaking). */
     fun stopReadingAloud() {

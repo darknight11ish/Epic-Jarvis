@@ -962,7 +962,7 @@ its own Settings code. A switch's value is `"on"` or `"off"`; `theme` is `"react
 `"daylight"` or `"contrast"`; `pip` is `"off"`, `"face"`, `"thread"` or `"live"`. The
 PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 `follow_system`, `heard_sound`, `open_bar_button` and `theme`; the phone reads
-`follow_system`, `heard_sound`, `theme`, `floating_bubble`, `pip`, `app_lock`,
+`follow_system`, `heard_sound`, `keep_reading`, `theme`, `floating_bubble`, `pip`, `app_lock`,
 `private_lists` and `swipe_to_decide`. A key the app does not keep is never sent to it
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint

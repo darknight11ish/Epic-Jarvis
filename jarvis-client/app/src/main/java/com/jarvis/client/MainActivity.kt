@@ -1373,6 +1373,7 @@ class MainActivity : FragmentActivity() {
         val wakeAwayOn by JarvisRuntime.settings.wakeAway.collectAsState()
         val quickStopOn by JarvisRuntime.settings.quickStop.collectAsState()
         val heardSoundOn by JarvisRuntime.settings.heardSound.collectAsState()
+        val keepReadingOn by JarvisRuntime.settings.keepReading.collectAsState()
         val hapticLevelNow by JarvisRuntime.settings.hapticLevel.collectAsState()
         // "Mic button while Atlas is busy" - the PC's one choice.
         val micPressNow by JarvisRuntime.settings.micPress.collectAsState()
@@ -1477,6 +1478,8 @@ class MainActivity : FragmentActivity() {
             // And whether the "I heard you" sound plays.
             heardSound = heardSoundOn,
             onHeardSound = { on -> JarvisRuntime.settings.setHeardSound(on) },
+            keepReading = keepReadingOn,
+            onKeepReading = { on -> JarvisRuntime.settings.setKeepReading(on) },
             hapticLevel = hapticLevelNow,
             onHapticLevel = { lvl ->
                 JarvisRuntime.settings.setHapticLevel(lvl)
@@ -2452,6 +2455,9 @@ class MainActivity : FragmentActivity() {
                 "heard_sound" ->
                     if (settings.heardSound.value == on) JarvisRuntime.setNotice(already)
                     else settings.setHeardSound(on)
+                "keep_reading" ->
+                    if (settings.keepReading.value == on) JarvisRuntime.setNotice(already)
+                    else settings.setKeepReading(on)
                 "follow_system" ->
                     if (appearance.followSystem.value == on) JarvisRuntime.setNotice(already)
                     else appearance.setFollowSystem(on)
