@@ -1,0 +1,1 @@
+- **School mode helps you keep on top of work.** Say "add countdown reminders for my history exam on March 3" (7 days, 2 days and the morning before), then ask "what's due". School mode also turns on a coach rule: Atlas helps you outline and check school work and does not write it for you.

@@ -11,6 +11,7 @@ change at once, with no card:
     brevity    how much it says                (`jarvis_manner` dial: concise / balanced / thorough)
     formality  how it addresses you            (`jarvis_manner` dial: casual / warm_peer / ...)
     humor      how much it jokes               (`jarvis_manner` dial: 0 - 3)
+    coach      coach on school work, not write (`jarvis_answer_style`: on / off)
     layout     the desktop's whole screen      (`jarvis_ui_layout`: simple / cockpit / ...)
     motion     how much moves on screen        (each app's own Motion setting)
     theme      the colours                     (each app's own theme)
@@ -83,7 +84,7 @@ except Exception:                                     # pragma: no cover - tests
 
 #: The ONLY keys a mode may hold, in the order they are said. Adding one is an
 #: owner decision (it must be a no-card, instant, non-loosening setting).
-KEYS = ("style", "words", "brevity", "formality", "humor", "layout", "motion", "theme")
+KEYS = ("style", "words", "brevity", "formality", "humor", "coach", "layout", "motion", "theme")
 #: The keys an app keeps, not this PC: named in `mode_look`, never written here.
 LOOK_KEYS = ("motion", "theme")
 #: The keys the owner may change on any mode, built-in or their own.
@@ -102,7 +103,7 @@ RESERVED = frozenset({
 BUILTIN = {
     "study": {
         "about": "slow, plain and thorough, with bullets for long answers",
-        "values": {"style": "bullets", "words": "simple", "brevity": "thorough",
+        "values": {"style": "bullets", "words": "simple", "brevity": "thorough", "coach": "on",
                    "layout": "studio", "motion": "calm"},
     },
     "travel": {
@@ -130,7 +131,8 @@ LIFETIME_NOTE_S = 0          # a mode has no timer: it stays until undone or rep
 
 _LABEL = {"style": "long answers", "words": "words", "brevity": "answer length",
           "formality": "tone", "humor": "humour", "layout": "desktop screen",
-          "motion": "movement", "theme": "colours"}
+          "motion": "movement", "theme": "colours",
+          "coach": "coaching on school work"}
 _VALUE_WORDS = {
     "style": {"auto": "bullets when long", "bullets": "bullets", "prose": "no bullets"},
     "words": {"normal": "normal", "simple": "simple, everyday"},
@@ -138,6 +140,7 @@ _VALUE_WORDS = {
     "formality": {"casual": "casual", "warm_peer": "warm", "formal_butler": "formal",
                   "tactical": "plain and direct"},
     "humor": {0: "none", 1: "a little", 2: "dry", 3: "playful"},
+    "coach": {"on": "coach, do not write it", "off": "off"},
     "motion": {"still": "still", "calm": "calm", "standard": "standard", "lively": "lively",
                "liquid": "liquid", "scifi": "sci-fi"},
     "theme": {"reactor": "dark", "daylight": "light", "contrast": "high contrast"},
@@ -208,6 +211,7 @@ def read_now() -> dict:
     try:
         A = _style_mod()
         out["style"], out["words"] = A.current(), A.current_words()
+        out["coach"] = A.current_coach()
     except Exception:
         pass
     try:
@@ -227,6 +231,8 @@ def _write_one(key: str, value) -> tuple:
             _style_mod().set_style(value)
         elif key == "words":
             _style_mod().set_words(value)
+        elif key == "coach":
+            _style_mod().set_coach(value)
         elif key in ("brevity", "formality", "humor"):
             ok, why = _manner_mod().set_dial(key, value)
             if not ok:
@@ -255,6 +261,8 @@ def _valid(key: str, value) -> bool:
         return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 3
     if key == "layout":
         return value in LAYOUT_NAMES
+    if key == "coach":
+        return value in ("on", "off")
     if key in LOOK_KEYS:
         return isinstance(value, str) and value in _VALUE_WORDS[key]
     return False

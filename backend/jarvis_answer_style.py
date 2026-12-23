@@ -249,6 +249,28 @@ def set_words(value) -> str:
     return words
 
 
+#: The coursework coach (2026-12-23): School mode turns it on, and the owner can
+#: turn it on or off by asking. An instruction to a small local model, so help,
+#: not a lock. Typed turns only, like the notes above. Off by default.
+COACH_NOTE = ("The person is studying and asked you to coach, not write. For school work "
+              "(essays, homework, anything handed in): ask what they have so far, help them "
+              "outline, explain, and check their work, and do not write the finished answer "
+              "for them. Answer everything else as usual.")
+
+
+def current_coach() -> str:
+    """"on" or "off". Unreadable or damaged file means off."""
+    return "on" if _read().get("coach") is True else "off"
+
+
+def set_coach(value) -> str:
+    """Save "on" or "off" and return it. Raises ValueError otherwise."""
+    if value not in ("on", "off"):
+        raise ValueError(f"not on or off: {value!r}")
+    _write({"coach": value == "on"})
+    return value
+
+
 def note_message(style: str = "") -> dict | None:
     """The system message for a TYPED turn, or None when there is nothing to say.
 
@@ -259,18 +281,23 @@ def note_message(style: str = "") -> dict | None:
     text = NOTE.get(chosen, "")
     if current_words() == SIMPLE:
         text = (text + " " + WORDS_NOTE).strip()
+    if current_coach() == "on":
+        text = (text + " " + COACH_NOTE).strip()
     if not text:
         return None
     return {"role": "system", "content": text}
 
 
 def words_message() -> dict | None:
-    """Only the simple-words note, or None when the switch is off. The agent
+    """Only the simple-words and coach notes, or None when both are off. The agent
     puts this on a conversation's FIRST typed question (the layout note waits
     for the first follow-up, whose request is pinned byte for byte)."""
-    if current_words() != SIMPLE:
+    notes = [WORDS_NOTE] if current_words() == SIMPLE else []
+    if current_coach() == "on":
+        notes.append(COACH_NOTE)
+    if not notes:
         return None
-    return {"role": "system", "content": WORDS_NOTE}
+    return {"role": "system", "content": " ".join(notes)}
 
 
 def said(style: str) -> str:

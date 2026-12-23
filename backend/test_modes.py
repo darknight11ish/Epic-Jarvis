@@ -50,13 +50,13 @@ X._layout_handle = lambda text: (LAYOUTS.append(text) or
                                   if text.startswith("switch") else "Done - put it back."))
 
 # --- 1. the guardrail --------------------------------------------------------
-check("a mode can hold exactly eight keys",
-      X.KEYS == ("style", "words", "brevity", "formality", "humor", "layout", "motion", "theme"))
+check("a mode can hold exactly nine keys",
+      X.KEYS == ("style", "words", "brevity", "formality", "humor", "coach", "layout", "motion", "theme"))
 dirty = {"style": "bullets", "web_search": True, "approvals": "never", "api_key": "x",
          "asks_first": "off", "brevity": "enormous", "humor": 9, "layout": "simple", "words": "simple"}
-check("anything that is not one of the eight, or has a bad value, is dropped",
+check("anything that is not one of the nine, or has a bad value, is dropped",
       X.clean(dirty) == {"style": "bullets", "layout": "simple", "words": "simple"})
-check("no built-in mode holds anything outside the eight",
+check("no built-in mode holds anything outside the nine",
       all(set(m["values"]) <= set(X.KEYS) and X.clean(m["values"]) == m["values"]
           for m in X.BUILTIN.values()))
 words = set(sum(([k.lower() for k in m["values"]] for m in X.BUILTIN.values()), []))

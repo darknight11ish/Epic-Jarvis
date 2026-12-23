@@ -2583,6 +2583,34 @@ def _saved_task_phrase(s: str) -> Optional[Intent]:
     return None
 
 
+def _school_phrase(s: str) -> Optional[Intent]:
+    try:
+        import jarvis_school as SC
+        got = SC.parse(s)
+    except Exception:                                        # noqa: BLE001 - older PC
+        return None
+    return Intent("school", got) if got else None
+
+
+def _run_school(intent: Intent, sched, now: float, temporary: bool) -> Result:
+    import jarvis_school as SC
+    f = intent.f
+    if temporary and f["act"] != "due":
+        return Result("This is a temporary chat, which keeps nothing, so I did not change "
+                      "anything. Ask again in an ordinary chat.", intent.name)
+    if f["act"] == "coach":
+        return Result(SC.coach(f["on"]), intent.name)
+    if sched is None:
+        import jarvis_schedule as S
+        sched = S.get()
+    now = sched.now() if now is None else now
+    if f["act"] == "due":
+        return Result(SC.due(f["span"], sched=sched, now=now), intent.name, private=True)
+    reply, ids = SC.countdown(f["what"], f["day"], f["days"], sched=sched, now=now)
+    return Result(reply, intent.name, ids=ids, made=ids, what="the countdown reminders",
+                  nouns=("reminder", "reminders", "countdown"))
+
+
 def _run_saved_task(intent: Intent, kw: dict) -> Result:
     import jarvis_saved_tasks as ST
     words = intent.f.get("words", "")
@@ -4137,6 +4165,13 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # Before "open ..." ever sees "run competitiveness audit", and after the
     # routines, so a name the owner gave a routine stays a routine.
     got = _saved_task_phrase(s)
+    if got is not None:
+        return got
+
+    # --- School mode's helpers (2026-12-23, jarvis_school.py) ----------------
+    # Before the reminder grammar, which would read "add countdown reminders for
+    # ..." as a to-do.
+    got = _school_phrase(s)
     if got is not None:
         return got
 
@@ -49041,6 +49076,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
             temporary=temporary, peer=peer, local=local, messages=messages,
             desktop=desktop, client_surface=client_surface, live=live, project=project))
     # Saved tasks (2026-12-23): made, changed and run from the owner's words.
+    if n == "school":
+        return _run_school(intent, sched, now, temporary)
     if n == "saved_task":
         return _run_saved_task(intent, {"now": now, "temporary": temporary})
     # Show me where to click (2026-12-13): reads one window and outlines one
