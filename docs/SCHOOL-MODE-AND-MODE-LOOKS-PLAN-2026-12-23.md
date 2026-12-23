@@ -1,6 +1,6 @@
 # School mode, and how each mode should look (plan, 2026-12-23)
 
-**Status: a plan. Nothing here is built.** Written from the code on `main` and the open pull requests; not tried on a PC or
+**Status (2026-12-23): partly built.** Built: "school mode" is Study mode; countdown reminders; "what's due"; the coursework coach; movement, colours and desktop screen defaults for the built-in Study, Travel, Evening and Brief modes, changeable by talking. **Not built:** syllabus to timeline, the Today view, the weekly review, a Modes page, card order and what is offered first, offering a change back as "keep this for Study mode?", and the Coding, Writing, Research and Meeting rows (those modes are in #2392, not on this branch). Written from the code on `main` and the open pull requests; not tried on a PC or
 phone. It adds to `MODES-REVIEW-AND-CODING-MODE-2026-12-23.md` (in pull request #2392, not merged yet).
 
 ## The ask, in the owner's words

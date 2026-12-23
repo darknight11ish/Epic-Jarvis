@@ -46612,3 +46612,10 @@ What a typed sentence **would** change, for the Settings search box's "Change it
 ## Scheduled modes (2026-12-22)
 
 A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no new gate row). Set up by chat, or `POST /api/schedule/add {"kind": "mode", "text": "switch to the coding preset; turn on quiet hours", "repeat": {"every": "day", "at": "09:00"}}` (202 `waiting` until its one `schedule_repeat` card is approved; 400 for a step that is not allowed). Listed, paused, resumed and deleted through `GET /api/schedule` and `POST /api/schedule/act`; `edit` answers 409. Internet steps raise `schedule_action` at run time. After a run, a `schedule` event `{"id", "kind": "mode", "state": "fired", "notify": true, "text"}`. Chat's `quick` is `mode_set`, `mode_list` or `mode_act`. Design: `docs/SCHEDULED-MODES.md`.
+
+## Saved tasks, mode looks and School mode (2026-12-23)
+
+No new route. All three are fast-path sentences on `/api/chat`; `quick` is `saved_task`, `school` or `modes`.
+
+- **Saved tasks** (`backend/jarvis_saved_tasks.py`): one new gate action, `saved_task_approve` (tier `ask` only). The card lists the websites and exact searches; running by name raises no card.
+- **`mode_look` in `X-Jarvis-Route`**: `{"apply": {"motion": "<still|calm|standard|lively|liquid|scifi>", "theme": "<reactor|daylight|contrast>"}}` (either key may be missing, and `apply` may be empty) or `{"undo": true}`. The app that asked applies it: it first puts back what the previous mode set (only where that is still in force), never replaces still movement or the high contrast theme, and keeps what it changed so `undo` can restore it. Desktop: `src/mode-look.js`. Phone: `ModeLookRoute`.

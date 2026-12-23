@@ -1,6 +1,6 @@
 # Saved tasks you call by name: a plan (2026-12-23)
 
-**Status: a plan. Nothing is built.**
+**Status (2026-12-23): the chat part is built** (`backend/jarvis_saved_tasks.py`): make, change, run, report, show and delete by talking; one approval card per task; only the listed websites are read. **Not built:** the Settings list in both apps, tap-able options under the answer, and running on a schedule. Instead of asking three questions, Atlas saves the name and asks for the websites and what to look for in one sentence. Website addresses are needed; a company name alone is refused. Not tried on a PC with a real model or search provider.
 
 **The ask.** "I want a specific keyword or task keyword that I can specify and set the parameters of and it's retained or able to
 be referenced in any conversation in atlas like 'run a competitiveness audit' and it will know to run a comparison task of

@@ -2728,6 +2728,8 @@ are architectural rather than configuration:
 
 **One-sided for now: a scheduled search's past results** (2026-12-03) show in the desktop's Coming up only. The phone ignores the `results` field; showing it there is the next step, not a decision to leave it out.
 
+**Saved tasks you run by name, and School mode's helpers** (2026-12-23) are chat and Atlas Live only, on both apps alike: neither app has a Settings list of saved tasks, a Modes page, or a "Today" view yet, although `docs/SAVED-TASKS-PLAN-2026-12-23.md` and `docs/SCHOOL-MODE-AND-MODE-LOOKS-PLAN-2026-12-23.md` ask for them. A mode's movement and colours (`mode_look`) are applied by the desktop bar and the phone; the desktop HUD page's own chat does not apply them, and a phone has no desktop layout.
+
 **Desktop** (`jarvis-desktop/`): Tauri 2, nine windows (quickbar, widget,
 HUD, Brain, Faces, onboarding, Settings, the floating face, the Jarvis Live
 badge - one capability file each in `src-tauri/capabilities/`), per-window ACL capabilities. The Rust commands are the real API — buttons are a courtesy, and
