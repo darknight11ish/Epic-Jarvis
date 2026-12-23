@@ -37,6 +37,10 @@ got = P.preview("turn off web search")["change"]
 check("a switch is named", got is not None and got["to"] == "off" and "eb search" in got["what"])
 got = P.preview("switch to the light theme")["change"]
 check("an app setting is named", got is not None and got["now"] is None)
+got = P.preview("turn on tokens and speed under answers")["change"]
+check("a setting with 'and' in its name is offered", got is not None and got["to"] == "on")
+check("two asks around that name are still refused",
+      P.preview("turn on tokens and speed and turn off web search")["change"] is None)
 for text in ["", "volume", "web search", "what is the weather?",
              "turn off web search and turn off web search", "x" * 300,
              "remind me to call the dentist at 5"]:

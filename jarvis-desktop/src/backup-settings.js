@@ -174,6 +174,14 @@ function hideCode() {
   el.code.textContent = "";
 }
 
+// No run recorded (a reinstall, or backups copied in) is not "no backup":
+// the list below is newest first, so say what is in it.
+function keptWords(kept) {
+  return kept.length
+    ? `Newest kept backup: ${ago(kept[0].at)} (${when(kept[0].at)}).`
+    : "No backup has been made yet.";
+}
+
 function restoreRow(b) {
   const li = node("li", "sc-gpu");
   li.append(node("span", "sc-gpu-name", when(b.at)));
@@ -234,7 +242,7 @@ function paint() {
     ? (lastBackup.ok
       ? `Last backup: ${ago(lastBackup.at)} (${when(lastBackup.at)}).`
       : `Last backup attempt failed: ${lastBackup.error}`)
-    : "No backup has been made yet.";
+    : keptWords(backups);
   const pendingRestore = view.pending_restore_card;
   const lastRestore = view.last_restore;
   const pendingDelete = view.pending_delete_older_card;
