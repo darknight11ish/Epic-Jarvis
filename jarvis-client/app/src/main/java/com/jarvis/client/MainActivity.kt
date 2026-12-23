@@ -5423,6 +5423,11 @@ class MainActivity : FragmentActivity() {
                                         ).show()
                                     }
                                 },
+                                onReplyTo = { part ->
+                                    draft = com.jarvis.client.net.ReplyQuote.draft(part, draft)
+                                    // Quoted words are Atlas's, never learned as typed ones.
+                                    draftPasted = true
+                                },
                                 onEditQueued = { id ->
                                     // Only into an empty box: a half-typed message is never overwritten.
                                     if (draft.isBlank()) {

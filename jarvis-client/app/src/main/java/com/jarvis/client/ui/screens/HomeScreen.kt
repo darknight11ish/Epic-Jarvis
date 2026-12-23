@@ -1,5 +1,7 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.foundation.clickable
+import com.jarvis.client.net.ReplyQuote
 import com.jarvis.client.ui.theme.glassPage
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
@@ -977,6 +979,8 @@ data class HomeActions(
     val onEditQueued: (Long) -> Unit = {},
     /** "Edit" under a message the owner sent: its words go back into the box. */
     val onEditMine: (String) -> Unit = {},
+    /** "Reply to part": that part of an answer is quoted into the box. */
+    val onReplyTo: (String) -> Unit = {},
     val onRemoveQueued: (Long) -> Unit = {},
     val onSendNextQueued: () -> Unit = {},
     /** The owner's "Send now" on one waiting message ([com.jarvis.client.JarvisRuntime.sendFollowUpNow]). */
@@ -2225,6 +2229,7 @@ private fun ConversationList(
                 // the thread is the chat's own words (the owner, 2026-09-28).
                 thread = if (state.memoryHidden) emptyList() else state.thread,
                 onEditMine = actions.onEditMine,
+                onReplyTo = actions.onReplyTo,
                 readOutside = state.readOutside,
                 idleNextLine = state.idleNextLine,
                 waiting = state.chatWaiting,
@@ -4383,6 +4388,7 @@ private fun Reply(
     onNewConversation: () -> Unit = {},
     thread: List<com.jarvis.client.net.ChatHistory.Exchange> = emptyList(),
     onEditMine: (String) -> Unit = {},
+    onReplyTo: (String) -> Unit = {},
     readOutside: Boolean = false,
     idleNextLine: String? = null,
     waiting: String? = null,
@@ -4783,6 +4789,27 @@ private fun Reply(
                         }
                     }
                 }
+                var choosingPart by remember(text) { mutableStateOf(false) }
+                if (choosingPart) {
+                    Gap(8)
+                    Text(ReplyQuote.PICK, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                    ReplyQuote.parts(text).forEach { part ->
+                        Text(
+                            part,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textHi,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button) {
+                                    choosingPart = false
+                                    onReplyTo(part)
+                                }
+                                .padding(vertical = 12.dp),
+                        )
+                    }
+                }
                 Gap(8)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Quiet("Copy", color = chrome.textMid) {
@@ -4799,6 +4826,10 @@ private fun Reply(
                             putExtra(Intent.EXTRA_TEXT, text)
                         }
                         context.startActivity(Intent.createChooser(intent, null))
+                    }
+                    Quiet(ReplyQuote.BUTTON, color = chrome.textMid) {
+                        val parts = ReplyQuote.parts(text)
+                        if (parts.size == 1) onReplyTo(parts[0]) else choosingPart = !choosingPart
                     }
                     // "Read aloud" (the owner's ask, 2026-10-27): one control
                     // beside Copy, drawn only on the one answer the runtime
