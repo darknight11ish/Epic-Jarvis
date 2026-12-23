@@ -2,7 +2,6 @@ package com.jarvis.client.ui.screens
 
 import androidx.compose.material3.OutlinedTextField
 import com.jarvis.client.net.ChatBranch
-import com.jarvis.client.ui.theme.glassPage
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -797,7 +796,7 @@ fun HistoryScreen(
     }
 
     CompositionLocalProvider(LocalUndoMinutes provides status?.undoMinutes) {
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         TopBar(
             if (open != null) "Conversation" else if (editorOpen) ChatTags.EDITOR_TITLE else "History",
             onBack = { if (openId != null) openId = null else if (editorOpen) editorOpen = false else onBack() },

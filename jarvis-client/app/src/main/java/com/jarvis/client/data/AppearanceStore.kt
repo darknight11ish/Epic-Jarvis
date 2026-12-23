@@ -847,20 +847,21 @@ enum class SwitchStylePref(val id: String, val label: String) {
 /**
  * The glass look (2026-12-19, the owner: "I really like the glass widgets on
  * ios. Can we integrate the full glass widgets as an option into atlas").
- * Off by default. Full: see-through panels with a light edge over a softly
- * blurred colour field. Lite: the same panels and edge, no blur, for a phone
- * where the blur is slow. It also dresses the home screen widgets while on.
- * High Contrast keeps solid panels whatever this says (`glassActive`).
+ * Off by default. On: the home screen widgets go see-through (floating things
+ * only, 2026-12-22). High Contrast keeps them solid whatever this says.
  */
 enum class GlassPref(val id: String, val label: String) {
     OFF("off", "Off"),
-    FULL("full", "Full"),
-    LITE("lite", "Lite"),
+    ON("on", "On"),
     ;
 
     companion object {
-        /** Anything unknown, or a record saved before this existed, is Off. */
-        fun byId(id: String?): GlassPref = entries.firstOrNull { it.id == id } ?: OFF
+        /**
+         * An older "full" or "lite" is On. Anything unknown, or a record saved
+         * before this existed, is Off.
+         */
+        fun byId(id: String?): GlassPref =
+            if (id == "full" || id == "lite") ON else entries.firstOrNull { it.id == id } ?: OFF
     }
 }
 

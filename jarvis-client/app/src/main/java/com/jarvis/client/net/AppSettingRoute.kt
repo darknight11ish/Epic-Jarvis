@@ -33,7 +33,7 @@ object AppSettingRoute {
         "keep_reading" to ON_OFF,
         "theme" to listOf("reactor", "daylight", "contrast"),
         // The glass look (2026-12-19): Look.glass, by its GlassPref id.
-        "glass" to listOf("off", "full", "lite"),
+        "glass" to listOf("off", "on"),
         // The one Motion setting (2026-12-21): Look.motionChoice.
         "motion" to listOf("still", "calm", "standard", "lively", "liquid", "scifi", "custom"),
         "motion_faces" to ON_OFF,

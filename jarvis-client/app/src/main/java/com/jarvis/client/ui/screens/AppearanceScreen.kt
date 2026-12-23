@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import com.jarvis.client.ui.parts.rememberSwitchMove
 import com.jarvis.client.ui.parts.chargeSweep
 import androidx.compose.runtime.key
@@ -414,7 +413,7 @@ fun AppearanceScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         TopBar("Appearance", onBack)
 
         LazyColumn(

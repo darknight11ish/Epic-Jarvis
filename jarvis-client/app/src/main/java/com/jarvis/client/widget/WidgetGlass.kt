@@ -15,13 +15,11 @@ import com.jarvis.client.data.GlassPref
  * really like the glass widgets on ios. Can we integrate the full glass
  * widgets as an option into atlas").
  *
- * While the phone's Glass look ([GlassPref], Settings, Appearance) is Full or
- * Lite, every Atlas widget's card is drawn from [R.drawable.widget_glass]
- * instead of its solid colour: a dark tint the wallpaper shows faintly
- * through, a light sheen fading down from the top and a light rim. Full and
- * Lite look the same here: a widget cannot blur the wallpaper behind it
- * (`RemoteViews` has no blur at all), so the blur that sets Full apart inside
- * the app does not exist on a home screen. That is said in Settings too.
+ * While the phone's Glass look ([GlassPref], Settings, Appearance) is On,
+ * every Atlas widget's card is drawn from [R.drawable.widget_glass] instead of
+ * its solid colour: a dark tint the wallpaper shows faintly through, a light
+ * sheen fading down from the top and a light rim. A widget cannot blur the
+ * wallpaper behind it (`RemoteViews` has no blur at all).
  *
  * Words never change: they keep the widgets' own solid colours, and
  * `WidgetGlassTest` holds them to 4.5:1 over a white and a black wallpaper

@@ -354,9 +354,6 @@ private fun readReducedMotion(context: android.content.Context): Boolean = runCa
  * @param edges Panel edges. See [PlateEdges].
  * @param transitions Screen transitions on or off. Provided as
  *   [LocalTransitions], already forced off under reduced motion.
- * @param glass The glass look. See [GlassMode] (Glass.kt). Provided as
- *   [LocalGlass]; a plate checks [glassActive] itself, so High Contrast stays
- *   solid.
  */
 @Composable
 fun JarvisTheme(
@@ -367,7 +364,6 @@ fun JarvisTheme(
     textScale: Float = 1f,
     edges: PlateEdges = PlateEdges.HAIRLINE,
     transitions: Boolean = true,
-    glass: GlassMode = GlassMode.OFF,
     switchStyle: SwitchStyle = SwitchStyle.IMPORTANCE,
     motionChoice: MotionChoice = MotionChoice(),
     content: @Composable () -> Unit,
@@ -495,7 +491,6 @@ fun JarvisTheme(
         LocalMotion provides motion,
         LocalSpacing provides spacing,
         LocalPlateEdges provides edges,
-        LocalGlass provides glass,
         LocalSwitchStyle provides motionChoice.switchStyleFor(switchStyle),
         LocalTransitions provides
             (transitions && !motionChoice.areaStill(MotionArea.PAGES, reduced)),

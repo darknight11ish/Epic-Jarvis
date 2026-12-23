@@ -43,7 +43,7 @@ export const PC_KEYS = Object.freeze({
   // How switches move (2026-12-20): this computer's own, in switch-style.js.
   toggle_style: ["importance", "charge", "drop", "plain"],
   // The glass look (2026-12-19): this computer's own, in glass-look.js.
-  glass: ["off", "full", "lite"],
+  glass: ["off", "on"],
   // The floating "Atlas needs you" card (2026-12-19): needs-you-card.js.
   needs_you_card: ["on", "off"],
   // "A new conversation starts after ..." (2026-12-20, the settings review):
