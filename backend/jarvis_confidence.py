@@ -596,6 +596,58 @@ _SHOW_WORDS = {"always": "auto", "auto": "auto", "unsure": "unsure",
                "off": "never", "automatic": "auto"}
 
 
+# Everyday wording for the five levels (field test, 2026-12-23: "only tell me
+# how sure you are when you are unsure" went to the model, which said there was
+# no such setting). Every pattern is a whole sentence.
+_ABOUT = (r"(?:how (?:sure|certain|confident) you are|your confidence(?: line)?|"
+          r"the confidence(?: line| note)?)")
+_SAY = r"(?:tell me|say|show me|show|mention)"
+_UNSURE = (r"(?:when|if) you(?: are|'re|re) (?:unsure|uncertain|not (?:very |that )?"
+           r"(?:sure|certain|confident))(?: about (?:it|something|an answer))?")
+_MATTERS = (r"(?:(?:when|if|where) (?:it (?:really )?matters|it(?: is|'s) important)|"
+            r"(?:on|for|about) (?:the )?(?:important|serious) "
+            r"(?:things|stuff|questions|answers))")
+_ASKED = r"(?:(?:when|if) i ask(?: you)?(?: for it)?|when asked)"
+_STOP = r"(?: any ?more| again| from now on)?"
+_LEVELS = (
+    ("asked", rf"(?:only|just) {_SAY}(?: me)?(?: {_ABOUT}| it) {_ASKED}"),
+    ("asked", rf"(?:don't|dont|do not) {_SAY}(?: me)? {_ABOUT} unless i ask(?: you)?"),
+    ("auto", rf"(?:only |just )?{_SAY}(?: me)? {_ABOUT} {_UNSURE} or {_MATTERS}"),
+    ("unsure", rf"(?:only|just) {_SAY}(?: me)?(?: {_ABOUT}| it| so)? (?:only )?{_UNSURE}"),
+    ("unsure", rf"{_SAY}(?: me)? {_ABOUT} (?:only|just) {_UNSURE}"),
+    ("matters", rf"(?:only|just) {_SAY}(?: me)? {_ABOUT} {_MATTERS}"),
+    ("matters", rf"{_SAY}(?: me)? {_ABOUT} (?:only|just) {_MATTERS}"),
+    ("never", rf"(?:stop|quit) (?:telling me|saying|showing me|showing|mentioning) "
+              rf"{_ABOUT}{_STOP}"),
+    ("never", rf"(?:don't|dont|do not|never) {_SAY}(?: me)? {_ABOUT}{_STOP}"),
+    ("never", r"(?:(?:turn|switch) off|hide|disable) (?:the )?confidence(?: line| notes?)?"),
+    ("never", r"(?:(?:turn|switch) (?:the )?confidence(?: line| notes?)? off|"
+              r"no more confidence (?:lines?|notes?))"),
+    ("auto", r"(?:(?:turn|switch) (?:the )?confidence(?: line)?(?: back)? on|"
+             r"(?:turn|switch) (?:back )?on (?:the )?confidence(?: line)?)"),
+    ("auto", rf"(?:(?:start )?telling me|{_SAY}(?: me)?) {_ABOUT} again"),
+)
+_LEVEL_SAID = {
+    "auto": "I'll say how sure I am when I'm unsure or when it matters.",
+    "unsure": "I'll only say how sure I am when I'm unsure.",
+    "matters": "I'll only say how sure I am when it matters.",
+    "asked": "I'll only say how sure I am when you ask.",
+    "never": "I won't say how sure I am.",
+}
+
+
+def _level(s: str) -> str:
+    """The show level an everyday sentence asks for, or ""."""
+    s = s.replace("\u2019", "'")
+    s = re.sub(r"^(?:(?:(?:hey )?(?:atlas|jarvis)|please|from now on|"
+               r"(?:can|could|would|will) you)[, ]+)+", "", s)
+    s = re.sub(r"(?:,? please|,? thanks| from now on)+$", "", s)
+    for level, pattern in _LEVELS:
+        if re.fullmatch(pattern, s):
+            return level
+    return ""
+
+
 def _route(low: str):
     """The action a confidence sentence means (a no-argument callable), or None."""
     s = " ".join(str(low or "").lower().split()).rstrip("?.! ")
@@ -622,6 +674,10 @@ def _route(low: str):
         return lambda: undo(m.group(1))["say"]
     if re.fullmatch(r"forget (?:all )?(?:your )?confidence lessons", s):
         return lambda: undo_all()["say"]
+    level = _level(s)
+    if level:
+        return lambda: (_LEVEL_SAID[level] if set_show(level)["ok"]
+                        else "I could not save that.")
     m = re.fullmatch(r"(?:set |turn )?confidence (?:to |is )?(\w+)", s)
     if m and m.group(1) in _SHOW_WORDS:
         return lambda: set_show(_SHOW_WORDS[m.group(1)])["say"]

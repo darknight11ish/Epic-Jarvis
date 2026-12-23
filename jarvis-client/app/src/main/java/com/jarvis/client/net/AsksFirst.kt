@@ -610,6 +610,22 @@ object AsksFirst {
      */
     fun lockdownFrom(o: JsonObject?): Boolean? = o?.flag("on")
 
+    /** What Home says about trusted mode: the PC's own words. [open] is false
+     *  for the summary of a window that has ended. */
+    data class Trusted(val text: String, val open: Boolean)
+
+    /**
+     * The `trusted` event's data, or `trusted` in `/api/asks_first`
+     * (jarvis_trusted.py, 2026-12-23). Null when there is nothing to say:
+     * an older PC, or no window since it started.
+     */
+    fun trustedFrom(o: JsonObject?): Trusted? {
+        if (o == null) return null
+        val open = o.flag("on") == true
+        val text = o.text(if (open) "line" else "ended")
+        return if (text.isNullOrBlank()) null else Trusted(text, open)
+    }
+
     private fun tools(o: JsonObject): Tools? {
         val label = o.text("label") ?: return null
         val items = (o["items"] as? JsonArray)?.mapNotNull { el ->

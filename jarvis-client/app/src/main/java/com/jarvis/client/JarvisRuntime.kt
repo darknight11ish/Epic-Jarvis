@@ -1432,6 +1432,25 @@ object JarvisRuntime {
     val lockdown: StateFlow<Boolean> = _lockdown.asStateFlow()
 
     /**
+     * Trusted mode (backend jarvis_trusted.py, 2026-12-23): the PC's line
+     * while the hour is open, then its summary until dismissed. Read at every
+     * handshake, then from the `trusted` event.
+     */
+    private val _trusted = MutableStateFlow<com.jarvis.client.net.AsksFirst.Trusted?>(null)
+    val trusted: StateFlow<com.jarvis.client.net.AsksFirst.Trusted?> = _trusted.asStateFlow()
+
+    fun dismissTrusted() {
+        if (_trusted.value?.open == false) _trusted.value = null
+    }
+
+    private suspend fun readTrusted() {
+        val view = api.asksFirst() as? ApiResult.Ok ?: return
+        _trusted.value = com.jarvis.client.net.AsksFirst.trustedFrom(
+            view.value["trusted"] as? JsonObject,
+        )
+    }
+
+    /**
      * The PC's "Watch with me" status - `{on, state, left_s, ...}`, never a
      * word from the screen ([com.jarvis.client.net.ScreenRules], JARVIS-API
      * section 62) - so Home can show the same "Jarvis is watching" sign the
@@ -2414,6 +2433,7 @@ object JarvisRuntime {
                 // A new handshake may be a different (or upgraded) server:
                 // ask it about the appearance route afresh.
                 appearanceRoute = null
+                scope.launch { readTrusted() }
             }
             is ApiResult.Failed -> _notice.value = describe(result.error, handshake = true)
         }
@@ -3133,6 +3153,8 @@ object JarvisRuntime {
             // line follows it; "What asks first" reads itself again when shown.
             "lockdown" -> com.jarvis.client.net.AsksFirst.lockdownFrom(event.data as? JsonObject)
                 ?.let { _lockdown.value = it }
+            "trusted" -> _trusted.value =
+                com.jarvis.client.net.AsksFirst.trustedFrom(event.data as? JsonObject)
             // A focus session started, changed (locked on, a drift began or
             // ended, paused...) or ended (`{"state"}` only, or a callout's
             // number - a doorbell, never what was in front). Mind's "Focus
@@ -5487,6 +5509,18 @@ object JarvisRuntime {
      * only how answers are worded), but held on a stale link like every
      * change sent to the PC ([actionBlocker], rule 4).
      */
+    suspend fun confidence(): ApiResult<JsonObject> = api.confidence()
+
+    /** "How sure Atlas is": one change, held on a stale link (rule 4). */
+    suspend fun setConfidence(id: String): String {
+        actionBlocker()?.let { return it }
+        return when (val r = api.confidencePost(com.jarvis.client.net.Confidence.body(id))) {
+            is ApiResult.Ok -> com.jarvis.client.net.WebSearch.replyLine(r)
+            is ApiResult.Failed -> noticeFor(r.error)
+        }
+    }
+
+    /** ONE change to the manner. */
     suspend fun setManner(manner: String): String {
         actionBlocker()?.let { return it }
         val body = com.jarvis.client.net.Manner.body(manner)

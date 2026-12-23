@@ -112,7 +112,8 @@ def expected_tier(name: str, shipped: set) -> str:
     needs no action (except the five scheduler tools above, which keep their
     switch), a tool with its own module switch is governed by that switch before
     anything else, then the in-app switches, then the rest."""
-    if name in A.GRANT_ASK_TOOLS or name in A.RIDES_WITH_SETTINGS:
+    if (name in A.GRANT_ASK_TOOLS or name in A.RIDES_WITH_SETTINGS
+            or name in getattr(A, "RIDES_WITH_GITHUB_WRITES", ())):
         return "always-available"
     # picture_look (2026-12-15) is offered on any turn with a picture in it,
     # never from the tool list (jarvis_agent._with_picture_look).
@@ -402,6 +403,10 @@ def t_always_available_really_is():
             continue
         # ... and picture_look rides with a picture in the chat (2026-12-15).
         if name in getattr(A, "RIDES_WITH_A_PICTURE", ()):
+            continue
+        # ... and the plan card rides with the GitHub write tools (2026-12-23).
+        # They are off until switched on, so it is too (jarvis_agent.offered_tools).
+        if name in getattr(A, "RIDES_WITH_GITHUB_WRITES", ()):
             continue
         # A combined tool rides with the tools it stands in for (2026-12-12).
         if (name in getattr(A, "COMBINED_TOOLS", {})

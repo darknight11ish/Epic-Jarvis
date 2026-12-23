@@ -3666,6 +3666,9 @@ _PLAN_EXCLUDED_STEPS = frozenset({"send_email", "draft_email", "tidy_inbox", "pr
                                   # the chat the owner is in, which a plan step
                                   # does not carry. Literal, like the two above.
                                   "github_mode",
+                                  # A plan card needs the chat's own id, like
+                                  # the grant tools below (PLAN_TOOL).
+                                  "github_plan",
                                   # "phone_apps" (2026-11-02): the management of the phone's
                                   # [phone_apps] allow-list. Its own gate is the card this tool
                                   # raises (one change_own_config per app), and its list half
@@ -6528,6 +6531,58 @@ def _run_web_search_grant(args: dict, state, *, watch=None, **_unused) -> dict:
     return {"ok": True, "granted": True, "chat": "this conversation",
             "expires_in_seconds": GRANT_TTL_SECONDS,
             "note": WEB_SEARCH_GRANT_ON}
+
+
+# --------------------------------------------------------------------------
+#   One plan card per job (docs/PLAN-CARD-AND-TRUSTED-MODE.md, jarvis_trusted)
+# --------------------------------------------------------------------------
+PLAN_TOOL = "github_plan"
+#: Offered whenever a GitHub write tool is, with no switch of its own
+#: (test_tool_profiles reads this, as it reads GRANT_ASK_TOOLS).
+RIDES_WITH_GITHUB_WRITES = (PLAN_TOOL,)
+
+
+def _plan_tool_text() -> str:
+    return ("One card for a GitHub job of 2+ writes. Call it first, listing each "
+            "with its exact title, body, labels or action. A new repository "
+            "always asks by itself.")
+
+
+def _prepare_github_plan(args: dict, watch: Optional["_TurnWatch"] = None):
+    try:
+        import jarvis_trusted
+    except Exception:                                   # noqa: BLE001
+        return {"problem": "plan cards are not installed on this PC"}, ""
+    if _lockdown_on():
+        return {"problem": "Lockdown is on, so every write asks by itself"}, ""
+    return jarvis_trusted.prepare_plan(args, getattr(watch, "conversation_id", ""))
+
+
+def _run_github_plan(args: dict, state, **_unused) -> dict:
+    """Reached only after a person approved the card."""
+    import jarvis_trusted
+    if not jarvis_trusted.open_plan(state):
+        return {"ok": False, "error": "refused: the approval could not be recorded, so "
+                                      "nothing changed and each write asks by itself."}
+    return {"ok": True, "approved": True,
+            "note": "The plan is approved. Now do the writes exactly as listed, one "
+                    "after another. Anything not listed will ask on its own card."}
+
+
+def _github_window(watch, name: str, args: dict, state, action_name: str) -> dict:
+    """Whether an open plan or trusted window covers this prepared GitHub call."""
+    none = {"run": False, "new": ""}
+    if not str(name).startswith("github_") or name == PLAN_TOOL:
+        return none
+    try:
+        import jarvis_trusted
+        return jarvis_trusted.consider(name, args, state, _tier_of(action_name),
+                                       getattr(watch, "conversation_id", ""),
+                                       # The card warns about it, so there is
+                                       # a card (SECRET_READ_LINE).
+                                       secret=bool(getattr(watch, "secrets", None)))
+    except Exception:                                   # noqa: BLE001 - ask as usual
+        return none
 
 
 def _prepare_stop_web_search(args: dict, watch: Optional["_TurnWatch"]):
@@ -9400,6 +9455,25 @@ TOOLS: dict = {
         {"type": "object", "properties": {}},
         _prepare_web_search_grant,
         _run_web_search_grant),
+    # One plan card per job (PLAN_TOOL). It rides with the GitHub write tools,
+    # the way the grant tools ride with web search: no switch of its own.
+    PLAN_TOOL: Tool(
+        PLAN_TOOL, _plan_tool_text(),
+        {"type": "object", "properties": {
+            "job": {"type": "string"},
+            "writes": {"type": "array", "items": {"type": "object", "properties": {
+                "do": {"enum": ["comment", "open_issue", "rerun", "merge",
+                                "prepare_fix", "edit_file", "push_fix",
+                                "prepare_branch", "open_pr", "workflow", "labels",
+                                "edit_pr", "review", "issue_state"]},
+                "repo": {"type": "string"}, "number": {"type": "integer"},
+                "branch": {}, "files": {"type": "array"}, "head_sha": {},
+                "title": {}, "body": {}, "event": {}, "add": {}, "remove": {},
+                "action": {"enum": ["close", "reopen", "cancel", "rerun_failed"]}},
+                "required": ["do", "repo"]}}},
+         "required": ["job", "writes"]},
+        _prepare_github_plan,
+        _run_github_plan),
     REVOKE_TOOL: Tool(
         REVOKE_TOOL, _revoke_tool_text(),
         {"type": "object", "properties": {}},
@@ -10681,6 +10755,7 @@ NEEDS_A_PERSON = {
     "github_pr_review": "posts a review on one pull request on GitHub in the owner's "
                         "name, which cannot be edited or taken back",
     "github_issue_state": "closes or reopens ONE issue on GitHub in the owner's name",
+    "github_plan": "says yes ahead of time to every GitHub write listed on the card",
     # The 13th write action: the fix tool's local "write" stage is dispatched
     # under its own action name (no token, no socket) and it still raises a
     # card, so it is in this set like every other carded write (Q3/Q4).
@@ -14578,6 +14653,8 @@ _NOT_READING = {"calculator", "send_email", "draft_email", "tidy_inbox", "retire
                 # about a grant. It would also be untrue: nothing outside was
                 # read.
                 GRANT_TOOL, REVOKE_TOOL,
+                # The plan card's tool reads nothing from outside.
+                PLAN_TOOL,
                 # FULL GITHUB MODE's tool (2026-11-25): turning the mode on or
                 # off reads nothing from outside - no page, no file, no mail -
                 # and its answer is this file's and jarvis_asks_first's own
@@ -15913,6 +15990,10 @@ def offered_tools(enabled_tools) -> list:
         wanted.discard("web_search")
     if "web_archive" in wanted and _web_archive_switched_off():
         wanted.discard("web_archive")
+    if wanted & set(GITHUB_ACTION_TOOLS):
+        wanted.add(PLAN_TOOL)          # one card for a whole job; no switch of its own
+    else:
+        wanted.discard(PLAN_TOOL)
     if SEND_TEXT_TOOL in wanted and not _handsfree_on():
         # Hands-free mode off: the tool would only ever refuse, so the model is
         # not offered it at all. The switch is read from the settings file every
@@ -16141,7 +16222,7 @@ TOOL_GROUPS = (
       "github_merge_pr", "github_fix_and_push", "github_open_pr",
       "github_workflow", "github_issue_labels", "github_edit_pr",
       "github_pr_review", "github_issue_state", "review_changes",
-      "check_records", "github_pr_read", "github_issue_edit")),
+      "check_records", "github_pr_read", "github_issue_edit", "github_plan")),
     # Reading ONE web page the owner hands over, out loud (jarvis_readpage.py,
     # 2026-10-05; JARVIS-API section 115) - the same shape as the "send_email"
     # group above: its own name, one member, because both are a single
@@ -16483,6 +16564,7 @@ TOOL_HINTS = {
     # their own words so `tool_diet` can tell them apart. Every one keeps
     # `github`, because that word alone must not summon all ten to every
     # GitHub question - the other words are what actually narrow it.
+    "github_plan": (r"\bgithub\b", r"\b(?:plan|one) card\b"),
     "github_pr_scan": (r"\bgithub\b", r"\bpull requests?\b", r"\bprs?\b",
                        r"\bcockpit\b", r"\bmerge[- ]ready\b"),
     "github_merge_pr": (r"\bgithub\b", r"\bmerge\b", r"\bpull requests?\b",
@@ -28180,7 +28262,9 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # tool validating its own arguments, e.g. {"days_ahead": "seven"} - comes
     # back as a tool RESULT the model can read and retry from.
     try:
-        if (name in (GRANT_TOOL, REVOKE_TOOL)
+        if name == PLAN_TOOL and tool.prepare is _prepare_github_plan:
+            state, plan_text = tool.prepare(args, watch)
+        elif (name in (GRANT_TOOL, REVOKE_TOOL)
                 and tool.prepare in (_prepare_web_search_grant,
                                      _prepare_stop_web_search)):
             # The two web-search-grant tools need the TURN's own conversation
@@ -28476,6 +28560,15 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
                       "outcome": "no card needed" if ran else "refused"})
         return
 
+    if name == PLAN_TOOL and isinstance(state, dict) and state.get("problem"):
+        # A plan the card cannot name exactly is never put to the owner.
+        convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
+                      "content": _tool_content(
+                          {"ok": False,
+                           "error": f"refused: {state['problem']}. Nobody was asked."})})
+        steps.append({"tool": name, "ran": False, "ok": False, "outcome": "refused"})
+        say_step("tool_refused", name)
+        return
     if name in (GRANT_TOOL, REVOKE_TOOL):
         # Nothing to ask about: no conversation id to scope a grant to, or a
         # grant already on for this chat. Refused BEFORE any card is raised - a
@@ -28684,7 +28777,14 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
     # one, when Lockdown is on, when the mode is off, and when this chat has no
     # live approval - see _github_fix_write_grant.
     github_fix_grant = _github_fix_write_grant(watch, name, action_name, args)
-    if (pre_approved is None and github_fix_grant is None
+    # A plan card or trusted mode (jarvis_trusted.py): a covered write raises no
+    # card; one an approved plan did not name says so at the top of its card.
+    cover = ({"run": False, "new": ""} if pre_approved is not None
+             or github_fix_grant is not None
+             else _github_window(watch, name, args, state, action_name))
+    if cover.get("new"):
+        plan_text = f"{cover['new']}\n\n{plan_text}"
+    if (pre_approved is None and github_fix_grant is None and not cover.get("run")
             and _card_would_be_cut(name, action_name, plan_text)):
         # Refused BEFORE a card is raised - see _card_would_be_cut.
         convo.append({"role": "tool",
@@ -28716,7 +28816,7 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         say_step("tool_refused", name)
         return
     if (pre_approved is None and watch.cards >= _card_limit(watch, name)
-            and not lights_ok and github_fix_grant is None
+            and not lights_ok and github_fix_grant is None and not cover.get("run")
             and _would_ask(name, action_name)):
         # Refused BEFORE a card is raised - see CARDS_PER_TURN.
         convo.append({"role": "tool", "tool_call_id": call.get("id", ""),
@@ -28741,8 +28841,10 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         own `plan.says`, with the exact command, folder, SDK, JDK and the
         download disclosure - the one thing the owner is approving."""
         words = (plan_text if (name in (SEND_FILE_TOOL, ANDROID_APP_TOOL)
-                               or name in PROJECT_TOOLS)
+                               or name in PROJECT_TOOLS or name == PLAN_TOOL)
                  else _gate_prompt(name, args))
+        if cover.get("new"):
+            words = f"{cover['new']}\n\n{words}"
         if name in (SEND_TEXT_TOOL, SEND_MESSAGE_TOOL):
             words = plan_text
         if on_pc:
@@ -28773,6 +28875,11 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         # the gate and not an approval - nobody is asked, and the audit log
         # says so.
         verdict = _LightsNoCard()
+    elif cover.get("run"):
+        # A person approved a plan card naming this write, or opened trusted
+        # mode: the same "yes a person gave earlier" shape as the line below.
+        # jarvis_grants has already written the `granted` line.
+        verdict = _GrantedByStanding()
     elif github_fix_grant is not None:
         # COVERED BY THE MODE'S OWN CARD: a person approved full GitHub mode in
         # this chat, and that card's words said the fix loop's file writes would
@@ -29112,6 +29219,14 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
         if task_id is not None and isinstance(result, dict):
             result = _after_task(tc, task_id, name, action_name, state, result)
         step["ok"] = isinstance(result, dict) and result.get("ok") is True
+        if cover.get("run"):
+            try:
+                import jarvis_trusted
+                line = jarvis_trusted.did(cover, step["ok"])
+                if line and tell_owner is not None:
+                    tell_owner(line)
+            except Exception:
+                pass
         if (not step["ok"] and name in GITHUB_ACTION_TOOLS
                 and pre_approved is None and tell_owner is not None
                 and _a_person_said_yes(verdict)):

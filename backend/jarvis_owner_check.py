@@ -236,7 +236,10 @@ PC_ONLY_ACTIONS = frozenset({"loosen_what_asks_first", "restore_backup",
                              # request path refuses ON from any other device with
                              # the same 403 that this set produces on approval.
                              # Turning it OFF is still instant, from either app.
-                             "github_mode"})
+                             "github_mode",
+                             # 2026-12-23: trusted mode's opening card, approved
+                             # at this PC only (docs/PLAN-CARD-AND-TRUSTED-MODE.md).
+                             "github_trusted_mode"})
 PHONE_NEEDS_OWN_KEY = ("This card needs a fingerprint or PIN from a phone paired with its "
                        "own key, with signed approvals on, so nothing was approved")
 
@@ -308,6 +311,21 @@ def _raised(row: dict) -> bool:
     return not (value is None or value is False)
 
 
+#: THE OWNER'S CHOICE OF 2026-12-23: these always need the check (Windows
+#: Hello or the phone's own lock), although the gate's row calls them local
+#: or easy to undo. Each one hands Atlas a lasting power: working pull
+#: requests by itself, spending, reading mail, changing its own code, keeping
+#: pictures of the screen, saving sensitive facts unasked.
+ALWAYS_CHECKED_ACTIONS = frozenset({
+    "pr_worker_enable",
+    "payments_enable",
+    "connect_mail",
+    "modify_own_code",
+    "screen_history_on",
+    "learning_sensitive_enable",
+})
+
+
 def is_risky(row: Optional[dict]) -> bool:
     """True when approving `row` (a /api/pending row) needs the owner's check.
 
@@ -320,6 +338,9 @@ def is_risky(row: Optional[dict]) -> bool:
     the cases all three apps are tested against.
     """
     if not isinstance(row, dict):
+        return True
+    action = row.get("action")
+    if isinstance(action, str) and action in ALWAYS_CHECKED_ACTIONS:
         return True
     risk = row.get("risk")
     if not isinstance(risk, dict) or risk.get("classified") is not True:
@@ -419,6 +440,12 @@ SMALL_ACTIONS = frozenset({
     # starts something in the owner's name and cannot be taken back.
     "github_inspect",
     "browse_model_catalog",
+    # Reads too (the owner's choice of 2026-12-23): searching GitHub's public
+    # index, signed in or not, and asking whether a tool has a newer version.
+    "github_search_run",
+    "github_search_run_authenticated",
+    "research_authenticated",
+    "check_tool_updates",
     # the local reads
     "calendar_read",
     "email_read",
@@ -2082,6 +2109,12 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
         _take_off(request_id, "the request that asked had stopped waiting")
         return 409, {"ok": False, "error": LATE_APPROVAL, "owner_check": "gone"}
     here = from_this_pc(peer, local, own)
+    # Trusted mode opens from this PC only until a phone's yes can prove which
+    # phone it is (docs/PLAN-CARD-AND-TRUSTED-MODE.md, "waking it up").
+    if action == "github_trusted_mode" and not here:
+        return 403, {"ok": False, "owner_check": "pc_only",
+                     "error": "Trusted mode can only be turned on from your PC, so "
+                              "nothing was approved."}
     # A card that is always checked (PC_ONLY_ACTIONS), or one the owner made
     # stricter: from another device it needs that phone's own signed approval.
     # The voice check's loosening cards are the third kind (2026-12-13).

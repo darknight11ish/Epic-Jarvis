@@ -436,6 +436,9 @@ const dom = {
   // it is still how a chat the PC itself made temporary (a game) says so.
   temporaryStrip: $("temporary-strip"),
   lockdownStrip: $("lockdown-strip"),
+  trustedStrip: $("trusted-strip"),
+  trustedLine: $("trusted-line"),
+  trustedDismiss: $("trusted-dismiss"),
   temporaryLine: $("temporary-line"),
   temporaryRefused: $("temporary-refused"),
   private: $("private"),
@@ -7800,6 +7803,28 @@ clipboardDrawer = mountClipboardDrawer({
 });
 syncTaskControls();
 startVoice(dom.root);
+// Trusted mode (2026-12-23): the PC's own words. The summary of a window that
+// ended stays until the owner dismisses it.
+let trustedSeen = "";
+let trustedDismissed = "";
+function paintTrusted(link) {
+  if (!dom.trustedStrip) return;
+  const ended = link.trusted_ended || "";
+  trustedSeen = ended;
+  const text = link.trusted || (ended !== trustedDismissed ? ended : "");
+  const dismiss = !link.trusted && Boolean(text);
+  if (dom.trustedLine.textContent === text && dom.trustedStrip.hidden === !text) return;
+  dom.trustedLine.textContent = text;
+  dom.trustedStrip.hidden = !text;
+  dom.trustedDismiss.hidden = !dismiss;
+  syncWindowHeight();
+}
+dom.trustedDismiss?.addEventListener("click", () => {
+  trustedDismissed = trustedSeen;
+  dom.trustedStrip.hidden = true;
+  syncWindowHeight();
+});
+
 // Subscribed before the link starts, so the first state it reports counts.
 onLink((link) => {
   toolWatch.link(link);
@@ -7813,6 +7838,7 @@ onLink((link) => {
     dom.lockdownStrip.hidden = !link.lockdown;
     syncWindowHeight();
   }
+  paintTrusted(link);
   // Forget and Erase under "Used in this answer" are held on a stale link.
   answerMemory.linkChanged();
 });

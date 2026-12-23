@@ -3430,6 +3430,7 @@ $SHIPPED = @(
     # same position, is in backend/_where.py's SHIPPED, above jarvis_bench.py,
     # which stays last.
     'jarvis_grants.py'
+    'jarvis_trusted.py'          # 2026-12-23: the plan card and trusted mode, wired to jarvis_grants (docs/PLAN-CARD-AND-TRUSTED-MODE.md)
     # The one egress decision (jarvis_egress_gate.py, 2026-11-16): may a cloud
     # request leave this PC? A loopback address is always allowed; anything
     # else needs the standing cloud switch ON, Lockdown OFF and the monthly

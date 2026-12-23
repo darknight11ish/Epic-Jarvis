@@ -2086,6 +2086,7 @@ class MainActivity : FragmentActivity() {
         val faceSerious by JarvisRuntime.faceSerious.collectAsState()
         val power by JarvisRuntime.power.collectAsState()
         val lockdown by JarvisRuntime.lockdown.collectAsState()
+        val trusted by JarvisRuntime.trusted.collectAsState()
 
         // "Photo to reminder": the PC's proposal for the attached picture.
         // Nothing is set up until one of its buttons is tapped; the add is
@@ -5266,6 +5267,7 @@ class MainActivity : FragmentActivity() {
                             showPrivateBusy = ownerCheckBusy.value,
                             noticeProblem = shownProblem,
                             lockdown = lockdown,
+                            trusted = trusted,
                             promptCoach = promptCoach,
                         ),
                         // A lambda, so a streamed token redraws the reply and

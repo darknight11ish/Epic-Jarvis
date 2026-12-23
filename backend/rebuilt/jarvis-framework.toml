@@ -408,6 +408,9 @@ github_pr_review          = "ask"
 # transfer or edit. It is also in NEEDS_A_PERSON, so a loosened line still
 # raises its card.
 github_issue_state        = "ask"
+# One card for a whole job, and trusted mode's opening card (2026-12-23).
+github_plan               = "ask"
+github_trusted_mode       = "ask"
 # Reading files: the file_read tool, and since 2026-09-26 the my_files tool
 # too (finding, searching and reading files ONLY in "Folders Jarvis may look
 # in", which is empty until you add a folder on the PC with an approval

@@ -698,6 +698,14 @@
           <span class="lockdown-line">Everything that would leave this PC asks you first, and anything that runs by itself has stopped. To turn it off: Settings, What asks first.</span>
         </div>
 
+        <!-- Trusted mode (2026-12-23, backend jarvis_trusted.py): the PC's own
+             line while the hour is open, then its summary until dismissed. -->
+        <div class="lockdown-strip" id="trusted-strip" role="status" hidden>
+          <strong class="lockdown-label">Trusted mode</strong>
+          <span class="lockdown-line" id="trusted-line" style="white-space: pre-line"></span>
+          <button type="button" id="trusted-dismiss" hidden>OK</button>
+        </div>
+
         <div class="attachments" id="attachments" hidden>
           <div class="attachment" id="attachment-capture" hidden>
             <img id="capture-thumb" alt="Desktop capture attached to the next prompt" />

@@ -745,7 +745,8 @@ NEVER_WORDS = ("Atlas can never force-push, squash-merge or rebase, use an "
                "comment, dispatch a workflow, use a gist, close or reopen more "
                "than one issue at a time, or delete/close repositories or "
                "branches; every merge, push, edit, review, label change or issue "
-               "close requires its own approval card.")
+               "close needs your yes: its own approval card, a plan card that "
+               "names it, or a trusted hour you opened.")
 
 #: ONE source of truth for what Jarvis can do with GitHub - the four reads, the
 #: six carded writes, and the small operational details around them. The owner's
@@ -2009,8 +2010,9 @@ def capabilities_line() -> str:
             + _count_word(len(write_rows)) + " carded writes: " + writes + ". The token "
             "stays in Windows Credential Manager and is sent only to api.github.com, "
             "never printed; every write ships " + _default_state_word() + " under "
-            "Settings, What asks first, \"Atlas's own tools\", and raises its own "
-            "one-shot card, and a stale event stream holds Approve. " + NEVER_WORDS)
+            "Settings, What asks first, \"Atlas's own tools\", and needs your yes "
+            "(its own card, one plan card for a job, or a trusted hour), and a "
+            "stale event stream holds Approve. " + NEVER_WORDS)
 
 
 # --------------------------------------------------------------------------
@@ -4348,10 +4350,28 @@ def _check_table(repo: str, number: str, head: str, results: list,
     header = (f"Checks run INSIDE the scratch copy of {which} at commit "
               f"{head[:12]} (local only - no token was read and nothing was "
               f"sent to GitHub):")
-    return "\n".join([header] + rows + ["", said,
-                     "The stage that sends anything refuses a copy with no "
-                     "check result, with a result for another commit, or with "
-                     "any check failed."])
+    tail = ["", said,
+            "The stage that sends anything refuses a copy with no check result, "
+            "with a result for another commit, or with any check failed."]
+    if verdict == "pass":
+        tail.append(_next_step(repo, number, new_branch))
+    return "\n".join([header] + rows + tail)
+
+
+def _next_step(repo: str, number: str, new_branch: str) -> str:
+    """The one call that sends this copy, and what NOT to go and do instead.
+
+    Field test, 2026-12-23: after checking a NEW branch the model did not offer
+    the push; it went and read an old, closed pull request #1 and tried to
+    "fix" that. A new branch has no pull request until it is opened."""
+    if new_branch:
+        return (f'NEXT STEP: offer to push it now - github_open_pr with stage "open", '
+                f'repo "{repo}", branch "{new_branch}", a title and a body. This new '
+                f"branch has NO pull request number yet: do not read or change any "
+                f"other pull request.")
+    return (f'NEXT STEP: offer to push it now - github_fix_and_push with stage '
+            f'"push", repo "{repo}", number {number}. Do not read or change any '
+            f"other pull request.")
 
 
 def _run_fix_check(r: Request, git: Callable,
@@ -6240,10 +6260,12 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             "A check that cannot run is reported as NOT-RUN, never as a pass - "
             "and the push refuses until the checks pass for this exact commit.",
         ]
+        of_what = (f'the new branch "{branch}"' if kind == "open"
+                   else f"pull request #{number}")
         return Request(
             ACTION_FIX_PUSH,
             f"Atlas will run the repository's own checks INSIDE the scratch copy "
-            f"of pull request #{number} in {repo} (a folder on this PC), and "
+            f"of {of_what} in {repo} (a folder on this PC), and "
             f"nothing is pushed in this stage:",
             (),
             shows="\n".join(shown),
@@ -8574,6 +8596,32 @@ def _merge_check_plan(r: Request, fetch: Callable, token: str, headers: dict,
     return {}, problem + " Nothing was merged."
 
 
+def merge_state(r: Request, *, fetch=None) -> tuple:
+    """(the live head commit, whether the required checks pass) for a merge card.
+
+    Reads only. A plan card or a trusted window asks this BEFORE a merge runs
+    with no card of its own; `_run_merge` checks all of it again. ("", False)
+    whenever GitHub did not give a clear yes."""
+    token = _token()
+    if not token:
+        return "", False
+    fetch = fetch or _default_fetch_full
+    headers = _headers(token)
+    doc, err = _read(fetch, f"{_repo_path(r.repo)}/pulls/{r.number}", headers, token)
+    if err or not isinstance(doc, dict):
+        return "", False
+    live = str((doc.get("head") or {}).get("sha") or "")
+    runs, run_err = _check_runs(fetch, headers, token, r.repo, live)
+    if run_err:
+        return live, False
+    plan, plan_err = _merge_check_plan(r, fetch, token, headers, runs)
+    if plan_err or _running(plan["runs"]):
+        return live, False
+    if plan["mode"] == "named":
+        return live, not _required_problems(plan["runs"], plan["names"])
+    return live, not _generic_problems(plan["runs"])
+
+
 def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
     """Re-read the pull request, refuse unless it is still exactly as carded, merge.
 
@@ -9508,6 +9556,10 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
     said += (" This used no GitHub token and sent nothing anywhere; nothing on "
              "GitHub changed. Nothing is pushed until you approve the separate "
              "push card, which shows the exact commits, files and command.")
+    if marker.get("kind") == "open":
+        said += (' Next: the check stage, then github_open_pr with stage "open" for '
+                 "this same branch. It has no pull request number yet: do not read "
+                 "or change any other pull request.")
     return {"ok": True, "text": said}
 
 

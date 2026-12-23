@@ -414,9 +414,8 @@ await check("the tool surface: groups, the vault row and the not-a-switch note",
   const note = notSwitchableView(pc.tools);
   const no = pc.tools.notSwitchable;
   assert.deepEqual(no.ids,
-    ["run_data_script", "product_check", "approve_web_search_for_conversation",
-      "stop_web_search_approval", "cloud_escalation", "github_mode"],
-    "the six whose own switch decides them");
+    ["run_data_script", "product_check", "github_plan", "approve_web_search_for_conversation", "stop_web_search_approval", "cloud_escalation", "github_mode"],
+    "the seven with no switch of their own");
   for (const id of no.ids) {
     assert.ok(note.includes(no.labels[id] || id.replace(/_/g, " ")), "the note names " + id);
   }

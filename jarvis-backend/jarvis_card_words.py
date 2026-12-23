@@ -246,6 +246,8 @@ TITLES = {
     # card in one chat. Its own title, because it is a loosening in the same
     # family as change_approval_policy, not a single tool being offered.
     "github_mode": "turn on full GitHub mode",
+    "github_plan": "approve all the GitHub writes for one job",
+    "github_trusted_mode": "trust Atlas with GitHub for one hour",
     "github_search_run": "search GitHub",
     "github_search_run_authenticated": "search GitHub signed in as you",
     "check_records": "check repository records before a push",
@@ -625,6 +627,8 @@ SUMMARY = {
     # Full GitHub mode: the short line. It says "mode", not "enable", because
     # what the card turns on is a switch over several abilities.
     "github_mode": "turn on full GitHub mode",
+    "github_plan": "approve all the GitHub writes for one job",
+    "github_trusted_mode": "trust Atlas with GitHub for one hour",
     "github_search_run": "search GitHub",
     "github_search_run_authenticated": "search GitHub signed in as you",
     "check_records": "check repository records before a push",

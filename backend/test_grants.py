@@ -25,8 +25,8 @@ THE NAMED CASES THE BRIEF ASKS FOR, and where each lives:
         t_changing_the_setting_changes_only_new_windows
   - each banned verb refused
         t_each_banned_verb_is_refused
-  - each of the eleven allowed shapes accepted
-        t_each_of_the_eleven_shapes_is_accepted
+  - each of the ten allowed shapes accepted
+        t_each_of_the_ten_shapes_is_accepted
   - an unrelated action (a file write) not covered
         t_a_file_write_is_not_covered_by_trusted_mode
   - a pending card not swallowed
@@ -244,14 +244,13 @@ def reset_audit():
 
 
 # ---------------------------------------------------------------------------
-# The allowlist: exactly eleven GitHub shapes
+# The allowlist: exactly ten GitHub shapes
 # ---------------------------------------------------------------------------
 
-ELEVEN = {
+TEN = {
     "github_comment",
     "github_open_issue",
     "github_rerun_workflow",
-    "github_create_repo",
     "github_merge_pr",
     "github_fix_and_push",
     "github_open_pr",
@@ -262,12 +261,12 @@ ELEVEN = {
 }
 
 
-def t_the_allowlist_is_exactly_the_eleven_shapes():
-    check("the allowlist has exactly eleven actions",
-          len(jg.TRUSTED_ALLOWLIST) == 11, jg.TRUSTED_ALLOWLIST)
-    check("... and they are the owner's eleven, by name",
-          jg.TRUSTED_ALLOWLIST == frozenset(ELEVEN),
-          sorted(jg.TRUSTED_ALLOWLIST ^ frozenset(ELEVEN)))
+def t_the_allowlist_is_exactly_the_ten_shapes():
+    check("the allowlist has exactly ten actions",
+          len(jg.TRUSTED_ALLOWLIST) == 10, jg.TRUSTED_ALLOWLIST)
+    check("... and they are the owner's ten, by name",
+          jg.TRUSTED_ALLOWLIST == frozenset(TEN),
+          sorted(jg.TRUSTED_ALLOWLIST ^ frozenset(TEN)))
     check("github_workflow is outside the trusted allowlist",
           "github_workflow" not in jg.TRUSTED_ALLOWLIST)
     check("the fix flow's local write is outside the trusted allowlist",
@@ -276,7 +275,7 @@ def t_the_allowlist_is_exactly_the_eleven_shapes():
           {"github_workflow", "github_fix_write"} <= jg.GITHUB_WRITE_ACTIONS)
 
 
-def t_each_of_the_eleven_shapes_is_accepted():
+def t_each_of_the_ten_shapes_is_accepted():
     session = trusted(actions={"*"}, targets=(target(REPO), target(NEW_REPO)))
     check("'*' expanded to the allowlist at open, and only the allowlist",
           session.allowed_writes == jg.TRUSTED_ALLOWLIST)
@@ -284,7 +283,6 @@ def t_each_of_the_eleven_shapes_is_accepted():
         ("comment", "github_comment", {"repo": REPO, "pr": 1295}),
         ("open_issue", "github_open_issue", {"repo": REPO, "title": "one issue"}),
         ("rerun_workflow", "github_rerun_workflow", {"repo": REPO, "run": 7}),
-        ("create_repo", "github_create_repo", {"repo": NEW_REPO}),
         ("merge_pr", "github_merge_pr",
          {"repo": REPO, "pr": 1295, "head_sha": SHA_A, "checks_passed": True}),
         ("fix_and_push", "github_fix_and_push",
@@ -296,7 +294,7 @@ def t_each_of_the_eleven_shapes_is_accepted():
         ("pr_review", "github_pr_review", review_args()),
         ("issue_state", "github_issue_state", {"repo": REPO, "issue": 1295}),
     )
-    check("the cases really are the eleven shapes", len(cases) == 11)
+    check("the cases really are the ten shapes", len(cases) == 10)
     for shape, tool, args in cases:
         decision = jg.consult(session, tool, args, T5, stream_fresh=True)
         check(f"trusted mode accepts {shape} ({tool})",
@@ -304,7 +302,7 @@ def t_each_of_the_eleven_shapes_is_accepted():
     local = jg.consult(session, "github_fix_and_push", write_args(), T5,
                        stream_fresh=True)
     check("the fix flow's local write stage is not covered, even by '*'",
-          local.outcome == "card" and "eleven" in local.reason, local.reason)
+          local.outcome == "card" and "ten" in local.reason, local.reason)
     prepare = jg.consult(session, "github_fix_and_push",
                          {"repo": REPO, "number": 1295, "stage": "prepare"},
                          T5, stream_fresh=True)
@@ -313,7 +311,7 @@ def t_each_of_the_eleven_shapes_is_accepted():
     workflow = jg.consult(session, "github_workflow",
                           {"repo": REPO, "run": 3}, T5, stream_fresh=True)
     check("github_workflow is not covered either",
-          workflow.outcome == "card" and "eleven" in workflow.reason,
+          workflow.outcome == "card" and "ten" in workflow.reason,
           workflow.reason)
 
 
@@ -1035,8 +1033,8 @@ def t_the_two_copies_are_one_file():
 # ---------------------------------------------------------------------------
 
 CASES = (
-    t_the_allowlist_is_exactly_the_eleven_shapes,
-    t_each_of_the_eleven_shapes_is_accepted,
+    t_the_allowlist_is_exactly_the_ten_shapes,
+    t_each_of_the_ten_shapes_is_accepted,
     t_a_file_write_is_not_covered_by_trusted_mode,
     t_the_cap_is_reached_exactly_at_twenty,
     t_a_requested_cap_of_99_is_clamped_to_thirty,

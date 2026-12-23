@@ -193,17 +193,7 @@ CLASSIFICATION = {
     # ready plug-in; desktop: src/read-aloud.js + src-tauri/src/read_aloud.rs.
     "/api/mic-press": ("ported", "What the mic button does while Atlas is busy (2026-12-21): one value on the PC, shown and changed by both apps (desktop mic_press.rs and mic-press-settings.js; phone JarvisApi.micPress/setMicPress and the Voice settings row). A chat change raises one card either way (jarvis_mic_press.py)."),
     "/api/read-aloud": ("deliberate", "The automatic read-aloud switch controls the DESKTOP HUD's own speakers for voice-turn answers; it is PC-only. The phone has its own on-device switch for remembered answers (MemoryAloud) and its own per-answer Read out loud action, and never calls this route, so no phone change can silence or unmute the PC by accident (ARCHITECTURE section 8, JARVIS-API read-aloud section)."),
-    # The typed answer's layout (2026-11-25; the owner's "if atlas has a long
-    # response can it be put with bullet points", "and adjust it in the settings
-    # and adjust it through chat"). Backend: jarvis_answer_style.py, installed by
-    # the answer-style ready plug-in. Desktop: Settings, How Jarvis talks, Long
-    # answers (src-tauri/src/answer_style.rs get_answer_style/set_answer_style,
-    # src/answer-style-settings.js). Phone: no picker yet, and it needs none to
-    # change the value - every phone chat turn already sends the sentence that
-    # changes the SAME PC-wide setting ("use bullet points", "no bullet
-    # points", "bullet points when it helps"), through the existing chat route.
-    # A phone-side picker is the remaining screen slice; the reason the route is
-    # the desktop's own is recorded in ARCHITECTURE section 8.
+    "/api/answer-style": ("ported", "Carries the 'How sure Atlas is' choice, which both apps have a control for (ConfidencePlate.kt, answer-style-settings.js). The layout and wording pickers on the same route are the desktop's; the phone changes those by chat (ARCHITECTURE section 8)."),
     "/api/tutor-settings": ("ported", "The teaching choices (piece size, hints before the answer, depth, and how much to cover: Quick, Normal or Deep) are one PC-wide setting, cardless, one key per tap. Desktop: Settings, How Jarvis talks, Teaching (tutor_settings.rs get_tutor_settings/set_tutor_settings, tutor-settings.js). Phone: the same four choices under How Jarvis talks (net/TutorSettings.kt, TeachingPlate.kt, from 2026-12-11), held on a stale link."),
     # The answer buttons' eight choices (2026-12-15; the owner's "a lot of
     # customization that I can change through talking to atlas chat or in the
@@ -226,7 +216,6 @@ CLASSIFICATION = {
     # Atlas Live's cloud and speak-up options (2026-12-19; jarvis_live_cloud.py,
     # src-tauri/src/live_cloud.rs). Both apps draw the groups in Settings.
     "/api/live/cloud": ("ported", "Atlas Live's six cloud and speak-up settings (2026-12-19; backend jarvis_live_cloud.py): where Live thinks, who hears and answers, how a cloud question is approved, and when Atlas may speak up on its own. GET reads all six in the PC's own words; POST is ONE {setting, choice}: toward more cloud the PC raises its ONE change_own_config card and writes nothing before the yes, toward less is instant. Desktop: Settings, Voice, under Atlas Live (src-tauri/src/live_cloud.rs get_live_cloud/set_live_cloud, live-cloud-settings.js). Phone: Settings, under Atlas Live (net/LiveCloud.kt, ui/screens/LiveCloudPlate.kt), the loosening change held on a stale link. The same values change by chat in both apps. Both apps show the PC's own sentence saying what is not connected yet."),
-    "/api/answer-style": ("deliberate", "The typed answer's layout is one PC-wide setting behind a three-choice picker in the desktop's Settings; the phone changes the same value through the chat sentences its every chat turn already sends, so no phone build has been shipped for this route. Desktop: Settings, How Jarvis talks, Long answers (answer_style.rs get_answer_style/set_answer_style, answer-style-settings.js). Phone: through chat only (the simple-words switch too); a phone-side picker is the remaining slice (ARCHITECTURE section 8)."),
 
     # The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on
     # and be changeable in Settings or chat): PC-only. It reads/repairs THIS

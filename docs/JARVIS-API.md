@@ -46665,3 +46665,29 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
 - **Tests:** `backend/test_face_extras.py`; the two apps' copies of the rules are
   held equal by `tools/gen_face_extras_cases.py` and `tools/gen_face_scene.py`.
   **Not field-tested** (`docs/FIELD-TEST-FACES-2026-12-23.md`).
+
+## Plan card, trusted mode and the confidence line (2026-12-23)
+
+**Plan card.** One `github_plan` card lists every GitHub write a job expects. A
+yes covers those lines, once each, for that job; anything else raises its own
+card, which begins "THIS WAS NOT ON THE PLAN YOU APPROVED". A line names what it
+does: `title`/`body` for anything it posts (a new pull request's too), `add`/`remove`
+for labels, `action` for close/reopen and cancel/re-run. Each covered write is one
+line in the answer, ending "- on the plan you approved."
+
+**What no window covers.** Creating a repository (always its own card), and any
+write in a turn that read what looks like a password or key. `trusted mode off` and
+Stop everything end approved plans as well as trusted mode.
+
+**Trusted mode.** `go trusted for an hour` (PC only, one `github_trusted_mode`
+card with Windows Hello, one repository, 60 minutes at most). `trusted mode off`
+ends it at once from either app. There is no route to open it.
+
+**What the apps read.** The `trusted` event and `trusted` in
+`GET /api/asks_first` both carry `{"on", "line", "ended", "ended_at"}`. The PC
+writes the words; the apps show `line` while `on`, else the `ended` summary
+until it is dismissed.
+
+**Confidence line.** `GET /api/answer-style` carries `"confidence": {"mode",
+"title", "detail", "choices"}`; `POST /api/answer-style {"confidence": id}`
+changes it, at once, with no card. It is one change per request.

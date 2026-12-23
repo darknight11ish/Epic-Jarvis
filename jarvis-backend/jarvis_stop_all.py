@@ -249,6 +249,17 @@ def stop_all(by: str = "", *, task_control=None) -> dict:
             continue
         if said:
             stopped.append(said)
+    # Approved GitHub plans and trusted mode end too: a stop only ever makes
+    # Atlas do less.
+    try:
+        import jarvis_trusted
+        if jarvis_trusted.end_plans("you pressed Stop everything"):
+            stopped.append("The GitHub plan you approved is ended.")
+        if jarvis_trusted.status().get("on"):
+            jarvis_trusted.stop()
+            stopped.append("Trusted mode is off.")
+    except Exception:                                       # noqa: BLE001
+        pass
     if stopped:
         message = "Stopped everything. " + " ".join(stopped)
     else:

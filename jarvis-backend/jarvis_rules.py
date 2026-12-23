@@ -102,12 +102,14 @@ RULES = (
        ("CLAUDE.md", "the owner reversed the old blanket ban on 2026-09-17"),
        r"api keys?|\bkeys?\b|access tokens?"),
     _r("no_self_approve", "fixed", "Atlas never approves its own requests",
-       "When something needs your yes, only you can give it. If an app may be showing "
-       "old information, you cannot approve until it reconnects.",
+       "When something needs your yes, only you can give it. A yes can cover one named "
+       "job, or trusted mode for one hour; it expires, ends on restart and lists what "
+       "it did. If an app may be showing old information, you cannot approve until it "
+       "reconnects.",
        "So a mistake, or a trick hidden in a web page, cannot say yes for you.",
-       "fixed", "It is the fourth of the five fixed rules. The record I have does not "
-       "say what day it was set.", _KEEP,
-       ("CLAUDE.md", "The app never auto-approves anything, and blocks acting when the event stream is stale"),
+       "you", "It is the fourth of the five fixed rules. You reworded it on 23 December "
+       "2026 so a yes can cover one job or one hour.", _KEEP,
+       ("CLAUDE.md", "The app never acts without the owner's yes"),
        r"approv(?:e|es|ing|al|als) (?:itself|yourself|things|its own|your own|automatically)|auto.?approv\w*|self.?approv\w*",
        why_asks=r"(?:never |not |don't )?approve\b.{0,20}\b(?:yourself|itself|automatically|for me|on your own)"),
     _r("non_commercial", "fixed", "Atlas is not for sale",

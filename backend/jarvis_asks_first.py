@@ -676,7 +676,7 @@ CLOUD_RIDES_WITH_SETTINGS = ("cloud_escalation", "github_mode")
 #: this tuple for the same reason: the TOOLS page has no switch of its own for
 #: it. Its real switch is the mode's own row on "What asks first"
 #: (`set_github_mode`), which `test_asks_first.py` proves beside this.
-NOT_A_SWITCH = (("run_data_script", "product_check") + GRANT_ASK_TOOLS
+NOT_A_SWITCH = (("run_data_script", "product_check", "github_plan") + GRANT_ASK_TOOLS
                 + CLOUD_RIDES_WITH_SETTINGS)
 
 #: Every tool an app may switch ON - all of the model's own tools except the
@@ -843,7 +843,7 @@ GITHUB_TOOLS_GROUP_TITLE = "Offer GitHub tools to the AI model"
 #: The group row's one sentence, in the same words both apps draw.
 GITHUB_TOOLS_GROUP_WHAT = (
     "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still "
-    "decided by \"Ask me first\" as its own row says. Off: instantly, none of them is "
+    "decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is "
     "offered.")
 #: The group's own card title, and the sentence the last-answer line prints.
 GITHUB_TOOLS_GROUP_CARD_TITLE = "Offer ALL TWENTY GitHub and review tools to the AI model?"
@@ -1706,6 +1706,9 @@ GROUPS = (
                       # the actions, and the two TOOLS are switched in "Safety
                       # and sharing" below.
                       "grant_web_search_conversation", "revoke_web_search_grant",
+                      # The plan card for one job, and trusted mode's opening
+                      # card (2026-12-23; jarvis_trusted.py).
+                      "github_plan", "github_trusted_mode",
                       "web_search_enable", "web_research", "research_authenticated",
                       # The price and flight radar's ONE switch (jarvis_price_radar.py,
                       # 2026-11-27). A card can name it, so the page names it
@@ -2365,6 +2368,8 @@ def view(*, here: bool = False) -> dict:
                          "said": WAITING} if pending else None),
             "last": last, "lights": lights_status(), "tools": tools_status(here=here),
             "lockdown": lockdown_status(here=here), "offline": _offline_status(),
+            # Trusted mode's bar, in both apps (jarvis_trusted.status).
+            "trusted": _trusted_status(),
             "browser": browser_status(here=here),
             "app_notes": app_notes_status(here=here), "rules": rules_words()}
 
@@ -2839,6 +2844,10 @@ NO_SWITCH_NOTE = {
         "= true in jarvis-framework.toml. That line is what offers this tool, "
         "so a line in [tools].enabled would change nothing. Nothing was changed "
         "here."),
+    "github_plan": (
+        "This one rides with the GitHub tools that can change something: when one "
+        "of them is offered, the AI is offered this too, so it can ask for a whole "
+        "job on one card. It has no switch of its own, so nothing was changed here."),
     "approve_web_search_for_conversation": (
         "This one rides with Web search: with Web search offered, the AI is "
         "offered this too, and without it this tool could not search anyway. It "
@@ -4607,6 +4616,14 @@ def lockdown_setting() -> dict:
         _K_CACHE["key"] = key
         _K_CACHE["value"] = dict(value)
     return value
+
+
+def _trusted_status() -> dict:
+    try:
+        import jarvis_trusted
+        return jarvis_trusted.status()
+    except Exception:                                   # noqa: BLE001
+        return {"on": False, "line": "", "ended": "", "ended_at": ""}
 
 
 def lockdown_on() -> bool:

@@ -110,5 +110,27 @@ check("cost is recorded", C.calibration() is not None and Path(os.environ["JARVI
 Path(os.environ["JARVIS_CONFIDENCE_FILE"]).write_text("{nope")
 check("a broken file reads as defaults", C.settings()["show"] == "auto")
 
+# everyday wording for the five levels (field test, 2026-12-23)
+for words, level in (
+        ("only tell me how sure you are when you are unsure", "unsure"),
+        ("Only say when you're unsure.", "unsure"),
+        ("atlas, just tell me if you\u2019re not sure, please", "unsure"),
+        ("stop telling me how sure you are", "never"),
+        ("don't tell me how confident you are anymore", "never"),
+        ("turn off the confidence line", "never"),
+        ("only tell me how sure you are when it matters", "matters"),
+        ("only say how sure you are on important things", "matters"),
+        ("only tell me how sure you are when I ask", "asked"),
+        ("don't tell me how sure you are unless I ask", "asked"),
+        ("tell me how sure you are again", "auto"),
+        ("turn the confidence line back on", "auto")):
+    C.set_show("auto" if level != "auto" else "never")
+    C.handle(words.lower())
+    check(f"{words!r} sets {level}", C.settings()["show"] == level)
+for words in ("how sure are you", "only tell me when it matters",
+              "tell me when you are free", "are you sure?",
+              "stop telling me jokes", "only call me when i ask"):
+    check(f"{words!r} changes no setting", C._level(words) == "")
+
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

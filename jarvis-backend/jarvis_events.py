@@ -355,6 +355,9 @@ class Bus:
     def wait(self, last_id: int, timeout: float) -> list[Event]:
         """Block until there is something after last_id, or timeout."""
         deadline = time.monotonic() + timeout
+        # When an app's stream last asked for events: trusted mode ends if
+        # nobody is reading (jarvis_trusted.stream_fresh).
+        self.last_wait = time.monotonic()
         with self._cv:
             while True:
                 out = [e for e in self._events if e.id > last_id]
@@ -1012,6 +1015,13 @@ def stream(last_id: object = 0, bus: Optional[Bus] = None) -> Iterator[bytes]:
     oldest = bus.oldest
     latest = bus.latest
     stale = bool(cursor and cursor < oldest - 1)
+    if stale:
+        # An app fell behind: a trusted window ends at once.
+        try:
+            import jarvis_trusted
+            jarvis_trusted.stale()
+        except Exception:                               # noqa: BLE001
+            pass
 
     yield f"retry: {RETRY_MS}\n\n".encode("utf-8")
 
