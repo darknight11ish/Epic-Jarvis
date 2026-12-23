@@ -4270,14 +4270,18 @@ pub(crate) fn run_with_deadline(
 /// The [`System`] handle is reused across calls because `sysinfo` derives CPU
 /// percentages from the delta between two refreshes; a fresh one every tick
 /// would report zero forever.
+///
+/// `last_gpus` is a recent graphics card reading to send again instead of
+/// starting `nvidia-smi`; `None` takes a fresh one.
 pub fn sample_telemetry(
     system: &mut sysinfo::System,
     route_lane: Option<String>,
+    last_gpus: Option<Vec<GpuSample>>,
 ) -> DesktopTelemetry {
     system.refresh_cpu_usage();
     system.refresh_memory();
 
-    let gpus = sample_gpus();
+    let gpus = last_gpus.unwrap_or_else(sample_gpus);
     let first = gpus.first().cloned().unwrap_or_default();
 
     DesktopTelemetry {

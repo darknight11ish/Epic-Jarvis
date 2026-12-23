@@ -435,6 +435,35 @@ def t_the_other_private_files_lock_the_same_way():
         check("the key names are the documented ones",
               sorted(stores) == sorted(["Jarvis Backend/schedule key", "Jarvis Backend/habits key",
                                         "Jarvis Backend/mood key", "Jarvis Backend/receipts key"]))
+        # A PC RESTART (2026-12-22): each store's schema step runs once per
+        # process, so without forgetting that here this test never opened a
+        # locked file the way the next start does - and four stores answered
+        # "file is not a database" there while this suite was green.
+        import jarvis_corrections as CO
+        import jarvis_sqlite as JS
+        os.environ["JARVIS_CORRECTIONS_DB"] = str(d / "corrections.db")
+        CO._connect().close()
+        check("corrections.db: lock succeeds", S.seal(d / "corrections.db").get("ok"))
+        JS.reset_initialized_for_tests()
+        c = CO._connect()
+        check("corrections: opens after a restart",
+              c.execute("SELECT count(*) FROM corrections").fetchone()[0] == 0)
+        c.close()
+        with JS.session(d / "habits.db") as c:
+            check("a session opens a locked file too",
+                  c.execute("SELECT count(*) FROM habits").fetchone()[0] == 1)
+        import jarvis_quick as Q
+        import jarvis_tellme as T
+        sched_t = SC.Scheduler(path=d / "schedule.db")
+        T._save("watch-1", sched_t, looked_at=7.0)
+        check("email watches still work once the reminders file is locked",
+              T._state("watch-1", sched_t).get("looked_at") == 7.0)
+        sched_t.set_todo_mode(SC.TODO_MODE_DAY)
+        os.environ["JARVIS_SCHEDULE_DB"] = str(d / "schedule.db")
+        try:
+            check("the to-do carryover choice is still read", bool(Q._safe_todo_carryover_words()))
+        finally:
+            os.environ.pop("JARVIS_SCHEDULE_DB", None)
         # the modules still read AND write
         sched2 = SC.Scheduler(path=d / "schedule.db")
         check("schedule: the to-do is still listed", WORD in json.dumps(sched2.listed_of("todo"), default=str))
@@ -466,6 +495,67 @@ def t_the_other_private_files_lock_the_same_way():
         S._credential = real_cred
         for k in ("JARVIS_HABITS_DB", "JARVIS_MOOD_DB", "JARVIS_RECEIPTS_DB"):
             os.environ.pop(k, None)
+
+
+def t_a_power_cut_while_locking_never_leaves_an_empty_file():
+    """2026-12-22: the plain file used to be moved away first and the locked one
+    moved in second. A power cut between the two left nothing at the path, and
+    the next start made a fresh EMPTY file there."""
+    for step in ("seal", "unseal"):
+        d = fresh("powercut-" + step)
+        p = d / "habits.db"
+        c = sqlite3.connect(p)
+        c.execute("CREATE TABLE t (x)")
+        c.execute("INSERT INTO t VALUES ('kept')")
+        c.commit()
+        c.close()
+        shared, fac = keystore()
+        if step == "unseal":
+            check("locked first", S.seal(p, store_factory=fac).get("ok"))
+        real, there = os.replace, []
+
+        def watching(a, b):
+            real(a, b)
+            there.append(p.exists())
+
+        S.os.replace = watching
+        try:
+            r = getattr(S, step)(p, store_factory=fac)
+        finally:
+            S.os.replace = real
+        check(f"{step}: worked", r.get("ok") and r.get("changed"), str(r))
+        check(f"{step}: there is a file at the path after every single step",
+              there and all(there), str(there))
+
+
+def t_a_damaged_file_is_not_called_locked():
+    """2026-12-23: a damaged file and a locked one start the same way. Only a
+    file that CAN be locked is treated as locked, and one that cannot be opened
+    raises the sqlite3 error its store already answers for."""
+    import sqlite3
+    import jarvis_sqlite as JS
+    d = Path(tempfile.mkdtemp())
+    for name, want in (("calendar.db", ("not a database",)),
+                       # No key store here, or a key that does not fit: both honest.
+                       ("habits.db", ("Habits", "Credential Manager"))):
+        f = d / name
+        f.write_bytes(b"this is not a database, and it is not locked either")
+        for how in ("ensure_schema", "session"):
+            JS.forget_initialized()
+            try:
+                if how == "session":
+                    with JS.session(f) as c:
+                        c.execute("SELECT 1 FROM sqlite_master").fetchall()
+                else:
+                    JS.ensure_schema(f, lambda c: c.execute("CREATE TABLE t(x)"))
+                said = "nothing was raised"
+            except sqlite3.Error as exc:
+                said = str(exc)
+            except Exception as exc:                       # noqa: BLE001
+                said = "wrong class: " + type(exc).__name__
+            check(f"{how} on a damaged {name} says so as a sqlite3 error", any(w in said for w in want), said)
+        check(f"the damaged {name} is untouched",
+              f.read_bytes().startswith(b"this is not a database"))
 
 
 def t_no_library_says_so_plainly():
@@ -513,13 +603,14 @@ def t_the_key_is_read_from_windows_once():
         S._KEY_CACHE.clear()
 
 
-TESTS = [t_the_key_is_read_from_windows_once, t_state_reads_the_header_only, t_no_library_says_so_plainly, t_seal_an_empty_or_missing_file,
+TESTS = [t_the_key_is_read_from_windows_once, t_a_damaged_file_is_not_called_locked, t_state_reads_the_header_only, t_no_library_says_so_plainly, t_seal_an_empty_or_missing_file,
          t_lock_hides_every_word, t_the_store_works_on_a_locked_file, t_fail_closed,
          t_swap_back_when_the_new_file_will_not_open,
          t_failure_before_the_swap_changes_nothing, t_unlock_gives_the_rows_back,
          t_the_switch_is_off_by_default, t_plain_copies_and_their_deletion,
          t_backup_snapshot_of_a_locked_file, t_backup_and_health_know_a_locked_file,
-         t_the_other_private_files_lock_the_same_way]
+         t_the_other_private_files_lock_the_same_way,
+         t_a_power_cut_while_locking_never_leaves_an_empty_file]
 
 
 def main() -> int:

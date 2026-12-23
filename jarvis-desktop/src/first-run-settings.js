@@ -80,6 +80,7 @@
  * @module first-run-settings
  */
 
+import { revealAdvanced } from "./settings-more.js";
 import { currentLink, linkWords } from "./jarvis-link.js";
 
 const TAURI = globalThis.__TAURI__;
@@ -609,6 +610,7 @@ function paintHelp(box) {
 }
 
 function goToCard(id) {
+  revealAdvanced(id);
   const target = $(id);
   if (target) target.scrollIntoView({ block: "start" });
 }

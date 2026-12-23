@@ -13205,6 +13205,24 @@ def _note_prompt_use(prompt_tokens: Optional[int], cached_tokens: Optional[int],
         pass
 
 
+def _usage_line(use: dict) -> Optional[str]:
+    """`: jarvis-usage {json}` - this answer's token counts and speed, for the
+    "Tokens and speed under answers" switch (the owner's ask, 2026-12-22). An
+    SSE comment, so an app that does not know it skips it. Numbers only. A
+    count the model did not report is left out, never sent as 0; with none
+    at all there is no line."""
+    body: dict = {}
+    for src, dst in (("prompt", "in"), ("completion", "out")):
+        value = use.get(src)
+        if value:
+            body[dst] = int(value)
+    if use.get("timed_tokens") and use.get("timed_ms"):
+        body["per_second"] = round(use["timed_tokens"] * 1000.0 / use["timed_ms"], 1)
+    if not body:
+        return None
+    return ": jarvis-usage " + json.dumps(body, separators=(",", ":"))
+
+
 class _ThinkStripper:
     """Removes a model's private-thinking block from text that arrives in
     pieces. A tag split across two pieces is held back until it is whole.
@@ -20038,6 +20056,9 @@ class _Round:
         # (26B) lane, because it carries no `cached_tokens`. A reused prompt
         # reads in tens of ms; a fresh one in seconds. None = not said.
         self.prompt_eval_ms: Optional[int] = None
+        # Time spent writing the answer (Ollama's native `eval_duration`),
+        # for the tokens-per-second line; None on a wire that does not say.
+        self.eval_ms: Optional[int] = None
         self.load_ms: Optional[int] = None
 
     def add_calls(self, deltas) -> None:
@@ -20128,6 +20149,7 @@ def _native_as_chunk(obj: dict) -> dict:
     # Timings (nanoseconds on the native wire) -> whole milliseconds, so the
     # speed record can tell a reused prompt from a re-read one on this wire.
     for src, dst in (("prompt_eval_duration", "prompt_eval_ms"),
+                     ("eval_duration", "eval_ms"),
                      ("load_duration", "load_ms")):
         value = obj.get(src)
         if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
@@ -20165,7 +20187,7 @@ def _read_chunk(obj: dict, rnd: _Round, on_text: Callable[[str], None]) -> None:
             rnd.cached_tokens = ct
         if isinstance(done, int) and not isinstance(done, bool) and done >= 0:
             rnd.completion_tokens = done
-        for key in ("prompt_eval_ms", "load_ms"):
+        for key in ("prompt_eval_ms", "eval_ms", "load_ms"):
             val = usage.get(key)
             if isinstance(val, int) and not isinstance(val, bool) and val >= 0:
                 setattr(rnd, key, val)
@@ -23778,6 +23800,18 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     if not watch.crisis and _phone_open_applies(_newest_user_text(messages),
                                                 live=bool(live_turn)):
         convo = list(convo) + [{"role": "system", "content": PHONE_OPEN_NOTE}]
+    # A question about Atlas itself - its features, what is new, a setting, a
+    # model or an update - gets the facts it is about, looked up in code
+    # (jarvis_atlas_facts.py, 2026-12-22): typed chat and Atlas Live alike.
+    # Nothing of the owner's is in them; a cloud model is not sent them.
+    if not watch.crisis and not _is_cloud_model(model):
+        try:
+            import jarvis_atlas_facts
+            _facts = jarvis_atlas_facts.note_for(_newest_user_text(messages))
+        except Exception:                                  # noqa: BLE001
+            _facts = ""
+        if _facts:
+            convo = list(convo) + [{"role": "system", "content": _facts}]
     _seen_ok = (not private and not _looks_temporary(request)
                 and not _is_cloud_model(model))
     if _seen_ok:
@@ -24018,7 +24052,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
     # what it read back - None when no round carried one, and then it is said
     # as unknown, never as 0 (R7, 2026-11-16).
     prompt_use: dict = {"prompt": None, "cached": None, "completion": None,
-                        "prompt_eval_ms": None, "load_ms": None}
+                        "prompt_eval_ms": None, "load_ms": None,
+                        "timed_tokens": 0, "timed_ms": 0}
     # This turn's biggest prompt and what the model said it read of it - see
     # dropped_prompt_note. `tokens` is Jarvis's own estimate of what it sent.
     sent_use: dict = {"tokens": 0, "read": None}
@@ -24474,6 +24509,11 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                          ("load_ms", rnd.load_ms)):
             if got is not None:
                 prompt_use[key] = (prompt_use[key] or 0) + got
+        # Speed counts only rounds that reported both halves, so a round
+        # without a time can never inflate it.
+        if rnd.completion_tokens is not None and rnd.eval_ms:
+            prompt_use["timed_tokens"] += rnd.completion_tokens
+            prompt_use["timed_ms"] += rnd.eval_ms
         # What this round SENT, against what the model said it read (see
         # "When the model was not given the whole conversation"). Kept per
         # round: the longest prompt is the one with the most to lose, and a
@@ -25342,6 +25382,9 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         if out.sse:
             for _rid in undo_ids:
                 out.send((_UNDO_MARK + _rid + "\n\n").encode("utf-8"))
+            usage_line = _usage_line(prompt_use)
+            if usage_line and not watch.crisis:
+                out.send((usage_line + "\n\n").encode("utf-8"))
             if last is not None and (last.ended or last.finish):
                 out.send(_sse(_chunk(cid, created, cur["model"], {}, finish or "stop")))
                 out.send(_sse("[DONE]"))

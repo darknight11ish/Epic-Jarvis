@@ -62,6 +62,10 @@ def is_private(body) -> bool:
     if isinstance(body, dict) and "messages" in body:
         try:
             _IN_PRIVATE_TURN.set(private)
+            # Incognito (2026-12-22, the owner's "Upgrade Incognito"): a
+            # temporary chat never uses the cloud either. Only the app's own
+            # flag counts - a game the PC made temporary is not Incognito.
+            _IN_INCOGNITO_TURN.set(body.get("temporary") is True)
         except Exception:  # pragma: no cover - never a failed turn
             pass
         # The same moment tells Atlas Live's cloud settings whether this turn
@@ -102,6 +106,20 @@ def persist(kind: str, body=None) -> bool:
 
 _IN_PRIVATE_TURN: "contextvars.ContextVar[bool]" = contextvars.ContextVar(
     "jarvis_private_turn", default=False)
+
+
+_IN_INCOGNITO_TURN: "contextvars.ContextVar[bool]" = contextvars.ContextVar(
+    "jarvis_incognito_turn", default=False)
+
+
+def in_incognito_turn() -> bool:
+    """True while the current turn (this thread / task) is an Incognito chat
+    (`"temporary": true`). It keeps the turn off the cloud and nothing else:
+    a web search is not the cloud, so `in_private_turn()` stays False."""
+    try:
+        return bool(_IN_INCOGNITO_TURN.get())
+    except Exception:  # pragma: no cover - fail closed
+        return True
 
 
 def in_private_turn() -> bool:

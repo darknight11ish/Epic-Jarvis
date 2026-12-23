@@ -342,4 +342,10 @@ class ReadAloudTest {
         val got = ReadAloud.sentences("First. Second. Third.", max = 2)
         assertEquals(listOf("First.", "Second."), got)
     }
+
+    @Test
+    fun `a link is said as its words, not its address`() {
+        val said = ReadAloud.spoken("See [the release notes](https://example.com/a?b=1) today.")
+        assertEquals("See the release notes today.", said)
+    }
 }

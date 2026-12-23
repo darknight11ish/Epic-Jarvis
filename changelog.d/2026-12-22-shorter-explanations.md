@@ -1,0 +1,1 @@
+- **A little less to read.** Shorter explanations on a few Settings screens (phone and desktop). Safety and privacy facts are unchanged.

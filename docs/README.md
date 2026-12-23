@@ -1,13 +1,13 @@
 # The documents, and which ones are current
 
-There are **470 markdown documents** here, adding up to about **15.0 MB**. Neither
+There are **472 markdown documents** here, adding up to about **15.0 MB**. Neither
 number is a guess, and neither is asked to stay still: the documents are written
 to all day, so the count and the size both move. Both were measured on 2026-12-14
 with the two lines below, run from the top of the repository - so run them again
 whenever you want today's numbers rather than this page's:
 
 ```powershell
-(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 470 documents
+(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 472 documents
 "{0:N0}" -f (Get-ChildItem docs -Recurse -Filter *.md |
   Measure-Object -Property Length -Sum).Sum                             # about 15,020,210 bytes
 ```
@@ -97,6 +97,7 @@ Also current, for one area each:
 | [CHAT-TAGS-DESIGN.md](CHAT-TAGS-DESIGN.md) | **Chat tags and sections in History: design (2026-09-30).** Status: built (re-checked 2026-10-05: backend/jarvis_chat_log.py holds the tags from line 455, backend/jarvis_quick.py the asking, and JARVIS-API section 99 the shapes and words both apps build from; this page called itself a design until the claims register re-checked it). |
 | [CHATBOT-DRIVER-DESIGN.md](CHATBOT-DRIVER-DESIGN.md) | **Chatbot driver: Atlas talks to ChatGPT or Gemini for you (design).** Status (corrected 2026-09-28): built, reachable from both apps, not yet tried against the real sites. |
 | [CLOUD-BRAIN-DESIGN.md](CLOUD-BRAIN-DESIGN.md) | **A cloud brain, and the second opinion: design only.** Status: DESIGN. No code, no patch, nothing switched on. |
+| [CLOUD-SETTINGS-DESIGN.md](CLOUD-SETTINGS-DESIGN.md) | **Simpler cloud settings: the approved design.** One main choice (Off, Ask every time or Ask once per chat) on both apps and in chat, the rest under Advanced, and the settings that do nothing removed. Status: APPROVED 2026-12-22, not built yet. |
 | [DEFECT-REGISTER.md](DEFECT-REGISTER.md) | **Defect register.** Where the agents on this repo write down a defect before they touch it, so two of them do not repair the same thing twice and nobody has to guess who is on what. |
 | [DESIGN-5C-SIGNED-TYPED-PHONE-JOBS.md](DESIGN-5C-SIGNED-TYPED-PHONE-JOBS.md) | **Design 5C - signed, typed phone jobs.** A design only: nothing built, no route, no test. What the phone may ask the PC to run, how a job is signed and typed, and the findings that changed the plan. |
 | [DOCKER-INTEGRATION-DESIGN.md](DOCKER-INTEGRATION-DESIGN.md) | **More Docker integration — design note.** Written 2026-10-09, for the owner's request in his own words: "add more docker integration into jarvis that can be toggled with settings inside both the android app and desktop program." This note does three things: says honestly what Docker does in Atlas today, sets out three separate things "more integration" could mean so the owner can pick (they are not one feature), and writes down the safety shape that is not up for a vote whatever he picks. |

@@ -363,8 +363,9 @@
             </intent-filter>
 
             <!-- A Bluetooth headset's "voice command" press (owner,
-                 2026-12-22). It only opens the Live screen: any app can send
-                 this, so it never starts the microphone. -->
+                 2026-12-22). It opens the Live screen. Any app can send this,
+                 so it starts the microphone only when the owner turned on
+                 the switch and voice/HeadsetStart.kt's conditions hold. -->
             <intent-filter>
                 <action android:name="android.intent.action.VOICE_COMMAND" />
                 <category android:name="android.intent.category.DEFAULT" />

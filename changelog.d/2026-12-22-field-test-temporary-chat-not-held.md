@@ -1,1 +1,0 @@
-- **A temporary chat is never held to send later.** A message typed in a temporary chat on the phone while the PC was away could be saved on the phone and sent afterwards as an ordinary message. It is now dropped like the rest of a temporary chat.

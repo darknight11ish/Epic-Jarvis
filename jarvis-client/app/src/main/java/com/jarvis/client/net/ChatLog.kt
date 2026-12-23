@@ -313,6 +313,13 @@ object ChatLog {
          * nothing rather than a reason it does not have).
          */
         val forkWhy: String? = null,
+        /** The chat this one was branched from, or null (section 18.12). */
+        val branchFrom: String? = null,
+        val branchTitle: String = "",
+        /** Messages this branch has that the original does not. */
+        val branchNew: Int = 0,
+        /** Messages the last merge-back added here; 0 when there is none to undo. */
+        val mergedBack: Int = 0,
         /**
          * "New section here" (JARVIS-API section 106): the turn numbers (`idx`)
          * a divider sits ABOVE. Empty from an older PC.
@@ -414,6 +421,8 @@ object ChatLog {
         val continuable = body.flag("continuable") ?: (kind in CONTINUABLE && !others)
         // An older PC sends no `forkable`: no fork buttons and no reason line.
         val forkFlag = body.flag("forkable")
+        // Branch chats (JARVIS-API section 18.12).
+        val branch = body["branch_of"] as? JsonObject
         return Transcript(
             id, body.str("title") ?: UNTITLED, body.flag("tainted") == true, turns,
             kind = kind,
@@ -427,6 +436,10 @@ object ChatLog {
             marks = ChatMark.marksOf(body["marks"]),
             markable = body.flag("markable") == true,
             markWhy = body.str("mark_why"),
+            branchFrom = branch?.str("id"),
+            branchTitle = branch?.str("title") ?: UNTITLED,
+            branchNew = branch?.whole("new")?.toInt() ?: 0,
+            mergedBack = body.whole("merged_back")?.toInt() ?: 0,
         )
     }
 

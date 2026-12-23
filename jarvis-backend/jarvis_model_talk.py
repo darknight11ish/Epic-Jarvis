@@ -15,6 +15,7 @@ Standard library plus jarvis_bench.
 from __future__ import annotations
 
 import json
+import os
 import re
 from typing import Callable, Optional
 
@@ -58,9 +59,17 @@ def load_jobs() -> dict:
     return {str(k): [j for j in v if j in MT.JOBS] for k, v in data.items()}
 
 
+def _write_whole(path, data: dict) -> None:
+    """Write beside the file, then swap it in: a crash part-way leaves the old
+    file, never half of one (a damaged file here raises until it is mended)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def _save_jobs(data: dict) -> None:
-    jobs_path().parent.mkdir(parents=True, exist_ok=True)
-    jobs_path().write_text(json.dumps(data, indent=1), encoding="utf-8")
+    _write_whole(jobs_path(), data)
 
 
 def identity_of(model: str) -> dict:
@@ -355,9 +364,7 @@ def load_own() -> dict:
 
 
 def save_own(data: dict) -> None:
-    path = own_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    _write_whole(own_path(), data)
 
 
 def add_question(q: str, a: str = "") -> str:

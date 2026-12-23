@@ -843,7 +843,7 @@
       "name": "The extras around Live",
       "group": "Talking",
       "surface": "both",
-      "where": "Phone: the Quick Settings tile, or a headset button - press stops Jarvis talking, a long press mutes the microphone.",
+      "where": "Phone: the Quick Settings tile, or a headset button - press stops Jarvis talking, a long press mutes the microphone. Holding the headset's voice button opens Live; Settings, Security can let it start Live with no tap (off by default).",
       "control": {
         "type": "refused",
         "setting_keys": [],

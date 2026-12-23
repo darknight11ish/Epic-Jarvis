@@ -1073,7 +1073,7 @@ fn desktop_refused_step(err: &str) -> Step {
         STEP_DESKTOP,
         format!(
             "Jarvis Desktop was NOT installed: {err}. The backend half above is \
-             done; press Install on its own below to try this half again."
+             done; press Update everything in Settings, under Updates, to try again."
         ),
     )
 }
@@ -1770,8 +1770,7 @@ pub const STEP_DESKTOP: &str = "desktop";
 /// and so failing every run from the day it was written.
 const DESKTOP_SKIPPED_DETAIL: &str =
     "Not installed. The backend step did not finish, so nothing was put on top of \
-     it. Fix what the log above says, then run this again - and Install on its own \
-     below still works if you only want the desktop half.";
+     it. Fix what the log above says, then press Update everything again.";
 
 /// The words for the other refusal: the backend patched, but its own checks
 /// could not run, so it is not **proven** - and an unproven half is not a pass
@@ -1782,9 +1781,8 @@ const DESKTOP_SKIPPED_DETAIL: &str =
 const DESKTOP_UNPROVEN_DETAIL: &str =
     "Not installed. The backend step patched, but its own checks could not run, so \
      it is not proven - and an unproven backend is not treated as a pass here, so \
-     nothing was put on top of it. Fix what the log above says, then run this \
-     again - and Install on its own below still works if you only want the \
-     desktop half.";
+     nothing was put on top of it. Fix what the log above says, then press \
+     Update everything again.";
 
 /// Whether the desktop half may start: only for a backend half that is `ok`,
 /// which [`update_both`] builds only when the patcher proved itself.
@@ -2012,9 +2010,8 @@ fn claim_backend_half_running() -> BackendHalfRunningGuard {
 /// Never automatic: this is a `#[tauri::command]` reachable from the Settings
 /// button, since 2026-10-26 from `run_approved_update` after an answered
 /// `desktop_update` card, and since 2026-11-04 from the tray's update row - and
-/// only where the backend half can run there, because where it cannot the tray
-/// falls back to the desktop-only [`install_update`] and says the BACKEND was
-/// NOT updated. Never from a page, a timer or a setting that turns it into a
+/// only where the backend half can run there: where it cannot, the tray says so
+/// and installs nothing. Never from a page, a timer or a setting that turns it into a
 /// background job.
 #[tauri::command]
 pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, String> {
@@ -2228,7 +2225,7 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
             STEP_DESKTOP,
             format!(
                 "Jarvis Desktop was NOT installed: {err}. The backend half above is done; \
-                 press Install on its own below to try this half again."
+                 press Update everything in Settings, under Updates, to try again."
             ),
         ),
     };

@@ -1,1 +1,1 @@
-- **The phone's "Waiting for your PC" list stays out of the way.** A question the phone already answered itself while the PC was unreachable is no longer also kept to send later, and a long waiting list now scrolls inside its own small space instead of squeezing the chat.
+- **The phone's "Waiting for your PC" list stays out of the way:** a long list now scrolls inside its own small space instead of squeezing the chat.
