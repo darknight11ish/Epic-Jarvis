@@ -29,7 +29,11 @@ import kotlinx.coroutines.launch
  * speech down.
  */
 @Composable
-fun VoiceDraftBar(onWords: (String) -> Unit, modifier: Modifier = Modifier) {
+fun VoiceDraftBar(
+    onWords: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    onHeard: (Dictated.Words) -> Unit = {},
+) {
     val voice = JarvisRuntime.voice
     val status by voice.status.collectAsState()
     if (!status.dictateUsable) return
@@ -142,6 +146,7 @@ fun VoiceDraftBar(onWords: (String) -> Unit, modifier: Modifier = Modifier) {
                                 // send keeps the draft so nothing has to be re-recorded.
                                 is Dictated.Words -> {
                                     onWords(got.text)
+                                    onHeard(got)
                                     draft.clear()
                                     open = false
                                 }

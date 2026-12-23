@@ -1,0 +1,1 @@
+- **Phone: Local AI is shorter.** The switch, your models and the chat come first. Phone tools, speech, the free cloud, downloads and the speed test are one tap away under "More options". Nothing was removed.

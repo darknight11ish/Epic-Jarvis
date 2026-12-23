@@ -451,6 +451,7 @@ export function readAsksFirst(answer) {
     lights: readLights(a.lights),
     tools: readTools(a.tools),
     lockdown: readLockdown(a.lockdown),
+    offline: readOffline(a.offline),
     browser: readBrowser(a.browser),
     appNotes: readAppNotes(a.app_notes),
   };
@@ -576,6 +577,36 @@ export function lockdownView(k, live) {
   if (!live && !k.waiting) lines.push(STALE);
   return { show: true, on: true, lines, button: { label: LOCKDOWN_OFF_LABEL, ask: false,
     disabled: k.waiting || !live } };
+}
+
+/** Offline mode (2026-12-22, jarvis_offline.py): the route's action name. */
+export const OFFLINE_ACTION = "offline";
+
+/** `view.offline` - offline mode's state; null from a PC without it. */
+export function readOffline(o) {
+  if (!o || typeof o !== "object" || typeof o.on !== "boolean") return null;
+  const t = (v) => (typeof v === "string" ? v : "");
+  return { on: o.on, waiting: o.waiting === true, label: t(o.label) || "Offline mode",
+    detail: t(o.detail), says: t(o.says), why: t(o.why), last: t(o.last) };
+}
+
+/**
+ * Offline mode's box: {show, on, lines, button}. On is never held; off (it
+ * raises a card) is held on a stale link and while that card waits.
+ */
+export function offlineView(o, live) {
+  if (!o) return { show: false, on: false, lines: [], button: null };
+  const lines = [o.says];
+  if (o.why) lines.push(o.why);
+  if (o.waiting) lines.push("Waiting for your yes on the approval card.");
+  else if (o.last) lines.push(o.last);
+  if (!o.on) {
+    return { show: true, on: false, lines,
+      button: { label: "Turn on offline mode", ask: true, disabled: false } };
+  }
+  if (!live && !o.waiting) lines.push(STALE);
+  return { show: true, on: true, lines,
+    button: { label: "Turn off offline mode", ask: false, disabled: o.waiting || !live } };
 }
 
 /** A row's first line: "Read your calendar - Does it without asking". */

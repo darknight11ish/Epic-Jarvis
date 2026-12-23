@@ -37,7 +37,11 @@ import okhttp3.Request
  * place this ever connects. No cookies and no cache, which is OkHttp's
  * default when none is set.
  */
-class UpdateChecker(private val settings: ClientSettings) {
+class UpdateChecker(
+    private val settings: ClientSettings,
+    /** The PC's offline mode: while on, the phone does not ask GitHub either. */
+    private val offlineMode: suspend () -> Boolean = { false },
+) {
 
     /**
      * The version this APK runs (`BuildConfig.VERSION_NAME`): stored beside
@@ -153,6 +157,10 @@ class UpdateChecker(private val settings: ClientSettings) {
         if (!busy.compareAndSet(false, true)) return
         _checking.value = true
         try {
+            if (offlineMode()) {
+                _state.value = _state.value.copy(problem = "Offline mode is on, so Atlas did not check.")
+                return
+            }
             // Recorded before asking, so a request that hangs or crashes is
             // not repeated at once.
             val now = System.currentTimeMillis()
