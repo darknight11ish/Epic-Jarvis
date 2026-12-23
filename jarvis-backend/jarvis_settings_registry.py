@@ -150,6 +150,7 @@ exact wording and exact refusal shapes - read it before changing either.
 """
 from __future__ import annotations
 
+import contextvars
 import re
 import threading
 import uuid
@@ -9475,12 +9476,26 @@ def _chat_card_gate(action: str, detail: dict, prompt: str):
     return JL._gate(action, detail, prompt)
 
 
-def chat_change_card(setting, value) -> str:
+#: How long a chat turn waits for its card. The phone gives up on a silent chat
+#: after 90 seconds and says Atlas took too long (field test 2026-12-23: a Deny
+#: tapped after 130 seconds), so the answer goes out well before that.
+CHAT_CARD_WAIT_SECONDS = 60.0
+CHAT_CARD_STILL_WAITING = ("The card is still waiting on your approvals list. Nothing "
+                           "changes unless you approve it.")
+_APPROVED_LATE = threading.local()
+
+
+def chat_change_card(setting, value, again: Optional[Callable] = None) -> str:
     """Put one chat-asked change to the owner on a card first.
 
     "" means go ahead (approved, not needed, or the owner's own tier for this
     action is auto); otherwise the sentence to answer with, and nothing has
-    been written."""
+    been written.
+
+    With `again` (the change, run once more from the start) the answer does not
+    wait past `CHAT_CARD_WAIT_SECONDS`; a yes given later runs `again`."""
+    if getattr(_APPROVED_LATE, "yes", False):
+        return ""
     try:
         needs, was, now = chat_change_needs_card(setting, value)
     except Exception:                       # noqa: BLE001 - never guess a direction
@@ -9498,6 +9513,39 @@ def chat_change_card(setting, value) -> str:
     detail = {"text": prompt, "what": str(title).lower(), "was": was, "now": now,
               "setting": setting.key, "asked_in_chat": True,
               "leaves_this_pc": False}
+    if again is None:
+        return _chat_card_answer(detail, prompt)
+    answer: list = []
+    gave_up = threading.Event()
+    done = threading.Event()
+    lock = threading.Lock()
+
+    def ask() -> None:
+        said = _chat_card_answer(detail, prompt)
+        with lock:
+            answer.append(said)
+            done.set()
+            late = gave_up.is_set()
+        if late and not said:
+            _APPROVED_LATE.yes = True
+            try:
+                again()
+            finally:
+                _APPROVED_LATE.yes = False
+
+    # The turn's own context (Incognito and the like) goes with it.
+    threading.Thread(target=contextvars.copy_context().run, args=(ask,),
+                     daemon=True, name="jarvis-chat-card").start()
+    done.wait(CHAT_CARD_WAIT_SECONDS)
+    with lock:
+        if answer:
+            return answer[0]
+        gave_up.set()
+    return CHAT_CARD_STILL_WAITING
+
+
+def _chat_card_answer(detail: dict, prompt: str) -> str:
+    """Ask, wait, and say "" for go ahead or why not."""
     try:
         verdict = _chat_card_gate(CHAT_CHANGE_ACTION, detail, prompt)
     except Exception:                       # noqa: BLE001 - said, never swallowed

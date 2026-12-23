@@ -47293,7 +47293,9 @@ def _run_settings_bool(f: dict, peer, local, live: bool = False,
     # card first, in the direction that tightens too; the direction that
     # loosens keeps the setter's own card (jarvis_settings_registry
     # `chat_change_card`). Nothing is written unless it says go ahead.
-    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, f["on"])
+    held = getattr(R, "chat_change_card", lambda *_a: "")(
+        setting, f["on"],
+        lambda: _run_settings_bool(f, peer, local, live, conversation))
     if held:
         return Result(held, "settings_bool")
     since = _newest_receipt_id()
@@ -47324,7 +47326,9 @@ def _run_settings_choice(f: dict, peer, local, live: bool = False,
     # card first, in the direction that tightens too; the direction that
     # loosens keeps the setter's own card (jarvis_settings_registry
     # `chat_change_card`). Nothing is written unless it says go ahead.
-    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, f["value"])
+    held = getattr(R, "chat_change_card", lambda *_a: "")(
+        setting, f["value"],
+        lambda: _run_settings_choice(f, peer, local, live, conversation))
     if held:
         return Result(held, "settings_choice")
     since = _newest_receipt_id()
@@ -48787,7 +48791,8 @@ def _run_settings_limit(f: dict, peer, local,
     # card first, in the direction that tightens too; the direction that
     # loosens keeps the setter's own card (jarvis_settings_registry
     # `chat_change_card`). Nothing is written unless it says go ahead.
-    held = getattr(R, "chat_change_card", lambda *_a: "")(setting, value)
+    held = getattr(R, "chat_change_card", lambda *_a: "")(
+        setting, value, lambda: _run_settings_limit(f, peer, local, conversation))
     if held:
         return Result(held, "settings_limit")
     since = _newest_receipt_id()
