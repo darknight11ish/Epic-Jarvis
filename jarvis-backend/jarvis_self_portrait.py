@@ -100,6 +100,11 @@ RENAME_PATH = "/api/conversations/rename"
 #: and Undo merge restores the originals; jarvis_chat_log does the work.
 MERGE_PATH = "/api/conversations/merge"
 UNMERGE_PATH = "/api/conversations/unmerge"
+#: Branch picked messages into a new chat, and merge a branch back (2026-12-22,
+#: JARVIS-API 18.12). No card: copies of the owner's own kept words on this PC.
+BRANCH_PATHS = {"/api/conversations/branch": "branch_post",
+                "/api/conversations/merge_back": "merge_back_post",
+                "/api/conversations/unmerge_back": "unmerge_back_post"}
 #: Recently deleted, and bringing one back (2026-12-12, the undo window: a
 #: setting, 10 minutes, an hour or off). jarvis_chat_log does the work.
 DELETED_PATH = "/api/conversations/deleted"
@@ -108,7 +113,8 @@ RESTORE_PATH = "/api/conversations/restore"
 #: Every route install() answers. A path not in here goes straight to the
 #: server's own handler, so this module cannot shadow anything.
 ROUTES = (SELF_PATH, VERSION_PATH, REFRESH_PATH, CONVERSATIONS_PATH, CLEAR_PATH,
-          RENAME_PATH, MERGE_PATH, UNMERGE_PATH, DELETED_PATH, RESTORE_PATH)
+          RENAME_PATH, MERGE_PATH, UNMERGE_PATH, DELETED_PATH, RESTORE_PATH,
+          *BRANCH_PATHS)
 
 #: The storage self-scan's own routes, when `jarvis_storage_health.py` is on
 #: this PC (a separate worker's module, shipped by PR #1117). It is NOT a
@@ -1551,6 +1557,12 @@ def handle_post(route: str, body, *, client: str = "",
             return _chat_log().rename_post(body)
         except AttributeError:              # an older jarvis_chat_log
             return 501, {"ok": False, "error": "Renaming a chat is not on this PC yet."}
+    if route in BRANCH_PATHS:
+        try:
+            post = getattr(_chat_log(), BRANCH_PATHS[route])
+        except AttributeError:              # an older jarvis_chat_log
+            return 501, {"ok": False, "error": "Branching chats is not on this PC yet."}
+        return post(body)
     if route in (MERGE_PATH, UNMERGE_PATH):
         try:
             post = (_chat_log().merge_post if route == MERGE_PATH

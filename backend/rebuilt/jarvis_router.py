@@ -1856,6 +1856,9 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         if r.get("offer"):
             d = local_decision("offer", str(r.get("why") or ""))
             d.offer = lanes[0]
+            # "A tap every time" needs a button to tap: without this the apps
+            # show an offer only under an answer that failed its quick check.
+            d.show_words = True
             return d
         if not r.get("go"):
             return local_decision(str(r.get("gate") or "live_local"),
@@ -1995,17 +1998,12 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # be sent).
     auto = not clicked and bool(asked or standing or github_standing)
     # THE WORDS ARE SHOWN FIRST (2026-12-11 ruling: always, even with the
-    # standing switch on). A caller that implements the "what leaves" card
-    # passes `words_shown`: False means the owner has not seen the exact words
-    # yet, so an automatic yes does not send - it becomes the offer, with
-    # `show_words` set so the app opens the card; the tap that follows is the
-    # per-question click above. `None` (every caller before this) is unchanged.
-    # The owner's ruling is "always", so a caller that does not say (None) is
-    # held too, unless `[routing] show_words_first = false` in this PC's config
-    # turns the hold off (the old, send-without-showing behaviour).
-    if words_shown is None:
-        words_shown = not bool(_cfg("routing", "show_words_first", True))
-    if auto and words_shown is False:
+    # standing switch on). Only a caller that says `words_shown=True` has shown
+    # the owner the exact words; anything else is held as an offer with
+    # `show_words` set, so the app opens the card, and the tap that follows is
+    # the per-question click above. No config line turns this off (the old
+    # `[routing] show_words_first` was removed 2026-12-22).
+    if auto and words_shown is not True:
         d = local_decision(
             "offer", f"{lead}: {lane} could answer this, but the exact words are "
                      f"shown to you before anything is sent")
@@ -2029,7 +2027,7 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
                f"question for this session")
     elif github_standing:
         why = (f"{lead}, budget available, and GitHub mode is on for this PC, so a "
-               f"GitHub question may go to the cloud without asking")
+               f"GitHub question may go to the cloud once you have seen the words")
     else:
         why = (f"{lead}, budget available, and cloud escalation is on for this PC "
                f"in the Presets menu")

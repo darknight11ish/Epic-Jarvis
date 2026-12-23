@@ -4757,6 +4757,10 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // How it was asked, as given - so "Try again" under a failed answer sends
   // the same words with the same tag (a pasted question stays pasted).
   state.lastAsked = provenance;
+  state.lastLive = Boolean(isLive) && provenance === "voice";
+  // The tap on a Live question's cloud offer is still that Live question, even
+  // if Live has ended since: without the mark the PC would not use Live's brain.
+  if (cloudYes && state.lastLive) state.liveTurn = true;
 
   state.buffer = "";
   state.chunks = 0;
@@ -5153,7 +5157,7 @@ function sendToCloud() {
   state.cloudOfferHeld = false;
   state.cloudOfferQuiet = false;
   paintCloudOffer();
-  if (again) send(again, asked, { cloudYes: true, localAnswer });
+  if (again) send(again, asked, { cloudYes: true, localAnswer, live: Boolean(state.lastLive) });
 }
 
 /** "Cancel" on the card: nothing was sent; the offer is back. */
@@ -5467,6 +5471,62 @@ listen("continue-chat-reply", async (event) => {
   if (!got || typeof got.id !== "string" || typeof got.reply !== "string" || !got.reply.trim()) return;
   await continueChat(got.id);
   if (state.conversationId === got.id) send(got.reply.trim(), "typed");
+});
+
+/**
+ * A branch from the Brain's History (JARVIS-API section 18.12). Incognito:
+ * a new Incognito chat that already holds the picked messages. Cloud: a new
+ * chat with the exact words in the box, unsent - the owner reads them and
+ * sends, and the ordinary "what leaves" card and privacy gates then apply.
+ */
+async function openBranch(got) {
+  if (state.inFlight || state.abort || liveOnHere()) {
+    openCard("Busy");
+    showChatNote(state.inFlight || state.abort ? CONTINUE_BUSY : CONTINUE_LIVE);
+    return;
+  }
+  if (got.mode === "incognito") {
+    if (!privateChat.on) await privateChat.toggle();
+    // An older PC has no Incognito: nothing is carried into an ordinary chat.
+    if (!privateChat.on) return;
+    closeCard({ quiet: true, resetPrivate: false });
+    const turns = (Array.isArray(got.messages) ? got.messages : [])
+      .map((m) => ({ role: m.role, text: m.content, provenance: m.provenance }));
+    state.conversation = continueWindow(turns).window;
+    state.thread = state.conversation.slice();
+    openCard("Incognito branch");
+    renderPreviousAnswer({ open: true });
+    showChatNote("These messages came with you. Nothing here is saved, and it cannot be merged back.");
+  } else if (got.mode === "cloud" && typeof got.text === "string" && typeof got.id === "string") {
+    if (dom.prompt.value.trim()) {
+      openCard("Not branched");
+      showChatNote("The message box already has words in it. Send or clear them, then try again.");
+      return;
+    }
+    projectChat.offQuietly();
+    temporaryChat.offQuietly();
+    privateChat.offQuietly();
+    closeCard({ quiet: true });
+    state.conversation = [];
+    state.thread = [];
+    state.conversationId = got.id;
+    state.lastTurnAt = Date.now();
+    dom.prompt.value = got.text;
+    // Copied words are never learned as the owner's own.
+    state.boxTag = boxTagAfter(state.boxTag, "paste");
+    autoGrowPrompt();
+    openCard("Cloud chat");
+    showChatNote("Nothing has been sent. The box shows exactly what would go. Press Enter to send it. Follow-up questions do not carry these messages with them.");
+  }
+  syncNewConversation();
+  syncWindowHeight();
+  focusInput({ selectAll: false });
+}
+
+listen("branch-chat", (event) => {
+  let got = null;
+  try { got = JSON.parse(event && event.payload); } catch { got = null; }
+  if (got) openBranch(got);
 });
 
 listen("continue-chat", (event) => {
@@ -8103,6 +8163,10 @@ function liveSideTalk() {
   if (!state.liveTurn || !isSideTalk(state.buffer)) return false;
   const kept = live.keep;
   live.keep = null;
+  // Side talk is nobody's question: never offered to the cloud.
+  state.cloudOffer = null;
+  state.cloudOfferHeld = false;
+  state.cloudOfferQuiet = false;
   live.sideTalkUntil = Date.now() + LIVE_FLASH_MS;
   if (kept) {
     state.buffer = kept.buffer;

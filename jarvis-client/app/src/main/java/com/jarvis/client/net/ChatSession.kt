@@ -116,6 +116,10 @@ class ChatSession(
     /** The last question as it was asked, for "Try again" ([retryLast]). Memory only. */
     @Volatile private var lastAsked: Triple<String, String, String?>? = null
 
+    /** Whether [lastAsked] was said in Jarvis Live, so the cloud offer's tap
+     *  goes out as the same Live question ([tryCloudForLast]). */
+    @Volatile private var lastAskedLive = false
+
     private val _question = MutableStateFlow<String?>(null)
 
     /**
@@ -858,6 +862,7 @@ class ChatSession(
         // tag (a pasted question stays pasted) and the same shared text. A
         // picture is not kept - it is sent once.
         lastAsked = Triple(message, provenance, shared)
+        lastAskedLive = live
         // Set as the old reply is cleared, before anything can fail below:
         // a question that got no answer is still what the owner asked, and
         // the screen should not go on showing the one before it. Shared text
@@ -1388,6 +1393,9 @@ class ChatSession(
         if (live && com.jarvis.client.voice.LiveRules.isSideTalk(answer)) {
             // Only while no newer question has started.
             if (call == null) {
+                // Side talk is nobody's question: never offered to the cloud.
+                _cloudOffer.value = null
+                _cloudCard.value = null
                 _reply.value = com.jarvis.client.voice.LiveRules.SEEN.getValue("not_for_me")
             }
             return mine
@@ -1591,6 +1599,14 @@ class ChatSession(
         return true
     }
 
+    /** An incognito branch: the picked messages, in the chat that just started. */
+    fun seed(window: List<ChatHistory.Exchange>, note: String) {
+        _history.value = window
+        _thread.value = window
+        lastTurnAt = System.currentTimeMillis()
+        _chatNote.value = note
+    }
+
     /**
      * Chats deleted elsewhere - Delete in History, "Erase the words" with
      * its chat, "Forget a time frame" approved, deleting a chat and the facts
@@ -1661,7 +1677,10 @@ class ChatSession(
         // re-check (2026-12-12); an ordinary offer sends nothing extra.
         val failed = if (_cloudCard.value?.quiet == true) _reply.value else null
         _cloudCard.value = null
-        send(message, provenance = provenance, shared = shared, cloudYes = true, localAnswer = failed)
+        send(
+            message, provenance = provenance, shared = shared, cloudYes = true, localAnswer = failed,
+            live = lastAskedLive,
+        )
         return true
     }
 

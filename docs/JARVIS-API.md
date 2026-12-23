@@ -1062,7 +1062,7 @@ quickbar used to guess from each chunk's `model` name and the HUD page tested
 `gate == "privacy"`, a gate the router never returns - so every answer there
 was painted as cloud.
 
-**`show_words` and `gate: "checked"` in `X-Jarvis-Route`** (2026-12-11, the owner's two cloud choices). `show_words: true` appears ONLY on a turn that was held as an offer because the owner has not yet seen the exact words that would leave: they asked for the cloud (the standing switch, "send this to the cloud", or GitHub mode) and the PC answered locally instead. The app shows its "what leaves" card (the newest question word for word, plus what is never sent), and on the owner's "Send it" resends with `cloud_yes: true`. It is absent on every other turn. A plain `gate: "offer"` (no `show_words`) is shown only if the app's own copy of the answer check says the local answer failed. `[routing] show_words_first = false` in `jarvis-framework.toml` turns the hold off. `gate: "checked"` is returned only to a caller that passes the local answer to `choose()`; the live chat relay passes it only on the quiet offer's tap (below).
+**`show_words` and `gate: "checked"` in `X-Jarvis-Route`** (2026-12-11, the owner's two cloud choices). `show_words: true` appears ONLY on a turn that was held as an offer because the owner has not yet seen the exact words that would leave: they asked for the cloud (the standing switch, "send this to the cloud", or GitHub mode) and the PC answered locally instead. The app shows its "what leaves" card (the newest question word for word, plus what is never sent), and on the owner's "Send it" resends with `cloud_yes: true`. It is absent on every other turn. A plain `gate: "offer"` (no `show_words`) is shown only if the app's own copy of the answer check says the local answer failed. No setting turns the hold off (the old `[routing] show_words_first` line was removed on 2026-12-22 and is now ignored). `gate: "checked"` is returned only to a caller that passes the local answer to `choose()`; the live chat relay passes it only on the quiet offer's tap (below).
 
 **Asking for the cloud in the message** (2026-12-22). "send this to the cloud: <question>", "send that to the cloud" and "ask DeepSeek to ..." ask for the cloud for that one turn. When such a turn stays on the PC, the answer is one sentence written by code, not by the model: it says nothing was sent, and either to tap "Try the cloud model" (a held offer) or why it cannot go (a chat that has read outside text, a private topic, Lockdown and so on). An ask with no question in it ("send this to the cloud" on its own) is `gate: "needs_question"`: nothing is offered and the reply asks for the question in the same message. A `cloud_yes: true` resend of a held ask sends; it is not held a second time.
 
@@ -5973,6 +5973,32 @@ can be brought back. When the window is up it is deleted for good.
 
 ---
 
+
+### 18.12 Branch chats and merging back (added 2026-12-22)
+
+`docs/BRANCH-CHATS-DESIGN.md`. Three POST routes, served beside merge by
+`jarvis_self_portrait.py` (same token and origin checks, `423` while the lists
+are hidden, no approval card - they copy the owner's own kept words).
+
+| Route | Body | Answer |
+|---|---|---|
+| `/api/conversations/branch` | `{"id", "picks": [idx...], "mode": "normal"\|"incognito"\|"cloud", "question"?}` | normal: as a fork (`{"ok", "id", "title", "turns", "tag_id"}`, id `branch-...`). incognito: `{"ok", "title", "tainted", "messages": [{"role","content","provenance"?}]}`, nothing written. cloud: `{"ok", "id": "cloud-...", "title", "text"}` - the words for the message box; nothing is sent |
+| `/api/conversations/merge_back` | `{"id": "<branch>", "summary"?: bool}` | `{"ok", "id": "<original>", "added", "summary"}`. The branch is archived, not deleted. A summary is written by the model on this PC and added as one question-and-answer pair |
+| `/api/conversations/unmerge_back` | `{"id": "<original>"}` | `{"ok", "id", "branch"}` |
+
+`picks` are widened to whole question-and-answer pairs. Refusals are
+`{"ok": false, "error", "message"}`; cloud adds `read_outside`, `money`,
+`private` (with `turns`, the ones to untick) and `too_long`. Merge-back refuses
+with `not_branch`, `nothing_new`, `source_gone` or `no_summary`; undo with
+`not_merged_back` or `changed`.
+
+`GET /api/history/conversation` gains `branch_of` (`{"id", "title", "new"}` or
+null) and `merged_back` (how many messages the last merge-back added, 0 when
+there is none to undo).
+
+A cloud branch is sent by the app as an ordinary message with provenance
+`pasted`, starting "Send this to the cloud: <question>", so sections 4 and 18.1
+apply unchanged.
 
 ## 19. Automatic learning (added 2026-09-24)
 
@@ -29407,11 +29433,11 @@ time; `cloud.provider` is the truth and a click is never what marks a row.
     {"on": true}  -> ONE change_own_config card, then escalate-cloud.json
     {"on": false} -> immediate, no card, nothing asked
 
-ON is a **loosening** - Jarvis may then send a hard question to that service
-with no per-question yes - so it follows every loosening in this program: ONE
+ON is a **loosening** - Atlas may then offer a hard question to that service
+without being asked (the owner still sees the exact words and taps) - so it follows every loosening in this program: ONE
 card, and nothing written before the answer. Its text says what changes in the
-owner's words ("Jarvis may send a hard question to <Company> without asking you
-first"), and what still does NOT go (anything private, a tainted conversation,
+owner's words ("Atlas may offer to send a hard question to <Company> on its own.
+You see the exact words and tap Send it before anything goes"), and what still does NOT go (anything private, a tainted conversation,
 a picture, your screen) and that the monthly money limit still applies. OFF is
 a tightening and is instant. ON with no provider chosen refuses `409` **before**
 a card, because a standing yes to a service nobody picked cannot do anything.

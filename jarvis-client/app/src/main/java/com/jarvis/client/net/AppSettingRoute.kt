@@ -121,6 +121,16 @@ object AppSettingRoute {
         "Saved. You'll see the new size when Floating Jarvis is set to the small icon " +
             "(Overlay)."
 
+    /** Every [alreadyLine]: news that nothing changed, not a fault. */
+    private val ALREADY_LINES: Set<String> by lazy {
+        listOf("theme", "text_size", "glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "other")
+            .flatMap { key -> listOf("on", "off", "bigger", "smaller").map { alreadyLine(Change(key, it)) } }
+            .toSet()
+    }
+
+    /** Whether a notice is only saying a setting was already that way. */
+    fun isAlreadyLine(text: String): Boolean = text in ALREADY_LINES
+
     /** The line shown when the setting was already that way, so nothing changed. */
     fun alreadyLine(change: Change): String = when (change.key) {
         "theme" -> "That theme is already on."

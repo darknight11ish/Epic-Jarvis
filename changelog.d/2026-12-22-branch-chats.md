@@ -1,0 +1,1 @@
+- **Branch chats, and merging them back.** In History, tick messages and carry them into a new chat, an Incognito chat, or a cloud question you can read before sending. A branch can be merged back into the original (or a short summary of it), and undone. Both apps. Not yet tried on the real PC or phone. (docs/BRANCH-CHATS-DESIGN.md)

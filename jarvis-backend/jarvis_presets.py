@@ -1617,10 +1617,9 @@ def _cloud_card_text(API, provider: str) -> str:
 def _escalate_card_text(API=None) -> str:
     """The ONE card turning the standing switch ON raises.
 
-    In the owner's own words, and naming the provider when one is chosen: he
-    is being asked to let Jarvis spend money and send his words without a
-    per-question yes, so the sentence has to say both, and say what still
-    does NOT go.
+    Names the provider when one is chosen. The switch lets the cloud be
+    OFFERED without the owner asking; nothing goes before the exact words are
+    shown and tapped (2026-12-11), so the card says that, and what never goes.
     """
     provider = cloud_chosen()
     who = "the cloud service you chose"
@@ -1630,12 +1629,13 @@ def _escalate_card_text(API=None) -> str:
             who = _API.PRESETS[provider].company
         except Exception:
             who = "the cloud service you chose"
-    return (f"Jarvis may send a hard question to {who} without asking you first. "
+    return (f"Atlas may offer to send a hard question to {who} on its own. You see "
+            f"the exact words and tap Send it before anything goes. "
             f"A file, a picture, your screen, a conversation that read outside text and "
             f"a question using a listed private word still never leave this PC, and "
             f"the monthly money limit still applies. A personal question written in "
-            f"ordinary words can still be sent, because the private check only knows "
-            f"a list of words.")
+            f"ordinary words can still be offered, because the private check only knows "
+            f"a list of words, so read them before you tap.")
 
 
 def apply_cloud(*, provider="", gate_check=None) -> tuple:
@@ -1739,7 +1739,7 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
             # the card's own words, unchanged.
             CLOUD_ACTION, {"text": words, "costs_money": "cloud",
                            "pid": cloud_chosen()},
-            "let hard questions go to the cloud without asking first")
+            "let Atlas offer hard questions to the cloud on its own")
         if not getattr(verdict, "allowed", False):
             return 200, {"ok": False, "on": now, "changed": False, "card": True,
                          "outcome": str(getattr(verdict, "outcome", "refused")),
@@ -1751,10 +1751,10 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
                                "changed"),
                      "escalate": {"on": now, "why": escalate_why()}}
     return 200, {"ok": True, "on": want, "changed": True, "card": want,
-                 "message": ("Jarvis may now send a hard question to the cloud without "
-                             "asking first. Files, pictures, your screen and questions with a listed "
-                             "private word still stay here; a personal question in "
-                             "ordinary words may not."
+                 "message": ("Atlas may now offer a hard question to the cloud on its own. "
+                             "Nothing goes until you see the exact words and tap Send it. "
+                             "Files, pictures, your screen and questions with a listed "
+                             "private word still stay here."
                              if want else
                              "Jarvis asks before every cloud turn again."),
                  "escalate": {"on": want, "why": escalate_why()}}
