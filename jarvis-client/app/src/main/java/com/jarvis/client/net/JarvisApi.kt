@@ -4787,6 +4787,13 @@ class JarvisApi(
      * answer leaves the button hidden rather than showing one that posts audio
      * into a 404.
      */
+    /** Tap-to-fix's list, kept on the PC (docs/JARVIS-API.md). */
+    suspend fun voiceFixes(): ApiResult<JsonObject> = probe("/api/voice/fixes")
+
+    /** One change the owner tapped: the PC's status and its answer. */
+    suspend fun voiceFix(body: JsonObject): ApiResult<Pair<Int, JsonObject?>> =
+        postVoice("/api/voice/fixes", body.toString())
+
     suspend fun voiceStatus(): ApiResult<VoiceStatus> =
         voiceStatusRead().map { it.first }
 

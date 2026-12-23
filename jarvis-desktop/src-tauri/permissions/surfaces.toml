@@ -243,6 +243,9 @@ permissions = [
   # clip (GET /api/voice/moment).
   "allow-get-voice-flow",
   "allow-get-voice-moment",
+  # Tap-to-fix after Dictate (voice_fixes.rs): save the one word the owner
+  # tapped. Reading the whole list is Settings' (`voice-words`).
+  "allow-voice-fix",
   # Lip-sync (face-voice.js; voice.rs `face_voice`): the mouth track and
   # playback clock of the clip playing here, handed to every window's face.
   # Only that checked shape - no words, no audio - and it decides nothing.
@@ -2279,6 +2282,14 @@ permissions = ["allow-setup-questionnaire"]
 # the PC answers these on its own loopback route. A read is never held; the
 # three writes are held while the event stream is stale, in Rust as well as in
 # the page. Only Settings shows it.
+[[set]]
+identifier = "voice-words"
+description = "The owner's words and the learned word fixes kept on the PC: read the list, add a word, forget one, switch fixes on or off. No card: each is the owner's own tap."
+permissions = [
+  "allow-voice-fixes",
+  "allow-voice-fix",
+]
+
 [[set]]
 identifier = "voiceprint"
 description = "Read the owner's own writing samples, the computed voiceprint and the local ON/OFF switch; keep ONE sample (scrubbed on the PC first), forget ONE after the page asks, and set the switch. Settings only; no card and nothing leaves this PC."

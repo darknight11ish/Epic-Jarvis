@@ -210,7 +210,8 @@ pub mod update_progress;
 pub mod update_window;
 pub mod vision;
 pub mod voice;
-pub mod voice_flow;
+pub mod voice_fixes;
+mod voice_flow;
 pub mod voice_training;
 // "Write like me" (voiceprint.rs; PR #665, 2026-10-20): the samples and the
 // local ON/OFF switch under Settings -> "How Jarvis talks", over the PC's own
@@ -2130,6 +2131,8 @@ pub fn run() {
             // Interrupting by talking and "One moment." (voice_flow.rs).
             voice_flow::judge_barge_in,
             voice_flow::get_voice_flow,
+            voice_fixes::voice_fixes,
+            voice_fixes::voice_fix,
             voice_flow::get_voice_moment,
             voice::summon_push_to_talk,
             voice::hud_open_bar,

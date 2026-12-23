@@ -241,6 +241,7 @@ import {
 import { nextSpeechPiece } from "./speech-pieces.js";
 import { createMineReader, stopOnStopEverything, READ_MINE } from "./read-mine.js";
 // Temporary chat and "Used in this answer" (2026-09-25) - answer-memory.js.
+import { createTapWords } from "./tap-words.js";
 import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
 import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
 import { createProjectChat, createProjectOffer } from "./chat-project.js";
@@ -4714,6 +4715,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // `finishStream`, which is the single funnel every ending passes through.
   if (state.abort || state.inFlight) return;
   state.inFlight = message;
+  // The dictated words were sent with the box: their strip goes too.
+  if (provenance !== "voice") tapWords?.clear();
   hideChatNote();
   // A new conversation after the owner's own wait (Settings -> "A new
   // conversation starts after"; 30 quiet minutes by DEFAULT - the owner's
@@ -7320,6 +7323,16 @@ dom.mic.addEventListener("keyup", (event) => {
    ========================================================================== */
 let dictating = false;
 
+/** The words of the last dictation as buttons, to fix a wrong one. */
+const tapWords = $("heard-words")
+  ? createTapWords({
+      root: $("heard-words"),
+      box: $("input"),
+      invoke: invokeStrict,
+      onChange: () => $("input").dispatchEvent(new Event("input", { bubbles: true })),
+    })
+  : null;
+
 /** How dictated words meet what is already typed. */
 function joinDictated(existing, words) {
   const w = String(words || "").trim();
@@ -7356,6 +7369,7 @@ async function toggleDictate() {
       $("input").value = joinDictated($("input").value, text);
       $("input").dispatchEvent(new Event("input", { bubbles: true }));
       $("input").focus();
+      tapWords?.show(heard);
     } catch (error) {
       announce(String((error && error.message) || error), "assertive");
     } finally {
