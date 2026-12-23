@@ -1,0 +1,1 @@
+- **Tasks added from your notes keep their date:** saying "add 2 to my to-do list" after a notes list now keeps the note's due date and high or low priority, which were being dropped.

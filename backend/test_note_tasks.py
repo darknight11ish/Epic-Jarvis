@@ -111,8 +111,9 @@ check("the answer lists the notes' to-dos and is kept private",
 class Sched:
     added: list = []
 
-    def add_todo(self, text, source=""):
+    def add_todo(self, text, source="", due=None, priority=None):
         self.added.append(text)
+        self.kept = (due, priority)
         return {"id": len(self.added)}
 
 
@@ -125,6 +126,11 @@ Q._NOTE_TASKS_SHOWN["at"] = time.time()
 sched = Sched()
 Q._run_notes_todo_add(Q.Intent("notes_todo_add", {"numbers": [2, 99]}), sched)
 check("adding by number adds that item and nothing else", sched.added == [reply.reply.split("\n2. ")[1].split(" (")[0]], sched.added)
+Q._NOTE_TASKS_SHOWN["rows"] = [{"text": "pay the bill", "due": dt.date(2026, 12, 30),
+                                "priority": 3}]
+Q._run_notes_todo_add(Q.Intent("notes_todo_add", {"numbers": [1]}), sched)
+check("the note's due date and priority go onto the to-do item",
+      sched.kept == ("2026-12-30", "high"), sched.kept)
 check("no note was changed", {p: p.read_bytes() for p in VAULT.rglob("*.md")} == before)
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")

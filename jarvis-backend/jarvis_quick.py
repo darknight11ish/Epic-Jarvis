@@ -55395,7 +55395,12 @@ def _run_notes_todo_add(intent: Intent, sched) -> Result:
     made, already = [], 0
     for n in picked:
         try:
-            j = sched.add_todo(rows[n - 1]["text"], source="quick")
+            row = rows[n - 1]
+            due, rank = row.get("due"), row.get("priority") or 0
+            j = sched.add_todo(
+                row["text"], source="quick",
+                due=due.isoformat() if due else None,
+                priority="high" if rank >= 3 else "low" if rank < 0 else None)
         except (ValueError, OverflowError) as exc:
             return Result(S._sentence(exc), intent.name)
         if j.get("already"):
