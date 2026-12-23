@@ -69,7 +69,7 @@ await check("an arriving gate is announced, with its risk", async () => {
     { count: 1, items: [item] }), K.APPROVAL_RAISED);
   await page.waitForTimeout(400);
   const spoken = await page.evaluate(() => window.__spoken);
-  const hit = spoken.find((s) => /Needs your OK/.test(s.text));
+  const hit = spoken.find((s) => /Needs your yes/i.test(s.text));
   assert.ok(hit, `nothing announced. saw: ${JSON.stringify(spoken)}`);
   assert.equal(hit.live, "assertive", "a halted action should interrupt");
   // Named in the PC's own words (notice.title, card-words.js), not the code name.

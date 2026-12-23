@@ -131,37 +131,37 @@
       "slot": 0,
       "name": "blue",
       "light": "#1d4ed8",
-      "dark": "#93b4ff"
+      "dark": "#93aee3"
     },
     {
       "slot": 1,
       "name": "green",
       "light": "#146c36",
-      "dark": "#86e0a6"
+      "dark": "#8bc9ae"
     },
     {
       "slot": 2,
       "name": "amber",
       "light": "#8a5300",
-      "dark": "#f5c26b"
+      "dark": "#ceb78b"
     },
     {
       "slot": 3,
       "name": "violet",
       "light": "#6d28d9",
-      "dark": "#c4a8ff"
+      "dark": "#b0a7e3"
     },
     {
       "slot": 4,
       "name": "teal",
       "light": "#0f766e",
-      "dark": "#7adfd3"
+      "dark": "#84c8c9"
     },
     {
       "slot": 5,
       "name": "rose",
       "light": "#be123c",
-      "dark": "#ff9ab5"
+      "dark": "#d49fb7"
     },
     {
       "slot": 6,
@@ -173,7 +173,7 @@
       "slot": 7,
       "name": "orange",
       "light": "#b43a00",
-      "dark": "#ffb385"
+      "dark": "#d4ae9a"
     }
   ],
   "starters": [

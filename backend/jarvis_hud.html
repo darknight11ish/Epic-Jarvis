@@ -1282,8 +1282,9 @@ html.hud-window-hidden *::after{
 .appr .who{ font-weight:650; letter-spacing:.01em; margin:0 0 6px; }
 .appr .tier{
   font:600 12px/1 "IBM Plex Mono",monospace; text-transform:uppercase;
-  letter-spacing:.12em; padding:3px 7px; border-radius:5px;
-  background:rgb(var(--warn-rgb) / .18); color:var(--warn);
+  letter-spacing:.12em; padding:4px 9px; border-radius:999px;
+  display:inline-flex; align-items:center; gap:5px;
+  background:var(--warn); color:var(--void);
 }
 .appr .det{
   font:12px/1.5 "IBM Plex Mono",monospace; color:var(--text-muted);
@@ -11093,7 +11094,7 @@ function apprCardHtml(p, now){
   // One card on every screen (card-words.js): the label, then the PC's own
   // title for it - never the code name, and no tier word ("ask") to decode.
   let html =
-    `<div class="hdr"><span class="tier">Needs your OK</span></div>`
+    `<div class="hdr"><span class="tier"><svg class="needs-yes-hand" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9V3.5M7.5 8V2.5M10 8V3M12.5 9V4.5M3 7l2 2M12.5 9c0 3-1.8 5-4.3 5S5 12.2 3 7"/></svg>Needs your yes</span></div>`
     + `<div class="who">${apprEscape(apprTitle(p))}</div>`;
   if(raised){
     html += `<div class="raised"><b>${apprEscape(raised.text
