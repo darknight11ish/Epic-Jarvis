@@ -1,0 +1,1 @@
+- **Atlas Live's cloud tap now works:** with "A tap every time" or "One tap per Live session", "Try the cloud model" sends the question to Live's chosen free brain (not the Presets one), the button shows under Live answers, and a session yes ends with the session. The settings now say when a money limit or the "Escalate to the cloud" switch is still needed.

@@ -178,8 +178,8 @@ def t_on_is_one_card_and_off_is_instant():
           len(gate_yes.seen) == 1 and gate_yes.seen[0][0] == P.CLOUD_ACTION,
           gate_yes.seen)
     words = gate_yes.seen[0][1]["text"]
-    check("... whose text says it may send a hard question without asking first",
-          "without asking you first" in words, words)
+    check("... whose text says it only offers, and you tap before anything goes",
+          "tap Send it before anything goes" in words and "without asking" not in words, words)
     check("... and says what STILL never leaves this PC, and that the money limit "
           "still applies",
           "private" in words and "picture" in words and "screen" in words
@@ -368,7 +368,7 @@ def t_the_fast_path_on_raises_the_same_card_and_writes_nothing():
           gate_no.seen)
     check("... whose own words are the switch's, not a generic permission",
           bool(gate_no.seen)
-          and "without asking" in gate_no.seen[0][1].get("text", ""),
+          and "offer to send a hard question" in gate_no.seen[0][1].get("text", ""),
           gate_no.seen[0][1] if gate_no.seen else None)
     check("... nothing was written before a yes",
           P.escalate_on() is False and not _escalate_file().exists(),

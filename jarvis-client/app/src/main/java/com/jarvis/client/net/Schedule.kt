@@ -412,6 +412,9 @@ object Schedule {
         // A scheduled AI job (backend jarvis_ai_jobs.KIND): the row's title is
         // the owner's own request, so the tag only says what it is.
         "ai_job" -> "AI job"
+        // A scheduled mode (backend jarvis_scheduled_modes.KIND): the row's
+        // title is the steps in the owner's own words.
+        "mode" -> "scheduled mode"
         else -> kind
     }
 

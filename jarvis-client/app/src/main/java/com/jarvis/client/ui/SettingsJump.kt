@@ -105,6 +105,23 @@ object SettingsJump {
     /** The headings, in the order the screen draws them. */
     val GROUPS: List<Group> = listOf(TALKING, ALLOWED, SAFETY, NOTIFICATIONS, LOOKS, REST)
 
+    /**
+     * Rows that wait behind "More settings" (the owner's choice, 2026-12-22):
+     * the everyday rows show first under each heading. Nothing is removed, a
+     * search shows every match, and a link to one of these opens the rest.
+     * The desktop's matching list is `settings-more.js`'s `ADVANCED`.
+     */
+    val ADVANCED: Set<String> = setOf(
+        "handsfree", "prompt-coach", "idle-new", "search-everywhere", "routines",
+        "reach", "app-control", "browser-engine", "handoff", "handoff-front", "email-sending",
+        "protection", "screen-look", "sandbox", "phone-backup",
+        "approval-cards", "edit-hud", "menu-visibility", "pip-mode", "quick-tiles", "screen-rate",
+        "limits", "all-features",
+    )
+
+    const val MORE = "More settings"
+    const val FEWER = "Fewer settings"
+
     /** The heading that holds the row [key], or null for a key that is no row. */
     fun groupOf(key: String): Group? = GROUPS.firstOrNull { key in it.rows }
 

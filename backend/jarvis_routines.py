@@ -81,6 +81,7 @@ _BULK = re.compile(r"\b(?:delete|remove|erase|wipe|clear|forget|all\s+(?:of\s+)?
 #: Intents a routine step may never be.
 FORBIDDEN_STEP_INTENTS = frozenset({
     "forget_range", "forget_all", "chat_tag",
+    "mode_set", "mode_act",
     "routine_run", "routine_save", "routine_delete", "routine_show", "routine_list",
 })
 

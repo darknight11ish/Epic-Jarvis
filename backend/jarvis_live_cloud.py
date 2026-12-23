@@ -341,8 +341,9 @@ def set_option(name, choice, *, gate_check=None) -> tuple:
         rows, readable, _why = read_settings()
         now = rows[name]
         if now == choice and readable:
+            already = f"{LABELS[name]} is already \"{words_for(name, choice)}\"."
             return 200, {"ok": True, "changed": False, "card": False,
-                         "said": f"{LABELS[name]} is already \"{words_for(name, choice)}\".",
+                         "said": f"{already} {_missing_after(name)}".strip(),
                          "state": state()}
         looser = name in LOOSER_NEEDS_CARD and _rank(name, choice) > _rank(name, now)
         if looser:
@@ -363,6 +364,7 @@ def set_option(name, choice, *, gate_check=None) -> tuple:
     later = not_wired_words(name, choice)
     if later:
         said += " " + later
+    said = f"{said} {_missing_after(name)}".strip()
     return 200, {"ok": True, "changed": True, "card": looser, "said": said,
                  "state": state()}
 
@@ -414,6 +416,17 @@ def grant_session(session, now: Optional[float] = None) -> tuple:
         if not _write_json(_path(SESSIONS_FILE), {"grants": grants[-MAX_GRANTS:]}):
             return 503, {"ok": False, "error": "the yes could not be saved on this PC"}
     return 200, {"ok": True, "minutes": SESSION_MINUTES}
+
+
+def end_all_sessions() -> None:
+    """Forget every "yes for this Live session": a session ended or a new one
+    began (jarvis_live). Never raises."""
+    try:
+        with _LOCK:
+            if _path(SESSIONS_FILE).exists():
+                _write_json(_path(SESSIONS_FILE), {"grants": []})
+    except Exception:                                           # noqa: BLE001
+        pass
 
 
 def end_session(session, now: Optional[float] = None) -> None:
@@ -474,9 +487,25 @@ def _key_saved(pid: str) -> Optional[bool]:
         return None
 
 
-def free_services(now: Optional[float] = None, key_saved=None) -> list:
+def _money_why(pid: str, company: str) -> str:
+    """Why this service cannot be used although its key is saved, or "". A free
+    model still needs a monthly money limit: without one the send is refused
+    (jarvis_chatbot_api.ready_for), so Live must not call the service ready."""
+    try:
+        import jarvis_chatbot_api as API                        # noqa: PLC0415
+        if API.limit_of(pid) is None:
+            return f"no monthly money limit is set for {company}"
+        return API.ready_for(pid).rstrip(".")
+    except Exception:                                           # noqa: BLE001
+        return f"this PC could not check the money limit for {company}"
+
+
+def free_services(now: Optional[float] = None, key_saved=None,
+                  money_why=None) -> list:
     """Each free service with whether it can be used now, and why not."""
     ks = key_saved or _key_saved
+    # A test that stands in for the key store has no money file to read.
+    mw = money_why or (_money_why if key_saved is None else (lambda _p, _c: ""))
     out = []
     for row in FREE_BRAIN:
         saved = ks(row["pid"])
@@ -485,9 +514,12 @@ def free_services(now: Optional[float] = None, key_saved=None) -> list:
         if saved is not True:
             why = (f"no {row['key']} key is saved on this PC" if saved is False
                    else f"this PC could not check for a {row['key']} key")
+        elif mw(row["pid"], row["key"]):
+            why = mw(row["pid"], row["key"])
         elif until is not None:
             why = f"{row['name']} is used up for today"
-        out.append({**row, "ready": not why, "why": why, "used_up_until": until})
+        out.append({**row, "ready": not why, "why": why, "used_up_until": until,
+                    "key_saved": saved is True})
     return out
 
 
@@ -496,6 +528,73 @@ def next_free_service(now: Optional[float] = None, key_saved=None) -> Optional[d
         if row["ready"]:
             return row
     return None
+
+
+# ---------------------------------------------------------------------------
+#   What a choice still needs before it can work
+# ---------------------------------------------------------------------------
+
+NEEDS_KEY_AND_LIMIT = (
+    "Still needed for the free cloud brain: a Groq or OpenRouter key AND a "
+    "monthly money limit for that service (the free models cost nothing, but "
+    "Atlas still asks for a limit). Until then Live answers on this PC. Set "
+    "both on the PC: Settings, Chatbot API keys.")
+
+NEEDS_SWITCH = (
+    "\"The cloud asks, this PC runs the tool\" also needs the standing cloud "
+    "switch, \"Escalate to the cloud when the work is too complex\". It is off, "
+    "so questions that need a tool are answered on this PC. Turn it on on the "
+    "PC: the main window, Presets, Cloud.")
+
+NEEDS_FREE_BRAIN = (
+    "\"The cloud asks, this PC runs the tool\" does nothing while Live's cloud "
+    "brain is \"This PC only\". Choose a free cloud brain above to use it.")
+
+
+def standing_cloud_on() -> bool:
+    """The PC's own "Escalate to the cloud" switch. Anything unreadable is off."""
+    try:
+        import jarvis_presets as P                              # noqa: PLC0415
+        return bool(P.escalate_on())
+    except Exception:                                           # noqa: BLE001
+        return False
+
+
+def missing(rows: dict, *, now: Optional[float] = None, key_saved=None,
+            money_why=None) -> list:
+    """[(setting, sentence)] for every chosen option that cannot work yet, in
+    plain words. Turns nothing on."""
+    out = []
+    brain = rows.get("brain", "local") != "local"
+    if brain:
+        services = free_services(now, key_saved, money_why)
+        # "Used up for today" passes by itself, so it is not something to set up.
+        if not any(r["ready"] or r["used_up_until"] for r in services):
+            keyed = [r for r in services if r["key_saved"]]
+            if keyed:
+                out.append(("brain", (
+                    "Still needed for the free cloud brain: " + "; ".join(
+                        r["why"] for r in keyed) + ". Until then Live answers on "
+                    "this PC. On the PC: Settings, Chatbot API keys, type a "
+                    "monthly amount such as 1 beside the service and press "
+                    "\"Set this limit\".")))
+            else:
+                out.append(("brain", NEEDS_KEY_AND_LIMIT))
+    if rows.get("tools") == "cloud_asks":
+        if not brain:
+            out.append(("tools", NEEDS_FREE_BRAIN))
+        if not standing_cloud_on():
+            out.append(("tools", NEEDS_SWITCH))
+    return out
+
+
+def _missing_after(name: str) -> str:
+    """The missing-things sentences that belong beside a change to `name`."""
+    try:
+        return " ".join(words for about, words in missing(read_settings()[0])
+                        if about == name or (name == "brain" and about == "tools"))
+    except Exception:                                           # noqa: BLE001
+        return ""
 
 
 # ---------------------------------------------------------------------------
@@ -747,6 +846,13 @@ def route(query, *, owner_said_yes: bool = False, local_failed: bool = False,
                            why=f"this Live question stays here: {tools_why}")
             return out
         name = (plan.get("service") or {}).get("name") or "a free cloud service"
+        # The tool rounds go through the egress gate, which needs the standing
+        # switch: without it a tap would send nothing, so none is offered.
+        if cloud_asks and not standing_cloud_on():
+            out.update(gate="live_tools",
+                       why=(f"this Live question stays here: {tools_why.split(', and')[0]}. "
+                            + NEEDS_SWITCH))
+            return out
         if cloud_asks:
             if plan.get("needs_card") and not owner_said_yes:
                 out.update(offer=True, gate="offer",
@@ -823,7 +929,8 @@ def state(now: Optional[float] = None, key_saved=None) -> dict:
         "gemini_voice": gemini_voice_status(),
         "speak_up": speak_up_status(),
         "wired": False,
-        "wired_words": WIRED_WORDS,
+        "wired_words": " ".join([WIRED_WORDS] + [
+            words for _about, words in missing(rows, now=now, key_saved=key_saved)]),
         "readable": readable,
         "why": why,
         "file": SETTINGS_FILE,

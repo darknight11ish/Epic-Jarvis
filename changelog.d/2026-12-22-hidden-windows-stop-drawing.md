@@ -1,0 +1,1 @@
+- **A minimised or hidden Atlas window stops drawing.** The animated faces, the Galaxy and the endless little animations now hold still while their window is out of sight, and carry on when it comes back. The app had been using about a whole processor core even when minimised. Not yet measured again on a real PC, and a widget or floating face that is on screen still animates.

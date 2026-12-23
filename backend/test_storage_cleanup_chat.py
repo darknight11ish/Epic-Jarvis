@@ -42,13 +42,16 @@ def t_sentences():
             "clear my python cache": ["pycache"],
             "clean up atlas storage": ["pycache", "temp_files"],
             "clear old logs": ["logs"],
-            "remove old backups": ["old_deploy_snapshots"]}
+            "remove old backups": ["old_deploy_snapshots"],
+            "empty the set-aside files": ["set_aside"],
+            "delete the set aside folder": ["set_aside"],
+            "empty the storage quarantine": ["set_aside"]}
     for s, cats in want.items():
         i = Q._storage_cleanup(s)
         check(f"matches {s!r}", i is not None and i.name == "storage_cleanup"
               and i.f["categories"] == cats, str(i))
     for s in ("delete my files", "clear my chat history", "clear my memory",
-              "delete my downloads", "scan my storage", "clear my temp files and my memory"):
+              "delete my downloads", "empty the quarantine", "delete my set list", "scan my storage", "clear my temp files and my memory"):
         check(f"does not match {s!r}", Q._storage_cleanup(s) is None)
     check("the scan sentences are still the scan's",
           Q._storage_scan("scan my storage") is not None)

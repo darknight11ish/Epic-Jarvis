@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-brain-merge-back"
+description = "Enables the brain_merge_back command without any pre-configured scope."
+commands.allow = ["brain_merge_back"]
+
+[[permission]]
+identifier = "deny-brain-merge-back"
+description = "Denies the brain_merge_back command without any pre-configured scope."
+commands.deny = ["brain_merge_back"]

@@ -962,7 +962,7 @@ its own Settings code. A switch's value is `"on"` or `"off"`; `theme` is `"react
 `"daylight"` or `"contrast"`; `pip` is `"off"`, `"face"`, `"thread"` or `"live"`. The
 PC app reads `floating_face`, `floating_click_through`, `progress_box`,
 `follow_system`, `heard_sound`, `open_bar_button` and `theme`; the phone reads
-`follow_system`, `heard_sound`, `theme`, `floating_bubble`, `pip`, `app_lock`,
+`follow_system`, `heard_sound`, `keep_reading`, `theme`, `floating_bubble`, `pip`, `app_lock`,
 `private_lists` and `swipe_to_decide`. A key the app does not keep is never sent to it
 (the answer says where the setting lives instead), and each app ignores any key or
 value outside its list. A phone Security change that loosens asks for the fingerprint
@@ -1062,7 +1062,7 @@ quickbar used to guess from each chunk's `model` name and the HUD page tested
 `gate == "privacy"`, a gate the router never returns - so every answer there
 was painted as cloud.
 
-**`show_words` and `gate: "checked"` in `X-Jarvis-Route`** (2026-12-11, the owner's two cloud choices). `show_words: true` appears ONLY on a turn that was held as an offer because the owner has not yet seen the exact words that would leave: they asked for the cloud (the standing switch, "send this to the cloud", or GitHub mode) and the PC answered locally instead. The app shows its "what leaves" card (the newest question word for word, plus what is never sent), and on the owner's "Send it" resends with `cloud_yes: true`. It is absent on every other turn. A plain `gate: "offer"` (no `show_words`) is shown only if the app's own copy of the answer check says the local answer failed. `[routing] show_words_first = false` in `jarvis-framework.toml` turns the hold off. `gate: "checked"` is returned only to a caller that passes the local answer to `choose()`; the live chat relay passes it only on the quiet offer's tap (below).
+**`show_words` and `gate: "checked"` in `X-Jarvis-Route`** (2026-12-11, the owner's two cloud choices). `show_words: true` appears ONLY on a turn that was held as an offer because the owner has not yet seen the exact words that would leave: they asked for the cloud (the standing switch, "send this to the cloud", or GitHub mode) and the PC answered locally instead. The app shows its "what leaves" card (the newest question word for word, plus what is never sent), and on the owner's "Send it" resends with `cloud_yes: true`. It is absent on every other turn. A plain `gate: "offer"` (no `show_words`) is shown only if the app's own copy of the answer check says the local answer failed. No setting turns the hold off (the old `[routing] show_words_first` line was removed on 2026-12-22 and is now ignored). `gate: "checked"` is returned only to a caller that passes the local answer to `choose()`; the live chat relay passes it only on the quiet offer's tap (below).
 
 **Asking for the cloud in the message** (2026-12-22). "send this to the cloud: <question>", "send that to the cloud" and "ask DeepSeek to ..." ask for the cloud for that one turn. When such a turn stays on the PC, the answer is one sentence written by code, not by the model: it says nothing was sent, and either to tap "Try the cloud model" (a held offer) or why it cannot go (a chat that has read outside text, a private topic, Lockdown and so on). An ask with no question in it ("send this to the cloud" on its own) is `gate: "needs_question"`: nothing is offered and the reply asks for the question in the same message. A `cloud_yes: true` resend of a held ask sends; it is not held a second time.
 
@@ -1190,6 +1190,10 @@ so its marks say nothing about it.
 any other - the same tools, the same approval cards, the same local-first
 routing - except that:
 
+- **it never uses the cloud** (the owner's decision, 2026-12-22): no cloud
+  lane, no offer of one, the standing switch reads as off, and nothing goes to
+  an AI service. A message that asks for the cloud is told so. A web search is
+  not the cloud and is unchanged.
 - **no fact is recalled**: no search, no pinned list, and nothing the older
   word list over the jsonl might find. In place of the FACTS block the model
   gets one fixed system line, in the same place: "This is a temporary chat.
@@ -5973,6 +5977,32 @@ can be brought back. When the window is up it is deleted for good.
 
 ---
 
+
+### 18.12 Branch chats and merging back (added 2026-12-22)
+
+`docs/BRANCH-CHATS-DESIGN.md`. Three POST routes, served beside merge by
+`jarvis_self_portrait.py` (same token and origin checks, `423` while the lists
+are hidden, no approval card - they copy the owner's own kept words).
+
+| Route | Body | Answer |
+|---|---|---|
+| `/api/conversations/branch` | `{"id", "picks": [idx...], "mode": "normal"\|"incognito"\|"cloud", "question"?}` | normal: as a fork (`{"ok", "id", "title", "turns", "tag_id"}`, id `branch-...`). incognito: `{"ok", "title", "tainted", "messages": [{"role","content","provenance"?}]}`, nothing written. cloud: `{"ok", "id": "cloud-...", "title", "text"}` - the words for the message box; nothing is sent |
+| `/api/conversations/merge_back` | `{"id": "<branch>", "summary"?: bool}` | `{"ok", "id": "<original>", "added", "summary"}`. The branch is archived, not deleted. A summary is written by the model on this PC and added as one question-and-answer pair |
+| `/api/conversations/unmerge_back` | `{"id": "<original>"}` | `{"ok", "id", "branch"}` |
+
+`picks` are widened to whole question-and-answer pairs. Refusals are
+`{"ok": false, "error", "message"}`; cloud adds `read_outside`, `money`,
+`private` (with `turns`, the ones to untick) and `too_long`. Merge-back refuses
+with `not_branch`, `nothing_new`, `source_gone` or `no_summary`; undo with
+`not_merged_back` or `changed`.
+
+`GET /api/history/conversation` gains `branch_of` (`{"id", "title", "new"}` or
+null) and `merged_back` (how many messages the last merge-back added, 0 when
+there is none to undo).
+
+A cloud branch is sent by the app as an ordinary message with provenance
+`pasted`, starting "Send this to the cloud: <question>", so sections 4 and 18.1
+apply unchanged.
 
 ## 19. Automatic learning (added 2026-09-24)
 
@@ -16436,6 +16466,15 @@ each uses the ones above.
   button to the app that played sound last, and some phones open their
   assistant on a hold; the screen no longer explains this (removed
   2026-10-26 at the owner's request).
+- **A headset's voice-command press** (Android `VOICE_COMMAND`, 2026-12-22):
+  opens the Live screen, where the owner taps Start. With the phone's own
+  switch "Start Atlas Live from my headphone button" (Settings, Security; off
+  by default, turning it on asks for the fingerprint or PIN) the press starts
+  Live with no tap, only while the phone is unlocked, a Bluetooth headset with
+  a microphone is connected and App lock is not asking
+  (`voice/HeadsetStart.kt`). Any app can send that signal, so another app
+  could start it too while the switch is on. It starts through the same route
+  and voice check as the Start button; no route changed.
 - **"Live ended - Resume"** (phone): after Live ended here and the PC says
   `resumable`, a notification kept on the phone offers Resume Live for the
   rest of `limits.resume_s`; Resume opens the app and starts Live in the
@@ -29409,11 +29448,11 @@ time; `cloud.provider` is the truth and a click is never what marks a row.
     {"on": true}  -> ONE change_own_config card, then escalate-cloud.json
     {"on": false} -> immediate, no card, nothing asked
 
-ON is a **loosening** - Jarvis may then send a hard question to that service
-with no per-question yes - so it follows every loosening in this program: ONE
+ON is a **loosening** - Atlas may then offer a hard question to that service
+without being asked (the owner still sees the exact words and taps) - so it follows every loosening in this program: ONE
 card, and nothing written before the answer. Its text says what changes in the
-owner's words ("Jarvis may send a hard question to <Company> without asking you
-first"), and what still does NOT go (anything private, a tainted conversation,
+owner's words ("Atlas may offer to send a hard question to <Company> on its own.
+You see the exact words and tap Send it before anything goes"), and what still does NOT go (anything private, a tainted conversation,
 a picture, your screen) and that the monthly money limit still applies. OFF is
 a tightening and is instant. ON with no provider chosen refuses `409` **before**
 a card, because a standing yes to a service nobody picked cannot do anything.
@@ -38171,7 +38210,7 @@ not overlap and the new module imports nothing from the old one.
   rather than being silently dropped;
 - `summary` - one plain-words line, and `wrote_anything: false`.
 
-The four categories, and what each does when cleared:
+The five categories, and what each does when cleared:
 
 | Category | What it is | Action | Planned by default |
 |---|---|---|---|
@@ -38179,6 +38218,7 @@ The four categories, and what each does when cleared:
 | `logs` | Jarvis's own `_jarvis-logs` folder | **move to quarantine** - never deleted | no; ask for it by name |
 | `old_deploy_snapshots` | `_jarvis-deploy-backup-*` folders and `.before-*`/`.backup-*`/`.old-*` copies an update left behind (a plain `.bak` is deliberately NOT on the list: it may be the only copy of something) | **move to quarantine** - never deleted | no; ask for it by name |
 | `temp_files` | scratch files with Jarvis's own prefixes (`jarvis-`, `f6-`, `openjarvis-`) in `%TEMP%` | **delete** | no; ask for it by name |
+| `set_aside` | what earlier cleanups moved aside: the `jarvis-quarantine--<date>` folders in `storage-quarantine` (2026-12-22) | **delete** - this is what frees the space | no; ask for it by name |
 
 **The dry run names every path.** `GET /api/storage/cleanup/plan?categories=`
 builds the exact list of absolute paths, bytes and per-category totals, one
@@ -38187,7 +38227,14 @@ and every candidate it refused with the reason. It writes nothing at all
 (`plan_cleanup()`'s docstring and the tests). A plan of more than 60 items is
 refused rather than summarised - "clear one category at a time" - because a card
 that cannot list what it authorises is not a card. Only Python cache is planned
-when no category is named: the other three are offered, never assumed.
+when no category is named: the others are offered, never assumed.
+
+**Emptying what was set aside** (`set_aside`, 2026-12-22; in chat: "empty the
+set-aside files"). It is the one thing under `~/.openjarvis` a cleanup may touch,
+and only this far: a folder directly inside `storage-quarantine`, named
+`jarvis-quarantine--<date>`, holding only what a cleanup puts there, with no link
+or junction anywhere in it. Anything else is refused with the reason. The same
+one card, the same re-check, and a folder with a file in use is left whole.
 
 **Nothing happens without ONE card.** `POST /api/storage/cleanup` builds a fresh
 plan and raises ONE approval card under the action `storage_cleanup`, which is
@@ -38435,9 +38482,9 @@ asks Ollama one question, reads Ollama's own counters out of the reply, samples
 the graphics cards, and writes ONE row; the run then writes a second row with
 the setup and the median/min/max over its repeats. Every row goes to
 `~/.openjarvis/bench.jsonl` - a NEW file with its own allowlist, its own 500-run
-cap and a 2 MB ceiling. **`speed.jsonl` is never opened**: that file's promise
-is that rows are never deleted or rewritten, and this feature has a DELETE in a
-later phase, so mixing them would widen the allowlist that currently guarantees
+cap and a 2 MB ceiling. **`speed.jsonl` is never opened**: in that file only the
+oldest rows are ever dropped, past 10 MB (2026-12-22), and this feature has a
+DELETE in a later phase, so mixing them would widen the allowlist that currently guarantees
 no conversation text can be written and would overload `speed.jsonl`'s
 `view()`.
 
@@ -46491,3 +46538,79 @@ choices): `tools` (`on_pc` / `cloud_asks`) and `results` (`private_safe` /
 - Once a round is answered on the PC, the rest of that turn stays on the PC.
 
 Tests: `backend/test_live_cloud_tools.py`.
+
+## 262. Offline mode (added 2026-12-22)
+
+`jarvis_offline.py`. One switch: Atlas stops its own use of the internet. This PC, the home network and Meshnet/Tailscale stay.
+
+| Request | Who | Answer |
+|---|---|---|
+| `GET /api/asks_first` | either app | the view now carries `"offline": {"on", "waiting", "why", "last", "label", "detail", "says"}` |
+| `POST /api/asks_first/tier {"action": "offline", "ask": true}` | either app, chat ("go offline") | **200** at once, no card |
+| `POST /api/asks_first/tier {"action": "offline", "ask": false}` | either app, chat ("go back online") | **202** `{"waiting": true}` while ONE card (`loosen_what_asks_first`) waits; only a yes turns it off. That action is PC-only (Windows Hello), so a request from the phone is approved on the PC. Both apps hold it on a stale link. |
+
+A change publishes the `lockdown` event, with `"offline": true|false` beside Lockdown's `"on"`, so both apps reload the view.
+
+While on: a guard in the backend process refuses any connection, name lookup or internet program (git fetch, pip, npm, curl and the like) that would leave this PC or the private network, with "Offline mode is on, so Atlas did not use the internet." Web tools, GitHub tools and MCP tools are refused before any card (web search too, because the local SearXNG helper goes online itself). Cloud models are not offered. Model downloads and research pause and resume by themselves; news, watches and tool-update checks say they are paused. Both apps skip their own update checks. The state is `offline-mode.json` in the config folder; a file that cannot be read counts as on.
+
+**Not covered:** programs outside the backend process (Ollama, Docker, Home Assistant). The optional `scripts/offline-firewall.ps1` (-On / -Off, administrator, run by the owner) blocks python, Ollama and Docker from public addresses. It has not been run.
+
+## Tap-to-fix for dictation (added 2026-12-22)
+
+The owner taps a word Atlas got wrong after **Dictate** or a voice draft,
+picks or types the right one, and Atlas learns from it
+(`backend/jarvis_voice_fixes.py`). No patch: it rides on the answer-style
+drop-in. Same token and origin checks as every route.
+
+**Extra fields on `POST /api/voice/utterance?source=dictate`** (both absent or
+empty from an older PC, and for every other source):
+
+```json
+{"text": "Open Kokoro, please.", "lead": "",
+ "words": [{"w": "Open", "after": " ", "was": "", "suggest": []},
+           {"w": "Kokoro", "after": ", ", "was": "cocoro", "suggest": ["Kokoro"]}]}
+```
+
+`lead + w + after + ...` is `text` exactly, so an app swaps one word and
+rebuilds it. `was` is set where a learned fix changed the word; choosing `was`
+again undoes it. `suggest` holds up to three words: earlier fixes, the owner's
+own words that sound or are spelled alike, and same-sounding English words.
+The speech model gives one answer, so these are not its second guesses.
+
+**`GET /api/voice/fixes`**
+`{"ok": true, "enabled": true, "words": ["Kokoro"], "fixes": [{"id": "a1b2c3d4e5f6", "heard": "cocoro", "meant": "Kokoro", "times": 2, "auto": true}]}`
+
+**`POST /api/voice/fixes`**, one `op`:
+
+| op | fields | does |
+|---|---|---|
+| `fix` | `heard`, `meant` | the owner changed a word. The same fix twice makes it automatic. Changing it back forgets the pair |
+| `always` | `heard`, `meant` | automatic at once |
+| `add_word` | `word` | one of the owner's own words |
+| `forget` | `id` or `word` | removes one fix or word |
+| `enable` | `on` (bool) | turns applying fixes on or off |
+
+A refusal is `400` with `{"ok": false, "error": "words"}`; `503` when the
+list cannot be opened. No approval card: each call is the owner's own tap, and
+it only changes how words are written into a box.
+
+Rules: a pair containing yes, no, stop, cancel, approve, deny, confirm, "not",
+"Atlas" or "hey" is refused. A swap of an ordinary word (a short built-in
+list, with the same-sounding pairs such as their/there) is never automatic
+unless the owner says `always`. Fixes apply only to `dictate` clips, never to
+a talk, wake or Live turn. Only pairs of words are kept, never a sentence or
+audio, in `voice_fixes.enc`, encrypted with a key in Credential Manager. It is
+not in backups.
+
+## Setting preview (2026-12-22)
+
+What a typed sentence **would** change, for the Settings search box's "Change it" row. In `backend/jarvis_setting_preview.py`; installed by `jarvis_brain_reads.install()`, so no new patch.
+
+- **`POST /api/setting-preview`** `{"text": "turn off web search"}` → `{"ok": true, "change": {"what": "Web search", "to": "off", "now": "on"}}`, or `"change": null` when the sentence is not exactly one change. `now` is `null` for a setting an app keeps itself. **It changes nothing** and keeps nothing. **400** without a `text`, **413** above 4 KB.
+- Shown for an app setting the PC app keeps, an on/off switch and a named choice. Questions, sentences with "and" or "then", and anything else answer `null`.
+- **Desktop:** the Change button sends the same sentence through the Atlas bar as ordinary chat, so approval cards and refusals are chat's own. Held while the link is stale. An older PC shows no row.
+- **Phone:** not built yet.
+
+## Scheduled modes (2026-12-22)
+
+A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no new gate row). Set up by chat, or `POST /api/schedule/add {"kind": "mode", "text": "switch to the coding preset; turn on quiet hours", "repeat": {"every": "day", "at": "09:00"}}` (202 `waiting` until its one `schedule_repeat` card is approved; 400 for a step that is not allowed). Listed, paused, resumed and deleted through `GET /api/schedule` and `POST /api/schedule/act`; `edit` answers 409. Internet steps raise `schedule_action` at run time. After a run, a `schedule` event `{"id", "kind": "mode", "state": "fired", "notify": true, "text"}`. Chat's `quick` is `mode_set`, `mode_list` or `mode_act`. Design: `docs/SCHEDULED-MODES.md`.
