@@ -4708,6 +4708,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // `finishStream`, which is the single funnel every ending passes through.
   if (state.abort || state.inFlight) return;
   state.inFlight = message;
+  // The dictated words were sent with the box: their strip goes too.
+  if (provenance !== "voice") tapWords?.clear();
   hideChatNote();
   // A new conversation after the owner's own wait (Settings -> "A new
   // conversation starts after"; 30 quiet minutes by DEFAULT - the owner's
