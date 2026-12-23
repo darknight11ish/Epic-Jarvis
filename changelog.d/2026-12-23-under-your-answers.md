@@ -1,0 +1,1 @@
+- **"Show tokens and speed under your answers" now changes the setting.** "Under your answers" or "under my answers" is read the same as "under answers", so the sentence no longer goes to the model, which could claim a change it had not made.
