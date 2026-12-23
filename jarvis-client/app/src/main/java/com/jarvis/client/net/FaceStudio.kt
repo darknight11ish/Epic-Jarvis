@@ -29,7 +29,7 @@ object FaceStudio {
     val TABS = listOf(
         Tab("face", "Face"),
         Tab("wear", "Wear", pictures = "item", say = "\"Put on a beanie\", \"take off the hat\", \"wear your own thing\"."),
-        Tab("place", "Place", pictures = "place", also = listOf("place_moves"), say = "\"Change the background to the beach\", \"go home\", \"remove the background\"."),
+        Tab("place", "Place", pictures = "place", also = listOf("place_moves"), say = "\"Change the background to the beach\", \"go to your home\", \"remove the background\"."),
         Tab("choose", "Let Atlas choose", listOf("choose"), say = "\"You choose the outfit\", \"you choose the background\", \"why are you wearing that?\"."),
         Tab("holidays", "Holidays", listOf("holidays"), say = "\"Turn off the Halloween look\", \"turn off holiday looks\"."),
         Tab("moving", "Moving about", listOf("hang", "moves"), say = "\"Hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\"."),

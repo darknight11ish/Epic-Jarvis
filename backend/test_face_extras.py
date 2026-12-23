@@ -219,7 +219,7 @@ go("take off the hat")
 check("... but what you put on yourself is all that goes", FE.options()["item"] == "none" and FE.options()["hol_christmas"] is True)
 
 # The sentences both studios offer as examples all work.
-for said, want in (("go home", ("place", "home")), ("wear your own thing", ("item", "own"))):
+for said, want in (("go to your home", ("place", "home")), ("wear your own thing", ("item", "own"))):
     fresh()
     r = go(said)
     check(f"the studio's own example '{said}' works", r is not None and FE.options()[want[0]] == want[1], (r and r.reply, FE.options()[want[0]]))

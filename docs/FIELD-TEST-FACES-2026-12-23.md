@@ -111,7 +111,7 @@ Say these to Atlas on either device and check the other one follows. Each one
 should work without the AI model.
 
 "Put on a beanie" / "Take off the hat" / "Change the background to the beach" /
-"Go home" / "You choose the outfit" / "Why are you wearing that?" / "Turn off
+"Go to your home" / "You choose the outfit" / "Why are you wearing that?" / "Turn off
 the Halloween look" / "Turn off holiday looks" / "Hang out on my screen" /
 "Stay in your corner" / "Go away for an hour" / "Come back" / "Show two
 helpers" / "Do a trick" / "Turn off all the extras".

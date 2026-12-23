@@ -46541,8 +46541,8 @@ Tests: `backend/test_live_cloud_tools.py`.
   `jarvis_agent` calls it once per kept answer; not for private, temporary or
   crisis turns. The option "Tell me when a choice is waiting" turns it off.
 - **By chat**, without the AI model: whole sentences only, for example "put on
-  a beanie", "take off the hat", "change the background to the beach", "go
-  home", "you choose the outfit", "why are you wearing that?", "turn off holiday
+  a beanie", "take off the hat", "change the background to the beach", "go to
+  your home", "you choose the outfit", "why are you wearing that?", "turn off holiday
   looks", "hang out on my screen", "go away for an hour", "show two helpers",
   "do a trick", "turn off all the extras" (`jarvis_quick`, intent `face_extra`).
 - **Tests:** `backend/test_face_extras.py`; the two apps' copies of the rules are

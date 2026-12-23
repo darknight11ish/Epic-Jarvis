@@ -849,7 +849,7 @@ def hear(sentence: str) -> Optional[dict]:
         if "and" in x or x == "look":
             return {"both": "atlas"}
         return {"place" if x in ("background", "place", "scene") else "item": "atlas"}
-    if re.fullmatch(r"go\s+(?:back\s+)?(?:to\s+your\s+)?home", s):
+    if re.fullmatch(r"go\s+(?:back\s+)?to\s+your\s+(?:own\s+)?home", s):
         return {"place": "home"}
     if _PLACE_NONE.fullmatch(s):
         return {"place": "none"}

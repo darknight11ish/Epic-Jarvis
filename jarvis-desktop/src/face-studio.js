@@ -33,7 +33,7 @@ const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.cr
 const TABS = [
   { id: "face", label: "Face" },
   { id: "wear", label: "Wear", tiles: "item", say: "\"Put on a beanie\", \"take off the hat\", \"wear your own thing\"." },
-  { id: "place", label: "Place", tiles: "place", also: ["place_moves"], say: "\"Change the background to the beach\", \"go home\", \"remove the background\"." },
+  { id: "place", label: "Place", tiles: "place", also: ["place_moves"], say: "\"Change the background to the beach\", \"go to your home\", \"remove the background\"." },
   { id: "choose", label: "Let Atlas choose", sections: ["choose"], say: "\"You choose the outfit\", \"you choose the background\", \"why are you wearing that?\"." },
   { id: "holidays", label: "Holidays", sections: ["holidays"], say: "\"Turn off the Halloween look\", \"turn off holiday looks\"." },
   { id: "moving", label: "Moving about", sections: ["hang", "moves"], say: "\"Hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\"." },
