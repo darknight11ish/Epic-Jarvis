@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 192,
+  "feature_count": 193,
   "features": [
     {
       "id": "typing",
@@ -3553,6 +3553,57 @@
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
         "example_phrase": "turn on Write a note for you",
+        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+      },
+      "command": {
+        "status": "not-a-setting",
+        "reason_code": "not-a-setting",
+        "owner": "none-needed",
+        "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+        "settings_gap": null,
+        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+      },
+      "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "what-now",
+      "name": "What should I do, and plan my week",
+      "group": "Notes and files",
+      "surface": "both",
+      "where": "Say \"what should I do today\", \"what's overdue\" or \"plan my week\" in chat. To set your own rules, write a note called Atlas priorities.",
+      "control": {
+        "type": "refused",
+        "setting_keys": [],
+        "turn_on": "turn on What should I do, and plan my week",
+        "turn_off": "turn off What should I do, and plan my week",
+        "adjust": [],
+        "intent": "feature_switch_refused"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Say \"what should I do today\", \"what's overdue\" or \"plan my week\" in chat. To set your own rules, write a note called Atlas priorities.",
+        "search": [
+          "What should I do, and plan my week"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Say \"what should I do today\", \"what's overdue\" or \"plan my week\" in chat. To set your own rules, write a note called Atlas priorities.",
+        "search": [
+          "what should i do, and plan my week"
+        ],
+        "found": false
+      },
+      "status": "not-a-setting",
+      "owner": "none-needed",
+      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label_evidence": {
+        "example_phrase": "what should I do today",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -17239,7 +17290,7 @@
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 104,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 105,
     "Switchable / Adjustable (Typed & Settings)": 59,
     "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,

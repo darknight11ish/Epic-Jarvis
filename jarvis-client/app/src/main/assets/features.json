@@ -1319,6 +1319,17 @@
     ]
   },
   {
+    "id": "what-now",
+    "group": "Notes and files",
+    "title": "What should I do, and plan my week",
+    "what": "Says what to do first from your to-do list and the tasks in your notes, and can lay the next seven days out, ranked by your own Atlas priorities note.",
+    "where": "Say \"what should I do today\", \"what's overdue\" or \"plan my week\" in chat. To set your own rules, write a note called Atlas priorities.",
+    "asks": "No card. It only reads; nothing is added or changed until you say so.",
+    "limit": "Note tasks need an Obsidian vault set up on the PC. The plan does not look at your calendar yet.",
+    "surface": "both",
+    "covers": []
+  },
+  {
     "id": "notes-editor",
     "group": "Notes and files",
     "title": "Create and customize your notes",

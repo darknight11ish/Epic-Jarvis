@@ -388,6 +388,7 @@ INTERNAL = {
 #: renamed there cannot be left behind in a `covers` list, and a feature cannot
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
+    "what-now": "Plain questions that only read; the answer itself says what to say next.",
     "typing": "the box you type in; the app's own prompt field is the lesson",
     # Smart memory (2026-12-13): five Settings switches, each with its own
     # detail line, and the tidy questions explain themselves when they appear;
