@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,6 +76,11 @@ import kotlinx.coroutines.launch
  * underneath that the tap did not name). Outside the pill and the panel the
  * empty Box lets touches through.
  */
+/** Whether Home's list, with its approval cards, is on screen. */
+object HomeCardList {
+    var shown by mutableIntStateOf(0)
+}
+
 @Composable
 fun ActivityPanelHost(
     pending: List<PendingItem>,
@@ -103,6 +109,10 @@ fun ActivityPanelHost(
     val opensItself = ActivityPanel.opensItself(mode, log, run, closedFor)
     LaunchedEffect(opensItself) { if (opensItself) open = true }
 
+    // On Home the card is already there to be tapped: a pill saying it again
+    // only covers the status line.
+    val onHomeList = HomeCardList.shown > 0
+    if (onHomeList && pending.isNotEmpty()) return
     val pillShown = ActivityPanel.pillShown(run, nowMs)
     if (!open && !pillShown) return
 
@@ -112,7 +122,9 @@ fun ActivityPanelHost(
         modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            // Below Home's status line, not on top of its words.
+            .padding(top = if (onHomeList) 48.dp else 0.dp),
         contentAlignment = Alignment.TopEnd,
     ) {
         if (open) {
