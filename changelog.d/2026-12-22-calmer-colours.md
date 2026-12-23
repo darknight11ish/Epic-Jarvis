@@ -1,0 +1,1 @@
+- **Calmer colours.** Chat tags are greyer, and the colours you can give a widget are muted (especially amber, so a widget no longer looks like it wants a yes). Cyan, warnings and state colours are unchanged.

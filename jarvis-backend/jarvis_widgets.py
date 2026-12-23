@@ -212,12 +212,12 @@ LAYOUT_PARTS = dict(zip(LAYOUTS, (
 #: the panel it is written on, in both contrasts, by backend/test_widgets.py.
 ACCENTS = {
     "cyan": ("Cyan", "#63F7FF"),        # the default: every widget has drawn in it until now
-    "sky": ("Sky", "#8CC9FF"),
-    "violet": ("Violet", "#BFA6FF"),
-    "pink": ("Pink", "#FF93C7"),
-    "amber": ("Amber", "#FFC661"),
-    "lime": ("Lime", "#B9E86B"),
-    "orange": ("Orange", "#FF9E5C"),
+    "sky": ("Sky", "#8FBBE3"),
+    "violet": ("Violet", "#ADA6E3"),
+    "pink": ("Pink", "#D49BC2"),
+    "amber": ("Amber", "#C4B492"),
+    "lime": ("Lime", "#A8CA8F"),
+    "orange": ("Orange", "#CEA286"),
     "mono": ("Mono", "#E6EEF7"),
 }
 

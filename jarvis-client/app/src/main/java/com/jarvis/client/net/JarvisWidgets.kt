@@ -186,12 +186,12 @@ object JarvisWidgets {
      *  measured on the PC (backend/test_widgets.py), not eyeballed here. */
     val ACCENTS = listOf(
         Accent("cyan", "Cyan", "#63F7FF"),
-        Accent("sky", "Sky", "#8CC9FF"),
-        Accent("violet", "Violet", "#BFA6FF"),
-        Accent("pink", "Pink", "#FF93C7"),
-        Accent("amber", "Amber", "#FFC661"),
-        Accent("lime", "Lime", "#B9E86B"),
-        Accent("orange", "Orange", "#FF9E5C"),
+        Accent("sky", "Sky", "#8FBBE3"),
+        Accent("violet", "Violet", "#ADA6E3"),
+        Accent("pink", "Pink", "#D49BC2"),
+        Accent("amber", "Amber", "#C4B492"),
+        Accent("lime", "Lime", "#A8CA8F"),
+        Accent("orange", "Orange", "#CEA286"),
         Accent("mono", "Mono", "#E6EEF7"),
     )
 
