@@ -5232,6 +5232,9 @@ def _match(text, now: float, conversation: Optional[str] = None,
         return got
     if _offline_question(text):
         return Intent("offline_behaviour")
+    got = _town_intent(text)
+    if got is not None:
+        return got
 
     # --- GitHub, and the accounts list (2026-11-07) ---------------------------
     # The audit of 2026-11-07 drove 24 live GitHub questions: every one that was
@@ -25239,6 +25242,44 @@ def _offline_mode_intent(s: str) -> Optional["Intent"]:
         if pattern.fullmatch(s):
             return Intent(name)
     return None
+
+
+# The town added to "near me" searches (jarvis_search.py, the owner's "Type it
+# once", 2026-12-22). Read from the raw words so the name keeps its capitals.
+_TOWN_SET = re.compile(r"(?:set|change|update)\s+my\s+(?:home\s+)?town\s+(?:to|as)\s+(.+)", re.I)
+_TOWN_CLEAR = re.compile(r"(?:forget|remove|delete|clear)\s+my\s+(?:saved\s+|home\s+)?town", re.I)
+_TOWN_ASK = re.compile(r"(?:what(?:'s|\s+is)|which\s+is)\s+my\s+(?:saved\s+)?town"
+                       r"|what\s+town\s+do\s+you\s+(?:use|have)(?:\s+for\s+me)?"
+                       r"(?:\s+for\s+near\s+me\s+searches)?", re.I)
+
+
+def _town_intent(raw: str) -> Optional["Intent"]:
+    t = " ".join(str(raw or "").replace("\u2019", "'").split()).strip(" ?.!")
+    t = re.sub(r"^(?:(?:hey|ok|okay)\s+)?(?:atlas|jarvis)[, ]+|^please\s+", "", t, flags=re.I)
+    t = re.sub(r"\s+please$", "", t, flags=re.I)
+    m = _TOWN_SET.fullmatch(t)
+    if m:
+        return Intent("town_set", {"town": m.group(1)})
+    if _TOWN_CLEAR.fullmatch(t):
+        return Intent("town_set", {"town": ""})
+    if _TOWN_ASK.fullmatch(t):
+        return Intent("town_status")
+    return None
+
+
+def _run_town(intent: "Intent") -> "Result":
+    try:
+        import jarvis_search as WS
+    except Exception:
+        return Result("Web search is not on this PC yet. Updating Atlas brings it.", intent.name)
+    if intent.name == "town_set":
+        _code, out = WS.set_town(intent.f.get("town", ""))
+        return Result(str(out.get("said") or out.get("error") or ""), intent.name)
+    town = WS.settings().get("town")
+    return Result(f"Your town for \"near me\" searches is {town}. To remove it, say "
+                  f"\"forget my town\"." if town else
+                  "No town is saved. Say \"set my town to\" and its name, and \"near me\" "
+                  "searches will use it.", intent.name)
 
 
 def _offline_on() -> bool:
@@ -50334,6 +50375,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
         return _run_internet_access(intent)
     if n in ("offline_on", "offline_off", "offline_status"):
         return _run_offline_mode(intent)
+    if n in ("town_set", "town_status"):
+        return _run_town(intent)
     if n == "offline_behaviour":
         return _run_offline_behaviour(intent)
     if n == "tools_inventory":

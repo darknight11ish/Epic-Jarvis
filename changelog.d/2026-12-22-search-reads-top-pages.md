@@ -1,0 +1,1 @@
+- **Atlas reads the top pages of a search, not just the short previews.** After a web search it opens the first two results from different sites, so it can answer from what the page says. There is no extra approval card, those two sites see your PC visit, and it respects Lockdown and each site's rules for automated visitors.

@@ -135,6 +135,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import urllib.robotparser
 import uuid as _uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -352,11 +353,12 @@ def settings() -> dict:
         raw = settings_path().read_text(encoding="utf-8")
     except FileNotFoundError:
         return {"provider": DEFAULT_PROVIDER, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": False, "enabled": True, "archive": True, "why": ""}
+                "ask_every_time": False, "enabled": True, "archive": True,
+                "read_pages": True, "town": "", "why": ""}
     except OSError as exc:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": True, "enabled": True, "archive": False,
-                "why": f"the web search settings file could not be read "
+                "ask_every_time": True, "enabled": True, "archive": False, "read_pages": False,
+                "town": "", "why": f"the web search settings file could not be read "
                        f"({type(exc).__name__}), so Jarvis searches nothing"}
     try:
         doc = json.loads(raw)
@@ -364,8 +366,8 @@ def settings() -> dict:
             raise ValueError
     except Exception:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": True, "enabled": True, "archive": False,
-                "why": _DAMAGED}
+                "ask_every_time": True, "enabled": True, "archive": False, "read_pages": False,
+                "town": "", "why": _DAMAGED}
     provider = doc.get("provider", DEFAULT_PROVIDER)
     url = doc.get("searxng_url", DEFAULT_SEARXNG_URL)
     ask = doc.get("ask_every_time", False)
@@ -386,8 +388,15 @@ def settings() -> dict:
     archive = doc.get("archive", True)
     if not isinstance(archive, bool):
         archive, why = False, why or _DAMAGED
+    # Opening the top result pages (read_top below) has its own switch here.
+    read_pages = doc.get("read_pages", True)
+    if not isinstance(read_pages, bool):
+        read_pages, why = False, why or _DAMAGED
+    # The owner's town, for "near me" searches. Anything odd reads as none.
+    town, problem = clean_town(doc.get("town", ""))
     return {"provider": provider, "searxng_url": url, "ask_every_time": ask,
-            "enabled": enabled, "archive": archive, "why": why}
+            "enabled": enabled, "archive": archive, "read_pages": read_pages,
+            "town": "" if problem else town, "why": why}
 
 
 def _save(**changes) -> dict:
@@ -399,7 +408,9 @@ def _save(**changes) -> dict:
                "searxng_url": cur["searxng_url"],
                "ask_every_time": cur["ask_every_time"],
                "enabled": cur["enabled"],
-               "archive": cur["archive"]}
+               "archive": cur["archive"],
+               "read_pages": cur["read_pages"],
+               "town": cur["town"]}
         new.update(changes)
         new["changed"] = time.time()
         p = settings_path()
@@ -1968,6 +1979,168 @@ def tool_result(out: dict) -> dict:
 
 
 # --------------------------------------------------------------------------
+#   Reading the top result pages (the owner, 2026-12-22: "Yes, by itself")
+# --------------------------------------------------------------------------
+# A snippet is rarely enough to answer. After a chat search the PC opens the
+# first READ_PAGES results, from different sites, with no card of their own.
+# Only addresses the search itself returned - never one the model wrote, never
+# a link found on a page. Same guards as "read me this page" (jarvis_readpage:
+# no private addresses, no sign-in, no cookies, nothing sent but the address),
+# plus the site's robots.txt. The words are outside text, like the snippets;
+# nothing is written to disk.
+
+READ_PAGES = 2
+READ_CHARS = 1500           # of each page
+READ_SECONDS = 8.0          # for both together; a slow page is left out
+
+#: Added to a search's card, when it has one.
+READ_CARD_LINE = (f"Atlas will also open up to {READ_PAGES} of the pages it finds, to "
+                  f"read them. Those websites will see this PC's address. Only the "
+                  f"page's address is sent to them.")
+
+
+def will_read_pages(s: Optional[dict] = None) -> bool:
+    """The owner's switch. Offline mode needs nothing here: it refuses the
+    search itself, so there are no results to open."""
+    s = s if s is not None else settings()
+    return s.get("read_pages") is True
+
+
+def _robots_allows(url: str, fetch) -> bool:
+    """The site's robots.txt. None there: allowed. The site refuses us the
+    file itself (401, 403): not allowed."""
+    parts = urllib.parse.urlsplit(url)
+    try:
+        body, _ = fetch(f"{parts.scheme}://{parts.netloc}/robots.txt")
+    except urllib.error.HTTPError as exc:
+        return exc.code not in (401, 403)
+    except Exception:
+        return True
+    rules = urllib.robotparser.RobotFileParser()
+    rules.parse(body.decode("utf-8", "replace").splitlines())
+    return rules.can_fetch("Atlas", url)
+
+
+def read_top(results, *, seconds: float = READ_SECONDS) -> list:
+    """[{title, url, text}] for the first READ_PAGES results from different
+    sites; a page that is refused, slow or empty is simply left out. Never
+    raises."""
+    try:
+        import jarvis_readpage as RP
+    except Exception:
+        return []
+    fetch = RP.DEPS.fetch or RP._default_fetch
+    chosen, hosts = [], set()
+    for r in results if isinstance(results, list) else []:
+        url = str(r.get("url") or "") if isinstance(r, dict) else ""
+        host = (urllib.parse.urlsplit(url).hostname or "").removeprefix("www.")
+        if not host or host in hosts:
+            continue
+        hosts.add(host)
+        chosen.append((url, str(r.get("title") or "")))
+        if len(chosen) == READ_PAGES:
+            break
+    got: dict = {}
+    until = time.monotonic() + seconds
+
+    def one(i: int, url: str, title: str) -> None:
+        try:
+            page = RP.prepare(url)
+            # Past the time allowed, nothing more is asked of the site.
+            if not _robots_allows(page.url, fetch) or time.monotonic() > until:
+                return
+            out = RP.run(page, chars=READ_CHARS)
+            if out.get("ok") and out.get("text"):
+                got[i] = {"title": title, "url": url, "text": out["text"]}
+        except Exception:
+            return
+
+    threads = [threading.Thread(target=one, args=(i, u, t), daemon=True)
+               for i, (u, t) in enumerate(chosen)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(max(0.0, until - time.monotonic()))
+    return [got[i] for i in sorted(got)]
+
+
+# --------------------------------------------------------------------------
+#   "Near me" (the owner, 2026-12-22: "Type it once")
+# --------------------------------------------------------------------------
+# The owner types a town once; it is kept in web-search.json and added to a
+# chat search only when their own newest message asks for something near
+# them. The search service sees it in those searches, and only those. Never in
+# a temporary (Incognito) chat. Never guessed from anything.
+
+TOWN_LABEL = "Your town"
+TOWN_DETAIL = ("Added to \"near me\" searches, so the search service you chose sees it in "
+               "those searches. Never added to other searches or in a temporary chat. Leave "
+               "it empty to remove it.")
+TOWN_MAX = 60
+_TOWN_OK = re.compile(r"(?:[^\W_]|[ ,.'\u2019-])+\Z")
+
+_NEAR_ME = re.compile(
+    r"\b(?:near\s?by|near\s+(?:me|us|here|my\s+(?:house|home|place))|around\s+(?:me|us|here)"
+    r"|close\s+(?:to\s+(?:me|us|here)|by)|in\s+my\s+(?:area|town|city|neighbou?rhood)"
+    r"|(?:nearest|closest)(?!\s+(?:to\s+(?!me\b|us\b|here\b)|match|thing|equivalent|relative"
+    r"|star|planet|galaxy)))\b", re.I)
+
+
+def clean_town(text) -> tuple:
+    """(town, "") or ("", why not). "" in is "" out: no town."""
+    if not isinstance(text, str):
+        return "", "the town must be text"
+    town = " ".join(text.split()).strip(" ,.")
+    if not town:
+        return "", ""
+    if len(town) > TOWN_MAX:
+        return "", f"that is longer than {TOWN_MAX} letters - just the town and state is enough"
+    if not _TOWN_OK.match(town):
+        return "", "use only letters, numbers, spaces, commas, full stops and hyphens"
+    return town, ""
+
+
+def set_town(text) -> tuple:
+    """Save, change or ("" ) remove the town. Immediate: the owner typed it."""
+    town, why = clean_town(text)
+    if why:
+        return 400, {"ok": False, "error": f"That town was not saved: {why}."}
+    try:
+        _save(town=town)
+    except Exception as exc:
+        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+    _audit("web_search.town", {"set": bool(town)})
+    said = (f"Saved. \"Near me\" searches will add {town}, so the search service will see it "
+            f"in those searches." if town else
+            "Removed. \"Near me\" searches no longer add a town.")
+    return 200, {"ok": True, "waiting": False, "said": said, **view()}
+
+
+def with_town(query, own_words: str, temporary: bool, s: Optional[dict] = None):
+    """`query` with the town in it, when the owner's own newest message
+    (`own_words`, "" for pasted or shared text) asks for something near them.
+    Otherwise `query` unchanged."""
+    if temporary or not isinstance(query, str) or not query.strip():
+        return query
+    if not own_words or not _NEAR_ME.search(own_words):
+        return query
+    town = (s if s is not None else settings()).get("town") or ""
+    first = town.split(",")[0].strip().lower()
+    if not first or re.search(rf"\b{re.escape(first)}\b", query.lower()):
+        return query
+    def put(m):
+        word = m.group(0)
+        if word.lower() in ("nearest", "closest"):
+            return word            # "nearest pharmacy": the town goes on the end
+        return "near " + town
+
+    said = _NEAR_ME.sub(put, query, count=1)
+    if said == query:
+        return f"{query.rstrip(' ?.!')} near {town}"
+    return said
+
+
+# --------------------------------------------------------------------------
 #   The apps: GET /api/search, POST /api/search/settings, /api/search/test
 # --------------------------------------------------------------------------
 
@@ -2034,6 +2207,9 @@ def view() -> dict:
         "ask_every_time": s["ask_every_time"],
         "ask_every_time_label": ASK_EVERY_TIME_LABEL,
         "ask_every_time_detail": ASK_EVERY_TIME_DETAIL,
+        "town": s["town"],
+        "town_label": TOWN_LABEL,
+        "town_detail": TOWN_DETAIL,
         "key_entry": KEY_ENTRY,
         "test_query": TEST_QUERY,
         **card_state(),
@@ -2052,16 +2228,20 @@ def handle_settings(body) -> tuple:
        {"ask_every_time": false}   202, ONE approval card (ACTION_ASK_LESS)
        {"enabled": false}          immediate (web search off)
        {"enabled": true}           202, ONE approval card (ACTION_ENABLE)
-       {"archive": true|false}     immediate (the web-archive switch)"""
+       {"archive": true|false}     immediate (the web-archive switch)
+       {"town": "name"}            immediate; "" removes it"""
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "the request must be a JSON object"}
-    keys = [k for k in ("provider", "searxng_url", "ask_every_time", "enabled", "archive")
+    keys = [k for k in ("provider", "searxng_url", "ask_every_time", "enabled", "archive",
+                        "town")
             if k in body]
     if len(keys) != 1:
         return 400, {"ok": False, "error": ('send exactly one of {"provider": ...}, '
                                             '{"searxng_url": ...}, {"ask_every_time": ...} '
-                                            '{"enabled": ...} or {"archive": ...}')}
+                                            '{"enabled": ...}, {"archive": ...} or {"town": ...}')}
     k = keys[0]
+    if k == "town":
+        return set_town(body["town"])
     if k == "archive":
         if not isinstance(body["archive"], bool):
             return 400, {"ok": False, "error": "archive must be true or false"}

@@ -3111,6 +3111,16 @@
           <p class="note" id="ws-address-note"></p>
           <p class="note">SearXNG is a search program that runs on this PC, inside Docker (a free program that runs other programs in a sealed box). Setting it up is in backend/README.md, "Web search".</p>
 
+          <div id="ws-town-block">
+            <h3 class="subhead">Near me</h3>
+            <label class="label" id="ws-town-label" for="ws-town">Your town</label>
+            <div class="row sc-command">
+              <input id="ws-town" type="text" spellcheck="false" autocomplete="off" maxlength="60" />
+              <button class="btn small" id="ws-town-save" type="button">Save town</button>
+            </div>
+            <p class="note" id="ws-town-note"></p>
+          </div>
+
           <h3 class="subhead">Keys</h3>
           <p class="note" id="ws-key-entry"></p>
           <div id="ws-keys"></div>

@@ -97,6 +97,12 @@ object WebSearch {
         "This PC or your own network only (your home network, Tailscale or NordVPN Meshnet). Leave " +
             "it empty for this PC's http://127.0.0.1:8888."
     const val ADDRESS_SAVE = "Save address"
+    const val TOWN_LABEL = "Your town"
+    const val TOWN_DETAIL =
+        "Added to \"near me\" searches, so the search service you chose sees it in those searches. " +
+            "Never added to other searches or in a temporary chat. Leave it empty to remove it."
+    const val TOWN_SAVE = "Save town"
+    const val TOWN_MAX = 60
     const val KEYS_TITLE = "Keys"
     const val KEY_SAVED = "A key is saved on this PC."
     const val KEY_NONE = "No key saved yet."
@@ -150,6 +156,10 @@ object WebSearch {
         val askLabel: String,
         val askDetail: String,
         val keyEntry: String,
+        /** The town for "near me" searches; null from an older PC, so it is not shown. */
+        val town: String?,
+        val townLabel: String,
+        val townDetail: String,
         val waiting: Boolean,
         val last: String,
     )
@@ -196,6 +206,9 @@ object WebSearch {
             askLabel = body.text("ask_every_time_label") ?: ASK_LABEL,
             askDetail = body.text("ask_every_time_detail") ?: ASK_DETAIL,
             keyEntry = body.text("key_entry") ?: KEY_ENTRY,
+            town = (body["town"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim(),
+            townLabel = body.text("town_label") ?: TOWN_LABEL,
+            townDetail = body.text("town_detail") ?: TOWN_DETAIL,
             waiting = body.flag("waiting") == true,
             last = (body["last"] as? JsonObject)?.text("message") ?: "",
         )
@@ -228,6 +241,13 @@ object WebSearch {
         val u = url.trim()
         if (u.length > 200) return null
         return JsonObject(mapOf("searxng_url" to JsonPrimitive(u))).toString()
+    }
+
+    /** ONE change: the town for "near me" searches; empty removes it. */
+    fun townBody(town: String): String? {
+        val t = town.trim()
+        if (t.length > TOWN_MAX) return null
+        return JsonObject(mapOf("town" to JsonPrimitive(t))).toString()
     }
 
     /** ONE change: the web search switch. Off at once; back on raises ONE card on the PC. */

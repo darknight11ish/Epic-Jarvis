@@ -9396,6 +9396,30 @@ heavy), `stop_asking_before_every_web_search` local.
 for planted instructions; the turn records `web_search` in `tools_ran`, so
 the rest of the conversation counts as having read outside text.
 
+**The top pages are read too** (the owner, 2026-12-22). After a successful
+chat search the PC opens the first 2 results from different sites
+(`jarvis_search.read_top`), with no card of their own, and adds them to the
+tool result as `pages: [{title, url, text}]` (1,500 characters each, 8
+seconds for both; a slow or refused page is left out). Only addresses the
+search returned; `jarvis_readpage`'s guards (no private addresses, no
+cookies or sign-in) and the site's `robots.txt` apply; the text is outside
+text like the snippets. A search card says pages will be opened. Not done:
+for scheduled searches and watches, under Lockdown, when
+`read_web_page` is `never`, when a one-chat standing approval replaced a
+warning card, or with `"read_pages": false` in `web-search.json` (there is
+no switch in the apps yet).
+
+**"Near me" and the town** (the owner, 2026-12-22: "Type it once").
+`GET /api/search` adds `town`, `town_label`, `town_detail`;
+`POST /api/search/settings {"town": "..."}` saves it (immediate, no card;
+up to 60 letters, numbers, spaces, commas, full stops, hyphens; `""` removes
+it). Chat: "set my town to ...", "forget my town", "what town do you use".
+`jarvis_search.with_town` adds it to a chat search only when the owner's own
+newest message asks for something near them ("near me", "nearby", "the
+nearest ..."), never in a temporary chat, and never to scheduled searches.
+The search service sees it in those searches, and a search card shows the
+words with the town in them.
+
 ### 23.4 The keys (rule 3)
 
 The Exa, Tavily, Brave and DeepSeek keys live in **Windows Credential Manager**
