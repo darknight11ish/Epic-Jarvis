@@ -1184,6 +1184,38 @@ _CLOUD_SENT = re.compile(
     r"is\s+ready)\b",
     re.I)
 
+#: The same claim made about the next moment: "I'll send this to the cloud to
+#: get a more detailed comparison" (field test 2026-12-23). Nothing does.
+_CLOUD_PROMISE = re.compile(
+    r"\b(?:i(?:'ll|\u2019ll| will|'m going to|\u2019m going to| am going to|'m about to)|let me)"
+    r"\s+(?:now\s+|first\s+|go\s+ahead\s+and\s+)?"
+    r"(?:send|forward|pass|hand|route|escalate)(?:ing)?\b[^.!?\n]{0,60}?\bto\s+"
+    + _CLOUD_PLACE + r"\b"
+    r"|\b(?:i(?:'ll|\u2019ll| will|'m going to| am going to)|let me)\s+escalate\s+"
+    r"(?:your|the|this|that)\b",
+    re.I)
+
+
+def _cloud_promise(sentence: str) -> bool:
+    """An unconditional "I'll send this to the cloud"; an offer is not one."""
+    return bool(_CLOUD_PROMISE.search(sentence)) \
+        and not re.search(r"\bif\b|\?\s*$", sentence, re.I) \
+        and not _CLOUD_NEGATED.search(sentence)
+
+
+def strip_cloud_promise(chunk: str) -> tuple:
+    """(`chunk` without any such sentence, how many were taken out)."""
+    taken = []
+
+    def drop(m):
+        if _cloud_promise(m.group(0)):
+            taken.append(1)
+            return ""
+        return m.group(0)
+
+    return _SENTENCE.sub(drop, str(chunk or "")), len(taken)
+
+
 #: A sentence that says it was NOT sent is not a claim that it was ("nothing
 #: was sent to the cloud", "I can't send it to DeepSeek") - this module's own
 #: correction line is one of these.
@@ -1208,6 +1240,8 @@ def cloud_send_claim(text: str, steps) -> bool:
             sentence = m.group(0).strip()
             if not sentence or _EARLIER.search(sentence) or _CLOUD_NEGATED.search(sentence):
                 continue
+            if _cloud_promise(sentence):
+                return True
             if _NOT_A_CLAIM.search(sentence) and not re.match(r"\s*when\b", sentence, re.I):
                 continue
             if _CLOUD_SENT.search(sentence):

@@ -3869,6 +3869,16 @@ def flex_normalise(text: str) -> str:
     return out
 
 
+_INCOGNITO_ASK = re.compile(
+    r"(?:(?:can|could|will) you |please )?"
+    r"(?:(?:start|open|begin|enable|turn on|switch on|switch to|go|use)\s+)"
+    r"(?:(?:a|an|the)\s+)?(?:new\s+)?incognito(?:\s+(?:chat|mode|conversation))?"
+    r"(?:\s+please)?", re.I)
+INCOGNITO_HOW = ("I can't switch Incognito on from a message. On your phone, tap More, "
+                 "then Modes, then Incognito. On your PC, press Incognito in the Atlas bar.")
+INCOGNITO_ALREADY = "This chat is already Incognito."
+
+
 def match(text, now: Optional[float] = None,
           conversation: Optional[str] = None,
           said: Optional[str] = None) -> Optional[Intent]:
@@ -4121,6 +4131,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     got = _show_where_phrase(s)
     if got is not None:
         return got
+
+    # --- "start an incognito chat" (field test 2026-12-23) -------------------
+    # Only the apps can start one, so say where the button is. Before the app
+    # opener, which read it as a program called "incognito chat".
+    if _INCOGNITO_ASK.fullmatch(str(s or "").strip(" .!?")):
+        return Intent("incognito_how")
 
     # --- the homework loop (2026-11-26) --------------------------------------
     # "do homework on that" / "homework about the boiler chat" - point at an
@@ -50055,6 +50071,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "model_remove":
         # Deliberately NOT in READ_ONLY_INTENTS: it raises one `remove_model` card.
         return _run_model_remove(intent.f or {})
+    if n == "incognito_how":
+        return Result(INCOGNITO_ALREADY if temporary else INCOGNITO_HOW, n)
     if n == "open_app":
         # "open Notion", "open settings", "open Jarvis settings"
         # (jarvis_open.py, 2026-10-10). Nothing is opened from here: the app
@@ -50894,6 +50912,7 @@ READ_ONLY_INTENTS = frozenset({
     # The model sizes list reads Ollama and the model store; "model_remove"
     # raises a card, so it is absent on purpose.
     "model_disk",
+    "incognito_how",
     # The saved-cloud-lessons question reads one file; its change intent
     # ("cloud_lessons_change") is absent on purpose - it writes.
     "cloud_lessons",
