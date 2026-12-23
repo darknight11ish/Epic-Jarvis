@@ -143,7 +143,7 @@ check("Rust refuses ON only for a name the PC does not know, and sends every OFF
     "the two row ids that are not model tools are named, not special-cased one at a time");
   assert.match(rust, /TOOLS_NO_SWITCH\.iter\(\)\.find/,
     "a known tool with no switch of its own gets its own sentence, not 'does not know'");
-  assert.match(rust, /pub\(crate\) const TOOLS_NO_SWITCH: \[\(&str, &str\); 5\]/);
+  assert.match(rust, /pub\(crate\) const TOOLS_NO_SWITCH: \[\(&str, &str\); 6\]/);
   assert.doesNotMatch(rust, /TOOLS_TOML_ONLY_NOTE/,
     "the old 'not offered in-app by this slice' refusal is gone");
   // The Rust test names the new rule so it cannot be silently dropped.
