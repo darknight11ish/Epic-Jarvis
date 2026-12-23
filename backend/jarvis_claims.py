@@ -1851,6 +1851,45 @@ def fabricated_reference_line(spoken: bool = False) -> str:
 # / checked / read ... the details / the pull request / the repo". Code, inline
 # code and quoted text are masked first, as above, and it never fires when a
 # GitHub tool really ran.
+# A licence stated, or a check reported, that nothing read (field test of
+# 2026-12-23: "Open WebUI is MIT licensed" - it is not; no file was read, and
+# three failed calls were reported as a check that confirmed it).
+_LICENCE_NAME = r"(?:MIT|Apache|AGPL|LGPL|GPL|BSD|MPL)(?:[- ]?v?\d(?:\.\d)?|-\d-clause)?"
+_LICENCE_CLAIM = re.compile(
+    r"\b(?:is|are|it['\u2019]?s|uses?|has|have)\s+(?:an?\s+|the\s+)?" + _LICENCE_NAME
+    + r"[- ]licen[cs]e"
+    r"|\b(?:licen[cs]ed|released|available|distributed|published)\s+under\s+"
+    r"(?:the\s+|an?\s+)?" + _LICENCE_NAME + r"\b"
+    r"|\blicen[cs]e\s+is\s+(?:the\s+|an?\s+)?" + _LICENCE_NAME + r"\b", re.I)
+#: A tool whose success means a project's own page or file was read.
+_READS_A_LICENCE = frozenset(("github_read_file", "github_scan", "read_web_page",
+                              "read_web_pages", "read_web"))
+_SAYS_CHECKED = re.compile(
+    r"\bI(?:['\u2019]ve| have)?\s+(?:just\s+)?(?:checked|verified|confirmed|looked (?:it )?up)\b"
+    r"|\b(?:tool|my|a|the)\s+check\s+(?:has\s+)?(?:confirm|show|verif)", re.I)
+UNCHECKED_LICENCE_LINE = (
+    "(Correction - I did not read that project's licence file, so I could not check its "
+    "licence. Do not rely on what I said: many licences carry extra conditions.)")
+FAILED_CHECK_LINE = (
+    "(Correction - the check I tried failed, so nothing I said here was verified.)")
+
+
+def unchecked_claim_line(text: str, steps=()) -> str:
+    """The correction for a licence nothing read, or a check that failed, or "".
+    Never raises."""
+    try:
+        said = _DOUBLE_QUOTED.sub(" ", _FENCED_CODE.sub(" ", str(text or "")))
+        ran = [s for s in (steps or ()) if isinstance(s, dict) and s.get("ran")]
+        worked = {str(s.get("tool") or "") for s in ran if s.get("ok") is not False}
+        if _LICENCE_CLAIM.search(said) and not worked & _READS_A_LICENCE:
+            return UNCHECKED_LICENCE_LINE
+        if ran and not worked and _SAYS_CHECKED.search(said):
+            return FAILED_CHECK_LINE
+    except Exception:                                        # noqa: BLE001
+        pass
+    return ""
+
+
 UNREAD_GITHUB_LINE = (
     "(Correction - I described GitHub work, but I did not look at GitHub in this "
     "answer, so treat what I said about it as unchecked.)")

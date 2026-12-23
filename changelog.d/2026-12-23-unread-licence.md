@@ -1,0 +1,1 @@
+- **Atlas no longer passes off a licence it never read.** If an answer names a project's licence without having read its file or page, or says a check confirmed something after every check failed, a correction is added under it. A custom licence on GitHub is now called out as not standard.
