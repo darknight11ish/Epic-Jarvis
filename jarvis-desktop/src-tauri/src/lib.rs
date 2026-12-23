@@ -1148,6 +1148,10 @@ pub fn run() {
     // creation - all of it, above) leaves a note behind too. Never changes
     // what a panic does; see crash_notes.rs's own doc comment.
     crash_notes::install_panic_hook();
+    #[cfg(windows)]
+    if !autostart::restart_after_a_crash() {
+        logfile::log("[jarvis] Windows will not restart this app after a crash");
+    }
 
     let mut builder = tauri::Builder::default();
 
