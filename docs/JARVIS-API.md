@@ -32170,6 +32170,10 @@ benchmark refuses a model that is not installed with 409 - so none is a
 catalogue. `GET /api/models/recommendations` and `POST /api/models/check`, the
 two that DO list models from Hugging Face, keep the PC-only 403 below.
 
+**Changed 2026-12-23:** the owner lifted the rule, so `recommendations` and
+`check` answer a paired phone too (Brain, Model, "Check for new models"). What
+follows about PC-only is the earlier state.
+
 **Six routes, all PC-only.** Each answers 403 from any device but this PC,
 checked with `jarvis_owner_check.from_this_pc` before a body is read. This is
 the standing rule that the phone must not grow a model catalogue

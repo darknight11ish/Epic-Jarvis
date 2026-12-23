@@ -7830,6 +7830,21 @@ object JarvisRuntime {
     /** `GET /api/models/measured` - what benchmarks already measured on the PC. */
     suspend fun modelMeasured(): ApiResult<JsonObject> = api.modelMeasured()
 
+    /** The PC's last "check for new models" answer, or null. */
+    suspend fun modelSuggestions(): com.jarvis.client.net.ModelFinder.Found? =
+        (api.probe(com.jarvis.client.net.ModelFinder.LIST_PATH) as? ApiResult.Ok)
+            ?.let { com.jarvis.client.net.ModelFinder.parse(it.value) }
+
+    /** Asks the PC to look again: it reaches the internet, so held on a stale link. */
+    suspend fun checkForModels(): Pair<com.jarvis.client.net.ModelFinder.Found?, String?> {
+        actionBlocker()?.let { return null to it }
+        val r = api.presetAdvice(com.jarvis.client.net.ModelFinder.CHECK_PATH, "{}")
+        val found = com.jarvis.client.net.ModelFinder.parse(r.body)
+        if (found != null) return found to null
+        val why = (r.body?.get("error") as? kotlinx.serialization.json.JsonPrimitive)?.content
+        return null to (why ?: "The PC could not check just now.")
+    }
+
     /**
      * "Preset suggestions" ([com.jarvis.client.net.PresetAdvice]): what the PC
      * would change in its focus presets, from models it has ALREADY measured.
