@@ -237,6 +237,11 @@ approval.** One card lists every step; the steps it marks then run unattended.
 Internet steps still ask each time. This is the only such case; ask before
 loosening it (`docs/SCHEDULED-MODES.md`).
 
+Amended by the owner on 2026-12-23: **a saved task called by name may run
+under one approval given when it is created or changed** - only the websites
+and searches that card listed. This is the second such case
+(`docs/SAVED-TASKS-PLAN-2026-12-23.md`, not built yet).
+
 Amended by the owner on 2026-10-26: **the phone may show a READ-ONLY Galaxy
 picture** of stored memory - the names it holds and the links a shared saved
 fact already makes between them, drawn with the desktop's deterministic

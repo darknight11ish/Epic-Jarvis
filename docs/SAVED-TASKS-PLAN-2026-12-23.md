@@ -33,8 +33,17 @@ code is reused only where its licence allows it, and the report says which.
 
 **Honest limit:** the model on the PC is small. Expect a useful first pass, not an analyst's report.
 
+## Cards: decided (2026-12-23)
+
+The owner chose **approve once per task**. One card, when the task is created or changed, lists its websites and its exact searches.
+Saying the name then runs it with no further card. Limits:
+
+- It covers only what the card listed. Pages are read only on the listed websites; anything found elsewhere is named in the answer,
+  and reading it asks first.
+- The searches are the ones written on the card. New search words mean a new card.
+- Nothing from memory, email, files or the chat is sent.
+- Deleting the task ends the approval.
+
 ## Not decided
 
-- **Cards.** Deep research asks twice per run. One standing approval for a saved task's own websites would be smoother, and is a
-  loosening the owner must choose.
 - Whether it may also run on a schedule.
