@@ -2726,7 +2726,35 @@ BOOK_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+#: "Start web search by itself" (jarvis_docker.py, 2026-12-23): the card's two
+#: rows, copied from the published base's end-of-file block.
+DOCKER_AUTOSTART_RISK = Repair(
+    name="docker-autostart-risk",
+    filename="jarvis_gate.py",
+    probes=('"docker_autostart_on": ("yes", "outbound",',),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-23): start web search by itself.\n"
+        '    "docker_autostart_on": ("yes", "outbound", "lets Jarvis start SearXNG, the search program on this PC that asks outside search engines, when a web search needs it, without a card each time; only the container already on this PC is started, nothing is downloaded or created, and turning it off is instant"),\n'
+    ),
+    why="without this row the card that lets web search start by itself is unclassified",
+)
+
+DOCKER_AUTOSTART_NO_RULE = Repair(
+    name="docker-autostart-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"docker_autostart_on",  # jarvis_docker.py',),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-23)\n"
+        '    "docker_autostart_on",  # jarvis_docker.py acts only on tier "ask": one card turns it on; a "no" answers that one (2026-12-23)\n'
+    ),
+    why="without this entry a denial would offer to remember 'no' as a standing rule",
+)
+
+REPAIRS = {r.name: r for r in (DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

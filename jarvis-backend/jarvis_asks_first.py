@@ -1832,6 +1832,7 @@ GROUPS = (
                                 "run_plan", "fixed:plugin_start", "fixed:plugin_use",
                                 "delete_file", "spend_money", "power_manage",
                                 "docker_service_start", "docker_service_stop",
+                                "docker_autostart_on",
                                 "app_merge_change", "pair_device", "unretire_shared_key",
                                 "register_approval_key",
                                 # Cleaning up the device list (Gemini's ruling

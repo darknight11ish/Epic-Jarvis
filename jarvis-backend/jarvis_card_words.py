@@ -355,6 +355,7 @@ TITLES = {
     # "ask" on a fresh install (unknown_action_tier), so it needs a phrase too.
     "docker_service_start": "start one of the containers it uses on this PC",
     "docker_service_stop": "stop one of the containers it uses on this PC",
+    "docker_autostart_on": "start web search by itself when it is needed",
     # --- backups
     "restore_backup": "restore from a backup, replacing what it knows now",
     # --- devices (jarvis_devices.py, docs/PAIRING-DESIGN.md, 2026-09-28)
@@ -699,6 +700,7 @@ SUMMARY = {
     # --- Docker (jarvis_docker.py): Atlas's OWN containers, never the owner's
     "docker_service_start": "start one of its containers",
     "docker_service_stop": "stop one of its containers",
+    "docker_autostart_on": "start web search by itself",
     # --- its own code (2026-10-26): one card, both halves, then a restart
     "desktop_update": "update Atlas, then restart it",
     # --- backups

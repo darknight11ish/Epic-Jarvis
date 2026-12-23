@@ -191,6 +191,10 @@
       "title": "Atlas wants to clean up duplicate or inactive devices"
     },
     {
+      "action": "docker_autostart_on",
+      "title": "Atlas wants to start web search by itself when it is needed"
+    },
+    {
       "action": "docker_service_start",
       "title": "Atlas wants to start one of the containers it uses on this PC"
     },
@@ -1317,6 +1321,18 @@
       "notice": {
         "title": "Atlas wants to clean up duplicate or inactive devices",
         "summary": "Atlas wants to clean up inactive devices.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "docker_autostart_on",
+      "notice": {
+        "title": "Atlas wants to start web search by itself when it is needed",
+        "summary": "Atlas wants to start web search by itself.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",
