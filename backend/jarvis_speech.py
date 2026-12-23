@@ -209,7 +209,7 @@ import threading
 import time
 import uuid
 import wave
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -2412,6 +2412,27 @@ def finish_dictation(text: str) -> str:
         return text
 
 
+def _tap_to_fix(cleaned: str) -> tuple:
+    """Dictation's last step (jarvis_voice_fixes.py): the owner's words from
+    Settings spelled their way, the learned fixes, and one row per word for the
+    app's tap-to-fix strip. Without that module, plain dictation."""
+    try:
+        import jarvis_voice_fixes
+    except Exception:
+        return finish_dictation(cleaned), "", []
+    own = _dictation_entries()
+    try:
+        added = jarvis_voice_fixes.view()["words"]
+    except Exception:
+        added = []
+    try:
+        text = apply_spoken_layout(apply_dictation_words(cleaned, own + added))
+    except Exception:
+        text = cleaned
+    return jarvis_voice_fixes.finish(
+        text, [e.split("=", 1)[-1].strip() for e in own])
+
+
 #: A clip longer than this (the VAD's speech span, which keeps 0.3 s either
 #: side - so about 1.4 s of words) is never a stop: "Hey Jarvis, stop the
 #: timer" is a request, and goes through every check.
@@ -2703,6 +2724,13 @@ class Heard:
     polished: bool = False
     rewrite: bool = False
     replaces_chars: int = 0
+    #: Dictation only (tap-to-fix, 2026-12-22, jarvis_voice_fixes.py): one row
+    #: per word of `text` - {"w", "after", "was", "suggest"} - with `lead`
+    #: being what comes before the first word, so `lead + w + after + ...` is
+    #: `text` exactly. `was` is what was heard where a learned fix changed it.
+    #: Empty for every other source; an older app ignores both.
+    lead: str = ""
+    words: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
         """What /api/voice/utterance sends back - assuming, as the desktop's
@@ -4378,6 +4406,9 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                 return Heard(True, text=done["text"], engine=engine, reason=done["reason"],
                              polished=done["polished"], rewrite=done["rewrite"],
                              replaces_chars=done["replaces_chars"], **quiet)
+        if source == SOURCE_DICTATE:
+            typed, lead, words = _tap_to_fix(cleaned)
+            return Heard(True, text=typed, engine=engine, lead=lead, words=words, **quiet)
         return Heard(True, text=finish_dictation(cleaned), engine=engine, **quiet)
 
     if not wake or via_window:
