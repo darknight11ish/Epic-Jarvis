@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -383,7 +382,7 @@ fun BrainScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         // Titled "Brain", the word on Home's button that opens it and the
         // PC's name for the same place (the owner's decision of 2026-09-26:
         // "Mind" became "Brain" to match the desktop). The old subtitle,

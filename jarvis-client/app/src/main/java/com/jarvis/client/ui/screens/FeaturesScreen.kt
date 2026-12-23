@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -96,7 +95,7 @@ fun FeaturesScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().glassPage(chrome)) {
+    Column(modifier.fillMaxSize().background(chrome.surface0)) {
         TopBar(
             Features.HEADING,
             onBack,

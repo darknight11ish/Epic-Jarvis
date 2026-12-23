@@ -1035,7 +1035,7 @@ paintTextFont();
 followZoom(() => paintTextSize());
 paintTextSize();
 
-/* The glass look (glass-look.js, 2026-12-19): Off, Full or Lite, this
+/* The glass look (glass-look.js, 2026-12-19): Off or On, this
    computer's own. The page itself already follows other windows' changes
    (the module script in settings.html); these buttons only show and save. */
 const glassBox = $("glass-look");

@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,7 +83,7 @@ fun SecurityScreen(
         }
         onSectionConsumed()
     }
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         TopBar("Security", onBack, subtitle = "Lock and fingerprint, on this phone only")
 
         LazyColumn(
@@ -331,7 +330,7 @@ fun LockedScreen(
 ) {
     val chrome = LocalChrome.current
     Column(
-        modifier.fillMaxSize().glassPage(chrome).padding(24.dp),
+        modifier.fillMaxSize().background(chrome.surface0).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

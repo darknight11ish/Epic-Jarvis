@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animate
@@ -1602,7 +1601,7 @@ fun HomeScreen(
     Column(
         modifier
             .fillMaxSize()
-            .glassPage(LocalChrome.current)
+            .background(LocalChrome.current.surface0)
             .navigationBarsPadding()
             .imePadding(),
     ) {

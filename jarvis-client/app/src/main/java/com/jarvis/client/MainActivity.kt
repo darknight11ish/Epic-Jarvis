@@ -3286,9 +3286,6 @@ class MainActivity : FragmentActivity() {
             // step by having the same three names.
             edges = PlateEdges.valueOf(look.edges.name),
             transitions = look.transitions,
-            // The glass look, mapped by name like the edges above: the store's
-            // GlassPref and the theme's GlassMode keep the same three names.
-            glass = com.jarvis.client.ui.theme.GlassMode.valueOf(look.glass.name),
             switchStyle = com.jarvis.client.ui.theme.SwitchStyle.valueOf(look.toggleStyle.name),
             motionChoice = look.motionChoice,
         ) {

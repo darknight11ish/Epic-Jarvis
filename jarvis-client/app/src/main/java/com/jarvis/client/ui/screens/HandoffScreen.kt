@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import android.graphics.BitmapFactory
 import android.util.Base64
 import androidx.compose.foundation.Image
@@ -173,7 +172,7 @@ fun HandoffScreen(
     val site = offer?.site ?: ""
     val subtitle = offer?.let { "${it.site}: ${Handoff.reasonWords(it.reason)}" }
 
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding().imePadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding().imePadding()) {
         TopBar(Handoff.TITLE, onBack = onBack, subtitle = subtitle)
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
