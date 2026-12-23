@@ -349,3 +349,11 @@ class CallRecordRulesTest {
         assertEquals(0, quiet.seconds)
     }
 }
+
+/** A recording in progress with [bytes] already cut, for the endings above. */
+private fun recording(bytes: Long) = State(
+    phase = Phase.RECORDING,
+    startedAtMs = 1_762_375_299_123L,
+    session = "s-1",
+    bytes = bytes,
+)
