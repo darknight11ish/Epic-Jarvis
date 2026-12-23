@@ -73,6 +73,22 @@ const APPROVED_KEY: &str =
 /// The argument added to the autostart command line, and looked for on boot.
 pub const AUTOSTART_FLAG: &str = "--autostart";
 
+/// Ask Windows to start the app again after it crashes or hangs, quietly, as at
+/// login. The backend ends with the app (its kill-on-close job), so without
+/// this a crash leaves Atlas dead until the owner notices (field test
+/// 2026-12-22). Not after an update or a Windows restart: the installer and the
+/// login entry already handle those. Windows only does this for an app that had
+/// run for at least a minute, which also stops a crash loop at start.
+#[cfg(windows)]
+pub fn restart_after_a_crash() -> bool {
+    use windows_sys::Win32::System::Recovery::{
+        RegisterApplicationRestart, RESTART_NO_PATCH, RESTART_NO_REBOOT,
+    };
+    let args: Vec<u16> = AUTOSTART_FLAG.encode_utf16().chain([0]).collect();
+    // SAFETY: `args` is NUL-terminated and Windows copies it during the call.
+    unsafe { RegisterApplicationRestart(args.as_ptr(), RESTART_NO_PATCH | RESTART_NO_REBOOT) >= 0 }
+}
+
 /// Was this process started by the Run key rather than by a person?
 ///
 /// Read from the real command line rather than remembered in the store,
@@ -373,6 +389,30 @@ fn delete_value() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(windows)]
+    #[test]
+    fn windows_holds_the_restart_after_a_crash() {
+        use windows_sys::Win32::System::Recovery::GetApplicationRestartSettings;
+        use windows_sys::Win32::System::Threading::GetCurrentProcess;
+        assert!(super::restart_after_a_crash());
+        let (mut line, mut len, mut flags) = ([0u16; 64], 64u32, 0u32);
+        // SAFETY: the buffer is `len` units long and outlives the call.
+        let hr = unsafe {
+            GetApplicationRestartSettings(
+                GetCurrentProcess(),
+                line.as_mut_ptr(),
+                &mut len,
+                &mut flags,
+            )
+        };
+        assert!(hr >= 0, "nothing registered: {hr:#x}");
+        let end = line.iter().position(|&c| c == 0).unwrap_or(0);
+        assert_eq!(
+            String::from_utf16_lossy(&line[..end]),
+            super::AUTOSTART_FLAG
+        );
+    }
+
     use super::*;
 
     #[test]
