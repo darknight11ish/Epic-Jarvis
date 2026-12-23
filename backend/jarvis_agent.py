@@ -25697,6 +25697,12 @@ class _ClaimGate:
             kept, dropped = chunk, 0
         self.dropped += dropped
         try:
+            import jarvis_claims as _JC_cloud
+            kept, _ = _JC_cloud.strip_cloud_promise(kept)
+            kept, _ = _JC_cloud.strip_task_recap(kept)
+        except Exception:                                  # noqa: BLE001
+            pass
+        try:
             import jarvis_claims as _JC_say
             kept, said = _JC_say.strip_tool_narration(kept)
             self.narrated += said
