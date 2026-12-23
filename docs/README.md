@@ -1,13 +1,13 @@
 # The documents, and which ones are current
 
-There are **474 markdown documents** here, adding up to about **15.0 MB**. Neither
+There are **477 markdown documents** here, adding up to about **15.0 MB**. Neither
 number is a guess, and neither is asked to stay still: the documents are written
 to all day, so the count and the size both move. Both were measured on 2026-12-14
 with the two lines below, run from the top of the repository - so run them again
 whenever you want today's numbers rather than this page's:
 
 ```powershell
-(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 474 documents
+(Get-ChildItem docs -Recurse -Filter *.md).Count                        # 477 documents
 "{0:N0}" -f (Get-ChildItem docs -Recurse -Filter *.md |
   Measure-Object -Property Length -Sum).Sum                             # about 15,020,210 bytes
 ```
@@ -189,6 +189,7 @@ what changed when.
 | 2026-10-09 | [SUMMARY-UI-RESEARCH-2026-10-09.md](SUMMARY-UI-RESEARCH-2026-10-09.md) | **Jarvis UI research — the short version.** What this is: a plain-language summary of everything in UI-CUTTING-EDGE-2026-10-09.md. |
 | 2026-10-09 | [THEME-VALUE-PARITY-FINDINGS.md](THEME-VALUE-PARITY-FINDINGS.md) | **Theme value parity — the measurement.** What this is. The measurement docs/HANDOFF-UI-RESEARCH-2026-10-09.md Phase B asks for before a generator is built: every theme value that the desktop and the phone both carry, the exact value on each side, and a verdict on each pair. |
 | 2026-10-09 | [UI-CUTTING-EDGE-2026-10-09.md](UI-CUTTING-EDGE-2026-10-09.md) | **Making the Jarvis UI better — cutting edge, simple, and customizable.** Research date: 2026-10-09. Scope: the Android app (jarvis-client, Jetpack Compose) and the Windows desktop app (jarvis-desktop, Tauri 2 + WebView2), plus the shared look between them. |
+| 2026-12-23 | [PARITY-GAPS-2026-12-23.md](PARITY-GAPS-2026-12-23.md) | **What one app can do that the other cannot.** The gap list in both directions, marked buildable, impossible or blocked by a rule. |
 | 2026-12-22 | [UI-RESEARCH-2026-12-22.md](UI-RESEARCH-2026-12-22.md) | **Making Settings easier: what others do, and what to copy.** Research for an ask-or-search bar, live cards, areas and "All settings", with three choices for the owner. |
 | 2026-12-22 | [UI-COLOR-GLASS-2026-12-22.md](UI-COLOR-GLASS-2026-12-22.md) | **Colour and glass: what they do today, and a modest rethink.** Read from the code; includes a small mockup ([ui-color-mockup-2026-12-22.svg](ui-color-mockup-2026-12-22.svg)) and three choices for the owner. |
 | 2026-10-08 | [ANDROID-AUDIT-2026-10-08.md](ANDROID-AUDIT-2026-10-08.md) | **Android client audit — 2026-10-08.** Nothing here was compiled, run, installed or tested. |
