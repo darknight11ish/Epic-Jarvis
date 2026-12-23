@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ast
 import datetime
+import json
 import os
 import re
 import socket
@@ -53,7 +54,6 @@ import jarvis_quick as Q  # noqa: E402
 import jarvis_recent_changes as RC  # noqa: E402
 
 TODAY = datetime.date(2026, 12, 22)
-sys.path.insert(0, str(HERE.parent / "tools"))
 
 QUESTIONS = (
     # --- what is new ----------------------------------------------------
@@ -161,12 +161,11 @@ NOT_ABOUT_ATLAS = (
 
 
 def _record() -> list:
-    """The repository's own record as it stood for these questions."""
-    import gen_recent_changes as G
-    # Keep a margin beyond the shipped count: every newer fragment pushes the
-    # oldest entry out, and these questions are about a fixed set of features.
-    G.KEEP_ENTRIES = G.KEEP_ENTRIES + 40
-    return [e for e in G.entries() if not e[0] or e[0] <= TODAY.isoformat()]
+    """The repository's own record as it stood for these questions, saved in
+    test_atlas_facts_record.json. Reading the live record instead let every later
+    changelog entry push an old one out and fail this on an unrelated change."""
+    rows = json.loads((HERE / "test_atlas_facts_record.json").read_text(encoding="utf-8"))
+    return [tuple(row) for row in rows]
 
 
 def test_every_question_gets_its_facts():
