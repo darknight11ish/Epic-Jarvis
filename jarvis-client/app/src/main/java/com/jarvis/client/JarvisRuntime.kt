@@ -9327,6 +9327,18 @@ object JarvisRuntime {
      * such fact (404) counts as gone. @return whether it is gone now, and the
      * sentence to show.
      */
+    /** Rewords ONE fact. Held on a stale link like Forget (rule 4). */
+    suspend fun rewordFact(id: Long, text: String): Pair<Boolean, String> {
+        actionBlocker()?.let { return false to it }
+        return when (val r = api.editFact(id, text)) {
+            is ApiResult.Ok -> {
+                _profileTick.update { it + 1 }
+                true to "Reworded. The old wording is kept as history."
+            }
+            is ApiResult.Failed -> false to ("Not reworded. " + describe(r.error))
+        }
+    }
+
     suspend fun forgetAutoFact(id: Long): Pair<Boolean, String> {
         actionBlocker()?.let { return false to it }
         return when (val r = api.forgetFact(id)) {
