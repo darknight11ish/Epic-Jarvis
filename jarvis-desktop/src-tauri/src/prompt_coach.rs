@@ -302,8 +302,6 @@ mod tests {
         "detail": "Off (the default): nothing is read and there is no Coach this button.",
         "heading": "Prompt coach", "button": "Coach this", "send_mine": "Send mine",
         "send_suggestion": "Send the suggestion",
-        "targets": ["local", "openai_api"],
-        "stale_days": 180,
         "settings": [
           {"key": "speaks_up", "name": "when it speaks up", "value": "any",
            "default": "any",
@@ -369,10 +367,6 @@ mod tests {
             "Only when the prompt is weak"
         );
         assert!(rows[0]["choices"][1]["detail"].as_str().unwrap().len() > 10);
-        // The AIs Jarvis has notes for, so the card can say what it knows
-        // about - and the number behind "may be out of date".
-        assert_eq!(view["targets"][0], "local");
-        assert_eq!(view["stale_days"], 180);
 
         // 2. A change: a body that held only `enabled` before, and now holds
         //    the pair the page sent as well. The PC sends the whole state back,

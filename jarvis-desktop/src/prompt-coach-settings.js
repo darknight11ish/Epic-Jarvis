@@ -194,11 +194,6 @@ export function readPromptCoach(answer) {
     sendMine: words(a.send_mine) || SEND_MINE,
     sendSuggestion: words(a.send_suggestion) || SEND_SUGGESTION,
     groups: readGroups(a.settings),
-    // The AIs Jarvis has notes for, and the number of days after which its own
-    // notes say they may be out of date - so the card can say what the coach
-    // knows about, and how fresh that is.
-    targets: Array.isArray(a.targets) ? a.targets.filter((t) => typeof t === "string") : [],
-    staleDays: typeof a.stale_days === "number" ? a.stale_days : 0,
   };
 }
 

@@ -25122,19 +25122,13 @@ the old ones keeps working.
                                      "send_suggestion",
                                      "settings": [one row per setting, each
                                        {key, name, names, value, default,
-                                        choices: [{value, name, detail}]}],
-                                     "targets": ["local", "openai_api", ...],
-                                     "stale_days": 180}
+                                        choices: [{value, name, detail}]}]}
     POST /api/prompt/coach          {"text", "history": [{"who", "text"}],
-                                     "target": "<which AI this is for>",
                                      "platform": "phone" (the phone only)}
                                      -> {"ok", "coach": {"score", "clear",
                                         "issues": [{what, why, fix}],
                                         "missing", "suggestion",
                                         "advice_given", "said", "suggestion_note",
-                                        "target": {known, id, name, advice,
-                                                   quirks, style, checked,
-                                                   source, stale},
                                         "settings": {the four as they were}}}
     POST /api/prompt/coach/setting  {"enabled": bool} -> the GET shape
                                     {"key", "value"}   -> the GET shape
@@ -25242,45 +25236,18 @@ moves under it; the setting's DECLARATION is already in the right place.
 spoken phrase that moves one, so `jarvis_settings_registry.py` is unchanged and
 this section claims nothing more.
 
-**120.8 Which AI the prompt is headed for (added 2026-10-09).** The owner's
-words: *"make sure it is aware of what model of cloud AI I am using because each
-kind has their own intricacies and make sure this can stay up to date."* The
-request carries `target` - a chatbot id, a website adapter's id, or a model name
-- and `jarvis_prompt_coach.advice_for()` looks it up in `DEFAULT_TARGETS`: one
-row per AI, each with what that one handles badly, what style suits it, and the
-date it was last checked. A known target's notes go into the local model's own
-instructions; an **unknown one is reported as unknown, in the app's words and in
-the model's instructions**, under an explicit "do not guess, do not describe how
-it behaves, do not invent a claim" - never a nearest-name guess and never the
-local model's notes by default.
-
-**How it stays current, three ways.** (1) `unknown_targets()` lists every
-service in `jarvis_chatbot_api.PRESETS` and every website in
-`jarvis_chatbot.ADAPTERS` that has no row, and `backend/test_prompt_coach.py`
-**fails while that list is not empty** - so a new AI cannot arrive unnoticed.
-(2) A row is added to `DEFAULT_TARGETS`. (3)
-`prompt-coach-targets.json` in the settings folder: the owner's own rows, laid
-over the shipped ones **field by field** (so one quirk can be corrected without
-retyping the row), or a brand-new target - which needs a name, and gets today's
-date and a source of its own so an undated claim never reads as fresh. A row
-older than `STALE_DAYS` (180) says "may be out of date" wherever its words are
-shown, in the app and to the model. A file that cannot be read is one plain
-sentence, not a crash, and the shipped table still answers.
-
-**From the chatbot driver, so it is the driver's own list.** The ids come from
-`jarvis_chatbot_api.PRESETS` (OpenAI `gpt-5-mini`, DeepSeek, Mistral, xAI,
-OpenRouter, Groq) and `jarvis_chatbot.ADAPTERS` (the website adapters), and the
-short names the owner types at a terminal (`py -3 jarvis_chatbot_api.py key
-openai`) are read from the presets' own `short` field rather than typed twice.
-Nothing about a target changes where the critique RUNS: still this PC's model,
-still `check_local_model()` before the request, still nothing sent anywhere.
+**120.8 Which AI the prompt is headed for - removed 2026-12-23.** The per-AI
+notes added on 2026-10-09 (the `target` request field, the `target` answer
+field, `targets`/`stale_days`, and `prompt-coach-targets.json`) are gone, by the
+owner's decision: neither app ever sent a target, so they were never used. An
+old `prompt-coach-targets.json` in the settings folder is simply ignored.
 
 **120.9 What is still unmeasured (2026-10-09).** No test in this tree measures
 whether coaching **helps** - only that it fires, that it refuses properly and
 that the four settings change what it says. There is no before/after comparison
 of a prompt and its answer, and no feedback signal wired to the coach (the
 thumbs-up/down buttons mark a chat turn, not a critique). `test_prompt_coach.py`
-covers the gate's ordering, the parse, the four settings, the target table and
+covers the gate's ordering, the parse, the four settings and
 both routes, with **no model at all**; nobody has run this against the real 8B
 model, so the advice's quality and its latency are both unmeasured. The owner
 can measure the first with `docs/PROMPT-COACH-TEST.md` (added 2026-12-23).

@@ -60,12 +60,6 @@ def _reset():
     path = Path(_CFG) / PC.SETTINGS_NAME
     if path.exists():
         path.unlink()
-    # The owner's own target rows too: a suite that leaves them behind would
-    # make the NEXT check pass for the wrong reason (and did, once, before this
-    # line existed).
-    rows = Path(_CFG) / PC.TARGETS_NAME
-    if rows.exists():
-        rows.unlink()
 
 
 # --------------------------------------------------------------------------
@@ -623,207 +617,6 @@ def t_the_screens_read_every_choice_from_the_pc():
     st = PC.status()
     check("status() carries them, so both apps get them with the switch",
           isinstance(st.get("settings"), list) and len(st["settings"]) == 5)
-    check("...and the list of AIs Jarvis knows, for the same reason",
-          isinstance(st.get("targets"), list) and "local" in st["targets"])
-    check("...and the staleness line, so 'out of date' has a number behind it",
-          st.get("stale_days") == PC.STALE_DAYS)
-
-
-# ==========================================================================
-#   Which AI the prompt is headed for (the owner's words, 2026-10-09)
-# ==========================================================================
-#
-# *"make sure it is aware of what model of cloud AI I am using because each
-# kind has their own intricacies and make sure this can stay up to date."*
-
-def t_every_ai_the_driver_offers_has_notes_of_its_own():
-    """The check that keeps the knowledge from freezing. A service added to
-    jarvis_chatbot_api.PRESETS or a website added to jarvis_chatbot.ADAPTERS
-    with no row here fails THIS, by name, instead of being silently coached as
-    if it were the local model."""
-    missing = PC.unknown_targets()
-    check("every API service and website adapter the driver offers has a row",
-          missing == (), "no notes for: " + ", ".join(missing))
-    check("the local model has one too - the default target",
-          PC.resolve_target("local") == "local")
-    check("there are rows for the cloud services the repo names",
-          {"openai_api", "deepseek_api", "groq_api"} <= set(PC.target_ids()),
-          sorted(PC.target_ids()))
-
-
-def t_a_target_is_matched_by_its_own_names_never_by_a_near_miss():
-    for name, want in [("openai_api", "openai_api"), ("openai", "openai_api"),
-                       ("ChatGPT (OpenAI API)", "openai_api"),
-                       ("gemini", "gemini_web"), ("deepseek", "deepseek_api"),
-                       ("groq", "groq_api"), ("le chat", "lechat_web"),
-                       ("this PC", "local"),
-                       ("qwen3:8b", ""), ("", ""), (None, "")]:
-        got = PC.resolve_target(name)
-        check(f"resolve_target({name!r}) -> {want!r}", got == want, got)
-
-
-def t_an_unknown_ai_is_reported_and_never_guessed_at():
-    a = PC.advice_for("some-model-jarvis-has-never-heard-of")
-    check("an unknown AI is known=False", a["known"] is False, a)
-    check("...with no quirks and no style invented for it",
-          a["quirks"] == () and a["style"] == () and a["context"] == "", a)
-    check("...and a plain sentence naming the thing the owner named",
-          "some-model-jarvis-has-never-heard-of" in a["advice"]
-          and PC.TARGETS_NAME in a["advice"], a["advice"])
-    check("a target that was not named at all still says it does not know",
-          PC.advice_for("")["known"] is False)
-    check("...and that sentence does not pretend an AI was named",
-          "Atlas does not know this AI yet" in PC.advice_for("")["advice"])
-
-
-def t_the_model_is_told_either_the_quirks_or_that_they_are_unknown():
-    _reset()
-    PC.set_enabled(True)
-    seen = {}
-
-    def fake(url, model, prompt):
-        seen["prompt"] = prompt
-        return json.dumps({"score": 5, "clear": False, "issues": [], "missing": [],
-                           "suggestion": ""})
-
-    def run(target):
-        return _with_gate_stubbed(lambda: PC.coach(
-            "summarise the quarterly report please", ask=fake,
-            url="http://127.0.0.1:11434", model="m", target=target))
-
-    out = run("openai_api")
-    check("a known target: its own name reaches the model",
-          "ChatGPT (OpenAI API, gpt-5-mini)" in seen["prompt"], seen["prompt"][:900])
-    check("...and at least one of its real quirks does",
-          any(q in seen["prompt"] for q in PC.advice_for("openai_api")["quirks"]))
-    check("...and the critique carries what Jarvis knew back to the app",
-          out["target"]["known"] is True and out["target"]["id"] == "openai_api", out["target"])
-    check("...including the date it was last checked, so 'out of date' is visible",
-          out["target"]["checked"] == PC.advice_for("openai_api")["checked"])
-
-    run("nope-not-a-model")
-    check("an unknown target: the model is told NOT to guess, in as many words",
-          "does NOT know this AI" in seen["prompt"], seen["prompt"][:900])
-    check("...and told not to invent a claim about it",
-          "do not invent a claim" in seen["prompt"])
-    check("...and no other AI's quirks are smuggled in as if they were its own",
-          all(q not in seen["prompt"] for q in PC.advice_for("openai_api")["quirks"]))
-
-    run(None)
-    check("no target named at all means the ordinary local chat",
-          "the model on this PC (Ollama)" in seen["prompt"], seen["prompt"][:600])
-    PC.set_enabled(False)
-    _reset()
-
-
-def t_an_owner_row_can_correct_or_add_a_target_without_a_new_build():
-    """"...and make sure this can stay up to date": the file, not a release."""
-    _reset()
-    path = Path(_CFG) / PC.TARGETS_NAME
-    path.write_text(json.dumps({"targets": [
-        {"id": "openai_api", "quirks": ["my own note about this one"],
-         "checked": "2026-10-09"},
-        {"id": "brand_new_api", "name": "Some New AI", "kind": "api",
-         "context": "came out last week", "quirks": ["forgets long pastes"],
-         "style": ["keep it short"]},
-    ]}), encoding="utf-8")
-
-    a = PC.advice_for("openai_api")
-    check("an owner's quirks replace the shipped ones", a["quirks"] == ("my own note about this one",), a)
-    check("...and the fields the owner did not type are kept from the shipped row",
-          a["name"] == "ChatGPT (OpenAI API, gpt-5-mini)" and a["style"], a)
-    check("...including the shipped `source`, unless the owner gave one",
-          a["source"] == "the built-in notes", a["source"])
-    b = PC.advice_for("brand_new_api")
-    check("a target the shipped table never heard of works at once",
-          b["known"] is True and b["name"] == "Some New AI", b)
-    check("...and its own quirks are the ones carried", b["quirks"] == ("forgets long pastes",))
-    check("...and it is dated today rather than trusted as fresh for ever",
-          b["checked"] == __import__("time").strftime("%Y-%m-%d"), b["checked"])
-    check("it joins the list the apps can name", "brand_new_api" in PC.target_ids())
-
-    path.write_text(json.dumps({"targets": [{"id": "no_name"}, "not a row", 7]}),
-                    encoding="utf-8")
-    rows, problems = PC.from_file()
-    check("a row with no name is refused, not half-read", rows == (), rows)
-    check("...and every bad row is reported rather than swallowed",
-          len(problems) == 3 and all(PC.TARGETS_NAME in p for p in problems), problems)
-    check("...and the shipped table still answers while the file is bad",
-          PC.advice_for("local")["known"] is True)
-    path.write_text("{not json", encoding="utf-8")
-    rows, problems = PC.from_file()
-    check("a file that is not JSON is one plain problem, not a crash",
-          rows == () and len(problems) == 1, problems)
-    path.unlink()
-    _reset()
-
-
-def t_notes_that_are_old_say_so_rather_than_reading_as_fresh():
-    _reset()
-    path = Path(_CFG) / PC.TARGETS_NAME
-    path.write_text(json.dumps({"targets": [
-        {"id": "local", "checked": "2001-01-01"}]}), encoding="utf-8")
-    a = PC.advice_for("local")
-    check("a row older than STALE_DAYS is marked stale", a["stale"] is True, a)
-    check("...and its own words say so, with the date",
-          "may be out of date" in a["advice"] and "2001-01-01" in a["advice"], a["advice"])
-    seen = {}
-
-    def fake(url, model, prompt):
-        seen["prompt"] = prompt
-        return json.dumps({"score": 5, "clear": False, "issues": [], "missing": [],
-                           "suggestion": ""})
-
-    PC.set_enabled(True)
-    _with_gate_stubbed(lambda: PC.coach(
-        "summarise the quarterly report please", ask=fake,
-        url="http://127.0.0.1:11434", model="m", target="local"))
-    check("...and the model is told not to treat them as certain",
-          "may be out of date" in seen["prompt"], seen["prompt"][:900])
-    PC.set_enabled(False)
-
-    path.write_text(json.dumps({"targets": [
-        {"id": "local", "checked": "not a date"}]}), encoding="utf-8")
-    check("a date that cannot be read counts as stale, never as fresh",
-          PC.advice_for("local")["stale"] is True)
-    path.unlink()
-    check("the shipped date is inside the window, so nothing cries wolf",
-          PC.advice_for("local")["stale"] is False,
-          PC.advice_for("local")["checked"])
-    _reset()
-
-
-def t_the_target_and_the_settings_ride_back_with_the_critique():
-    _reset()
-    PC.set_enabled(True)
-    seen = {}
-
-    def fake(url, model, prompt):
-        seen["prompt"] = prompt
-        return json.dumps({"score": 6, "clear": False, "issues": [], "missing": [],
-                           "suggestion": "s"})
-
-    out = _with_gate_stubbed(lambda: PC.coach(
-        "summarise the quarterly report please", ask=fake,
-        url="http://127.0.0.1:11434", model="m", target="groq_api"))
-    check("the critique carries the target's own notes for the screen",
-          out["target"]["name"] == "Groq (API, openai/gpt-oss-20b)", out["target"])
-    check("...and the settings it was judged with, so the screen can say which",
-          out["settings"] == PC.choices(), out["settings"])
-    check("no model name of the target was passed to the LOCAL model call",
-          "gpt-oss-20b" not in seen.get("model", "") and seen.get("model") is None)
-    code, body = PC.handle_post({"text": "summarise the quarterly report please",
-                                 "target": "groq_api"})
-    check("the route carries `target` through from the body",
-          code in (409, 200), (code, body))
-    PC.set_enabled(False)
-    code, body = PC.handle_post({"text": "summarise the quarterly report please",
-                                 "target": "groq_api"})
-    check("with the coach off the route still refuses in the module's own words",
-          code == 409 and body["error"] == PC.OFF_LINE, (code, body))
-    _reset()
-
-
 # --------------------------------------------------------------------------
 #   The review of 2026-12-23:
 # --------------------------------------------------------------------------
@@ -956,17 +749,18 @@ def t_a_rewrite_that_strays_is_not_offered():
     check("...and says so", out["suggestion_note"] == PC.REWRITE_DROPPED)
 
 
-def t_the_local_notes_claim_no_size_and_nothing_says_jarvis():
+def t_nothing_shown_says_jarvis_and_no_per_ai_notes_remain():
     _reset()
-    local = PC.advice_for("local")
-    words = json.dumps(local)
-    check("no 4096, no 8B, no file names", not re.search(r"4096|8B|MODEL-TOPOLOGY|\.py", words), words)
     st = PC.status()
     shown = json.dumps([st["label"], st["detail"], st["settings"], PC.OFF_LINE, PC.TOO_LONG,
-                        PC.NOT_HERE, PC.UNKNOWN_TARGET, PC.advice_for("x")["advice"],
-                        [PC.advice_for(t) for t in st["targets"]]])
+                        PC.NOT_HERE])
     got = re.findall(r".{20}Jarvis(?!_).{10}", shown)
     check("nothing the owner reads calls it Jarvis", not got, got)
+    check("status() sends no list of AIs", "targets" not in st and "stale_days" not in st, st)
+    PC.set_enabled(True)
+    out = _run(reply=_answer())
+    check("a critique carries no notes about an AI", "target" not in out, sorted(out))
+    PC.set_enabled(False)
 
 
 def t_counting_a_suggestion_as_yours_takes_one_card():
@@ -1026,20 +820,12 @@ def main():
                t_the_quieter_phone_shows_less_and_says_so_in_the_prompt,
                t_bluntness_and_scope_reach_the_model_in_its_own_instructions,
                t_the_screens_read_every_choice_from_the_pc,
-               # Which AI the prompt is headed for.
-               t_every_ai_the_driver_offers_has_notes_of_its_own,
-               t_a_target_is_matched_by_its_own_names_never_by_a_near_miss,
-               t_an_unknown_ai_is_reported_and_never_guessed_at,
-               t_the_model_is_told_either_the_quirks_or_that_they_are_unknown,
-               t_an_owner_row_can_correct_or_add_a_target_without_a_new_build,
-               t_notes_that_are_old_say_so_rather_than_reading_as_fresh,
-               t_the_target_and_the_settings_ride_back_with_the_critique,
                t_quieter_on_the_phone_leaves_the_pc_alone,
                t_only_when_weak_offers_no_rewrite,
                t_long_chats_are_trimmed_to_the_window,
                t_a_cut_off_answer_says_so,
                t_a_rewrite_that_strays_is_not_offered,
-               t_the_local_notes_claim_no_size_and_nothing_says_jarvis,
+               t_nothing_shown_says_jarvis_and_no_per_ai_notes_remain,
                t_counting_a_suggestion_as_yours_takes_one_card):
         print(f"\n--- {fn.__name__} ---")
         fn()
