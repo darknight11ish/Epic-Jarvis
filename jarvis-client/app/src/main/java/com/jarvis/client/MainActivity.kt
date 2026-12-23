@@ -4519,6 +4519,7 @@ class MainActivity : FragmentActivity() {
                     )
 
                     Screen.LIVE -> com.jarvis.client.ui.screens.LiveScreen(
+                        memoryHidden = privateHidden,
                         onBack = { nav.back() },
                         // "Show the card": the cards are on Home. Back comes
                         // back to Live (the review's C7: it reset the stack).
