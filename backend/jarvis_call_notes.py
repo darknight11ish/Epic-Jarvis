@@ -496,8 +496,9 @@ STOP_REPLY = ("Stopped. Your phone stops recording; this PC still transcribes wh
 UNKNOWN_ACTION = "I only know how to start or stop a call or meeting recording."
 
 MEETING_ARM_REPLY = ("Recording this meeting: Atlas on this PC records what the PC plays - "
-                     "the other people on Zoom, Teams or Meet - and your microphone. A red "
-                     "\"Transcribing\" sign stays in the window while it runs. When you say "
+                     "the other people on Zoom, Teams or Meet - and your microphone if it has one. A red "
+                     "\"Transcribing\" sign shows in the Atlas bar while it runs. It stops on its own "
+                     "after 6 minutes of near silence. When you say "
                      "\"stop recording the meeting\", this PC turns it into words, labels who "
                      "spoke and writes a new Obsidian note named for the date and time. Nothing "
                      "leaves this PC. Tell the others the meeting is being recorded.")
@@ -526,6 +527,9 @@ MEETING_CARD = "\n".join([
     "",
     "A red \"Transcribing\" sign shows in Atlas's window for as long as it records, "
     "and \"stop recording the meeting\" or its Stop button ends it.",
+    "",
+    "If it is almost silent for 3 minutes you get a notification, and after 3 more it "
+    "stops on its own.",
     "",
     "Nothing is sent anywhere. Tell the others the meeting is being recorded.",
     "",
@@ -574,10 +578,15 @@ def start_card(*, keep: bool = True, handled: bool = False) -> str:
     return text
 
 
-def meeting_card(*, keep: bool = True, handled: bool = False) -> str:
+def meeting_card(*, keep: bool = True, handled: bool = False, mic: bool = True) -> str:
     """The meeting card for THIS recording's choices. With both defaults it is
-    MEETING_CARD, word for word."""
+    MEETING_CARD, word for word. `mic=False`: the PC app found no
+    microphone, and the card says so."""
     text = MEETING_CARD
+    if not mic:
+        text = text.replace("together with your microphone.",
+                            "only: no microphone was found on this PC, so your own voice "
+                            "is not recorded.")
     if not keep:
         text = text.replace("The audio is kept in this PC's settings folder, transcribed "
                             "here, and written into",
@@ -1781,7 +1790,7 @@ def render_note(*, started_at: _dt.datetime, duration_sec: float, lines: list,
                 gaps: Optional[list] = None, english_only: bool = True,
                 more_lines: int = 0, kind: str = "call",
                 summary: Optional[dict] = None, keep_audio: bool = True,
-                consent_handled: bool = False) -> str:
+                consent_handled: bool = False, microphone: bool = True) -> str:
     """The whole new note: YAML frontmatter, the consent line, the lines.
 
     `keep_audio=False` names no audio file (it is deleted once the words are
@@ -1789,7 +1798,8 @@ def render_note(*, started_at: _dt.datetime, duration_sec: float, lines: list,
     place of the "tell the other person" reminder."""
     when = started_at.strftime("%Y-%m-%d %H:%M")
     meeting = kind == "meeting"
-    source = ("meeting on this PC, the PC's sound and the microphone" if meeting
+    heard = "the PC's sound and the microphone" if microphone else "the PC's sound only"
+    source = (f"meeting on this PC, {heard}" if meeting
               else "phone call, speaker recording")
     consent = ("Recorded locally; " + CONSENT_HANDLED_LINE.lower() if consent_handled
                else "Recorded locally; " + ("tell the others" if meeting else CONSENT_REMIND_LINE))
@@ -1816,10 +1826,12 @@ def render_note(*, started_at: _dt.datetime, duration_sec: float, lines: list,
     head.append(f"english_only: {'true' if english_only else 'false'}")
     head.append("---")
     if meeting:
+        what = ("what the PC played and the microphone, together" if microphone else
+                "only what the PC played (no microphone was recorded)")
         body = [f"# Meeting - {when}", "",
                 f"> {consent}.", "",
-                "Source: a meeting recorded by Atlas on this PC - what the PC played "
-                "and the microphone, together. Transcribed on this PC.", ""]
+                f"Source: a meeting recorded by Atlas on this PC - {what}. "
+                "Transcribed on this PC.", ""]
     else:
         body = [f"# Call - {when}", "",
                 f"> {consent}.", "",
@@ -2001,7 +2013,8 @@ def run_transcription(session: str, *, reader: Optional[Callable] = None,
                            gaps=read.get("gaps") or [],
                            more_lines=max(0, len(labelled["lines"]) - MAX_NOTE_LINES),
                            kind=str(doc.get("kind") or "call"), summary=summary,
-                           keep_audio=not drop_audio, consent_handled=handled)
+                           keep_audio=not drop_audio, consent_handled=handled,
+                           microphone=doc.get("microphone") is not False)
         copy = write_transcript_copy(session, text)
         out.update(ok=True, lines=len(labelled["lines"]), speakers=labelled["speakers"],
                    transcript=copy, method=labelled["method"], why=labelled["why"])
@@ -2090,19 +2103,22 @@ def _start_thread(thread) -> None:
 def _decide(session: str, gate: Callable, kind: str = "call") -> None:
     """Ask the one card, then (and only then) let the session record."""
     meeting = kind == "meeting"
-    detail = {"what": ("record a meeting on this PC (the PC's sound and the microphone) and "
+    doc = read_receipt(session) or {}
+    mic = doc.get("microphone") is not False
+    heard = "the PC's sound and the microphone" if mic else "the PC's sound only"
+    detail = {"what": (f"record a meeting on this PC ({heard}) and "
                        "file it as an Obsidian note") if meeting else
                       "record a phone call and file it as an Obsidian note",
               "leaves_this_pc": False, "setting": "call_recording_enabled",
               "audio": "kept in this PC's settings folder",
               "words": "transcribed on this PC, in a new note"}
-    doc = read_receipt(session) or {}
     keep = doc.get("keep_audio") is not False
     handled = doc.get("consent_handled") is True
     if not keep:
         detail["audio"] = "held only until the words are saved, then deleted"
-    card = meeting_card if meeting else start_card
-    verdict = gate(ACTION, detail, card(keep=keep, handled=handled))
+    card = (meeting_card(keep=keep, handled=handled, mic=mic) if meeting
+            else start_card(keep=keep, handled=handled))
+    verdict = gate(ACTION, detail, card)
     if getattr(verdict, "allowed", False):
         _update(session, status="recording",
                 outcome=str(getattr(verdict, "outcome", "") or ""))
@@ -2163,6 +2179,7 @@ def start(body, *, gate: Optional[Callable] = None, spawn=None,
            "started_at": started.astimezone().isoformat(timespec="seconds"),
            "sample_rate": rate, "channels": channels, "format": fmt, "device": device,
            "kind": kind,
+           "microphone": body.get("microphone") is not False,
            "bytes": 0, "chunks": 0, "consent_notice": "", "title": "",
            "audio": str(folder / "audio.wav"),
            "keep_audio": keep_audio(), "consent_handled": consent_handled(),
@@ -2359,6 +2376,9 @@ def finish(body, *, spawn=None, reader: Optional[Callable] = None,
     except (TypeError, ValueError):
         return _bad("duration_sec must be a number of seconds")
     title = str(body.get("title") or "").strip()[:200]
+    if body.get("microphone") is False:
+        # What was really recorded: it can fail to open after the card.
+        doc = _update(session, microphone=False) or doc
     doc = _update(session, status="transcribing", consent_notice="on", title=title,
                   duration_sec=float(built.get("seconds") or 0.0),
                   reported_duration_sec=reported,
