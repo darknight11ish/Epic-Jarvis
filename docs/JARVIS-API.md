@@ -46523,3 +46523,12 @@ choices): `tools` (`on_pc` / `cloud_asks`) and `results` (`private_safe` /
 - Once a round is answered on the PC, the rest of that turn stays on the PC.
 
 Tests: `backend/test_live_cloud_tools.py`.
+
+## Setting preview (2026-12-22)
+
+What a typed sentence **would** change, for the Settings search box's "Change it" row. In `backend/jarvis_setting_preview.py`; installed by `jarvis_brain_reads.install()`, so no new patch.
+
+- **`POST /api/setting-preview`** `{"text": "turn off web search"}` → `{"ok": true, "change": {"what": "Web search", "to": "off", "now": "on"}}`, or `"change": null` when the sentence is not exactly one change. `now` is `null` for a setting an app keeps itself. **It changes nothing** and keeps nothing. **400** without a `text`, **413** above 4 KB.
+- Shown for an app setting the PC app keeps, an on/off switch and a named choice. Questions, sentences with "and" or "then", and anything else answer `null`.
+- **Desktop:** the Change button sends the same sentence through the Atlas bar as ordinary chat, so approval cards and refusals are chat's own. Held while the link is stale. An older PC shows no row.
+- **Phone:** not built yet.

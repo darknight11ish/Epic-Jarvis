@@ -7609,6 +7609,19 @@ listen("screen-captured", (event) => {
   focusInput();
 });
 
+// The Settings window's Change button (settings-ask.js): the owner's own typed
+// sentence, sent as ordinary chat so its answer and any card show here.
+listen("run-setting", (event) => {
+  const text = String(event.payload || "").trim();
+  if (!text) return;
+  if (state.abort || state.inFlight) {
+    showChatNote("Atlas is still answering. Press Change in Settings again once it is done.");
+    return;
+  }
+  pushPromptHistory(text);
+  send(text);
+});
+
 listen("quick-note-summon", (event) => {
   const asked = String(event.payload || "logseq");
   // Alt+Shift+N always asks for Logseq; if the PC is not set up for that,
