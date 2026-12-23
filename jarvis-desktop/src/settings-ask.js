@@ -83,3 +83,6 @@ export function mountSettingsAsk(doc, invoke, wait = WAIT_MS) {
 
   return { hide };
 }
+
+const core = globalThis.__TAURI__?.core;
+if (core && globalThis.document) mountSettingsAsk(document, core.invoke);

@@ -4973,11 +4973,7 @@
     <script type="module" src="switches-on.js"></script>
     <script type="module" src="first-run-settings.js"></script>
     <script type="module" src="settings-search.js"></script>
-    <script type="module">
-      import { mountSettingsAsk } from "./settings-ask.js";
-      const core = globalThis.__TAURI__?.core;
-      if (core) mountSettingsAsk(document, core.invoke);
-    </script>
+    <script type="module" src="settings-ask.js"></script>
     <script type="module" src="settings.js"></script>
 <script type="module" src="feature-directory-ui.js"></script>
     <script type="module" src="focus-presets-settings.js"></script>
