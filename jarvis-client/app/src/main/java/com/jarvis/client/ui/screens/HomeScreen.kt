@@ -214,6 +214,9 @@ private val FACE_PANE_CHROME = 80.dp
  */
 private val MIN_LIST_HEIGHT = 132.dp
 
+/** The face pane when it is too short for a face: the three doors and their edges. */
+private val DOORS_ONLY_HEIGHT = 64.dp
+
 /** Neither pane may be dragged away entirely - each keeps at least this much. */
 private const val MIN_FACE_FRACTION = 0.20f
 private const val MAX_FACE_FRACTION = 0.85f
@@ -1445,7 +1448,11 @@ fun HomeScreen(
     // always on screen - see StatusLine for why that is not negotiable.
     // rememberSaveable, so turning the phone does not snap an open row shut.
     var navOpen by rememberSaveable { mutableStateOf(false) }
-    val navShown = state.navAlwaysShown || navOpen
+    // A short screen (split screen, a phone on its side) has no room to keep
+    // the navigation row open: it folds behind the status line there.
+    val shortScreen = com.jarvis.client.net.ScreenFit.isShort(LocalConfiguration.current.screenHeightDp)
+    val navPinned = state.navAlwaysShown && !shortScreen
+    val navShown = navPinned || navOpen
 
     // The one More menu, shared by the chat composer and the full-screen face
     // bar (the owner's ask of 2026-10-25: one shared menu rather than two that
@@ -1535,7 +1542,6 @@ fun HomeScreen(
     var peekChat by rememberSaveable(state.faceSize) { mutableStateOf(false) }
     val taskShowing = state.activity == Activity.WORKING || state.activity == Activity.PAUSED
     // Landscape or split screen: no height for the face pane (net/ScreenFit).
-    val shortScreen = com.jarvis.client.net.ScreenFit.isShort(LocalConfiguration.current.screenHeightDp)
     val voiceMode = state.faceSize.voiceOnly && state.voiceOffered &&
         !hasPending && !taskShowing && !peekChat && !chatOnly && !shortScreen
 
@@ -1608,7 +1614,7 @@ fun HomeScreen(
             state = state,
             actions = actions,
             navShown = navShown,
-            onNavToggle = if (state.navAlwaysShown) null else { shown -> navOpen = shown },
+            onNavToggle = if (navPinned) null else { shown -> navOpen = shown },
         )
         // Slides, not pops. With a fade alone AnimatedVisibility hands over
         // the row's whole height on the first frame and takes it back on the
@@ -1909,6 +1915,14 @@ fun HomeScreen(
                     val listFloor = with(density) { MIN_LIST_HEIGHT.toPx().roundToInt() }
                     val most = (room - listFloor).coerceAtLeast(0)
                     faceHeight = maxOf(faceHeight, wanted).coerceIn(0, most)
+                    // Too short to draw the face at all: keep just the row of
+                    // doors, and give the rest of the pane to the conversation
+                    // rather than leave a blank gap above a waiting card.
+                    val doorsOnly = with(density) { DOORS_ONLY_HEIGHT.roundToPx() }
+                    val smallestFacePane = with(density) {
+                        (com.jarvis.client.net.ScreenFit.FACE_MIN_DP.dp + FACE_PANE_CHROME).roundToPx()
+                    }
+                    if (faceHeight < smallestFacePane) faceHeight = minOf(faceHeight, doorsOnly)
                     val face = measurables.first { it.layoutId == PANE_FACE }
                         .measure(Constraints.fixed(width, faceHeight))
                     val list = measurables.first { it.layoutId == PANE_LIST }
@@ -2057,41 +2071,6 @@ private fun ConversationList(
         if (state.phoneWatchSign != null) {
             item(key = "phone-watching") { PcWatchingPlate(state.phoneWatchSign, { actions.onStopPhoneWatch(); null }) }
         }
-        // AUTONOMY-PROPOSALS.md §3d. Shown only while the server itself
-        // reports a task running or paused - never while merely thinking
-        // about a chat reply, which WORKING is also used for elsewhere;
-        // that overlap is accepted here the same way the status line's own
-        // THINKING/WORKING merge already is, since a stray control on a
-        // short chat turn costs nothing and hiding it during a real task
-        // would cost the one thing this section exists for.
-        if (state.activity == Activity.WORKING || state.activity == Activity.PAUSED) {
-            item(key = "task-controls") {
-                TaskControlsPlate(paused = state.activity == Activity.PAUSED, actions = actions)
-            }
-        }
-
-        // Quick note is NOT a row in this list any more (2026-11-01). It was
-        // appended at the end, so a tap could open it below the fold - and in
-        // full screen this list is not composed at all. It is now the sheet
-        // [QuickNoteSheet], drawn above both layouts.
-
-        // "Playing on your PC" (2026-09-28): play, pause, next, previous -
-        // greyed while the link is stale (rule 4), no card.
-        item(key = "pc-media") {
-            PcMediaPlate(
-                canAct = state.link == LinkState.CONNECTED && !state.stale,
-                actions = actions,
-            )
-        }
-
-        // "Inbox tidy by voice" (2026-09-28): ten minutes of Undo after a
-        // tidy card was approved. A strip, not a card - it approves nothing.
-        state.inboxTidy?.let { strip ->
-            item(key = "inbox-tidy") {
-                InboxTidyPlate(strip, busy = state.inboxTidyBusy, onUndo = actions.onInboxUndo)
-            }
-        }
-
         if (state.pending.isNotEmpty()) {
             item(key = "approvals-label") {
                 Column {
@@ -2160,6 +2139,41 @@ private fun ConversationList(
                         placementSpec = motion.card(),
                     ),
                 )
+            }
+        }
+
+        // AUTONOMY-PROPOSALS.md §3d. Shown only while the server itself
+        // reports a task running or paused - never while merely thinking
+        // about a chat reply, which WORKING is also used for elsewhere;
+        // that overlap is accepted here the same way the status line's own
+        // THINKING/WORKING merge already is, since a stray control on a
+        // short chat turn costs nothing and hiding it during a real task
+        // would cost the one thing this section exists for.
+        if (state.activity == Activity.WORKING || state.activity == Activity.PAUSED) {
+            item(key = "task-controls") {
+                TaskControlsPlate(paused = state.activity == Activity.PAUSED, actions = actions)
+            }
+        }
+
+        // Quick note is NOT a row in this list any more (2026-11-01). It was
+        // appended at the end, so a tap could open it below the fold - and in
+        // full screen this list is not composed at all. It is now the sheet
+        // [QuickNoteSheet], drawn above both layouts.
+
+        // "Playing on your PC" (2026-09-28): play, pause, next, previous -
+        // greyed while the link is stale (rule 4), no card.
+        item(key = "pc-media") {
+            PcMediaPlate(
+                canAct = state.link == LinkState.CONNECTED && !state.stale,
+                actions = actions,
+            )
+        }
+
+        // "Inbox tidy by voice" (2026-09-28): ten minutes of Undo after a
+        // tidy card was approved. A strip, not a card - it approves nothing.
+        state.inboxTidy?.let { strip ->
+            item(key = "inbox-tidy") {
+                InboxTidyPlate(strip, busy = state.inboxTidyBusy, onUndo = actions.onInboxUndo)
             }
         }
 
