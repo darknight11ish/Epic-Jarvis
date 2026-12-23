@@ -1,5 +1,8 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.net.ChatFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.material3.OutlinedTextField
 import com.jarvis.client.net.ChatBranch
 import com.jarvis.client.ui.theme.glassPage
@@ -2492,6 +2495,9 @@ private fun Conversation(
     // "Fork from here": which message's request is running (one at a time), and
     // the plain sentence a refusal left. The success sentence arrives as [notice].
     var forking by remember(id) { mutableStateOf<Int?>(null) }
+    // "Save to a file": the warning is up, and what the last save said.
+    var saving by remember(id) { mutableStateOf(false) }
+    var savedSaid by remember(id) { mutableStateOf<String?>(null) }
     var forkSaid by remember(id) { mutableStateOf<String?>(notice) }
     // Branch chats: the ticked turn numbers (null: not picking), the question
     // for a cloud branch, and one request at a time.
@@ -2954,7 +2960,27 @@ private fun Conversation(
                     Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.warnInk,
                         modifier = Modifier.liveStatus())
                 }
-                if (loaded != null) {
+                loaded?.let { chat ->
+                    if (saving) {
+                        Text(ChatFile.WARNING, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
+                        Quiet(ChatFile.SAVE, color = chrome.textHi, onClick = {
+                            saving = false
+                            scope.launch {
+                                val name = ChatFile.fileName(chat.title, chat.id)
+                                val ok = withContext(Dispatchers.IO) {
+                                    saveChatFile(context, name, ChatFile.markdown(chat))
+                                }
+                                savedSaid = if (ok) ChatFile.SAVED + name else ChatFile.FAILED
+                            }
+                        })
+                        Quiet(ChatFile.CANCEL, color = chrome.textMid, onClick = { saving = false })
+                    } else {
+                        Quiet(ChatFile.BUTTON, color = chrome.textMid, onClick = { saving = true })
+                    }
+                    savedSaid?.let {
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid,
+                            modifier = Modifier.liveStatus())
+                    }
                     Gap(8)
                     TextInput(
                         value = find,
@@ -3268,5 +3294,36 @@ internal fun HistoryEntrySection(
             Gap(4)
             Quiet("Open History", onClick = onOpen)
         }
+    }
+}
+
+/**
+ * Writes [text] to `Downloads/Jarvis/[name]` through MediaStore. Pending until
+ * the bytes are in, so a failure leaves nothing behind.
+ */
+private fun saveChatFile(context: Context, name: String, text: String): Boolean {
+    val resolver = context.contentResolver
+    var uri: android.net.Uri? = null
+    return runCatching {
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/markdown")
+            put(
+                android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                android.os.Environment.DIRECTORY_DOWNLOADS + "/Jarvis",
+            )
+            put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val inserted = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: return false
+        uri = inserted
+        resolver.openOutputStream(inserted)!!.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        values.clear()
+        values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
+        resolver.update(inserted, values, null, null)
+        true
+    }.getOrElse {
+        uri?.let { failed -> runCatching { resolver.delete(failed, null, null) } }
+        false
     }
 }
