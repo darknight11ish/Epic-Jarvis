@@ -16,6 +16,7 @@
 
 import { saveGlass } from "./glass-look.js";
 import { saveMotionArea, saveMotionStyle } from "./motion.js";
+import { setFont } from "./font-choice.js";
 import { saveSwitchStyle } from "./switch-style.js";
 import { CARD_KEY, saveCardSetting } from "./needs-you-card.js";
 import { saveThumbs } from "./answer-thumbs.js";
@@ -51,6 +52,8 @@ export const PC_KEYS = Object.freeze({
   idle_new: ["30m", "10m", "1h", "4h", "never"],
   // Text size (2026-12-22): a percent of normal, or one step from here.
   text_size: ["90", "100", "120", "130", "150", "bigger", "smaller"],
+  // Font (2026-12-22): this computer's own, in font-choice.js.
+  text_font: ["atlas", "system", "easy"],
   // Thumbs under answers (2026-12-19): answer-thumbs.js.
   answer_thumbs: ["on", "off"],
   answer_steps: ["on", "off"],
@@ -177,6 +180,10 @@ export async function applyAppSetting(change, deps) {
         if (next === null) return "The text is already that size. Nothing changed.";
         deps.setTextSize(next);
         return "";
+      }
+      case "text_font": {
+        const save = typeof deps.saveFont === "function" ? deps.saveFont : setFont;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
       }
       case "progress_box":
         await deps.invoke("set_progress_box", { on });

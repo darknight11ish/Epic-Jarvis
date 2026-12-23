@@ -140,7 +140,7 @@ KINDS = {
         "Update both: run apply-patches.ps1 on the PC, and install the latest app. The steps are in Help: \"How do I update Jarvis?\"",
         "none"),
     "timeout": (
-        "Jarvis took too long to answer.",
+        "Atlas took too long to answer.",
         "Try again in a moment. If it keeps happening, restart Ollama on the PC.",
         "retry"),
     "model_missing": (

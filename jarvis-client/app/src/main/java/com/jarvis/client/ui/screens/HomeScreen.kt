@@ -975,6 +975,8 @@ data class HomeActions(
     /** Put the words in the box on the waiting list instead of sending now. */
     val onQueueFollowUp: () -> Unit = {},
     val onEditQueued: (Long) -> Unit = {},
+    /** "Edit" under a message the owner sent: its words go back into the box. */
+    val onEditMine: (String) -> Unit = {},
     val onRemoveQueued: (Long) -> Unit = {},
     val onSendNextQueued: () -> Unit = {},
     /** The owner's "Send now" on one waiting message ([com.jarvis.client.JarvisRuntime.sendFollowUpNow]). */
@@ -2201,6 +2203,7 @@ private fun ConversationList(
                 // Hidden while "Hide memory lists and chat history" hides the lists:
                 // the thread is the chat's own words (the owner, 2026-09-28).
                 thread = if (state.memoryHidden) emptyList() else state.thread,
+                onEditMine = actions.onEditMine,
                 readOutside = state.readOutside,
                 idleNextLine = state.idleNextLine,
                 waiting = state.chatWaiting,
@@ -4418,6 +4421,7 @@ private fun Reply(
     conversationTurns: Int = 0,
     onNewConversation: () -> Unit = {},
     thread: List<com.jarvis.client.net.ChatHistory.Exchange> = emptyList(),
+    onEditMine: (String) -> Unit = {},
     readOutside: Boolean = false,
     idleNextLine: String? = null,
     waiting: String? = null,
@@ -4513,7 +4517,7 @@ private fun Reply(
             // at once for a chat carried on from History, where nothing new
             // has been asked yet. Shown only - never read aloud, never kept.
             if (thread.isNotEmpty()) {
-                ThreadFold(thread, startOpen = question == null, pins = pins)
+                ThreadFold(thread, startOpen = question == null, pins = pins, onEdit = onEditMine)
                 if (question != null || streaming || text.isNotBlank()) Gap(12)
             }
             if (question != null) {
@@ -4530,6 +4534,7 @@ private fun Reply(
                         modifier = hold,
                     )
                 }
+                Quiet("Edit", color = chrome.textMid) { onEditMine(question) }
                 if (streaming || text.isNotBlank()) Gap(12)
             }
             if (streaming || (question != null && text.isNotBlank())) {
@@ -4636,16 +4641,7 @@ private fun Reply(
                 // upsell belongs.
                 // "Which one?": the answer lists the choices in words; these
                 // are the same ones to tap. Gone when the PC forgets them.
-                if (choices.isNotEmpty() && !crisis) {
-                    androidx.compose.runtime.LaunchedEffect(choices) {
-                        kotlinx.coroutines.delay(com.jarvis.client.net.AnswerChoices.TTL_MS)
-                        onChoicesExpired()
-                    }
-                    Gap(6)
-                    for (choice in choices) {
-                        Quiet("${choice.id}. ${choice.label}", onClick = { onPickChoice(choice.id) })
-                    }
-                }
+                if (!crisis) ChoiceButtons(choices, onPickChoice, onChoicesExpired)
                 // Buttons inside the answer: a tap types words and sends
                 // them, exactly as typing would; it never approves anything.
                 // Since 2026-12-21 a question card: pick, then tick Send (or Skip).
@@ -4668,64 +4664,11 @@ private fun Reply(
                     Gap(6)
                     Quiet(com.jarvis.client.net.CloudCheck.THINK_AGAIN, onClick = onThinkAgain)
                 }
-                val cloudWorth = cloudCard != null && (cloudCard.held ||
-                    (answerAtMs != null && !com.jarvis.client.net.CloudCheck.verdict(text).ok))
-                if (cloudOffer != null && !crisis && cloudWorth) {
-                    // The words come first: "Try the cloud model" only OPENS the
-                    // card that shows the exact text; "Send it" is the yes.
-                    var confirming by remember(cloudOffer, text) { mutableStateOf(false) }
-                    Gap(6)
-                    if (!confirming) {
-                        Text(
-                            com.jarvis.client.net.CloudOffer.LABEL,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.textLo,
-                        )
-                        Gap(2)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Quiet(com.jarvis.client.net.CloudOffer.BUTTON, onClick = { confirming = true })
-                            Spacer(Modifier.width(4.dp))
-                            Quiet("Not now", color = chrome.textLo, onClick = onDismissCloudOffer)
-                        }
-                        Text(
-                            com.jarvis.client.net.CloudOffer.MICRO,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.textLo,
-                        )
-                    } else {
-                        Text(
-                            com.jarvis.client.net.CloudCheck.CARD_LABEL,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.textLo,
-                        )
-                        Gap(2)
-                        Text(
-                            cloudCard?.words.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = chrome.textMid,
-                        )
-                        Gap(2)
-                        Text(
-                            com.jarvis.client.net.CloudCheck.notSentLine(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = chrome.textLo,
-                        )
-                        Gap(2)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Quiet(com.jarvis.client.net.CloudCheck.SEND, onClick = onTryCloud)
-                            Spacer(Modifier.width(4.dp))
-                            Quiet(com.jarvis.client.net.CloudCheck.CANCEL, color = chrome.textLo, onClick = { confirming = false })
-                        }
-                        // "Yes for this session": only when the PC said this
-                        // offer may take it (`session_ok`, 2026-12-19).
-                        val sessionKind = cloudCard?.sessionKind
-                        if (sessionKind != null) {
-                            Quiet(
-                                com.jarvis.client.net.CloudOffer.SESSION_BUTTON,
-                                onClick = { onTryCloudSession(sessionKind) },
-                            )
-                        }
-                    }
+                if (cloudOffer != null && !crisis && cloudWorthShowing(cloudCard, answerAtMs, text)) {
+                    CloudSecondLook(
+                        cloudOffer, cloudCard, text,
+                        onTryCloud, onTryCloudSession, onDismissCloudOffer,
+                    )
                 }
                 // "Used 2 memories": opens the facts this answer used, read
                 // from the PC by id only then (UsedMemoriesPlate.kt).
@@ -4995,6 +4938,7 @@ private fun ThreadFold(
     startOpen: Boolean,
     /** The pin half of each answer's own menu, or null when nothing may be pinned. */
     pins: PinMenu? = null,
+    onEdit: (String) -> Unit,
 ) {
     val chrome = LocalChrome.current
     val words = com.jarvis.client.net.ChatHistory
@@ -5072,6 +5016,7 @@ private fun ThreadFold(
                     modifier = hold,
                 )
             }
+            Quiet("Edit", color = chrome.textMid) { onEdit(pair.question) }
             Gap(6)
             // Each folded answer has its own chevron too (the owner's request
             // of 2026-10-27: a menu "on each chat that has this"), so a pin can

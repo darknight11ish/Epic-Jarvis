@@ -487,6 +487,9 @@ import {
     return Array.isArray(c.turns) ? c.turns : [];
   }
 
+  /** Said before a chat is written to a file, the phone's words too. */
+  var EXPORT_WARNING = "The file is not encrypted: anyone who can open your Downloads folder can read it.";
+
   /** The transcript as plain text - what Copy puts on the clipboard. One
    *  blank line between turns, the words exactly as the PC keeps them. NO
    *  HTML: this is a plain string, handed to `writeText` (never a
@@ -1616,8 +1619,7 @@ import {
         // writer and one clipboard call for both lists.
         var expArch = menuItem(ACTION_LABELS.export, "download");
         expArch.addEventListener("click", function () {
-          closeMenu(false);
-          exportChat(row);
+          askExport(row, anchor);
         });
         var copyArch = menuItem(ACTION_LABELS.copy, "copy");
         copyArch.addEventListener("click", function () {
@@ -1728,8 +1730,7 @@ import {
       // deletes anything, and neither asks a question.
       var exportItem = menuItem(ACTION_LABELS.export, "download");
       exportItem.addEventListener("click", function () {
-        closeMenu(false);
-        exportChat(row);
+        askExport(row, anchor);
       });
       var copyItem = menuItem(ACTION_LABELS.copy, "copy");
       copyItem.addEventListener("click", function () {
@@ -1920,6 +1921,32 @@ import {
       menu.appendChild(note);
       menu.appendChild(yes);
       menu.appendChild(keep);
+      place(menu, anchor);
+      var first = menu.querySelector("button");
+      if (first) first.focus();
+    }
+
+    /* ---- save to a file, after saying it is not encrypted ---- */
+
+    /** History is kept encrypted; a saved file is not, so the press that
+     *  writes one comes after that sentence (the owner, 2026-12-23). */
+    function askExport(row, anchor) {
+      menu.textContent = "";
+      var note = el("div", "hh-note", EXPORT_WARNING);
+      note.setAttribute("id", "hh-export-note");
+      var yes = menuItem(ACTION_LABELS.export, "download");
+      yes.setAttribute("aria-describedby", "hh-export-note");
+      yes.addEventListener("click", function () {
+        closeMenu(false);
+        exportChat(row);
+      });
+      var no = menuItem("Cancel", "close");
+      no.addEventListener("click", function () {
+        closeMenu(true);
+      });
+      menu.appendChild(note);
+      menu.appendChild(yes);
+      menu.appendChild(no);
       place(menu, anchor);
       var first = menu.querySelector("button");
       if (first) first.focus();

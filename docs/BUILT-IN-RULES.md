@@ -35,8 +35,8 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - **I ask more after reading outside text.** After I read a web page, email or file, saving a note asks first, even if it normally would not.  
   *Who and when:* It was decided on 24 September 2026, after safety research.  
   *Change it:* This one is fixed: no switch turns it off.
-- **The phone cannot browse for new AI models.** On the phone you can switch between models you have, or type the exact name of a new one. There is no list of new models to scroll.  
-  *Who and when:* You allowed switching on 18 September 2026 and installing by name on 20 September 2026.  
+- **A new AI model needs your yes.** Switching or installing a model raises an approval card, on the phone as on the PC. The phone may also show a list of new models to browse.  
+  *Who and when:* You allowed switching from the phone on 18 September 2026, installing by name on 20 September 2026 and browsing the list on 23 December 2026.  
   *Change it:* There is no switch for it. Changing it means changing Atlas itself.
 - **Making me ask less needs a checked yes.** Making me stricter happens at once. Making me ask less takes one card that you check with Windows Hello on the PC or your fingerprint or PIN on the phone. Turning Lockdown off is done on the PC.  
   *Who and when:* You chose on 26 September 2026 that this is done on the PC only. On 13 December 2026 you let the phone ask too, with a checked card.  
@@ -95,8 +95,8 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## Phone, PC and Android limits
 
-- **Some things are not on the phone.** The phone has no list of new models to browse, no editing of the memory map and no deep settings editing. It can show a picture of memory that you can only look at.  
-  *Who and when:* The record does not say who decided it. It is a standing rule of the project. On 26 October 2026 you allowed the look-only memory picture.  
+- **The phone may do more than it used to.** The phone may browse the model list, edit the memory map and edit deep settings, with the same approval cards as the PC. Allowed does not always mean built yet. Still not on the phone: approving in bulk and clearing a rush latch.  
+  *Who and when:* You decided it on 23 December 2026. It replaced an older limit.  
   *Change it:* There is no switch for it. Changing it means changing Atlas itself.
 - **Your PC turns speech into words.** The phone sends what you say to your PC to be written down. The one exception: while the PC cannot be reached, the talk button on an unlocked phone may do it on the phone, and sends nothing.  
   *Who and when:* The record does not say who decided it. It is a standing rule of the project. On 14 December 2026 you chose the exception for when the PC is off.  
@@ -113,6 +113,8 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 
 ## What changed, newest first
 
+- 23 December 2026, A new AI model needs your yes: You allowed the phone to browse the list of new models.
+- 23 December 2026, The phone may do more than it used to: You allowed the model list, memory map editing and deep settings on the phone.
 - 22 December 2026, Private things stay on your PC: You allowed one exception: an email or file result in Atlas Live may go to an online AI, after a card every time.
 - 22 December 2026, Plain corrections happen at once, with Undo: You loosened it: everyday facts are corrected at once, with Undo.
 - 22 December 2026, Old chats are for you, not the AI: You chose to let the AI on your PC read old chats when you ask about the past. Planned, not built yet.
@@ -123,10 +125,10 @@ In the "Who and when" lines, "you" means the owner. "Not recorded" means the rec
 - 17 November 2026, One preset's model at a time: Replaced the older plan of one model per graphics card.
 - 2 November 2026, Facts must use your own words: You picked a switch that lets reworded facts save.
 - 28 October 2026, Crisis conversations are never learned from: Crisis messages are also kept away from online AI.
-- 26 October 2026, Some things are not on the phone: You allowed a look-only picture of memory on the phone.
+- 26 October 2026, The phone may do more than it used to: You allowed a look-only picture of memory on the phone.
 - 28 September 2026, Atlas is not for sale: You said Atlas will never be sold.
 - 25 September 2026, Everyday facts about other people save by themselves: Everyday facts about other people now save by themselves.
 - 24 September 2026, Atlas learns only from your own words: You made learning from your own words automatic.
-- 20 September 2026, The phone cannot browse for new AI models: You allowed installing a model by name from the phone.
-- 18 September 2026, The phone cannot browse for new AI models: You allowed switching models from the phone.
+- 20 September 2026, A new AI model needs your yes: You allowed installing a model by name from the phone.
+- 18 September 2026, A new AI model needs your yes: You allowed switching models from the phone.
 - 17 September 2026, Keys are kept secret: You allowed keys. Before that they were banned.

@@ -358,7 +358,7 @@
    "action": "retry",
    "button": "Try again",
    "fix": "Try again in a moment. If it keeps happening, restart Ollama on the PC.",
-   "says": "Jarvis took too long to answer."
+   "says": "Atlas took too long to answer."
   },
   "token_wrong": {
    "action": "connection",

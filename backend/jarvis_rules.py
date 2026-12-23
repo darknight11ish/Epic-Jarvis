@@ -302,15 +302,17 @@ RULES = (
        "you", "It was decided on 24 September 2026, after safety research.", _KEEP,
        ("docs/DECISIONS.md", "Note-writing waits for a yes after outside text"),
        r"outside text|web ?pages?|hidden instructions|prompt injection|notes?"),
-    _r("catalogue", "asking", "The phone cannot browse for new AI models",
-       "On the phone you can switch between models you have, or type the exact name of a "
-       "new one. There is no list of new models to scroll.",
+    _r("catalogue", "asking", "A new AI model needs your yes",
+       "Switching or installing a model raises an approval card, on the phone as on the PC. "
+       "The phone may also show a list of new models to browse.",
        "A download is large and changes your PC, so it is meant to be a deliberate step.",
-       "you", "You allowed switching on 18 September 2026 and installing by name on 20 "
-       "September 2026.", _CODE,
-       ("CLAUDE.md", "there is no catalogue to scroll or search"),
+       "you", "You allowed switching from the phone on 18 September 2026, installing by name "
+       "on 20 September 2026 and browsing the list on 23 December 2026.", _CODE,
+       ("CLAUDE.md", "the phone may browse the model list"),
        r"(?:ai )?models?(?: on (?:my|the) phone)?|installing models?",
-       changed=(("2026-09-18", "You allowed switching models from the phone."), ("2026-09-20", "You allowed installing a model by name from the phone."),)),
+       changed=(("2026-09-18", "You allowed switching models from the phone."),
+                ("2026-09-20", "You allowed installing a model by name from the phone."),
+                ("2026-12-23", "You allowed the phone to browse the list of new models."),)),
 
     _r("loosen_checked", "asking", "Making me ask less needs a checked yes",
        "Making me stricter happens at once. Making me ask less takes one card that you "
@@ -336,16 +338,18 @@ RULES = (
        r"scheduled modes?|standing approvals?|schedules?",
        changed=(("2026-12-22", "New: one approval card can cover a scheduled mode."),)),
 
-    _r("phone_limits", "limits", "Some things are not on the phone",
-       "The phone has no list of new models to browse, no editing of the memory map and no "
-       "deep settings editing. It can show a picture of memory that you can only look at.",
-       "These are large or hard to undo, so they are kept on the PC.",
-       "unrecorded", "It is a standing rule of the project. On 26 October 2026 you allowed "
-       "the look-only memory picture.", _CODE,
-       ("CLAUDE.md", "do not build the model catalogue, the memory graph, or deep"),
+    _r("phone_limits", "limits", "The phone may do more than it used to",
+       "The phone may browse the model list, edit the memory map and edit deep settings, "
+       "with the same approval cards as the PC. Allowed does not always mean built yet. "
+       "Still not on the phone: approving in bulk and clearing a rush latch.",
+       "You asked for the phone to have them.",
+       "you", "You decided it on 23 December 2026. It replaced an older limit.", _CODE,
+       ("CLAUDE.md", "the phone may browse the model list"),
        r"memory (?:map|graph)(?: on (?:my|the) phone)?|(?:deep )?(?:config|settings) editing|phone limits?",
        why_asks=r"(?:edit|change)\b.{0,20}\b(?:memory (?:map|graph)|galaxy)\b.{0,20}\bphone",
-       changed=(("2026-10-26", "You allowed a look-only picture of memory on the phone."),)),
+       changed=(("2026-10-26", "You allowed a look-only picture of memory on the phone."),
+                ("2026-12-23", "You allowed the model list, memory map editing and deep "
+                               "settings on the phone."),)),
     _r("phone_speech", "limits", "Your PC turns speech into words",
        "The phone sends what you say to your PC to be written down. The one exception: "
        "while the PC cannot be reached, the talk button on an unlocked phone may do it "

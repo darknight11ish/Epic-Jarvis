@@ -78,6 +78,14 @@ _ABOUT = re.compile(
     r"|\b(can|could|how do) (i|we)\b|\bis there\b")
 
 
+#: Words that make a sentence a question. One that never mentions Atlas gets facts
+#: only if it asks something: a long "write a function ..." request matched two
+#: feature rows by chance, and reading their switches held the answer for over a
+#: minute (field test 2026-12-23).
+_ASKS = re.compile(r"\?\s*$|^(?:so |and |ok |hey )?(?:what|how|why|where|when|which|who|is|are|"
+                   r"am|does|do|did|has|have|will|would|should|could|can)\b")
+
+
 def _norm(text) -> str:
     return " ".join(re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).split())
 
@@ -293,6 +301,8 @@ def note_for(question: str) -> str:
         return (HEAD + "\n- " + rules)[:MAX_CHARS]
     new = whats_new(s)
     about = bool(_ABOUT.search(s))
+    if not (new or about or _ASKS.search(s)):
+        return ""
     parts = []
     for wanted, read in _READINGS if (new or about) else ():
         if re.search(wanted, s):

@@ -1,0 +1,1 @@
+- **Testing Atlas no longer sets timers on your PC.** A test could write a five-minute timer into your real schedule, which then rang.
