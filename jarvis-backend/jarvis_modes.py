@@ -12,6 +12,16 @@ change at once, with no card:
     formality  how it addresses you            (`jarvis_manner` dial: casual / warm_peer / ...)
     humor      how much it jokes               (`jarvis_manner` dial: 0 - 3)
     layout     the desktop's whole screen      (`jarvis_ui_layout`: simple / cockpit / ...)
+    motion     how much moves on screen        (each app's own Motion setting)
+    theme      the colours                     (each app's own theme)
+
+EACH MODE HAS A DEFAULT LOOK, AND THE OWNER CHANGES IT (2026-12-23). `motion`
+and `theme` are kept by each app, so this module only NAMES them: the answer
+carries `mode_look` in X-Jarvis-Route and the app that asked applies it,
+remembers what it had, and puts it back on "undo that mode". The app never
+overrides still movement or the high contrast theme the owner chose. "use still
+movement in study mode" changes a mode's own default; "reset study mode" puts
+it back.
 
 THE GUARDRAIL, WHICH IS THE POINT. A mode may only hold keys from that list. Every
 one is a setting that already changes at once, wording or look only, and never
@@ -73,7 +83,11 @@ except Exception:                                     # pragma: no cover - tests
 
 #: The ONLY keys a mode may hold, in the order they are said. Adding one is an
 #: owner decision (it must be a no-card, instant, non-loosening setting).
-KEYS = ("style", "words", "brevity", "formality", "humor", "layout")
+KEYS = ("style", "words", "brevity", "formality", "humor", "layout", "motion", "theme")
+#: The keys an app keeps, not this PC: named in `mode_look`, never written here.
+LOOK_KEYS = ("motion", "theme")
+#: The keys the owner may change on any mode, built-in or their own.
+OWN_LOOK = ("layout", "motion", "theme")
 
 #: Names chat must leave to the features that already own them ("focus mode" is
 #: the focus session, "power mode" is the power settings, and so on).
@@ -88,19 +102,23 @@ RESERVED = frozenset({
 BUILTIN = {
     "study": {
         "about": "slow, plain and thorough, with bullets for long answers",
-        "values": {"style": "bullets", "words": "simple", "brevity": "thorough"},
+        "values": {"style": "bullets", "words": "simple", "brevity": "thorough",
+                   "layout": "studio", "motion": "calm"},
     },
     "travel": {
         "about": "short answers in everyday words on a simple screen",
-        "values": {"style": "auto", "words": "simple", "brevity": "concise", "layout": "simple"},
+        "values": {"style": "auto", "words": "simple", "brevity": "concise", "layout": "simple",
+                   "motion": "calm"},
     },
     "evening": {
         "about": "relaxed and brief, with a lighter tone",
-        "values": {"brevity": "concise", "formality": "casual", "humor": 1},
+        "values": {"brevity": "concise", "formality": "casual", "humor": 1,
+                   "layout": "cockpit", "motion": "calm", "theme": "reactor"},
     },
     "brief": {
         "about": "the shortest answers, bullets when there are several things",
-        "values": {"style": "bullets", "brevity": "concise"},
+        "values": {"style": "bullets", "brevity": "concise", "layout": "onebox",
+                   "motion": "standard"},
     },
 }
 
@@ -111,7 +129,8 @@ LAYOUT_NAMES = {"simple": "Simple", "onebox": "One box", "cockpit": "Just Talk",
 LIFETIME_NOTE_S = 0          # a mode has no timer: it stays until undone or replaced
 
 _LABEL = {"style": "long answers", "words": "words", "brevity": "answer length",
-          "formality": "tone", "humor": "humour", "layout": "desktop screen"}
+          "formality": "tone", "humor": "humour", "layout": "desktop screen",
+          "motion": "movement", "theme": "colours"}
 _VALUE_WORDS = {
     "style": {"auto": "bullets when long", "bullets": "bullets", "prose": "no bullets"},
     "words": {"normal": "normal", "simple": "simple, everyday"},
@@ -119,6 +138,9 @@ _VALUE_WORDS = {
     "formality": {"casual": "casual", "warm_peer": "warm", "formal_butler": "formal",
                   "tactical": "plain and direct"},
     "humor": {0: "none", 1: "a little", 2: "dry", 3: "playful"},
+    "motion": {"still": "still", "calm": "calm", "standard": "standard", "lively": "lively",
+               "liquid": "liquid", "scifi": "sci-fi"},
+    "theme": {"reactor": "dark", "daylight": "light", "contrast": "high contrast"},
 }
 
 _LOCK = threading.RLock()
@@ -153,10 +175,12 @@ def _load() -> dict:
             active = raw.get("active") if isinstance(raw.get("active"), dict) else None
             rules = [r for r in (raw.get("rules") or []) if _rule_ok(r)]
             dismissed = raw.get("dismissed") if isinstance(raw.get("dismissed"), dict) else {}
-            return {"custom": custom, "active": active, "rules": rules, "dismissed": dismissed}
+            looks = raw.get("looks") if isinstance(raw.get("looks"), dict) else {}
+            return {"custom": custom, "active": active, "rules": rules, "dismissed": dismissed,
+                    "looks": looks}
     except Exception:
         pass
-    return {"custom": {}, "active": None, "rules": [], "dismissed": {}}
+    return {"custom": {}, "active": None, "rules": [], "dismissed": {}, "looks": {}}
 
 
 def _save(data: dict) -> None:
@@ -231,6 +255,8 @@ def _valid(key: str, value) -> bool:
         return isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 3
     if key == "layout":
         return value in LAYOUT_NAMES
+    if key in LOOK_KEYS:
+        return isinstance(value, str) and value in _VALUE_WORDS[key]
     return False
 
 
@@ -248,7 +274,8 @@ def clean(values) -> dict:
 def _slug(name: str) -> str:
     n = re.sub(r"[^a-z0-9 ]+", " ", str(name or "").lower())
     n = re.sub(r"^(?:my|the|a)\s+", "", " ".join(n.split()))
-    return re.sub(r"\s+mode$", "", n).strip()
+    n = re.sub(r"\s+mode$", "", n).strip()
+    return "study" if n == "school" else n              # "school mode" is Study mode
 
 
 def valid_name(name: str) -> bool:
@@ -267,6 +294,16 @@ def all_modes(data: Optional[dict] = None) -> dict:
         v = clean(vals)
         if v:
             out[n] = {"about": "your own", "values": v, "builtin": False}
+    for n, changes in (data.get("looks") or {}).items():
+        if n not in out or not isinstance(changes, dict):
+            continue
+        for k in OWN_LOOK:
+            if k not in changes:
+                continue
+            if changes[k] == "":                    # "keep my own": the mode leaves it alone
+                out[n]["values"].pop(k, None)
+            elif _valid(k, changes[k]):
+                out[n]["values"][k] = changes[k]
     return out
 
 
@@ -294,7 +331,7 @@ def preview_words(name: str) -> str:
         if key not in mode["values"]:
             continue
         want = mode["values"][key]
-        if key == "layout":
+        if key == "layout" or key in LOOK_KEYS:
             lines.append(f"- {_LABEL[key]}: switch to {_say_value(key, want)}")
         elif now.get(key) == want:
             lines.append(f"- {_LABEL[key]}: {_say_value(key, want)} (already)")
@@ -309,6 +346,20 @@ def preview_words(name: str) -> str:
 # --------------------------------------------------------------------------
 #   Apply, undo, save, forget
 # --------------------------------------------------------------------------
+
+_PENDING = threading.local()
+
+
+def _set_look(look: Optional[dict]) -> None:
+    _PENDING.look = look
+
+
+def take_look() -> Optional[dict]:
+    """The `mode_look` the last apply or undo on this turn asks the app for."""
+    look = getattr(_PENDING, "look", None)
+    _PENDING.look = None
+    return look
+
 
 def _layout_handle(text: str) -> Optional[str]:
     try:
@@ -336,7 +387,7 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
         layout_changed = bool(prior and prior.get("layout_changed"))
     changed, failed = [], []
     for key in KEYS:
-        if key not in values or key == "layout":
+        if key not in values or key == "layout" or key in LOOK_KEYS:
             continue
         want = values[key]
         if before.get(key) == want:
@@ -347,6 +398,9 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
             changed.append(key)
         else:
             failed.append(f"{_LABEL[key]} ({why})")
+    look = {k: values[k] for k in LOOK_KEYS if k in values}
+    # Always named, even when empty: the app puts back what the last mode set.
+    _set_look({"apply": look})
     layout_said = ""
     if "layout" in values:
         layout_said = layout_handler(f"switch to the {LAYOUT_NAMES[values['layout']]} layout") or ""
@@ -364,6 +418,10 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
         parts.append("Your wording settings were already that way.")
     if layout_said:
         parts.append(layout_said.replace(" Say \"undo that layout change\" to put it back.", ""))
+    if look:
+        parts.append("On this device: " + ", ".join(
+            f"{_LABEL[k]} to {_say_value(k, look[k])}" for k in look)
+            + " (still movement and high contrast, if you chose them, stay).")
     if failed:
         parts.append("I could not set: " + "; ".join(failed) + ". The rest is done.")
     parts.append("Say \"undo that mode\" to put everything back.")
@@ -382,10 +440,11 @@ def undo(*, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
     snapshot = active.get("snapshot") if isinstance(active.get("snapshot"), dict) else {}
     back, failed = [], []
     for key in KEYS:
-        if key == "layout" or key not in snapshot:
+        if key == "layout" or key in LOOK_KEYS or key not in snapshot:
             continue
         ok, why = _write_one(key, snapshot[key])
         (back if ok else failed).append(_LABEL[key] if ok else f"{_LABEL[key]} ({why})")
+    _set_look({"undo": True})
     layout_said = ""
     if active.get("layout_changed"):
         layout_said = layout_handler("undo that layout change") or ""
@@ -441,6 +500,36 @@ def forget(name: str) -> str:
             data["active"] = None
         _save(data)
     return f"Forgot {slug.title()} mode."
+
+
+def set_own_look(name: str, key: str, value: str) -> str:
+    """The owner changes one mode's default look. `value` "" means "leave mine"."""
+    slug = _slug(name)
+    if slug not in all_modes():
+        return f"I do not have a mode called {slug}. Say \"what modes do I have\"."
+    if key not in OWN_LOOK or (value and not _valid(key, value)):
+        return "A mode cannot hold that."
+    with _LOCK:
+        data = _load()
+        data.setdefault("looks", {}).setdefault(slug, {})[key] = value
+        _save(data)
+    what = f"uses {_say_value(key, value)} for {_LABEL[key]}" if value \
+        else f"leaves your {_LABEL[key]} as it is"
+    return (f"{slug.title()} mode now {what}. It takes effect the next time you start it. "
+            f"Say \"reset {slug} mode\" for the original.")
+
+
+def reset_look(name: str) -> str:
+    slug = _slug(name)
+    with _LOCK:
+        data = _load()
+        if slug not in all_modes(data):
+            return f"I do not have a mode called {slug}."
+        had = data.get("looks", {}).pop(slug, None)
+        _save(data)
+    if had is None:
+        return f"{slug.title()} mode already has its original look."
+    return f"{slug.title()} mode has its original look again."
 
 
 def list_words() -> str:
@@ -711,6 +800,53 @@ def parse_rule(t: str) -> Optional[dict]:
 
 
 
+_WHICH = r"(?:my\s+|the\s+)?(?P<name>[a-z][a-z0-9 ]{0,30}?)\s+mode"
+_IN = r"\s+(?:in|for|during)\s+" + _WHICH + "$"
+_SET_MOTION = re.compile(
+    _LEAD + r"(?:use|set|make it)\s+(?P<v>still|calm|standard|normal|lively|liquid|sci-?fi)\s+"
+    r"(?:movement|motion|animations?)" + _IN)
+_SET_THEME = re.compile(
+    _LEAD + r"(?:use|set)\s+(?:the\s+|a\s+)?(?P<v>dark|light|high contrast)\s+(?:theme|colou?rs)" + _IN)
+_SET_LAYOUT = re.compile(
+    _LEAD + r"(?:use|set)\s+(?:the\s+)?(?P<v>simple|one box|just talk|custom grid|face only)\s+"
+    r"(?:layout|screen)" + _IN)
+_KEEP = re.compile(
+    _LEAD + r"(?:keep my own|don't change (?:my\s+|the\s+)?|do not change (?:my\s+|the\s+)?|"
+    r"leave (?:my\s+|the\s+)?)\s*(?P<v>movement|motion|animations?|theme|colou?rs|screen|layout)"
+    r"(?:\s+alone|\s+as it is)?" + _IN)
+_RESET = re.compile(_LEAD + r"(?:reset|restore)\s+" + _WHICH + r"(?:'s\s+look)?$")
+_MOTION_VALUES = {"normal": "standard", "sci-fi": "scifi"}
+_THEME_VALUES = {"dark": "reactor", "light": "daylight", "high contrast": "contrast"}
+
+
+def parse_look(t: str) -> Optional[dict]:
+    """A sentence that changes ONE mode's own look, or None."""
+    m = _RESET.match(t)
+    if m and find_mode(m.group("name")):
+        return {"act": "reset", "name": find_mode(m.group("name"))}
+    for rx, key in ((_SET_MOTION, "motion"), (_SET_THEME, "theme"), (_SET_LAYOUT, "layout"),
+                    (_KEEP, "")):
+        m = rx.match(t)
+        if not m:
+            continue
+        name = find_mode(m.group("name"))
+        if not name:
+            return None
+        v = m.group("v")
+        if key == "motion":
+            value = _MOTION_VALUES.get(v, v.replace("sci fi", "scifi"))
+        elif key == "theme":
+            value = _THEME_VALUES[v]
+        elif key == "layout":
+            value = {n.lower(): k for k, n in LAYOUT_NAMES.items()}[v]
+        else:
+            value = ""
+            key = ("motion" if v.startswith(("mov", "mot", "anim"))
+                   else "theme" if v.startswith(("theme", "colo")) else "layout")
+        return {"act": "look", "name": name, "key": key, "value": value}
+    return None
+
+
 def parse(text: str) -> Optional[dict]:
     """The sentence as `{"act": ..., "name": ...}`, or None when it is not about a
     mode. Whole sentences only; a name that is not a known mode is not ours."""
@@ -718,6 +854,9 @@ def parse(text: str) -> Optional[dict]:
     if not t or "mode" not in t and not re.search(r"back to normal|put (?:everything|it all) back", t) \
             and not _RULE_LIST.match(t):
         return None
+    look = parse_look(t)
+    if look is not None:
+        return look
     rule = parse_rule(t)
     if rule is not None:
         return rule
@@ -759,6 +898,11 @@ def handle(text: str) -> Optional[str]:
     if got is None:
         return None
     act, name = got["act"], got["name"]
+    _set_look(None)
+    if act == "look":
+        return set_own_look(name, got["key"], got["value"])
+    if act == "reset":
+        return reset_look(name)
     if act == "rules":
         return rules_words()
     if act == "rule":

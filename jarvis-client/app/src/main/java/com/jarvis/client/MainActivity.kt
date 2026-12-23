@@ -2471,6 +2471,29 @@ class MainActivity : FragmentActivity() {
         // so it stops following the system, exactly like the theme picker. The
         // PC's answer already says what changed and how to undo it; a notice
         // appears only when nothing could change. Consumed once.
+        // A mode's own movement and colours (X-Jarvis-Route `mode_look`,
+        // ModeLookRoute, 2026-12-23). Still movement and high contrast stay.
+        val modeLookWish by chat.modeLookChange.collectAsState()
+        LaunchedEffect(modeLookWish) {
+            val change = modeLookWish ?: return@LaunchedEffect
+            chat.consumeModeLookChange()
+            val look = appearance.look.value
+            val plan = com.jarvis.client.net.ModeLookRoute.plan(
+                change,
+                look.motionChoice.style.id,
+                appearance.chrome.value.id,
+                appearance.followSystem.value,
+                com.jarvis.client.net.ModeLookRoute.Kept.decode(appearance.modeLookKept),
+            )
+            plan.motion?.let { id ->
+                com.jarvis.client.ui.theme.MotionStyle.entries.firstOrNull { it.id == id }?.let { style ->
+                    appearance.setLook(look.copy(motionChoice = look.motionChoice.copy(style = style)))
+                }
+            }
+            plan.theme?.let { appearance.setTheme(Themes.byId(it)) }
+            plan.follow?.let { appearance.setFollowSystem(it) }
+            appearance.modeLookKept = plan.kept?.encode()
+        }
         val appSettingWish by chat.appSettingChange.collectAsState()
         LaunchedEffect(appSettingWish) {
             val change = appSettingWish ?: return@LaunchedEffect

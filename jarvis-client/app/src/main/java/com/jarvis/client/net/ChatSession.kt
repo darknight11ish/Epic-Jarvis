@@ -609,6 +609,15 @@ class ChatSession(
         _appSettingChange.value = null
     }
 
+    private val _modeLookChange = MutableStateFlow<ModeLookRoute.Change?>(null)
+
+    /** A mode's look for this phone ([ModeLookRoute]), or null. */
+    val modeLookChange: StateFlow<ModeLookRoute.Change?> = _modeLookChange.asStateFlow()
+
+    fun consumeModeLookChange() {
+        _modeLookChange.value = null
+    }
+
     private val _faceTuningChange = MutableStateFlow<String?>(null)
 
     /**
@@ -889,6 +898,7 @@ class ChatSession(
         _menuChange.value = null
         _screenshotChange.value = null
         _appSettingChange.value = null
+        _modeLookChange.value = null
         _callRecordDirective.value = null
         _fileUnder.value = null
         _topicPick.value = null
@@ -1134,6 +1144,8 @@ class ChatSession(
                         // "Turn off the app lock", "switch to the light theme":
                         // one of this phone's own settings (AppSettingRoute).
                         _appSettingChange.value = AppSettingRoute.fromRoute(routeHeader)
+                        // A mode's movement and colours, for this phone.
+                        _modeLookChange.value = ModeLookRoute.fromRoute(routeHeader)
                         // "Record call" (2026-11-04): arm or stop this phone's
                         // call recorder. A machine directive, read from the
                         // same header - nothing is said on screen by it.
@@ -1570,6 +1582,7 @@ class ChatSession(
         _openSettings.value = null
         _menuChange.value = null
         _screenshotChange.value = null
+        _modeLookChange.value = null
         _appSettingChange.value = null
         _callRecordDirective.value = null
         _fileUnder.value = null

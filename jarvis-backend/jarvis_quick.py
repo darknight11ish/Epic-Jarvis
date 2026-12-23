@@ -25406,13 +25406,15 @@ def _modes(s: str) -> Optional[Intent]:
 
 
 def _run_modes(intent: Intent) -> Result:
+    look = None
     try:
         import jarvis_modes as MODES
         said = MODES.handle(intent.f.get("words", ""))
+        look = MODES.take_look()
     except Exception:                       # noqa: BLE001 - said, not hidden
         said = None
     return Result(said or "I could not change that mode just now. Nothing was changed.",
-                  intent.name)
+                  intent.name, mode_look=look)
 
 
 def _self_answers(s: str) -> Optional[Intent]:
@@ -46165,6 +46167,9 @@ class Result:
     # jarvis_settings_registry.APP_SETTINGS): {"key", "value"} for the app
     # that asked to apply to itself. None for every other answer.
     app_setting: Optional[dict] = None
+    # A mode's look (jarvis_modes, 2026-12-23): {"apply": {"motion", "theme"}} or
+    # {"undo": true} for the app that asked, which remembers what it had.
+    mode_look: Optional[dict] = None
     # "allow screenshots" / "block screenshots again" (2026-12-11): "allow" or
     # "block", for the PHONE that heard it to apply to its own Security
     # setting (allowing asks its fingerprint or PIN). None otherwise.
@@ -52925,9 +52930,11 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
         import jarvis_surface as SURFACE
         surface = str(client_surface or "").lower()
         surface = surface if surface in ("phone", "desktop") else SURFACE.current()
+        MODES.take_look()                   # nothing left over from another turn
         line = MODES.tick(time.time() if now is None else now, surface)
         if line:
             res.reply = f"{line}\n\n{res.reply}"
+            res.mode_look = MODES.take_look() or res.mode_look
     except Exception:                       # noqa: BLE001 - a rule never breaks a reply
         pass
     return res
@@ -53491,6 +53498,8 @@ def route_fields(res: Result) -> dict:
         # An app's own setting by chat or Live (2026-12-12): the app that
         # asked applies it to itself; every other reader ignores the key.
         out["app_setting"] = dict(res.app_setting)
+    if res.mode_look:
+        out["mode_look"] = dict(res.mode_look)
     if res.screenshots is not None:
         out["screenshots"] = res.screenshots
     if res.menu_visibility:

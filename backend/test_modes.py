@@ -50,13 +50,13 @@ X._layout_handle = lambda text: (LAYOUTS.append(text) or
                                   if text.startswith("switch") else "Done - put it back."))
 
 # --- 1. the guardrail --------------------------------------------------------
-check("a mode can hold exactly six keys",
-      X.KEYS == ("style", "words", "brevity", "formality", "humor", "layout"))
+check("a mode can hold exactly eight keys",
+      X.KEYS == ("style", "words", "brevity", "formality", "humor", "layout", "motion", "theme"))
 dirty = {"style": "bullets", "web_search": True, "approvals": "never", "api_key": "x",
          "asks_first": "off", "brevity": "enormous", "humor": 9, "layout": "simple", "words": "simple"}
-check("anything that is not one of the six, or has a bad value, is dropped",
+check("anything that is not one of the eight, or has a bad value, is dropped",
       X.clean(dirty) == {"style": "bullets", "layout": "simple", "words": "simple"})
-check("no built-in mode holds anything outside the six",
+check("no built-in mode holds anything outside the eight",
       all(set(m["values"]) <= set(X.KEYS) and X.clean(m["values"]) == m["values"]
           for m in X.BUILTIN.values()))
 words = set(sum(([k.lower() for k in m["values"]] for m in X.BUILTIN.values()), []))
@@ -245,6 +245,37 @@ res = Q.answer_turn({"messages": [{"role": "user", "content": "what time is it",
                     now=base + 9000, client_surface="phone")
 check("a private chat never checks rules", res is None or "because of your rule" not in res.reply)
 reset()
+
+# --- each mode's own look (2026-12-23) ----------------------------------------
+reset()
+check("'school mode' is study mode", (X.parse("start school mode") or {}).get("name") == "study")
+X.handle("start school mode")
+check("study names movement calm for the app",
+      X.take_look() == {"apply": {"motion": "calm"}})
+check("the look is offered once", X.take_look() is None)
+X.handle("undo that mode")
+check("undo asks the app to put its look back", X.take_look() == {"undo": True})
+X.handle("start evening mode")
+check("evening is calm and dark",
+      X.take_look() == {"apply": {"motion": "calm", "theme": "reactor"}})
+X.handle("undo that mode")
+X.take_look()
+X.handle("use still movement in study mode")
+X.handle("use the light theme in study mode")
+X.handle("don't change my screen in study mode")
+study = X.all_modes()["study"]["values"]
+check("the owner's look replaces the default", study["motion"] == "still"
+      and study["theme"] == "daylight" and "layout" not in study)
+X.handle("start study mode")
+check("and is what the app is told",
+      X.take_look() == {"apply": {"motion": "still", "theme": "daylight"}})
+X.handle("undo that mode")
+X.handle("reset study mode")
+check("reset puts the original back",
+      X.all_modes()["study"]["values"]["motion"] == "calm"
+      and X.all_modes()["study"]["values"]["layout"] == "studio"
+      and "theme" not in X.all_modes()["study"]["values"])
+check("a mode that does not exist is not ours", X.parse("use still movement in pirate mode") is None)
 
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")
 sys.exit(1 if FAILS else 0)

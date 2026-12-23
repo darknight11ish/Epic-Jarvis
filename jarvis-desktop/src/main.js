@@ -291,6 +291,7 @@ import { DEVICE_CHANGES, LOOK_CHANGES, stepLook, stepTuning } from "./animal-sha
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
 import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
+import { applyModeLook, parseModeLook } from "./mode-look.js";
 import { markLabels, thumbsOn } from "./answer-thumbs.js";
 import { addStep, finishSteps, paintSteps, stepsOn } from "./answer-steps.js";
 import { paintUsage, usageFromLine, usageOn } from "./answer-usage.js";
@@ -1952,6 +1953,7 @@ function applyHeaderRoute(route) {
   openSettingsFromRoute(state.turnRoute);
   applyFaceTuningFromRoute(state.turnRoute);
   applyAppSettingFromRoute(state.turnRoute);
+  applyModeLookFromRoute(state.turnRoute);
   cloudOfferFromRoute(state.turnRoute);
   state.choices = Array.isArray(state.turnRoute?.choices) ? state.turnRoute.choices : [];
   openBrainFromRoute(state.turnRoute);
@@ -2091,6 +2093,17 @@ function applyAppSettingFromRoute(route) {
       requestAnimationFrame(() => requestAnimationFrame(() => syncWindowHeight()));
     },
   })
+    .then((line) => { if (line) announce(line, "assertive"); })
+    .catch(() => {});
+}
+
+/**
+ * A mode's own movement and colours (`mode_look`, mode-look.js, 2026-12-23).
+ */
+function applyModeLookFromRoute(route) {
+  const change = parseModeLook(route);
+  if (!change) return;
+  applyModeLook(change, { invoke: invokeStrict })
     .then((line) => { if (line) announce(line, "assertive"); })
     .catch(() => {});
 }

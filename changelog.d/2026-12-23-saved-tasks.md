@@ -1,0 +1,1 @@
+- **Tasks you run by name.** Say "make a task called competitiveness audit", then "for my competitiveness audit task, check openai.com and anthropic.com for new features". One card lists the websites and searches; after you approve it, "run competitiveness audit" runs with no more cards and says what changed since last time.

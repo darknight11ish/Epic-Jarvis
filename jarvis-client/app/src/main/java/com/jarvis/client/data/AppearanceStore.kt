@@ -129,6 +129,11 @@ class AppearanceStore(context: Context) {
      */
     val look: StateFlow<Look> = _look.asStateFlow()
 
+    /** What the last mode changed here ([com.jarvis.client.net.ModeLookRoute.Kept]). */
+    var modeLookKept: String?
+        get() = prefs.getString("mode_look_kept", null)
+        set(value) = prefs.edit { putString("mode_look_kept", value) }
+
     /** Clamped and saved. Anything out of range is pulled back in, never refused. */
     fun setLook(value: Look) {
         val clamped = value.clamped()

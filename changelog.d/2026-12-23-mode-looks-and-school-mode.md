@@ -1,0 +1,1 @@
+- **Each mode has its own look, and "school mode" works.** Starting a mode now also sets movement and colours that suit it (school and travel are calm, evening is calm and dark). "Undo that mode" puts yours back, still movement and high contrast are never replaced, and you can change any mode by talking, like "use still movement in study mode".
