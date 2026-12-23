@@ -93,6 +93,19 @@ object LiveRules {
     fun linkDown(failures: Int, stale: Boolean, connected: Boolean): Boolean =
         failures >= LINK_DOWN_AFTER || stale || !connected
 
+    /**
+     * Said when a Live sentence could not be sent to the PC (the link dropped
+     * before the status checks noticed). Without it the words were lost
+     * silently (field test 2026-12-22).
+     */
+    const val NOT_SENT_SAID = "That didn't reach your PC. Please say it again."
+
+    /** At most once in this long, so a bad link does not repeat it over and over. */
+    const val NOT_SENT_EVERY_MS = 10_000L
+
+    fun sayNotSent(nowMs: Long, lastSaidMs: Long?): Boolean =
+        lastSaidMs == null || nowMs - lastSaidMs >= NOT_SENT_EVERY_MS
+
     /** ...and when it comes back and the phone listens again. */
     const val LINK_BACK_SAID = "I'm back."
 
