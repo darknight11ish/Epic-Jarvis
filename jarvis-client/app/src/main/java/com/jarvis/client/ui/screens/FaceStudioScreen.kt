@@ -105,7 +105,7 @@ fun FaceStudioScreen(
     calmMotion: Boolean,
     stillMotion: Boolean,
     onPickFace: (Face) -> Unit,
-    onOpenAppearance: () -> Unit,
+    onOpenColours: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     faceVoiceOffer: (@Composable () -> Unit)? = null,
@@ -213,7 +213,7 @@ fun FaceStudioScreen(
                 val v = view
                 val t = FaceStudio.TABS.first { it.id == tab }
                 when {
-                    t.id == "face" -> FaceTab(face, bindings, onPickFace, onOpenAppearance, faceVoiceOffer)
+                    t.id == "face" -> FaceTab(face, bindings, onPickFace, onOpenColours, faceVoiceOffer)
                     v == null -> Text(trouble ?: "Asking your PC...", style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
                     else -> {
                         val rows = Rows(v, canAct, busy, ::set)
@@ -280,7 +280,7 @@ private fun Chip(label: String, on: Boolean, role: Role, enabled: Boolean = true
 // ---------------------------------------------------------------- the face tab
 
 @Composable
-private fun FaceTab(face: Face, bindings: Bindings, onPickFace: (Face) -> Unit, onOpenAppearance: () -> Unit, voiceOffer: (@Composable () -> Unit)?) {
+private fun FaceTab(face: Face, bindings: Bindings, onPickFace: (Face) -> Unit, onOpenColours: () -> Unit, voiceOffer: (@Composable () -> Unit)?) {
     var more by rememberSaveable { mutableStateOf(false) }
     voiceOffer?.invoke()
     val shown = Faces.shown(face.id, more)
@@ -293,7 +293,7 @@ private fun FaceTab(face: Face, bindings: Bindings, onPickFace: (Face) -> Unit, 
     }
     val extra = Faces.extraCount(face.id)
     if (extra > 0) Quiet(Faces.moreFacesWords(extra, more), onClick = { more = !more })
-    Secondary("Colours, palette and animal options", modifier = Modifier.fillMaxWidth(), onClick = onOpenAppearance)
+    Secondary("Colours, palette and animal options", modifier = Modifier.fillMaxWidth(), onClick = onOpenColours)
 }
 
 @Composable

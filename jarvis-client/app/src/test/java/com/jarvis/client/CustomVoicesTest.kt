@@ -459,7 +459,7 @@ class CustomVoicesTest {
     fun `each animal's voice - the PC's rows, choices and words, no card`() {
         for (case in voices["status"]!!.jsonObject.keys) {
             val fv = requireNotNull(status(case).faceVoice) { "$case: no face_voice" }
-            assertEquals(case, listOf("redpanda", "pygmyowl", "seaotter", "monkey", "robot"), fv.animals.map { it.face })
+            assertEquals(case, listOf("redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon"), fv.animals.map { it.face })
             assertTrue("$case: ${fv.choices.voices.size} voices", fv.choices.voices.size >= 9)
             assertTrue(case, fv.choices.voices.none { it.id == "af_sky" || it.id == "am_adam" })
             assertEquals(case, listOf("slower", "normal", "faster"), fv.choices.paces.map { it.id })
@@ -476,6 +476,10 @@ class CustomVoicesTest {
                 Triple("af_sarah", 3.0, "faster"),
                 Triple("am_michael", 1.0, "normal"),
                 Triple("bf_emma", 2.0, "faster"),
+                Triple("bf_isabella", 1.0, "normal"),
+                Triple("bm_lewis", 3.0, "faster"),
+                Triple("af", 3.0, "normal"),
+                Triple("bm_george", 2.0, "normal"),
             ),
             own.map { Triple(it.speaker, it.semitones, it.pace) },
         )

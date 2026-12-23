@@ -114,7 +114,9 @@ def t_the_rule_is_the_readme_s_rule():
                      "history-actions.js", "invoke-budget.js", "galaxy-presets.js",
                      "galaxy-cosmos.js",
                      "private-speech.js",
-                     "face-voice.js", "face-moments.js", "face-tuning.js",
+                     "face-voice.js", "face-moments.js",
+                     # the face out of its box (2026-12-22)
+                     "face-life.js", "face-life.css", "face-tuning.js",
                      "animal-shared.js", "hud-layout.js", "hud-layout-store.js",
                      # ... and PWA Slice 2's browser bridge, which the page
                      # loads with a <script src> (delivered with the static
@@ -127,10 +129,11 @@ def t_the_rule_is_the_readme_s_rule():
                      # Option A of the HUD screen walk)
                      "faces.html", "faces-spec.js", "face-pace.js",
                      "critter-pose.js", "critter-owl.js", "critter-otter.js",
-                     "critter-monkey.js", "critter-robot.js", "critters-gen.js",
-                     "critter-cubs.js", "critters-wear-gen.js", "face-scene.js",
-                     "face-life.js", "face-life.css",
-                     "face-studio.js", "face-studio.css",
+                     "critter-monkey.js", "critter-robot.js",
+                     # the new animals, their places and clothes, and the Face
+                     # studio (2026-12-22)
+                     "critter-cubs.js", "face-scene.js", "critters-wear-gen.js",
+                     "face-studio.js", "face-studio.css", "critters-gen.js",
                      "lipsync.js", "sky.js", "season.js",
                      "face-words.js", "jarvis-link.js",
                      "card-words.js", "replace-confirm.js", "markdown.js",

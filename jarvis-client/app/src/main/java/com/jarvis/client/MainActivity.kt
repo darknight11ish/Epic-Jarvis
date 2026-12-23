@@ -4801,7 +4801,7 @@ class MainActivity : FragmentActivity() {
                                 JarvisRuntime.refreshCustomVoices()
                             }
                         },
-                        onOpenAppearance = { nav.go(Screen.APPEARANCE) },
+                        onOpenColours = { nav.go(Screen.APPEARANCE) },
                         onBack = { nav.back() },
                         modifier = root,
                         faceVoiceOffer = {

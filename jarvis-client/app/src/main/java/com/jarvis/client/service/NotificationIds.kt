@@ -90,7 +90,7 @@ object NotificationIds {
     const val PHONE_UPDATE = 0x3208
 
     // "Atlas has a question for you" (2026-12-22, ChoiceNotifier): one notice.
-    const val CHOICE = 0x3209
+    const val CHOICE = 0x320B
 
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
