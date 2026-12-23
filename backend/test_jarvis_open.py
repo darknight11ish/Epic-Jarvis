@@ -591,7 +591,8 @@ def t_run_a_job_is_not_run_a_program():
     competitiveness audit" (2026-12-23)."""
     for said in ("run a competitiveness audit", "run competitiveness audit",
                  "run my weekly review", "can you run a virus scan",
-                 "please run another comparison", "start school mode",
+                 "please run another comparison", "run a comparison of my backups",
+                 "start school mode",
                  "start a coding session"):
         got = Q.match(said)
         check(f"{said!r} opens no program", got is None or got.name != "open_app", got)

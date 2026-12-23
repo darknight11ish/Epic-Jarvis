@@ -40627,21 +40627,19 @@ _OPEN_ON_PHONE = re.compile(r"\s(?:on|in|from)\s+(?:my|the)\s+phone\s*$", re.I)
 
 #: "RUN A COMPETITIVENESS AUDIT" IS NOT "RUN AN APP" (2026-12-23): "run" and
 #: "start" are open verbs, so any job said that way was opened as a program of
-#: that name. A program is named, not described: "run notepad", never "run a
-#: notepad". So a name the PC does not already know is left to the model when it
-#: comes after "a"/"an", or ends in a word for a job or a way of working.
-_RUN_JOB = re.compile(
+#: that name. A name the PC does not already know, that is a word for a job or a
+#: way of working (alone, or followed by "of/on/for ..."), is left to the model.
+_RUN_VERB = re.compile(
     r"^\s*(?:please\s+)?(?:jarvis[\s,]+|atlas[\s,]+)?(?:(?:can|could|would)\s+you\s+)?"
-    r"(?:run|start)\s+(?P<article>(?:an?|another)\s+)?", re.I)
+    r"(?:run|start)\s+", re.I)
 _JOB_WORDS = re.compile(
     r"\b(?:audit|check|checkup|check-up|review|report|test|scan|search|comparison|"
     r"compare|analysis|research|summary|digest|roundup|round-up|sweep|task|routine|"
-    r"job|mode|session|diagnostics?)$", re.I)
+    r"job|mode|session|diagnostics?)(?:\s+(?:of|on|for|about|against)\b.*)?$", re.I)
 
 
 def _run_is_a_job(s: str, what: str) -> bool:
-    m = _RUN_JOB.match(str(s or ""))
-    return bool(m) and bool(m.group("article") or _JOB_WORDS.search(str(what or "")))
+    return bool(_RUN_VERB.match(str(s or "")) and _JOB_WORDS.search(str(what or "")))
 
 
 def _open(s: str) -> Optional[Intent]:

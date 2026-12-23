@@ -96,6 +96,7 @@ those. The rest are what appears in the list.
 - `jarvis_quiz.py`
 - `jarvis_readpage.py`
 - `jarvis_research.py`
+- `jarvis_saved_tasks.py`
 - `jarvis_screen_picture.py`
 - `jarvis_search.py`
 - `jarvis_second_card.py`
