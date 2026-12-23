@@ -5409,6 +5409,20 @@ class MainActivity : FragmentActivity() {
                                         }
                                     }
                                 },
+                                onEditMine = { words ->
+                                    // A new message under the same rules; the old one stays. A
+                                    // half-typed message is never overwritten.
+                                    if (draft.isBlank()) {
+                                        val from = chat.thread.value.lastOrNull { it.question == words }
+                                            ?.asked?.lastOrNull()?.provenance
+                                        draft = words
+                                        draftPasted = from != Provenance.TYPED && from != Provenance.VOICE
+                                    } else {
+                                        android.widget.Toast.makeText(
+                                            this@MainActivity, "Clear the box first.", android.widget.Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                },
                                 onEditQueued = { id ->
                                     // Only into an empty box: a half-typed message is never overwritten.
                                     if (draft.isBlank()) {
