@@ -1,5 +1,6 @@
 package com.jarvis.client.service
 
+import androidx.compose.ui.graphics.toArgb
 import android.animation.ValueAnimator
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -290,7 +291,7 @@ class AvatarOverlayService : Service() {
         val badge = View(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(NEUTRAL_COLOR)
+                setColor(neutralColor)
             }
             visibility = View.INVISIBLE
         }
@@ -402,18 +403,18 @@ class AvatarOverlayService : Service() {
         iconView?.alpha = if (showsContent && listening.on) FULL_ALPHA else DIM_ALPHA
         if (badge == null || bg == null) return
         if (!showsContent) {
-            bg.setColor(NEUTRAL_COLOR)
+            bg.setColor(neutralColor)
             badge.visibility = View.INVISIBLE
             return
         }
         when (link) {
             LinkState.CONNECTED -> badge.visibility = View.INVISIBLE
             LinkState.RECONNECTING -> {
-                bg.setColor(WARN_COLOR)
+                bg.setColor(warnColor)
                 badge.visibility = View.VISIBLE
             }
             LinkState.OFFLINE -> {
-                bg.setColor(BAD_COLOR)
+                bg.setColor(badColor)
                 badge.visibility = View.VISIBLE
             }
         }
@@ -713,8 +714,8 @@ class AvatarOverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
                 cornerRadius = dp(14).toFloat()
-                setColor(PANEL_COLOR)
-                setStroke(dp(1), EDGE_COLOR)
+                setColor(panelColor)
+                setStroke(dp(1), edgeColor)
             }
             setPadding(dp(14), dp(12), dp(14), dp(8))
             // The panel's body swallows a tap rather than passing it to the app
@@ -779,9 +780,9 @@ class AvatarOverlayService : Service() {
             clock = { Steps.clock(it) },
         )
         panel.removeAllViews()
-        panel.addView(text(ActivityPanel.TITLE, TITLE_COLOR, 15f))
+        panel.addView(text(ActivityPanel.TITLE, titleColor, 15f))
         lines.forEachIndexed { i, line ->
-            val view = text(line, if (i == 0) TITLE_COLOR else BODY_COLOR, if (i == 0) 14f else 13f)
+            val view = text(line, if (i == 0) titleColor else bodyColor, if (i == 0) 14f else 13f)
             // The status line is read out when it changes (Working, Waiting...).
             if (i == 0) view.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             panel.addView(view)
@@ -790,19 +791,19 @@ class AvatarOverlayService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
         }
-        buttons.addView(button(if (pending.isNotEmpty()) "Open the card" else "Open Atlas", ACCENT_COLOR) {
+        buttons.addView(button(if (pending.isNotEmpty()) "Open the card" else "Open Atlas", titleColor) {
             closePanel()
             openAppPlain()
         })
         if (settings.activityPanelControls.value && ActivityPanel.busy(activity)) {
             if (activity == com.jarvis.client.Activity.PAUSED) {
-                buttons.addView(button("Resume", ACCENT_COLOR) { scope.launch { JarvisRuntime.resumeTask() } })
+                buttons.addView(button("Resume", titleColor) { scope.launch { JarvisRuntime.resumeTask() } })
             } else {
-                buttons.addView(button("Pause", ACCENT_COLOR) { scope.launch { JarvisRuntime.pauseTask() } })
+                buttons.addView(button("Pause", titleColor) { scope.launch { JarvisRuntime.pauseTask() } })
             }
-            buttons.addView(button("Stop", BAD_COLOR) { scope.launch { JarvisRuntime.stopFromPanel() } })
+            buttons.addView(button("Stop", chrome.badInk.toArgb()) { scope.launch { JarvisRuntime.stopFromPanel() } })
         }
-        buttons.addView(button("Close", BODY_COLOR) { closePanel() })
+        buttons.addView(button("Close", bodyColor) { closePanel() })
         panel.addView(buttons)
         return true
     }
@@ -903,6 +904,16 @@ class AvatarOverlayService : Service() {
         }
     }
 
+    /** The app's own theme, so the dot and the panel match the rest of Atlas. */
+    private val chrome get() = JarvisRuntime.appearance.chrome.value
+    private val neutralColor get() = chrome.textLo.toArgb()
+    private val warnColor get() = chrome.warnMark.toArgb()
+    private val badColor get() = chrome.badMark.toArgb()
+    private val panelColor get() = chrome.surface1.copy(alpha = PANEL_ALPHA).toArgb()
+    private val edgeColor get() = chrome.hairlineStrong.toArgb()
+    private val titleColor get() = chrome.textHi.toArgb()
+    private val bodyColor get() = chrome.textMid.toArgb()
+
     private fun dp(value: Int): Int = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP,
         value.toFloat(),
@@ -926,18 +937,11 @@ class AvatarOverlayService : Service() {
         /** Dimmed, not hidden, while nothing is actually listening - still there to tap. */
         private const val DIM_ALPHA = 0.45f
 
-        private val NEUTRAL_COLOR = Color.parseColor("#93A6BA")
-        private val WARN_COLOR = Color.parseColor("#E7C76E")
-        private val BAD_COLOR = Color.parseColor("#EF6E6E")
-
         // The live activity panel over other apps.
         private const val PANEL_WIDTH_DP = 320
         private const val PANEL_TICK_MS = 1_000L
-        private val PANEL_COLOR = Color.parseColor("#F00B1018")
-        private val EDGE_COLOR = Color.parseColor("#2A3646")
-        private val TITLE_COLOR = Color.parseColor("#E8EEF5")
-        private val BODY_COLOR = Color.parseColor("#B4C2D1")
-        private val ACCENT_COLOR = Color.parseColor("#7CC4FF")
+        /** The panel lets a little of the app underneath through. */
+        private const val PANEL_ALPHA = 0.94f
 
         private val _running = MutableStateFlow(false)
 

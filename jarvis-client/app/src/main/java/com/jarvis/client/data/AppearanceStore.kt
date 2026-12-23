@@ -599,6 +599,7 @@ class AppearanceStore(context: Context) {
         put("compact", l.compact)
         put("sharp", l.sharp)
         put("text_scale", l.textScale.toDouble())
+        put("text_font", l.textFont.id)
         put("edges", l.edges.id)
         put("transitions", l.transitions)
         put("glass", l.glass.id)
@@ -652,6 +653,7 @@ class AppearanceStore(context: Context) {
             compact = b("compact", d.compact),
             sharp = b("sharp", d.sharp),
             textScale = f("text_scale", d.textScale),
+            textFont = FontPref.byId(o.optString("text_font")),
             edges = EdgePref.byId(o.optString("edges")),
             transitions = b("transitions", d.transitions),
             glass = GlassPref.byId(o.optString("glass")),
@@ -865,6 +867,24 @@ enum class GlassPref(val id: String, val label: String) {
 }
 
 /**
+ * The Font setting (2026-12-22): the phone's own font (Atlas's usual look
+ * here), or Atkinson Hyperlegible, made for easy reading.
+ */
+enum class FontPref(val id: String, val label: String) {
+    STANDARD("atlas", "Standard"),
+    EASY("easy", "Easy to read"),
+    ;
+
+    companion object {
+        /**
+         * "system" is the PC's word for its plain font; here that is the
+         * standard one. Anything unknown is Standard too.
+         */
+        fun byId(id: String?): FontPref = entries.firstOrNull { it.id == id } ?: STANDARD
+    }
+}
+
+/**
  * Everything about how this phone looks that is not the theme, the face,
  * the state colours or the face size - which each keep the key they always
  * had, so nothing an existing install chose moves.
@@ -928,6 +948,8 @@ data class Look(
      * underneath whatever this is, so there is no separate "follow" value.
      */
     val textScale: Float = 1f,
+    /** The font. See [FontPref]. */
+    val textFont: FontPref = FontPref.STANDARD,
     val edges: EdgePref = EdgePref.HAIRLINE,
     /**
      * Screen changes fade and slide. Off when false - and also off whenever
