@@ -3151,6 +3151,10 @@ backend routes, in both directions; the rest are listed here only.
   (Settings -> Appearance), shown in the corner while Atlas works on the same PC it is drawn on, so a
   second panel there would be a duplicate. No route is added, so `tools/check_parity.py` has nothing
   new. Reversible: if the owner wants the step list on the PC too, the progress box could gain it.
+- **Tap-to-fix is on both apps, with one gap on the desktop** (2026-12-22, `jarvis_voice_fixes.py`): the
+  Brain window's note editor can Dictate but shows no heard words, so a learned fix is applied there
+  without its mark and undo. Forget it in Settings, Voice, My words. The phone shows the words under
+  both the chat box and a note.
 - **Voice drafts (record in pieces, play back, write down once) are on the phone only** (2026-12-12;
   step 2 of the Ares-inspired chat ideas). The phone keeps each piece as a clip in memory, lets the
   owner play and remove pieces, and sends ONE combined clip to the PC as `source=dictate` (the route

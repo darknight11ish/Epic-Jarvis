@@ -6370,12 +6370,16 @@ private fun Composer(
     // typing. The PC writes the words down; they are added to the box and
     // NOT sent - the owner reads them and taps Send. Not a voice turn.
     if (state.voiceOffered && !handsfreeNow.listening && !state.streaming) {
+        var heardWords by remember { mutableStateOf<com.jarvis.client.voice.Dictated.Words?>(null) }
         com.jarvis.client.ui.parts.DictateButton(
             onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+            onHeard = { heardWords = it },
         )
         com.jarvis.client.ui.parts.VoiceDraftBar(
             onWords = { actions.onDraftChange(com.jarvis.client.ui.parts.DictateWords.join(text, it)) },
+            onHeard = { heardWords = it },
         )
+        com.jarvis.client.ui.parts.HeardWordsStrip(heardWords, text, actions.onDraftChange)
     }
     // The talk button's own state while a hands-free answer window is open:
     // the words are the shared constant, so the button, the notification and
