@@ -757,6 +757,16 @@ input:focus-visible, textarea:focus-visible {
   outline-offset: 2px;
 }
 
+/* A long explanation folded under its first sentence (the owner found the screens wordy):
+   the short line stays with a "More" at its end, and the rest of the same words is a tap away.
+   Nothing is removed. */
+.folded { margin: 0 0 12px; }
+.folded > p:first-child { display: inline; margin: 0; }
+.folded > .fold { display: inline; margin: 0 0 0 0.4em; }
+.fold > summary { display: inline; list-style: none; font-size: var(--text-xs); color: var(--text); text-decoration: underline; cursor: pointer; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > .note { margin: 6px 0 0; }
+
 .more-title { font-size: var(--text-sm); font-weight: 600; color: var(--text); }
 .more-detail { display: block; font-size: var(--text-xs); color: var(--text-muted); }
 

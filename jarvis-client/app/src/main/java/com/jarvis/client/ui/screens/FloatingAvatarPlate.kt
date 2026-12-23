@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.data.FloatingAvatarMode
 import com.jarvis.client.data.FloatingIconSize
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -45,12 +46,11 @@ internal fun FloatingAvatarSection(
     val chrome = LocalChrome.current
     Section("Floating Jarvis") {
         Plate {
-            Text(
-                "A small Atlas avatar that stays on your screen while you use other " +
-                    "apps. Voice only - there is no text box on it, and it cannot change a " +
+            FoldText(
+                short = "A small Atlas avatar that stays on your screen while you use other apps.",
+                rest = "Voice only - there is no text box on it, and it cannot change a " +
                     "setting or approve a card. Say \"open a chat\" (or tap it) to bring up " +
                     "the real app.",
-                style = MaterialTheme.typography.bodySmall,
                 color = chrome.textMid,
             )
             Gap(10)
@@ -75,12 +75,11 @@ internal fun FloatingAvatarSection(
                 }
             }
             Gap(8)
-            Text(
-                "Either way, it only works while \"Listen on this phone\" is on (Settings, " +
-                    "Voice - the wake-word switch below the desktop's own). With that off there is " +
-                    "nothing for the avatar to hear, and it says so plainly rather than " +
-                    "sitting there looking like it is listening.",
-                style = MaterialTheme.typography.bodySmall,
+            FoldText(
+                short = "Either way, it only works while \"Listen on this phone\" is on (Settings, " +
+                    "Voice - the wake-word switch below the desktop's own).",
+                rest = "With that off there is nothing for the avatar to hear, and it says so " +
+                    "plainly rather than sitting there looking like it is listening.",
                 color = chrome.textLo,
             )
         }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.jarvis.client.data.PipMode
 import com.jarvis.client.data.PipWords
+import com.jarvis.client.ui.parts.FoldText
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Section
@@ -73,12 +74,11 @@ internal fun PipSection(
                     style = MaterialTheme.typography.bodySmall,
                     color = chrome.textLo,
                 )
-                PipMode.LIVE -> Text(
-                    "Atlas Live at its smallest: whether it is listening, and Mute and End. If Live " +
-                        "is not running the window shows the face with a line saying so - it does not " +
-                        "close. While a Live session runs it takes the window whatever is chosen above, " +
-                        "and gives it back when Live ends.",
-                    style = MaterialTheme.typography.bodySmall,
+                PipMode.LIVE -> FoldText(
+                    short = "Atlas Live at its smallest: whether it is listening, and Mute and End.",
+                    rest = "If Live is not running the window shows the face with a line saying " +
+                        "so - it does not close. While a Live session runs it takes the window " +
+                        "whatever is chosen above, and gives it back when Live ends.",
                     color = chrome.textLo,
                 )
             }
@@ -97,20 +97,14 @@ internal fun PipSection(
             Gap(8)
             // §2.2, said plainly (§8's own risk note asks for exactly this):
             // both can be on, and what the owner will actually see.
-            Text(
-                "Floating Atlas and this can both be on. While this window is up, the floating face " +
-                    "hides itself and comes back when the window closes - one Atlas on screen, and " +
-                    "it is the one showing you something. A bubble lives in Android's own bubble " +
-                    "stack, so a bubble may still be there too.",
-                style = MaterialTheme.typography.bodySmall,
-                color = chrome.textLo,
-            )
-            Gap(8)
-            Text(
-                "Android draws the small window itself: it has its own close button and its own " +
-                    "Expand, and Atlas cannot change how they look. Everything here is drawn inside " +
-                    "the box Android gives it.",
-                style = MaterialTheme.typography.labelSmall,
+            FoldText(
+                short = "Floating Atlas and this can both be on.",
+                rest = "While this window is up, the floating face hides itself and comes back " +
+                    "when the window closes - one Atlas on screen, and it is the one showing you " +
+                    "something. A bubble lives in Android's own bubble stack, so a bubble may " +
+                    "still be there too. Android draws the small window itself: it has its own " +
+                    "close button and its own Expand, and Atlas cannot change how they look. " +
+                    "Everything here is drawn inside the box Android gives it.",
                 color = chrome.textLo,
             )
         }

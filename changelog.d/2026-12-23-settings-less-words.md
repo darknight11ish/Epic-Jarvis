@@ -1,0 +1,1 @@
+- **Settings shows less writing at once (2026-12-23).** On the PC, 52 long explanations now show one short line with **More** after it; the phone does the same on the floating face, activity panel and small-window settings. No words were removed, and warnings and approval-card sentences stay on screen. Not yet checked on a real PC or phone screen.

@@ -285,12 +285,18 @@
           </div>
         </div>
       </nav>
+      <div class="folded">
       <p class="note settings-brain-note">
         Looking for saved facts, or the lists Atlas keeps about you?
-        Those live in the <strong>Brain</strong>, not here — open it from
-        the tray icon, "Open the Brain". Chat history's own switch is in
-        Security below, and the two learning switches are in Learning.
+        Those live in the <strong>Brain</strong>, not here — open it from the tray icon, "Open the Brain".
       </p>
+      <details class="more fold">
+        <summary>More</summary>
+        <p class="note">
+        Chat history's own switch is in Security below, and the two learning switches are in Learning.
+        </p>
+      </details>
+      </div>
 
       <!-- The everyday settings show first (settings-more.js). -->
       <div class="settings-more">
@@ -374,11 +380,17 @@
              command opens the same window the first run uses and never
              touches the marker, so the intro still appears by itself exactly
              once. -->
+        <div class="folded">
         <p class="note" id="fr-intro-line">
-          The six-screen welcome Atlas shows by itself once on a new PC. If
-          you skipped it, or want to read it again, open it from here — this
-          does not change when it appears on its own.
+          The six-screen welcome Atlas shows by itself once on a new PC.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          If you skipped it, or want to read it again, open it from here — this does not change when it appears on its own.
+          </p>
+        </details>
+        </div>
         <div class="row">
           <button class="btn ghost small" id="fr-intro" type="button">Show the intro again</button>
           <span class="status" id="fr-intro-status" role="status"></span>
@@ -531,14 +543,17 @@
           <input id="token" type="password" spellcheck="false" autocomplete="off"
                  placeholder="leave blank to keep the current one" />
         </label>
+        <div class="folded">
         <p class="note">
-          Atlas makes its own token the first time it runs and keeps it in
-          Windows Credential Manager too, as
-          <code>Jarvis Backend/pairing token</code>. This app reads it from
-          there, so you only need to paste one here if you changed it.
-          <strong>Clear token</strong> forgets one you typed here and goes
-          back to Atlas's own.
+          Atlas makes its own token the first time it runs and keeps it in Windows Credential Manager too, as <code>Jarvis Backend/pairing token</code>.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          This app reads it from there, so you only need to paste one here if you changed it. <strong>Clear token</strong> forgets one you typed here and goes back to Atlas's own.
+          </p>
+        </details>
+        </div>
 
         <div class="field" id="pairing">
           <span class="label">Your phone needs the same token</span>
@@ -632,17 +647,21 @@
             <input id="satellite-on" type="checkbox" />
             <span>Use Atlas on my PC from this computer</span>
           </label>
+          <div class="folded">
           <p class="note">
-            Turn this on on a laptop or a second computer. Atlas keeps running
-            on your PC, and this app connects to it over Tailscale or NordVPN
-            Meshnet instead of starting a copy here. Put your PC's private
-            address in <strong>Atlas's address</strong> above, and this
-            computer's own key in <strong>Token</strong>. To make the key, run
-            this once at your PC, in PowerShell, in Atlas's backend folder:
-            <code>py -3 jarvis_devices.py --add-device "My laptop" --kind laptop</code>.
-            It prints the key once. Removing this computer on the PC cuts it
-            off at once.
+            Turn this on on a laptop or a second computer.
+            Atlas keeps running on your PC, and this app connects to it over Tailscale or NordVPN Meshnet instead of starting a copy here.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            Put your PC's private address in <strong>Atlas's address</strong> above, and this computer's own key in <strong>Token</strong>.
+            To make the key, run this once at your PC, in PowerShell, in Atlas's backend folder: <code>py -3 jarvis_devices.py --add-device "My laptop" --kind laptop</code>.
+            It prints the key once.
+            Removing this computer on the PC cuts it off at once.
+            </p>
+          </details>
+          </div>
           <div class="row">
             <button class="btn ghost" id="satellite-check" type="button">Check the connection to my PC</button>
             <span class="status" id="satellite-status" role="status"></span>
@@ -685,12 +704,17 @@
            never approved here. -->
       <section class="card" id="devices">
         <h2>Devices</h2>
+        <div class="folded">
         <p class="note">
-          Each phone gets its own key, and you can remove any one of them
-          without touching the others. To add a phone, press
-          <strong>Pair a phone</strong> and scan the code with the Atlas app
-          on that phone - over Tailscale or NordVPN Meshnet only.
+          Each phone gets its own key, and you can remove any one of them without touching the others.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          To add a phone, press <strong>Pair a phone</strong> and scan the code with the Atlas app on that phone - over Tailscale or NordVPN Meshnet only.
+          </p>
+        </details>
+        </div>
         <p class="state" id="dv-state" role="status">Asking Atlas…</p>
         <div id="dv-body" hidden>
           <!-- Pairing a phone -->
@@ -744,11 +768,18 @@
                PowerShell way. Hidden until the PC says it knows the button. -->
           <div id="dv-mint" hidden>
             <h3 class="subhead">Add a laptop or browser</h3>
+            <div class="folded">
             <p class="note">
-              Makes a key for one laptop or browser. Type it into Atlas's
-              sign-in sheet in that browser, or into Token in Atlas Desktop on
-              that laptop. Windows Hello asks first, and the key is shown once.
+              Makes a key for one laptop or browser.
+              Windows Hello asks first, and the key is shown once.
             </p>
+            <details class="more fold">
+              <summary>More</summary>
+              <p class="note">
+              Type it into Atlas's sign-in sheet in that browser, or into Token in Atlas Desktop on that laptop.
+              </p>
+            </details>
+            </div>
             <div class="row">
               <input id="dv-mint-name" type="text" spellcheck="false" autocomplete="off"
                      maxlength="40" placeholder="Work laptop"
@@ -793,11 +824,18 @@
                this PC's clipboard by itself. Memory only, forgotten after ten
                minutes. -->
           <h3 class="subhead">Clipboard</h3>
+          <div class="folded">
           <p class="note">
-            Send what you copied on this PC to your phone, or copy what your
-            phone sent. Only when you press a button, never by itself. It is
-            held in memory for ten minutes and then forgotten.
+            Send what you copied on this PC to your phone, or copy what your phone sent.
+            Only when you press a button, never by itself.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            It is held in memory for ten minutes and then forgotten.
+            </p>
+          </details>
+          </div>
           <div class="row">
             <button class="btn ghost small" id="dv-clip-send" type="button">Send my clipboard to my phone</button>
             <span class="status" id="dv-clip-status" role="status"></span>
@@ -824,11 +862,18 @@
                would-remove list; confirm -> the owner's `devices_cleanup` card,
                then the removed/kept counts. -->
           <h3 class="subhead">Clean up duplicate/inactive devices</h3>
+          <div class="folded">
           <p class="note">
-            Shows you devices Atlas has not seen for a while and offers to
-            remove them. Any device active in the last 30 days is kept. Nothing
-            is removed until you confirm, and the removal asks on a card first.
+            Shows you devices Atlas has not seen for a while and offers to remove them.
+            Nothing is removed until you confirm, and the removal asks on a card first.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            Any device active in the last 30 days is kept.
+            </p>
+          </details>
+          </div>
           <div class="row">
             <button class="btn ghost small" id="dv-clean" type="button">Clean up duplicate/inactive devices</button>
             <span class="status" id="dv-clean-status" role="status"></span>
@@ -1098,14 +1143,19 @@
         </label>
         <p class="note" id="model-windows-status" role="status"></p>
         <h3 class="subhead">Shared with your phone</h3>
+        <div class="folded">
         <p class="note">
-          The face and the state colours — which face Atlas wears, and the
-          colour and pattern for each thing it can be doing — are shared with
-          your phone. A change made there shows up here too. So are the
-          animal options below - except sharpness and frame rate, which each
-          device keeps for itself. Nothing else in Appearance leaves this
-          computer.
+          The face and the state colours — which face Atlas wears, and the colour and pattern for each thing it can be doing — are shared with your phone.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          A change made there shows up here too.
+          So are the animal options below - except sharpness and frame rate, which each device keeps for itself.
+          Nothing else in Appearance leaves this computer.
+          </p>
+        </details>
+        </div>
         <p class="state" id="appearance-shared">Checking whether they are shared…</p>
         <div class="row">
           <button class="btn" id="open-faces" type="button">Open Faces</button>
@@ -1202,12 +1252,18 @@
             <span class="more-detail" id="face-tuning-now">Now: Auto adjust is choosing.</span>
             <span class="more-detail">Also Auto adjust and speed. For every face on this computer; your phone keeps its own.</span>
           </summary>
+          <div class="folded">
           <p class="note">
-            For the faces on this computer only: the widget, the floating face
-            and the HUD - every face, not only the animals. The phone has its
-            own. You can also ask Atlas: "make the animal sharper" or "make
-            the animal smoother" changes the device you asked from.
+            For the faces on this computer only: the widget, the floating face and the HUD - every face, not only the animals.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            The phone has its own.
+            You can also ask Atlas: "make the animal sharper" or "make the animal smoother" changes the device you asked from.
+            </p>
+          </details>
+          </div>
 
           <label class="toggle">
             <input id="face-auto" type="checkbox" />
@@ -1304,11 +1360,17 @@
                adaptation; the PC's own count and caps). Reset the count is
                wired through voice_training.rs's reset_voice_adaptation. -->
           <h3 class="subhead">Live additions to your voice</h3>
+          <div class="folded">
           <p class="note">
-            A clean, high-confidence Atlas Live check can add a short clip to
-            the print for the condition it was spoken in. The count, the caps
-            and the re-anchoring are your PC's own; nothing here is estimated.
+            A clean, high-confidence Atlas Live check can add a short clip to the print for the condition it was spoken in.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            The count, the caps and the re-anchoring are your PC's own; nothing here is estimated.
+            </p>
+          </details>
+          </div>
           <div class="vt-box" id="vt-adapt"></div>
 
           <div id="vt-settings" hidden>
@@ -1413,11 +1475,17 @@
                with the insufficient-data answer when it has too few rows.
                Nothing here changes a threshold. -->
           <h3 class="subhead">Held-out measurement (FRR and FAR)</h3>
+          <div class="folded">
           <p class="note">
-            Measured on clips kept out of training: how often your own voice
-            would be turned away (FRR) and how often other voices would get in
-            (FAR). A number appears only when the PC has enough of both.
+            Measured on clips kept out of training: how often your own voice would be turned away (FRR) and how often other voices would get in (FAR).
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            A number appears only when the PC has enough of both.
+            </p>
+          </details>
+          </div>
           <div class="vt-box" id="vt-held"></div>
 
           <!-- The "someone else" check (JARVIS-API.md section 16): another
@@ -1465,11 +1533,18 @@
         <h3 class="subhead" id="voice-barge-style-title">When you talk over Atlas in Live</h3>
         <div class="choices" id="voice-barge-style" role="group" aria-labelledby="voice-barge-style-title"></div>
         <p class="note" id="voice-barge-style-note"></p>
+        <div class="folded">
         <p class="note">
-          This PC only; your phone has its own. It matters while this PC
-          listens for its wake phrase, and in Atlas Live. No card either way:
-          it only changes when this PC listens.
+          This PC only; your phone has its own.
+          It matters while this PC listens for its wake phrase, and in Atlas Live.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          No card either way: it only changes when this PC listens.
+          </p>
+        </details>
+        </div>
 
         <!-- Also this PC's own (voice-flow.js); the phone has the same
              switch for itself. The PC's own [voice] one_moment_enabled can
@@ -1804,11 +1879,17 @@
            PC, so it changes at once and raises no approval card. -->
       <div id="ability-tips">
         <h3>Gentle tips</h3>
+        <div class="folded">
         <p class="note">
-          Now and then Atlas can point out one thing it can do that is close to
-          what you just asked. This is for this computer only, and it changes
-          at once.
+          Now and then Atlas can point out one thing it can do that is close to what you just asked.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          This is for this computer only, and it changes at once.
+          </p>
+        </details>
+        </div>
         <!-- class order matters: tools/gen_settings_cases.py counts rows that START
              with "toggle" and each of those is a PC setting in the backend's
              registry. This one is a local choice, so "tips-toggle" comes first. -->
@@ -1900,7 +1981,19 @@
            exactly as before. -->
       <section class="card" id="prompt-coach">
         <h2>Prompt coach</h2>
-        <p class="note">A "Coach this" button beside the box where you type. Pressing it asks the model on your own PC what is missing from your question - a score, the gaps, and a rewritten version you can send instead of yours. It is advice only: it never sends anything by itself, and it never changes your words unless you pick the rewritten one. It also coaches for the AI you are sending to, using what Atlas knows about that one.</p>
+        <div class="folded">
+        <p class="note">
+          A "Coach this" button beside the box where you type.
+          It is advice only: it never sends anything by itself, and it never changes your words unless you pick the rewritten one.
+        </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Pressing it asks the model on your own PC what is missing from your question - a score, the gaps, and a rewritten version you can send instead of yours.
+          It also coaches for the AI you are sending to, using what Atlas knows about that one.
+          </p>
+        </details>
+        </div>
 
         <p class="state" id="coach-state" role="status">Asking Atlas…</p>
 
@@ -1930,7 +2023,18 @@
            way to stop Atlas. Drawn by the JS from the PC's own answer. -->
       <section class="card" id="hands-off" aria-label="Hands off, you take over settings">
         <h2>Hands off, you take over</h2>
-        <p class="note">While Atlas is clicking and typing in another program for you, touch the mouse or a key and it stops before its next step. Press Esc twice quickly, or say "stop", to end the job. Atlas listens to the mouse and keyboard only while a job runs, and keeps nothing it hears.</p>
+        <div class="folded">
+        <p class="note">
+          While Atlas is clicking and typing in another program for you, touch the mouse or a key and it stops before its next step.
+          Press Esc twice quickly, or say "stop", to end the job.
+        </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Atlas listens to the mouse and keyboard only while a job runs, and keeps nothing it hears.
+          </p>
+        </details>
+        </div>
         <p class="state" id="hof-state" role="status">Asking Atlas…</p>
         <div id="hof-body" hidden>
           <div id="hof-switch"></div>
@@ -1954,7 +2058,18 @@
            by the JS from the PC's own answer. -->
       <section class="card" id="show-where" aria-label="Show me where to click settings">
         <h2>Show me where to click</h2>
-        <p class="note">Say "show me where to click to save" or "highlight the print button" in chat or Atlas Live, and Atlas outlines that button in the program you were just using so you can press it yourself. It never clicks for you, and it skips the same windows Look at this does. "Hide the outline" takes it away.</p>
+        <div class="folded">
+        <p class="note">
+          Say "show me where to click to save" or "highlight the print button" in chat or Atlas Live, and Atlas outlines that button in the program you were just using so you can press it yourself.
+          "Hide the outline" takes it away.
+        </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          It never clicks for you, and it skips the same windows Look at this does.
+          </p>
+        </details>
+        </div>
         <p class="state" id="sw-state" role="status">Asking Atlas…</p>
         <div id="sw-body" hidden>
           <div id="sw-switch"></div>
@@ -1976,7 +2091,17 @@
            every routine. The list is drawn by the JS from the PC's own answer. -->
       <section class="card" id="routines" aria-label="Routines settings">
         <h2>Routines</h2>
-        <p class="note">Say "when I say movie night, turn on quiet hours, then set a timer for 2 hours" in chat or Atlas Live to save a routine. Saying "movie night" later does each step in order, as if you typed it, and a step that needs your approval still asks.</p>
+        <div class="folded">
+        <p class="note">
+          Say "when I say movie night, turn on quiet hours, then set a timer for 2 hours" in chat or Atlas Live to save a routine.
+        </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Saying "movie night" later does each step in order, as if you typed it, and a step that needs your approval still asks.
+          </p>
+        </details>
+        </div>
         <p class="state" id="rt-state" role="status">Asking Atlas…</p>
         <div id="rt-body" hidden>
           <div id="rt-switch"></div>
@@ -2035,7 +2160,19 @@
            on through ONE approval card on the PC, held on a stale link. -->
       <section class="card" id="briefing-settings">
         <h2>Morning briefing</h2>
-        <p class="note">Choose when your briefing arrives. It repeats, so Atlas asks you once with an approval card that lists the next three times; nothing is set up until you approve the card. Stopping it is immediate. You can also say "brief me every weekday at 7", or "brief me now" at any time.</p>
+        <div class="folded">
+        <p class="note">
+          Choose when your briefing arrives.
+          It repeats, so Atlas asks you once with an approval card that lists the next three times; nothing is set up until you approve the card.
+        </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Stopping it is immediate.
+          You can also say "brief me every weekday at 7", or "brief me now" at any time.
+          </p>
+        </details>
+        </div>
 
         <p class="state" id="br-state" role="status">Checking your briefing…</p>
 
@@ -2092,11 +2229,17 @@
            draws one switch and can never read the owner's day. -->
       <section class="card" id="calendar">
         <h2>Atlas Calendar</h2>
+        <div class="folded">
         <p class="note">
-          Atlas's own calendar, kept on this PC: the events you add in the HUD are never
-          sent to Google or iCal, and asking "what is on today?" reads them. Turning it off
-          hides it in both apps and keeps every event.
+          Atlas's own calendar, kept on this PC: the events you add in the HUD are never sent to Google or iCal, and asking "what is on today?" reads them.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Turning it off hides it in both apps and keeps every event.
+          </p>
+        </details>
+        </div>
         <p class="state" id="cal-set-state" role="status">Asking Atlas…</p>
         <div id="cal-set-body" hidden>
           <button class="btn" id="cal-set-switch" type="button" role="switch" aria-checked="false">Turn the Atlas Calendar off</button>
@@ -2123,11 +2266,18 @@
              writeToBackend); localStorage is only this page's cache of what it
              last read. The line below says the same thing, plainly, and the
              matching rows in Limits and frequency say "(on your PC)". -->
+        <div class="folded">
         <p class="sub">
-          These are this PC's notifications. Your phone can change them too, in its own
-          Settings, and it is told there that they are the PC's. Decisions waiting for your
-          yes never go quiet.
+          These are this PC's notifications.
+          Decisions waiting for your yes never go quiet.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Your phone can change them too, in its own Settings, and it is told there that they are the PC's.
+          </p>
+        </details>
+        </div>
 
         <h3 class="subhead">What notifies you</h3>
         <label class="toggle" id="notif-alarms-row">
@@ -2204,7 +2354,18 @@
              Every sentence about the list's state is painted from the PC. -->
         <div class="block" id="checkin-list">
           <h3 class="subhead">Check-ins you write yourself</h3>
-          <p class="note">Write a few things for Atlas to keep an eye on, like "email from Sam", "my habits" or "approval cards waiting". Every few hours Atlas looks, and leaves a note in its inbox if one comes up. Nothing leaves this PC and nothing goes to the AI model.</p>
+          <div class="folded">
+          <p class="note">
+            Write a few things for Atlas to keep an eye on, like "email from Sam", "my habits" or "approval cards waiting".
+            Nothing leaves this PC and nothing goes to the AI model.
+          </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            Every few hours Atlas looks, and leaves a note in its inbox if one comes up.
+            </p>
+          </details>
+          </div>
           <!-- A button, not a toggle row: turning it on only ASKS (one card), so
                the page never shows a ticked box over a card nobody answered. -->
           <div class="row" id="cl-switch-row">
@@ -2244,7 +2405,18 @@
              Settings, Notifications from Atlas. -->
         <div class="block" id="quotes">
           <h3 class="subhead">Quotes</h3>
-          <p class="note">A quote from your own list, sent to your phone as a notification at the times you choose. Nothing repeats until every quote on your list has been sent once. While your list is empty, Atlas uses its built-in list of public-domain quotes.</p>
+          <div class="folded">
+          <p class="note">
+            A quote from your own list, sent to your phone as a notification at the times you choose.
+          </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            Nothing repeats until every quote on your list has been sent once.
+            While your list is empty, Atlas uses its built-in list of public-domain quotes.
+            </p>
+          </details>
+          </div>
           <div class="row" id="qt-enabled-row">
             <input id="qt-enabled" class="switch" type="checkbox" />
             <label for="qt-enabled">Send me quotes</label>
@@ -2372,11 +2544,17 @@
            OpenPlace.kt says so there. -->
       <section class="card" id="hud-window">
         <h2>The big HUD window</h2>
+        <div class="folded">
         <p class="note">
-          The big "Atlas" window has its own chat box, and a button beside it
-          that opens the Atlas bar ready to type. This is for this computer
-          only, and it changes at once.
+          The big "Atlas" window has its own chat box, and a button beside it that opens the Atlas bar ready to type.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          This is for this computer only, and it changes at once.
+          </p>
+        </details>
+        </div>
 
         <label class="toggle">
           <input id="hud-open-bar-show" type="checkbox" />
@@ -2479,12 +2657,18 @@
                descriptions are written in one place. Radios, because a screen
                reader then says which is chosen. -->
         </fieldset>
+        <div class="folded">
         <p class="note">
-          These layouts are for the main window on this computer only, and
-          picking one saves it at once - no approval card. Your own saved
-          layouts appear under them. To rename or delete one, press
-          <b>Edit HUD</b> in the main window, then <b>Layouts</b>.
+          These layouts are for the main window on this computer only, and picking one saves it at once - no approval card.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Your own saved layouts appear under them.
+          To rename or delete one, press <b>Edit HUD</b> in the main window, then <b>Layouts</b>.
+          </p>
+        </details>
+        </div>
         <p class="status" id="hud-layout-status" role="status"></p>
         <button type="button" class="btn ghost" id="hud-reset-layout">
           Reset HUD to Cockpit
@@ -2497,12 +2681,17 @@
         <!-- H2 of the editable-HUD design (2026-10-22): the editor lives in
              the HUD window itself (drag, or use each card's own buttons).
              This button only opens that window and puts it into edit mode. -->
+        <div class="folded">
         <p class="note">
-          To move, resize, fold or hide cards yourself, open the big window and
-          press <b>Edit HUD</b> in its header - or start here. Escape finishes
-          editing, and <b>Reset to preset</b> in the editing bar puts back the
-          layout you chose above.
+          To move, resize, fold or hide cards yourself, open the big window and press <b>Edit HUD</b> in its header - or start here.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Escape finishes editing, and <b>Reset to preset</b> in the editing bar puts back the layout you chose above.
+          </p>
+        </details>
+        </div>
         <button type="button" class="button" id="hud-edit-open">
           Edit HUD in the window
         </button>
@@ -2511,14 +2700,19 @@
 
       <section class="card" id="shortcuts">
         <h2>Shortcuts</h2>
+        <div class="folded">
         <p class="note">
-          Keyboard shortcuts that work in any program. Only one program can
-          hold each one, so if a shortcut says <em>in use</em>, another
-          program took it first — <code>Alt+Space</code> is often taken by
-          PowerToys Run or the Copilot app. Pick a different one and press
-          Save shortcuts. The Atlas bar, the widget, the floating face and
-          Stop everything are also in the tray menu.
+          Keyboard shortcuts that work in any program.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Only one program can hold each one, so if a shortcut says <em>in use</em>, another program took it first — <code>Alt+Space</code> is often taken by PowerToys Run or the Copilot app.
+          Pick a different one and press Save shortcuts.
+          The Atlas bar, the widget, the floating face and Stop everything are also in the tray menu.
+          </p>
+        </details>
+        </div>
         <p class="note">
           Each shortcut needs Ctrl, Alt, Shift or Win. A single key on its own
           would stop working everywhere else on the computer.
@@ -2561,13 +2755,19 @@
            its own fingerprint settings for itself. -->
       <section class="card" id="security">
         <h2>Security</h2>
+        <div class="folded">
         <p class="note">
-          Windows Hello is how Windows checks it is you: your Windows PIN, a
-          fingerprint or your face - whatever this PC has. These settings are
-          for this PC only; your phone has its own fingerprint settings.
-          Turning something on happens at once. Turning something off, or
-          making it wait longer, asks Windows Hello first.
+          Windows Hello is how Windows checks it is you: your Windows PIN, a fingerprint or your face - whatever this PC has.
+          Turning something off, or making it wait longer, asks Windows Hello first.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          These settings are for this PC only; your phone has its own fingerprint settings.
+          Turning something on happens at once.
+          </p>
+        </details>
+        </div>
         <p class="state" id="sec-hello" role="status">Checking Windows Hello on this PC…</p>
 
         <label class="toggle">
@@ -2676,13 +2876,18 @@
            in the Brain, where the fact list is. -->
       <section class="card" id="learning">
         <h2>Learning</h2>
+        <div class="folded">
         <p class="note">
-          Atlas learns facts about you and your projects from your own words
-          only - never from web pages, emails, documents or notes. These
-          switches decide whether it does that by itself. Everything it saved,
-          and the "Learn automatically" switch beside it, are in the Brain
-          under Memory.
+          Atlas learns facts about you and your projects from your own words only - never from web pages, emails, documents or notes.
+          These switches decide whether it does that by itself.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Everything it saved, and the "Learn automatically" switch beside it, are in the Brain under Memory.
+          </p>
+        </details>
+        </div>
         <p class="state" id="learning-state" role="status">Asking Atlas…</p>
         <div id="learning-body" hidden>
           <label class="toggle">
@@ -2735,12 +2940,18 @@
 
         <div id="smart-memory">
           <h3>Smart memory</h3>
+          <div class="folded">
           <p class="note">
-            Keeps memory about you, not about what you asked. A passing
-            question like "what is 2+2?" is not saved, and the nightly tidy
-            can ask before old trivia or unused facts stay. Nothing is removed
-            without your tap.
+            Keeps memory about you, not about what you asked.
+            Nothing is removed without your tap.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            A passing question like "what is 2+2?" is not saved, and the nightly tidy can ask before old trivia or unused facts stay.
+            </p>
+          </details>
+          </div>
           <div id="sm-switches"></div>
           <p class="note" id="sm-tidy-note" data-tone="warn" hidden></p>
           <span class="status" id="sm-status" role="status"></span>
@@ -2762,7 +2973,18 @@
            "leave my files out of search everywhere" in chat. -->
       <section class="card" id="search-everywhere">
         <h2>Search everywhere</h2>
-        <p class="note">Say "search everywhere for" and a word in chat or Atlas Live, and Atlas looks through your old chats, saved facts, files and notes on this PC at once. Answers stay on your screen: chats, files and notes are listed by name only, nothing is read aloud, and nothing is sent anywhere. Turn off a place below to leave it out.</p>
+        <div class="folded">
+        <p class="note">
+          Say "search everywhere for" and a word in chat or Atlas Live, and Atlas looks through your old chats, saved facts, files and notes on this PC at once.
+          Answers stay on your screen: chats, files and notes are listed by name only, nothing is read aloud, and nothing is sent anywhere.
+        </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Turn off a place below to leave it out.
+          </p>
+        </details>
+        </div>
         <p class="state" id="se-state" role="status">Asking Atlas…</p>
         <div id="se-body" hidden>
           <div id="se-rows"></div>
@@ -2789,13 +3011,17 @@
            belongs to the PC. -->
       <section class="card" id="wifi-reconnect">
         <h2>Wi-Fi reconnect</h2>
+        <div class="folded">
         <p class="note">
-          While this PC has no internet, Atlas asks Windows every 2 hours to
-          reconnect to a Wi-Fi network this PC has already saved and whose
-          password is already stored. It never asks you for a password, never
-          tries a network this PC has not saved, and does nothing while Atlas is
-          answering you.
+          While this PC has no internet, Atlas asks Windows every 2 hours to reconnect to a Wi-Fi network this PC has already saved and whose password is already stored.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          It never asks you for a password, never tries a network this PC has not saved, and does nothing while Atlas is answering you.
+          </p>
+        </details>
+        </div>
         <label class="mn-sync-row">
           <input id="wifi-reconnect-switch" type="checkbox" />
           <span>Reconnect Wi-Fi automatically
@@ -2832,22 +3058,31 @@
           Atlas answers in yet: switching it on does not change what you hear,
           and the speaking-voice wiring is the next slice.
         </p>
+        <div class="folded">
         <p class="note">
-          Turn it on by saying <strong>"turn on voicestudio"</strong> in the
-          Atlas bar. That raises one approval card plus Windows Hello, and
-          nothing is written until you answer it. Turning it off is instant and
-          raises no card. The switch it writes is
-          <code>[voicestudio] enabled</code> in <code>jarvis-framework.toml</code>,
-          and "is voicestudio on" reads it back.
+          Turn it on by saying <strong>"turn on voicestudio"</strong> in the Atlas bar.
+          That raises one approval card plus Windows Hello, and nothing is written until you answer it.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Turning it off is instant and raises no card.
+          The switch it writes is <code>[voicestudio] enabled</code> in <code>jarvis-framework.toml</code>, and "is voicestudio on" reads it back.
+          </p>
+        </details>
+        </div>
+        <div class="folded">
         <p class="note">
-          The program itself is still started by hand, with
-          <code>tools\voicestudio_sidecar.ps1 -Start</code>. It takes about
-          1.95 GB of the 8 GB graphics card, so it is only ever started when it
-          is needed and never kept loaded beside Atlas's own models. Its two
-          model licences are personal, non-commercial use only, and you accept
-          them once in VoiceStudio's own terms.
+          The program itself is still started by hand, with <code>tools\voicestudio_sidecar.ps1 -Start</code>.
+          Its two model licences are personal, non-commercial use only, and you accept them once in VoiceStudio's own terms.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          It takes about 1.95 GB of the 8 GB graphics card, so it is only ever started when it is needed and never kept loaded beside Atlas's own models.
+          </p>
+        </details>
+        </div>
       </section>
 
       <!-- ── Jarvis's voice ────────────────────────────────────────────────
@@ -3141,15 +3376,18 @@
            winning either way - saving here never touches it. -->
       <section class="card" id="account-secrets">
         <h2>Accounts</h2>
+        <div class="folded">
         <p class="note">
-          The IMAP username and password (for reading and sending email), the
-          private calendar link, and the Home Assistant token. Typed here,
-          each one goes straight into Windows Credential Manager on this PC -
-          never sent anywhere, and never shown again once saved, the same as
-          the web search keys above. If you already set one of these as a
-          Windows environment variable, that keeps working exactly as
-          before - it is used ahead of anything typed here.
+          The IMAP username and password (for reading and sending email), the private calendar link, and the Home Assistant token.
+          Typed here, each one goes straight into Windows Credential Manager on this PC - never sent anywhere, and never shown again once saved, the same as the web search keys above.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          If you already set one of these as a Windows environment variable, that keeps working exactly as before - it is used ahead of anything typed here.
+          </p>
+        </details>
+        </div>
 
         <div id="as-body"></div>
 
@@ -3186,21 +3424,30 @@
            two tables to one generated fixture. -->
       <section class="card" id="chatbot-api-keys">
         <h2>Chatbot API keys</h2>
+        <div class="folded">
         <p class="note">
-          The six services Atlas can ask through their official API:
-          ChatGPT (OpenAI), DeepSeek, Mistral, Grok (xAI), OpenRouter and
-          Groq. Typed here, each key goes straight into Windows Credential
-          Manager on this PC - never sent anywhere, never to your phone, and
-          never shown again once saved, exactly like the Accounts page above.
+          The six services Atlas can ask through their official API: ChatGPT (OpenAI), DeepSeek, Mistral, Grok (xAI), OpenRouter and Groq.
+          Typed here, each key goes straight into Windows Credential Manager on this PC - never sent anywhere, never to your phone, and never shown again once saved, exactly like the Accounts page above.
+        </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
           A key is only ever sent to the one service it belongs to.
-        </p>
+          </p>
+        </details>
+        </div>
+        <div class="folded">
         <p class="note">
-          A key alone does not make a service usable. Each one also needs a
-          monthly money limit, set in the same row, because every service
-          charges your account for each answer. Each answer's cost is an
-          estimate from a price list you can see and correct - the row says
-          "about" for that reason.
+          A key alone does not make a service usable.
+          Each one also needs a monthly money limit, set in the same row, because every service charges your account for each answer.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Each answer's cost is an estimate from a price list you can see and correct - the row says "about" for that reason.
+          </p>
+        </details>
+        </div>
 
         <div id="cak-body"></div>
 
@@ -3258,11 +3505,17 @@
           so on. Pick one here and Atlas loads it by itself every time it starts,
           before you ask it anything.
         </p>
+        <div class="folded">
         <p class="note">
-          That means waiting about a minute at start-up while the model loads, and
-          the model keeps its place in the graphics card's memory. Pick "No preset"
-          and Atlas brings back the preset you used last.
+          That means waiting about a minute at start-up while the model loads, and the model keeps its place in the graphics card's memory.
         </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Pick "No preset" and Atlas brings back the preset you used last.
+          </p>
+        </details>
+        </div>
         <p class="note" id="sp-preset-card-note"></p>
         <p class="note" id="sp-preset-current" role="status">Reading the PC's setting…</p>
         <div class="row">
@@ -3321,14 +3574,19 @@
 
           <div id="hw-command-box" hidden>
             <h3 class="subhead">The one command</h3>
+            <div class="folded">
             <p class="note">
-              Ollama reads a few settings only when it starts. This one line
-              saves them for your Windows user; nothing is written to a file.
-              To run it: press Copy, open PowerShell from the Start menu,
-              paste it in and press Enter. Then quit Ollama (right-click its
-              icon by the clock, then Quit Ollama) and start it again from
-              the Start menu.
+              Ollama reads a few settings only when it starts.
+              Then quit Ollama (right-click its icon by the clock, then Quit Ollama) and start it again from the Start menu.
             </p>
+            <details class="more fold">
+              <summary>More</summary>
+              <p class="note">
+              This one line saves them for your Windows user; nothing is written to a file.
+              To run it: press Copy, open PowerShell from the Start menu, paste it in and press Enter.
+              </p>
+            </details>
+            </div>
             <div class="row sc-command">
               <input id="hw-command" type="text" readonly spellcheck="false" autocomplete="off"
                      aria-label="The one PowerShell command for this setup" />
@@ -3351,12 +3609,17 @@
           </div>
 
           <h3 class="subhead">Measure</h3>
+          <div class="folded">
           <p class="note">
-            Runs one short question through each model of the setup on this
-            PC, and checks that all of it is on the graphics card. It loads
-            each model once; with one card, the picture model pushes chat off
-            the card until your next message.
+            Runs one short question through each model of the setup on this PC, and checks that all of it is on the graphics card.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            It loads each model once; with one card, the picture model pushes chat off the card until your next message.
+            </p>
+          </details>
+          </div>
           <div class="row">
             <button class="btn ghost small" id="hw-measure" type="button">Measure</button>
           </div>
@@ -3468,16 +3731,19 @@
           </div>
 
           <h3 class="subhead">One bigger model on both cards</h3>
+          <div class="folded">
           <p class="note">
-            A different way to use the second card: instead of the switches
-            above, Atlas can load ONE bigger model, split across BOTH cards
-            at once by Ollama's own scheduler. It cannot run at the same
-            time as anything switched on above - it needs both cards to
-            itself. Ollama splits the model by how much memory is free on
-            each card, not by how fast each card is, so it runs at roughly
-            the slower card's pace. Real speed is not measured yet: this lane
-            has never been run on this PC, so no speed number for it exists.
+            A different way to use the second card: instead of the switches above, Atlas can load ONE bigger model, split across BOTH cards at once by Ollama's own scheduler.
+            It cannot run at the same time as anything switched on above - it needs both cards to itself.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            Ollama splits the model by how much memory is free on each card, not by how fast each card is, so it runs at roughly the slower card's pace.
+            Real speed is not measured yet: this lane has never been run on this PC, so no speed number for it exists.
+            </p>
+          </details>
+          </div>
           <!-- Said here because it is true and would otherwise look like two
                separate settings: this switch and the choice's "One model
                across both cards" are the SAME setting, so either one moves
@@ -3506,22 +3772,33 @@
           </div>
 
           <h3 class="subhead">The second copy of Ollama</h3>
+          <div class="folded">
           <p class="note">
-            Ollama is the program that runs the models. While a switch here
-            is on, Atlas runs a second copy of it that uses only the second
-            card and that only this computer can reach.
+            Ollama is the program that runs the models.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            While a switch here is on, Atlas runs a second copy of it that uses only the second card and that only this computer can reach.
+            </p>
+          </details>
+          </div>
           <p class="sc-line" id="sc-lane"></p>
 
           <h3 class="subhead">Everyday chat runs on</h3>
+          <div class="folded">
           <p class="note">
-            Which graphics card runs your everyday chat. Atlas starts out
-            leaving this to Ollama, which picks a card by itself. You can pin
-            one card instead - that raises an approval card first, and going
-            back to leaving it to Ollama happens at once, with no card.
-            Whichever you choose, the line below says where the model really
-            is, read from Ollama and this PC, never guessed.
+            Which graphics card runs your everyday chat.
+            You can pin one card instead - that raises an approval card first, and going back to leaving it to Ollama happens at once, with no card.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            Atlas starts out leaving this to Ollama, which picks a card by itself.
+            Whichever you choose, the line below says where the model really is, read from Ollama and this PC, never guessed.
+            </p>
+          </details>
+          </div>
           <div class="sc-switches" id="sc-chat-choices"></div>
           <p class="sc-line" id="sc-chat-where"></p>
           <p class="sc-line sc-held" id="sc-pinned"></p>
@@ -3610,13 +3887,18 @@
                and starting the model is deliberately NOT offered here - it
                pauses Jarvis's own lanes and is the model's separate call. -->
           <h3 class="subhead">The big coding model (30B coder)</h3>
+          <div class="folded">
           <p class="note">
-            A big coding model that needs both graphics cards at once, so
-            Atlas pauses its own models while it works. Off until you turn it
-            on here; turning it on shows you one approval card first, and
-            turning it off happens at once. It never starts on its own, and
-            nothing here sends anything off this computer.
+            A big coding model that needs both graphics cards at once, so Atlas pauses its own models while it works.
+            Off until you turn it on here; turning it on shows you one approval card first, and turning it off happens at once.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            It never starts on its own, and nothing here sends anything off this computer.
+            </p>
+          </details>
+          </div>
           <p class="state" id="bc-state" role="status">Asking Atlas…</p>
           <div id="bc-body" hidden>
             <button class="btn" id="bc-switch" type="button" role="switch" aria-checked="false">Turn the big coding model on</button>
@@ -4257,23 +4539,30 @@
              guessed at. -->
         <div id="update-both">
           <h3 class="subhead">Update both halves</h3>
+          <div class="folded">
           <p class="note">
-            Atlas is two programs: this desktop app, and the Python backend
-            that answers every question on this PC. This button updates both,
-            in one go. It asks first, and it reports what each half did - it
-            never installs anything on its own, and no setting here can make
-            it.
+            Atlas is two programs: this desktop app, and the Python backend that answers every question on this PC.
+            This button updates both, in one go.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            It asks first, and it reports what each half did - it never installs anything on its own, and no setting here can make it.
+            </p>
+          </details>
+          </div>
+          <div class="folded">
           <p class="note">
-            The backend half runs <code>scripts\apply-patches.ps1</code>, the
-            same command you would paste into PowerShell yourself. It writes
-            patches into the folder Atlas runs from, and it copies every file
-            it is about to change into a
-            <code>_jarvis-backup-&lt;date&gt;</code> folder inside that backend
-            folder first, so there is a way back. It also has to stop Atlas
-            while it works, so answers will not arrive again until you press
-            Restart at the end.
+            The backend half runs <code>scripts\apply-patches.ps1</code>, the same command you would paste into PowerShell yourself.
+            It also has to stop Atlas while it works, so answers will not arrive again until you press Restart at the end.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            It writes patches into the folder Atlas runs from, and it copies every file it is about to change into a <code>_jarvis-backup-&lt;date&gt;</code> folder inside that backend folder first, so there is a way back.
+            </p>
+          </details>
+          </div>
 
           <label class="field">
             <span class="label">The Atlas program folder on this PC</span>
@@ -4419,22 +4708,30 @@
 
         <section class="card" id="start-jarvis">
           <h2>Starting Atlas for you</h2>
+          <div class="folded">
           <p class="note">
-            Off unless you turn it on here. With it on, this app starts Atlas
-            when it opens — unless Atlas is already running, in which case
-            it uses that one instead of starting a second. Quitting asks
-            Atlas to stop, so the model leaves the graphics card, and forces
-            it to close only if asking did not work. An Atlas you started
-            yourself is never taken over and never stopped.
+            Off unless you turn it on here.
+            With it on, this app starts Atlas when it opens — unless Atlas is already running, in which case it uses that one instead of starting a second.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            Quitting asks Atlas to stop, so the model leaves the graphics card, and forces it to close only if asking did not work.
+            An Atlas you started yourself is never taken over and never stopped.
+            </p>
+          </details>
+          </div>
+          <div class="folded">
           <p class="note">
-            If a Atlas this app started crashes, or stops answering for
-            about three and a half minutes, this app restarts it - at most 3
-            times in 15 minutes. After that it stops trying and tells you
-            with one notification: read the end of <code>backend.log</code>
-            (Open the log folder, below) to see why, then press Stop and
-            Start here.
+            If a Atlas this app started crashes, or stops answering for about three and a half minutes, this app restarts it - at most 3 times in 15 minutes.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            After that it stops trying and tells you with one notification: read the end of <code>backend.log</code> (Open the log folder, below) to see why, then press Stop and Start here.
+            </p>
+          </details>
+          </div>
 
           <label class="toggle">
             <input id="supervise" type="checkbox" />
@@ -4489,17 +4786,18 @@
 
         <section class="card">
           <h2>Startup and logs</h2>
+          <div class="folded">
           <p class="note">
-            Atlas Desktop writes what it is doing to
-            <code>jarvis-desktop.log</code>. When this app starts Atlas for
-            you (above), Atlas's own output goes to <code>backend.log</code>
-            beside it, with the reason if Atlas refuses to start; a Atlas
-            you start yourself in PowerShell prints to that window instead,
-            and there is no <code>backend.log</code>. Atlas takes passwords,
-            keys and the pairing key out of what it writes there, but a list
-            of patterns never catches everything, and both files are plain
-            text - so read one before you send it to anybody.
+            Atlas Desktop writes what it is doing to <code>jarvis-desktop.log</code>.
+            Atlas takes passwords, keys and the pairing key out of what it writes there, but a list of patterns never catches everything, and both files are plain text - so read one before you send it to anybody.
           </p>
+          <details class="more fold">
+            <summary>More</summary>
+            <p class="note">
+            When this app starts Atlas for you (above), Atlas's own output goes to <code>backend.log</code> beside it, with the reason if Atlas refuses to start; a Atlas you start yourself in PowerShell prints to that window instead, and there is no <code>backend.log</code>.
+            </p>
+          </details>
+          </div>
 
           <label class="toggle">
             <input id="autostart" type="checkbox" />
@@ -4616,7 +4914,19 @@
            shows the same screen. -->
       <section class="card" id="action-rules">
         <h2>Allow, ask or block</h2>
-        <p class="note">For each kind of action, choose whether Atlas runs it freely, asks you first, or never does it. Asking first and blocking happen at once. Running freely, or unblocking something, shows one approval card first. A greyed-out choice is not open here, and the line under it says why.</p>
+        <div class="folded">
+        <p class="note">
+          For each kind of action, choose whether Atlas runs it freely, asks you first, or never does it.
+          Running freely, or unblocking something, shows one approval card first.
+        </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          Asking first and blocking happen at once.
+          A greyed-out choice is not open here, and the line under it says why.
+          </p>
+        </details>
+        </div>
         <p class="state" id="ar-state" role="status">Asking Atlas…</p>
         <div id="ar-body" hidden>
           <span class="status" id="ar-status" role="status"></span>
@@ -4669,7 +4979,20 @@
            the card, and in the picker's own words. -->
       <section class="card" id="skills-menu">
         <h2>Skills</h2>
-        <p class="note">A skill is a folder with a SKILL.md in it - instructions Atlas reads and follows when one fits. Nothing here installs, turns a skill on or saves an edit until you answer ONE card on this PC. A skill the scanner refuses is kept out of the reach of the model, and it never becomes a card at all. Turning a skill off and removing one - installed or turned off - happen at once. Nothing is downloaded from anywhere: the only places a skill can come from are a folder or a .zip on this PC, or your own Hermes folder.</p>
+        <div class="folded">
+        <p class="note">
+          A skill is a folder with a SKILL.md in it - instructions Atlas reads and follows when one fits.
+          Nothing here installs, turns a skill on or saves an edit until you answer ONE card on this PC.
+        </p>
+        <details class="more fold">
+          <summary>More</summary>
+          <p class="note">
+          A skill the scanner refuses is kept out of the reach of the model, and it never becomes a card at all.
+          Turning a skill off and removing one - installed or turned off - happen at once.
+          Nothing is downloaded from anywhere: the only places a skill can come from are a folder or a .zip on this PC, or your own Hermes folder.
+          </p>
+        </details>
+        </div>
 
         <p class="state" id="sk-state" role="status">Asking Atlas…</p>
 
@@ -4705,7 +5028,19 @@
                (backend/jarvis_creator.py, skills_menu.rs, skills-menu-rules.js;
                JARVIS-API section 209). -->
           <div id="sk-creator">
-            <p class="note">Put a skill folder (one with SKILL.md in it) or a plug-in folder (one with plugin.json in it) in the waiting folder on this PC, then press "Look again". Looking scans what is there and raises no card. Installing ONE item raises ONE card, and the skill lands turned off - turn it on in the list above when you want it. A plug-in is a program, and this first slice of Creator mode stages it, scans it, and refuses it in the pack manager's own words.</p>
+            <div class="folded">
+            <p class="note">
+              Put a skill folder (one with SKILL.md in it) or a plug-in folder (one with plugin.json in it) in the waiting folder on this PC, then press "Look again".
+              Installing ONE item raises ONE card, and the skill lands turned off - turn it on in the list above when you want it.
+            </p>
+            <details class="more fold">
+              <summary>More</summary>
+              <p class="note">
+              Looking scans what is there and raises no card.
+              A plug-in is a program, and this first slice of Creator mode stages it, scans it, and refuses it in the pack manager's own words.
+              </p>
+            </details>
+            </div>
             <p class="note" id="sk-creator-folder" hidden></p>
             <div class="row">
               <button class="btn small" id="sk-creator-refresh" type="button">Look again</button>
