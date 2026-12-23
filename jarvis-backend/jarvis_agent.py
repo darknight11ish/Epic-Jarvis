@@ -29503,7 +29503,7 @@ def _web_search_call(args: dict, call: dict, convo: list, steps: list, checker,
         asked = args.get("query", "")
         query = WS.with_town(asked, getattr(watch, "newest_own_words", ""),
                              bool(getattr(watch, "off_record", True)), s=s)
-        p = WS.plan(query, s=s)
+        p = WS.for_chat(WS.plan(query, s=s), watch.owner_words)
     except Exception as exc:
         steps.append({"tool": name, "ran": False, "ok": False, "outcome": "unknown"})
         say_step("tool_finished", name, ok=False)

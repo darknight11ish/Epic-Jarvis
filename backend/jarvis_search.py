@@ -884,6 +884,19 @@ def wants_fresh(text) -> bool:
     return any(rx.search(t) for rx in _FRESH) or wants_shopping(t)
 
 
+_NEWSY = re.compile(
+    r"\b(?:news|headlines|latest|breaking|today|tonight|yesterday|last night|this week|"
+    r"who won|score|happening|announce[ds]?|released?)\b", re.I)
+
+
+def for_chat(p: "Plan", asked: str = "") -> "Plan":
+    """Mark a plan as one search for a chat answer. `asked` is the owner's own
+    question, so "latest" still counts when the model dropped it from the words."""
+    p.chat = True
+    p.news = bool(_NEWSY.search(p.query or "") or _NEWSY.search(asked or ""))
+    return p
+
+
 @dataclass
 class Plan:
     query: str
@@ -895,6 +908,15 @@ class Plan:
     state: str = ""          # the problem's code (STATES)
     offer: str = ""
     searxng_url: str = ""
+    #: A search made for a chat answer (not a watch or a report): the results
+    #: carry their site and date, no site takes more than two places, and a
+    #: question about something recent asks SearXNG's news search first.
+    chat: bool = False
+    news: bool = False
+    #: Filled in by the search itself (SearXNG only): short answers it offered,
+    #: and a sentence when engines failed and little came back.
+    facts: Optional[list] = None
+    thin: str = ""
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -1466,7 +1488,34 @@ def _clean(text, limit: int) -> str:
     return t if len(t) <= limit else t[:limit - 1].rstrip() + "…"
 
 
-def normalise(rows) -> list:
+_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})")
+
+
+def site_of(url: str) -> str:
+    """"https://www.example.com/a" -> "example.com": what a person calls it."""
+    try:
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""
+    return host[4:] if host.startswith("www.") else host
+
+
+def per_site(results: list, keep: int = 2) -> list:
+    """At most `keep` results from one site, in order, and never the same page
+    twice: five links to one site are one source, not five."""
+    out, seen, count = [], set(), {}
+    for r in results:
+        key = r["url"].split("#")[0].rstrip("/").lower()
+        site = site_of(r["url"])
+        if key in seen or count.get(site, 0) >= keep:
+            continue
+        seen.add(key)
+        count[site] = count.get(site, 0) + 1
+        out.append(r)
+    return out
+
+
+def normalise(rows, limit: int = MAX_RESULTS) -> list:
     """At most MAX_RESULTS {title, url, snippet}; a row without an http(s)
     link is dropped (a javascript: or data: link is not a result)."""
     out = []
@@ -1487,8 +1536,12 @@ def normalise(rows) -> list:
         snippet = _clean(hl or r.get("content") or r.get("description") or r.get("body")
                          or r.get("snippet") or (str(r.get("text") or "")[:SNIPPET_CHARS * 4]),
                          SNIPPET_CHARS)
-        out.append({"title": title, "url": url, "snippet": snippet})
-        if len(out) >= MAX_RESULTS:
+        row = {"title": title, "url": url, "snippet": snippet}
+        when = _DATE.match(str(r.get("publishedDate") or r.get("date") or ""))
+        if when:
+            row["date"] = when.group(1)
+        out.append(row)
+        if len(out) >= limit:
             break
     return out
 
@@ -1574,14 +1627,11 @@ def _engines_down_said(failed: list) -> str:
             f"checks. Nothing was sent to another provider.")
 
 
-def _searxng(p: Plan) -> list:
-    base = (p.searxng_url or DEFAULT_SEARXNG_URL).rstrip("/")
-    # FIRST: is anything answering at that address? One request, one second.
-    # A cold Docker Desktop can accept the port and then say nothing; asking
-    # here turns that 15-second hang into the same honest sentence in about a
-    # second. A healthy SearXNG answers at once and the search is unchanged.
-    _searxng_preflight(base)
-    url = f"{base}/search?" + urllib.parse.urlencode({"q": p.query, "format": "json"})
+def _searxng_ask(p: Plan, base: str, category: str) -> dict:
+    params = {"q": p.query, "format": "json"}
+    if category:
+        params["categories"] = category
+    url = f"{base}/search?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"Accept": "application/json",
                                                "User-Agent": "atlas-search"})
     try:
@@ -1607,17 +1657,55 @@ def _searxng(p: Plan) -> list:
     doc = _json(body, "SearXNG")
     if not isinstance(doc, dict):
         raise SearchError("failed", "SearXNG answered, but not with search results.")
-    results = normalise(doc.get("results"))
-    if not results:
-        failed = _engines_that_failed(doc)
-        if failed:
-            # SearXNG ITSELF answered - and every search engine behind it failed.
-            # Returning the empty list here is the silent failure the owner
-            # actually hits: the answer reads as "nothing was found", when the
-            # truth is that nothing was successfully asked. Say which engines
-            # failed, so "the engines are configured" is never mistaken for
-            # "a search returns results".
-            raise SearchError("engines_down", _engines_down_said(failed))
+    return doc
+
+
+def _quick_facts(doc: dict) -> list:
+    """SearXNG's own short answers and info box, when it has one."""
+    out = []
+    for a in doc.get("answers") or []:
+        a = a.get("answer") if isinstance(a, dict) else a
+        if a:
+            out.append(_clean(a, SNIPPET_CHARS))
+    for box in doc.get("infoboxes") or []:
+        if isinstance(box, dict) and box.get("content"):
+            out.append(_clean(f"{box.get('infobox') or ''}: {box['content']}", SNIPPET_CHARS))
+    return out[:2]
+
+
+def _searxng(p: Plan) -> list:
+    base = (p.searxng_url or DEFAULT_SEARXNG_URL).rstrip("/")
+    # FIRST: is anything answering at that address? One request, one second.
+    # A cold Docker Desktop can accept the port and then say nothing; asking
+    # here turns that 15-second hang into the same honest sentence in about a
+    # second. A healthy SearXNG answers at once and the search is unchanged.
+    _searxng_preflight(base)
+    limit = MAX_RESULTS * 3 if p.chat else MAX_RESULTS
+    doc, results = {}, []
+    if p.news:
+        try:
+            doc = _searxng_ask(p, base, "news")
+            results = normalise(doc.get("results"), limit)
+        except SearchError:
+            results = []        # the ordinary search below says what is wrong
+    if len(results) < 3:
+        doc = _searxng_ask(p, base, "")
+        results = results + normalise(doc.get("results"), limit)
+    if p.chat:
+        results = per_site(results)
+    results = results[:MAX_RESULTS]
+    failed = _engines_that_failed(doc)
+    if not results and failed:
+        # SearXNG ITSELF answered - and every search engine behind it failed.
+        # Returning the empty list here is the silent failure the owner
+        # actually hits: the answer reads as "nothing was found", when the
+        # truth is that nothing was successfully asked. Say which engines
+        # failed, so "the engines are configured" is never mistaken for
+        # "a search returns results".
+        raise SearchError("engines_down", _engines_down_said(failed))
+    p.facts = _quick_facts(doc) if p.chat else []
+    p.thin = (f"Some search engines did not answer ({', '.join(failed[:3])}), so these "
+              f"results may be thin.") if p.chat and failed and len(results) < 3 else ""
     return results
 
 
@@ -1960,9 +2048,26 @@ def run(p: Plan, *, approved: bool = False) -> dict:
     record_test(p.provider, True, "works", len(results))
     out = {"ok": True, "provider": p.provider, "provider_label": p.label,
            "query": p.query, "results": results}
+    if p.chat:
+        for r in results:
+            r["site"] = site_of(r["url"])
+        out["today"] = time.strftime("%Y-%m-%d")
+        if p.facts:
+            out["quick_facts"] = p.facts
+        out["how_to_answer"] = HOW_TO_ANSWER
+        if p.thin:
+            out["note"] = p.thin
     if not results:
         out["note"] = f"{p.label} found nothing for those words."
     return out
+
+
+#: Sent with a chat search's results, beside them (not part of the outside
+#: text they carry).
+HOW_TO_ANSWER = ("Answer in one or two sentences first. Then list the sources you used, each "
+                 "as a markdown link [site](url) with its date if it has one. Say how sure you "
+                 "are: whether two or more sites agree, and if a result looks old. These are "
+                 "short snippets, not whole pages, so do not claim more than they say.")
 
 
 def tool_result(out: dict) -> dict:
