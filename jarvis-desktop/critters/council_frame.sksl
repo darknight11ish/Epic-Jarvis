@@ -74,6 +74,15 @@ float3 toHead(float3 p) {
 }
 float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
 float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
 
 // Cheaper shapes than common_head.sksl's, each exact enough from the side it
 // is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
@@ -89,7 +98,7 @@ float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp
 float armAt(float3 b, float r0, float r1) {
     bool l = b.x < 0.0;
     float3 v = b - (l ? uElL : uElR);
-    return smin(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
 }
 // The nearer hand: a palm, four fingers of two joints each and a thumb; s its
 // size (the axes come divided by it). The four fingers are one finger, worked
@@ -107,12 +116,12 @@ float handAt(float3 b, float s) {
     float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
     float4 c = l ? uCurlL : uCurlR;
     float2 m = k - c.xy;
-    d = smin(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
                     length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
     // The thumb, folding across a fist.
     q -= float3(0.0290, -0.0310, 0.0040);
     c = l ? uThumbL : uThumbR;
-    d = smin(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
     return d * s;
 }
 float3 skinHand(float3 b, float3 n) {

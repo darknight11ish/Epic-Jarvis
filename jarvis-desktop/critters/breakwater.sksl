@@ -1,0 +1,185 @@
+// THE BREAKWATER - a storm guardian: someone who stands where the weather
+// lands. Slate plate edged in copper, conductor blades on the shoulders, copper
+// coils round the gauntlets, and the storm's own light running through them.
+// The orb sits between the hands, where the arc would be.
+// uFx: x the charge in the gauntlets, y the arc from hand to hand (0 none), z the light on the blades.
+const int MARCH_STEPS = 32;
+const float ID_PLATE = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_COPPER = 4.0;
+const float ID_CLOTH = 5.0;
+const float ID_ARC = 6.0;
+const float3 SLATE = float3(0.036, 0.050, 0.070);
+const float3 COPPER = float3(0.430, 0.150, 0.055);
+const float3 CLOTH = float3(0.014, 0.017, 0.024);
+const float3 CROP = float3(0.012, 0.009, 0.008);
+// A head nearer a real one's size than the others': the face is worked out large and drawn at this.
+const float HS = 0.84;
+
+//@include council_frame.sksl
+//@include council_human.sksl
+
+float partHead(float3 c) {
+    // A square jaw, and the neck, wide as the jaw.
+    float d = melt(egg(c, float3(5.556, 4.717, 5.128), 0.185), box(c - float3(0.0, -0.138, -0.050), float3(0.067, 0.030, 0.060), 0.055), 0.07);
+    d = noseEars(d, c);
+    return melt(d, pole(c - float3(0.0, 0.0, 0.037), -0.36, -0.16) - 0.112, 0.03);
+}
+float partHair(float3 c) {
+    // Cropped close, squared a little at the top.
+    float d = melt(egg(c - float3(0.0, 0.024, 0.018), float3(5.263, 4.673, 4.95), 0.19),
+                   box(c - float3(0.0, 0.175, 0.0), float3(0.090, 0.002, 0.102), 0.048), 0.06);
+    return max(d, 0.004 - 0.62 * c.y - 0.46 * c.z);
+}
+float partPlate(float3 b) {
+    float x = abs(b.x);
+    // The breastplate, with a keel down the middle and a cut under the ribs.
+    float d = melt(egg(b - float3(0.0, 1.060, 0.0), float3(3.817, 5.0, 6.329 - 0.2403 * uFace.w), 0.158),
+                   line(b - float3(0.0, 1.170, -0.105), float4(0.0, -0.205, -0.03, 23.3)) - 0.034, 0.05);
+    d = max(d, 0.905 + 0.30 * x - b.y);
+    // Shoulders: three plates, one over another.
+    float3 q = float3(x - 0.318, b.y - 1.165, b.z);
+    float a = 0.42 * q.x + q.y;
+    d = min(d, max(egg(q, float3(8.929, 10.2, 8.929), 0.098) + 0.0035 + 0.0035 * clamp(3.0 * sin(a * 90.0), -1.0, 1.0), -0.060 - a));
+    // Hip plates, shins, knees and boots.
+    d = min(d, box(float3(x - 0.2572 + 0.16 * b.y, b.y - 0.660, b.z + 0.040), float3(0.036, 0.062, 0.062), 0.030));
+    d = min(d, max(egg(float3(x - 0.106, b.y - 0.310, b.z - 0.004), float3(11.63, 4.348, 10.64), 0.086), 0.125 - b.y));
+    d = min(d, egg(float3(x - 0.104, b.y - 0.455, b.z + 0.050), float3(17.86, 16.67, 21.74), 0.046));
+    return min(d, egg(float3(x - 0.116, b.y - 0.052, b.z + 0.050), float3(14.29, 15.15, 7.042), 0.066));
+}
+// The nearer forearm: a gauntlet with four turns of copper round it.
+float partGaunt(float3 b) {
+    bool l = b.x < 0.0;
+    float4 f = l ? uForeL : uForeR;
+    b -= l ? uElL : uElR;
+    float t = clamp(dot(b, f.xyz) * f.w, 0.158, 0.974);
+    return length(b - f.xyz * t) - 0.058 - 0.014 * smoothstep(0.816, 0.974, t) - 0.011 * smoothstep(0.55, 0.95, sin(t * 31.92)) * step(abs(t - 0.592), 0.329);
+}
+float coilAt(float3 b, float3 e, float3 h) {
+    float3 ax = h - e;
+    float k = clamp(dot(b - e, ax) / dot(ax, ax), 0.0, 1.0);
+    return smoothstep(0.50, 0.62, sin(k * 42.0)) * step(0.20, k) * step(k, 0.70) * step(length(b - e - ax * k), 0.080);
+}
+float partCopper(float3 b) {
+    float x = abs(b.x);
+    // The collar, the belt, and two swept blades on each shoulder: the storm's way in.
+    float d = length(float2(length(float2(0.92 * b.x, b.z - 0.010)) - 0.128, 1.3 * (b.y - 1.238 + 0.18 * b.z))) - 0.024;
+    d = min(d, 0.78 * max(abs(length(float2(b.x, 1.24 * b.z)) - 0.206) - 0.014, abs(b.y - 0.775) - 0.024) - 0.006);
+    float2 t = float2(x - 0.352, b.y - 1.300);
+    float y = 0.921 * t.y + 0.389 * t.x;
+    d = min(d, egg(float3(0.921 * t.x - 0.389 * t.y, y, b.z - 0.060 - 0.62 * y), float3(71.43, 7.812, 20.0), 0.014));
+    t = float2(x - 0.418, b.y - 1.235);
+    y = 0.764 * t.y + 0.644 * t.x;
+    return min(d, egg(float3(0.764 * t.x - 0.644 * t.y, y, b.z - 0.050 - 0.62 * y), float3(83.33, 11.36, 25.0), 0.012));
+}
+float partCloth(float3 b) {
+    float d = melt(egg(b - float3(0.0, 0.860, 0.0), float3(5.102, 6.25, 8.197), 0.122), egg(b - float3(0.0, 0.720, 0.0), float3(5.814, 11.11, 9.259), 0.09), 0.05);
+    d = melt(d, line(float3(abs(b.x) - 0.088, b.y - 0.690, b.z), float4(0.016, -0.29, 0.0, 11.85)) - 0.082, 0.03);
+    // The nearer upper arm, and the gloves.
+    bool l = b.x < 0.0;
+    return min(d, min(line(b - (l ? uElL : uElR), l ? uUpL : uUpR) - 0.066, handAt(b, 1.34) - 0.0027));
+}
+// The arc: a thread of light that never lies still.
+float partArc(float3 b) {
+    if (uFx.y < 0.03) return 9.0;
+    b -= uHandL.xyz;
+    float k = clamp(dot(b, uMid.xyz) / dot(uMid.xyz, uMid.xyz), 0.0, 1.0);
+    float w = 0.050 * sin(3.14159 * k);
+    float2 o = w * float2(sin(k * 17.0 + uTime * 23.7) + 0.6 * sin(k * 39.0 - uTime * 31.2), 0.7 * sin(k * 23.0 - uTime * 27.3));
+    return (length(b - uMid.xyz * k - float3(0.0, o)) - 0.0070 * uFx.y) * 0.5;
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = (toHead(p) - HC) / HS;
+    float d = min(min(partPlate(b), partGaunt(b)), min(partCopper(b), partCloth(b)));
+    return min(min(d, min(partHead(c), partHair(c)) * HS), min(partArc(b), orbDist(p)));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = (toHead(p) - HC) / HS;
+    float best = min(partPlate(b), partGaunt(b));
+    float id = ID_PLATE;
+    float d = partCopper(b);
+    if (d < best) { best = d; id = ID_COPPER; }
+    d = partCloth(b);
+    if (d < best) { best = d; id = ID_CLOTH; }
+    d = partHead(c) * HS;
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c) * HS;
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partArc(b);
+    if (d < best) { best = d; id = ID_ARC; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 1.04, 0.0), float3(4.0, 5.0, 6.897), 0.145), egg(toHead(p) - HC, float3(6.667, 5.556, 6.25), 0.15)), armAt(b, 0.080, 0.056));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.22 * uHeadR1, 0.29);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 1.12, 0.0)), 0.54);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.72, 0.0)), 0.44);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.28, 0.0)), 0.38);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.17));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = (toHead(pos) - HC) / HS;
+    if (id == ID_ARC) return float4(float3(0.02), -0.9);
+    if (id == ID_COPPER) return float4(COPPER * (0.85 + 0.15 * sin(b.y * 60.0 + b.x * 20.0)), 0.90);
+    if (id == ID_HAIR) return float4(CROP * (0.8 + 0.5 * sin(c.x * 170.0) * sin(c.y * 150.0) * sin(c.z * 170.0)), 0.0);
+    if (id == ID_CLOTH) {
+        float rib = 0.75 + 0.25 * sin(b.y * 150.0);
+        return float4(CLOTH * rib * 1.4, 0.10);
+    }
+    if (id == ID_SKIN) {
+        if (c.y < -0.235) return float4(uSkin * 0.92, -0.75);
+        float4 o = humanFace(c, uSkin, float3(0.120, 0.055, 0.020), CROP, uLip);
+        // A day's growth along the jaw, clear of the mouth.
+        float j = smoothstep(-0.070, -0.115, c.y - 0.35 * max(abs(c.x) - 0.085, 0.0)) * smoothstep(0.034, 0.052, length(float2(c.x * 0.75, c.y + 0.124)));
+        o.rgb = mix(o.rgb, CROP * 1.6, 0.42 * j * smoothstep(0.05, 0.00, c.z));
+        return o;
+    }
+    // Plate: brushed slate, copper along the edges and down the coils.
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float3 a = SLATE * (0.94 + 0.08 * sin(b.y * 23.0 + b.x * 31.0) + 0.10 * felt(pos * 0.5));
+    float cu = max(coilAt(b, uElL, uHandL.xyz), coilAt(b, uElR, uHandR.xyz));
+    if (s.x < 0.255 && b.y > 0.86) {
+        float v = abs(b.y - 1.055 - 0.62 * s.x) - 0.0065;                   // a copper lead from each shoulder to the keel
+        v = max(v, 0.052 - s.x);
+        v = min(v, abs(b.y - 0.922 - 0.30 * s.x) - 0.0080);                 // and its lower edge
+        cu = max(cu, (1.0 - smoothstep(0.0, 0.003, v)) * step(b.z, 0.02));
+    }
+    float e = 0.42 * (s.x - 0.318) + b.y - 1.165;
+    if (s.x > 0.225 && b.y > 1.02) cu = max(cu, 1.0 - smoothstep(0.0, 0.004, abs(e + 0.050) - 0.007));
+    if (b.y < 0.46 && b.y > 0.12) cu = max(cu, 1.0 - smoothstep(0.0, 0.003, abs(b.y - 0.150) - 0.010));
+    return float4(mix(a, COPPER, cu), 0.62 + 0.25 * cu);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 b = toBody(pos);
+    if (id == ID_ARC) return mix(hot, float3(1.0), 0.65) * 2.4;
+    if (id == ID_SKIN) return eyeLight((toHead(pos) - HC) / HS);
+    if (id == ID_COPPER) {
+        float t = min(length(float3(abs(b.x), b.y, b.z) - float3(0.410, 1.435, 0.100)), length(float3(abs(b.x), b.y, b.z) - float3(0.480, 1.310, 0.075)));
+        return mix(hot, float3(1.0), 0.35) * uFx.z * exp(-t * 17.0) * 1.2;
+    }
+    if (id == ID_PLATE || id == ID_CLOTH) {
+        // Thin forks of light creep along the gauntlets.
+        float3 e = b.x < 0.0 ? uElL : uElR;
+        float3 h = b.x < 0.0 ? uHandL.xyz : uHandR.xyz;
+        float3 ax = h - e;
+        float k = dot(b - e, ax) / dot(ax, ax);
+        float r = length(b - e - ax * k);
+        if (k < 0.05 || k > 1.35 || r > 0.115) return float3(0.0);
+        float an = atan(dot(b - e, cross(normalize(ax), float3(0.0, 0.0, 1.0))), dot(b - e, float3(0.0, 0.0, 1.0)));
+        float v = sin(an * 3.0 + 9.0 * k + 2.2 * sin(k * 21.0 + uTime * 5.2) + uTime * 2.6) + 0.55 * sin(k * 47.0 - uTime * 11.0 + an * 2.0);
+        float l = 1.0 - smoothstep(0.02, 0.16, abs(v));
+        float fl = 0.55 + 0.45 * sin(uTime * 13.0 + k * 8.0);
+        return mix(hot, float3(1.0), 0.45) * l * uFx.x * fl;
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.48); }

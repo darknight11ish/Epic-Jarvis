@@ -22,29 +22,28 @@ const float3 BEARD = float3(0.016, 0.010, 0.008);
 float partCoat(float3 b) {
     float u = 1.0 - clamp((b.y - 0.25) * 1.818, 0.0, 1.0);
     float d = (length(float2(b.x, b.z * 1.20)) - 0.138 - 0.085 * u * u) * 0.85;
-    return smin(max(d, max(0.27 - b.y, b.y - 0.95)), egg(b - float3(0.0, 0.975, 0.0), float3(5.13, 5.13, 7.4 - 0.43 * uFace.w), 0.140), 0.10);
+    return melt(carve(d, max(0.27 - b.y, b.y - 0.95), 0.015), egg(b - float3(0.0, 0.975, 0.0), float3(5.13, 5.13, 7.4 - 0.43 * uFace.w), 0.140), 0.10);
 }
 // The cloak: over both shoulders, open down the front.
 float partCloak(float3 b) {
     float u = 1.0 - clamp(b.y * 0.893, 0.0, 1.0);
     float d = abs((length(float2(b.x, (b.z - 0.035) * 1.22)) - 0.205 - 0.130 * u * u - 0.012 * u * sin(11.0 * atan(b.x, b.z))) * 0.72 + 0.012) - 0.012;
-    d = max(d, min(0.055 + 0.150 * smoothstep(1.02, 0.60, b.y) - abs(b.x), -b.z));
-    d = max(d, max(0.11 - b.y, b.y - 1.02));
+    d = carve(d, max(max(0.11 - b.y, b.y - 1.02), min(0.055 + 0.150 * smoothstep(1.02, 0.60, b.y) - abs(b.x), -b.z)), 0.02);
     // Its shoulders, and the hood's folds round the neck.
-    return smin(d, max(egg(b - float3(0.0, 1.030, 0.010), float3(4.17, 6.90, 5.95), 0.160), 0.985 - b.y), 0.04);
+    return melt(d, max(egg(b - float3(0.0, 1.030, 0.010), float3(4.17, 6.90, 5.95), 0.160), 0.985 - b.y), 0.04);
 }
 float hoodHole(float3 c) { return egg(c - float3(0.0, -0.022, -0.200), float3(6.33, 4.72, 3.85), 0.170); }
 float partHood(float3 c) {
-    float d = smin(egg(c - float3(0.0, 0.012, 0.035), float3(4.425, 3.817, 4.0), 0.240),
+    float d = melt(egg(c - float3(0.0, 0.012, 0.035), float3(4.425, 3.817, 4.0), 0.240),
                    length(c - float3(0.0, 0.110, 0.200)) - 0.118, 0.10);
-    d = smin(d, length(float3(c.x * 0.86, (c.y + 0.235) * 1.7, c.z - 0.020)) - 0.185, 0.06);
-    return smax(d * 0.9, -hoodHole(c), 0.025);
+    d = melt(d, length(float3(c.x * 0.86, (c.y + 0.235) * 1.7, c.z - 0.020)) - 0.185, 0.06);
+    return carve(d * 0.9, -hoodHole(c), 0.025);
 }
 float partArms(float3 b) { return armAt(b, 0.060, 0.052); }
 float partHands(float3 b) { return handAt(b, 1.25); }
 float partBoots(float3 b) {
     b.x = abs(b.x) - 0.086;
-    float d = smin(pole(b - float3(0.0, 0.0, 0.006), 0.09, 0.36) - 0.066, egg(b - float3(0.012, 0.040, -0.045), float3(16.7, 19.2, 8.33), 0.056), 0.04);
+    float d = melt(pole(b - float3(0.0, 0.0, 0.006), 0.09, 0.36) - 0.066, egg(b - float3(0.012, 0.040, -0.045), float3(16.7, 19.2, 8.33), 0.056), 0.04);
     return min(d, max(length(b.xz) - 0.078, abs(b.y - 0.250) - 0.024) - 0.006);
 }
 // A ring R wide about the axis (sin a, cos a) lying flat.

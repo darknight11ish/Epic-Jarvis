@@ -24,9 +24,9 @@ float partHead(float3 c) {
     // The brow's overhang, sloped by the mood.
     float x = abs(t.x);
     float by = t.y + 0.052 - 0.020 * uEyes.z + 0.30 * uEyes.w * x;
-    d = smin(d, box(float3(x, by, t.z + 0.160), float3(0.122, 0.006, 0.012), 0.018), 0.03);
-    d = smax(d, -egg(float3(x - 0.070, by + 0.036, t.z + 0.170), float3(22.7, 38.5, 20.0), 0.030), 0.012);
-    d = smin(d, box(t + float3(0.0, 0.092, 0.160 - 0.18 * t.y), float3(0.007, 0.048, 0.012), 0.014), 0.02);
+    d = melt(d, box(float3(x, by, t.z + 0.160), float3(0.122, 0.006, 0.012), 0.018), 0.03);
+    d = carve(d, -egg(float3(x - 0.070, by + 0.036, t.z + 0.170), float3(22.7, 38.5, 20.0), 0.030), 0.012);
+    d = melt(d, box(t + float3(0.0, 0.092, 0.160 - 0.18 * t.y), float3(0.007, 0.048, 0.012), 0.014), 0.02);
     c = turnY(c - float3(0.0, -0.152 - 0.016 * uFace.x - 0.030 * uFx.z, 0.0), uFx.y);
     q = float3(c.xz / (1.0 + 0.55 * c.y), c.y).xzy;
     // The mouth: one long cut.
@@ -40,7 +40,7 @@ float partBody(float3 b) {
     // The chest stone, broad at the top, with a round hollow for the light.
     float y = b.y - 0.955 - 0.045 * g;
     float d = box(float3(b.x / (1.0 + 0.75 * y), y, b.z), float3(0.170, 0.130, 0.100 + 0.004 * uFace.w), 0.055) * 0.85;
-    d = smax(d, 0.105 - length(float3(b.x, y - 0.010, b.z + 0.190)), 0.015);
+    d = carve(d, 0.105 - length(float3(b.x, y - 0.010, b.z + 0.190)), 0.015);
     // The waist stone, the legs, and feet like plinths.
     d = min(d, box(turnY(b - float3(0.0, 0.665, 0.0), 0.12 + 0.9 * g), float3(0.118, 0.038, 0.085), 0.040));
     s.x -= 0.05 * g;

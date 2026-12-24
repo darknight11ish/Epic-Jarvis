@@ -1,0 +1,171 @@
+// THE DIVER - an old deep-sea suit: a riveted copper helmet with a round
+// window, a canvas suit, a lead belt and boots of lead. Two lights look out of
+// the dark behind the glass. The orb is the flame of the lantern they carry.
+// uFx: x the lantern's swing, y the bubbles, z the lamp's own glow.
+const int MARCH_STEPS = 32;
+const float ID_SUIT = 1.0;
+const float ID_BRASS = 2.0;
+const float ID_GLASS = 3.0;
+const float ID_LEAD = 4.0;
+const float ID_LAMP = 5.0;
+const float ID_BUBBLE = 6.0;
+const float3 CANVAS = float3(0.230, 0.130, 0.045);
+const float3 COPPER = float3(0.360, 0.130, 0.040);
+const float3 BRASS = float3(0.400, 0.200, 0.040);
+const float3 LEAD = float3(0.040, 0.046, 0.056);
+
+//@include council_frame.sksl
+
+float partHelmet(float3 c) {
+    float r = length(float2(c.x, c.y - 0.004));
+    float d = egg(c, float3(4.31, 4.237, 4.31), 0.232);
+    // The windows' frames: one in front, one each side; the front one is cut through.
+    d = min(d, max(abs(length(float2(c.z - 0.01, c.y - 0.02)) - 0.070) - 0.014, abs(abs(c.x) - 0.226) - 0.026) - 0.006);
+    d = min(d, max(abs(r - 0.142) - 0.020, abs(c.z + 0.205) - 0.042) - 0.007);
+    d = carve(d, -max(r - 0.128, c.z + 0.05), 0.008);
+    // The hose's fitting at the back, and two bars across the glass.
+    d = min(d, length(float3(c.x, c.y - 0.06, c.z - clamp(c.z, 0.20, 0.275))) - 0.040);
+    return min(d, max(max(abs(abs(c.y - 0.006) - 0.084) - 0.0065, r - 0.140), abs(c.z + 0.226) - 0.006) * 0.9);
+}
+float partGlass(float3 c) { return egg(c, float3(5.0, 4.878, 5.128), 0.195); }
+float partCollar(float3 b) {
+    // The breastplate the helmet bolts to.
+    return melt(egg(b - float3(0.0, 1.075, 0.0), float3(3.922, 8.333, 5.263), 0.12), max(length(b.xz) - 0.190, abs(b.y - 1.185) - 0.022) - 0.008, 0.02);
+}
+float partSuit(float3 b) {
+    float x = abs(b.x);
+    float d = melt(egg(b - float3(0.0, 0.900, 0.0), float3(4.255, 3.922, 5.405 - 0.2922 * uFace.w), 0.185),
+                   line(float3(x - 0.100, b.y - 0.640, b.z), float4(0.03, -0.45, 0.0, 4.916)) - 0.100, 0.06);
+    // Folds.
+    return d + 0.007 * sin(b.y * 62.0 + 9.0 * x) * smoothstep(0.85, 0.55, b.y);
+}
+float partArms(float3 b) { return armAt(b, 0.078, 0.070) + 0.003 * sin(b.y * 80.0); }
+float partHands(float3 b) { return handAt(b, 1.45) - 0.0058; }
+float partLead(float3 b) {
+    float3 s = float3(abs(b.x) - 0.130, b.y, b.z);
+    float d = min(max(egg(s - float3(0.010, 0.050, -0.040), float3(10.2, 10.87, 6.061), 0.092), -b.y), pole(s - float3(0.0, 0.0, 0.007), 0.10, 0.17) - 0.092);
+    // The belt and its weights.
+    float r = length(float2(b.x, 1.22 * b.z));
+    float a = atan(b.x, -b.z) * 1.2732395;
+    a = (a - floor(a + 0.5)) * 0.7853982;
+    b.y -= 0.735;
+    d = min(d, max(abs(r - 0.238) - 0.012, abs(b.y) - 0.030) - 0.004);
+    return min(d, box(float3(r * sin(a), b.y, r * cos(a) - 0.252), float3(0.038, 0.040, 0.014), 0.012));
+}
+float partHose(float3 b) {
+    float d = melt(line(b - float3(0.150, 1.300, 0.330), float4(-0.15, 0.2, -0.065, 14.99)), line(b - float3(0.150, 1.300, 0.330), float4(0.15, -0.35, -0.15, 5.97)), 0.05);
+    return melt(d, line(b - float3(0.225, 0.740, 0.060), float4(0.075, 0.21, 0.12, 15.59)), 0.05) - 0.026 + 0.0035 * sin(b.y * 190.0);
+}
+// The lantern hangs under the right hand, its flame at the orb's place.
+float partLamp(float3 b) {
+    b -= uHandR.xyz + float3(uFx.x * 0.12, -0.165, 0.0);
+    float r = length(b.xz);
+    float y = abs(b.y);
+    float d = max(r - 0.062, abs(y - 0.078) - 0.012) - 0.006;
+    float a = atan(b.x, b.z) * 0.9549297;
+    a = (a - floor(a + 0.5)) * 1.0471976;
+    d = min(d, max(length(float2(r * sin(a), r * cos(a) - 0.060)) - 0.0065, y - 0.08));
+    d = min(d, max(r - 0.055 + 0.7 * max(b.y - 0.090, 0.0), abs(b.y - 0.108) - 0.022));
+    return min(d, length(float2(length(float2(b.x, b.y - 0.142)) - 0.024, b.z)) - 0.006);
+}
+float partBubbles(float3 p) {
+    // Bubbles from the helmet's valve, climbing in turn, a third of the way apart.
+    p -= uNeck + float3(0.21, 0.36, 0.0);
+    float u = 3.0 * uFx.y;
+    float i = clamp(floor(p.y * 7.5 - fract(u) + 0.5), 0.0, 2.0);
+    float k = (i + fract(u)) / 3.0;
+    i -= floor(u);
+    i -= 3.0 * floor(i / 3.0);
+    return length(p - float3(0.045 * sin(k * 9.0 + i * 2.0) + 0.05 * k, 0.40 * k, 0.03 * i)) - (0.012 + 0.012 * k) * smoothstep(0.0, 0.1, k) * smoothstep(1.0, 0.9, k);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(partSuit(b), min(partArms(b), partHands(b)));
+    d = min(d, min(partCollar(b), min(partLead(b), partHose(b))));
+    return min(min(min(d, min(partHelmet(c), partGlass(c))), min(partLamp(b), partBubbles(p))), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partSuit(b), partArms(b));
+    float id = ID_SUIT;
+    float d = min(partLead(b), min(partHands(b), partHose(b)));
+    if (d < best) { best = d; id = ID_LEAD; }
+    d = min(partHelmet(c), partCollar(b));
+    if (d < best) { best = d; id = ID_BRASS; }
+    d = partGlass(c);
+    if (d < best) { best = d; id = ID_GLASS; }
+    d = partLamp(b);
+    if (d < best) { best = d; id = ID_LAMP; }
+    d = partBubbles(p);
+    if (d < best) { best = d; id = ID_BUBBLE; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 0.92, 0.0), float3(4.444, 3.846, 5.882), 0.17), egg(toHead(p) - HC, float3(4.505, 4.425, 4.651), 0.215)), armAt(b, 0.078, 0.070));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.26 * uHeadR1 + 0.06 * uHeadR2, 0.38);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.88, 0.0)), 0.56);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.34, 0.0)), 0.50);
+    s = addSphere(s, ro, rd, uNeck + float3(0.24, 0.56, 0.03), 0.28);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.15));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_GLASS) return float4(float3(0.004, 0.012, 0.018), 1.0);
+    if (id == ID_BUBBLE) return float4(float3(0.10, 0.20, 0.25), 1.0);
+    if (id == ID_LEAD) return float4(LEAD, 0.35);
+    if (id == ID_LAMP) return float4(BRASS * 0.7, 0.8);
+    if (id == ID_BRASS) {
+        // Copper gone green in the joins; bright brass round the glass; rivets.
+        float ring = 1.0 - smoothstep(0.022, 0.026, abs(length(c.xy - float2(0.0, 0.004)) - 0.142));
+        ring *= step(c.z, -0.12);
+        float a = atan(b.x, b.z);
+        float2 v = float2((fract(a * 2.2281692) - 0.5) / 2.2281692 * 0.21, b.y - 1.120 + 0.10 * abs(b.z) * 0.0);
+        float riv = 1.0 - smoothstep(0.012, 0.015, length(v));
+        riv *= step(c.y, -0.18);
+        float grn = smoothstep(0.25, 0.9, 0.5 + 0.5 * sin(c.x * 17.0 + 2.0 * sin(c.y * 13.0)) * sin(c.y * 21.0 + c.z * 15.0)) * smoothstep(0.10, -0.22, c.y);
+        float3 k = mix(COPPER, float3(0.050, 0.150, 0.110), 0.55 * grn);
+        return float4(mix(k, BRASS * 1.15, max(ring, riv)), 0.80);
+    }
+    float3 k = CANVAS * (0.92 + 0.10 * sin(pos.x * 420.0) * sin(pos.y * 420.0) * smoothstep(0.008, 0.003, uPx));
+    float seam = 1.0 - smoothstep(0.003, 0.007, abs(b.x));
+    k *= 1.0 - 0.35 * seam * step(partSuit(b), partArms(b));
+    float cuff = wristAt(b);
+    k = mix(k, float3(0.120, 0.022, 0.016), (1.0 - smoothstep(0.086, 0.090, cuff)));
+    // Patched knees.
+    float2 kn = float2(abs(b.x) - 0.118, b.y - 0.400);
+    float pat = max(abs(kn.x) - 0.050, abs(kn.y) - 0.058);
+    k = mix(k, CANVAS * 0.62, (1.0 - smoothstep(0.0, 0.004, pat)) * step(b.z, 0.0));
+    return float4(k, 0.0);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_LAMP) {
+        float3 q = toBody(pos) - uHandR.xyz - float3(uFx.x * 0.12, -0.165, 0.0);
+        return hot * uFx.z * 0.5 * exp(-length(q) * 9.0);
+    }
+    if (id != ID_GLASS) return float3(0.0);
+    float3 c = toHead(pos) - HC;
+    if (c.z > -0.08) return float3(0.0);
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float2 e = float2(c.x - side * 0.050, c.y - 0.012) - float2(0.018, 0.014) * uLook;
+    e.y += uEyes.w * 0.5 * side * e.x;
+    float2 r = float2(0.021, max(0.030 * open, 0.0035));
+    float d = (length(e / r) - 1.0) * min(r.x, r.y);
+    float px = max(uPx, 0.003);
+    float3 o = (mix(hot, float3(1.0), 0.35) * (1.0 - smoothstep(-px, px, d)) + hot * 0.35 * exp(-max(d, 0.0) * 55.0) * (0.3 + 0.7 * open)) * uFace.z;
+    // A voice shows as a ripple of light under the eyes.
+    float w = abs(c.y + 0.058 - 0.016 * uFace.x * sin(c.x * 95.0 + uTime * 9.1)) - 0.0030;
+    o += hot * uFace.x * (1.0 - smoothstep(0.0, px + 0.003, w)) * (1.0 - smoothstep(0.045, 0.060, abs(c.x)));
+    // The glass, with a window's shine.
+    float g = c.x * 0.8 - c.y + 0.02;
+    return o + float3(0.07, 0.10, 0.12) * (smoothstep(-0.085, -0.075, g) - smoothstep(-0.050, -0.040, g));
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.48); }
