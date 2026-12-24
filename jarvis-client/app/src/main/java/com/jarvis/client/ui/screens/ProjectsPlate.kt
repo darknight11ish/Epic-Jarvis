@@ -253,6 +253,7 @@ internal fun ProjectsSection(
                     charts = charts,
                     others = shownList?.projects.orEmpty().filter { it.id != open.id },
                     fileFacts = shownList?.fileFacts,
+                    factsOutside = shownList?.factsOutside,
                     canAct = canAct,
                     busy = busy,
                     onBack = {
@@ -507,6 +508,7 @@ private fun ProjectView(
     charts: Map<String, Projects.Bench>,
     others: List<Projects.Project>,
     fileFacts: Boolean?,
+    factsOutside: Boolean?,
     canAct: Boolean,
     busy: Boolean,
     onBack: () -> Unit,
@@ -609,7 +611,7 @@ private fun ProjectView(
             style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
     }
 
-    FactsView(p, others, fileFacts, canAct, busy, change)
+    FactsView(p, others, fileFacts, factsOutside, canAct, busy, change)
 
     Gap(10)
     Label(Projects.w("benchmarks"))
@@ -654,16 +656,38 @@ private fun ProjectView(
     }
 }
 
+/** One of the two project memory switches; left out while the PC has not said
+ *  how it is set (an older PC). */
+@Composable
+private fun FactsSwitch(action: String, words: String, on: Boolean?, enabled: Boolean, change: Change) {
+    if (on == null) return
+    val chrome = LocalChrome.current
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(Projects.w(words), style = MaterialTheme.typography.bodyMedium, color = chrome.textHi,
+            modifier = Modifier.weight(1f))
+        Toggle(
+            checked = on,
+            onCheckedChange = { want ->
+                change(action, Projects.writePath(action), Projects.filingBody(want), "Done.", false, null) {}
+            },
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = Projects.w(words) },
+        )
+    }
+    Text(Projects.w("${words}_under"), style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+}
+
 /**
  * The facts filed under this project: the ids from the project, the words from
  * memory (the same read as "Used in this answer"). Each can be moved, taken
- * out of the project, or forgotten; above them, the switch that files them.
+ * out of the project, or forgotten; above them, the two project memory switches.
  */
 @Composable
 private fun FactsView(
     p: Projects.Project,
     others: List<Projects.Project>,
     fileFacts: Boolean?,
+    factsOutside: Boolean?,
     canAct: Boolean,
     busy: Boolean,
     change: Change,
@@ -689,21 +713,8 @@ private fun FactsView(
     Gap(10)
     Label(Projects.w("facts"))
     Text(Projects.w("facts_under"), style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
-    if (fileFacts != null) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(Projects.w("facts_auto"), style = MaterialTheme.typography.bodyMedium, color = chrome.textHi,
-                modifier = Modifier.weight(1f))
-            Toggle(
-                checked = fileFacts,
-                onCheckedChange = { on ->
-                    change("filing", Projects.writePath("filing"), Projects.filingBody(on), "Done.", false, null) {}
-                },
-                enabled = !busy && canAct,
-                modifier = Modifier.semantics { contentDescription = Projects.w("facts_auto") },
-            )
-        }
-        Text(Projects.w("facts_auto_under"), style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
-    }
+    FactsSwitch("filing", "facts_auto", fileFacts, canAct && !busy, change)
+    FactsSwitch("outside", "facts_outside", factsOutside, canAct && !busy, change)
     val shown = facts ?: return
     if (shown.isEmpty()) {
         Text(Projects.w("facts_empty"), style = MaterialTheme.typography.bodySmall, color = chrome.textMid)

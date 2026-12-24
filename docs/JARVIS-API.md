@@ -20996,8 +20996,16 @@ topics wait for the owner's yes exactly as before.
   project chat uses no remembered facts for that turn.
 - **A full project** (100 labelled facts) takes no more; the fact stays an
   ordinary one until there is room.
-- **Ordinary chats are unchanged:** they still recall every current fact,
-  labelled or not. Only OTHER projects' chats leave a labelled fact out.
+- **Ordinary chats use project facts by default** (the owner, 2026-12-24:
+  "Both as options, 1 as default"). Another project's chats always leave a
+  labelled fact out.
+- **"Use project facts in ordinary chats" turned off** keeps every labelled
+  fact inside its project: recall (searched and pinned facts, the model's
+  memory tool, the older fact-file fallback) leaves it out of every other
+  chat. If that cannot be checked, the turn uses no remembered facts. The
+  owner's own memory page and search everywhere still show it. One switch for
+  all projects. It is not an erase: what was already said in a kept chat stays
+  there.
 - **Deleting a project** takes its labels with it; the facts stay, ordinary.
 
 Routes (both apps, a project's page):
@@ -21009,8 +21017,13 @@ Routes (both apps, a project's page):
 | `/api/projects/<id>/facts/<fid>/unlabel` | POST | `{}` | `{"ok", "fact", "unlabelled": true}` - the fact stays |
 | `/api/projects/<id>/facts/<fid>/forget` | POST | `{}` | `{"ok", "fact", "unlabelled", "forgot"}` |
 | `/api/projects/filing` | GET, POST | `{"on": true\|false}` | `{"ok", "on"}` - on unless turned off; no card either way |
+| `/api/projects/outside` | GET, POST | `{"on": true\|false}` | `{"ok", "on"}` - "use in ordinary chats", on unless turned off; no card either way |
 
-`GET /api/projects` also carries `file_facts` (true or false).
+`GET /api/projects` also carries `file_facts` and `facts_outside` (true or
+false). Both switches also change by asking, without a model: "keep project
+facts inside their project", "use project facts in ordinary chats", "stop
+filing facts under projects", "file facts under projects", "do ordinary chats
+use project facts?".
 
 **`X-Jarvis-Route`.** A scoped turn carries, additively and only when it named
 a project: `project` (`{"id", "name"}`), `project_context` (`"added"` or

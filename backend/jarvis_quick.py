@@ -2560,6 +2560,60 @@ def _run_search_everywhere(f: dict, temporary: bool) -> Result:
                   read=["my_files"] if out.get("read_files") else [])
 
 
+# --- the two project memory switches (2026-12-24, jarvis_projects.py) --------
+# The same two switches each app's Projects page has, by asking. Whole
+# sentences only. No card either way, as on the page.
+_PM_FACTS = r"(?:my\s+)?project(?:'s|s')?\s+facts"
+_PM_PLAIN = r"(?:ordinary|normal|other|regular|everyday)\s+chats"
+_PM = (
+    ("status", None, re.compile(
+        r"(?:do|can|will)\s+" + _PM_PLAIN + r"\s+(?:use|see)\s+" + _PM_FACTS
+        + r"|are\s+" + _PM_FACTS + r"\s+used\s+in\s+" + _PM_PLAIN
+        + r"|(?:are|do)\s+(?:you\s+)?fil(?:e|ing)\s+facts\s+under\s+(?:my\s+)?projects")),
+    ("outside", False, re.compile(
+        r"(?:please\s+)?(?:keep\s+" + _PM_FACTS + r"\s+(?:inside|in|to)\s+(?:their|the|its)\s+"
+        r"(?:own\s+)?projects?"
+        r"|(?:don't|do\s+not|stop)\s+us(?:e|ing)\s+" + _PM_FACTS + r"\s+in\s+" + _PM_PLAIN + r")")),
+    ("outside", True, re.compile(
+        r"(?:please\s+)?(?:(?:use|start\s+using)\s+" + _PM_FACTS + r"\s+in\s+" + _PM_PLAIN
+        + r"|let\s+" + _PM_PLAIN + r"\s+use\s+" + _PM_FACTS + r")(?:\s+again)?")),
+    ("on", False, re.compile(
+        r"(?:please\s+)?(?:don't|do\s+not|stop)\s+fil(?:e|ing)\s+facts\s+under\s+(?:my\s+)?projects?")),
+    ("on", True, re.compile(
+        r"(?:please\s+)?(?:file|start\s+filing)\s+facts\s+(?:from\s+project\s+chats\s+)?"
+        r"under\s+(?:my\s+|their\s+|the\s+)?projects?(?:\s+again)?")),
+)
+
+
+def _project_memory_phrase(s: str) -> Optional[Intent]:
+    head = str(s or "").strip().rstrip("?.! ")
+    if not head or len(head) > 120 or "fact" not in head.lower():
+        return None
+    for switch, on, rx in _PM:
+        if rx.fullmatch(head.lower()):
+            return Intent("project_memory", {"switch": switch, "on": on})
+    return None
+
+
+def _run_project_memory(f: dict) -> Result:
+    try:
+        import jarvis_projects as PJ
+        switch, on = f.get("switch"), f.get("on")
+        if switch == "outside":
+            PJ.set_outside(on)
+        elif switch == "on":
+            PJ.set_filing(on)
+        outside, filing = PJ.outside_on(), PJ.filing_on()
+    except Exception as exc:                                 # noqa: BLE001
+        return Result("The project memory switches could not be read or changed "
+                      f"({type(exc).__name__}).", "project_memory", private=True)
+    said = ("Facts you say in a project chat are filed under that project."
+            if filing else "Facts are not filed under projects by themselves.")
+    said += (" Ordinary chats use project facts too." if outside else
+             " A project's facts stay in that project's chats.")
+    return Result(said, "project_memory", private=True)
+
+
 def _run_timeline_phrase(intent: Intent) -> Result:
     """A day's recap from the chat history, habits and mood log - only the ones
     switched on, nothing kept. Private; never learned as memory."""
@@ -4809,6 +4863,12 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # "leave old chats out of search everywhere". Whole-match; names and titles
     # only, private, no model (jarvis_search_everywhere).
     got = _search_everywhere_phrase(s)
+    if got is not None:
+        return got
+
+    # --- the project memory switches (2026-12-24): "keep project facts inside
+    # their project", "use project facts in ordinary chats".
+    got = _project_memory_phrase(s)
     if got is not None:
         return got
 
@@ -50105,6 +50165,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
 
     if n == "search_everywhere":
         return _run_search_everywhere(intent.f, temporary)
+    if n == "project_memory":
+        return _run_project_memory(intent.f)
     # "find cheap parking near ..." (2026-10-30): read-only, no card, no model.
     # The two intents are in READ_ONLY_INTENTS - they call two public map
     # services and change nothing, so they must not take away what "cancel
@@ -51810,6 +51872,9 @@ READ_ONLY_INTENTS = frozenset({
     # or one of its own switches flipped back in a word - nothing for "cancel
     # that" to take back.
     "search_everywhere",
+    # The two project memory switches: said back, or flipped by one sentence -
+    # nothing for "cancel that" to take back.
+    "project_memory",
     # The preset advisor's question (2026-12-10): reads the task and the preset
     # rows, says one suggestion; the choices it offers are their own intents.
     "preset_advice",

@@ -1216,6 +1216,7 @@
   "list_adopted": {
    "available": true,
    "empty": "",
+   "facts_outside": true,
    "file_facts": true,
    "max": 30,
    "ok": true,
@@ -1289,6 +1290,7 @@
   "list_after_delete": {
    "available": true,
    "empty": "",
+   "facts_outside": true,
    "file_facts": true,
    "max": 30,
    "ok": true,
@@ -1363,6 +1365,7 @@
   "list_app": {
    "available": true,
    "empty": "",
+   "facts_outside": true,
    "file_facts": true,
    "max": 30,
    "ok": true,
@@ -1411,6 +1414,7 @@
   "list_empty": {
    "available": true,
    "empty": "No projects yet.",
+   "facts_outside": true,
    "file_facts": true,
    "max": 30,
    "ok": true,
@@ -1421,6 +1425,7 @@
   "list_two": {
    "available": true,
    "empty": "",
+   "facts_outside": true,
    "file_facts": true,
    "max": 30,
    "ok": true,
@@ -5093,7 +5098,9 @@
   "facts_empty": "No facts here yet.",
   "facts_forgotten": "No longer in use.",
   "facts_hidden_words": "Hidden - this fact's topic is switched off.",
-  "facts_under": "Saved facts filed under this project. Chats in other projects do not use them; ordinary chats still do.",
+  "facts_outside": "Use project facts in ordinary chats",
+  "facts_outside_under": "On: ordinary chats can use facts from every project. Off: a project's facts are only used in that project's chats. This switch covers all projects.",
+  "facts_under": "Saved facts filed under this project. Chats in other projects do not use them.",
   "folder": "Folder",
   "folder_choose": "Choose a folder…",
   "folder_clear": "Clear",

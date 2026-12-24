@@ -877,26 +877,75 @@ def _filing_path() -> Path:
     return _config_dir() / FILING_FILE
 
 
-def filing_on() -> bool:
+def _switch(key: str) -> bool:
+    """One of the two switches. No file (or no line) is ON, today's behaviour; a
+    file that cannot be read is OFF - the narrower choice for both."""
     try:
         doc = json.loads(_filing_path().read_text(encoding="utf-8"))
-        return doc.get("on") is True
+        return doc.get(key, True) is True
     except FileNotFoundError:
         return True
     except Exception:
         return False
 
 
-def set_filing(on) -> dict:
+def _set_switch(key: str, on) -> dict:
     if not isinstance(on, bool):
         raise ValueError('say {"on": true} or {"on": false}')
     path = _filing_path()
+    both = {"on": _switch("on"), "outside": _switch("outside")}
+    both[key] = on
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps({"on": on}), encoding="utf-8")
+    tmp.write_text(json.dumps(both), encoding="utf-8")
     tmp.replace(path)
-    _audit("projects.filing", {"on": on})
-    return {"ok": True, "on": filing_on()}
+    _audit("projects.filing" if key == "on" else "projects.facts_outside", {"on": on})
+    return {"ok": True, "on": _switch(key)}
+
+
+def filing_on() -> bool:
+    """"File facts from project chats under the project"."""
+    return _switch("on")
+
+
+def set_filing(on) -> dict:
+    return _set_switch("on", on)
+
+
+def outside_on() -> bool:
+    """"Use project facts in ordinary chats" (the owner, 2026-12-24: "Both as
+    options, 1 as default"). Off keeps a project's facts inside its chats."""
+    return _switch("outside")
+
+
+def set_outside(on) -> dict:
+    return _set_switch("outside", on)
+
+
+#: The project of the chat turn this thread is answering (chat_scope sets it).
+#: Unset reads as an ordinary chat, which is the narrower answer.
+_TURN = threading.local()
+
+
+def kept_inside() -> Optional[frozenset]:
+    """The ids of the facts that recall must leave out right now because they
+    are kept inside a project: every labelled fact except those of the project
+    whose chat this is. Empty while "use in ordinary chats" is on. None means
+    it cannot be told, and the caller then uses NO remembered facts."""
+    if outside_on():
+        return frozenset()
+    try:
+        store = get()
+        if not store.exists():
+            return frozenset()
+        store._catch_up()
+        with store._lock, store._db() as c:
+            rows = c.execute("SELECT project, fact FROM project_facts").fetchall()
+        here = getattr(_TURN, "project", None)
+        mine = {int(r["fact"]) for r in rows if r["project"] == here}
+        return frozenset(int(r["fact"]) for r in rows) - mine
+    except Exception:
+        return None
 
 
 # --------------------------------------------------------------------------
@@ -4528,6 +4577,7 @@ def chat_scope(body, *, store: Optional[Projects] = None) -> dict:
     closed: an unscoped turn must never be turned into a guessed one)."""
     out = {"given": False, "ok": True, "project": None, "id": None, "name": "",
            "error": "", "why": "No project was named, so this turn is an ordinary one."}
+    _TURN.project = None
     if not isinstance(body, dict):
         return out
     try:
@@ -4548,6 +4598,7 @@ def chat_scope(body, *, store: Optional[Projects] = None) -> dict:
             f"The projects store could not be read ({type(exc).__name__}), so nothing "
             f"was scoped and nothing was changed.")})
         return out
+    _TURN.project = project["id"]
     out.update({"ok": True, "project": project, "id": project["id"],
                 "name": project.get("name") or "",
                 "why": (f"This turn belongs to the project "
@@ -5863,6 +5914,7 @@ def parse_route(route: str) -> Optional[tuple]:
         ("fact_unlabel", pid, fid)                  .../facts/<fid>/unlabel
         ("fact_move", pid, fid)                     .../facts/<fid>/move      {"to"}
         ("filing",)                                 /api/projects/filing      {"on"}
+        ("outside",)                                /api/projects/outside     {"on"}
         ("plan", pid)                               /api/projects/<pid>/plan        (GET)
         ("work_items", pid)                         /api/projects/<pid>/work_items  (POST)
         ("work_item_status", pid, wid)              .../work_items/<wid>/status     (POST)
@@ -5875,6 +5927,8 @@ def parse_route(route: str) -> Optional[tuple]:
         return ("list",)
     if route == PATH + "/filing":
         return ("filing",)
+    if route == PATH + "/outside":
+        return ("outside",)
     if route == PATH + "/mode":
         # Project Mode itself: which project is active. Not a project id, and
         # it must be read before anything treats the first segment as one.
@@ -5967,6 +6021,7 @@ def handle_get(route: str, query: str = "", *, store: Optional[Projects] = None)
             return 200, {"ok": True, "available": True, "title": TITLE, "projects": items,
                          "empty": EMPTY if not items else "", "max": MAX_PROJECTS,
                          "file_facts": filing_on(),
+                         "facts_outside": outside_on(),
                          "unlinked_apps": store.unlinked_apps()}
         if hit[0] == "project":
             return 200, {"ok": True, "project": store.get(hit[1])}
@@ -5994,6 +6049,8 @@ def handle_get(route: str, query: str = "", *, store: Optional[Projects] = None)
                          "words_route": "/api/memory/used"}
         if hit[0] == "filing":
             return 200, {"ok": True, "on": filing_on()}
+        if hit[0] == "outside":
+            return 200, {"ok": True, "on": outside_on()}
         if hit[0] == "mode":
             pid = active_project_id()
             return 200, {"ok": True, "active_project_id": pid,
@@ -6091,6 +6148,8 @@ def handle_post(route: str, body, *, here: bool = False,
             return 200, store.move_fact(hit[1], hit[2], body.get("to"))
         if kind == "filing":
             return 200, set_filing(body.get("on"))
+        if kind == "outside":
+            return 200, set_outside(body.get("on"))
         if kind == "bench":
             return 200, {"ok": True,
                          "benchmark": store.update_benchmark(hit[1], hit[2], body, here=here)}

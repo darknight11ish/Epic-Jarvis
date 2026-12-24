@@ -116,6 +116,7 @@ pub(crate) const ACTIONS: &[&str] = &[
     "fact_unlabel",
     "fact_forget",
     "filing",
+    "outside",
 ];
 
 /// The most characters a pasted change may hold (design 7.1).
@@ -274,6 +275,7 @@ pub(crate) fn write_path(
         "fact_unlabel" => format!("/api/projects/{}/facts/{}/unlabel", p()?, fact_id(item)?),
         "fact_forget" => format!("/api/projects/{}/facts/{}/forget", p()?, fact_id(item)?),
         "filing" => format!("{PROJECTS_PATH}/filing"),
+        "outside" => format!("{PROJECTS_PATH}/outside"),
         "work_item_add" => format!("/api/projects/{}/work_items", p()?),
         "work_item_status" => format!("/api/projects/{}/work_items/{}/status", p()?, w()?),
         _ => return Err(format!("not a projects change: {action}")),
@@ -917,6 +919,10 @@ mod tests {
         assert_eq!(
             write_path("filing", None, None, None, None, None).unwrap(),
             "/api/projects/filing"
+        );
+        assert_eq!(
+            write_path("outside", None, None, None, None, None).unwrap(),
+            "/api/projects/outside"
         );
         for bad in ["", "0", "07", "-1", "1/2", "a"] {
             assert!(

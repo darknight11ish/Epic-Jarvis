@@ -106,8 +106,10 @@ such as `.git` stay unread.
   chat are filed by themselves, listed on the project's page in both apps with
   Move, Remove from project and Forget, behind one switch (on by default).
   How, and its limits: `docs/JARVIS-API.md` section 88.7. One difference from
-  the text above is still open: an ordinary chat recalls labelled facts too,
-  so "recalled only in that project's chats" holds between projects only.
+  the text above is now the owner's choice (2026-12-24, "Both as options, 1 as
+  default"): ordinary chats recall labelled facts by default, and "Use project
+  facts in ordinary chats" turned off gives "recalled only in that project's
+  chats".
 - **Project notes** are the owner's own pinned lines for one project ("the
   server uses port 8080") - like "Always keep in mind", per project, small,
   no card (the owner writes them).

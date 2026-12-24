@@ -177,6 +177,7 @@ class ProjectsTest {
         assertEquals("/api/projects/$p/benchmarks/$b/unmark", Projects.writePath("unmark", p, b))
         assertNull(Projects.writePath("run", p, b))
         assertEquals("/api/projects/filing", Projects.writePath("filing"))
+        assertEquals("/api/projects/outside", Projects.writePath("outside"))
         assertEquals("/api/projects/$p/facts/7/move", Projects.writePath("fact_move", p, fact = 7L))
         assertNull(Projects.writePath("fact_forget", p, fact = 0L))
         assertFalse(Projects.heldOnStale("shareable", on = false))

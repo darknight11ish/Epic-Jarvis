@@ -270,6 +270,86 @@ def t_labels_that_cannot_be_proved_use_no_facts():
         w.done()
 
 
+def _texts(rows):
+    return [r.get("text") for r in rows]
+
+
+def t_project_facts_can_be_kept_inside_their_project():
+    import jarvis_memory as M
+    w = World()
+    try:
+        w.say_in(FACT, w.falcon)
+        fid = w.learn([SAID])["saved"][0]
+        q = "Falcon backup tool Rust"
+        check("as shipped, ordinary chats use project facts", P.outside_on() is True)
+        P.chat_scope({})
+        check("... and recall finds it", SAID in _texts(w.store.search(q)))
+        w.store.pin(fid)
+        P.set_outside(False)
+        check("turning it off leaves filing alone", P.filing_on() and not P.outside_on())
+        P.chat_scope({})
+        check("an ordinary chat no longer recalls it", SAID not in _texts(w.store.search(q)))
+        check("... not even pinned", SAID not in _texts(w.store.profile(topics="use")))
+        check("... nor from the older fact file",
+              __import__("jarvis_recall").select_facts(q, [{"text": SAID}]) == [])
+        check("the owner's own lists still have it",
+              SAID in _texts(w.store.search(q, every_project=True))
+              and SAID in _texts(w.store.profile()))
+        P.chat_scope({"project": w.otter})
+        check("another project's chat does not", SAID not in _texts(w.store.search(q)))
+        P.chat_scope({"project": w.falcon})
+        check("its own project's chat does", SAID in _texts(w.store.search(q)))
+        check("... pinned too", SAID in _texts(w.store.profile(topics="use")))
+        P.chat_scope({})
+        real = P.Projects._catch_up
+        P.Projects._catch_up = lambda self: (_ for _ in ()).throw(OSError("locked"))
+        try:
+            check("labels that cannot be proved: no facts at all",
+                  M.project_hidden() is None and w.store.search(q) == []
+                  and w.store.profile(topics="use") == [])
+        finally:
+            P.Projects._catch_up = real
+        P._filing_path().write_text("{oops", encoding="utf-8")
+        check("a damaged switch file keeps them inside", P.outside_on() is False)
+    finally:
+        try:
+            P._filing_path().unlink()
+        except OSError:
+            pass
+        P.chat_scope({})
+        w.done()
+
+
+def t_the_switches_change_by_asking():
+    import jarvis_quick as Q
+    w = World()
+    now = time.time()
+    try:
+        for said, switch, on in (
+                ("keep project facts inside their project", "outside", False),
+                ("don't use project facts in ordinary chats", "outside", False),
+                ("use project facts in ordinary chats again", "outside", True),
+                ("let ordinary chats use my project facts", "outside", True),
+                ("stop filing facts under projects", "on", False),
+                ("file facts under projects", "on", True),
+                ("do ordinary chats use project facts?", "status", None)):
+            it = Q.match(said, now)
+            check(f"{said!r} is understood",
+                  it is not None and it.name == "project_memory"
+                  and it.f == {"switch": switch, "on": on},
+                  (getattr(it, "name", None), getattr(it, "f", None)))
+        Q._run_project_memory({"switch": "outside", "on": False})
+        check("by asking, the switch moves", P.outside_on() is False)
+        Q._run_project_memory({"switch": "outside", "on": True})
+        check("... and back", P.outside_on() is True)
+    finally:
+        try:
+            P._filing_path().unlink()
+        except OSError:
+            pass
+        w.done()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("t_") and callable(fn):

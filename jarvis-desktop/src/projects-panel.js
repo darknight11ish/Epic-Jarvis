@@ -1203,29 +1203,35 @@ function projectCard(p) {
   return card;
 }
 
-/** The facts filed under this project, and the switch that files them. */
+/** One of the two project memory switches; left out while the PC has not said
+ *  how it is set (an older PC). */
+function factsSwitch(box, id, on, action, words) {
+  if (typeof on !== "boolean") return;
+  const check = el("input", "");
+  check.type = "checkbox";
+  check.id = id;
+  check.setAttribute("role", "switch");
+  check.checked = on;
+  check.setAttribute("aria-checked", String(on));
+  live.add(check);
+  syncLive(check);
+  check.addEventListener("change", () => {
+    check.disabled = true;
+    write(action, { body: { on: check.checked } });
+  });
+  const sw = el("label", "lbl check pj-switch");
+  sw.append(check, el("span", "", WORDS[words]));
+  box.append(sw, el("p", "note", WORDS[`${words}_under`]));
+}
+
+/** The facts filed under this project, and the two project memory switches. */
 function factsSection(p) {
   const box = el("section", "pj-facts");
   box.setAttribute("aria-label", WORDS.facts);
   box.append(el("h3", "subhead", WORDS.facts), el("p", "note", WORDS.facts_under));
-  const filing = state.list && state.list.fileFacts;
-  if (typeof filing === "boolean") {
-    const check = el("input", "");
-    check.type = "checkbox";
-    check.id = "projects-file-facts";
-    check.setAttribute("role", "switch");
-    check.checked = filing;
-    check.setAttribute("aria-checked", String(filing));
-    live.add(check);
-    syncLive(check);
-    check.addEventListener("change", () => {
-      check.disabled = true;
-      write("filing", { body: { on: check.checked } });
-    });
-    const sw = el("label", "lbl check pj-switch");
-    sw.append(check, el("span", "", WORDS.facts_auto));
-    box.append(sw, el("p", "note", WORDS.facts_auto_under));
-  }
+  const list = state.list || {};
+  factsSwitch(box, "projects-file-facts", list.fileFacts, "filing", "facts_auto");
+  factsSwitch(box, "projects-facts-outside", list.factsOutside, "outside", "facts_outside");
   const facts = state.facts;
   if (!facts) return box;
   if (!facts.length) {

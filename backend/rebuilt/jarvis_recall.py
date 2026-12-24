@@ -30,6 +30,7 @@ as a quality one.
 """
 from __future__ import annotations
 
+import sys
 import math
 import re
 from typing import Callable, Optional, Sequence
@@ -247,6 +248,29 @@ def rank(query: str, texts: Sequence[str], top_k: int = 8, near_k: int = 0,
     return scored, order
 
 
+def _not_kept_inside(facts, get) -> list:
+    """This matcher reads the older fact FILE. A fact from it can be in memory
+    under a project that keeps its facts inside ("Use project facts in ordinary
+    chats" off), so the same words are left out here too. Any doubt: none."""
+    # Only when memory is already open here: this never builds or loads it.
+    jarvis_memory = sys.modules.get("jarvis_memory")
+    hidden_ids = getattr(jarvis_memory, "project_hidden", None)
+    if hidden_ids is None:
+        return list(facts)
+    try:
+        ids = hidden_ids()
+        if ids is None:
+            return []
+        if not ids:
+            return list(facts)
+        rows = jarvis_memory.used_view(sorted(ids))["facts"]
+        words = {" ".join(str(r.get("text") or "").split()).casefold() for r in rows}
+        return [f for f in facts
+                if " ".join(str(get(f) or "").split()).casefold() not in words]
+    except Exception:
+        return []
+
+
 def select_facts(query: str, facts: Sequence, text_of: Optional[Callable] = None,
                  k: Optional[int] = None, min_score: Optional[float] = None,
                  **_extra) -> list:
@@ -265,6 +289,9 @@ def select_facts(query: str, facts: Sequence, text_of: Optional[Callable] = None
     if not facts:
         return []
     get = text_of or (lambda f: f.get("text", "") if isinstance(f, dict) else str(f))
+    facts = _not_kept_inside(facts, get)
+    if not facts:
+        return []
     texts = [str(get(f) or "") for f in facts]
 
     top = k if k is not None else int(_cfg("recall_k", 5) or 5)

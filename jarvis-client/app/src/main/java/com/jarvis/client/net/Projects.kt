@@ -74,12 +74,14 @@ object Projects {
         "work_list_under" to "A named list in Coming up. Add to it there, or say \"add ... to the {name}\".",
         "benchmarks" to "Benchmarks",
         "facts" to "Facts in this project",
-        "facts_under" to "Saved facts filed under this project. Chats in other projects do not use them; ordinary chats still do.",
+        "facts_under" to "Saved facts filed under this project. Chats in other projects do not use them.",
         "facts_empty" to "No facts here yet.",
         "facts_hidden_words" to "Hidden - this fact's topic is switched off.",
         "facts_forgotten" to "No longer in use.",
         "facts_auto" to "File facts from project chats",
         "facts_auto_under" to "When you tell Atlas something about yourself in a project chat, the saved fact is listed under that project. Health, money and other private things still wait for your yes first.",
+        "facts_outside" to "Use project facts in ordinary chats",
+        "facts_outside_under" to "On: ordinary chats can use facts from every project. Off: a project's facts are only used in that project's chats. This switch covers all projects.",
         "fact_move" to "Move to",
         "fact_unlabel" to "Remove from project",
         "fact_forget" to "Forget",
@@ -238,6 +240,7 @@ object Projects {
         val max: Int,
         /** Whether facts from project chats are filed by themselves; null from a PC that cannot. */
         val fileFacts: Boolean? = null,
+        val factsOutside: Boolean? = null,
     )
 
     // ------------------------------------------------------------ reading ---
@@ -408,6 +411,7 @@ object Projects {
             empty = body.text("empty").orEmpty(),
             max = body.whole("max") ?: 30,
             fileFacts = (body["file_facts"] as? JsonPrimitive)?.booleanOrNull,
+            factsOutside = (body["facts_outside"] as? JsonPrimitive)?.booleanOrNull,
         )
     }
 
@@ -946,6 +950,7 @@ object Projects {
         return when (action) {
             "create" -> PATH
             "filing" -> "$PATH/filing"
+            "outside" -> "$PATH/outside"
             "fact_move" -> if (p != null && f != null) "/api/projects/$p/facts/$f/move" else null
             "fact_unlabel" -> if (p != null && f != null) "/api/projects/$p/facts/$f/unlabel" else null
             "fact_forget" -> if (p != null && f != null) "/api/projects/$p/facts/$f/forget" else null
