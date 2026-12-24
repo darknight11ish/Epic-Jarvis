@@ -1821,6 +1821,11 @@ voice, clothes, places, holidays, tricks - with these differences:
   makes both. On the PC the small one is the stand-in: while the full one is
   being built, at Lower, and on the little cards.
 - **The orb is off** until it is switched on ("hold your orb").
+- **The animals' orb** has its own switch (`orb_animals`), **on** until it is
+  switched off: red panda, pygmy owl, sea otter, cat, penguin, axolotl and
+  dragon. It comes out again for the move that plays with it (`ORB_MOVES`).
+  The monkey's orb is its banana and the robot has none. `orbAway` in
+  `faces.html`, `OrbAway.kt` on the phone; no drawing (shader) changes.
 - **Skin tone** for the seven people: ten depths, each warm, neutral or cool,
   kept for each of them. `SKIN_TONES` in `faces.html`, `SkinTone.kt` on the phone.
 - **They come closer when small** (`councilFrame`, `CouncilPose.frame`): whole

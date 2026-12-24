@@ -966,8 +966,8 @@ def _can_words(face: str = "") -> str:
                 "an animal or a character does. Say \"be the axolotl\" to try one.")
     parts = [f"what {'the ' + name if face else 'I'} {'wears' if face else 'wear'}", "the place", "holiday looks", "how much and how freely it moves" if face else
              "how much and how freely I move", "hanging out on your screen", "little helpers"]
-    if fid in FE.CHARACTERS:
-        parts.insert(1, "the orb in its hands" if face else "the orb in my hands")
+    if fid in FE.CHARACTERS or fid in FE.ORB_ANIMALS:
+        parts.insert(1, "the orb it holds" if face else "the orb I hold")
     if fid in FE.PEOPLE:
         parts.insert(1, "skin tone")
     own = FE.OWN.get(fid)
@@ -1116,8 +1116,12 @@ def tell(f: dict) -> str:
     o = FE._BY_ID.get(about)
     if o:
         extra = " It is being kept still right now, though." if about == "movement" and AN.values().get("still") else ""
-        if about == "orb" and FE.shown_face() in FE.ANIMALS:
-            extra = " That is for the characters; the animals always have theirs."
+        if about == "orb":
+            face = FE.shown_face()
+            if face in FE.ORB_ANIMALS:
+                o = FE._BY_ID["orb_animals"]
+            elif face in ("monkey", "robot"):
+                return FE.about("orb", face)
         return _option_words(o) + extra
     row = AN.switch(about)
     if row is not None:

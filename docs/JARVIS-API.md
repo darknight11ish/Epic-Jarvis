@@ -46742,6 +46742,8 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   Since 2026-12-24 also "be the knight", "lose the orb", "a bit darker" (just
   after a skin tone changed), "take a bow", "what can I change on the knight?";
   the AI model reaches the same options with `change_setting`.
+  "Lose the orb" said of an animal sets `orb_animals` (the animals' own switch,
+  on by default); said of a character, `orb`.
 - **Follow the day and weather** (`follow`, on unless switched off; 2026-12-24).
   What it wears and where it is change with the hour (morning 6, day 11,
   evening 17, night 21) and with the weather the sky section already reads

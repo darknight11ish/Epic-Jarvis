@@ -54,6 +54,9 @@ const option = (id) => view && view.options.find((o) => o.id === id);
 const suits = (o) => !o.faces || o.faces.includes(face);
 /** A tab with nothing for this face is not offered. */
 const offered = (t) => !((t.id === "person" || t.id === "music") && view && view.options && !view.options.some((o) => o.section === t.id && suits(o)));
+/** "Orb and skin" only where there is skin to pick: an animal, or a character that is not a person, has the orb alone. */
+const noSkin = (t) => t.id === "person" && !!(view && view.options) && !view.options.some((o) => o.id.startsWith("skin_") && suits(o));
+const ORB_SAY = "\"Put the orb away\", \"hold your orb\".";
 const isAnimal = () => { const f = typeof THEME !== "undefined" && THEME[face]; return !!f && f.family === "critter"; };
 
 function words(error) {
@@ -231,6 +234,7 @@ function panel(t) {
     if (!isAnimal()) out.push(make("p", { textContent: "Only the animals, the robot and the characters can wear things and have places. This is how it looks on the red panda; pick one of them under Face to use it." }));
     out.push(tiles(option(t.tiles)), ...(t.also || []).map((id) => row(option(id))));
   } else if (t.id === "holidays") {
+    if (!isAnimal()) out.push(make("p", { textContent: "Only the animals, the robot and the characters dress up. These pictures are the red panda." }));
     out.push(make("p", { textContent: section("holidays").detail }), ...holidays());
   } else for (const id of t.sections) {
     const s = section(id);
@@ -244,7 +248,7 @@ function panel(t) {
     out.push(make("h3", { textContent: "All of it" }), make("p", { textContent: "Your birthday is kept either way." }),
       make("div", { className: "chips" }, button("Just the face, no extras", () => change({ reset: "plain" })), button("Back to how it came", () => change({ reset: "default" }))));
   }
-  if (t.say) out.push(make("p", { className: "studio-say", textContent: `Or ask Atlas: ${t.say}` }));
+  if (t.say) out.push(make("p", { className: "studio-say", textContent: `Or ask Atlas: ${noSkin(t) ? ORB_SAY : t.say}` }));
   return out;
 }
 
@@ -263,6 +267,7 @@ function paint() {
   for (const t of TABS) {
     const on = t.id === tab, b = $(`studio-tab-${t.id}`);
     b.hidden = !offered(t);
+    b.textContent = noSkin(t) ? "Orb" : t.label;
     b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
     $(`studio-${t.id}`).hidden = !on;
   }
@@ -282,7 +287,8 @@ function open(id) { tab = id; paint(); }
 /** What the preview frame is told: the face on show and the state picked. */
 function post() {
   const f = $("studio-preview");
-  if (f.contentWindow) f.contentWindow.postMessage({ type: "jarvis-hud-face", state, appearance: face ? { face, bindings: currentDocument().bindings } : undefined }, "/");
+  // atOnce: the picture is the face named beside it, with no goodbye from the old one first.
+  if (f.contentWindow) f.contentWindow.postMessage({ type: "jarvis-hud-face", state, atOnce: true, appearance: face ? { face, bindings: currentDocument().bindings } : undefined }, "/");
 }
 
 async function load() {

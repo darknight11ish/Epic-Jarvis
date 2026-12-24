@@ -60,6 +60,16 @@ CHARACTERS = {"steward": "steward", "archivist": "archivist", "navigator": "navi
               "olympian": "olympian", "vanguard": "vanguard"}
 PEOPLE = ("steward", "archivist", "navigator", "breakwater", "keystone", "whiz", "headliner")
 
+#: The animals that hold an orb and can put it away (the owner, 2026-12-24:
+#: "there are no orb settings for the animals compared to the new
+#: characters"). The monkey's is its banana and the robot has none, so
+#: neither is here. Both apps keep this list too (ORB_ANIMALS in faces.html,
+#: OrbAway.kt), held to it by test_face_extras.
+ORB_ANIMALS = ("redpanda", "pygmyowl", "seaotter", "cat", "penguin", "axolotl", "dragon")
+#: The move of each that plays with the orb (counted from 0 in MOVES): the orb
+#: comes out for it even when it is put away.
+ORB_MOVES = {"redpanda": 1, "seaotter": 1, "cat": 2, "penguin": 3, "axolotl": 3, "dragon": 2}
+
 #: Skin: ten steps from very light to very deep, each warm, neutral or cool,
 #: kept as "5w". The apps work out the drawing's colour from these; what is
 #: here is the colour of the swatch.
@@ -242,7 +252,7 @@ class Option:
 
 SECTIONS = (
     ("look", "What it wears and where it is", "Pick a thing to wear and a place, or leave both to Atlas."),
-    ("person", "The character itself", "Only the fifteen characters have these."),
+    ("person", "The orb and skin", "An orb to hold, and a skin tone for the seven people."),
     ("day", "Follow the day and weather", "The outfit and the place change by themselves with the time of day and your weather, a few times a day at most."),
     ("music", "Moving to your music", "The fifteen characters tap, play or dance to whatever you put on, each in its own way. "
      "With no music playing it does nothing. It rests for an approval, an error, sleep, a video you watch together and battery saver."),
@@ -288,6 +298,10 @@ OPTIONS = (
            "In the color of what Atlas is doing, as the animals do. Off, their hands are free.",
            "switch", False, (), ("orb", "glowing orb", "holding an orb", "holding the orb", "characters orb"),
            ("the characters hold their orb now", "the orb is put away"), faces=tuple(CHARACTERS)),
+    Option("orb_animals", "person", "Hold a glowing orb",
+           "In the color of what Atlas is doing. Off, it is put away, and only comes out for a trick that plays with it.",
+           "switch", True, (), ("animals orb", "animal orb", "animals holding their orb"),
+           ("the animals hold their orb now", "the animals' orb is put away"), faces=ORB_ANIMALS),
     *(_skin(f) for f in PEOPLE),
 
     Option("follow", "day", "Follow the day and weather",
@@ -1735,8 +1749,14 @@ def about(what: str, face: str) -> str:
                 + ("It is as drawn now. " if cur == "own" else f"It is {_label(_BY_ID['skin_' + face], cur).lower()} now. ")
                 + "Say \"a bit darker skin\", \"warmer skin\" or \"deep, warm skin\".")
     if what == "orb":
-        if face in ANIMALS:
-            return f"{Name} always has its orb. Only the fifteen characters can put theirs away."
+        if face == "monkey":
+            return "The monkey holds a banana, not an orb."
+        if face == "robot":
+            return "The robot has no orb."
+        if face in ORB_ANIMALS:
+            on = v["orb_animals"]
+            return (f"{_title(face)[0].upper() + _title(face)[1:]} can hold a glowing orb. It is {'on' if on else 'off'} now. "
+                    f"Say \"{'lose the orb' if on else 'hold the orb'}\".")
         return (f"{_title(face)[0].upper() + _title(face)[1:] if face in CHARACTERS else 'Each of the fifteen characters'} can hold a glowing orb. "
                 f"It is {'on' if v['orb'] else 'off'} now. Say \"{'lose the orb' if v['orb'] else 'hold the orb'}\".")
     if not known:
@@ -1752,7 +1772,8 @@ def about(what: str, face: str) -> str:
     if what == "moves":
         return f"{Name} has {len(MOVES[face])} moves: {_moves_words(face)}. Ask for one by name, or say \"do a trick\"."
     skin = "its skin tone, " if face in PEOPLE else ""
-    orb = f"the glowing orb, {'on' if v['orb'] else 'off'} now, " if face in CHARACTERS else ""
+    held = v["orb"] if face in CHARACTERS else v["orb_animals"] if face in ORB_ANIMALS else None
+    orb = "" if held is None else f"the glowing orb, {'on' if held else 'off'} now, "
     tail = "" if face not in CHARACTERS or face in PEOPLE else " It has no skin tone."
     return (f"On {name} you can change {skin}{orb}what it wears, from a {wear[0]} to its own {OWN[face][1]}, and where it is, from its own "
             f"{home} to {len(PLACES) - 4} other places. Its moves: {_moves_words(face)}.{tail} How much it moves, its colors, holiday looks, helpers, size, speed and sharpness work too, and the PC has an Ultra level."
@@ -1796,8 +1817,11 @@ def _aside(body: dict, who: str) -> str:
     if key.startswith("music") and face and face not in CHARACTERS and body[key] is not False and not (key == "music" and body[key][0] is False):
         return f" Only the fifteen characters move to music, and {_title(face)} is not one of them. Say \"be the headliner\" to see it."
     if key == "orb" and face and face not in CHARACTERS:
-        return (f" That is for the fifteen characters. {_title(face)[0].upper() + _title(face)[1:]} "
-                + ("always has its own." if face in ANIMALS else "holds none."))
+        why = {"monkey": " The monkey holds a banana, not an orb.", "robot": " The robot has no orb."}.get(face)
+        return (why or "") + (" That is kept for the fifteen characters." if why else
+                              f" That is for the fifteen characters. {_title(face)[0].upper() + _title(face)[1:]} holds none.")
+    if key == "orb_animals" and not who and face and face not in ORB_ANIMALS:
+        return " That is for the animals with an orb."
     if (key in ("item", "place") and body[key] != "none" or key in ("follow", "follows") and body[key]) and face and face not in MOVES:
         return " It shows on the animals and the characters, and this face is neither, so pick one of those to see it."
     return ""
@@ -1865,6 +1889,9 @@ def act(body: dict) -> tuple:
                      f"That one belongs to the {whose}. My own special thing is the {OWN[shown_face()][1]}: say \"wear your "
                      "own special thing\"."}
     body, who = {k: v for k, v in body.items() if k != "for"}, str(body.get("for") or "")
+    # "Lose the orb" said of an animal is that animals' switch, not the characters'.
+    if set(body) == {"orb"} and (who or shown_face()) in ORB_ANIMALS:
+        body = {"orb_animals": body["orb"]}
     code, out = _act(body)
     said = str(out.get("said") or "")
     key = next(iter(body), "")

@@ -29,9 +29,16 @@ class FaceStudioTest {
 
     @Test
     fun orb_and_skin_are_offered_only_for_who_has_them() {
-        assertFalse(view.tabs("redpanda").any { it.id == "person" })
-        assertTrue(view.tabs("oracle").any { it.id == "person" })
+        fun label(face: String) = view.tabs(face).firstOrNull { it.id == "person" }?.label
+        assertEquals("Orb", label("redpanda"))
+        assertEquals("Orb", label("oracle"))
+        assertEquals("Orb and skin", label("steward"))
+        // Nothing to put away: the monkey's orb is its banana, the robot has none, and a classic face holds nothing.
+        for (face in listOf("monkey", "robot", "arc")) assertNull(face, label(face))
         fun rows(face: String) = view.of("person").filter { it.suits(face) }.map { it.id }
+        assertEquals(listOf("orb_animals"), rows("redpanda"))
+        assertTrue("an animal's orb starts on", view.option("orb_animals")!!.on)
+        assertEquals(com.jarvis.client.face.OrbAway.ANIMALS, view.option("orb_animals")!!.faces!!.toSet())
         assertEquals(listOf("orb"), rows("oracle"))
         assertEquals(listOf("orb", "skin_steward"), rows("steward"))
         assertFalse("the orb starts off", view.option("orb")!!.on)

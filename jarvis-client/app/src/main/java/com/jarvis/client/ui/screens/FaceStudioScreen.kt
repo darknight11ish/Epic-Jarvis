@@ -141,8 +141,8 @@ fun FaceStudioScreen(
         }
     }
 
-    // "Orb and skin" and "Music" are the fifteen characters' alone; until the PC has answered, only they are offered them.
-    val tabs = view?.tabs(face.id) ?: FaceStudio.TABS.filter { it.id !in FaceStudio.CHARACTERS_ONLY || face is CouncilFace }
+    // The orb and music tabs are for some faces only; until the PC has answered, only the characters are offered them.
+    val tabs = view?.tabs(face.id) ?: FaceStudio.TABS.filter { it.id !in FaceStudio.SOME_FACES || face is CouncilFace }
     LaunchedEffect(tabs, tab) { if (tabs.none { it.id == tab }) tab = "face" }
 
     fun send(id: String, value: Any, back: Any? = null) {
@@ -180,6 +180,8 @@ fun FaceStudioScreen(
                     FaceView(
                         state = state, face = face, bindings = bindings, notches = 0, modifier = Modifier.fillMaxSize(),
                         background = chrome.well, glow = glow, calmMotion = calmMotion, stillMotion = stillMotion,
+                        // A picker: the picture is the face named beside it, with no goodbye first.
+                        switchAtOnce = true,
                     )
                 }
                 Spacer(Modifier.size(12.dp))
@@ -449,6 +451,12 @@ private fun Pictures(v: FaceStudio.View, o: FaceStudio.Option, face: Face, bindi
 @Composable
 private fun Holidays(v: FaceStudio.View, face: Face, bindings: Bindings, rows: Rows) {
     val all = v.option("holidays") ?: return
+    if (face !is CritterFace) {
+        Text(
+            "Only the animals, the robot and the characters dress up. These pictures are the red panda.",
+            style = MaterialTheme.typography.bodySmall, color = LocalChrome.current.warnInk,
+        )
+    }
     rows.One(all)
     Text("Press one to turn it off or on.", style = MaterialTheme.typography.bodySmall, color = LocalChrome.current.textMid)
     val animal = face as? CritterFace ?: RedPanda

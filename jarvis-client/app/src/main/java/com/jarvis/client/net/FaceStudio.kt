@@ -38,8 +38,11 @@ object FaceStudio {
         Tab("extras", "Little extras", listOf("helpers", "touches"), say = "\"Show two helpers\", \"do a trick\", \"turn off all the extras\"."),
     )
 
-    /** Tabs offered only while one of the fifteen characters is the face. */
-    val CHARACTERS_ONLY = setOf("person", "music")
+    /** Tabs offered only while there is something in them for the face on show. */
+    val SOME_FACES = setOf("person", "music")
+
+    /** The orb tab's sentences for a face with no skin to pick. */
+    private const val ORB_SAY = "\"Put the orb away\", \"hold your orb\"."
 
     data class Section(val id: String, val title: String, val detail: String)
     /** [swatch]: "#rrggbb", for a choice that is a colour. */
@@ -64,8 +67,13 @@ object FaceStudio {
         fun option(id: String): Option? = options.firstOrNull { it.id == id }
         fun of(section: String): List<Option> = options.filter { it.section == section }
 
-        /** The tabs with something in them for this face: "Orb and skin" and "Music" are the fifteen characters' alone. */
-        fun tabs(face: String): List<Tab> = TABS.filter { t -> t.id !in CHARACTERS_ONLY || of(t.id).any { it.suits(face) } }
+        /**
+         * The tabs with something in them for this face: "Music" is the fifteen
+         * characters' alone, and the orb tab is theirs and the animals' with an
+         * orb. It is called "Orb and skin" only where there is skin to pick.
+         */
+        fun tabs(face: String): List<Tab> = TABS.filter { t -> t.id !in SOME_FACES || of(t.id).any { it.suits(face) } }
+            .map { t -> if (t.id == "person" && of("person").none { it.id.startsWith("skin_") && it.suits(face) }) t.copy(label = "Orb", say = ORB_SAY) else t }
     }
 
     private fun JsonObject.text(k: String): String? = (this[k] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
