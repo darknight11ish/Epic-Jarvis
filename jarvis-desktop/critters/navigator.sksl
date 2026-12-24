@@ -1,0 +1,167 @@
+// THE NAVIGATOR - a bearded traveller in a hooded sea cloak over a long coat
+// and boots. The orb is the star they steer by, turning inside two brass
+// rings above the open hand.
+// uFx: x how far the rings have opened (0 round the orb, 1 round the whole
+// figure), y and z the two rings' turns, w how brightly the cloak's stars show.
+const int MARCH_STEPS = 34;
+const float ID_COAT = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HOOD = 3.0;
+const float ID_BRASS = 4.0;
+const float ID_BOOT = 5.0;
+const float ID_HAND = 6.0;
+const float3 CLOAK = float3(0.008, 0.036, 0.075);
+const float3 COAT = float3(0.060, 0.032, 0.018);
+const float3 LINING = float3(0.380, 0.150, 0.030);
+const float3 BRASS = float3(0.360, 0.165, 0.030);
+const float3 BEARD = float3(0.016, 0.010, 0.008);
+
+//@include council_frame.sksl
+//@include council_human.sksl
+
+float partCoat(float3 b) {
+    float u = 1.0 - clamp((b.y - 0.25) * 1.818, 0.0, 1.0);
+    float d = (length(float2(b.x, b.z * 1.20)) - 0.138 - 0.085 * u * u) * 0.85;
+    return smin(max(d, max(0.27 - b.y, b.y - 0.95)), egg(b - float3(0.0, 0.975, 0.0), float3(5.13, 5.13, 7.4 - 0.43 * uFace.w), 0.140), 0.10);
+}
+// The cloak: over both shoulders, open down the front.
+float partCloak(float3 b) {
+    float u = 1.0 - clamp(b.y * 0.893, 0.0, 1.0);
+    float d = abs((length(float2(b.x, (b.z - 0.035) * 1.22)) - 0.205 - 0.130 * u * u - 0.012 * u * sin(11.0 * atan(b.x, b.z))) * 0.72 + 0.012) - 0.012;
+    d = max(d, min(0.055 + 0.150 * smoothstep(1.02, 0.60, b.y) - abs(b.x), -b.z));
+    d = max(d, max(0.11 - b.y, b.y - 1.02));
+    // Its shoulders, and the hood's folds round the neck.
+    return smin(d, max(egg(b - float3(0.0, 1.030, 0.010), float3(4.17, 6.90, 5.95), 0.160), 0.985 - b.y), 0.04);
+}
+float hoodHole(float3 c) { return egg(c - float3(0.0, -0.022, -0.200), float3(6.33, 4.72, 3.85), 0.170); }
+float partHood(float3 c) {
+    float d = smin(egg(c - float3(0.0, 0.012, 0.035), float3(4.425, 3.817, 4.0), 0.240),
+                   length(c - float3(0.0, 0.110, 0.200)) - 0.118, 0.10);
+    d = smin(d, length(float3(c.x * 0.86, (c.y + 0.235) * 1.7, c.z - 0.020)) - 0.185, 0.06);
+    return smax(d * 0.9, -hoodHole(c), 0.025);
+}
+float partArms(float3 b) { return armAt(b, 0.060, 0.052); }
+float partHands(float3 b) { return handAt(b, 1.25); }
+float partBoots(float3 b) {
+    b.x = abs(b.x) - 0.086;
+    float d = smin(pole(b - float3(0.0, 0.0, 0.006), 0.09, 0.36) - 0.066, egg(b - float3(0.012, 0.040, -0.045), float3(16.7, 19.2, 8.33), 0.056), 0.04);
+    return min(d, max(length(b.xz) - 0.078, abs(b.y - 0.250) - 0.024) - 0.006);
+}
+// A ring R wide about the axis (sin a, cos a) lying flat.
+float ringAt(float3 q, float a, float R) {
+    float h = q.z * cos(a) - q.x * sin(a);
+    return length(float2(sqrt(max(dot(q, q) - h * h, 0.0)) - R, h));
+}
+float partRings(float3 p) {
+    // With no star in them, the rings turn round a small brass globe.
+    float g = uOrb.w < 0.0 ? length(p - uOrb.xyz) - 0.036 : 9.0;
+    p -= uOrb.xyz * (1.0 - uFx.x) - float3(0.0, 0.05 * uFx.x, 0.0);
+    float R = 0.095 + 0.69 * uFx.x;
+    return min(g, min(ringAt(p, uFx.y, R), ringAt(p, uFx.z, R + 0.024 + 0.05 * uFx.x)) - 0.0070 - 0.0045 * uFx.x);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(partCoat(b), min(partCloak(b), partArms(b)));
+    d = min(d, min(partHands(b), partBoots(b)));
+    float h = length(c - float3(0.0, -0.02, 0.05)) - 0.36;
+    if (h < 0.10) h = min(headShape(c), partHood(c));
+    return min(min(d, h), min(partRings(p), orbDist(p)));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partCoat(b), partArms(b));
+    float id = ID_COAT;
+    float d = min(partCloak(b), partHood(c));
+    if (d < best) { best = d; id = ID_HOOD; }
+    d = partBoots(b);
+    if (d < best) { best = d; id = ID_BOOT; }
+    d = partHands(b);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = headShape(c);
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partRings(p);
+    if (d < best) { best = d; id = ID_BRASS; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float h = max(egg(c - float3(0.0, 0.012, 0.035), float3(4.5, 3.9, 4.1), 0.230), -hoodHole(c));
+    return min(min(egg(b - float3(0.0, 1.00, 0.0), float3(4.65, 6.25, 6.9), 0.150), h), partArms(b));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.24 * uHeadR1 + 0.05 * uHeadR2, 0.40);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.88, 0.0)), 0.50);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.34, 0.0)), 0.48);
+    s = addSphere(s, ro, rd, uOrb.xyz * (1.0 - uFx.x) + float3(0.0, -0.05 * uFx.x, 0.0), 0.17 + 0.76 * uFx.x);
+    s = addSphere(s, ro, rd, uOrb.xyz, 0.10);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.16));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_SKIN) {
+        float4 o = humanFace(c, uSkin, float3(0.150, 0.190, 0.170), BEARD, uLip);
+        // A close beard: the jaw, the chin and a moustache, clear of the lips.
+        float2 q = float2(abs(c.x), c.y + 0.122);
+        float edge = c.y + 0.052 - 0.55 * max(q.x - 0.070, 0.0) + 0.004 * sin(c.x * 95.0) * sin(c.y * 80.0);
+        float beard = 1.0 - smoothstep(-0.012, 0.012, edge);
+        beard = max(beard * smoothstep(0.034, 0.060, q.x + 1.3 * max(0.0, -q.y - 0.004)), (1.0 - smoothstep(0.004, 0.012, abs(q.y - 0.029 + 0.10 * q.x))) * (1.0 - smoothstep(0.050, 0.066, q.x)));
+        float hr = 1.0 + 0.30 * sin(c.x * 230.0 + 2.0 * sin(c.y * 40.0)) * smoothstep(0.006, 0.002, uPx);
+        return mix(o, float4(BEARD * hr, 0.0), beard * 0.94);
+    }
+    if (id == ID_HAND) return float4(skinHand(b, n), -0.75);
+    if (id == ID_BRASS) return float4(BRASS, 0.9);
+    if (id == ID_BOOT) return float4(float3(0.038, 0.016, 0.009), 0.45);
+    if (id == ID_HOOD) {
+        // Ochre inside, a brass clasp at the throat, a pale line along the edge.
+        float3 a = CLOAK * (0.80 + 0.35 * smoothstep(0.0, 1.1, b.y));
+        if (c.y > -0.22) {
+            float hole = hoodHole(c);
+            a = mix(LINING * 0.55, a, smoothstep(0.006, 0.012, hole));
+            a = mix(a, BRASS * 0.8, 1.0 - smoothstep(0.003, 0.006, abs(hole - 0.022)));
+        } else {
+            float hem = 1.0 - smoothstep(0.006, 0.010, abs(b.y - 0.165));
+            a = mix(a, BRASS * 0.8, hem);
+            float cl = length(float2(b.x, b.y - 1.055)) - 0.030;
+            float f = step(b.z, -0.05);
+            a = mix(a, BRASS, (1.0 - smoothstep(0.0, 0.004, cl)) * f);
+            return float4(a, 0.8 * (1.0 - smoothstep(0.0, 0.004, cl)) * f);
+        }
+        return float4(a, 0.0);
+    }
+    float3 a = COAT;
+    if (partArms(b) > partCoat(b)) {
+        float f = step(b.z, 0.0);
+        a = mix(a, float3(0.035, 0.016, 0.010), (1.0 - smoothstep(0.024, 0.028, abs(b.y - 0.735))));
+        float2 bk = abs(float2(b.x, b.y - 0.735));
+        float buckle = max(bk.x - 0.034, bk.y - 0.032);
+        float br = (1.0 - smoothstep(0.004, 0.007, abs(buckle + 0.004))) * f;
+        a = mix(a, BRASS, br);
+        a *= 1.0 - 0.55 * (1.0 - smoothstep(0.002, 0.005, abs(b.x))) * f * (1.0 - br);
+        return float4(a, br * 0.8);
+    }
+    return float4(a, 0.0);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_SKIN) return eyeLight(toHead(pos) - HC);
+    if (id == ID_BRASS) return hot * (0.08 + 0.55 * uFx.x);
+    if (id == ID_HOOD) {
+        // A chart of stars stitched along the cloak's lower half.
+        float3 b = toBody(pos);
+        if (b.y > 0.95) return float3(0.0);
+        float2 g = float2(atan(b.x, b.z) * 5.5, b.y * 13.0);
+        float2 i = floor(g);
+        float h = fract(sin(dot(i, float2(12.99, 78.23))) * 437.58);
+        float2 o = fract(g) - 0.5 - 0.28 * float2(cos(h * 40.0), sin(h * 40.0));
+        float tw = 0.65 + 0.35 * sin(uTime * 1.3 + h * 30.0);
+        float s = (1.0 - smoothstep(0.03, 0.11, length(o * float2(0.62, 1.0)))) * step(0.55, h);
+        return mix(hot, float3(1.0), 0.4) * s * tw * (0.16 + 0.95 * uFx.w) * smoothstep(0.95, 0.75, b.y);
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.48); }
