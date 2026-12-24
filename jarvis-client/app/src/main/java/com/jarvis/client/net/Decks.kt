@@ -212,6 +212,8 @@ object Decks {
         val keyLabel: String?,
         val isNew: Boolean,
         val dueDay: String?,
+        /** "From a video's captions", in the PC's words, or null. */
+        val sourceLabel: String? = null,
     )
 
     data class DeckCards(val deckId: String, val deckName: String, val cards: List<CardFull>)
@@ -243,7 +245,8 @@ object Decks {
     )
 
     /** A revealed back: the owner's answer words, the passage, the label for a model-written key. */
-    data class Reveal(val answer: String, val passage: String, val keyLabel: String?, val grade: Grade? = null)
+    data class Reveal(val answer: String, val passage: String, val keyLabel: String?, val grade: Grade? = null,
+        val sourceLabel: String? = null)
 
     /** What `act` on a deck answered: the deck, or that it was deleted. */
     data class Acted(val deck: Deck?, val deleted: Boolean)
@@ -336,6 +339,7 @@ object Decks {
             keyLabel = o.text("key_label"),
             isNew = o.flag("new") == true,
             dueDay = o.text("due_day"),
+            sourceLabel = o.text("source_label"),
         )
     }
 
@@ -387,7 +391,8 @@ object Decks {
     fun parseReveal(body: JsonObject): Reveal? {
         val b = body["back"] as? JsonObject ?: return null
         val answer = (b["answer"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull.orEmpty()
-        return Reveal(answer, b.text("passage").orEmpty(), body.text("key_label"), parseGrade(body["grade"]))
+        return Reveal(answer, b.text("passage").orEmpty(), body.text("key_label"), parseGrade(body["grade"]),
+            body.text("source_label"))
     }
 
     /** The PC's own mark of a typed answer, or null when it sent none (an older PC, or no answer typed). */

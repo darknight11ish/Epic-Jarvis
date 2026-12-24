@@ -807,6 +807,42 @@ def t_keep_through_the_quiz():
           out["ok"] is False and isinstance(out["message"], str) and out["message"])
 
 
+def t_a_card_from_a_video_says_so():
+    """The owner's choice of 2026-12-23: the questions they tick from a video's
+    quiz can be kept, and each card says it came from captions."""
+    m, w = quiz_world()
+    w.d.keep({"new_deck": "Mixed"}, [{**mkcards(1)[0], "source": "youtube"}, mkcards(2)[1]])
+    did = w.d.list_decks()["decks"][0]["id"]
+    cards = w.d.deck_cards(did)["cards"]
+    check("a card kept from a video carries the label, one from the owner's text does not",
+          [c["source_label"] for c in cards] == [D.VIDEO_LABEL, None], str([c["source_label"] for c in cards]))
+    back = w.d.reveal(cards[0]["id"])
+    check("... and so does its back when it is reviewed", back["source_label"] == D.VIDEO_LABEL)
+    check("nothing about the video is in the file but the word \"video\"",
+          b"youtube" not in w.path.read_bytes())
+    other = Q.start_outside(TEXT, 2, "Notes", "notes")
+    Q.handle_post(f"/api/quiz/{other['id']}/answer", {"n": 1, "answer": "chlorophyll"})
+    code, out = Q.handle_post(f"/api/quiz/{other['id']}/finish",
+                              {"keep": {"deck": did, "cards": [{"n": 1, "answer": "x"}]}})
+    check("any other outside text is still refused, and its quiz stays open",
+          code == 400 and out["error"] == "outside_keep_refused" and open_quiz(other["id"]), str(out))
+
+
+def t_a_study_file_from_before_opens():
+    w = World()
+    w.d.keep({"new_deck": "Old"}, mkcards(2))
+    c = sqlite3.connect(str(w.path))
+    c.execute("ALTER TABLE cards DROP COLUMN source")
+    c.commit()
+    c.close()
+    old = D.Decks(w.path, lambda: KEY, clock=w.clock, scheduler=w.sched, fuzz=False)
+    did = old.list_decks()["decks"][0]["id"]
+    check("a study file made before the label opens, its cards unmarked and unchanged",
+          [(x["front"], x["source_label"]) for x in old.deck_cards(did)["cards"]]
+          == [("Q0 question?", None), ("Q1 question?", None)])
+    check("... and new cards can be kept in it", old.keep({"deck": did}, mkcards(1, "New")) == 1)
+
+
 def t_keep_failures_leave_the_quiz_open():
     m, w = quiz_world()
     qid = new_quiz()
@@ -919,7 +955,7 @@ def t_hide_lists_shapes():
           set(st["card"]) == {"id", "front", "kind", "level", "deck", "new"} and "Hidden" not in rest
           and st["line"] == "2 cards ready" and isinstance(st["ready"], int) and isinstance(st["run"]["done"], int))
     rv = w.d.reveal(st["card"]["id"])
-    check("reveal: the words are back.answer and back.passage only", set(rv) == {"ok", "back", "key_label"}
+    check("reveal: the words are back.answer and back.passage only", set(rv) == {"ok", "back", "key_label", "source_label"}
           and set(rv["back"]) == {"answer", "passage"})
     w.d.rate(st["card"]["id"], "good")
     w.clock.t += 60 * DAY
@@ -931,7 +967,7 @@ def t_hide_lists_shapes():
           and isinstance(radar[0]["lowest"], float), radar)
     cs = w.d.deck_cards(v["id"])
     check("the card list: front, back and passage are the owner-word fields",
-          set(cs["cards"][0]) == {"id", "front", "back", "passage", "kind", "level", "key_source", "key_label", "new", "due_day"}
+          set(cs["cards"][0]) == {"id", "front", "back", "passage", "kind", "level", "key_source", "key_label", "source_label", "new", "due_day"}
           and set(cs["deck"]) == {"id", "name"})
     check("the empty state has a line and counts but never a card",
           World().d.review_state()["card"] is None and World().d.review_state()["state"] == "no_decks")
@@ -1589,7 +1625,7 @@ def t_the_radar_and_the_graded_answer_reach_the_apps():
     # The typed answer: the reply keeps its old shape and adds one "grade" key.
     back = w.d.reveal(cid)
     check("reveal with no answer is exactly the reply it always was",
-          set(back) == {"ok", "back", "key_label"}, sorted(back))
+          set(back) == {"ok", "back", "key_label", "source_label"}, sorted(back))
     before = _db_schedule(w.d, cid)
     graded = w.d.reveal(cid, "q0 answer")
     check("reveal with the card's own answer grades it in the same reply",

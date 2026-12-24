@@ -176,7 +176,7 @@ CLASSES = {
     "already_answered": (409, "That question is already answered."),
     "answer_empty": (400, "Type an answer first."),
     "answer_too_long": (400, "That answer is too long. Keep it under 2,000 characters."),
-    "outside_keep_refused": (400, "Questions from outside text (like YouTube captions) cannot be saved to review decks."),
+    "outside_keep_refused": (400, "Questions from this text cannot be saved to review decks."),
     "model_unavailable": (503, "The model on this PC did not answer in a way Jarvis could use. "
                                "Nothing was changed - try again."),
 }
@@ -1098,6 +1098,13 @@ _KEEP_UNSET = {
 }
 
 
+#: The outside text whose questions may be kept: a video's captions, the ones the
+#: owner ticks (the owner's choice of 2026-12-23, "Yes, the ones I pick"; until then no
+#: outside quiz could be). The deck marks each such card, and nothing reads a deck into
+#: a chat or memory. Every other outside text is still refused.
+KEEPABLE = ("youtube",)
+
+
 def _keep_cards(s: _Quiz, keep) -> tuple:
     """(spec, cards) from a finish body's `keep`, built from THIS quiz's own
     questions: the app only names a question number and the owner's words for
@@ -1128,7 +1135,8 @@ def _keep_cards(s: _Quiz, keep) -> tuple:
             mine = str(q.get("expected") or "")     # the word is in the owner's own text
         cards.append({"n": n, "front": q["prompt"], "back": mine, "passage": q["passage"],
                       "kind": q["kind"], "level": s.level or "",
-                      "key_source": (s.key_source or "") if s.mode == "spanish" else ""})
+                      "key_source": (s.key_source or "") if s.mode == "spanish" else "",
+                      "source": s.source if s.provenance == "outside" else ""})
     deck, new_deck = keep.get("deck"), keep.get("new_deck")
     if (deck is not None and not isinstance(deck, str)) \
             or (new_deck is not None and not isinstance(new_deck, str)):
@@ -1146,7 +1154,7 @@ def finish(qid: str, keep=None) -> dict:
         s = _get(qid)
         kept = None
         if keep is not None:
-            if s.provenance == "outside":
+            if s.provenance == "outside" and s.source not in KEEPABLE:
                 raise QuizError("outside_keep_refused")
             spec, cards = _keep_cards(s, keep)
             fn = _STATE["keep"]

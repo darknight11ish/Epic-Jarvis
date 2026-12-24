@@ -13893,7 +13893,7 @@ function scheduleQuizCloudPoll() {
 
 async function openKeep() {
   const q = qz.quiz;
-  if (!q || q.hidden || q.provenance === "outside") return;
+  if (!q || q.hidden || !Decks.canKeep(q)) return;
   qz.error = "";
   qz.crisis = "";
   qz.keep = {
@@ -14017,6 +14017,7 @@ function keepSheet(q) {
   const box = el("div", "goal-block");
   box.append(el("h3", "subhead", Decks.KEEP_BUTTON));
   box.append(el("p", "note", Decks.KEEP_INTRO));
+  if (ytFromCaptions(qz.quiz)) box.append(el("p", "note", Decks.KEEP_VIDEO_NOTE));
   // The backend's check for a crisis phrase reads English only: say so where the
   // owner types the words that will be kept (the quiz's own notice, word for word).
   if (q.mode === "spanish" && q.notice) box.append(el("p", "note", q.notice));
@@ -14297,8 +14298,8 @@ function paintQuiz() {
       }
     }
     // Keep lists the owner's words, so it is never offered while they are hidden,
-    // and quizzes made from outside text (like YouTube) cannot be saved to review decks.
-    if (q.provenance !== "outside") {
+    // and of outside text only a video's captions can be kept (the owner, 2026-12-23).
+    if (Decks.canKeep(q)) {
       const keep = button(Decks.KEEP_BUTTON, openKeep);
       keep.dataset.fkey = "keep";
       if (q.hidden || !q.questions.some((x) => x.mark)) keep.disabled = true;
@@ -14313,7 +14314,7 @@ function paintQuiz() {
     if (q.mode !== "spanish" && q.questions.some((x) => x.mark) && qz.cloudInfo && qz.cloudInfo.available) {
       block.append(el("p", "note", QC_LEAVES));
     }
-    if (q.hidden && q.provenance !== "outside") block.append(el("p", "note", Decks.KEEP_HIDDEN));
+    if (q.hidden && Decks.canKeep(q)) block.append(el("p", "note", Decks.KEEP_HIDDEN));
     parts.push(block);
   }
   run.replaceChildren(...parts);
@@ -14813,6 +14814,7 @@ function paintReview(box) {
         back.append(el("p", "quiz-passage", r.reveal.passage));
       }
       if (r.reveal.keyLabel) back.append(el("p", "goal-note", r.reveal.keyLabel));
+      if (r.reveal.sourceLabel) back.append(el("p", "goal-note", r.reveal.sourceLabel));
       top.append(back);
       const ratings = el("div", "review-ratings");
       ratings.setAttribute("role", "group");
@@ -15032,6 +15034,7 @@ function cardsBox(deck) {
         item.append(el("p", "quiz-passage", card.passage));
       }
       if (card.keyLabel) item.append(el("p", "goal-note", card.keyLabel));
+      if (card.sourceLabel) item.append(el("p", "goal-note", card.sourceLabel));
       const actions = el("div", "goal-actions");
       const edit = labelled(button(Decks.EDIT, () => {
         dk.editing = card.id;
