@@ -141,11 +141,24 @@ class SceneScriptTest {
                 "helper" -> scene.call("helper", who, tint[who], pose)
                 "wrap" -> scene.call("wrap", who, pet)
                 "hug" -> scene.call("hug", who, 46, 46, 12, pet)
+                "agents" -> agents(who)
                 else -> scene.call("crew", 9.2, 3, "mix", true, 2, false)
             } as String
             val text = want.jsonPrimitive.content
             assertEquals(name, text.replace(NUMBER, "#"), got.replace(NUMBER, "#"))
             NUMBER.findAll(text).zip(NUMBER.findAll(got)).forEach { (a, b) -> assertEquals(name, a.value.toDouble(), b.value.toDouble(), 1e-6) }
+        }
+    }
+
+    /** The mini agents, one state at a time and a few together, as tools/gen_face_scene_cases.mjs drew them. */
+    private fun agents(which: String): Any? {
+        val states = listOf("waiting", "working", "needs_you", "stuck", "done", "failed", "stopped")
+        val looks = listOf("fox", "moth", "sprout", "box", "drop")
+        fun one(i: Int, state: String) = mapOf("look" to looks[i], "state" to state)
+        return when (which) {
+            "five" -> scene.call("agents", 3.4, ArrayList(looks.indices.map { one(it, states[it]) }), false)
+            "still" -> scene.call("agents", 3.4, ArrayList((0..2).map { one(it, states[it + 1]) }), true)
+            else -> scene.call("agents", 9.2, arrayListOf(one(states.indexOf(which) % 5, which)), false)
         }
     }
 

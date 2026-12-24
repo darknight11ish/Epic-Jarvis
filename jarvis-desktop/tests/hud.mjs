@@ -3551,6 +3551,8 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
       // Two yes/no answers (App lock, "Hide memory lists"): its face never
       // nods at a saved fact while either is on (face-moments.js).
       "allow-get-lock-flags",
+      // The beat of what this PC plays, for the face (face-music.mjs): a speed and a time.
+      "allow-follow-music",
       // The owner-secret hand-off card (2026-10-26): fill or cancel ONE card
       // with the token added in Rust; the page holds none.
       "allow-hud-secret-handoff-fill",

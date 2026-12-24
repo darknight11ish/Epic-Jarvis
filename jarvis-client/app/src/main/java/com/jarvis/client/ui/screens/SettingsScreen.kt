@@ -734,8 +734,8 @@ fun SettingsScreen(
                     CoachingSection(canAct = canAct)
                     Gap(16)
                     ThinkingSection(canAct = canAct)
-                    // Gentle tips: this phone only, no card (AbilityTipsPlate.kt).
-                    AbilityTipsPlate()
+                    // When Atlas speaks up by itself, no card (OffersPlate.kt).
+                    OffersPlate()
                 }
             }
 

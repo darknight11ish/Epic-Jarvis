@@ -7,9 +7,10 @@ import com.jarvis.client.net.JobCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Job cards under answers (2026-12-19): off by default, only this phone's long answer, the PC's words. */
+/** Job cards under answers (2026-12-19): on by default since 2026-12-24, only this phone's long answer, the PC's words. */
 class JobCardTest {
 
     private fun item(kind: String = "answer", seconds: Double? = 48.0, device: String? = "phone",
@@ -18,7 +19,7 @@ class JobCardTest {
 
     @Test
     fun offByDefaultAndReachableByChat() {
-        assertFalse(Look().jobCard)
+        assertTrue(Look().jobCard)
         assertEquals(listOf("on", "off"), AppSettingRoute.PHONE_KEYS.getValue("job_card"))
     }
 

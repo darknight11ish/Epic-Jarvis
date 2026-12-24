@@ -119,8 +119,8 @@ object AnimalOptions {
         ),
         Switch(
             "seasonal", "Seasonal touches",
-            "Small touches for the time of year, from the date on your device. Off by default.",
-            default = false, built = true,
+            "Small touches for the time of year, from the date on your device.",
+            default = true, built = true,
         ),
     )
 
@@ -361,20 +361,23 @@ object AnimalOptions {
 
     /**
      * What only this phone's face has, by asking (2026-12-24): its Battery
-     * saver, how strongly it glows, and hidden or full screen. The desktop's
+     * saver, "Keep it lively" (never ease off to save battery), how strongly it glows, and hidden or full screen. The desktop's
      * rules do not know them, so nothing here is in the shared fixture.
      */
     val PHONE_CHANGES: List<String> =
-        listOf("battery_saver:on", "battery_saver:off", "glow:less", "glow:more", "size:hidden", "size:full")
+        listOf("battery_saver:on", "battery_saver:off", "lively:on", "lively:off", "glow:less", "glow:more", "size:hidden", "size:full")
 
-    /** The four settings [PHONE_CHANGES] is about, before and after one of them. */
-    data class PhoneFace(val saver: Boolean, val glow: Float, val size: String)
+    /** The settings [PHONE_CHANGES] is about, before and after one of them. */
+    data class PhoneFace(val saver: Boolean, val glow: Float, val size: String, val lively: Boolean = false)
 
     /** [now] after [change], and what to say when nothing could change ("" when it did). */
     fun stepPhone(now: PhoneFace, change: String): Pair<PhoneFace, String> {
         val next = when (change) {
-            "battery_saver:on" -> now.copy(saver = true)
+            // The two are opposites: asking for one is the end of the other.
+            "battery_saver:on" -> now.copy(saver = true, lively = false)
             "battery_saver:off" -> now.copy(saver = false)
+            "lively:on" -> now.copy(lively = true, saver = false)
+            "lively:off" -> now.copy(lively = false)
             "glow:less" -> now.copy(glow = (now.glow - 0.25f).coerceAtLeast(0.25f))
             "glow:more" -> now.copy(glow = (now.glow + 0.25f).coerceAtMost(1f))
             "size:hidden" -> now.copy(size = "hidden")

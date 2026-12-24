@@ -9,7 +9,7 @@
 1. **The link.** The owner gives a YouTube link by chat, on the PC's Brain (Work, under "Quiz me on a text") or on the phone's Quiz page. `jarvis_youtube.py` raises its ONE card for that link, and only a yes reads the caption text.
 2. **Where the video is.** On the PC, from Windows' own media controls (`jarvis_media.players`). On the phone, from Android's media sessions (`WatchClock.kt`), which need Android's "Notification access"; the phone sends the time, playing or paused, speed and length, and nothing else. If neither works, the owner says it ("I'm at 3:20"). A pause, a skip, a changed speed and an ad (its length does not fit) are all handled.
 3. **Talking about it.** The owner's question gets the last two minutes of captions, and earlier parts that match it. Parts the video has not reached are left out unless the owner asks about the ending or the whole video.
-4. **Moments.** Plain rules over the captions find laughter, applause, a surprise, tension, a key point or a question. One `watch_along` event says which kind and how strong. Today's faces nod, glow or cheer; the new characters have a `mood` each (surprised, amused, thoughtful, tense).
+4. **Moments.** Plain rules over the captions find laughter, applause, a surprise, tension, a key point or a question. One `watch_along` event says which kind and how strong. The animals and the classic faces nod, glow or cheer. Each of the fifteen characters has a reaction of its own to every kind but music (2026-12-24, `docs/CRITTERS.md` "Reacting to a video"); a tense one is held for nine seconds at most. They start on. "The face reacts to the video" switches them off, "Keep the reactions small" keeps the hands still, and both work by asking.
 5. **Learning.** The last minutes, the saved moments, the video so far or all of it go to the tools Atlas already has: the quiz, the tutor and checked study notes. Nothing here is a second copy of any of them.
 6. **Looks at the screen (off by default).** For slides and text the captions miss, while a video plays on the PC. Every look goes through "Watch with me", so its sign shows, and its never-look list, pause rules and hiding of secrets hold. Only the words are kept, in memory.
 
@@ -37,3 +37,4 @@ Following captions costs next to nothing: a time check twice a second. A timed l
 3. A quiz, notes and a lesson from the last five minutes.
 4. The strip, the phone's notification and both Stop buttons.
 5. The looks switched on for ten minutes, then the measured load.
+6. A comedy clip and a tense one with a character on, on the PC and the phone: do its reactions fit, and are they too much?

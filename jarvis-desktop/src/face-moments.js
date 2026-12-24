@@ -16,7 +16,17 @@
  *    `state: "moment"`, 2026-12-23, jarvis_watch_along.py): the nod, the glow
  *    or the cheer the PC picked for it. The kind of moment (`watch`: laugh,
  *    cheer, wow, tense, sad, think, question or music) and how strong it is
- *    (`level`, 1 to 3) ride along for a character with a move of its own.
+ *    (`level`, 1 to 3, or 0 when the owner wants them small) ride along: the fifteen characters have a reaction of
+ *    their own to each (critter-council.js WATCH). Any other `watch_along`
+ *    event - paused, skipped, stopped, a switch changed - lets go of one that
+ *    is still playing.
+ *  - a VIDEO watched together starting or stopping, so a character stops moving
+ *    to music and watches it (critter-music.js).
+ *  - a REACTION to what you are talking about (the `chat_react` event with
+ *    `state: "moment"`, 2026-12-24, jarvis_chat_react.py): "laugh", "cheer" or
+ *    "soft", and how strong. One word: nothing of the chat is in it, here or
+ *    in the event. The animals and the characters have one each; the other
+ *    faces do nothing.
  * Every face that shows them is a `faces.html?mode=display&feed=parent`
  * frame (the Widget's tray, the floating face, the HUD), and Tauri delivers
  * an event to a window's top-level page, never to a frame inside it - so,
@@ -43,6 +53,8 @@ export const SEEN_MAX = 200;
 
 /** The moments of a video a face may be told about (jarvis_watch_along.KINDS). */
 export const WATCH_KINDS = Object.freeze(["laugh", "cheer", "wow", "tense", "sad", "think", "question", "music"]);
+/** What a chat can bring (jarvis_chat_react.KINDS). */
+export const CHAT_KINDS = Object.freeze(["laugh", "cheer", "soft"]);
 /** What a face without a move of its own does for one (jarvis_watch_along.REACT). */
 const WATCH_REACT = ["fact", "glow", "cheer"];
 
@@ -77,9 +89,14 @@ export function momentOf(frame, quiet, seen) {
     return fresh > 0 && !quiet ? { kind: "fact" } : null;
   }
   if (frame.kind === "watch_along") {
-    if (d.state !== "moment" || !WATCH_KINDS.includes(d.kind) || !WATCH_REACT.includes(d.react)) return null;
-    const level = d.level === 1 || d.level === 2 || d.level === 3 ? d.level : 1;
+    if (d.state !== "moment") return { kind: "watch-end" };
+    if (!WATCH_KINDS.includes(d.kind) || !WATCH_REACT.includes(d.react)) return null;
+    const level = d.level === 0 || d.level === 1 || d.level === 2 || d.level === 3 ? d.level : 1;
     return { kind: d.react, watch: d.kind, level };
+  }
+  if (frame.kind === "chat_react") {
+    if (d.state !== "moment" || !CHAT_KINDS.includes(d.kind)) return null;
+    return { kind: "chat", chat: d.kind, level: d.level === 0 || d.level === 2 ? d.level : 1 };
   }
   if (frame.kind === "deep") return d.state === "done" ? { kind: "glow" } : null;
   if (frame.kind === "schedule") {
@@ -120,6 +137,7 @@ export function relayFaceMoments(frame, listen, invoke) {
   let lock = null;       // unknown: a saved fact does not nod
   let heard = false;     // a security-changed has arrived
   let focusOn = null;    // unknown until a focus event
+  let video = false;     // a video being watched together, as far as this window heard
   const seen = new Set();
   const post = (m) => {
     const w = frame.contentWindow;
@@ -149,6 +167,8 @@ export function relayFaceMoments(frame, listen, invoke) {
       .catch(() => { /* an older app: facts stay quiet until the settings change */ });
   }
   listen(BUS_EVENT, (event) => {
+    const p = event && event.payload, on = p && p.kind === "watch_along" && p.data && p.data.state !== "moment" ? p.data.on : null;
+    if (typeof on === "boolean" && on !== video) { video = on; post({ kind: "video", on }); }
     const m = momentOf(event && event.payload, quietOf(lock), seen);
     if (!m) return;
     if (m.kind === "focus") focusOn = m.on;
@@ -156,5 +176,6 @@ export function relayFaceMoments(frame, listen, invoke) {
   });
   frame.addEventListener("load", () => {
     if (focusOn === true) post({ kind: "focus", on: true });
+    if (video) post({ kind: "video", on: true });
   });
 }

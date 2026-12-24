@@ -260,7 +260,9 @@ pub fn spawn(app: AppHandle) {
             crate::emit_quickbar(
                 &app,
                 crate::events::TASK_PROGRESS,
-                serde_json::json!({"now": all, "history": history(&task)}),
+                // The mini agents' names, states and fixed phrases (2026-12-24);
+                // null from an older PC, or with no job.
+                serde_json::json!({"now": all, "history": history(&task), "agents": task["agents"]}),
             );
             crate::emit_quickbar(&app, crate::events::ANSWER_WORK, answer_item(&all));
             let wait = match decide(&all, is_on(&app), is_always(&app)) {

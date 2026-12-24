@@ -55,6 +55,10 @@ for (const k of Object.keys(J.KINDS).filter((k) => k !== "mix")) cases.svg["help
 const pet = { t: 1.7, push: 0.3, sleep: 0.4, lx: -0.9, ly: 0.3, eye: 1, happy: true };
 for (const f of Object.keys(J.FUR)) { cases.svg["wrap " + f] = J.wrap(f, pet); cases.svg["hug " + f] = J.hug(f, 46, 46, 12, pet); }
 cases.svg.crew = J.crew(9.2, 3, "mix", true, 2, false);
+const states = ["waiting", "working", "needs_you", "stuck", "done", "failed", "stopped"], looks = ["fox", "moth", "sprout", "box", "drop"];
+for (const st of states) cases.svg["agents " + st] = J.agents(9.2, [{ look: looks[states.indexOf(st) % 5], state: st }], false);
+cases.svg["agents five"] = J.agents(3.4, looks.map((look, i) => ({ look, state: states[i] })), false);
+cases.svg["agents still"] = J.agents(3.4, looks.slice(0, 3).map((look, i) => ({ look, state: states[i + 1] })), true);
 
 const text = JSON.stringify(cases, null, 1) + "\n";
 if (process.argv.includes("--check")) {

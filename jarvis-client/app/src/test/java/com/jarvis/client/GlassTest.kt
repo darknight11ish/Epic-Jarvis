@@ -11,14 +11,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The glass look (2026-12-19, WidgetGlass.kt): Off or On, off by default, on
+ * The glass look (2026-12-19, WidgetGlass.kt): Off or On, on by default since 2026-12-24, on
  * the home screen widgets only (2026-12-22), and readable over any wallpaper.
  */
 class GlassTest {
 
     @Test
     fun offByDefaultAndUnknownIsOff() {
-        assertEquals(GlassPref.OFF, com.jarvis.client.data.Look().glass)
+        assertEquals(GlassPref.ON, com.jarvis.client.data.Look().glass)
         assertEquals(GlassPref.OFF, GlassPref.byId(null))
         assertEquals(GlassPref.OFF, GlassPref.byId("frosted"))
         assertEquals(GlassPref.ON, GlassPref.byId("on"))

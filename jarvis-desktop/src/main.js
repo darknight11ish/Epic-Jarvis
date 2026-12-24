@@ -248,6 +248,8 @@ import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
 import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
 import { createProjectChat, createProjectOffer } from "./chat-project.js";
 import { createPromiseOffer } from "./promise-offer.js";
+import { createOffers } from "./offers.js";
+import { ANIMAL_FACES } from "./custom-voices.js";
 // One card on every screen, and what a spoken question hears about a card
 // (the creativity audit, 2026-09-25) - card-words.js.
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle, createCardVoice, isCardLine } from "./card-words.js";
@@ -455,6 +457,9 @@ const dom = {
   projectOfferLine: $("project-offer-line"),
   projectOfferYes: $("project-offer-yes"),
   projectOfferNo: $("project-offer-no"),
+  atlasOffer: $("atlas-offer"),
+  atlasOfferLine: $("atlas-offer-line"),
+  atlasOfferRow: $("atlas-offer-row"),
   promiseOffer: $("promise-offer"),
   promiseOfferLine: $("promise-offer-line"),
   promiseOfferYes: $("promise-offer-yes"),
@@ -1030,6 +1035,7 @@ const projectOffer =
         load: () => invokeStrict("projects_read", {}),
         blocked: () => !IS_TAURI || Boolean(projectChat.pick) || privateChat.on,
         accept: (project) => projectChat.choose(project),
+        may: () => invokeStrict("offers_claim").catch(() => true),
         onChange: () => syncWindowHeight(),
       })
     : { consider() {}, reset() {}, hide() {} };
@@ -1053,6 +1059,41 @@ const promiseOffer =
         onChange: () => syncWindowHeight(),
       })
     : { consider() {}, hide() {} };
+
+/**
+ * When Atlas speaks up by itself (offers.js): one quiet card a few seconds
+ * after an answer, at most one a day. The PC decides; a button only sends
+ * ordinary words, exactly as if they had been typed here.
+ */
+const glassShows = () => {
+  const root = document.documentElement;
+  return root.hasAttribute("data-glass") && root.getAttribute("data-theme") !== "high-contrast";
+};
+const offers =
+  IS_TAURI && dom.atlasOffer
+    ? createOffers({
+        box: dom.atlasOffer,
+        line: dom.atlasOfferLine,
+        row: dom.atlasOfferRow,
+        ask: ({ conversation, live, on, tipsOff }) =>
+          invokeStrict("offers_pause", { conversation, live, on, tipsOff }),
+        send: (words) => send(words, "typed"),
+        speak: (words) => sayAside(words),
+        moment: () => ({
+          conversation: privateChat.on || temporaryChat.on ? "" : state.conversationId || "",
+          live: liveOnHere(),
+          talking: jarvisTalking(),
+          typing: Boolean(dom.prompt.value.trim()),
+          busy: Boolean(state.inFlight || state.abort || state.approval),
+        }),
+        looks: () => [
+          ...(glassShows() ? ["glass"] : []),
+          ...(jobOn() && state.jobCard ? ["job_card"] : []),
+          ...(barFaceAlive ? ["face"] : []),
+        ],
+        onChange: () => syncWindowHeight(),
+      })
+    : { answered() {}, hide() {} };
 
 /**
  * "Used 2 memories" under the answer, and the temporary-chat notes. The
@@ -1525,6 +1566,7 @@ function closeCard({ wasTemporary = temporaryChat.on, wasPrivate = privateChat.o
   // the owner just chose survives that restart.
   projectOffer.reset();
   promiseOffer.hide();
+  offers.hide();
   if (resetPrivate) {
     privateChat.offQuietly();
     projectChat.offQuietly();
@@ -1699,6 +1741,7 @@ function startFreshQuietly(line, { carryOn = null } = {}) {
   projectChat.offQuietly();
   projectOffer.reset();
   promiseOffer.hide();
+  offers.hide();
   renderPreviousAnswer();
   syncNewConversation();
   hideCarryOn();
@@ -5003,6 +5046,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   privateChat.paint(false);
   // Offer a project if these words name one (never switches by itself).
   void projectOffer.consider(content);
+  // Whatever Atlas had brought up has had its chance.
+  offers.hide();
   // Offer a reminder if these typed words promise something on a day.
   promiseOffer.hide();
   void promiseOffer.consider(text, {
@@ -5391,6 +5436,8 @@ function finishStream(phase, statusText) {
   liveTurnFinished(wasVoiceTurn && !sideTalk && phase !== "error" && !statusText);
 
   syncNewConversation();
+  // The answer is over: a few seconds from now Atlas may bring up one thing.
+  if (answered && !statusText && !sideTalk && !crisisTurn) offers.answered();
 
   // Release the pin so clicking away dismisses the bar again.
   setPinned(false, { silent: true });
@@ -5643,6 +5690,8 @@ dom.reactor?.addEventListener("animationend", (event) => {
    The frame is sent only on a real change: `postMessage` across documents is
    cheap but this bar repaints on every event. */
 let barFaceSent = "";
+/** Whether the bar's face is an animal or a character (offers.js `looks`). */
+let barFaceAlive = false;
 
 function paintBarFace(link) {
   const frame = dom.reactorFace;
@@ -5656,6 +5705,7 @@ function paintBarFace(link) {
     waiting: Number(signal.waiting) || 0,
     serious: signal.serious === true,
     watch: signal.watch || null,
+    agents: signal.agents || null,
   };
   const key = JSON.stringify(message);
   if (key === barFaceSent) return;
@@ -5680,6 +5730,9 @@ function readBarFaceAppearance() {
     .then((appearance) => {
       const frame = dom.reactorFace;
       if (!frame || !frame.contentWindow || !appearance || typeof appearance !== "object") return;
+      // An animal or a character, not one of the older orbs: only those have the
+      // looks Atlas may ask about (offers.js).
+      barFaceAlive = ANIMAL_FACES.includes(appearance.face);
       frame.contentWindow.postMessage(
         { type: "jarvis-hud-face", appearance },
         location.origin,

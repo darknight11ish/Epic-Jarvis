@@ -105,6 +105,9 @@ for said, key, value in (
     ("turn off the kanban board", "task_board", False),
     ("turn on job cards", "job_card", True),
     ("turn the progress cards off", "job_card", False),
+    # The small visual extras together (2026-12-24).
+    ("turn on the visual extras", "visual_extras", True),
+    ("turn the visual extras off", "visual_extras", False),
     ("turn on keep reading aloud", "keep_reading", True),
     ("turn off keep reading aloud", "keep_reading", False),
 ):

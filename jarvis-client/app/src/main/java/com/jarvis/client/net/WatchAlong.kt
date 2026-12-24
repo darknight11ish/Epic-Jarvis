@@ -248,4 +248,8 @@ object WatchAlong {
         if (data == null || data.str("state") != "moment") return null
         return data.str("react").takeIf { it == "fact" || it == "glow" || it == "cheer" }
     }
+
+    /** Which kind of moment it is and how strong (1 to 3, or 0: keep it small), for a character with a reaction of its own. */
+    fun kindAndLevel(data: JsonObject?): Pair<String?, Int> =
+        data?.str("kind") to ((data?.get("level") as? JsonPrimitive)?.intOrNull?.takeIf { it in 0..3 } ?: 1)
 }

@@ -639,9 +639,9 @@ fun AppearanceScreen(
                                 val before = faceTuning
                                 roll("Face editor reset to the defaults.") {
                                     onResetBindings()
-                                    // Battery saver is a power choice, not a
-                                    // look, so Reset leaves it as it is.
-                                    onFaceTuningChange(FaceTuning(batterySaver = before.batterySaver))
+                                    // Battery saver and Keep it lively are power
+                                    // choices, not looks, so Reset leaves them.
+                                    onFaceTuningChange(FaceTuning(batterySaver = before.batterySaver, lively = before.lively))
                                 }
                                 undoTuningTo = before
                             },

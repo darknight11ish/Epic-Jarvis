@@ -55,9 +55,10 @@ except Exception:  # noqa: BLE001
     fw = None
 
 try:
+    import jarvis_backoff as BO
     from jarvis_backoff import SILENCE_DAYS
 except Exception:  # noqa: BLE001 - the same numbers, should it ever be missing
-    SILENCE_DAYS = (1, 7, 30)
+    BO, SILENCE_DAYS = None, (1, 7, 30)
 
 ROUTE = "/api/promise"
 FILE_NAME = "promise-offers.json"
@@ -301,6 +302,13 @@ def offer(text, now: Optional[float] = None) -> dict:
     found = find(text, now)
     if found is None:
         return {"ok": True, "offer": None}
+    # It answers a promise they just made, so the day's one offer does not hold
+    # it back, but it is the day's one, and "no suggestions", Quiet and quiet
+    # hours silence it (jarvis_backoff, 2026-12-24).
+    if BO is not None:
+        if not BO.may_line("promise_offer", now, follow=True):
+            return {"ok": True, "offer": None, "why": "quiet"}
+        BO.said("promise_offer", now)
     found["yes"], found["no"] = YES_LABEL, NO_LABEL
     return {"ok": True, "offer": found}
 

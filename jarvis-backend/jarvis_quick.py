@@ -17410,6 +17410,7 @@ PLUGIN_CATALOGUE = (
     ('product-check', 'check one Amazon product page for sponsored-review and incentive patterns: ONE card before the page is opened, read-only in your own signed-in browser, with no trust score and no per-review verdict.'),
     ('progress', "the activity heatmap and the owner's balance chart (the owner's decision of 2026-09-30, docs/BUILD-QUEUE-2026-09-30.md item 7; docs/GOALS-PROGRESS-..."),
     ('projects', 'Projects, steps 1 and 2.'),
+    ('offers', "when Atlas speaks up by itself: at a pause after an answer it may ask whether you like a new feature, or point out a tool that fits what you just said - one thing a day for everything together (none, one or up to three), never mid-conversation, in a private chat or after bad news. Answer in your own words: \"keep it\", \"a bit calmer\", \"turn that off\", \"yes please\", \"no thanks\". \"No suggestions\", \"stop asking about new features\", \"stop suggesting tools\" and \"why did you suggest that?\" all work, typed or in Atlas Live. No card."),
     ('promise-offer', 'offer a reminder when the owner promises something on a day in chat ("I\'ll send Sam the file Friday"): POST /api/promise reads that one typed line by plain code and proposes; only the owner\'s tap sets the reminder. "Not now" keeps quiet for 1, 7, then 30 days, and a switch turns it off.'),
     ('protected-items', 'a list of folders, files and programs Jarvis may not touch: Blocked (no access) or Read-only (reads allowed, every write/action refused); one card...'),
     ('quiz', '"Quiz me on a text".'),
@@ -24539,6 +24540,10 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-15 (jarvis_chat_tidy.py): the two chat-tidy suggestion switches,
     # instant either way with no card; each reads back from the module.
     "chat_continue_suggestions", "chat_tidy_weekly",
+
+    # 2026-12-24 (jarvis_offers.py): the two things Atlas may bring up by
+    # itself, instant either way with no card; each reads back from the module.
+    "feature_questions", "tool_ideas",
 
     "coaching_paused",  # 2026-12-12: no card either way (quieter only); reads back
 
@@ -52135,8 +52140,8 @@ READ_ONLY_INTENTS = frozenset({
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
-    # Helpers by chat (2026-12-19): ONE card inside jarvis_helpers lists every piece before any
-    # helper starts; helpers only read, and the answer is kept in memory only - nothing to take back.
+    # Helpers by chat (2026-12-19): two cards inside jarvis_helpers, every piece and search first,
+    # then every page (2026-12-24); mini agents only read, and the answer is kept in memory only - nothing to take back.
     "helpers",
     # Photo search by chat (2026-12-12): a search of descriptions on this PC, or the owner's own
     # indexing pass over the folder they named; nothing leaves the PC and nothing to take back.
@@ -53756,6 +53761,19 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     under it; jarvis_receipts.watch_begin). Off a try: without jarvis_receipts
     the answer is exactly what it was."""
     _note_meant(body, private)
+    # When Atlas speaks up (jarvis_offers.py, 2026-12-24): a message has come.
+    # Whatever this turn has to offer is handed over below and in
+    # jarvis_agent, and said later, at a pause, one a day for everything.
+    _quiet = _private_body(body) or _temporary_body(body) or bool(private)
+    _own = None
+    try:
+        import jarvis_offers as _OF
+        _own = None if _quiet else newest_own_words(body)
+        _OF.new_turn(conversation_of(body), _own, now=now)
+        if _own:
+            _OF.opinion(_own, now)
+    except Exception:                       # noqa: BLE001 - an offer never breaks a turn
+        _OF = None
     # Habit offers (jarvis_habit_offers.py, 2026-12-14): count the owner's own
     # short follow-up ("shorter please") by its KIND only, never in a private or
     # temporary chat; a counting error never touches the turn.
@@ -53781,37 +53799,15 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
                         else [])
         except Exception:                   # noqa: BLE001 - never breaks a reply
             res.undo = []
-    try:
-        # A new habit offer rides once on the end of the next fast-path reply.
-        if res is not None and getattr(res, "intent", "") != "habit_offers" \
-                and not getattr(res, "private", False) \
-                and not (_private_body(body) or _temporary_body(body)):
-            import jarvis_habit_offers as HO
-            line = HO.announce(now)
-            if line:
-                res.reply = f"{res.reply}\n\n{line}"
-            elif getattr(res, "intent", "") != "first_use":
-                # A first-use question still waiting (jarvis_first_use.py,
-                # 2026-12-19) rides on this reply instead - one extra line at most.
-                import jarvis_first_use as _first_use
-                line = _first_use.announce(now, spoken=_live_body(body),
-                                           conversation=conversation_of(body))
-                if line:
-                    res.reply = f"{res.reply}\n\n{line}"
-    except Exception:                       # noqa: BLE001 - an offer never breaks a reply
-        pass
-    try:
-        # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): on a new chat's
-        # first message, one "continue there?" line when it clearly matches a
-        # recent chat; else, while the weekly tidy is on, its weekly line.
-        if res is not None and not getattr(res, "private", False):
-            import jarvis_chat_tidy as CT
-            line = CT.after_quick(body, newest_own_words(body) or "",
-                                  getattr(res, "intent", ""), now)
-            if line:
-                res.reply = f"{res.reply}\n\n{line}"
-    except Exception:                       # noqa: BLE001 - a suggestion never breaks a reply
-        pass
+    # A new habit offer, a first-use question still waiting, "continue your
+    # old chat?" and the weekly tidy used to be glued to this reply; now they
+    # wait for the pause with everything else (2026-12-24).
+    if res is not None and _OF is not None:
+        try:
+            _offer_after_quick(_OF, body, res, _own, now,
+                               quiet=_quiet or bool(getattr(res, "private", False)))
+        except Exception:                   # noqa: BLE001 - an offer never breaks a reply
+            pass
     if res is None or getattr(res, "intent", "") == "modes":
         return res
     try:
@@ -53829,6 +53825,50 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     except Exception:                       # noqa: BLE001 - a rule never breaks a reply
         pass
     return res
+
+
+def _offer_after_quick(OF, body, res, own, now, *, quiet: bool) -> None:
+    """What a fast-path answer leaves for the pause, and that it is over."""
+    conv, intent = conversation_of(body), getattr(res, "intent", "") or ""
+    # What a new reminder says and when, for "you've set this three days now".
+    got = match(own, now, conv) if own and intent == "reminder_set" and not quiet else None
+    if not quiet:
+        hold_offers(OF, conv, now, spoken=_live_body(body),
+                    habit=intent != "habit_offers", first_use=intent != "first_use")
+        import jarvis_chat_tidy as CT
+        hold_chat_offers(OF, conv, lambda want: CT.after_quick(
+            body, own or "", intent, now, want=want, spoken=True))
+    OF.note_turn(conv, live=_live_body(body), private=quiet, answer=getattr(res, "reply", ""),
+                 intent=intent, fields=getattr(got, "f", None),
+                 app_setting=getattr(res, "app_setting", None), now=now)
+
+
+def hold_chat_offers(OF, conv, line) -> None:
+    """The two offers jarvis_chat_tidy may have: `line(want)` words them."""
+    OF.hold(conv, "old_chat", lambda live: line("old"), score=80,
+            buttons=({"label": "Okay", "send": "Not now"},
+                     {"label": "Stop suggesting these", "send": "Stop suggesting old chats"}),
+            why="I suggested it because your message looked like that earlier chat.")
+    OF.hold(conv, "chat_tidy", lambda live: line("tidy"), score=20,
+            buttons=({"label": "Show them", "send": "Tidy my chats"},
+                     {"label": "Not now", "send": "Not now"}),
+            why="I suggested it because the weekly chat tidy is on.")
+
+
+def hold_offers(OF, conv, now=None, *, spoken=False, habit=True, first_use=True) -> None:
+    """Hand jarvis_offers the two offers any answer may leave: a habit that
+    could be a default, and the question about a tool used for the first time."""
+    if habit:
+        import jarvis_habit_offers as HO
+        OF.hold(conv, "habit_offer", lambda live: HO.announce(now), score=60,
+                buttons=({"label": "Make it a default", "send": "Yes to the habit offer"},
+                         {"label": "No thanks", "send": "No to the habit offer"}),
+                why="I suggested it because you've asked for the same thing a few times lately.")
+    if first_use:
+        import jarvis_first_use as FU
+        OF.hold(conv, "first_use_question",
+                lambda live: FU.announce(now, spoken=bool(live or spoken), conversation=conv),
+                score=85, why="I asked because that was the first time I used that tool for you.")
 
 
 def _answer_turn(body, *, sched=None, now: Optional[float] = None,
@@ -53973,6 +54013,25 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
             said = None
         if said is not None:
             res = Result(said, "first_use")
+    # "Yeah keep it", "a bit calmer", "turn that off", "yes, tell me": the
+    # owner's short answer to the one offer jarvis_offers.py made at the last
+    # pause, or "no suggestions" (2026-12-24). A yes to something is an ordinary
+    # sentence, answered right below like any other they type: same setters, same
+    # cards, same refusals.
+    took = None
+    if res is None and text is not None and not private and not temporary:
+        try:
+            import jarvis_offers as _offers
+            took = _offers.answer(text, conversation, now)
+            if took is None:
+                said = _offers.command(text, peer=peer, local=local, now=now)
+                took = None if said is None else {"say": said}
+        except Exception:                   # noqa: BLE001 - never breaks a turn
+            took = None
+        if took and took.get("say"):
+            res = Result(took["say"], "offers")
+        elif took:
+            text = took["run"]
     if res is None and text is not None:
         res = answer(text, sched=sched, now=now,
                      conversation=conversation, seen=seen,
@@ -53982,6 +54041,11 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
                      desktop=desktop,
                      client_surface=client_surface,
                      live=live, project=project)
+        if took and took.get("run"):
+            if res is None:
+                res = Result(_offers.SAID["failed"], "offers")
+            else:
+                took["ok"]()
     if res is None and conversation and not private and text is not None:
         # Model suggestions (2026-12-13): on the 9B, a multi-step task is asked
         # about first - "this looks like a job for the 26B, switch?". Off by
@@ -57551,24 +57615,53 @@ def _run_deep_research(f: dict) -> Result:
 
 
 # Helpers (2026-12-19): Atlas splits one long job into a few pieces, each done by a helper that
-# sees only its own piece and only reads. ONE approval card lists every piece before any starts.
+# sees only its own piece and only reads. Question one lists every piece before any starts;
+# question two lists the web pages before any is read.
 # Strict, whole-sentence phrases; the job is carried to jarvis_helpers as typed.
 _HL_JOB = r"(.{10,600}?)"
+# Mini agents (2026-12-24): the screens' word for the same thing, two questions per job, and one
+# of them by name ("stop Moth", "what's Moth found?") or number.
+_HL_ALL = r"(?:helpers|mini[\s-]*agents)"
 _HL_START = re.compile(
     r"^\W*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:"
-    r"(?:use|send|start|get)\s+(?:some\s+|a\s+few\s+|your\s+)?helpers\s*(?::|-|to|for|on)\s*" + _HL_JOB +
-    r"|helpers\s*:\s*" + _HL_JOB +
+    r"(?:use|send|start|get)\s+(?:some\s+|a\s+few\s+|your\s+)?" + _HL_ALL + r"\s*(?::|-|to|for|on)\s*" + _HL_JOB +
+    r"|" + _HL_ALL + r"\s*:\s*" + _HL_JOB +
     r"|split\s+(?:this|the|that|my)?\s*(?:job|work|task)?\s*(?:up\s+)?(?:into|between|across|among)\s+"
-    r"(?:some\s+|a\s+few\s+)?helpers\s*[:,-]\s*" + _HL_JOB +
+    r"(?:some\s+|a\s+few\s+)?" + _HL_ALL + r"\s*[:,-]\s*" + _HL_JOB +
     r")\s*$", re.I | re.S)
 _HL_STATUS = re.compile(
-    r"^\W*(?:how\s+are\s+(?:the\s+|my\s+)?helpers\s+(?:doing|going|getting\s+on|coming\s+along)"
-    r"|are\s+(?:the\s+|my\s+)?helpers\s+(?:done|finished|ready)(?:\s+yet)?"
-    r"|(?:show|give|read)\s+(?:me\s+)?(?:the\s+|my\s+)?helpers'?\s+(?:answer|report|results?)"
-    r"|what\s+did\s+(?:the\s+|my\s+)?helpers\s+find(?:\s+out)?)\s*[?.!]*$", re.I)
+    r"^\W*(?:how\s+are\s+(?:the\s+|my\s+|your\s+)?" + _HL_ALL + r"\s+(?:doing|going|getting\s+on|coming\s+along)"
+    r"|are\s+(?:the\s+|my\s+|your\s+|any\s+(?:of\s+the\s+)?)?" + _HL_ALL + r"\s+(?:done|finished|ready|stuck|working)"
+    r"(?:\s+yet)?"
+    r"|(?:show|give|read)\s+(?:me\s+)?(?:the\s+|my\s+|your\s+)?" + _HL_ALL + r"[\u2019']?\s+(?:answer|report|results?)"
+    r"|what\s+(?:did|have)\s+(?:the\s+|my\s+|your\s+)?" + _HL_ALL + r"\s+(?:find|found)(?:\s+out)?(?:\s+so\s+far)?"
+    r"|what\s+are\s+(?:the\s+|my\s+|your\s+)?" + _HL_ALL + r"\s+doing(?:\s+(?:right\s+)?now)?)\s*[?.!]*$", re.I)
 _HL_STOP = re.compile(
-    r"^\W*(?:please\s+)?(?:stop|cancel|call\s+off)\s+(?:the\s+|my\s+|all\s+(?:the\s+)?)?helpers"
-    r"(?:\s+now)?\s*[.!]*$", re.I)
+    r"^\W*(?:please\s+)?(?:stop|cancel|call\s+off)\s+(?:the\s+|my\s+|your\s+|all\s+(?:the\s+|my\s+|your\s+)?)?"
+    + _HL_ALL + r"(?:\s+now)?\s*[.!]*$", re.I)
+_HL_NUMBER = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5",
+              "first": "1", "second": "2", "third": "3", "fourth": "4", "fifth": "5"}
+_HL_WHO = (r"(?:(?:the\s+)?(?P<nth>first|second|third|fourth|fifth)\s+(?:mini[\s-]*agent|helper)"
+           r"|(?:mini[\s-]*agent|helper)\s+(?:number\s+)?(?P<num>[1-5]|one|two|three|four|five)|(?P<who>[a-z]{2,12}))")
+_HL_ONE_STOP = re.compile(r"^\W*(?:please\s+)?(?:stop|skip|cancel|call\s+off)\s+" + _HL_WHO + r"(?:\s+now)?\s*[.!]*$", re.I)
+_HL_ONE = re.compile(
+    r"^\W*(?:(?:what(?:[\u2019']s|\s+is|\s+has)|how(?:[\u2019']s|\s+is)|is)\s+" + _HL_WHO +
+    r"\s+(?:doing|found(?:\s+out)?|up\s+to|getting\s+on|coming\s+along|stuck|done|finished|working)"
+    r"(?:\s+(?:so\s+far|yet|right\s+now|now))?"
+    r"|what\s+did\s+" + _HL_WHO.replace("<nth>", "<nth2>").replace("<num>", "<num2>").replace("<who>", "<who2>") +
+    r"\s+find(?:\s+out)?"
+    r"|(?:show|read|give)\s+(?:me\s+)?" +
+    _HL_WHO.replace("<nth>", "<nth3>").replace("<num>", "<num3>").replace("<who>", "<who3>") +
+    r"[\u2019']s\s+report)\s*[?.!]*$", re.I)
+
+
+def _helper_named(m) -> str:
+    """The one mini agent a phrase names, when the last job really had it, else ""."""
+    said = next((v for k, v in m.groupdict().items() if v), "").lower()
+    import sys
+    HL = sys.modules.get("jarvis_helpers")               # never loaded: no job, so no names
+    said = _HL_NUMBER.get(said, said)
+    return said if HL is not None and HL.find(said) else ""
 
 
 def _helpers_phrase(text) -> Optional[Intent]:
@@ -57580,6 +57673,11 @@ def _helpers_phrase(text) -> Optional[Intent]:
             return Intent("helpers", {"do": "stop"})
         if _HL_STATUS.match(head):
             return Intent("helpers", {"do": "show"})
+        for do, rx in (("stop_one", _HL_ONE_STOP), ("one", _HL_ONE)):
+            m = rx.match(head)
+            who = _helper_named(m) if m else ""
+            if who:
+                return Intent("helpers", {"do": do, "who": who})
         m = _HL_START.match(head)
         if m:
             job = next((g for g in m.groups() if g), "").strip()
@@ -57591,19 +57689,24 @@ def _helpers_phrase(text) -> Optional[Intent]:
 
 
 def _run_helpers(f: dict) -> Result:
-    """Start helpers on a job (one approval card first), show how they stand, or stop them."""
+    """Start mini agents on a job (question one first), show how they stand, or stop all or one."""
     try:
         import jarvis_helpers as HL
     except Exception:                                        # noqa: BLE001 - older PC
-        return Result("Helpers are not on this backend yet, so nothing was started.", "helpers",
+        return Result("Mini agents are not on this backend yet, so nothing was started.", "helpers",
                       private=True)
     f = f or {}
     if f.get("do") == "stop":
         return Result(HL.chat_stop(), "helpers", private=True)
+    if f.get("do") == "stop_one":
+        return Result(HL.stop_one(f.get("who"))[1], "helpers", private=True)
+    if f.get("do") == "one":
+        said, web = HL.chat_one(f.get("who"))
+        return Result(said, "helpers", private=True, read=["read_web_page"] if web else [])
     if f.get("do") == "show":
         said = HL.chat_status()
         return Result(said, "helpers", private=True,
-                      read=["read_web_page"] if said.startswith("Helpers' answer:") and HL.last_read_web()
+                      read=["read_web_page"] if said.startswith("Mini agents' answer:") and HL.last_read_web()
                       else [])
     return Result(HL.chat_start(f.get("job")), "helpers", private=True)
 

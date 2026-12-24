@@ -4,9 +4,9 @@
  * settings, remove any extra details, and more both through chat with atlas
  * and in settings for all of these additions").
  *
- * One live picture of the face stays beside eight tabs: Face, Orb and skin
- * (only while one of the fifteen characters is the face), Wear, Place,
- * Let Atlas choose, Holidays, Moving about, Little extras. Every option, word
+ * One live picture of the face stays beside nine tabs: Face, Orb and skin
+ * and Music (only while one of the fifteen characters is the face), Wear,
+ * Place, Let Atlas choose, Holidays, Moving about, Little extras. Every option, word
  * and choice comes from the PC (backend/jarvis_face_extras.py, GET
  * /api/face-extras) - nothing is listed twice, so an option added there
  * appears here, on the phone and in what Atlas understands.
@@ -24,6 +24,7 @@
 /* global THEME, makeSurface, sizeSurface, drawSurface, currentDocument */
 
 import { loadAnimal, storeAnimal, DEFAULTS } from "./animal-shared.js";
+import { relayFaceMusic } from "./face-music.js";
 
 const TAURI = globalThis.__TAURI__;
 const invoke = TAURI && TAURI.core && TAURI.core.invoke;
@@ -36,7 +37,8 @@ const TABS = [
   { id: "person", label: "Orb and skin", sections: ["person"], say: "\"Hold your orb\", \"put the orb away\", \"make your skin darker\", \"change the steward's skin tone to deep warm\"." },
   { id: "wear", label: "Wear", tiles: "item", say: "\"Put on a beanie\", \"take off the hat\", \"wear your own thing\"." },
   { id: "place", label: "Place", tiles: "place", also: ["place_moves"], say: "\"Change the background to the beach\", \"go to your home\", \"remove the background\"." },
-  { id: "choose", label: "Let Atlas choose", sections: ["choose"], say: "\"You choose the outfit\", \"you choose the background\", \"why are you wearing that?\"." },
+  { id: "choose", label: "Let Atlas choose", sections: ["day", "choose"], say: "\"Follow the weather\", \"stop following the weather\", \"you choose the outfit\", \"you choose the background\", \"why are you wearing that?\"." },
+  { id: "music", label: "Music", sections: ["music"], say: "\"Stop dancing to my music\", \"just tap your foot\", \"play along with the song\", \"you're dancing too early\"." },
   { id: "holidays", label: "Holidays", sections: ["holidays"], say: "\"Turn off the Halloween look\", \"turn off holiday looks\"." },
   { id: "moving", label: "Moving about", sections: ["moves", "hang"], say: "\"Move more gently\", \"move more\", \"hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\"." },
   { id: "extras", label: "Little extras", sections: ["helpers", "touches"], say: "\"Show two helpers\", \"do a trick\", \"turn off all the extras\"." },
@@ -51,7 +53,7 @@ const option = (id) => view && view.options.find((o) => o.id === id);
 /** Some options are for some faces only (the PC says which, `faces`): is it for the one on show? */
 const suits = (o) => !o.faces || o.faces.includes(face);
 /** A tab with nothing for this face is not offered. */
-const offered = (t) => !(t.id === "person" && view && view.options && !view.options.some((o) => o.section === "person" && suits(o)));
+const offered = (t) => !((t.id === "person" || t.id === "music") && view && view.options && !view.options.some((o) => o.section === t.id && suits(o)));
 const isAnimal = () => { const f = typeof THEME !== "undefined" && THEME[face]; return !!f && f.family === "critter"; };
 
 function words(error) {
@@ -320,6 +322,7 @@ export function start() {
   // Set here, not in the HTML: a display frame is this same page, and an
   // iframe in the markup would load a preview inside every preview.
   $("studio-preview").addEventListener("load", post);
+  relayFaceMusic($("studio-preview"), invoke);   // the preview dances too
   $("studio-preview").src = "faces.html?mode=display&feed=parent";
   $("studio-trick").addEventListener("click", () => { state = "idle"; post(); change({ trick: true }); });
   $("studio-yes").addEventListener("click", () => change({ answer: true }));

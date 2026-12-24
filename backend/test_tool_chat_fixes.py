@@ -361,7 +361,7 @@ _AG_UP = _parents(_AG_TREE)
 
 def _guarded_after_postscripts():
     for call in _ast.walk(_AG_TREE):
-        if not (isinstance(call, _ast.Call) and _call_name(call) == "preset_postscript"):
+        if not (isinstance(call, _ast.Call) and _call_name(call) == "_hold_preset_offer"):
             continue
         node, guards, fn = call, [], None
         while node in _AG_UP:
