@@ -153,8 +153,8 @@ WORDS = {
     "no_notes": "There are no study notes waiting to be saved. Say \"make notes from this video\" first.",
     "lesson_open": "A lesson is open. Say stop to end it, then I can start a quiz.",
     "notes_waiting": " Your study notes aren't saved yet. Say \"save the study notes\" to keep them.",
-    "held": (" I still have the part you learned from, for 10 more minutes. Say \"make notes\" if you want "
-             "study notes from it, or \"drop the captions\"."),
+    "held": (" I'm keeping the part you learned from for 10 minutes. Say \"make notes\" if you want study "
+             "notes from it, or \"drop the captions\"."),
     "dropped": "I've dropped the captions.",
     "no_model": "The model on this PC did not answer. Try again in a moment.",
     "failed": "That did not work, and nothing was changed.",
@@ -650,14 +650,10 @@ class Together:
             self.said = WORDS.get("ended_" + why, WORDS["ended_owner"])
         # The captions a quiz or a lesson was made from are held elsewhere (jarvis_quiz_tool).
         # They go too: at once when everything stops, else after a short, stated while.
-        held = _let_go_of_captions(hold=why not in ("stop_all", "off"))
+        _let_go_of_captions(hold=why not in ("stop_all", "off"))
         with self.lock:
-            if self.state == "idle":
-                if notes and why != "new":
-                    self.notes_id = notes           # made and shown, not saved yet: Atlas's notes, not captions
-                    self.said += WORDS["notes_waiting"]
-                elif held and why != "new":
-                    self.said += WORDS["held"]
+            if self.state == "idle" and why != "new":
+                self.notes_id = notes       # made and shown, not saved yet: Atlas's notes, not captions
         if was in ("waiting", "fetching") and rid:
             try:
                 self.youtube().cancel(rid)      # a card still up is taken down
@@ -1098,7 +1094,9 @@ class Together:
 
     def _message(self) -> str:
         if self.state == "idle":
-            return self.said or WORDS["idle"]
+            # Worked out each time, so it stops being said when it stops being true.
+            return (self.said or WORDS["idle"]) + (
+                WORDS["notes_waiting"] if self.notes_id else WORDS["held"] if _held() else "")
         if self.state != "on":
             return WORDS[self.state]
         if self.why in ("other", "long", "phone_lost"):
@@ -1649,7 +1647,6 @@ def _held_notes() -> dict:
         return {"said": str(out.get("say") or WORDS["failed"])}
     with ENGINE.lock:
         ENGINE.notes_id = str(out.get("notes_id") or "")
-        ENGINE.said = WORDS["ended_owner"] + WORDS["notes_waiting"]
     ENGINE._emit("changed")
     return {"said": str(out.get("preview") or "").strip() + "\n\n" + str(out["say"])
             + " Say \"save the study notes\" to keep them.", "read": True}
@@ -1675,7 +1672,7 @@ def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
             also = _screen().ENGINE.stop("owner").get("stopped")
         except Exception:
             also = False
-        return {"said": (ENGINE.said or WORDS["ended_owner"]) + (" I've stopped looking at your screen too." if also else "")}
+        return {"said": ENGINE.status()["message"] + (" I've stopped looking at your screen too." if also else "")}
     if do == "where":
         st = ENGINE.status()
         return {"said": st["message"] + (f" We're at {st['at']}." if st["at"] else "")}
@@ -1687,7 +1684,6 @@ def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
         QT = _held()
         if QT is not None:
             QT.video_ended(hold=False)
-        ENGINE.said = WORDS["ended_owner"]
         ENGINE._emit("changed")
         return {"said": WORDS["dropped"]}
     if do == "held_notes":
@@ -1764,7 +1760,7 @@ def handle_post(body) -> tuple:
         out = ENGINE.start(body.get("url"), str(body.get("where") or "pc"))
         code = 202 if out["ok"] else int(out.pop("code", 0) or 409)
     elif do == "stop":
-        out = {"ok": True, "said": ENGINE.said if ENGINE.stop("owner") else WORDS["idle"]}
+        out = {"ok": True, "said": ENGINE.status()["message"] if ENGINE.stop("owner") else WORDS["idle"]}
     elif do == "clock":
         out = ENGINE.heard(body)
         return (200 if out["ok"] else 409), out         # often, so kept small

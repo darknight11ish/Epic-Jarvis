@@ -266,15 +266,15 @@ def t_the_captions_go_when_it_stops():
         w.w.stop(why)
         return w
     stopped(made="")
-    check("nothing learned from: nothing is held", not QT._LAST_SOURCE and "10 more minutes" not in WA.ENGINE.said)
+    check("nothing learned from: nothing is held", not QT._LAST_SOURCE and "for 10 minutes" not in WA.ENGINE.status()["message"])
     for why in ("stop_all", "off"):
         stopped(why)
-        check(f"{why}: gone at once", not QT._LAST_SOURCE and "captions" not in WA.ENGINE.said)
+        check(f"{why}: gone at once", not QT._LAST_SOURCE and "captions" not in WA.ENGINE.status()["message"])
     stopped(noted=True)
     check("notes were already made from it: gone at once", not QT._LAST_SOURCE)
     w = stopped()
     check("a quiz was made from it: held, and it says so and for how long",
-          QT.video_held() and "10 more minutes" in w.w.status()["message"], w.w.status()["message"])
+          QT.video_held() and "for 10 minutes" in w.w.status()["message"], w.w.status()["message"])
     check("said out loud as well", WA.hear("drop the captions") == {"do": "drop"}
           and WA.hear("make notes") == {"do": "held_notes"})
     QT.hold_tick(again=False)
@@ -284,7 +284,8 @@ def t_the_captions_go_when_it_stops():
     QT.time = types.SimpleNamespace(monotonic=lambda: ago + 1)
     try:
         QT.hold_tick(again=False)
-        check("dropped when the time is up", not QT._LAST_SOURCE)
+        check("dropped when the time is up, and no longer said to be kept", not QT._LAST_SOURCE
+              and "10 minutes" not in w.w.status()["message"], w.w.status()["message"])
         QT.time.monotonic = real
         stopped()
         QT._STATE["qid"] = "open"

@@ -426,10 +426,11 @@ check("not asked for: not changed", not AG._asked_for_change(Watch(), "outfit", 
 # Through the WHOLE tool, not only its face half: "movement" was taken for the apps' own "Switch
 # movement" first, and the answer was that it could not be changed (the review of 2026-12-23).
 def whole_tool(setting, value, words):
-    class Turn(Watch):
-        ask_words, ask_before, changed, read, tainted = words, "", [], {}, False
+    turn = Watch()
+    turn.ask_words, turn.ask_before, turn.changed, turn.tainted = words, "", [], False
+    turn.read, turn.provenance, turn.app_context, turn.flags, turn.newest_own_words = {}, None, None, None, words
     convo: list = []
-    AG._settings_call({"setting": setting, "value": value}, {"id": "c1"}, convo, [], lambda *a, **k: None, watch=Turn())
+    AG._settings_call({"setting": setting, "value": value}, {"id": "c1"}, convo, [], lambda *a, **k: None, watch=turn)
     return json.loads(convo[-1]["content"])
 
 
@@ -441,7 +442,7 @@ for setting in ("movement", "your movement", "face movement", "the face's moveme
 fresh()
 got = whole_tool("movement", "off", "turn off your movement")
 check("... a value it does not have names Full and Gentle, not a switch", not got["ok"] and "gentle" in got["error"].lower() and "switch motion" not in got["error"], got)
-for setting in ("switch movement", "face animation"):
+for setting in ("switch movement", "face animations"):
     got = whole_tool(setting, "off", f"turn off {setting}")
     check(f"... and {setting} is still the apps' own", not got["ok"] and "kept by" in got["error"], got)
 
