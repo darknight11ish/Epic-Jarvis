@@ -6849,7 +6849,7 @@
       "name": "Face studio",
       "group": "The PC itself",
       "surface": "both",
-      "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"be the knight\", \"lose the orb\", \"what can I change on the knight?\", \"turn off all the extras\", \"move a bit less\", \"be green when you're listening\".",
+      "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"be the knight\", \"lose the orb\", \"what can I change on the knight?\", \"stop following the weather\", \"turn off all the extras\", \"move a bit less\", \"be green when you're listening\".",
       "control": {
         "type": "adjust",
         "setting_keys": [],

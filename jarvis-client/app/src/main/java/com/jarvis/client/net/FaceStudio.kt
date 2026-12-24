@@ -31,7 +31,7 @@ object FaceStudio {
         Tab("person", "Orb and skin", listOf("person"), say = "\"Hold your orb\", \"put the orb away\", \"make your skin darker\", \"change the steward's skin tone to deep warm\"."),
         Tab("wear", "Wear", pictures = "item", say = "\"Put on a beanie\", \"take off the hat\", \"wear your own thing\"."),
         Tab("place", "Place", pictures = "place", also = listOf("place_moves"), say = "\"Change the background to the beach\", \"go to your home\", \"remove the background\"."),
-        Tab("choose", "Let Atlas choose", listOf("choose"), say = "\"You choose the outfit\", \"you choose the background\", \"why are you wearing that?\"."),
+        Tab("choose", "Let Atlas choose", listOf("day", "choose"), say = "\"Follow the weather\", \"stop following the weather\", \"you choose the outfit\", \"you choose the background\", \"why are you wearing that?\"."),
         Tab("holidays", "Holidays", listOf("holidays"), say = "\"Turn off the Halloween look\", \"turn off holiday looks\"."),
         Tab("moving", "Moving about", listOf("moves", "hang"), say = "\"Move more gently\", \"move more\", \"hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\"."),
         Tab("extras", "Little extras", listOf("helpers", "touches"), say = "\"Show two helpers\", \"do a trick\", \"turn off all the extras\"."),

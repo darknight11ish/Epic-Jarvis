@@ -1889,6 +1889,39 @@ list.
 the test browser, the phone's emulator pictures and the tests: that both apps
 pose alike to the last digit the tests keep, that every drawing builds and fits.
 
+## Following the day and weather (2026-12-24)
+
+"Follow the day and weather" (`FOLLOW` in `jarvis_face_extras.py`) is on unless
+the owner switches it off. The PC decides, so the phone and every window show
+the same thing.
+
+| When | Where it is | What it wears |
+| --- | --- | --- |
+| Morning, 6 to 11 | Spring meadow | |
+| Day, 11 to 5 PM | Its own home | |
+| Evening, 5 to 9 PM | Beach at sunset | |
+| Night, 9 PM to 6 | Moonlit old tree | |
+| Clear sky, by day | Spring meadow | |
+| Rain | Rainy window | Scarf |
+| Pouring | The sea wall | Scarf |
+| Snow | Snowy cabin | Beanie |
+| Fog | Misty bamboo | |
+| 8 C (46 F) or colder | by the hour | Scarf |
+| 0 C (32 F) or colder | by the hour | Beanie |
+| 30 C (86 F) or hotter, by day | Jungle waterfall | |
+| Windy, under 18 C (64 F) | by the hour | Scarf |
+
+- A thing the owner picked stays, unless they hand that part over; their pick is
+  kept and is back when following stops.
+- One change of outfit or place lasts 90 minutes at least, however the weather
+  flickers. The words under the face are shown only while they are still true.
+- It turns no weather on. With the sky's weather off, or unreadable, it goes by
+  the hour alone; so does a phone that cannot reach the PC.
+- A holiday look, an approval, an error, a serious moment and "Keep the animal
+  still" work as they do for any other outfit and place, and so do Full and
+  Gentle: only what is worn and where it is change, never how it moves. The
+  floating face has no place, so there only the outfit follows.
+
 ## Every screen (2026-12-24)
 
 The owner: *"Make sure that the face models in general adapt properly to the

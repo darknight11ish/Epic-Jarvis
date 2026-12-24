@@ -1,10 +1,12 @@
 package com.jarvis.client.face
 
 import com.jarvis.client.FaceState
+import java.util.Calendar
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -39,6 +41,12 @@ data class FaceExtras(
     val ask: String? = null,
     /** The trick asked for by name ("take a bow"), counted from 0; -1: the next in turn. */
     val trickMove: Int = -1,
+    /**
+     * "Follow the day and weather", by the hour alone: a part of the day
+     * ([partOfDay]) to the place and the thing worn. For a phone that cannot
+     * reach the PC ([ExtrasNow.alone]); empty while nothing follows.
+     */
+    val clock: Map<String, Pair<String, String>> = emptyMap(),
 ) {
     fun on(id: String): Boolean = v[id] == true
     fun pick(id: String): String = v[id] as? String ?: ""
@@ -62,6 +70,10 @@ data class FaceExtras(
                 trickN = trick?.num("n")?.toLong() ?: 0L, trickAt = trick?.num("at") ?: 0.0,
                 ask = (now["ask"] as? JsonObject)?.text("question")?.takeIf { it.isNotBlank() },
                 trickMove = if (trick?.get("move") == null) -1 else trick.num("move").toInt(),
+                clock = (o["clock"] as? JsonObject)?.mapNotNull { (k, x) ->
+                    val pair = (x as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                    if (pair?.size == 2) k to (pair[0] to pair[1]) else null
+                }?.toMap() ?: emptyMap(),
             )
         }
     }
@@ -102,14 +114,24 @@ val SERIOUS = setOf(
  * which dresses the animal unless the owner picked something, and then only
  * lends it its colours.
  */
-fun lookFor(x: FaceExtras?, id: String, today: String, facts: SceneFacts?): Look {
+fun lookFor(x: FaceExtras?, id: String, today: String, facts: SceneFacts?, part: String = ""): Look {
     if (x == null || facts == null) return Look()
+    // Out of the PC's reach, what it last said of the weather goes stale: the hour alone.
+    val (nowPlace, nowItem) = x.clock[part] ?: (x.place to x.item)
     val hol = x.coming[today]?.takeIf { it in facts.wear } ?: ""
-    val place = if (x.place == "home") facts.home[id] ?: "" else x.place
-    var item = if (x.item == "own") OWN_ITEM[id] ?: "" else x.item
+    val place = if (nowPlace == "home") facts.home[id] ?: "" else nowPlace
+    var item = if (nowItem == "own") OWN_ITEM[id] ?: "" else nowItem
     if (hol.isNotEmpty() && x.pick("item").let { it == "none" || it == "atlas" }) item = facts.wear[hol] ?: ""
     if (item == "party" && x.pick("item") != "party" && id in SERIOUS) item = "leafcrown"
     return Look(place.takeIf { it in facts.places } ?: "", if (item == "none") "" else item, hol)
+}
+
+/** The part of the day at [hour], as jarvis_face_extras.HOURS has it. */
+fun partOfDay(hour: Int): String = when {
+    hour < 6 || hour >= 21 -> "night"
+    hour < 11 -> "morning"
+    hour < 17 -> "day"
+    else -> "evening"
 }
 
 /** What "Watch with me" is doing, as the face is told: never what is on the screen. */
@@ -122,6 +144,23 @@ object ExtrasNow {
     @Volatile var facts: SceneFacts? = null
     @Volatile var watch: FaceWatch = FaceWatch.OFF
     @Volatile var watchEnding: Boolean = false
+
+    /** The PC cannot be reached: a face that follows the day goes by this phone's own clock ([partNow]). */
+    @Volatile var alone: Boolean = false
+    private var partMin = -1L
+    private var part = ""
+
+    /** The part of the day for [lookFor] while [alone], else "". Read each frame, worked out once a minute. */
+    @Synchronized
+    fun partNow(nowMs: Long = System.currentTimeMillis()): String {
+        if (!alone || doc?.clock.isNullOrEmpty()) return ""
+        val min = nowMs / 60_000L
+        if (min != partMin) {
+            partMin = min
+            part = partOfDay(Calendar.getInstance().apply { timeInMillis = nowMs }.get(Calendar.HOUR_OF_DAY))
+        }
+        return part
+    }
 
     /** The tap or "do a trick" being played: the n-th, and when it began ([System.nanoTime]). */
     @Volatile var trickN: Long = 0L
@@ -174,7 +213,7 @@ object ExtrasNow {
     /** Off the screen for now ("go away for an hour"). */
     fun away(nowMs: Long = System.currentTimeMillis()): Boolean = (doc?.awayUntil ?: 0.0) > nowMs / 1000.0
 
-    internal fun resetForTest() { doc = null; heard = null; trickN = 0; trickAt = 0; trickMove = -1; watch = FaceWatch.OFF; watchEnding = false }
+    internal fun resetForTest() { doc = null; alone = false; partMin = -1L; heard = null; trickN = 0; trickAt = 0; trickMove = -1; watch = FaceWatch.OFF; watchEnding = false }
 }
 
 /** The end of a scarf, a bell, a pompom: a soft spring behind the head (the desktop's wearSway). */
@@ -282,7 +321,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
         val d = min(0.25f, max(0f, dt))
         real += d
         val x = now.doc
-        val look = fixed ?: lookFor(x, face, today, now.facts)
+        val look = fixed ?: lookFor(x, face, today, now.facts, now.partNow())
         val grave = state == FaceState.APPROVAL || state == FaceState.ERROR || serious
         val held = still || calm
         val moving = !(grave || held || x?.v?.get("place_moves") == false)

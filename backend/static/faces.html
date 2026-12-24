@@ -1606,14 +1606,18 @@ function wearsHere(s){ return DISPLAY_MODE || (typeof SOLO !== "undefined" && s 
 function paintPlace(s, g, w, h, state){
   // `lookAs`: one of the Face studio's small pictures, always dressed so.
   const now = performance.now() / 1000, as = s.lookAs, L = as || faceLook(s.theme.id);
-  const m = s.placeMem || (s.placeMem = { id: L.place, r: L.place ? 1 : 0, hol: as ? as.hol : "", hr: as && as.hol ? 1 : 0, clock: as ? 4 : now % 1e4, at: now,
+  // A place nobody picked (it follows the day, or Atlas chose it) is for the face
+  // itself: the grid's cards stay plain, as the phone's do - and two dozen
+  // painted places are not kept in memory for them.
+  const spot = as || wearsHere(s) || !FACE_EXTRAS || FACE_EXTRAS.v.place !== "atlas" ? L.place : "";
+  const m = s.placeMem || (s.placeMem = { id: spot, r: spot ? 1 : 0, hol: as ? as.hol : "", hr: as && as.hol ? 1 : 0, clock: as ? 4 : now % 1e4, at: now,
                                           worn: as ? as.item : "", wr: as && as.item ? 1 : 0 });
   const dt = Math.min(0.25, Math.max(0, now - m.at)); m.at = now;
   const grave = state === "approval" || state === "error" || faceSerious();
   if(!(grave || FACE_STILL || CALM.matches || (FACE_EXTRAS && FACE_EXTRAS.v.place_moves === false))) m.clock += dt;
   // One place fades out before the next fades in; the same for what is worn.
   const step = (id, r, want, sec) => id !== want ? (r - dt / sec > 0 && id ? [id, r - dt / sec] : [want, 0]) : [id, want ? Math.min(1, r + dt / sec) : 0];
-  [m.id, m.r] = step(m.id, m.r, L.place, 0.35);
+  [m.id, m.r] = step(m.id, m.r, spot, 0.35);
   [m.worn, m.wr] = step(m.worn, m.wr, as || wearsHere(s) ? L.item : "", 0.3);
   if(m.hol !== L.hol){ m.hol = L.hol || m.hol; }
   m.hr = L.hol && !grave ? Math.min(1, m.hr + dt / 0.8) : Math.max(0, m.hr - dt / 0.8);

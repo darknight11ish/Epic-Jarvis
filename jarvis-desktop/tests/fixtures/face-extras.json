@@ -17,6 +17,11 @@
     "detail": "Only the fifteen characters have these."
    },
    {
+    "id": "day",
+    "title": "Follow the day and weather",
+    "detail": "The outfit and the place change by themselves with the time of day and your weather, a few times a day at most."
+   },
+   {
     "id": "choose",
     "title": "When Atlas chooses",
     "detail": "What it may go by when you pick \"Let Atlas choose\"."
@@ -1457,6 +1462,61 @@
     ]
    },
    {
+    "id": "follow",
+    "section": "day",
+    "label": "Follow the day and weather",
+    "detail": "A scarf when it is cold, a meadow in the morning, a quiet night scene late. Your own look is back when you turn it off. The weather counts only while it is on under the sun, moon and weather.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "follow_item",
+    "section": "day",
+    "label": "What it wears",
+    "detail": "",
+    "kind": "choice",
+    "default": "unless",
+    "value": "unless",
+    "choices": [
+     {
+      "id": "unless",
+      "label": "Follows, unless I picked one"
+     },
+     {
+      "id": "over",
+      "label": "Follows, even over my pick"
+     },
+     {
+      "id": "no",
+      "label": "Stays as it is"
+     }
+    ]
+   },
+   {
+    "id": "follow_place",
+    "section": "day",
+    "label": "Where it is",
+    "detail": "",
+    "kind": "choice",
+    "default": "unless",
+    "value": "unless",
+    "choices": [
+     {
+      "id": "unless",
+      "label": "Follows, unless I picked one"
+     },
+     {
+      "id": "over",
+      "label": "Follows, even over my pick"
+     },
+     {
+      "id": "no",
+      "label": "Stays as it is"
+     }
+    ]
+   },
+   {
     "id": "by_work",
     "section": "choose",
     "label": "What Atlas is doing",
@@ -2014,8 +2074,8 @@
   },
   "extras": {
    "v": {
-    "item": "none",
-    "place": "none",
+    "item": "atlas",
+    "place": "atlas",
     "place_moves": true,
     "orb": false,
     "skin_steward": "own",
@@ -2025,6 +2085,9 @@
     "skin_keystone": "own",
     "skin_whiz": "own",
     "skin_headliner": "own",
+    "follow": true,
+    "follow_item": "unless",
+    "follow_place": "unless",
     "by_work": true,
     "by_weather": true,
     "by_hour": true,
@@ -2062,10 +2125,28 @@
     "choice_ready": true
    },
    "now": {
-    "place": "none",
+    "place": "home",
     "item": "none",
     "why": "",
     "holiday": ""
+   },
+   "clock": {
+    "morning": [
+     "meadow",
+     "none"
+    ],
+    "day": [
+     "home",
+     "none"
+    ],
+    "evening": [
+     "beach",
+     "none"
+    ],
+    "night": [
+     "oldtree",
+     "none"
+    ]
    },
    "coming": {
     "2026-12-25": "christmas",
@@ -2156,6 +2237,226 @@
     "",
     "the sun is going down"
    ]
+  }
+ },
+ "follow": {
+  "cold": {
+   "v": {
+    "item": "atlas",
+    "place": "atlas",
+    "place_moves": true,
+    "orb": false,
+    "skin_steward": "own",
+    "skin_archivist": "own",
+    "skin_navigator": "own",
+    "skin_breakwater": "own",
+    "skin_keystone": "own",
+    "skin_whiz": "own",
+    "skin_headliner": "own",
+    "follow": true,
+    "follow_item": "unless",
+    "follow_place": "unless",
+    "by_work": true,
+    "by_weather": true,
+    "by_hour": true,
+    "by_day": true,
+    "birthday": "",
+    "first": "work",
+    "ask_first": false,
+    "say_why": true,
+    "holidays": true,
+    "hol_new_year": true,
+    "hol_lunar_new_year": true,
+    "hol_valentines": true,
+    "hol_st_patricks": true,
+    "hol_easter": true,
+    "hol_mothers_day": true,
+    "hol_fathers_day": true,
+    "hol_independence_day": true,
+    "hol_halloween": true,
+    "hol_thanksgiving": true,
+    "hol_christmas": true,
+    "hol_new_years_eve": true,
+    "hang": false,
+    "hang_who": "face",
+    "hang_where": "corner",
+    "hang_corner": "br",
+    "hang_idle": "small",
+    "movement": "full",
+    "roam": "helps",
+    "move_ui": true,
+    "helpers": "1",
+    "helper_kind": "mix",
+    "send_pet": true,
+    "tricks": true,
+    "watch_face": true,
+    "choice_ready": true
+   },
+   "now": {
+    "place": "home",
+    "item": "scarf",
+    "why": "it's cold in your town",
+    "holiday": ""
+   },
+   "clock": {
+    "morning": [
+     "meadow",
+     "none"
+    ],
+    "day": [
+     "home",
+     "none"
+    ],
+    "evening": [
+     "beach",
+     "none"
+    ],
+    "night": [
+     "oldtree",
+     "none"
+    ]
+   },
+   "coming": {
+    "2026-12-25": "christmas",
+    "2026-12-31": "new_years_eve",
+    "2027-01-01": "new_year",
+    "2027-02-06": "lunar_new_year",
+    "2027-02-14": "valentines",
+    "2027-03-17": "st_patricks",
+    "2027-03-28": "easter",
+    "2027-05-09": "mothers_day",
+    "2027-06-20": "fathers_day",
+    "2027-07-04": "independence_day",
+    "2027-10-31": "halloween",
+    "2027-11-25": "thanksgiving"
+   },
+   "away_until": 0.0,
+   "trick": {
+    "n": 0,
+    "at": 0.0
+   }
+  },
+  "own_hat": {
+   "v": {
+    "item": "party",
+    "place": "atlas",
+    "place_moves": true,
+    "orb": false,
+    "skin_steward": "own",
+    "skin_archivist": "own",
+    "skin_navigator": "own",
+    "skin_breakwater": "own",
+    "skin_keystone": "own",
+    "skin_whiz": "own",
+    "skin_headliner": "own",
+    "follow": true,
+    "follow_item": "unless",
+    "follow_place": "unless",
+    "by_work": true,
+    "by_weather": true,
+    "by_hour": true,
+    "by_day": true,
+    "birthday": "",
+    "first": "work",
+    "ask_first": false,
+    "say_why": true,
+    "holidays": true,
+    "hol_new_year": true,
+    "hol_lunar_new_year": true,
+    "hol_valentines": true,
+    "hol_st_patricks": true,
+    "hol_easter": true,
+    "hol_mothers_day": true,
+    "hol_fathers_day": true,
+    "hol_independence_day": true,
+    "hol_halloween": true,
+    "hol_thanksgiving": true,
+    "hol_christmas": true,
+    "hol_new_years_eve": true,
+    "hang": false,
+    "hang_who": "face",
+    "hang_where": "corner",
+    "hang_corner": "br",
+    "hang_idle": "small",
+    "movement": "full",
+    "roam": "helps",
+    "move_ui": true,
+    "helpers": "1",
+    "helper_kind": "mix",
+    "send_pet": true,
+    "tricks": true,
+    "watch_face": true,
+    "choice_ready": true
+   },
+   "now": {
+    "place": "home",
+    "item": "party",
+    "why": "",
+    "holiday": ""
+   },
+   "clock": {
+    "morning": [
+     "meadow",
+     "party"
+    ],
+    "day": [
+     "home",
+     "party"
+    ],
+    "evening": [
+     "beach",
+     "party"
+    ],
+    "night": [
+     "oldtree",
+     "party"
+    ]
+   },
+   "coming": {
+    "2026-12-25": "christmas",
+    "2026-12-31": "new_years_eve",
+    "2027-01-01": "new_year",
+    "2027-02-06": "lunar_new_year",
+    "2027-02-14": "valentines",
+    "2027-03-17": "st_patricks",
+    "2027-03-28": "easter",
+    "2027-05-09": "mothers_day",
+    "2027-06-20": "fathers_day",
+    "2027-07-04": "independence_day",
+    "2027-10-31": "halloween",
+    "2027-11-25": "thanksgiving"
+   },
+   "away_until": 0.0,
+   "trick": {
+    "n": 0,
+    "at": 0.0
+   }
+  },
+  "hours": {
+   "0": "night",
+   "1": "night",
+   "2": "night",
+   "3": "night",
+   "4": "night",
+   "5": "night",
+   "6": "morning",
+   "7": "morning",
+   "8": "morning",
+   "9": "morning",
+   "10": "morning",
+   "11": "day",
+   "12": "day",
+   "13": "day",
+   "14": "day",
+   "15": "day",
+   "16": "day",
+   "17": "evening",
+   "18": "evening",
+   "19": "evening",
+   "20": "evening",
+   "21": "night",
+   "22": "night",
+   "23": "night"
   }
  },
  "home": {

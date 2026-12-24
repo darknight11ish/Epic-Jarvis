@@ -243,6 +243,7 @@ class Option:
 SECTIONS = (
     ("look", "What it wears and where it is", "Pick a thing to wear and a place, or leave both to Atlas."),
     ("person", "The character itself", "Only the fifteen characters have these."),
+    ("day", "Follow the day and weather", "The outfit and the place change by themselves with the time of day and your weather, a few times a day at most."),
     ("choose", "When Atlas chooses", "What it may go by when you pick \"Let Atlas choose\"."),
     ("holidays", "Holidays", "One special look for the day itself, the same on every animal. On unless you turn it off."),
     ("hang", "Hang out on my screen", "The face, or a small helper, keeps you company even when there is no work."),
@@ -265,6 +266,11 @@ def _skin(face: str) -> Option:
                   (f"{name}'s skin tone", f"skin tone of the {name}", f"skin tone for the {name}"), faces=(face,))
 
 
+#: How far following goes, for what it wears and where it is, each by itself.
+_FOLLOW_HOW = (("unless", "Follows, unless I picked one", ("unless i picked one", "unless i pick one", "follow", "follows", "yes", "on")),
+               ("over", "Follows, even over my pick", ("even over my pick", "over my pick", "always")),
+               ("no", "Stays as it is", ("stays as it is", "stay as it is", "no", "off", "never", "leave it alone")))
+
 OPTIONS = (
     Option("item", "look", "Wearing", "Fitted to each animal in 3D. Every animal also has one thing only it can wear.",
            "choice", "none", _c(WEAR), ("outfit", "clothes", "hat", "costume")),
@@ -280,6 +286,18 @@ OPTIONS = (
            "switch", False, (), ("orb", "glowing orb", "holding an orb", "holding the orb", "characters orb"),
            ("the characters hold their orb now", "the orb is put away"), faces=tuple(CHARACTERS)),
     *(_skin(f) for f in PEOPLE),
+
+    Option("follow", "day", "Follow the day and weather",
+           "A scarf when it is cold, a meadow in the morning, a quiet night scene late. Your own look is back when you turn it off. "
+           "The weather counts only while it is on under the sun, moon and weather.",
+           "switch", True, (), ("follow the day and weather", "following the day and weather", "follow the weather", "following the weather",
+                                 "day and weather", "the day and weather look", "day and weather looks", "weather outfits", "weather looks",
+                                 "dressing for the weather", "following the day", "following the time of day"),
+           ("I'll follow the day and weather now", "I've stopped following the day and weather, and your own look is back")),
+    Option("follow_item", "day", "What it wears", "", "choice", "unless", _FOLLOW_HOW,
+           ("outfit and the weather", "weather outfit", "what follows the weather to wear")),
+    Option("follow_place", "day", "Where it is", "", "choice", "unless", _FOLLOW_HOW,
+           ("place and the weather", "weather place", "weather background")),
 
     Option("by_work", "choose", "What Atlas is doing", "Reading, looking things up, code, a focus session, planning a trip.",
            "switch", True, (), ("choosing by work", "choosing by task", "outfits by task"),
@@ -372,7 +390,7 @@ _DAYS_IN = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
 _LOCK = threading.RLock()
 #: Not options: what is going on now, kept in memory only.
-_NOW: dict = {"work": "", "work_at": 0.0, "trick": 0, "trick_at": 0.0, "move": -1, "shown": None, "asked": None, "no": None}
+_NOW: dict = {"work": "", "work_at": 0.0, "trick": 0, "trick_at": 0.0, "move": -1, "shown": None, "asked": None, "no": None, "look": {}}
 #: How long after a tool started it still counts as what Atlas is doing.
 WORK_KEEP_S = 120.0
 
@@ -548,18 +566,158 @@ def _focus_on() -> bool:
 
 def _weather() -> str:
     """What the sky's own reading says, if the owner turned the weather on."""
-    try:
-        import jarvis_sky as SK
-        now = (SK.weather_view(SK.load()) or {}).get("now")
-    except Exception:
-        return ""
-    if not isinstance(now, dict):
+    now = _outside()
+    if not now:
         return ""
     if now.get("snow", 0) >= 0.2:
         return "snow"
     if now.get("rain", 0) >= 0.2:
         return "rain"
     return "clear" if now.get("cloud", 0) < 0.35 and now.get("fog", 0) < 0.2 else ""
+
+
+# ----------------------------------------------- follow the day and weather --
+#
+# The owner, 2026-12-24, of three offers ("the face's outfit and place could
+# follow the time of day and your weather, like a scarf when it's cold. It
+# would start off, with a switch"): "All of them". Then, the same evening, on
+# features one can do without: "can we integrate them being default as on
+# (especially the visual)". So it starts on, and it can only fill in what the
+# owner has not picked. The weather joins in only where they already switched
+# the sky's weather on: this never turns that on.
+#
+# It is not a second "Let Atlas choose": it is the switch for somebody who
+# picked nothing, or who wants their own pick back afterwards. What the owner
+# picked (`item`, `place`) is never written over; following only decides what
+# SHOWS, so turning it off shows the pick again. Every reading is one the
+# sky already makes (jarvis_sky.outside): nothing here asks for the weather.
+
+#: What each hour and each weather wears and where it goes; "" leaves that part
+#: to the next thing down: the hour, then the owner's own pick.
+FOLLOW = {
+    "weather": {"storm": ("seawall", "scarf", "it's pouring in your town"), "rain": ("rain", "scarf", "it's raining in your town"),
+                "snow": ("snow", "beanie", "it's snowing in your town"), "fog": ("bamboo", "", "it's foggy in your town"),
+                "clear": ("meadow", "", "the sky is clear in your town")},
+    "air": {"freezing": ("", "beanie", "it's freezing in your town"), "cold": ("", "scarf", "it's cold in your town"),
+            "hot": ("waterfall", "", "it's hot in your town"), "wind": ("", "scarf", "it's windy in your town")},
+    "hour": {"morning": ("meadow", "", "it's morning"), "day": ("home", "", ""), "evening": ("beach", "", "it's evening"),
+             "night": ("oldtree", "", "it's late")},
+}
+#: Celsius. A scarf from 8 down (46 F), a beanie from 0 (32 F), somewhere cool from 30 (86 F).
+COLD_C, FREEZING_C, HOT_C = 8.0, 0.0, 30.0
+#: When each part of the day starts; the phone keeps the same four (FaceExtras.kt).
+HOURS = (("night", 0), ("morning", 6), ("day", 11), ("evening", 17), ("night", 21))
+#: Once a thing changed it stays at least this long, so showers that come and
+#: go do not have the face changing clothes all afternoon.
+FOLLOW_KEEP_S = 90 * 60
+
+
+def part_of_day(hour: int) -> str:
+    return [name for name, start in HOURS if hour >= start][-1]
+
+
+def _outside() -> dict:
+    """jarvis_sky's last reading, if the owner turned the weather on: {} else."""
+    try:
+        import jarvis_sky as SK
+        return SK.outside(clock) or {}
+    except Exception:
+        return {}
+
+
+def _weather_on() -> bool:
+    """Whether a source for the weather is switched on at all."""
+    try:
+        import jarvis_sky as SK
+        return SK.load()["weather"] != "off"
+    except Exception:
+        return False
+
+
+def _air(w: dict, day: str) -> tuple:
+    """(the sky, the air), each a word of FOLLOW or ""."""
+    if not w:
+        return "", ""
+    rain, snow = w.get("rain", 0), w.get("snow", 0)
+    light = day in ("morning", "day")       # a clear sky or a hot day is a daytime place; at night the night has its own
+    sky = ("snow" if snow >= 0.2 else "storm" if rain >= 0.75 else "rain" if rain >= 0.2 else "fog" if w.get("fog", 0) > 0.3
+           else "clear" if light and w.get("cloud", 0) < 0.35 else "")
+    t = w.get("temp_c")
+    air = ("freezing" if t <= FREEZING_C else "cold" if t <= COLD_C else "hot" if t >= HOT_C and light else "") if t is not None else ""
+    return sky, air or ("wind" if w.get("wind", 0) >= 0.5 and (t is None or t < 18) else "")
+
+
+def follow_wants(v: dict) -> dict:
+    """What the hour and the weather say right now: {"place": (id, why),
+    "item": (id, why)}, a part left out when nothing speaks for it."""
+    day = part_of_day(_dt.datetime.fromtimestamp(clock()).hour)
+    sky, air = _air(_outside() if v["by_weather"] else {}, day)
+    out: dict = {}
+    # Freezing beats a shower for what is worn; the sky decides the place.
+    for kind, word in (("air", air if air == "freezing" and sky != "snow" else ""), ("weather", sky), ("air", air), ("hour", day if v["by_hour"] else "")):
+        place, item, why = FOLLOW[kind].get(word, ("", "", ""))
+        if place:
+            out.setdefault("place", (place, why))
+        if item:
+            out.setdefault("item", (item, why))
+    return out
+
+
+def follows(v: dict, part: str) -> bool:
+    """Whether `part` ("item" or "place") follows the day and weather."""
+    how = v["follow_" + part]
+    return bool(v["follow"]) and (how == "over" or how == "unless" and v[part] in ("none", "atlas"))
+
+
+def _steady(part: str, want: tuple) -> tuple:
+    """`want`, or what it shows still if the outfit or the place changed less
+    than FOLLOW_KEEP_S ago. The two change together or wait together. The
+    reason is said only while it is true. The first weather after there was
+    none (the PC just started, or it was just turned on) shows at once."""
+    t, known = clock(), bool(_outside())
+    with _LOCK:
+        look = _NOW["look"]
+        had, since = look.get(part), t - look.get("at", 0.0)
+        # (Under 2 seconds: the other part, changed in this same answer.)
+        if had is None or want[0] == had[0] or known and not had[1] or not 2 <= since < FOLLOW_KEEP_S:
+            if had is None or want[0] != had[0]:
+                look["at"] = t
+            look[part] = (want[0], known)
+            return want
+        return had[0], ""
+
+
+def _part(part: str, v: dict, chosen: tuple, wants: dict) -> tuple:
+    """(id, why) for one part. `chosen`: what "Let Atlas choose" says. With
+    both on, a birthday and the work it is doing come before the weather
+    ("What counts most" can put the weather before the work)."""
+    mine = chosen if v[part] == "atlas" else (v[part], "")
+    if not follows(v, part):
+        return mine
+    if v[part] == "atlas":
+        by_sky = part in wants and wants[part][1] not in {rule[2] for rule in FOLLOW["hour"].values()}
+        kinds = ("day",) if v["first"] == "weather" and by_sky else ("day", "work")
+        if chosen[1] in {rule[2] for k in kinds for rule in RULES[k].values()}:
+            return mine
+        mine = ("own" if part == "item" else "home", "")
+    return _steady(part, wants.get(part, mine))
+
+
+def by_the_clock(v: dict) -> dict:
+    """{"morning": [place, item], ...} for a phone that cannot reach the PC: the
+    hour alone, since what it last heard of the weather goes stale. {} while
+    nothing follows."""
+    if not any(follows(v, p) for p in ("item", "place")):
+        return {}
+    place = "home" if v["place"] == "atlas" else v["place"]
+    item = "own" if v["item"] == "atlas" else v["item"]
+    return {day: [rule[0] if v["by_hour"] and follows(v, "place") else place, item] for day, rule in FOLLOW["hour"].items()}
+
+
+def _shown_values(v: dict) -> dict:
+    """The options as the faces read them: a part that follows is one Atlas
+    chooses, so a holiday dresses it as it does with "Let Atlas choose"."""
+    return {**v, **{p: "atlas" for p in ("item", "place") if follows(v, p)}}
 
 
 def context(v: dict) -> dict:
@@ -600,17 +758,19 @@ def now(v: Optional[dict] = None) -> dict:
     v = v or options()
     c = context(v)
     got = pick(c, v)
-    place = got["place"][0] if v["place"] == "atlas" else v["place"]
-    item = got["item"][0] if v["item"] == "atlas" else v["item"]
-    why = got["place"][1] if v["place"] == "atlas" else ""
-    why = why or (got["item"][1] if v["item"] == "atlas" else "")
+    auto = {p for p in ("place", "item") if v[p] == "atlas" or follows(v, p)}
+    wants = follow_wants(v) if any(follows(v, p) for p in auto) else {}
+    shows = {p: _part(p, v, got[p], wants) for p in ("place", "item")}
+    place, item = shows["place"][0], shows["item"][0]
+    # What it put on for the weather is the thing to explain; else the place.
+    why = (shows["item"][1] if follows(v, "item") else "") or shows["place"][1] or shows["item"][1]
     out = {"place": place, "item": item, "why": why, "holiday": holiday(_dt.date.fromtimestamp(clock()), v)}
-    if v["ask_first"] and "atlas" in (v["place"], v["item"]):
+    if v["ask_first"] and auto:
         want = (place, item)
         with _LOCK:
-            shown = _NOW["shown"] or ("home" if v["place"] == "atlas" else place, "own" if v["item"] == "atlas" else item)
+            shown = _NOW["shown"] or tuple((("home" if p == "place" else "own") if v[p] == "atlas" else v[p]) if p in auto else shows[p][0] for p in ("place", "item"))
             # A part the owner picks themselves is never held back.
-            shown = (shown[0] if v["place"] == "atlas" else place, shown[1] if v["item"] == "atlas" else item)
+            shown = (shown[0] if "place" in auto else place, shown[1] if "item" in auto else item)
             _NOW["shown"] = shown
             _NOW["asked"] = want if want != shown and want != _NOW["no"] else None
             if want == shown:
@@ -647,7 +807,8 @@ def public() -> dict:
         trick = {"n": _NOW["trick"], "at": round(_NOW["trick_at"], 3)}
         if _NOW["move"] >= 0:
             trick["move"] = _NOW["move"]            # one asked for by name; without it, the next in turn
-    return {"v": v, "now": now(v), "coming": coming(_dt.date.fromtimestamp(clock()), v),
+    clocked = by_the_clock(v)
+    return {"v": _shown_values(v), "now": now(v), **({"clock": clocked} if clocked else {}), "coming": coming(_dt.date.fromtimestamp(clock()), v),
             "away_until": until if until > clock() else 0.0, "trick": trick}
 
 
@@ -722,6 +883,51 @@ def view() -> dict:
             "extras": public()}
 
 
+def _own_pick(v: dict, key: str, value) -> dict:
+    """What else changes when the owner picks an outfit or a place while the
+    face follows the day and weather: a thing they picked just now always
+    wins, and "Nothing" when nothing was picked means leave that part alone."""
+    how = f"follow_{key}"
+    if key not in ("item", "place") or not v["follow"]:
+        return {}
+    if value == "none":
+        return {how: "no"} if v[key] == "none" and follows(v, key) else {}
+    if value == "atlas":
+        return {how: "unless"} if v[how] == "no" else {}
+    return {how: "unless"} if v[how] == "over" else {}
+
+
+_PART = {"item": "outfit", "place": "background"}
+
+
+def _pick_said(v: dict, key: str, value, followed: dict) -> str:
+    """The end of the answer to such a pick: whether it still follows."""
+    if key not in _PART or not v["follow"] or not (followed[key] or follows(v, key)):
+        return ""
+    if value not in ("none", "atlas"):
+        return " It stays, whatever the weather."
+    return " It follows the day and weather again." if follows(v, key) and value == "none" else "" if value == "atlas" else (
+        f" I'll leave it like that, whatever the weather. Say \"let your {_PART[key]} follow the weather\" to start again.")
+
+
+def follow_said(v: dict) -> str:
+    """What following does as it is set now: said when it changes, and when asked."""
+    if not v["follow"]:
+        return "I'm not following the day and weather. Say \"follow the day and weather\" and I will."
+    on = [p for p in ("item", "place") if follows(v, p)]
+    kept = [p for p in ("item", "place") if p not in on and v["follow_" + p] != "no"]
+    if not on:
+        return ("I'm set to follow the day and weather, but you picked " + ("both the outfit and the background" if len(kept) == 2 else f"the {_PART[kept[0]]}" if kept else "to leave both alone")
+                + ", so nothing changes. Say \"let your outfit follow the weather too\" to hand it over.")
+    said = f"My {' and '.join(_PART[p] for p in on)} {'follow' if len(on) == 2 else 'follows'} the day and weather now."
+    if kept:
+        said += f" The {_PART[kept[0]]} you picked stays. Say \"let your {_PART[kept[0]]} follow the weather too\" to change that."
+    if not v["by_weather"] or not _weather_on():
+        said += (" The weather is not counted, so I go by the time of day." if _weather_on() else
+                 " The weather is off, so I go by the time of day. Say \"turn on the weather\" to add it.")
+    return said
+
+
 def _label(o: Option, value) -> str:
     if o.kind == "switch":
         return "on" if value else "off"
@@ -756,18 +962,22 @@ def set_option(key, value) -> tuple:
     if not valid(o, value):
         return 400, {"ok": False, "error": f"That is not a choice for {o.label}."}
     v = options()
-    if v[key] == value:
+    also = _own_pick(v, key, value)
+    if v[key] == value and not also:
         return 200, {"ok": True, "said": f"{o.label}: already {_label(o, value).lower()}.", "changed": False, "view": view()}
-    v[key] = value
+    followed = {p: follows(v, p) for p in ("item", "place")}
+    v.update({**also, key: value})
     try:
         # Only what differs from the default is kept, so a better default later still reaches it.
         _write(values={k: x for k, x in v.items() if x != DEFAULTS[k]})
     except Exception as exc:
         return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
-    if key in ("place", "item"):
-        with _LOCK:
-            _NOW.update(shown=None, asked=None, no=None)
-    said = _said(o, value)
+    if key in ("place", "item", "by_weather", "by_hour") or key.startswith("follow"):
+        with _LOCK:                         # asked for, so it shows at once
+            _NOW.update(shown=None, asked=None, no=None, look={})
+    said = _said(o, value) + _pick_said(v, key, value, followed)
+    if key == "follow" and value or key in ("follow_item", "follow_place"):
+        said = follow_said(v)
     if key.startswith("hol_") and value and not v["holidays"]:
         said += " Holiday looks are off altogether, so turn those on too."
     if key == "movement" and _still():
@@ -803,7 +1013,7 @@ def do_trick(move: int = -1) -> tuple:
 
 
 #: What "remove all the extras" turns off: everything ADDED round the face.
-EXTRAS_OFF = {"orb": False, "item": "none", "place": "none", "holidays": False, "hang": False, "roam": "never", "move_ui": False,
+EXTRAS_OFF = {"orb": False, "item": "none", "place": "none", "follow": False, "holidays": False, "hang": False, "roam": "never", "move_ui": False,
               "helpers": "0", "send_pet": False, "tricks": False, "watch_face": False}
 
 
@@ -817,7 +1027,7 @@ def reset(plain: bool) -> tuple:
         keep.update({k: x for k, x in v.items() if k.startswith("skin_") and x != "own" or k == "movement"})
     _write(values={**(EXTRAS_OFF if plain else {}), **keep}, away_until=0.0)
     with _LOCK:
-        _NOW.update(shown=None, asked=None, no=None)
+        _NOW.update(shown=None, asked=None, no=None, look={})
     _ring()
     return 200, {"ok": True, "said": "All the extras are off. Just the face now." if plain else
                  "The face options are back to how they came.", "changed": True, "view": view()}
@@ -877,6 +1087,56 @@ _AWAY = re.compile(r"(?:go\s+away|hide\s+yourself|leave\s+me\s+alone|get\s+off\s
                    + r")\s+)?(?P<u>minutes?|mins?|hours?|while|bit|today)|\s+(?P<t>until\s+tomorrow))?")
 _BACK_AGAIN = re.compile(r"come\s+back(?:\s+(?:now|to\s+(?:my|the)\s+screen))?|you\s+can\s+come\s+back")
 _HANG = re.compile(r"(?:(?:you\s+can\s+)?(?:just\s+)?hang\s+out(?:\s+(?:on\s+(?:my|the)\s+screen|with\s+me|here))?|keep\s+me\s+company)")
+# Following the day and weather: "follow the weather", "dress for the weather",
+# "let your outfit change with the weather too", "stop following the weather".
+_DAYW = (r"(?:the\s+|my\s+)?(?:(?:time\s+of\s+(?:the\s+)?day|day|hour|clock)(?:\s+and\s+(?:the\s+|my\s+)?weather)?"
+         r"|weather(?:\s+outside)?(?:\s+and\s+(?:the\s+)?(?:time(?:\s+of\s+(?:the\s+)?day)?|day|hour))?)")
+_BODY = r"(?:outfits?|clothes|costume|hat)"
+_SCENE = r"(?:background|backdrop|place|scene|scenery)"
+_PARTS = r"(?:(?:the|your|its)\s+)?(?:(?P<i{0}>" + _BODY + r")|(?P<p{0}>" + _SCENE + r")|looks?|" + _BODY + r"\s+and\s+(?:the\s+|your\s+)?" + _SCENE + r"|yourself|the\s+face)"
+_TOO = r"(?:\s+(?P<over{0}>too|as\s+well|also|even\s+(?:over\s+my\s+(?:own\s+)?pick|if\s+i(?:'ve)?\s+picked\s+(?:one|something))|whatever\s+i\s+picked))?"
+_ONLY = r"(?P<only{0}>only\s+|just\s+)?"
+_FOLLOW_ON = re.compile("|".join((
+    r"(?:start\s+)?follow(?:ing)?\s+" + _DAYW + r"(?:\s+" + _ONLY.format(1) + r"with\s+" + _PARTS.format(1) + r")?" + _TOO.format(1) + r"(?:\s+again)?",
+    r"(?:start\s+)?(?:dress(?:ing)?|get\s+dressed)(?:\s+(?:up|yourself))?\s+(?:for|to\s+match|to\s+suit|according\s+to|by|with)\s+" + _DAYW + r"(?:\s+again)?",
+    r"(?:match|suit|fit|adapt\s+to|go\s+with|keep\s+up\s+with)\s+(?:" + _PARTS.format(2) + r"\s+(?:to|with)\s+)?" + _DAYW,
+    _ONLY.format(3) + r"(?:change|switch|swap)\s+(?:" + _PARTS.format(3) + r"\s+)?(?:with|for|to\s+match|to\s+suit|to\s+fit|by|depending\s+on|based\s+on)\s+" + _DAYW + _TOO.format(3),
+    r"(?:(?:let|make|have|i\s+want|i'd\s+like|i\s+would\s+like)\s+)?" + _ONLY.format(4) + _PARTS.format(4)
+    + r"\s+(?:to\s+|should\s+|can\s+)?(?:follow|match|suit|fit|adapt\s+to|(?:change|go)\s+with|depend\s+on)\s+" + _DAYW + _TOO.format(4) + r"(?:\s+again)?",
+    r"let\s+" + _DAYW + r"\s+(?:change|pick|choose|decide)\s+(?:on\s+)?" + _ONLY.format(5) + _PARTS.format(5) + _TOO.format(5),
+    r"(?:wear|put\s+on)\s+(?:something|what(?:ever)?)\s+(?:for|that\s+(?:fits|suits|matches)|fits|suits|matches|to\s+match)\s+" + _DAYW)))
+_FOLLOW_OFF = re.compile(
+    r"(?:stop|quit|don't|do\s+not|no\s+more|never)\s+(?:follow(?:ing)?|dress(?:ing)?(?:\s+up)?|match(?:ing)?|chang(?:e|ing)|let(?:ting)?)\s+(?:" + _PARTS.format(6)
+    + r"\s+)?(?:(?:for|with|to|by|because\s+of|follow|match|change\s+with)\s+)?" + _DAYW
+    + r"|(?:go|change|switch)\s+back\s+to\s+(?:my\s+(?:own\s+)?|the\s+)(?:look|pick|outfit)(?:\s+(?:i|that\s+i)\s+(?:picked|chose))?|(?:give|put)\s+(?:me\s+)?(?:my\s+own|my)\s+look\s+back(?:\s+on)?")
+#: Said while it follows, these are about following too.
+_FOLLOW_LEAVE = re.compile(r"(?:leave|keep)\s+" + _PARTS.format(7) + r"\s+(?:alone|as\s+(?:it|they)\s+(?:is|are)|the\s+same)|(?:stop|quit)\s+changing\s+" + _PARTS.format(8))
+#: "Wear a scarf when it's cold": the same switch, when that is what it does.
+_FOLLOW_WHEN = re.compile(r"(?:wear|put(?:\s+on)?|have)\s+(?:a\s+|your\s+|the\s+)?(?P<x>[a-z ]+?)\s+(?:on\s+)?when(?:ever)?\s+(?:it's|it\s+is|it\s+gets|it|the\s+weather\s+is|it's\s+getting)\s+"
+                          r"(?P<w>cold|chilly|cool|freezing|icy|snows?|snowing|snowy|rains?|raining|rainy|wet|windy|pouring)(?:\s+(?:out|outside))?")
+_WHEN_WORD = {"cold": ("air", "cold"), "chil": ("air", "cold"), "cool": ("air", "cold"), "free": ("air", "freezing"), "icy": ("air", "freezing"), "snow": ("weather", "snow"),
+              "rain": ("weather", "rain"), "wet": ("weather", "rain"), "wind": ("air", "wind"), "pour": ("weather", "storm")}
+
+
+def _hear_follow(s: str) -> Optional[dict]:
+    """{"follow": bool}, or {"follows": [part, how]} for one part named."""
+    m = _FOLLOW_WHEN.fullmatch(s)
+    if m:
+        kind, word = _WHEN_WORD[next(k for k in _WHEN_WORD if m["w"].startswith(k))]
+        return {"follow": True} if _wear_word(m["x"]) == FOLLOW[kind][word][1] else None
+    m = _FOLLOW_OFF.fullmatch(s) or options()["follow"] and _FOLLOW_LEAVE.fullmatch(s) or None
+    on = None if m else _FOLLOW_ON.fullmatch(s)
+    g = {k.rstrip("0123456789"): x for k, x in (m or on).groupdict().items() if x} if m or on else {}
+    part = "item" if g.get("i") else "place" if g.get("p") else ""
+    if m:
+        return {"follows": [part, "no"]} if part else {"follow": False}
+    if on:
+        if part or g.get("over"):
+            return {"follows": [part, "only" if g.get("only") else "yes"]}
+        return {"follow": True}
+    return None
+
+
 _CORNER = re.compile(r"(?:stay|sit|go|move|hang\s+out|live)\s+(?:in|to|on)\s+(?:the|your|my)\s+(?:(?P<c>(?:bottom|top)\s+(?:right|left))\s*)?"
                      r"(?P<w>corner|edges?)?(?:\s+of\s+(?:my|the)\s+screen)?")
 _WANDER = re.compile(r"(?:you\s+can\s+)?wander(?:\s+(?:around|about))?(?:\s+(?:my|the)\s+screen)?")
@@ -1168,6 +1428,9 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
         return {"reset": "plain"}
     if _TRICK.fullmatch(s):
         return {"trick": True}
+    got = _hear_follow(s)
+    if got:
+        return got
     if _WHY.fullmatch(s):
         return {"why": True}
     m = _BECOME.fullmatch(s)
@@ -1426,7 +1689,7 @@ def _aside(body: dict, who: str) -> str:
     if key == "orb" and face and face not in CHARACTERS:
         return (f" That is for the fifteen characters. {_title(face)[0].upper() + _title(face)[1:]} "
                 + ("always has its own." if face in ANIMALS else "holds none."))
-    if key in ("item", "place") and face and face not in MOVES and body[key] != "none":
+    if (key in ("item", "place") and body[key] != "none" or key in ("follow", "follows") and body[key]) and face and face not in MOVES:
         return " It shows on the animals and the characters, and this face is neither, so pick one of those to see it."
     return ""
 
@@ -1438,6 +1701,11 @@ def from_setting(name: str, value: str) -> Optional[dict]:
     n = re.sub(r"\s+settings?$", "", n)
     if not n or not x:
         return None
+    if re.search(r"\bfollow|\bday and weather\b|\bweather (?:outfit|look|clothes)|\b(?:outfit|clothes|background|place)s? (?:by|for|and) (?:the )?weather\b", n):
+        part = "outfit " if re.search(r"\b(?:outfit|clothes|wear)", n) else "background " if re.search(r"\b(?:background|place|scene)", n) else ""
+        off = x in ("off", "no", "none", "false", "never", "stop")
+        return hear((f"don't let your {part}follow the weather" if off else f"let your {part}follow the weather") if part else
+                    "stop following the weather" if off else "follow the weather") if off or x in ("on", "yes", "true", "both", "always", "weather", "day and weather") else None
     named = re.search(r"\b(" + _NAMES + r")\b", n)
     who = f"the {named[1]}'s" if named else "your"
     if "skin" in n:
@@ -1469,12 +1737,13 @@ def act(body: dict) -> tuple:
         o, w = _BY_ID["place"], _BY_ID["item"]
         if n["holiday"]:
             return 200, {"ok": True, "changed": False, "said": f"It's {HOLIDAYS[n['holiday']][0]}, so I dressed up."}
-        got = pick(context(v), v)
-        why = (got["place"][1] if v["place"] == "atlas" else "") or (got["item"][1] if v["item"] == "atlas" else "")
+        why = now({**v, "say_why": True})["why"]
         return 200, {"ok": True, "changed": False,
                      "said": f"Wearing: {_label(w, n['item']).lower()}. Place: {_label(o, n['place']).lower()}. "
                              + (f"I picked that because {why}." if why else "You picked that."
-                                if "atlas" not in (v["place"], v["item"]) else "Nothing special is going on, so I'm at home.")}
+                                if "atlas" not in (v["place"], v["item"]) and not (follows(v, "item") or follows(v, "place")) else
+                                "I'm following the day and weather, and I don't change more than about once in an hour and a half."
+                                if v["follow"] and any(_NOW["look"].get(p, ("",))[0] != follow_wants(v).get(p, (v[p],))[0] for p in ("item", "place") if follows(v, p)) else "Nothing special is going on, so I'm at home.")}
     if "about" in body:
         return 200, {"ok": True, "changed": False, "said": about(*body["about"])}
     if "move" in body:
@@ -1494,6 +1763,28 @@ def act(body: dict) -> tuple:
     return code, {**out, "said": said + _aside(body, who)} if out.get("ok") and out.get("said") else out
 
 
+def _follow_part(part: str, how: str) -> tuple:
+    """"Let your outfit follow the weather too", "only change the background
+    with the weather", "don't change your outfit with the weather". `part` "":
+    both. A part named out loud follows even over a thing the owner picked."""
+    v = options()
+    parts = [part] if part else ["item", "place"]
+    if how == "no":
+        if not v["follow"]:
+            return 200, {"ok": True, "changed": False, "said": follow_said(v), "view": view()}
+        code, out = 200, {}
+        for p in parts:
+            code, out = set_option("follow_" + p, "no")
+        return (code, out) if any(follows(options(), p) for p in ("item", "place")) else set_option("follow", False)
+    for p in parts:
+        set_option("follow_" + p, "unless" if v[p] in ("none", "atlas") else "over")
+    if part and (how == "only" or not v["follow"]):
+        other = "place" if part == "item" else "item"
+        set_option("follow_" + other, "no")
+    code, out = set_option("follow", True)
+    return code, {**out, "said": follow_said(options()), "changed": options() != v} if out.get("ok") else out
+
+
 def _act(body: dict) -> tuple:
     if "no_skin" in body:
         return 200, {"ok": True, "changed": False, "said":
@@ -1509,6 +1800,20 @@ def _act(body: dict) -> tuple:
     if body == {"item": "next"}:
         ids = [i for i in WEAR if i not in ("none", "atlas")]
         body = {"item": _next(ids, options()["item"])}
+    if "follows" in body:
+        return _follow_part(*body["follows"])
+    if body == {"follow": True}:            # said plainly: all of it, also a part told to stay out earlier
+        for p in ("follow_item", "follow_place"):
+            if options()[p] == "no":
+                set_option(p, "unless")
+        code, out = set_option("follow", True)
+        return code, {**out, "said": follow_said(options())} if out.get("ok") else out
+    if body in ({"item": "none"}, {"place": "none"}):
+        # Said, not pressed: "take it off" means off, not something else on.
+        part = next(iter(body))
+        v = options()
+        if v["follow"] and v[part] != "none" and v["follow_" + part] != "no" and not (part == "item" and now()["holiday"]):
+            set_option(part, "none")
     if body == {"both": "atlas"}:
         set_option("place", "atlas")
         code, out = set_option("item", "atlas")
@@ -1517,8 +1822,39 @@ def _act(body: dict) -> tuple:
     if body == {"item": "none"} and day and options()["item"] in ("none", "atlas"):
         # What it wears today came with the holiday, not from "Wearing".
         set_option("item", "none")
+        if follows(options(), "item"):
+            set_option("follow_item", "no")
         code, out = set_option(f"hol_{day}", False)
         name = HOLIDAYS[day][0]
         return code, {**out, "said": f"Took it off. The {name} look is off now; say \"turn on the {name} look\" "
                                      "to have it back."} if out.get("ok") else out
     return handle_post(body)
+
+
+def _checkin_in_use() -> bool:
+    """Whether the day or the weather shows on the face right now: the last look
+    worked out, compared with what the owner would see with following off."""
+    try:
+        v = options()
+        plain = {"item": ("none", "own", "atlas"), "place": ("none", "home", "atlas")}
+        with _LOCK:
+            look = {p: _NOW["look"].get(p, ("",))[0] for p in plain}
+        return shown_face() in MOVES and any(follows(v, p) and look[p] not in ("", v[p], *plain[p]) for p in plain)
+    except Exception:
+        return False
+
+
+#: The one question Atlas may ask about following the day and weather, once it
+#: has shown on a few days (jarvis_offers.py decides when, and reads this).
+#: Each last item is a sentence `hear` already knows.
+CHECK_INS = ({
+    "id": "face-weather", "family": "face", "since": "2026-12-24",
+    "ask": "I've been dressing for the day and weather. Do you like it?",
+    "keys": ("follow", "follow_item", "follow_place"),
+    "words": ("weather look", "weather outfit", "day and weather", "weather"),
+    "keep": "Great, it stays.",
+    "off": "stop following the weather",
+    "tweaks": (("Outfit only", "just the outfit|only the outfit|not the background|no background", "don't change your background with the weather"),
+               ("Background only", "just the background|only the background|no outfits|not the outfit", "don't change your outfit with the weather")),
+    "in_use": _checkin_in_use,
+},)

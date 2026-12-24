@@ -36,7 +36,7 @@ const TABS = [
   { id: "person", label: "Orb and skin", sections: ["person"], say: "\"Hold your orb\", \"put the orb away\", \"make your skin darker\", \"change the steward's skin tone to deep warm\"." },
   { id: "wear", label: "Wear", tiles: "item", say: "\"Put on a beanie\", \"take off the hat\", \"wear your own thing\"." },
   { id: "place", label: "Place", tiles: "place", also: ["place_moves"], say: "\"Change the background to the beach\", \"go to your home\", \"remove the background\"." },
-  { id: "choose", label: "Let Atlas choose", sections: ["choose"], say: "\"You choose the outfit\", \"you choose the background\", \"why are you wearing that?\"." },
+  { id: "choose", label: "Let Atlas choose", sections: ["day", "choose"], say: "\"Follow the weather\", \"stop following the weather\", \"you choose the outfit\", \"you choose the background\", \"why are you wearing that?\"." },
   { id: "holidays", label: "Holidays", sections: ["holidays"], say: "\"Turn off the Halloween look\", \"turn off holiday looks\"." },
   { id: "moving", label: "Moving about", sections: ["moves", "hang"], say: "\"Move more gently\", \"move more\", \"hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\"." },
   { id: "extras", label: "Little extras", sections: ["helpers", "touches"], say: "\"Show two helpers\", \"do a trick\", \"turn off all the extras\"." },
