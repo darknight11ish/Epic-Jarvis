@@ -354,7 +354,7 @@ def t_the_whitelist_covers_everything_the_page_loads():
     check("... and every script the face page loads is a key (its <script src>s, "
           "those it imports and the Face studio's - and one missing "
           "means the page draws nothing)",
-          len(face_scripts) == 21, f"{len(face_scripts)} script(s): " + ", ".join(face_scripts))
+          len(face_scripts) == 23, f"{len(face_scripts)} script(s): " + ", ".join(face_scripts))
 
 
 def t_every_content_type_is_exact_and_every_file_is_flat():

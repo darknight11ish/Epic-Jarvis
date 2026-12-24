@@ -597,7 +597,7 @@ await check("each animal's voice: the PC's rows, choices and words, from every r
       ["bm_george", -1, "normal", false], ["bf_emma", -1, "slower", false], ["am_michael", -1, "normal", false], ["bm_lewis", -3, "slower", false],
       ["af_nicole", 2.5, "normal", false], ["bm_george", -2.5, "normal", false], ["am_michael", -2.5, "slower", false], ["bm_lewis", -1.5, "normal", false],
       ["am_michael", -2, "normal", false], ["am_michael", 2.5, "faster", false], ["bf_isabella", -1, "slower", false], ["bf_emma", 3.5, "normal", false],
-      ["af_sarah", -1, "faster", false], ["bm_george", -1.5, "slower", false], ["af_nicole", -1, "normal", false]]);
+      ["af_sarah", -1, "faster", false], ["bm_george", -1.5, "slower", false], ["af_nicole", -1, "normal", false], ["af", 0, "normal", false]]);
   assert.equal(own[0].line, "Bella, 2 steps higher, at normal pace.");
   const panda = CV.animalVoicesView(V.animal_changed).animals[0];
   assert.deepEqual([panda.speaker, panda.semitones, panda.pace, panda.changed], ["af_sarah", -1.5, "faster", true]);

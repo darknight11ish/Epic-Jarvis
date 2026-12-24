@@ -15380,6 +15380,22 @@
               "semitones": -1.0,
               "speaker": "af_nicole",
               "voice": "Nicole"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "made",
+              "line": "Default, normal pitch, at normal pace.",
+              "name": "Character you built",
+              "own": {
+                "pace": "normal",
+                "semitones": 0.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af",
+              "voice": "Default"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -15845,6 +15861,22 @@
               "semitones": -1.0,
               "speaker": "af_nicole",
               "voice": "Nicole"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "made",
+              "line": "Default, normal pitch, at normal pace.",
+              "name": "Character you built",
+              "own": {
+                "pace": "normal",
+                "semitones": 0.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af",
+              "voice": "Default"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -16428,6 +16460,22 @@
               "semitones": -1.0,
               "speaker": "af_nicole",
               "voice": "Nicole"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "made",
+              "line": "Default, normal pitch, at normal pace.",
+              "name": "Character you built",
+              "own": {
+                "pace": "normal",
+                "semitones": 0.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af",
+              "voice": "Default"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -16900,6 +16948,22 @@
               "semitones": -1.0,
               "speaker": "af_nicole",
               "voice": "Nicole"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "made",
+              "line": "Default, normal pitch, at normal pace.",
+              "name": "Character you built",
+              "own": {
+                "pace": "normal",
+                "semitones": 0.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af",
+              "voice": "Default"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -17365,6 +17429,22 @@
               "semitones": -1.0,
               "speaker": "af_nicole",
               "voice": "Nicole"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "made",
+              "line": "Default, normal pitch, at normal pace.",
+              "name": "Character you built",
+              "own": {
+                "pace": "normal",
+                "semitones": 0.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af",
+              "voice": "Default"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -17830,6 +17910,22 @@
               "semitones": -1.0,
               "speaker": "af_nicole",
               "voice": "Nicole"
+            },
+            {
+              "answer": null,
+              "changed": false,
+              "face": "made",
+              "line": "Default, normal pitch, at normal pace.",
+              "name": "Character you built",
+              "own": {
+                "pace": "normal",
+                "semitones": 0.0,
+                "speaker": "af_heart"
+              },
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af",
+              "voice": "Default"
             }
           ],
           "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -18639,6 +18735,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -19317,6 +19429,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -19995,6 +20123,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -20646,6 +20790,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -21293,6 +21453,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -21940,6 +22116,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -22587,6 +22779,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -23234,6 +23442,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -23887,6 +24111,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -24570,6 +24810,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -25217,6 +25473,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -25864,6 +26136,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -26516,6 +26804,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -27163,6 +27467,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -27841,6 +28161,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -28493,6 +28829,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -29171,6 +29523,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -29851,6 +30219,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -30506,6 +30890,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Heart, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af_heart",
+            "voice": "Heart"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -31177,6 +31577,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Heart, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af_heart",
+            "voice": "Heart"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -31866,6 +32282,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Heart, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af_heart",
+            "voice": "Heart"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -32546,6 +32978,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Heart, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af_heart",
+            "voice": "Heart"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -33235,6 +33683,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Heart, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af_heart",
+            "voice": "Heart"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -33898,6 +34362,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -34576,6 +35056,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -35268,6 +35764,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -35946,6 +36458,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -36618,6 +37146,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",
@@ -37285,6 +37829,22 @@
             "semitones": -1.0,
             "speaker": "af_nicole",
             "voice": "Nicole"
+          },
+          {
+            "answer": null,
+            "changed": false,
+            "face": "made",
+            "line": "Default, normal pitch, at normal pace.",
+            "name": "Character you built",
+            "own": {
+              "pace": "normal",
+              "semitones": 0.0,
+              "speaker": "af_heart"
+            },
+            "pace": "normal",
+            "semitones": 0.0,
+            "speaker": "af",
+            "voice": "Default"
           }
         ],
         "animals_detail": "Pick a voice, a pitch and a pace for each animal. Its mouth moves with whatever you pick. It changes nothing else, so it never asks first.",

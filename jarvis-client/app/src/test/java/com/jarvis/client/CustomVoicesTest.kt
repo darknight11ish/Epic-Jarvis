@@ -496,6 +496,7 @@ class CustomVoicesTest {
                 Triple("af_sarah", -1.0, "faster"),
                 Triple("bm_george", -1.5, "slower"),
                 Triple("af_nicole", -1.0, "normal"),
+                Triple("af", 0.0, "normal"),
             ),
             own.map { Triple(it.speaker, it.semitones, it.pace) },
         )
