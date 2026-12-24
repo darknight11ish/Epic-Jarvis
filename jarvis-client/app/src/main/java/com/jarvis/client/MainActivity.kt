@@ -1366,33 +1366,22 @@ class MainActivity : FragmentActivity() {
         if (intent.component?.className?.endsWith(SHARE_TO_LIVE) == true) {
             val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
             if (fresh && !text.isNullOrEmpty()) liveSharedText.value = text
-            // A file with no words (a shared .txt) would otherwise do nothing.
             else if (fresh && intent.hasExtra(Intent.EXTRA_STREAM)) {
                 JarvisRuntime.setNotice(SharedFile.LIVE_TAKES_WORDS)
             }
             return
         }
-        // A shared .txt file is "text/plain" too: it is told from shared words
-        // by carrying a stream.
+        // A shared .txt file is "text/plain" too, but carries a stream.
         val stream = intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         if (intent.type == "text/plain" && stream == null) {
             val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
-            // `fresh` matters here too: a rotation rebuilds the activity from
-            // the SAME launch intent, so without it the shared text is re-applied
-            // and joined onto the held chip a second time (it doubles, and posts
-            // twice). The Live alias above already honoured it (the 2026-10-24
-            // round-2 audit, M2).
+            // Not on a rotation, or the held chip doubles (audit M2).
             if (fresh && !text.isNullOrEmpty()) sharedText.value = text
             return
         }
-        // One photo, document or recording. Its words, if the other app sent
-        // some, become the Shared text chip. A photo is attached only if the
-        // Photo button would be offered (see the LaunchedEffect on
-        // sharedPicture in App()); a file goes to [attachSharedFile].
+        // One photo, document or recording; its words become the Shared text chip.
         if (stream == null) return
-        // Same reason as the text branch: a rotation must not re-attach a file
-        // the owner already sent or removed (M2). Nor must reopening Atlas
-        // from Recents, which replays the old intent.
+        // Not on a rotation (M2), nor a replay from Recents.
         if (!fresh) return
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() }
