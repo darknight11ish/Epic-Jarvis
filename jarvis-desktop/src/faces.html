@@ -149,7 +149,7 @@ details.dev summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:
    html.display-mode so the editor, which sizes its tiles from `.card canvas`
    above, is not touched. */
 html.display-mode, html.display-mode body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
-html.display-mode #display-canvas{display:block;width:100%;height:100%}
+html.display-mode #display-canvas{display:block;width:100%;height:100%;object-fit:contain}
 #face-crew{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 </style>
 <link rel="stylesheet" href="face-studio.css">
@@ -5834,7 +5834,10 @@ function isShaderFace(th){
 
 function sizeSurface(s){
   const r = s.canvas.getBoundingClientRect();
-  const css = Math.max(120, Math.round(r.width));
+  // The square that fits: a window that is not square shows the face whole in
+  // its middle (object-fit on #display-canvas), never stretched.
+  const side = Math.min(r.width, r.height) || r.width;
+  const css = Math.max(120, Math.round(side));
   // Resolution: device pixels times a supersample factor, then the browser
   // downsamples on display. This is the whole "boost resolution" lever - a
   // face drawn at 1.5x and shown at 1x has visibly cleaner arcs and edges.
@@ -5860,7 +5863,7 @@ function sizeSurface(s){
   // what the face can actually produce is what makes it look sharp.
   const px = Math.min(s.f.render.max_px || 1800, Math.round(css * scale));
   if(s.canvas.width !== px || s.canvas.height !== px){ s.canvas.width = px; s.canvas.height = px; }
-  s.w = px; s.h = px; s.css = css;
+  s.w = px; s.h = px; s.css = Math.round(side) || css;
   // What the screen can actually show. Note this uses the REAL device pixel
   // ratio, not the capped one above: the cap exists to stop CPU faces
   // supersampling themselves to death, and a phone at 2.75x genuinely has
@@ -6550,13 +6553,20 @@ function measureClock(dtMs){
   // answer that is discarded unless it exceeds a value that has already
   // stopped moving. Two full windows of samples is more than enough.
   if(CLOCK.settled) return;
-  CLOCK.samples.push(dtMs / CLOCK.stride);     // undo our own pacing
+  // One gap per screen refresh, drawn on or not: frame() measures before it
+  // skips. (Until 2026-12-24 this was divided by the stride as well, so a
+  // window that drew every second refresh read its screen as twice as fast,
+  // skipped more, and ran on to "958 Hz" and two frames a second.)
+  CLOCK.samples.push(dtMs);
   if(CLOCK.samples.length < 90) return;
   if(CLOCK.samples.length > 180){
     CLOCK.samples.shift();
     CLOCK.settled = true;
   }
   const hz = hzFrom(CLOCK.samples);
+  // Another screen (watchScreen): its rate may well be lower, so the first
+  // answer on it is taken whichever way it goes.
+  if(CLOCK.moved){ CLOCK.moved = false; if(hz && hz !== CLOCK.hz){ CLOCK.hz = hz; applyTarget(); } return; }
   // Upward only. If the panel turns out to be faster than the boot probe saw,
   // take it; if the scene is heavy, that is a frame-rate problem, not a
   // display-rate one, and the governor already handles it.
@@ -6647,6 +6657,24 @@ function drawingAsleep(){
   try{ return window.top.__jarvisAsleep === true; }catch(e){ return false; }
 }
 
+/* The screen this window is on: where it is, how big, and how many real pixels
+ * a CSS pixel is. Dragged to another monitor a window often keeps its size in
+ * CSS pixels, and then the browser sends no `resize` - so a face kept the old
+ * screen's resolution (blurred, or drawn four times too large) and its frame
+ * rate. Asked a few times a second by both frame loops: five numbers. */
+function screenKey(){
+  const c = globalThis.screen || {};
+  return [c.availLeft, c.availTop, c.width, c.height, globalThis.devicePixelRatio].join();
+}
+const SCREEN = { key: screenKey(), at: 0 };
+function screenMoved(now){
+  if(now - SCREEN.at < 200) return false;
+  SCREEN.at = now;
+  const key = screenKey(), was = SCREEN.key;
+  SCREEN.key = key;
+  return was !== key;
+}
+
 let rafId = null, prev = 0, lastDrawn = 0, vsync = 0;
 function frame(now){
   if(drawingAsleep()){
@@ -6657,6 +6685,11 @@ function frame(now){
   FRAME_AT = performance.now();
   const raw = now - prev;
   prev = now;
+  if(screenMoved(now)){
+    CLOCK.samples.length = 0; CLOCK.settled = false; CLOCK.moved = true;
+    surfaces.forEach(sizeSurface);
+    if(SOLO && SOLO._fit) SOLO._fit();
+  }
   measureClock(raw);
   vsync++;
   // Pace to a whole divisor of the refresh rate. Skipped vsyncs cost nothing.
@@ -8275,7 +8308,7 @@ async function bootDisplay() {
   // draw so the face keeps its speed and moves in fewer, larger steps.
   // Read on every frame, so toggling the setting applies without a reload.
   let last = performance.now();
-  let owed = 0, lastDraw = -Infinity, vsync = 0;
+  let owed = 0, lastDraw = -Infinity, vsync = 0, moved = false;
   function tick(now) {
     if (drawingAsleep()) {
       last = now;
@@ -8286,6 +8319,7 @@ async function bootDisplay() {
     const gap = now - last;
     owed += Math.max(0, gap / 1000);
     last = now;
+    if (screenMoved(now)) { fit(); gaps.length = 0; moved = true; }
     // Learn the display's rate from the first second of frames, as the
     // editor's probe does, so a 60 or 120 target lands on whole vsyncs.
     if (gaps.length < 60) {
@@ -8293,7 +8327,9 @@ async function bootDisplay() {
       if (gaps.length === 60) {
         hz = hzFrom(gaps) || 60;
         baseStride = TUNE.autoAdjust ? 1 : strideForRate(TUNE.frameRate);
-        stride = Math.max(stride, baseStride);
+        // (On another screen, the pick again: this one may be slower.)
+        stride = moved ? baseStride : Math.max(stride, baseStride);
+        moved = false;
       }
     }
     vsync++;

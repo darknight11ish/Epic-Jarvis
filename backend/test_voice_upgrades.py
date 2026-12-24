@@ -94,6 +94,11 @@ FAILED, PASSED = [], []
 PACK = V.pack_kind()
 
 
+# The fifteen characters (2026-12-24), after the animals and the robot.
+CHARACTERS = ("steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone",
+              "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard")
+
+
 def face_sid(face: str) -> int:
     """The face's own voice, in the pack this PC has. 1/2/3/6/7 were v0.19's."""
     return V.K.sid_of(V.pack_kind(), V.FACE_VOICES[face]["speaker"])
@@ -704,7 +709,7 @@ def t_each_animal_keeps_its_own_answer():
     check("... each animal's row carries its answer (null when never asked)",
           rows == {"redpanda": "keep", "pygmyowl": "use", "seaotter": None,
                    "monkey": None, "robot": None, "cat": None, "penguin": None,
-                   "axolotl": None, "dragon": None}, rows)
+                   "axolotl": None, "dragon": None, **dict.fromkeys(CHARACTERS)}, rows)
     _show_face(d, "redpanda")
     check("... and the panda keeps the normal built-in voice, switch on or not",
           V.face_voice() is None and V.builtin_voice() == default_builtin(),
@@ -798,9 +803,9 @@ def t_each_animal_voice_can_be_changed():
                                                 "semitones": -1.5, "pace": "faster"})],
           (EVENTS, AUDIT))
     rows = {r["face"]: r for r in out["face_voice"]["animals"]}
-    check("the view lists all eight animals and the robot, the panda marked changed",
+    check("the view lists all eight animals, the robot and the fifteen characters, the panda marked changed",
           list(rows) == ["redpanda", "pygmyowl", "seaotter", "monkey", "robot",
-                         "cat", "penguin", "axolotl", "dragon"] and rows["redpanda"]["changed"]
+                         "cat", "penguin", "axolotl", "dragon", *CHARACTERS] and rows["redpanda"]["changed"]
           and not rows["pygmyowl"]["changed"] and rows["redpanda"]["voice"] == "Sarah"
           and rows["redpanda"]["own"] == {"speaker": "af_bella", "semitones": 2.0, "pace": "normal"},
           rows)

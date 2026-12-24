@@ -268,8 +268,11 @@ def t_still_has_its_own_change_time():
 
 
 def t_device_words_and_steps():
-    check("sharpness ids and labels are face-tuning.js QUALITIES'",
-          [tuple(x) for x in _js_list("QUALITIES")] == list(AN.SHARPNESS), _js_list("QUALITIES"))
+    # Ultra (2026-12-24) is the desktop's own, only ever picked by hand there:
+    # the PC's list is what both apps and the chat share, and it stops at Maximum.
+    levels = [tuple(x) for x in _js_list("QUALITIES")]
+    check("sharpness ids and labels are face-tuning.js QUALITIES', but for its own Ultra",
+          levels == [*AN.SHARPNESS, ("ultra", "Ultra")], levels)
     check("frame rates are face-tuning.js FRAME_RATES'",
           [tuple(x) for x in _js_list("FRAME_RATES")] == list(AN.FRAME_RATES))
     kt = (REPO / "jarvis-client" / "app" / "src" / "main" / "java" / "com" / "jarvis" / "client"

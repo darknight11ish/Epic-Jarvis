@@ -3947,9 +3947,12 @@ def match(text, now: Optional[float] = None,
     # (jarvis_self_catalogue.py, 2026-12-21). LAST on purpose: it only takes a
     # sentence every other reader left (or could only call unknown), and only
     # when the catalogue can answer.
-    if got is None or got.name == "feature_unknown":
+    # (And "do you have a send file to phone tool?": it names one tool outright,
+    # which a reader of features had answered with another feature's switch.)
+    if got is None or got.name in ("feature_unknown", "capability_answer"):
         listed = _self_catalogue(_catalogue_words(text))
-        if listed is not None:
+        if listed is not None and (got is None or got.name == "feature_unknown"
+                                   or (listed.f.get("ask"), listed.f.get("kind")) == ("have", "tool")):
             return listed
     # THE ONE FAMILY-WIDE GATE (2026-11-22, the external review's ruling): a
     # capability explanation may answer only a QUESTION that names no concrete

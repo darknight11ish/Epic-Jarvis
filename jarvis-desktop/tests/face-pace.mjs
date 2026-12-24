@@ -49,13 +49,30 @@ await check("one set of words: the spec, Settings and the Faces window agree", a
   const levels = SPEC.frame_rate.animals.levels;
   assert.deepEqual(levels.map((l) => l.id), ["low", "medium", "high", "max"], "stored ids changed: saved settings would break");
   assert.deepEqual(levels.map((l) => l.label), ["Lower", "Balanced", "High", "Maximum"]);
-  assert.deepEqual(tuning.QUALITIES.map((q) => [q.id, q.label, q.note]), levels.map((l) => [l.id, l.label, l.note]));
+  // Ultra (2026-12-24) is this computer's own, above the four the phone shares.
+  const own = SPEC.frame_rate.animals.desktop_only_levels;
+  assert.deepEqual(own.map((l) => [l.id, l.label]), [["ultra", "Ultra"]]);
+  assert.match(own[0].note, /three to five times the work of Maximum/, "what it costs is on the setting");
+  assert.deepEqual(tuning.QUALITIES.map((q) => [q.id, q.label, q.note]), [...levels, ...own].map((l) => [l.id, l.label, l.note]));
   assert.deepEqual(P.LEVELS.map((l) => l.label), levels.map((l) => l.label));
   assert.ok(!levels.some((l) => /battery saver/i.test(l.label)), "the phone already has a Battery saver switch");
   assert.deepEqual(tuning.FRAME_RATES.map((f) => f.id), SPEC.frame_rate.targets);
   for (const l of levels) assert.ok(l.note.length < 110, `${l.label}'s note is not one plain line`);
   assert.match(tuning.FRAME_RATE_NOTE, /on a 144 Hz screen 90 draws 144/);
   assert.doesNotMatch(tuning.FRAME_RATE_NOTE, /becomes 72/, "the note still has the old round-to-nearest example");
+});
+
+await check("Ultra is picked by hand: Auto never climbs to it, only a character has it, and a slow card leaves it", () => {
+  assert.ok(!P.LEVELS.some((l) => l.id === "ultra"), "not on Auto's ladder");
+  for (const hz of [60, 120, 144, 240]) assert.ok(P.ladder(hz).every((r) => r.tier !== "ultra"));
+  assert.equal(P.drawnLevel("ultra", true, 0, 1000), "ultra");
+  assert.equal(P.drawnLevel("ultra", false, 0, 1000), "max", "an animal at Ultra is drawn at Maximum");
+  assert.equal(P.drawnLevel("ultra", true, 5000, 1000), "max", "held back while the card is behind");
+  assert.equal(P.drawnLevel("high", true, 0, 1000), "high");
+  assert.equal(P.tracePx(600, 600, "ultra", 16384), 1800, "3x3");
+  assert.equal(P.tracePx(1800, 1800, "ultra", 16384), 4096, "past Maximum's 2400");
+  assert.equal(P.tracePx(1800, 1800, "ultra", 2048), 2048, "never more than the card takes");
+  assert.equal(P.tracePx(1800, 1800, "max", 16384), P.MAX_PX);
 });
 
 await check("the animal scales: desktop 0.62 / 0.8 / 1 / 2x2, phone 0.4 / 0.5 / 0.75 / 1", async () => {
@@ -298,10 +315,11 @@ if (K) {
     const rates = await page.locator("#face-fps .choice").allTextContents();
     assert.deepEqual(rates, ["Auto", "30", "60", "90", "120", "Max"]);
     const q = await page.locator("#face-quality .choice").allTextContents();
-    assert.deepEqual(q, ["Lower", "Balanced", "High", "Maximum"]);
+    assert.deepEqual(q, ["Lower", "Balanced", "High", "Maximum", "Ultra"]);
     const notes = await page.locator("#face-quality-levels li").allTextContents();
-    assert.equal(notes.length, 4);
+    assert.equal(notes.length, 5);
     assert.match(notes[3], /^Maximum - The sharpest edges/);
+    assert.match(notes[4], /^Ultra - /);
     assert.match(await page.locator("#face-fps-note").textContent(), /90 draws 144/);
     await page.locator('#face-fps .choice[data-value="90"]').click();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("jarvis.faceTuning")));

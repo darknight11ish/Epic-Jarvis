@@ -1,6 +1,7 @@
 /* The Face studio: the Faces window's own screen (face-studio.js). One live
    preview that stays put, eight tabs beside it, big things to press. */
-.studio{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:22px;align-items:start;margin-top:20px}
+/* The picture grows with a big screen (520 px on 4K at 100%), and stays 340 on an ordinary window. */
+.studio{display:grid;grid-template-columns:minmax(260px,clamp(340px,min(22vw,42vh),520px)) minmax(0,1fr);gap:22px;align-items:start;margin-top:20px}
 .studio-see{position:sticky;top:14px;display:flex;flex-direction:column;gap:10px}
 .studio-see iframe{display:block;width:100%;aspect-ratio:1/1;border:1px solid var(--line);border-radius:18px;background:#000}
 .studio-name{font-family:var(--mach);font-size:20px;font-weight:600}

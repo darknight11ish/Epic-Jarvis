@@ -539,7 +539,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Red Panda",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -566,7 +566,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Pygmy Owl",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -593,7 +593,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Sea Otter",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -620,7 +620,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Monkey",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -647,7 +647,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Robot",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -674,7 +674,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Cat",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -701,7 +701,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Penguin",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -728,7 +728,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Axolotl",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -755,7 +755,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Dragon",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -782,7 +782,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Steward",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -809,7 +809,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Archivist",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -836,7 +836,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Navigator",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -863,7 +863,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Oracle",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -890,7 +890,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Prism",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -917,7 +917,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Knight",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -944,7 +944,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Breakwater",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -971,7 +971,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Keystone",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -998,7 +998,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Diver",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -1025,7 +1025,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Whiz",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -1052,7 +1052,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Moon Herald",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -1079,7 +1079,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Rainmaker",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -1106,7 +1106,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Headliner",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -1133,7 +1133,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Olympian",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -1160,7 +1160,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Vanguard",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },

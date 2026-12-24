@@ -153,6 +153,10 @@ const SHARP = [["low", "Lower"], ["medium", "Balanced"], ["high", "High"], ["max
 const RATES = [["auto", "Auto"], ["30", "30"], ["60", "60"], ["90", "90"], ["120", "120"], ["max", "Max"]];
 const SHARP_ORDER = SHARP.map(([i]) => i);
 const RATE_STEPS = ["30", "60", "90", "120", "max"];
+/* This computer's own level above those four (face-tuning.js), for the fifteen
+   characters. It is only ever picked by hand, in Settings: asking for
+   "sharper" stops at Maximum, and asking for "softer" at Ultra goes to it. */
+const ULTRA = ["ultra", "Ultra"];
 const labelOf = (pairs, id) => (pairs.find(([i]) => i === id) || [id, id])[1];
 
 /** Every `face_tuning` value the PC may send; anything else is ignored. */
@@ -170,7 +174,7 @@ export const DEVICE_CHANGES = [
  */
 export function stepTuning(tuning, change) {
   const t = tuning && typeof tuning === "object" ? tuning : {};
-  const q = SHARP_ORDER.includes(t.quality) ? t.quality : "high";
+  const q = SHARP_ORDER.includes(t.quality) || t.quality === ULTRA[0] ? t.quality : "high";
   const f = RATES.some(([i]) => i === String(t.frameRate)) ? String(t.frameRate) : "auto";
   const auto = t.autoAdjust !== false;
   const out = { quality: q, frameRate: f, autoAdjust: auto };
@@ -180,6 +184,10 @@ export function stepTuning(tuning, change) {
   const done = (next, line) => ({ tuning: { ...t, ...next }, changed: !same(next, out), line });
 
   if (change === "sharper" || change === "softer") {
+    if (baseQ === ULTRA[0]) {
+      if (change === "sharper") return done({ ...out }, `Sharpness is already ${ULTRA[1]} on {device}.`);
+      return done({ ...out, quality: "max" }, `Sharpness on {device}: ${labelOf(SHARP, "max")}.`);
+    }
     const i = SHARP_ORDER.indexOf(baseQ) + (change === "sharper" ? 1 : -1);
     if (i < 0 || i >= SHARP_ORDER.length) {
       const end = labelOf(SHARP, baseQ);
