@@ -900,6 +900,36 @@ def t_it_ships_on_so_a_turn_really_offers_it():
           AG.SETTINGS_TOOL not in AG.offered_tools(set()), repr(AG.offered_tools(set())))
 
 
+def t_it_reaches_how_the_face_looks():
+    """2026-12-24, the owner: "make sure you update atlas's tool understanding
+    of all these different face studio features". A freer sentence than the
+    phrase grammar takes still reaches the same options, at once and with no
+    card, and only when he asked."""
+    import tempfile
+    from pathlib import Path
+    import jarvis_animal as AN
+    import jarvis_face_extras as FE
+    old = AN._config_dir, FE.shown_face
+    with tempfile.TemporaryDirectory() as tmp:
+        AN._config_dir, FE.shown_face = lambda: Path(tmp), lambda: "steward"
+        try:
+            got, steps, _e, w = run_tool("orb", "on")
+            check("the orb: done, no card, said to the owner", got["changed"] and FE.options()["orb"] is True
+                  and w.cards == 0 and steps[-1]["ran"] and w.changed, (got, steps))
+            got, _s, _e, _w = run_tool("skin tone", "a bit darker")
+            check("a small step of a skin tone", got["changed"] and FE.options()["skin_steward"] == "5n", got)
+            got, _s, _e, w = run_tool("the oracle's skin tone", "darker")
+            check("what a face does not have is said, and nothing changes",
+                  not got["changed"] and "no skin" in got["said"] and not w.changed, got)
+            ask = "give yourself something warm round the neck, a scarf maybe"
+            got, _s, _e, _w = run_tool("outfit", "scarf", watch=_watch(ask_words=ask, ask_before=""))
+            check("his own words name the scarf: changed", got["changed"] and FE.options()["item"] == "scarf", got)
+            got, _s, _e, _w = run_tool("outfit", "beanie", watch=_watch(ask_words="what is the weather today?", ask_before=""))
+            check("not asked for: refused", not got["changed"] and FE.options()["item"] == "scarf", got)
+        finally:
+            AN._config_dir, FE.shown_face = old
+
+
 def t_its_description_tells_the_model_to_call_it():
     """THE WORDING IS THE FIX, so it is pinned like the rest of the tool text
     (backend/test_tool_text.py pins the shape of every description).
@@ -2398,6 +2428,7 @@ if __name__ == "__main__":
                t_the_tool_leaves_the_same_undo_receipt_as_the_spoken_path,
                t_only_a_real_unanswered_card_says_the_card_thing,
                t_it_ships_on_so_a_turn_really_offers_it,
+               t_it_reaches_how_the_face_looks,
                t_its_description_tells_the_model_to_call_it,
                t_the_tier_rule_is_untouched_by_the_wording):
         print(f"\n--- {fn.__name__} ---")

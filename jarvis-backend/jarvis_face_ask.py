@@ -561,12 +561,13 @@ def _device_words(about: str) -> str:
                 "and you can change it by asking me.")
     auto = f.get("auto") == "1"
     rate = f.get("rate", "")
-    sharp = AN._label(AN.SHARPNESS, f.get("quality", "")) or f.get("quality", "")
+    sharp = "Ultra" if f.get("quality") == "ultra" else AN._label(AN.SHARPNESS, f.get("quality", "")) or f.get("quality", "")
     if about in ("sharpness", "frame_rate") and auto:
         return (f"{here[:1].upper() + here[1:]} is picking sharpness and frame rate by itself. "
                 "Say \"make the face sharper\" or \"run at 120 fps\" to pick them yourself.")
     if about == "sharpness":
-        return f"Sharpness is {sharp} on {here}. It can be {_list([w for _i, w in AN.SHARPNESS], 'or')}."
+        pc = " On the PC there is also Ultra, for the fifteen characters." if here != "this phone" and sharp != "Ultra" else ""
+        return f"Sharpness is {sharp} on {here}. It can be {_list([w for _i, w in AN.SHARPNESS], 'or')}.{pc}"
     if about == "frame_rate":
         return (f"The frame rate is {AN._label(AN.FRAME_RATES, rate)} on {here}. "
                 f"It can be {_list([w for _i, w in AN.FRAME_RATES], 'or')}.")
@@ -897,7 +898,7 @@ def named(setting: str, value: str) -> Optional[tuple]:
         return ("face_color", {"state": "calm", "family": got[0], "shade": got[1]}) if got else ("face_tell", {"topic": key})
     if o is None and key in ("sharpness", "frame_rate", "speed", "size", "saver"):
         AN = _animal()
-        table = {"sharpness": {w.lower(): f"sharpness:{i}" for i, w in AN.SHARPNESS} | {"low": "sharpness:low", "medium": "sharpness:medium", "max": "sharpness:max", "auto": "auto"},
+        table = {"sharpness": {w.lower(): f"sharpness:{i}" for i, w in AN.SHARPNESS} | {"low": "sharpness:low", "medium": "sharpness:medium", "max": "sharpness:max", "ultra": AN.ULTRA, "auto": "auto"},
                  "frame_rate": {**{w: f"frame_rate:{i}" for w, i in _RATE_WORD.items()}, "auto": "auto"},
                  "speed": {"slower": "slower", "faster": "faster", "normal": "speed:normal"},
                  "size": {"bigger": "bigger", "larger": "bigger", "smaller": "smaller", "biggest": "size:max", "smallest": "size:min"},

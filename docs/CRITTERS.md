@@ -1728,6 +1728,13 @@ fifth, added by this list:
   (`jarvis_kokoro.NEVER_FOR_ANIMALS`).
 - **Measure:** `python3 tools/shader_size.py`, and render it.
 
+A sixteenth **character** is less: its `.sksl` (small) and `full/` twin, a row
+in `gen_critters.py`'s `COUNCIL`, its table and `stand` in `critter-council.js`
+and `CouncilPose.kt`, a `councilFace({...})`, an `object ... : CouncilFace`,
+its place in `face-scene.js`, its clothes' fit in `wear/fits_council.sksl`, and
+its rows in `jarvis_face_extras.py` (`CHARACTERS`, `OWN`, `HOME`, `PEOPLE`) and
+`jarvis_voices.py`.
+
 ### The animals' voices on Kokoro v1.0 (2026-09-29)
 
 The built-in voice pack can now be Kokoro v1.0 (`docs/JARVIS-API.md` section
@@ -1791,6 +1798,79 @@ by the app's minimum Android version.
 
 If the pose script itself fails to load, the flat sticker still draws the
 animal, still and neutral, rather than an empty square.
+
+## The fifteen characters (2026-12-24)
+
+The owner asked for characters as well as animals: *"All fifteen"*. Seven are
+people (Steward, Archivist, Navigator, Breakwater, Keystone, Whiz, Headliner);
+eight are not (Oracle, Prism, Knight, Diver, Moon Herald, Rainmaker, Olympian,
+Vanguard). All are original. They are critters in every way above - a pose in
+each of the eight states, three moves of their own, a mouth that follows the
+voice, clothes, places, holidays, tricks - with these differences:
+
+- **One skeleton, fifteen characters.** `critter-council.js` (and its Kotlin
+  copy, `CouncilPose.kt`) holds one body with two real arms and hands; each
+  character is a table and a `stand` function on top of it. `council_*.sksl`
+  is the shared half of their drawings.
+- **Two drawings each** (the owner: *"Give the less restrictions"*). The PC
+  draws the full one, with no size limit. The phone draws a smaller one that
+  fits Android's limit (`tools/shader_size.py`, 60,000). `gen_critters.py`
+  makes both. On the PC the small one is the stand-in: while the full one is
+  being built, at Lower, and on the little cards.
+- **The orb is off** until it is switched on ("hold your orb").
+- **Skin tone** for the seven people: ten depths, each warm, neutral or cool,
+  kept for each of them. `SKIN_TONES` in `faces.html`, `SkinTone.kt` on the phone.
+- **They come closer when small** (`councilFrame`, `CouncilPose.frame`): whole
+  from 200 pixels up, the head and shoulders on the smallest.
+- **Quiet clothes.** The serious ones wear a hat or scarf in darker colours,
+  and a wreath where an animal gets a paper hat. The hat itself is one pick away.
+
+**Ultra** is a level above Maximum on the PC, for these fifteen only: 3x3
+samples instead of 2x2, up to 4,096 pixels instead of 2,400, real shadows from
+hands, hair and glasses, and darker creases. It is three to five times the
+work of Maximum (measured by counting the drawing's steps, not on a real
+card). It is only ever picked by its name, in Settings or by asking ("use
+ultra"; on the phone Atlas says it is the PC's): Auto adjust never climbs to
+it, and "make it sharper" stops at Maximum. If the card falls behind, the face drops
+to Maximum by itself and tries again later. An animal at Ultra is drawn at
+Maximum; the same few lines (`ULTRA` in `gen_critters.py`) would give the
+animals the shadows too, if the owner wants that.
+
+**By asking**, typed or in Atlas Live, on the phone and the PC, with no AI
+model needed (`hear` in `jarvis_face_extras.py`): being one of them ("be the
+knight"), the orb ("lose the orb"), skin in small steps ("a bit darker", right
+after one changed), outfits, places, each move by its name ("take a bow",
+"do the knight's salute") and "what can I change on the knight?". The answers
+come from the same tables as the studio, so what does not apply is said ("the
+oracle has no skin to change"). `MOVES` lists every face's moves in the order
+of `tricks` in `critter-*.js`; `test_face_extras.py` holds the two equal. When
+Atlas reads a freer sentence with its AI model, `change_setting` reaches the
+same options (`from_setting`).
+
+**Not built: reacting to music and videos.** The poses leave a place for it:
+`uFootL`, `uFootR` and `uAway` are named in `critter-council.js`'s header, and
+a move is one more entry in a character's list.
+
+**Never tried yet on a real Pixel or on the owner's PC.** What was checked is
+the test browser, the phone's emulator pictures and the tests: that both apps
+pose alike to the last digit the tests keep, that every drawing builds and fits.
+
+## Every screen (2026-12-24)
+
+The owner: *"Make sure that the face models in general adapt properly to the
+screen of the PC as well"*. `tests/face-screens.mjs` holds this for a
+character, an animal and a classic face:
+
+- a face is a whole square in a wide, a tall or a tiny window, never stretched;
+- it is drawn on the screen's own pixels at 100, 125, 150 and 200 per cent. An
+  animal or a character has up to 2,400 a side (it was 1,800, soft on a 4K
+  screen filled by one face);
+- dragged to another monitor, it is redrawn for that one's scale and refresh
+  rate. The browser says nothing when only those change, so the page asks
+  (`screenMoved`);
+- the Faces window reads its screen's rate right. It used to divide by the
+  frames it skipped, so a window drawing every second refresh believed in
+  120, then 240, then 958 Hz, and drew the small cards twice a second.
 
 ## The sky behind the animals (sun, moon and weather)
 

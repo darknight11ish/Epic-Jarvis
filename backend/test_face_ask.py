@@ -256,8 +256,8 @@ ASKS = (
     ("what color are you when you're listening", {}, ("orange",)),
     ("what color are you when you need my approval", {}, ("gold",)),
     ("what colors do you use", {}, ("listening", "thinking", "error")),
-    ("what can i change about your face", {}, ("wear", "place", "colors")),
-    ("what can i change on the knight", {}, ("orb",)),
+    ("what can i change about your face", {}, ("wears", "How much it moves", "colors")),
+    ("what can i change on the knight", {}, ("orb", "How much it moves", "Ultra")),
     ("what are your face settings", {"item": "beanie"}, ("Movement is Full", "beanie", "Helpers")),
 )
 for text, before, words in ASKS:
@@ -315,6 +315,12 @@ for setting, value, key, want in (("movement", "gentle", "movement", "gentle"), 
     out = got[1]() if got and got[1] else None
     check(f"change_setting {setting} = {value}", out is not None and out.ok and state()[key] == want, got and (got[0], out))
 fresh()
+# The fifteen characters' own words through the same tool.
+fresh()
+for setting, value, want in (("knight's outfit", "scarf", "scarf"), ("skin tone", "darker", "skin"), ("orb", "off", "orb"), ("trick", "wave", "")):
+    got = AG._face_change(setting, value, Watch())
+    out = got[1]() if got and got[1] else None
+    check(f"change_setting {setting} = {value}: answered in words", out is not None and bool(out.said), got and (got[0], out))
 words, run = AG._face_change("outfit", "tuxedo", Watch())
 check("a value it does not have: what there is, and nothing changes", run is None and "beanie" in words.lower() or "wearing" in words.lower(), words)
 words, run = AG._face_change("frame rate", "120", Watch())

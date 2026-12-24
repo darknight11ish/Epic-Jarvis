@@ -46701,7 +46701,8 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   "plain"|"default"}`. The reply is `{ok, said | error, view, changed}`. No
   card: these only change how the face looks, and it can be undone.
 - **`extras`**, also carried as `animal.extras` in `GET /api/appearance`, is
-  `{v, now, coming, away_until, trick}`. `now` is what the face shows at this
+  `{v, now, coming, away_until, trick}`. `trick` is `{n, at, move?}`: `move` is
+  one asked for by name, counted from 0; without it, the next in turn. `now` is what the face shows at this
   moment (`place`, `item`, `why`, `holiday`, `ask`?); the apps put it aside for
   an approval, an error or a serious moment. A change rings the `appearance`
   event.
@@ -46714,6 +46715,9 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   your home", "you choose the outfit", "why are you wearing that?", "turn off holiday
   looks", "hang out on my screen", "go away for an hour", "show two helpers",
   "do a trick", "turn off all the extras" (`jarvis_quick`, intent `face_extra`).
+  Since 2026-12-24 also "be the knight", "lose the orb", "a bit darker" (just
+  after a skin tone changed), "take a bow", "what can I change on the knight?";
+  the AI model reaches the same options with `change_setting`.
 - **In everyday words, and reading it back** (2026-12-24, `jarvis_face_ask.py`),
   typed and in Atlas Live alike. It is asked only when no other reader claimed
   the sentence. Small steps ("move a bit less", "one more helper", "stay

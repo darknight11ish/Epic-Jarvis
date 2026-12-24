@@ -58,8 +58,10 @@ TUNINGS = [
 
 def render() -> str:
     view = AN.view()
+    # What both apps do. Ultra is the desktop's alone (its own tests hold it).
+    SHARED = [c for c in AN.DEVICE_CHANGES if c != AN.ULTRA]
     steps = [{"from": t, "change": c, **AN.step_device(t, c)}
-             for t in TUNINGS for c in AN.DEVICE_CHANGES]
+             for t in TUNINGS for c in SHARED]
     # Size and speed (owner, 2026-12-12): each app's own ladder of sizes.
     ladders = {"desktop": (AN.DESKTOP_SIZES, AN.DESKTOP_SIZE_DEFAULT),
                "phone": (AN.PHONE_SIZES, AN.PHONE_SIZE_DEFAULT)}
@@ -70,7 +72,8 @@ def render() -> str:
         look_steps += [{"app": app, "from": lk, "change": c, **AN.step_look(lk, c, sizes, default)}
                        for lk in starts for c in AN.LOOK_CHANGES]
     doc = {"view": view, "missing": AN.MISSING, "defaults": AN.DEFAULTS,
-           "device_changes": list(AN.DEVICE_CHANGES), "device_said": AN.DEVICE_SAID,
+           "device_changes": SHARED,
+           "device_said": {k: w for k, w in AN.DEVICE_SAID.items() if k != AN.ULTRA},
            "steps": steps, "look_changes": list(AN.LOOK_CHANGES),
            "phone_changes": list(AN.PHONE_CHANGES),
            "speeds": [[sp, w] for sp, w in AN.SPEEDS],

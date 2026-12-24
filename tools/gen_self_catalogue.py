@@ -52,7 +52,7 @@ def faces() -> list:
     listed = re.search(r"val all: List<Face> = listOf\((.*?)\)", phone_src, re.S).group(1)
     phone = set()
     for obj in re.findall(r"\w+", listed):
-        m = (re.search(rf"^object {obj} : CritterFace\(\"[^\"]+\", \"([^\"]+)\"", phone_src, re.M)
+        m = (re.search(rf"^object {obj} : (?:Critter|Council)Face\(\"[^\"]+\", \"([^\"]+)\"", phone_src, re.M)
              or re.search(rf"^object {obj} :.*?override val name = \"([^\"]+)\"", phone_src, re.M | re.S))
         phone.add(m.group(1))
     return _both(desk, phone)

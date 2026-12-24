@@ -1527,7 +1527,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1557,7 +1557,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1584,7 +1584,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1611,7 +1611,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1638,7 +1638,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1665,7 +1665,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1692,7 +1692,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1719,7 +1719,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1746,7 +1746,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1773,7 +1773,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1800,7 +1800,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1827,7 +1827,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1854,7 +1854,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1881,7 +1881,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1908,7 +1908,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1935,7 +1935,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1962,7 +1962,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -1989,7 +1989,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -2016,7 +2016,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -2043,7 +2043,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -2070,7 +2070,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -2097,7 +2097,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -2124,7 +2124,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,
@@ -2151,7 +2151,7 @@
    "render": {
     "supersample_max": 2.0,
     "target_fps": 60,
-    "max_px": 1800,
+    "max_px": 2400,
     "fit": 1.0
    },
    "archived": false,

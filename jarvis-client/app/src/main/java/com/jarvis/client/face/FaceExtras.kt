@@ -37,6 +37,8 @@ data class FaceExtras(
     val trickAt: Double,
     /** "Change the look?" - the PC is waiting for a yes or no; null: it is not. */
     val ask: String? = null,
+    /** The trick asked for by name ("take a bow"), counted from 0; -1: the next in turn. */
+    val trickMove: Int = -1,
 ) {
     fun on(id: String): Boolean = v[id] == true
     fun pick(id: String): String = v[id] as? String ?: ""
@@ -59,6 +61,7 @@ data class FaceExtras(
                 awayUntil = o.num("away_until"),
                 trickN = trick?.num("n")?.toLong() ?: 0L, trickAt = trick?.num("at") ?: 0.0,
                 ask = (now["ask"] as? JsonObject)?.text("question")?.takeIf { it.isNotBlank() },
+                trickMove = if (trick?.get("move") == null) -1 else trick.num("move").toInt(),
             )
         }
     }
@@ -125,17 +128,21 @@ object ExtrasNow {
         private set
     @Volatile var trickAt: Long = 0L
         private set
+    /** Which one, when it was asked for by name; -1: the next in turn. */
+    @Volatile var trickMove: Int = -1
+        private set
     private var heard: Long? = null
 
     /** The PC's `extras` arrived. A trick asked for in chat plays once - never an old one on opening. */
     @Synchronized
     fun apply(x: FaceExtras?, nowMs: Long = System.currentTimeMillis(), now: Long = System.nanoTime()) {
         doc = x ?: return
-        if (heard != null && x.trickN != heard && abs(nowMs / 1000.0 - x.trickAt) < 20) trick(now)
+        if (heard != null && x.trickN != heard && abs(nowMs / 1000.0 - x.trickAt) < 20) trick(now, x.trickMove)
         heard = x.trickN
     }
 
-    fun trick(now: Long = System.nanoTime()) {
+    fun trick(now: Long = System.nanoTime(), move: Int = -1) {
+        trickMove = move
         trickN++
         trickAt = now
     }
@@ -167,7 +174,7 @@ object ExtrasNow {
     /** Off the screen for now ("go away for an hour"). */
     fun away(nowMs: Long = System.currentTimeMillis()): Boolean = (doc?.awayUntil ?: 0.0) > nowMs / 1000.0
 
-    internal fun resetForTest() { doc = null; heard = null; trickN = 0; trickAt = 0; watch = FaceWatch.OFF; watchEnding = false }
+    internal fun resetForTest() { doc = null; heard = null; trickN = 0; trickAt = 0; trickMove = -1; watch = FaceWatch.OFF; watchEnding = false }
 }
 
 /** The end of a scarf, a bell, a pompom: a soft spring behind the head (the desktop's wearSway). */
@@ -322,7 +329,8 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
         hide = to(hide, if (alone && !grave) 1f else 0f, 0.4f)
 
         val ago = if (now.trickAt == 0L) CritterPose.NEVER else (nowNs - now.trickAt) / 1e9f
-        val k = if (trickLens.isEmpty()) -1 else ((now.trickN - 1).coerceAtLeast(0) % trickLens.size).toInt()
+        val nth = if (now.trickMove >= 0) now.trickMove.toLong() else (now.trickN - 1).coerceAtLeast(0)
+        val k = if (trickLens.isEmpty()) -1 else (nth % trickLens.size).toInt()
         val play = k >= 0 && ago >= 0f && ago < trickLens[k] && !still && !serious
         f = ExtraFrame(
             place, placeR, clock, moving, hol, holR, item, itemR, itemHol,

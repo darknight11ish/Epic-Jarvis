@@ -3955,9 +3955,12 @@ def match(text, now: Optional[float] = None,
     # (jarvis_self_catalogue.py, 2026-12-21). LAST on purpose: it only takes a
     # sentence every other reader left (or could only call unknown), and only
     # when the catalogue can answer.
-    if got is None or got.name == "feature_unknown":
+    # (And "do you have a send file to phone tool?": it names one tool outright,
+    # which a reader of features had answered with another feature's switch.)
+    if got is None or got.name in ("feature_unknown", "capability_answer"):
         listed = _self_catalogue(_catalogue_words(text))
-        if listed is not None:
+        if listed is not None and (got is None or got.name == "feature_unknown"
+                                   or (listed.f.get("ask"), listed.f.get("kind")) == ("have", "tool")):
             return listed
     # THE ONE FAMILY-WIDE GATE (2026-11-22, the external review's ruling): a
     # capability explanation may answer only a QUESTION that names no concrete
@@ -11840,7 +11843,15 @@ def _face_look_fallback(text, said: Optional[str]) -> Optional[Intent]:
         if not (said or "").startswith("Did you mean") or len(set(offered)) != 1:
             return None
         return _face_look_intent(normalize_spoken_command(offered[0]))
-    return _face_look_intent(s) or _face_look_typo(s)
+    return _face_look_intent(s) or _face_extra(s, said) or _face_sharp_after(s, said) or _face_look_typo(s)
+
+
+def _face_sharp_after(s: str, said: Optional[str]) -> Optional[Intent]:
+    """"Even sharper", "a bit softer", right after the sharpness changed."""
+    if not re.match(r"Done - (?:one step (?:sharper|softer)|sharpness)", said or ""):
+        return None
+    m = re.fullmatch(r"(?:make\s+(?:it|that)\s+)?(?:(?:a\s+(?:bit|little|touch)|even|still|one\s+step)\s+)?(sharper|crisper|softer|less\s+sharp)", s)
+    return Intent("animal_device", {"change": "sharper" if m[1] in ("sharper", "crisper") else "softer"}) if m else None
 
 
 def _run_face_look_ask(f: dict) -> Result:
@@ -25017,7 +25028,7 @@ _BEASTS = _BEAST + r"(?:'s|s')?"
 #: The face itself may be named too, for the per-device look ("make the face
 #: sharper", "make the face smaller") - the robot and the other faces have
 #: sharpness, size and speed as much as the animals do.
-_FACE_NAMED = r"(?:" + _BEAST + r"|(?:the\s+|atlas'?s?\s+)?face)"
+_FACE_NAMED = r"(?:" + _BEAST + r"|(?:the\s+|your\s+|atlas'?s?\s+)?face)"
 
 _STILL_ON = re.compile(
     r"keep\s+" + _BEAST + r"\s+still"
@@ -25064,7 +25075,7 @@ _RATE_WORD = {"30": "30", "thirty": "30", "60": "60", "sixty": "60", "90": "90",
               "ninety": "90", "120": "120", "a hundred and twenty": "120",
               "one hundred and twenty": "120", "max": "max", "maximum": "max"}
 _DEV_MAKE = re.compile(
-    r"make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+(sharper|crisper|clearer|more\s+detailed"
+    r"make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+(?:(?:a\s+(?:tiny\s+)?(?:bit|little|touch)|even|slightly|much)\s+)?(sharper|crisper|clearer|more\s+detailed"
     r"|softer|less\s+sharp|blurrier|smoother|less\s+smooth|choppier)"
     r"|make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+as\s+sharp\s+as\s+(?:it\s+can(?:\s+be)?|possible)")
 #: "Sharpness" alone is the face's own word; "quality", "resolution" and
@@ -25082,6 +25093,17 @@ _DEV_AUTO = re.compile(
     r"|let\s+" + _BEAST + r"\s+(?:pick|choose|adjust)\s+(?:its\s+own\s+)?(?:sharpness(?:\s+and\s+"
     r"frame\s?rate)?|quality|settings)(?:\s+(?:itself|automatically))?"
     r"|(?:set|put)\s+(?:the\s+)?(?:" + _BEASTS + r"\s+)?(?:sharpness|quality)\s+(?:back\s+)?to\s+auto(?:matic)?")
+
+#: The PC's own Ultra level (2026-12-24). "Ultra" alone may be an AI model's
+#: name, so "use ultra" gives way to one that is here.
+_DEV_ULTRA = re.compile(
+    r"(?P<bare>(?:use|try|switch\s+to|go\s+to|turn\s+on|enable)\s+ultra)"
+    r"|(?:(?:use|try|switch\s+to|go\s+to|turn\s+on|enable|i\s+want|give\s+me)\s+)?(?:the\s+)?ultra\s+(?:quality|sharpness|detail|level|graphics|sharp|resolution)"
+    r"(?:\s+(?:on|for)\s+" + _FACE_NAMED + r")?"
+    r"|(?:use|turn\s+on|try)\s+ultra\s+(?:on|for)\s+" + _FACE_NAMED
+    + r"|(?:make|set|put|draw)\s+" + _FACE_NAMED + r"\s+(?:to\s+|on\s+|in\s+|at\s+)?ultra(?:\s+(?:sharp|quality|detail|sharpness|level))?"
+    r"|(?:set|change|put|switch|turn)\s+" + _DEV_WHAT + r"\s+(?:up\s+)?(?:to|on)\s+ultra")
+_DEV_NO_ULTRA = re.compile(r"(?:turn\s+off|stop\s+using|disable|leave|no\s+more)\s+ultra(?:\s+(?:quality|sharpness|detail|level|graphics))?")
 
 #: The face's size and speed (owner, 2026-12-12: "make the face smaller",
 #: "slow it down"). Per device, like sharpness: jarvis_animal.LOOK_CHANGES.
@@ -25144,14 +25166,17 @@ def _source_of(word: str) -> Optional[str]:
     return None
 
 
-def _face_extra(s: str) -> Optional[Intent]:
+def _face_extra(s: str, said: Optional[str] = None) -> Optional[Intent]:
     """What the face wears, where it is, hanging out, holidays, helpers:
     jarvis_face_extras.hear reads the sentence against its own table."""
     try:
         import jarvis_face_extras as FE
-        got = FE.hear(s)
+        got = FE.hear(s, said or "")
     except Exception:
         return None
+    if got and "face" in got:
+        # "Be the knight": the same change as "use the knight face".
+        return Intent("settings_choice", {"key": "face", "value": got["face"]}) if _face_named(got["face"]) else None
     return Intent("face_extra", {"body": got}) if got else None
 
 
@@ -25184,6 +25209,11 @@ def _animal(s: str) -> Optional[Intent]:
     # Per device: sharpness and frame rate.
     if _DEV_AUTO.fullmatch(s):
         return Intent("animal_device", {"change": "auto"})
+    m = _DEV_ULTRA.fullmatch(s)
+    if m and not (m["bare"] and _resolve_model("ultra")):
+        return Intent("animal_device", {"change": "sharpness:ultra"})
+    if _DEV_NO_ULTRA.fullmatch(s):
+        return Intent("animal_device", {"change": "sharpness:max"})
     m = _DEV_MAKE.fullmatch(s)
     if m:
         w = m.group(1)
@@ -48841,7 +48871,7 @@ def _run_settings_card_mode(f: dict, peer, local,
 
 
 def _run_animal(n: str, f: dict, peer, local,
-                conversation: Optional[str] = None) -> Result:
+                conversation: Optional[str] = None, client_surface: Optional[str] = None) -> Result:
     """Animal options by asking - the same functions the switches call, so
     the same rules: the shared switches and the sun and moon at once, the
     weather off or Home Assistant at once, Open-Meteo ONE approval card
@@ -48862,7 +48892,9 @@ def _run_animal(n: str, f: dict, peer, local,
             said = AN.DEVICE_SAID[f["change"]]
         except Exception:
             return Result(ANIMAL_MISSING, n)
-        if f["change"] in AN.PHONE_CHANGES and _client_surface(peer, local, None) != "phone":
+        if f["change"] == "sharpness:ultra" and _client_surface(peer, local, client_surface) == "phone":
+            return Result(AN.ULTRA_PC_ONLY, n)
+        if f["change"] in AN.PHONE_CHANGES and _client_surface(peer, local, client_surface) != "phone":
             import jarvis_face_ask as FA
             return Result(FA.tell({"topic": "phone_only", "change": f["change"]}), "face_tell")
         return Result(said, n, face_tuning=f["change"])
@@ -50528,7 +50560,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n == "feature_switch_refused":
         return _run_feature_switch_refused(f)
     if n.startswith("animal_") or n in ("face_extra", "face_tell", "face_color"):
-        return _run_animal(n, f, peer, local, conversation=conversation)
+        return _run_animal(n, f, peer, local, conversation=conversation, client_surface=client_surface)
     if n == "manner_from_now_on":
         return _run_from_now_on(f, conversation, temporary)
     if n == "answer_style_set":
@@ -53478,9 +53510,10 @@ def newest_jarvis_words(body) -> Optional[str]:
     part is skipped - and the words are never acted on by themselves
     (`_settings_follow_up` resolves at most one named setting from them).
     """
-    if not isinstance(body, dict):
-        return None
-    msgs = body.get("messages")
+    # The whole request, or its messages alone: `answer` and `_answer_multi`
+    # hold only the list, and until 2026-12-24 that read as "nothing said", so
+    # no follow-up worked in a real chat.
+    msgs = body.get("messages") if isinstance(body, dict) else body
     if not isinstance(msgs, list):
         return None
     for m in reversed(msgs):
