@@ -254,7 +254,7 @@ _SHADES = {"very dark": 1, "darkest": 1, "dark": 2, "deep": 2, "deeper": 2, "dar
            "pale": 5, "soft": 5, "pastel": 5, "very light": 5}
 #: The calm states, with what they are called in an answer.
 CALM = (("idle", "resting"), ("listening", "listening"), ("thinking", "thinking"), ("speaking", "talking"))
-_STATE_SAID = {**dict(CALM), "standby": "asleep", "approval": "waiting for your yes", "error": "something went wrong", "banked": "keeping quiet"}
+_STATE_SAID = {**dict(CALM), "standby": "asleep", "approval": "waiting for your yes", "error": "telling you something went wrong", "banked": "keeping quiet"}
 _STATE_WORDS = (
     ("approval", r"approvals?|waiting(?:\s+(?:for\s+(?:me|my\s+(?:yes|answer|approval))|on\s+me))?|(?:need|needs|asking\s+for)\s+(?:me|my\s+(?:yes|approval))"),
     ("error", r"errors?|(?:something|anything)\s+(?:goes\s+wrong|went\s+wrong|breaks|fails)|an\s+error"),
