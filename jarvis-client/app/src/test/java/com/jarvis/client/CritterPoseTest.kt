@@ -8,6 +8,7 @@ import com.jarvis.client.face.OtterPose
 import com.jarvis.client.face.OwlPose
 import com.jarvis.client.face.RobotPose
 import com.jarvis.client.face.CatPose
+import com.jarvis.client.face.Council
 import com.jarvis.client.face.CubPose
 import com.jarvis.client.face.PenguinPose
 import com.jarvis.client.face.AxolotlPose
@@ -45,6 +46,8 @@ class CritterPoseTest {
      * same moves to 0.25 at full precision.
      */
     private val CUBS = setOf("cat", "penguin", "axolotl", "dragon")
+    /** Read at clocks of their own too, and with hands that turn sums of several of its numbers. */
+    private val COUNCIL = Council.all.keys
     private fun jump(id: String) = if (id in CUBS) 0.6f else 0.25f
     private val ALL_ANIMALS = listOf("redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon")
 
@@ -69,7 +72,8 @@ class CritterPoseTest {
             "penguin" -> PenguinPose::pose
             "axolotl" -> AxolotlPose::pose
             "dragon" -> DragonPose::pose
-            else -> error("no Kotlin pose for '$species' - add one, or drop it from tools/gen_critters.py")
+            else -> Council.all[species]?.let { it::pose }
+                ?: error("no Kotlin pose for '$species' - add one, or drop it from tools/gen_critters.py")
         }
 
     private fun overlayOf(species: String): (FloatArray, Float, Float, Float) -> FloatArray = when (species) {
@@ -82,6 +86,7 @@ class CritterPoseTest {
         "penguin" -> PenguinPose::overlay
         "axolotl" -> AxolotlPose::overlay
         "dragon" -> DragonPose::overlay
+        in COUNCIL -> Council.all.getValue(species)::overlay
         else -> error("no Kotlin pose for '$species'")
     }
 
@@ -95,13 +100,14 @@ class CritterPoseTest {
         "penguin" -> PenguinPose::uniforms
         "axolotl" -> AxolotlPose::uniforms
         "dragon" -> DragonPose::uniforms
+        in COUNCIL -> Council.all.getValue(species)::uniforms
         else -> error("no Kotlin pose for '$species'")
     }
 
     @Test
     fun `every pose matches the desktop's`() {
         val species = cases.map { it.jsonObject["species"]!!.jsonPrimitive.content }.toSet()
-        assertEquals("the fixture should cover every animal and the robot", ALL_ANIMALS.toSet(), species)
+        assertEquals("the fixture should cover every animal, the robot and the fifteen", ALL_ANIMALS.toSet() + COUNCIL, species)
         assertTrue("the fixture should cover every state", cases.size >= 4 * 8 * 5)
         for (c in cases) {
             val o = c.jsonObject
@@ -165,11 +171,23 @@ class CritterPoseTest {
                     // rounding.
                     assertTrue(
                         "$name[$i] is ${g[i]} on the phone and ${w[i]} on the desktop ($where)",
-                        abs(g[i] - w[i]) < if (sp in CUBS) 4e-3f else 2e-3f,   // (see CUBS)
+                        abs(g[i] - w[i]) < tolerance(sp, name, i, w[i]),
                     )
                 }
             }
         }
+    }
+
+    /**
+     * How far apart the two apps' numbers may be. A bone's "one over its length
+     * squared" (uFore, uUp, uThumb, uTip: about 15 to 700) is held to a share of
+     * itself instead: a thousandth of 700 is not a thousandth of a picture.
+     */
+    private fun tolerance(sp: String, name: String, i: Int, want: Float): Float = when {
+        sp in COUNCIL && i == 3 && (name.startsWith("uFore") || name.startsWith("uUp") || name.startsWith("uThumb") || name.startsWith("uTip")) ->
+            maxOf(4e-3f, abs(want) * 5e-3f)
+        sp in CUBS || sp in COUNCIL -> 4e-3f   // (see CUBS)
+        else -> 2e-3f
     }
 
     /**
@@ -224,6 +242,7 @@ class CritterPoseTest {
             attention = f("attention", 1f), phraseDue = f("phraseDue", Float.NaN),
             trick = o?.get("trick")?.jsonArray?.get(0)?.jsonPrimitive?.float?.toInt() ?: -1,
             trickAgo = o?.get("trick")?.jsonArray?.get(1)?.jsonPrimitive?.float ?: CritterPose.NEVER,
+            orb = f("orb", 0f), worn = o?.get("worn")?.jsonPrimitive?.content ?: "",
         )
     }
 
@@ -249,7 +268,7 @@ class CritterPoseTest {
             "penguin" to { s, t, o -> PenguinPose.busy(s, t, null, o) },
             "axolotl" to { s, t, o -> AxolotlPose.busy(s, t, null, o) },
             "dragon" to { s, t, o -> DragonPose.busy(s, t, null, o) },
-        )
+        ) + Council.all.mapValues { (_, c) -> { s: FaceState, t: Float, o: CritterPose.Opts? -> c.busy(s, t, null, o) } }
         assertEquals(phone.keys, busy.keys)
         val idle0 = o["busy_att0"]!!.jsonObject
         assertEquals(phone.keys, idle0.keys)
@@ -272,7 +291,7 @@ class CritterPoseTest {
             "redpanda" to CritterPose::gesturing, "pygmyowl" to OwlPose::gesturing, "seaotter" to OtterPose::gesturing,
             "monkey" to MonkeyPose::gesturing, "robot" to RobotPose::gesturing,
             "cat" to CatPose::gesturing, "penguin" to PenguinPose::gesturing, "axolotl" to AxolotlPose::gesturing, "dragon" to DragonPose::gesturing,
-        )
+        ) + Council.all.mapValues { (_, c) -> { t: Float -> c.gesturing(t) } }
         assertEquals(phoneG.keys, gest.keys)
         for ((sp, fn) in phoneG) {
             val want = gest[sp]!!.jsonPrimitive.content
@@ -326,7 +345,9 @@ class CritterPoseTest {
             "DRAGON" to (CritterShaders.DRAGON to DragonPose.uniforms(
                 DragonPose.pose(FaceState.IDLE, FaceState.IDLE, 5f, 1f, 0f),
             ).keys),
-        )
+        ) + Council.all.map { (id, c) ->
+            id to (councilShader(id) to c.uniforms(c.pose(FaceState.IDLE, FaceState.IDLE, 5f, 1f, 0f)).keys)
+        }
         for ((const, pair) in shaders) {
             val (src, names) = pair
             for (n in names + host) {
@@ -335,6 +356,17 @@ class CritterPoseTest {
                     Regex("""uniform\s+\w+\s+$n\s*;""").containsMatchIn(src),
                 )
             }
+        }
+    }
+
+    /** One of the fifteen's drawings, by its face id. */
+    private fun councilShader(id: String): String = with(CritterShaders) {
+        when (id) {
+            "steward" -> STEWARD; "archivist" -> ARCHIVIST; "navigator" -> NAVIGATOR; "oracle" -> ORACLE; "prism" -> PRISM
+            "knight" -> KNIGHT; "breakwater" -> BREAKWATER; "keystone" -> KEYSTONE; "diver" -> DIVER; "whiz" -> WHIZ
+            "moonherald" -> MOON_HERALD; "rainmaker" -> RAINMAKER; "headliner" -> HEADLINER; "olympian" -> OLYMPIAN
+            "vanguard" -> VANGUARD
+            else -> error("no drawing for '$id'")
         }
     }
 
@@ -601,8 +633,8 @@ class CritterPoseTest {
     }
 
     @Test
-    fun `all eight animals and the robot are offered`() {
-        for (id in ALL_ANIMALS) {
+    fun `all eight animals, the robot and the fifteen characters are offered`() {
+        for (id in ALL_ANIMALS + COUNCIL) {
             assertTrue("$id is not in Faces.all", Faces.all.any { it.id == id })
         }
     }

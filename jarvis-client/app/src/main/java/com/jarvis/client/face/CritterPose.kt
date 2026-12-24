@@ -507,6 +507,9 @@ object CritterPose {
         val trickAgo: Float = NEVER,
         /** The four cubs sit as the panda does but do their own small things (CubPose): the panda's are off. */
         internal val plain: Boolean = false,
+        /** The fifteen characters' own (CouncilPose): how much of the orb there is, eased (0: none), and what is worn (its id). */
+        val orb: Float = 0f,
+        val worn: String = "",
     ) {
         /** The weights clamped, and each moment turned into the clock [now] minus it (the desktop's optsOf). */
         internal fun norm(now: Float): Opts {
@@ -525,6 +528,7 @@ object CritterPose {
                 atClock = true,
                 attention = clamp(attention, 0f, 1f), phraseAhead = ahead,
                 trick = trick, trickAgo = at(trickAgo), plain = plain,
+                orb = clamp(orb, 0f, 1f), worn = worn,
             )
         }
         /** How much of the idle happenings and talking gestures is left. */
@@ -1457,6 +1461,8 @@ object CritterPose {
         val bouncy: BooleanArray,
         val cut: FloatArray = FloatArray(hl.size) { Float.NaN },
         val own: BooleanArray = BooleanArray(hl.size),
+        /** Angles that settle whichever way round is shorter (the desktop's "short"). */
+        val short: BooleanArray = BooleanArray(hl.size),
     ) {
         /** Index of the painted lid's number (its slope is the next); -1: this pose has no lid. */
         var lid: Int = -1
@@ -1622,6 +1628,9 @@ object CritterPose {
             val c = half.cut[j]
             if (!c.isNaN()) {
                 x0 = below(on.a[j], c) - below(nwA[j], c)
+                v0 = (turn(on.a[j] - onB[j]) - turn(nwA[j] - nwB[j])) / FD
+            } else if (half.short[j]) {
+                x0 = turn(x0)
                 v0 = (turn(on.a[j] - onB[j]) - turn(nwA[j] - nwB[j])) / FD
             }
             outA[j] = cur[j] + offset(x0, v0, hl, half.bouncy[j], s)

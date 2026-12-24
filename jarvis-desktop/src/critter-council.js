@@ -41,15 +41,15 @@
 (function (root) {
   "use strict";
   const C = root.CritterPose, X = C.util;
-  const { makePose, clamp, smooth, ease, rx, ry, rz, mul, apply, add: plus, wave, bump, happeningV, playingV, cuteAt,
+  const { makePose, clamp, smooth, ease, rx, ry, rz, mul, apply, add: plus, wave, bump, happeningV, cuteAt,
           cuteBusy, cuteOf, cuteQuiet, focusOf, focusEndOf, petOf, optsOf, mods, phaseOf, fullTurn, overlayAt, invRow, TAU,
           switchE, pandaWake, pandaHalf, mouthOf, AWAKE, S_CUTE, S_EVENT } = X;
   const PANDA = C.species.redpanda;
 
-  // What a character's pose has besides the panda's: its hands (where, which
-  // way the fingers point, which way the palm faces, how curled), the orb, its
+  // What a character's pose has besides the panda's: its hands (where, how
+  // they are turned, how curled), the orb, its
   // own moving part (f0..f3: each drawing says what), and how it is carried.
-  const HANDS = ["Lx", "Ly", "Lz", "Rx", "Ry", "Rz", "fLx", "fLy", "fLz", "nLx", "nLy", "nLz", "cL", "fRx", "fRy", "fRz", "nRx", "nRy", "nRz", "cR"];
+  const HANDS = ["Lx", "Ly", "Lz", "Rx", "Ry", "Rz", "qL0", "qL1", "qL2", "qL3", "cL", "qR0", "qR1", "qR2", "qR3", "cR"];
   const OWN = HANDS.concat(["ox", "oy", "oz", "orb", "f0", "f1", "f2", "f3", "glow", "slant", "wide", "yaw", "x", "y", "z"]);
   const KEYS = PANDA.KEYS.concat(OWN);
   const SEAT_Y = -0.93, SLOT = 16;
@@ -72,19 +72,37 @@
   function L3(P, x, y, z, k) { if (k === undefined) k = 1; P.Lx += (x - P.Lx) * k; P.Ly += (y - P.Ly) * k; P.Lz += (z - P.Lz) * k; }
   function R3(P, x, y, z, k) { if (k === undefined) k = 1; P.Rx += (x - P.Rx) * k; P.Ry += (y - P.Ry) * k; P.Rz += (z - P.Rz) * k; }
   function O3(P, x, y, z, k) { if (k === undefined) k = 1; P.ox += (x - P.ox) * k; P.oy += (y - P.oy) * k; P.oz += (z - P.oz) * k; }
-  // How a hand is held: the way the fingers point, the way the palm faces, and
-  // the curl (0 flat .. 1 a fist). GG: both hands, the left one mirrored.
+  // How a hand is held: the way the fingers point (f), the way the palm faces
+  // (n), and the curl (0 flat .. 1 a fist). Kept as a turn (a quaternion), not as
+  // two directions, so a hand going from palm-in to palm-out turns over on its
+  // way: two opposite directions mixed half and half are no direction at all, and
+  // the hand would flip in one frame. Every turn a hand here makes is kept on one
+  // side (LEFT, RIGHT: found by trying - no two are more than 180 degrees apart).
+  const LEFT = [0.85, -0.51, 0.09, 0.04], RIGHT = [0.06, -0.50, -0.80, 0.32];
+  /** The turn whose columns are across (f x n), f and n (squared up to f), on `side`'s side. */
+  function held(fx, fy, fz, nx, ny, nz, side) {
+    const a = Math.hypot(fx, fy, fz); fx /= a; fy /= a; fz /= a;
+    const d = fx * nx + fy * ny + fz * nz; nx -= d * fx; ny -= d * fy; nz -= d * fz;
+    const b = Math.hypot(nx, ny, nz); nx /= b; ny /= b; nz /= b;
+    const x = fy * nz - fz * ny, y = fz * nx - fx * nz, z = fx * ny - fy * nx, t = x + fy + nz;
+    let q;
+    if (t > 0) { const s = 2 * Math.sqrt(t + 1); q = [s / 4, (fz - ny) / s, (nx - z) / s, (y - fx) / s]; }
+    else if (x > fy && x > nz) { const s = 2 * Math.sqrt(1 + x - fy - nz); q = [(fz - ny) / s, s / 4, (fx + y) / s, (nx + z) / s]; }
+    else if (fy > nz) { const s = 2 * Math.sqrt(1 + fy - x - nz); q = [(nx - z) / s, (fx + y) / s, s / 4, (ny + fz) / s]; }
+    else { const s = 2 * Math.sqrt(1 + nz - x - fy); q = [(y - fx) / s, (nx + z) / s, (ny + fz) / s, s / 4]; }
+    const k = q[0] * side[0] + q[1] * side[1] + q[2] * side[2] + q[3] * side[3] < 0 ? -1 : 1;
+    return [q[0] * k, q[1] * k, q[2] * k, q[3] * k];
+  }
+  // (GG: both hands, the left one mirrored.)
   function GL(P, fx, fy, fz, nx, ny, nz, c, k) {
     if (k === undefined) k = 1;
-    const a = k / Math.hypot(fx, fy, fz), b = k / Math.hypot(nx, ny, nz);
-    P.fLx += fx * a - P.fLx * k; P.fLy += fy * a - P.fLy * k; P.fLz += fz * a - P.fLz * k;
-    P.nLx += nx * b - P.nLx * k; P.nLy += ny * b - P.nLy * k; P.nLz += nz * b - P.nLz * k; P.cL += (c - P.cL) * k;
+    const q = held(fx, fy, fz, nx, ny, nz, LEFT);
+    P.qL0 += (q[0] - P.qL0) * k; P.qL1 += (q[1] - P.qL1) * k; P.qL2 += (q[2] - P.qL2) * k; P.qL3 += (q[3] - P.qL3) * k; P.cL += (c - P.cL) * k;
   }
   function GR(P, fx, fy, fz, nx, ny, nz, c, k) {
     if (k === undefined) k = 1;
-    const a = k / Math.hypot(fx, fy, fz), b = k / Math.hypot(nx, ny, nz);
-    P.fRx += fx * a - P.fRx * k; P.fRy += fy * a - P.fRy * k; P.fRz += fz * a - P.fRz * k;
-    P.nRx += nx * b - P.nRx * k; P.nRy += ny * b - P.nRy * k; P.nRz += nz * b - P.nRz * k; P.cR += (c - P.cR) * k;
+    const q = held(fx, fy, fz, nx, ny, nz, RIGHT);
+    P.qR0 += (q[0] - P.qR0) * k; P.qR1 += (q[1] - P.qR1) * k; P.qR2 += (q[2] - P.qR2) * k; P.qR3 += (q[3] - P.qR3) * k; P.cR += (c - P.cR) * k;
   }
   function GG(P, fx, fy, fz, nx, ny, nz, c, k) { GR(P, fx, fy, fz, nx, ny, nz, c, k); GL(P, -fx, fy, fz, -nx, ny, nz, c, k); }
 
@@ -126,7 +144,7 @@
    * ------------------------------------------------------------------ */
 
   add("steward", {
-    off: 131, sh: [0.205, 1.08, 0], arm: [0.255, 0.245], neck: 1.165, hands: 1.2, orbR: 0.054, turn: [0, TAU, 0, 0], chance: 0.45, wave: 1,
+    off: 257, sh: [0.205, 1.08, 0], arm: [0.255, 0.245], neck: 1.165, hands: 1.2, orbR: 0.054, turn: [0, TAU, 0, 0], chance: 0.45, wave: 1,
     names: ["Checks the hour", "Gives a small bow", "Straightens a cuff"], lens: [4.6, 3.2, 3.4],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -212,10 +230,10 @@
       if (st === "listening") { P.f2 = 0.12; P.f3 = 0.5; P.hr = 0.07; }
       if (st === "thinking") { P.f0 = 0.34 * S(90); P.f1 = -0.38 * S(90, 0.5); P.f2 = 0.42; P.f3 = 1; P.hp = 0; P.hy = 0; P.hr = 0; }
       if (st === "speaking") { P.f3 = 0.6; const g = S(179); R3(P, 0.370, 0.74 + 0.05 * g, -0.210); GR(P, -0.1, 0.35, -0.93, -0.25, 0.9, 0.2, 0.25); }
-      if (st === "approval") { P.f3 = 0.9; P.f2 = 0.06; P.f0 = P.f1 = 0; L3(P, -0.290, 0.75, -0.260); R3(P, 0.290, 0.75, -0.260); GG(P, -0.25, 0.30, -0.92, 0, 0.95, 0.3, 0.15); }
+      if (st === "approval") { P.f3 = 0.9; P.f2 = 0.06; P.f0 = 0; P.f1 = 0; L3(P, -0.290, 0.75, -0.260); R3(P, 0.290, 0.75, -0.260); GG(P, -0.25, 0.30, -0.92, 0, 0.95, 0.3, 0.15); }
       if (st === "error") { P.f0 = 0.14; P.f1 = -0.10; P.f3 = 0.3; }
       if (st === "banked") { P.f3 = 0.08; }
-      if (st === "standby") { P.f2 = 0; P.f3 = 0.02; P.f0 = P.f1 = 0; P.hp = -0.16; }
+      if (st === "standby") { P.f2 = 0; P.f3 = 0.02; P.f0 = 0; P.f1 = 0; P.hp = -0.16; }
       const go = (mv, x, w, W) => {
         if (mv === 0) { const k = w; P.f2 += (1 - P.f2) * k; P.f0 += -P.f0 * k + fullTurn(x, 0.7, 4.0, 6, W); P.f1 += -P.f1 * k - fullTurn(x, 1.3, 4.0, 6, W); P.f3 += (1.2 - P.f3) * k; P.hy *= 1 - k; P.hr *= 1 - k; }
         if (mv === 1) { const k = w, q = Math.sin(x * 2.1); L3(P, -0.370, 0.80 + 0.07 * q, -0.265, k); R3(P, 0.370, 0.80 - 0.07 * q, -0.265, k); GG(P, -0.15, 0.25, -0.95, 0, 0.97, 0.2, 0.12, k); P.lx += (-0.9 * q - P.lx) * k; P.hr += 0.05 * q * k; }
@@ -251,7 +269,7 @@
   });
 
   add("knight", {
-    off: 1277, sh: [0.265, 1.06, -0.01], arm: [0.260, 0.250], neck: 1.180, hands: 1.3, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.45, wave: 0,
+    off: 1633, sh: [0.265, 1.06, -0.01], arm: [0.260, 0.250], neck: 1.180, hands: 1.3, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.45, wave: 0,
     names: ["Raises the shield", "Salutes", "Checks the hall"], lens: [4.4, 3.4, 4.6],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -279,7 +297,7 @@
   });
 
   add("breakwater", {
-    off: 1531, sh: [0.300, 1.150, 0], arm: [0.275, 0.265], neck: 1.245, hands: 1.34, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.45, wave: 1,
+    off: 1501, sh: [0.300, 1.150, 0], arm: [0.275, 0.265], neck: 1.245, hands: 1.34, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.45, wave: 1,
     names: ["Draws an arc", "Grounds the bolt", "Braces for it"], lens: [4.6, 3.4, 3.6],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -295,7 +313,7 @@
       if (st === "standby" || st === "banked") { P.f0 = 0.06; P.f2 = 0.03; L3(P, -0.055, 0.800, -0.215); R3(P, 0.060, 0.785, -0.245); GL(P, 0.95, -0.25, -0.1, 0, 0.1, 1, 0.32); GR(P, -0.95, -0.25, -0.1, 0, 0.1, 1, 0.32); O3(P, 0, 0.985, -0.275); }
       const go = (mv, x, w, W) => {
         if (mv === 0) { const k = w, q = 0.5 + 0.5 * Math.sin(x * 1.9 - 1.2); P.f1 += (1 - P.f1) * k; P.f0 += (1.4 - P.f0) * k; P.f2 += (1.2 - P.f2) * k; const hx = 0.135 + 0.165 * q, y = 1.045 + 0.06 * q; L3(P, -hx, y, -0.330, k); R3(P, hx, y, -0.330, k); GG(P, -0.10, 0.55, -0.83, -0.98, 0, 0.15, 0.30, k); P.ly += (-0.4 - P.ly) * k; P.hp -= 0.07 * k; P.hy *= 1 - k; O3(P, 0, y + 0.02, -0.350, k); }
-        if (mv === 1) { const up = W * ease(x / 0.8) * (1 - ease((x - 1.0) / 0.20)), hit = W * ease((x - 1.1) / 0.1) * (1 - ease((x - 1.5) / 1.5)); R3(P, 0.330, 1.640, -0.130, up); GR(P, 0, 1, 0, -0.3, 0, -0.95, 0.95, up); R3(P, 0.240, 0.640, -0.260, hit); GR(P, -0.05, -1, -0.1, -1, 0, 0, 0.95, hit); P.f2 += 1.4 * up; P.f0 += 1.3 * hit; P.y -= 0.012 * W * bump((x - 1.05) / 0.4); P.ln += 0.07 * up - 0.08 * hit; P.hp -= 0.12 * hit; O3(P, 0.330, 1.800, -0.130, up); }
+        if (mv === 1) { const up = W * ease(x / 0.8) * (1 - ease((x - 1.0) / 0.26)), hit = W * ease((x - 1.04) / 0.26) * (1 - ease((x - 1.5) / 1.5)); R3(P, 0.330, 1.640, -0.130, up); GR(P, 0, 1, 0, -0.3, 0, -0.95, 0.95, up); R3(P, 0.240, 0.640, -0.260, hit); GR(P, -0.05, -1, -0.1, -1, 0, 0, 0.95, hit); P.f2 += 1.4 * up; P.f0 += 1.3 * hit; P.y -= 0.012 * W * bump((x - 1.05) / 0.4); P.ln += 0.07 * up - 0.08 * hit; P.hp -= 0.12 * hit; O3(P, 0.330, 1.800, -0.130, up); }
         if (mv === 2) { const k = w; L3(P, -0.050, 1.105, -0.310, k); R3(P, 0.070, 1.030, -0.330, k); GG(P, -0.55, 0.82, 0, 0, 0, 1, 0.95, k); P.ln -= 0.07 * k; P.hp -= 0.08 * k; P.f0 += (1.5 - P.f0) * k * (0.6 + 0.4 * Math.sin(x * 17)); P.eL -= 0.2 * k; P.eR -= 0.2 * k; O3(P, 0, 1.290, -0.370, k); }
       };
       for (let i = 0; i < q.length; i += 4) go(q[i], q[i + 1], q[i + 2], q[i + 3]);
@@ -352,7 +370,7 @@
   });
 
   add("whiz", {
-    off: 2341, sh: [0.175, 1.05, 0], arm: [0.235, 0.230], neck: 1.170, hands: 1.2, orbR: 0.044, turn: [0, 0, 0, 0], chance: 0.7, wave: 0,
+    off: 2569, sh: [0.175, 1.05, 0], arm: [0.235, 0.230], neck: 1.170, hands: 1.2, orbR: 0.044, turn: [0, 0, 0, 0], chance: 0.7, wave: 0,
     names: ["Scans the room", "Has an idea", "Gives it a tap"], lens: [5, 3.2, 3],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -469,7 +487,7 @@
       R3(P, 0.415, 1.000, -0.205); GR(P, -0.05, 0, -1, -1, 0, 0.05, 0.96);
       L3(P, -0.225, 0.800, -0.160); GL(P, 0.78, -0.20, -0.55, 0.62, 0, 0.78, 0.30);
       if (st === "listening") { P.f1 = 0.5; P.f0 += 0.1; }
-      if (st === "thinking") { P.f0 += 0.2; P.f1 = 0.9; P.ly = 0.25; P.eL = P.eR = 0.78; L3(P, -0.075, 1.195, -0.300); GL(P, 0.50, 0.80, -0.1, 0.1, -0.35, 0.93, 0.60); }
+      if (st === "thinking") { P.f0 += 0.2; P.f1 = 0.9; P.ly = 0.25; P.eL = 0.78; P.eR = 0.78; L3(P, -0.075, 1.195, -0.300); GL(P, 0.50, 0.80, -0.1, 0.1, -0.35, 0.93, 0.60); }
       if (st === "speaking") { const g = S(179); P.f1 = 0.7; L3(P, -0.320, 0.930 + 0.06 * g, -0.265); GL(P, -0.10, 0.45, -0.89, 0.35, 0.82, 0.40, 0.12); }
       if (st === "approval") { P.f0 += 0.3; P.f1 = 1; L3(P, -0.215, 0.950, -0.345); GL(P, 0.05, 0.30, -0.95, 0, 0.95, 0.3, 0.10); }
       if (st === "error") { P.f0 = 0.25; P.f1 = 0.1; }
@@ -487,7 +505,7 @@
   });
 
   add("vanguard", {
-    off: 3407, sh: [0.215, 1.080, 0], arm: [0.255, 0.250], neck: 1.190, hands: 1.15, orbR: 0.054, turn: [0, TAU / 3, 0, 0], chance: 0.45, wave: 1,
+    off: 3649, sh: [0.215, 1.080, 0], arm: [0.255, 0.250], neck: 1.190, hands: 1.15, orbR: 0.054, turn: [0, TAU / 3, 0, 0], chance: 0.45, wave: 1,
     names: ["Reads the room", "Opens its ring", "Spins its ring"], lens: [4.8, 5, 3.6],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -515,6 +533,13 @@
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   /** A line from here along v, with one over its length squared (the shader's segments). */
   const line = (v, k) => [v[0] * k, v[1] * k, v[2] * k, 1 / Math.max((v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) * k * k, 1e-6)];
+  /** A turn (not quite of length one, part way between two) as its three axes: across, along the fingers, out of the palm. */
+  function axes(w, x, y, z) {
+    const n = Math.sqrt(w * w + x * x + y * y + z * z) || 1; w /= n; x /= n; y /= n; z /= n;
+    return [1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y),
+            2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x),
+            2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)];
+  }
   /** The elbow between shoulder s and hand h, arm lengths a and b: out, down and back. */
   function elbow(s, h, a, b, side) {
     const d = sub(h, s), L = Math.sqrt(dot(d, d)) || 1, l = Math.min(L, (a + b) * 0.998);
@@ -614,29 +639,27 @@
         uOrb: [...plus(pos, apply(M, [P.ox, P.oy, P.oz])), on > 0.02 ? K.orbR * on : -9],
         uOrbGlow: [on * (0.55 + 0.4 * P.glow) * (0.4 + 0.6 * smooth(clamp((P.glow - 0.3) / 0.4, 0, 1)))],
       };
-      hand(U, "L", -1, hL, [P.fLx, P.fLy, P.fLz], [P.nLx, P.nLy, P.nLz], P.cL, br, s);
-      hand(U, "R", 1, hR, [P.fRx, P.fRy, P.fRz], [P.nRx, P.nRy, P.nRz], P.cR, br, s);
+      hand(U, "L", -1, hL, axes(P.qL0, P.qL1, P.qL2, P.qL3), P.cL, br, s);
+      hand(U, "R", 1, hR, axes(P.qR0, P.qR1, P.qR2, P.qR3), P.cR, br, s);
       return U;
     }
     /** The PC's fuller drawing takes these as well: each hand's place, the way its fingers point and their curl, and its palm. */
     function fullUniforms(P, mouth) {
       const U = uniforms(P, mouth);
-      for (const [S, f, n, c] of [["L", [P.fLx, P.fLy, P.fLz], [P.nLx, P.nLy, P.nLz], P.cL], ["R", [P.fRx, P.fRy, P.fRz], [P.nRx, P.nRy, P.nRz], P.cR]]) {
-        const F = unit(f[0], f[1], f[2]), d = dot(F, n);
-        U["uGrip" + S] = U["uHand" + S].slice(0, 3); U["uFing" + S] = [F[0], F[1], F[2], c]; U["uPalm" + S] = unit(n[0] - d * F[0], n[1] - d * F[1], n[2] - d * F[2]);
+      for (const [S, a, c] of [["L", axes(P.qL0, P.qL1, P.qL2, P.qL3), P.cL], ["R", axes(P.qR0, P.qR1, P.qR2, P.qR3), P.cR]]) {
+        U["uGrip" + S] = U["uHand" + S].slice(0, 3); U["uFing" + S] = [a[3], a[4], a[5], c]; U["uPalm" + S] = [a[6], a[7], a[8]];
       }
       return U;
     }
     /** One arm and hand: the elbow, the two bones, the hand's own frame (over its size), its fingers and its thumb. */
-    function hand(U, S, side, h, f, n, c, br, s) {
+    function hand(U, S, side, h, A, c, br, s) {
       const sh = [side * K.sh[0], K.sh[1] + 0.005 * br, K.sh[2]], e = elbow(sh, h, K.arm[0], K.arm[1], side);
-      const F = unit(f[0], f[1], f[2]), d = dot(F, n), N = unit(n[0] - d * F[0], n[1] - d * F[1], n[2] - d * F[2]), g = side / s;
       U["uEl" + S] = e;
       U["uUp" + S] = line(sub(sh, e), 1); U["uFore" + S] = line(sub(h, e), 0.76);
       U["uHand" + S] = [h[0], h[1], h[2], 2.24 * (1 - c)];
-      U["uHand" + S + "0"] = [(F[1] * N[2] - F[2] * N[1]) * g, (F[2] * N[0] - F[0] * N[2]) * g, (F[0] * N[1] - F[1] * N[0]) * g];
-      U["uHand" + S + "1"] = [F[0] / s, F[1] / s, F[2] / s];
-      U["uHand" + S + "2"] = [N[0] / s, N[1] / s, N[2] / s];
+      U["uHand" + S + "0"] = [A[0] * side / s, A[1] * side / s, A[2] * side / s];
+      U["uHand" + S + "1"] = [A[3] / s, A[4] / s, A[5] / s];
+      U["uHand" + S + "2"] = [A[6] / s, A[7] / s, A[8] / s];
       const a = 0.10 + 1.45 * c, b = 0.22 + 2.95 * c;
       U["uCurl" + S] = [0.0325 * Math.cos(a), 0.0325 * Math.sin(a), 0.0299 * Math.cos(b), 0.0299 * Math.sin(b)];
       U["uThumb" + S] = line([0.0250 - 0.006 * c, 0.0350, 0.0100 + 0.012 * c], 1);
@@ -652,8 +675,9 @@
     function busy(state, t, since, opts) {
       const u = t + K.off;
       if (state === "idle" && opts && opts.trick && opts.trick[1] < K.lens[opts.trick[0]]) return true;
-      return state === "idle" && (playingV(happeningV(u, SLOT, 0.5, 5.5, S_EVENT, K.chance, 3, opts ? optsOf(opts, u).attention : 1))
-        || cuteBusy(u, since, opts, S_CUTE, cute));
+      if (state !== "idle") return false;
+      const ev = happeningV(u, SLOT, 0.5, 5.5, S_EVENT, K.chance, 3, opts ? optsOf(opts, u).attention : 1);
+      return ev[0] >= 0 && ev[1] >= 0 && ev[1] < K.lens[ev[0]] && ev[3] > 0 || cuteBusy(u, since, opts, S_CUTE, cute);
     }
     C.species[id] = { KEYS, stateTargets: (s, t, a, l, n, o) => targets(s, t + K.off, a, l, n, optsOf(o, t + K.off)), pose, uniforms, fullUniforms, mouth: mouthOf,
                       overlay, point, busy, gesturing: (t) => PANDA.gesturing(t + K.off), tricks: K.names, trickLens: K.lens, HELLO_S: X.HELLO_S, GOODBYE_S: X.GOODBYE_S,
