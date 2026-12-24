@@ -360,7 +360,7 @@ LOOK_CHANGES = ("bigger", "smaller", "slower", "faster", "speed:normal", "size:m
 #: glows, hidden or full screen - so neither step rule knows them. The phone
 #: sets them (AnimalOptions.PHONE_CHANGES); asked of the PC, the answer is
 #: words (jarvis_face_ask).
-PHONE_CHANGES = ("battery_saver:on", "battery_saver:off", "glow:less", "glow:more", "size:hidden", "size:full")
+PHONE_CHANGES = ("battery_saver:on", "battery_saver:off", "lively:on", "lively:off", "glow:less", "glow:more", "size:hidden", "size:full")
 
 #: The speeds both apps offer, slowest first, with their words.
 SPEEDS = ((0.25, "0.25\u00d7"), (0.5, "0.5\u00d7"), (0.75, "0.75\u00d7"), (1.0, "1\u00d7"))
@@ -385,6 +385,10 @@ DEVICE_SAID.update({
     "size:extra_large": "Done - face size Extra large, on this device only.",
     "battery_saver:on": "Done - the face's battery saver is on, on this device only.",
     "battery_saver:off": "Done - the face's battery saver is off, on this device only.",
+    "lively:on": ("Done - the face keeps its full movement now, even when the battery is low, on this device only. "
+                  "Say \"let the face rest\" to have it save battery again."),
+    "lively:off": ("Done - the face rests again when you leave it alone, when the battery is low or the phone is warm, "
+                   "on this device only."),
     "glow:less": "Done - the face glows a step less, on this device only.",
     "glow:more": "Done - the face glows a step more, on this device only.",
     "size:hidden": "Done - the face is hidden, on this device only. Say \"make the face bigger\" to bring it back.",

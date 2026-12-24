@@ -1984,6 +1984,51 @@ character, an animal and a classic face:
   frames it skipped, so a window drawing every second refresh believed in
   120, then 240, then 958 Hz, and drew the small cards twice a second.
 
+## Battery, over other apps (2026-12-24)
+
+The face over other apps (`service/AvatarOverlayService.kt`,
+`service/FloatingFace.kt`) follows three rules:
+
+- **Nothing while it cannot be seen.** `awake` is the phone awake and unlocked.
+  Otherwise the window is hidden, and the frame timer, the icon's breathing and
+  the walks all stop. Android hides an activity's window when the screen goes
+  off; it does not hide this kind, so the service has to
+  (`androidTest/FloatingRestTest.kt` counts frames on a real Android).
+- **It hears for itself.** Battery Saver, heat and the owner's face settings come
+  straight to the service. Atlas's own screen hears nothing while another app is
+  in front, because Compose stops there.
+- **Only as often as it needs**, and on Android 15 and later it asks the screen
+  for no more than that: see the table below.
+
+### Balanced: how a phone's face rests (`face/FaceEase.kt`)
+
+The owner picked "Balanced" of three plans on 2026-12-24. It holds for the face
+over other apps, Home, Atlas Live and the picture-in-picture window. "Alone" is
+counted from the last touch in Atlas or on the face, the last time Atlas
+listened, thought or talked, or the phone being unlocked.
+
+| | Movement | Floating, a second | Home, a second | The place behind it |
+|---|---|---|---|---|
+| Atlas listens or talks | full | 60 | your frame rate | moves |
+| Just sitting there, or charging | full | 30 | your frame rate at rest | moves |
+| Alone for 30 seconds, 20% battery, or a warm phone | half | 15 | up to 30 | held still |
+| Alone for 10 minutes, or alone under Battery Saver | asleep | 10 | 10 | held still |
+
+A low battery also softens the picture, as a warm phone always has, while Auto
+adjust is on. A trick or a reaction plays in full whatever the table says.
+Watching a video together, a focus session, and waiting for a yes are never
+slept through.
+
+"Keep it lively" (`FaceTuning.lively`; "Rest to save battery" in the Face
+editor; "keep the face lively" and "let the face rest" by asking) turns the
+table off. Under Android's own Battery Saver it then keeps its full movement,
+with the lightest picture, at most 30 a second.
+
+A new visual draws from the face's own loop and reads `FaceQuality`, and stops
+moving by itself unless `ExtrasNow.ease` is `Ease.FULL`. Something short, like a
+reaction, counts in `FaceHost.playing()` instead. An endless animation of its
+own runs at the screen's full rate, which is 120 on a Pixel.
+
 ## The sky behind the animals (sun, moon and weather)
 
 Two options, both **off** until the owner switches them on (the owner's

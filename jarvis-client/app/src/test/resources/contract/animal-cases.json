@@ -42,6 +42,8 @@
   "glow:less": "Done - the face glows a step less, on this device only.",
   "glow:more": "Done - the face glows a step more, on this device only.",
   "less_smooth": "Done - a lower frame rate, on this device only.",
+  "lively:off": "Done - the face rests again when you leave it alone, when the battery is low or the phone is warm, on this device only.",
+  "lively:on": "Done - the face keeps its full movement now, even when the battery is low, on this device only. Say \"let the face rest\" to have it save battery again.",
   "sharper": "Done - one step sharper, on this device only.",
   "sharpness:high": "Done - sharpness High, on this device only.",
   "sharpness:low": "Done - sharpness Lower, on this device only.",
@@ -3160,6 +3162,8 @@
  "phone_changes": [
   "battery_saver:on",
   "battery_saver:off",
+  "lively:on",
+  "lively:off",
   "glow:less",
   "glow:more",
   "size:hidden",

@@ -46762,10 +46762,17 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   `change_setting` reaches every option by name too (`jarvis_agent._face_change`).
 - **Per device:** `face_tuning` in `X-Jarvis-Route` gained `auto:off`,
   `size:max` and `size:min` (both apps) and, on the phone alone,
-  `battery_saver:on|off`, `glow:less|more`, `size:hidden` and `size:full`
+  `battery_saver:on|off`, `lively:on|off`, `glow:less|more`, `size:hidden` and `size:full`
   (`jarvis_animal.PHONE_CHANGES`). Asked of the PC, those are answered in words.
   `size:small`, `size:medium`, `size:large` and `size:extra_large` are one size
-  by name; an app without that size takes its nearest.
+  by name; an app without that size takes its nearest. "Save battery with the
+  face" and "the face uses too much battery" are `battery_saver:on`; "save
+  battery" alone is the whole phone and is left to the model. "Keep the face
+  lively" and "keep it lively even on low battery" are `lively:on`, and "let the
+  face rest" is `lively:off` (docs/CRITTERS.md, "Balanced"); the phone says which
+  in `X-Jarvis-Face` as `l=1|0`. The phone applies
+  the change at once, also while its face is out over another app
+  (`face/FaceTuningAsked.kt`).
 - **With no face named** (2026-12-24): a frame rate is only the face's, so "set
   the frame rate to 120" and "60 fps" change it. A size or a refresh rate could
   also be the text's or the phone screen's, so Atlas asks which ("make it

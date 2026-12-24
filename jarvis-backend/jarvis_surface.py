@@ -81,7 +81,8 @@ _KNOWN = (PHONE, DESKTOP)
 DEVICE_HEADER = "X-Jarvis-Device"
 
 #: The asking app's own face settings (2026-12-24): sharpness, frame rate,
-#: speed, size, Auto adjust and, on the phone, the face's battery saver. They
+#: speed, size, Auto adjust and, on the phone, the face's battery saver and
+#: whether it is kept lively rather than resting to save battery. They
 #: are kept on each device, so without this "how sharp is the face?" had no
 #: honest answer. The phone sends it beside its device line, the PC's windows
 #: with a chat question. The same rules as the device line: a fixed vocabulary,
@@ -89,7 +90,7 @@ DEVICE_HEADER = "X-Jarvis-Device"
 FACE_HEADER = "X-Jarvis-Face"
 _FACE_KEYS = {"q": ("quality", ("low", "medium", "high", "max", "ultra")),
               "f": ("rate", ("auto", "30", "60", "90", "120", "max")),
-              "a": ("auto", ("0", "1")), "b": ("saver", ("0", "1")),
+              "a": ("auto", ("0", "1")), "b": ("saver", ("0", "1")), "l": ("lively", ("0", "1")),
               "z": ("size", ("small", "medium", "large", "extra_large", "full_screen", "hidden"))}
 
 #: Longest device line read at all. The app caps itself far below this; this cap
