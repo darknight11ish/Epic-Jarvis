@@ -1817,9 +1817,7 @@ def _aside(body: dict, who: str) -> str:
     if key.startswith("music") and face and face not in CHARACTERS and body[key] is not False and not (key == "music" and body[key][0] is False):
         return f" Only the fifteen characters move to music, and {_title(face)} is not one of them. Say \"be the headliner\" to see it."
     if key == "orb" and face and face not in CHARACTERS:
-        why = {"monkey": " The monkey holds a banana, not an orb.", "robot": " The robot has no orb."}.get(face)
-        return (why or "") + (" That is kept for the fifteen characters." if why else
-                              f" That is for the fifteen characters. {_title(face)[0].upper() + _title(face)[1:]} holds none.")
+        return f" That is for the fifteen characters. {_title(face)[0].upper() + _title(face)[1:]} holds none."
     if key == "orb_animals" and not who and face and face not in ORB_ANIMALS:
         return " That is for the animals with an orb."
     if (key in ("item", "place") and body[key] != "none" or key in ("follow", "follows") and body[key]) and face and face not in MOVES:
@@ -1890,8 +1888,12 @@ def act(body: dict) -> tuple:
                      "own special thing\"."}
     body, who = {k: v for k, v in body.items() if k != "for"}, str(body.get("for") or "")
     # "Lose the orb" said of an animal is that animals' switch, not the characters'.
-    if set(body) == {"orb"} and (who or shown_face()) in ORB_ANIMALS:
-        body = {"orb_animals": body["orb"]}
+    if set(body) == {"orb"}:
+        target = who or shown_face()
+        if target in ("monkey", "robot"):                    # nothing to hold or put away
+            return 200, {"ok": True, "changed": False, "said": about("orb", target)}
+        if target in ORB_ANIMALS:
+            body = {"orb_animals": body["orb"]}
     code, out = _act(body)
     said = str(out.get("said") or "")
     key = next(iter(body), "")
