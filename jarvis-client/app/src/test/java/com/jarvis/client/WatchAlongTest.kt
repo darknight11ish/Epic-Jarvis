@@ -68,6 +68,28 @@ class WatchAlongTest {
         assertNull(WatchAlong.pick(emptyList()))
     }
 
+    /** The YouTube app left open on something else is not the video playing in Chrome. */
+    @Test fun aPausedYoutubeAppDoesNotBeatAPlayingBrowser() {
+        val left = player("com.google.android.youtube", 5.0, playing = false)
+        val chrome = player("com.android.chrome", 9.0)
+        val song = player("com.example.music", 9.0)
+        assertEquals(chrome, WatchAlong.pick(listOf(left, chrome)))
+        assertEquals(chrome, WatchAlong.pick(listOf(song, left, chrome)))
+        assertEquals(left, WatchAlong.pick(listOf(left, chrome.copy(playing = false))))
+        val playing = left.copy(playing = true)
+        assertEquals(playing, WatchAlong.pick(listOf(chrome, playing)))
+    }
+
+    /** The PC reads its own screen only for a video on the PC, so it is told this came from the phone. */
+    @Test fun aTimeGivenHereSaysItCameFromThePhone() {
+        assertEquals("{\"do\":\"at\",\"at\":\"3:20\",\"from\":\"phone\"}", WatchAlong.atBody(" 3:20 "))
+    }
+
+    @Test fun findItIsOfferedAgainWhenThePcAsks() {
+        assertFalse(WatchAlong.read(Quiz.Reply(200, obj(status)))!!.find)
+        assertTrue(WatchAlong.read(Quiz.Reply(200, obj(status.replace("\"ok\":true", "\"ok\":true,\"find\":true"))))!!.find)
+    }
+
     @Test fun theTimeIsCountedOnFromAndroidsLastReport() {
         assertEquals(12.0, WatchAlong.positionNow(10_000, 1_000, true, 2.0), 0.001)
         assertEquals(10.0, WatchAlong.positionNow(10_000, 5_000, false, 1.0), 0.001)

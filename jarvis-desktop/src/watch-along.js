@@ -51,6 +51,7 @@ export function readStatus(answer) {
     on: answer.on === true,
     message: answer.message,
     where: text(answer.where),
+    find: answer.find === true,
     at: text(answer.at),
     playing: answer.playing === true,
     marks: Array.isArray(answer.marks) ? answer.marks.filter((m) => typeof m === "string") : [],
@@ -282,7 +283,7 @@ export function createWatchBlock(deps) {
     for (const n of [mark, marks, here, spanLabel, span, learnRow]) n.hidden = !s.on;
     marks.textContent = s.marks.length ? `Saved moments: ${s.marks.join(", ")}` : "";
     marks.hidden = !s.on || !s.marks.length;
-    auto.hidden = s.where === "pc";
+    auto.hidden = s.where === "pc" && !s.find;
     save.hidden = !s.notesReady;
     if (!s.notesReady) S.preview = "";
     preview.textContent = S.preview;

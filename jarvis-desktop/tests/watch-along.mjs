@@ -24,6 +24,11 @@ check("the status is read, and anything else is not guessed at", () => {
   assert.equal(W.readStatus({ available: false }).available, false);
   for (const v of [null, 3, "x", {}, { state: "on" }]) assert.equal(W.readStatus(v), null);
 });
+check("\"Find it on this PC\" is there again when the one being read may not be the video", () => {
+  assert.equal(W.readStatus(on).find, false);
+  assert.equal(W.readStatus({ ...on, where: "pc", find: true }).find, true);
+  assert.match(read("src/watch-along.js"), /auto\.hidden = s\.where === "pc" && !s\.find;/);
+});
 check("the strip says it the whole time a video is on, and nothing when none is", () => {
   assert.equal(W.stripLine(W.readStatus(on)), "Following the video with you. 3:20");
   assert.equal(W.stripLine(W.readStatus({ ...on, state: "waiting", on: false, at: "", message: "Waiting." })), "Waiting.");

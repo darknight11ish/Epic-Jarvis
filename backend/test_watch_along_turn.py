@@ -74,6 +74,84 @@ def turn(words, provenance="typed"):
     return json.dumps(sent[0]["messages"]) if sent else "", out, [s.get("tool") for s in steps if s.get("tool")]
 
 
+def asks_a_tool(words, tool, args, history=(), cid=""):
+    """One turn whose stand-in model calls `tool`: ([its results], did the captions go in)."""
+    msgs = [*history, {"role": "user", "content": words, "provenance": "typed"}]
+    passed = [{k: v for k, v in m.items() if k != "provenance"} for m in msgs]
+    sent = []
+
+    def opener(url, body):
+        sent.append(json.loads(json.dumps(body)))
+        if len(sent) == 1:
+            return W.FakeResponse(W.stream([("tool_calls", [{"name": tool, "arguments": args}]), ("done", "tool_calls")]))
+        return W.FakeResponse(W.stream([("content", "Okay."), ("done", "stop")]))
+
+    saved = AG._get_json
+    AG._get_json = lambda url, payload=None, *a, **k: (
+        {"capabilities": ["completion", "tools"]} if url.endswith("/api/show")
+        else (_ for _ in ()).throw(OSError("no network in this test")))
+    try:
+        AG.run_local_turn(passed, "jarvis-primary", ollama_url="http://127.0.0.1:11434", stream_out=lambda b: None,
+                          open_stream=opener, enabled_tools=None, context_length=16384,
+                          request={"model": "jarvis-primary", "stream": True, "messages": copy.deepcopy(msgs),
+                                   "conversation_id": cid}, on_step=lambda s: None, record_chain=lambda s: None,
+                          keepalive_seconds=60, status_delay=60)
+    finally:
+        AG._get_json = saved
+    done = [m["content"] for m in sent[-1]["messages"] if m.get("role") == "tool"]
+    return done, "zanzibread" in json.dumps(sent[0]["messages"])
+
+
+def ordinary_requests():
+    """The review of 2026-12-23, item 3: with a video on, every question got the captions, so a
+    plain request was refused as shaped by outside text."""
+    bins = ("set_reminder", {"text": "bins", "when": "tomorrow at 9am"})
+    milk = ("todo_add", {"text": "milk"})
+    gentle = ("change_setting", {"setting": "movement", "value": "gentle"})
+    for n, (words, (tool, args)) in enumerate((
+            ("I'd like a reminder tomorrow at nine about the bins if possible", bins),
+            ("put milk on my to-do list for me would you, thanks", milk),
+            ("my eyes are happier with your movement on gentle, so please have it that way", gentle))):
+        watching()
+        done, captions = asks_a_tool(words, tool, args, cid=f"plain{n:011d}")
+        check(f"a video on, a plain request: {words[:48]!r} gets no captions and is done",
+              not captions and done and "refused" not in done[0] and "was not run" not in done[0]
+              and '"ok": true' in done[0], done)
+    # The rule itself, exactly as it was: once the captions ARE in, it holds.
+    for n, words in enumerate(("add the ingredients he listed to my to-do list, would you", "put that on my to-do list for me would you")):
+        watching()
+        done, captions = asks_a_tool(words, *milk, cid=f"video{n:011d}")
+        check(f"about the video: {words!r} gets the captions, and is refused as before",
+              captions and done and "refused" in done[0], done)
+    watching()
+    asks_a_tool("why did it rise?", *milk, cid="same000000000001")
+    WA.ENGINE = WA.Together(run_loop=False)
+    done, _c = asks_a_tool("put milk on my to-do list for me would you, thanks", *milk, cid="same000000000001")
+    check("a chat that has read the captions stays marked, as before", done and "refused" in done[0], done)
+    watching()
+    asks_a_tool("put milk on my to-do list for me would you, thanks", *milk, cid="same000000000002")
+    done, _c = asks_a_tool("put eggs on my to-do list for me would you, thanks", *milk, cid="same000000000002")
+    check("a chat that has not, does not", done and '"ok": true' in done[0], done)
+    watching()
+    back = [{"role": "user", "content": "I'd like a reminder about the bins", "provenance": "typed"},
+            {"role": "assistant", "content": "What time should I remind you?"}]
+    ask = [*back, {"role": "user", "content": "nine tomorrow morning"}]
+    check("the answer to Atlas's own question about it is still the request",
+          WA.with_video(ask, "nine tomorrow morning") == (ask, {"read": False}))
+    other = [{"role": "user", "content": "why did it rise?"}, {"role": "assistant", "content": "The yeast. Shall I say more?"},
+             {"role": "user", "content": "yes please"}]
+    check("the answer to one about the video is not", WA.with_video(other, "yes please")[1]["read"])
+    for said in ("why did it rise?", "what did he say about the timer?", "how long is the timer?", "is that true?",
+                 "remind me what she said about the yeast", "put these on my shopping list", "the lights look great there",
+                 "what does the video say about reminders", "what's the capital of France?", "set a reminder to buy the book he recommended",
+                 "nine", "who is that guy", "sum up the video so far", ""):
+        check(f"in doubt, the captions go in: {said!r}", not WA.errand(said))
+    for said in ("what's on my calendar tomorrow?", "do I have any reminders?", "remind me that the bins go out tonight",
+                 "Atlas, could you turn the living room lights down a bit", "can your voice be a little slower",
+                 "I think your outfit should be a scarf", "I need an alarm for six", "what's the weather like tomorrow"):
+        check(f"plainly the owner's own things: {said!r}", WA.errand(said))
+
+
 def by_voice():
     """Everything the page can do, asked in the words people say aloud."""
     def msgs(*rows):
@@ -254,6 +332,7 @@ def main() -> int:
     res = Q.answer("stop watching")
     check("stop", res is not None and WA.ENGINE.state == "idle" and "Stopped" in res.reply, res)
     by_voice()
+    ordinary_requests()
     print(f"\n{PASS} passed, {FAIL} failed")
     return 1 if FAIL else 0
 

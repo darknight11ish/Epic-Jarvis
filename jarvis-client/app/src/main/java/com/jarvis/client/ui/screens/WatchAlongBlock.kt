@@ -150,7 +150,7 @@ internal fun WatchAlongBlock(canAct: Boolean, privateHidden: Boolean) {
                     WatchAlong.AT, enabled = ready && time.isNotBlank(),
                     onClick = { send(WatchAlong.atBody(time)) { if (it.ok) time = "" } },
                 )
-                if (view.where != "phone") {
+                if (view.where != "phone" || view.find) {
                     Quiet(WatchAlong.AUTO, enabled = ready, onClick = { send(WatchAlong.autoBody()) })
                 }
                 Quiet(WatchAlong.MARK, enabled = ready, onClick = { send(WatchAlong.markBody()) })
