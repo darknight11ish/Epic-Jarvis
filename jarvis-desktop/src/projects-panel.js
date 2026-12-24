@@ -32,6 +32,7 @@
  */
 
 import { announce, currentLink, linkWords, onLink, onQueue } from "./jarvis-link.js";
+import { readUsed } from "./memory-used.js";
 import { refreshProgress, setProgressVisible } from "./progress-panel.js";
 // "Ask for a picture, and keep it" (the owner's decision of 2026-09-27;
 // JARVIS-API section 129). It sits beside the Progress pictures, above the
@@ -72,6 +73,7 @@ import {
   planEmpty,
   projectMeta,
   readBench,
+  projectFacts,
   readList,
   readPlan,
   readProject,
@@ -102,6 +104,8 @@ const state = {
   taskData: null,
   /** bench id -> its view with chart points. */
   points: {},
+  /** The open project's facts (`projectFacts`), or null before the read. */
+  facts: null,
   /** project id -> {instructions, notes} typed but not saved yet. */
   drafts: {},
   /** task id -> the text pasted but not sent yet. */
@@ -243,9 +247,27 @@ async function readProjectNow(id) {
     }));
     state.points = points;
     state.error = "";
+    await readFactsNow(id);
     await readTaskNow(id);
   } catch (error) {
     state.error = errorText(error);
+  }
+}
+
+/** The open project's facts: ids from the project, words from memory. */
+async function readFactsNow(id) {
+  try {
+    const listed = await invoke("projects_read", { project: id, facts: true });
+    if (!listed || !Array.isArray(listed.ids)) {
+      state.facts = null;
+      return;
+    }
+    const used = listed.ids.length
+      ? readUsed(await invoke("memory_used", { ids: listed.ids }))
+      : null;
+    state.facts = used && used.hidden ? null : projectFacts(listed, used);
+  } catch {
+    state.facts = null; // the rest of the project still shows
   }
 }
 
@@ -454,6 +476,7 @@ async function openProject(id) {
   state.taskData = null;
   state.project = null;
   state.points = {};
+  state.facts = null;
   await showProjects();
   const heading = document.getElementById("projects-heading");
   if (heading) heading.focus();
@@ -1166,6 +1189,8 @@ function projectCard(p) {
     card.append(el("p", "note", fill(WORDS.work_list_under, { name: p.workList.title.toLowerCase() })));
   }
 
+  card.append(factsSection(p));
+
   // Benchmarks.
   card.append(el("h3", "subhead", WORDS.benchmarks));
   if (!p.benchList.length) card.append(el("p", "empty", WORDS.benchmarks_empty));
@@ -1176,6 +1201,78 @@ function projectCard(p) {
   end.append(button(WORDS.delete_project, () => deleteProject(p), { danger: true }));
   card.append(end);
   return card;
+}
+
+/** The facts filed under this project, and the switch that files them. */
+function factsSection(p) {
+  const box = el("section", "pj-facts");
+  box.setAttribute("aria-label", WORDS.facts);
+  box.append(el("h3", "subhead", WORDS.facts), el("p", "note", WORDS.facts_under));
+  const filing = state.list && state.list.fileFacts;
+  if (typeof filing === "boolean") {
+    const check = el("input", "");
+    check.type = "checkbox";
+    check.id = "projects-file-facts";
+    check.setAttribute("role", "switch");
+    check.checked = filing;
+    check.setAttribute("aria-checked", String(filing));
+    live.add(check);
+    syncLive(check);
+    check.addEventListener("change", () => {
+      check.disabled = true;
+      write("filing", { body: { on: check.checked } });
+    });
+    const sw = el("label", "lbl check pj-switch");
+    sw.append(check, el("span", "", WORDS.facts_auto));
+    box.append(sw, el("p", "note", WORDS.facts_auto_under));
+  }
+  const facts = state.facts;
+  if (!facts) return box;
+  if (!facts.length) {
+    box.append(el("p", "empty", WORDS.facts_empty));
+    return box;
+  }
+  const others = ((state.list && state.list.projects) || []).filter((o) => o.id !== p.id);
+  const rows = el("div", "rows");
+  for (const f of facts) {
+    const item = el("div", "row-item");
+    item.dataset.fact = String(f.id);
+    const main = el("div", "row-main");
+    main.append(el("span", "row-title", f.leftOut ? WORDS.facts_hidden_words : f.text));
+    if (!f.current) main.append(el("span", "row-meta", WORDS.facts_forgotten));
+    item.append(main);
+    const actions = el("div", "row-actions");
+    const fact = String(f.id);
+    if (others.length) {
+      const move = el("select", "field");
+      move.setAttribute("aria-label", WORDS.fact_move);
+      for (const [value, label] of [["", `${WORDS.fact_move}…`],
+        ...others.map((o) => [o.id, o.name])]) {
+        const option = el("option", "", label);
+        option.value = value;
+        move.append(option);
+      }
+      live.add(move);
+      syncLive(move);
+      move.addEventListener("change", () => {
+        if (move.value) write("fact_move", { project: p.id, item: fact, body: { to: move.value } });
+      });
+      actions.append(move);
+    }
+    actions.append(button(WORDS.fact_unlabel,
+      () => write("fact_unlabel", { project: p.id, item: fact })));
+    if (f.current) {
+      actions.append(button(WORDS.fact_forget, () => {
+        if (window.confirm(WORDS.fact_forget_q)) {
+          write("fact_forget", { project: p.id, item: fact });
+        }
+      }, { danger: true }));
+    }
+    item.append(actions);
+    rows.append(item);
+  }
+  box.append(rows);
+  return box;
 }
 
 /** An app project's App section: version, open tasks, Start a task. */

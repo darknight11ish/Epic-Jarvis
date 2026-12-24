@@ -1905,7 +1905,7 @@ class ChatLog:
 
     # -- the live-turn registry -------------------------------------------
     def _note_live(self, cid: str, rows, device: str, read_outside: bool,
-                   now: float) -> None:
+                   now: float, project: Optional[str] = None) -> None:
         """Remember, for automatic learning, that THIS PC saw these user
         messages arrive live, with where their words came from.
 
@@ -1925,8 +1925,14 @@ class ChatLog:
                 self._live_seq += 1
                 first = self._live_seq if first is None else first
                 key = (cid, _hash(text))
-                self._live.pop(key, None)
+                before = self._live.pop(key, None)
+                # The same words sent from two different places (two projects,
+                # or a project and an ordinary chat): neither is certain.
+                said_in = project
+                if before is not None and "project" in before and before["project"] != project:
+                    said_in = None
                 self._live[key] = {"conversation_id": cid, "message_hash": key[1],
+                                   "project": said_in,
                                    "provenance": prov, "voice_check": voice_check,
                                    "read_outside": bool(read_outside), "device": device,
                                    "at": now, "seq": self._live_seq}
@@ -2356,7 +2362,12 @@ class ChatLog:
         # database as it was BEFORE this turn is written (G1).
         with self._lock:
             self._seed(cid, body.get("messages"))
-        self._note_live(cid, rows, device, read_outside, now)
+        # The project this message was sent in (the id the apps send), for
+        # filing a learned fact under it. Anything else is "no project".
+        said_in = body.get("project")
+        if not (isinstance(said_in, str) and re.fullmatch(r"[0-9a-f]{32}", said_in)):
+            said_in = None
+        self._note_live(cid, rows, device, read_outside, now, project=said_in)
         if turn and turn.get("money") is True:
             self.note_money(cid)
         if side_talk:

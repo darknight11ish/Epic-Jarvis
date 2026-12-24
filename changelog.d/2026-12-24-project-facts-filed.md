@@ -1,0 +1,1 @@
+- **Facts you say in a project chat are filed under that project (2026-12-24).** Both apps list them on the project's page, where you can move one, take it out of the project or forget it; one switch turns the filing off. Other projects' chats leave those facts out, but ordinary chats still use them.

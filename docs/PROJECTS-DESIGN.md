@@ -102,6 +102,12 @@ such as `.git` stay unread.
   labelled by itself - is not built; `/api/chat` now carries the project id it
   needs (2026-11-19), and a scoped chat's memory READS are scoped to the
   project, but the background learner still writes no label.
+  **Built 2026-12-24** (the owner: "Yes, and show them"): facts from a project
+  chat are filed by themselves, listed on the project's page in both apps with
+  Move, Remove from project and Forget, behind one switch (on by default).
+  How, and its limits: `docs/JARVIS-API.md` section 88.7. One difference from
+  the text above is still open: an ordinary chat recalls labelled facts too,
+  so "recalled only in that project's chats" holds between projects only.
 - **Project notes** are the owner's own pinned lines for one project ("the
   server uses port 8080") - like "Always keep in mind", per project, small,
   no card (the owner writes them).
