@@ -3178,13 +3178,14 @@ object JarvisRuntime {
             // moment is a small move of the face; anything else is a doorbell.
             com.jarvis.client.net.WatchAlong.EVENT -> {
                 val data = event.data as? JsonObject
-                when (com.jarvis.client.net.WatchAlong.reaction(data).takeUnless { replayed }) {
-                    "fact" -> com.jarvis.client.face.AnimalNow.factSaved()
-                    "glow" -> com.jarvis.client.face.AnimalNow.longAnswer()
-                    "cheer" -> com.jarvis.client.face.AnimalNow.todoDone()
-                    else -> if ((data?.get("state") as? JsonPrimitive)?.content != "moment") {
-                        scope.launch { refreshWatchAlong() }
-                    }
+                val react = com.jarvis.client.net.WatchAlong.reaction(data).takeUnless { replayed }
+                if (react != null) {
+                    val (kind, level) = com.jarvis.client.net.WatchAlong.kindAndLevel(data)
+                    com.jarvis.client.face.AnimalNow.videoMoment(react, kind, level)
+                } else if ((data?.get("state") as? JsonPrimitive)?.content != "moment") {
+                    // Paused, skipped, stopped or a switch changed: the face lets go of the last one.
+                    com.jarvis.client.face.AnimalNow.videoChanged()
+                    scope.launch { refreshWatchAlong() }
                 }
             }
             // The PC started, paused, extended or ended "Watch with me"

@@ -32,6 +32,8 @@ class AnimalFeedTest {
         AnimalNow.ringAt = 0L
         AnimalNow.focusOn = false
         AnimalNow.focusEndDue = 0L
+        AnimalNow.watching = null
+        AnimalNow.ackVideo = 0
     }
 
     private fun json(text: String) = Json.parseToJsonElement(text)
@@ -63,6 +65,46 @@ class AnimalFeedTest {
         val o = AnimalFeed().opts(0f, 0f, 0f, now = 22 * s + s / 4)
         assertEquals(10.25f, o.ackNod, 1e-3f)
         assertEquals(0.25f, o.ackGlow, 1e-3f)
+    }
+
+    @Test
+    fun aVideosMomentReachesThePoseWithItsKindAndStrength() {
+        val f = AnimalFeed()
+        fun at(t: Long) = f.opts(0f, 0f, 0f, now = t)
+        assertEquals(-1, at(9 * s).watch)
+        AnimalNow.videoMoment("cheer", "laugh", 3, now = 10 * s)
+        val o = at(11 * s)
+        assertEquals(0, o.watch)
+        assertEquals(3, o.watchLevel)
+        assertEquals(1f, o.watchAgo, 1e-3f)
+        assertEquals(CritterPose.NEVER, o.watchGone)
+        assertEquals("the animals still nod and glow for it", 1f, o.ackNod, 1e-3f)
+        assertEquals("and a character knows both were the video's", 3, o.ackVideo)
+        // A fact saved after it is the owner's own: its nod is not left out.
+        AnimalNow.factSaved(14 * s)
+        assertEquals(2, at(14 * s).ackVideo)
+        // The next moment lets the one before go first.
+        AnimalNow.videoMoment("cheer", "tense", 1, now = 30 * s)
+        AnimalNow.videoMoment("cheer", "wow", 2, now = 32 * s)
+        assertEquals(3, at(32 * s + s / 4).watch)
+        assertEquals(0.25f, at(32 * s + s / 4).watchGone, 1e-3f)
+        assertEquals(2, at(33 * s).watch)
+        assertEquals(0.5f, at(33 * s).watchAgo, 1e-3f)
+        // Paused, stopped or switched off: it goes, and is then forgotten.
+        AnimalNow.videoChanged(34 * s)
+        assertEquals(0.5f, at(34 * s + s / 2).watchGone, 1e-3f)
+        assertEquals(-1, at(60 * s).watch)
+    }
+
+    @Test
+    fun aMomentWithNoReactionOfItsOwnKeepsTheSmallOne() {
+        AnimalNow.videoMoment("glow", "music", 1, now = 10 * s)
+        val o = AnimalFeed().opts(0f, 0f, 0f, now = 11 * s)
+        assertEquals(-1, o.watch)
+        assertEquals(1f, o.ackGlow, 1e-3f)
+        assertEquals(0, o.ackVideo)
+        AnimalNow.videoChanged(12 * s)
+        assertNull(AnimalNow.watching)
     }
 
     @Test

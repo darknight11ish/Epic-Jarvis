@@ -565,6 +565,9 @@
       // The fifteen characters' own (critter-council.js): how much of the orb
       // there is, and what is worn (its id).
       orb: w(o.orb), worn: o.worn || "",
+      // ...and a video's latest moment: [kind, the clock it came at, how strong, the clock
+      // it was let go at]. `ackVideo`: the nod (1) and the glow (2) above are that video's.
+      watch: o.watch ? [o.watch[0], at(o.watch[1]), o.watch[2], o.watch[3] >= 0 ? at(o.watch[3]) : NEVER] : null, ackVideo: +o.ackVideo || 0,
       _n: 1,
     };
   }

@@ -72,6 +72,109 @@ await check("a long answer ready glows; a focus session starts and ends; nothing
   assert.equal(M.momentOf(null, false), null);
 });
 
+await check("a video's moment carries its kind and strength; anything else about the video lets go", () => {
+  const at = (data) => M.momentOf({ kind: "watch_along", data }, true);
+  assert.deepEqual(at({ state: "moment", kind: "laugh", react: "cheer", level: 3 }), { kind: "cheer", watch: "laugh", level: 3 });
+  assert.deepEqual(at({ state: "moment", kind: "question", react: "fact", level: 9 }), { kind: "fact", watch: "question", level: 1 });
+  assert.equal(at({ state: "moment", kind: "wow", react: "cheer", level: 0 }).level, 0);
+  assert.equal(at({ state: "moment", kind: "dance", react: "cheer" }), null);
+  for (const state of ["changed", "ended"]) assert.deepEqual(at({ state, on: false }), { kind: "watch-end" });
+});
+
+// The fifteen characters' reactions (critter-council.js WATCH), without a browser.
+{
+  const { createRequire } = await import("node:module");
+  const need = createRequire(import.meta.url);
+  for (const f of ["pose", "owl", "otter", "monkey", "robot", "cubs", "council"]) need(`../src/critter-${f}.js`);
+  const C = globalThis.CritterPose, W = C.WATCH, ids = Object.keys(W.ways);
+  const at = (id, x, watch, more, state = "idle") =>
+    C.species[id].pose(state, state, 900, 720 + x, 0, {}, {}, { variety: 1, attention: 0, watch, ...more });
+  const KEYS = ["headYaw", "headPitch", "headRoll", "lean", "bodyRoll", "brow", "slant", "wide", "glow", "y", "yaw", "f0", "f1", "f2", "f3",
+                "Lx", "Ly", "Lz", "Rx", "Ry", "Rz", "qL0", "qR0", "cL", "cR"];
+  const gap = (a, b, keys = KEYS) => Math.max(...keys.map((k) => { const d = Math.abs(a[k] - b[k]); return /^f\d/.test(k) ? Math.abs(d - 2 * Math.PI * Math.round(d / (2 * Math.PI))) : d; }));
+
+  await check("each of the fifteen has a reaction of its own to each of the PC's moments but music", () => {
+    assert.deepEqual([...W.kinds, "music"].sort(), [...M.WATCH_KINDS].sort());
+    assert.equal(ids.length, 15);
+    const seen = new Set();
+    for (const id of ids) W.kinds.forEach((k, i) => {
+      const own = JSON.stringify([id, W.ways[id][i]]);
+      assert.ok(W.ways[id][i].length >= 9, `${id} ${k}: nothing of its own`);
+      seen.add(own);
+      const g = gap(at(id, 1.5, [i, 1.5, 3, -1]), at(id, 1.5));
+      assert.ok(g > 0.05, `${id} ${k}: too small to be seen (${g})`);
+    });
+    // No two characters do the same thing for a kind.
+    W.kinds.forEach((k, i) => assert.equal(new Set(ids.map((id) => JSON.stringify(W.ways[id][i]))).size, 15, k));
+  });
+
+  await check("a reaction is over when it says, and leaves the pose exactly as it was", () => {
+    for (const id of ids) W.kinds.forEach((k, i) => {
+      const len = W.times[i][0];
+      assert.equal(gap(at(id, len + 0.01, [i, len + 0.01, 3, -1]), at(id, len + 0.01)) < 1e-9, true, `${id} ${k}`);
+      assert.ok(gap(at(id, len - 0.03, [i, len - 0.03, 3, -1]), at(id, len - 0.03)) < 0.03, `${id} ${k}: does not come to rest`);
+      // (Its own small moves at rest still wait their moment, so both are held against one let go long before.)
+      assert.ok(gap(at(id, 2, [i, 2, 3, 0.5]), at(id, 2, [i, 2, 3, 1.9])) < 1e-9, `${id} ${k}: let go, it is gone in half a second`);
+    });
+  });
+
+  await check("nothing under still, a serious moment, the acknowledgements switch, waiting on you, an error or asleep", () => {
+    for (const id of ids) W.kinds.forEach((k, i) => {
+      for (const o of [{ still: 1 }, { serious: 1 }, { acks: 0 }]) assert.ok(gap(at(id, 1.5, [i, 1.5, 3, -1], o), at(id, 1.5, null, o)) < 1e-9, `${id} ${k} ${JSON.stringify(o)}`);
+      for (const s of ["approval", "error", "standby", "banked"]) assert.ok(gap(at(id, 1.5, [i, 1.5, 3, -1], {}, s), at(id, 1.5, null, {}, s)) < 1e-9, `${id} ${k} ${s}`);
+    });
+  });
+
+  // (On Gentle the 0.03 is the idle sway giving way, not the reaction.)
+  await check("busy, calm or on Gentle the hands stay where they are; the mouth is never touched", () => {
+    const HANDS = ["Lx", "Ly", "Lz", "Rx", "Ry", "Rz"], carries = new Set(["archivist", "knight", "whiz", "headliner", "olympian"]);
+    for (const id of ids) W.kinds.forEach((k, i) => {
+      const w = [i, 1.5, 3, -1];
+      for (const s of ["listening", "thinking", "speaking"]) assert.ok(gap(at(id, 1.5, w, {}, s), at(id, 1.5, null, {}, s), HANDS) < 1e-9, `${id} ${k} ${s}`);
+      assert.ok(gap(at(id, 1.5, w, { calm: 1 }), at(id, 1.5, null, { calm: 1 }), HANDS) < 1e-9, `${id} ${k} calm`);
+      if (!carries.has(id)) assert.ok(gap(at(id, 1.5, [i, 1.5, 0, -1]), at(id, 1.5), HANDS) < 0.06, `${id} ${k} asked to be small`);
+      if (!carries.has(id)) assert.ok(gap(at(id, 1.5, w, { life: 0.5 }), at(id, 1.5, null, { life: 0.5 }), HANDS) < 0.03, `${id} ${k} gentle`);
+      assert.equal(C.species[id].uniforms(at(id, 1.5, w), null).uFace[0], 0, `${id} ${k}: the mouth opened with no voice`);
+    });
+  });
+
+  await check("what each holds stays in its hands: the sums are its own pose's", () => {
+    for (const [id, k] of [["archivist", 0], ["knight", 3], ["whiz", 3], ["headliner", 1]]) {
+      const a = at(id, 1.5), b = at(id, 1.5, [k, 1.5, 3, -1]);
+      const apart = (P) => Math.hypot(P.Rx - P.Lx, P.Ry - P.Ly, P.Rz - P.Lz);
+      if (id === "whiz") assert.ok(Math.abs(apart(a) - apart(b)) < 1e-6, "the box keeps its width");
+      assert.ok(gap(a, b, ["Ly", "Ry"]) > 0.005, `${id}: its hands did not go with it`);
+    }
+  });
+
+  await check("a new moment lets the one before go first; a pause lets go; other kinds change nothing", () => {
+    let r = C.watchTell(null, 10, "laugh", 3);
+    assert.deepEqual(C.watchNow(r, 11), [0, 1, 3, -1]);
+    assert.equal(C.watchTell(r, 11, "music", 1), r);
+    r = C.watchTell(r, 11, "wow", 2);
+    const n = (t) => C.watchNow(C.watchStep(r, t), t);
+    assert.deepEqual(n(11.25), [0, 1.25, 3, 0.25]);
+    assert.deepEqual(n(12), [2, 0.5, 2, -1]);
+    r = C.watchEnd(r, 12.5);
+    assert.deepEqual(n(12.75), [2, 1.25, 2, 0.25]);
+    assert.equal(C.watchNow(r, 30), null);
+    assert.equal(C.watchEnd(null, 1), null);
+    assert.equal(C.watchTell(r, 20, "sad", 7).level, 1);
+  });
+
+  await check("it is drawn at the full rate while it moves, not while a held breath is held", () => {
+    const busy = (w, o) => C.species.steward.busy("idle", 5, 900, { attention: 0, cute_moments: 0, ...o, watch: w });
+    const at0 = busy(null);
+    assert.equal(at0, false, "(a moment with no happening of its own)");
+    assert.equal(busy([0, 1, 3, -1]), true);
+    assert.equal(busy([0, 5, 3, -1]), false, "over");
+    assert.equal(busy([3, 1, 3, -1]), true);
+    assert.equal(busy([3, 5, 3, -1]), false, "held");
+    assert.equal(busy([3, 8, 3, -1]), true, "going");
+    assert.equal(busy([0, 1, 3, -1], { acks: 0 }), false);
+  });
+}
+
 await check("the relay: the lock answer first, then security-changed; only the kind is posted", async () => {
   const posted = [];
   const handlers = {};
@@ -233,6 +336,28 @@ if (!K) {
     assert.ok(third > first + 1200, "one after the gap does");
     assert.ok(o.ackNod >= 0 && o.ackNod < 1.2, `the pose is handed seconds since: ${o.ackNod}`);
     assert.ok(o.ackGlow > 1 && o.ackGlow < 3, `glow ${o.ackGlow}`);
+  });
+
+  await check("a video's moment reaches a character as its own reaction, and an animal as the nod and the glow", async () => {
+    const wow = { type: "jarvis-face-moment", kind: "cheer", watch: "wow", level: 2 };
+    const c = await open("steward");
+    await post(c.page, { type: "jarvis-hud-face", state: "idle" });
+    await post(c.page, wow);
+    await c.page.waitForFunction(() => window.__faceOpts.watch && window.__faceOpts.watch[1] > 0.3, null, { timeout: 20000 });
+    const o = await opts(c.page);
+    assert.deepEqual([o.watch[0], o.watch[2], o.watch[3]], [2, 2, -1]);
+    assert.equal(o.ackVideo, 3, "the nod and the glow are the animals'");
+    await post(c.page, { type: "jarvis-face-moment", kind: "watch-end" });
+    await c.page.waitForFunction(() => !window.__faceOpts.watch || window.__faceOpts.watch[3] >= 0, null, { timeout: 20000 });
+    await post(c.page, { ...wow, kind: "glow", watch: "music" });
+    await c.page.waitForTimeout(300);
+    assert.equal(await c.page.evaluate(() => FACE_MOMENTS.watch.next), null, "music has none of its own");
+    await c.done();
+    const a = await open("redpanda");
+    await post(a.page, wow);
+    await a.page.waitForFunction(() => window.__faceOpts.ackNod < 5 && window.__faceOpts.ackGlow < 5, null, { timeout: 20000 });
+    assert.equal((await opts(a.page)).watch, undefined);
+    await a.done();
   });
 
   await check("a to-do ticked off cheers: the nod and the glow together, and one soft ring on the other faces", async () => {

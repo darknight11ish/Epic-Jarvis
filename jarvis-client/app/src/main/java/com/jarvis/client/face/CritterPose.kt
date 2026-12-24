@@ -514,6 +514,16 @@ object CritterPose {
         val worn: String = "",
         /** How much of "Alive at rest" there is ([lifeOf]): the owner's Movement, 1 (Full) or 0.5 (Gentle), eased. */
         val life: Float = 1f,
+        /**
+         * The fifteen characters' own too (CouncilWatch): a video's latest moment - which of
+         * its kinds (-1: none), how many seconds ago, how strong (1 to 3), and how many seconds
+         * ago it was let go ([NEVER]: it was not). [ackVideo]: the nod (1) and the glow (2) above are that video's.
+         */
+        val watch: Int = -1,
+        val watchAgo: Float = NEVER,
+        val watchLevel: Int = 1,
+        val watchGone: Float = NEVER,
+        val ackVideo: Int = 0,
     ) {
         /** The weights clamped, and each moment turned into the clock [now] minus it (the desktop's optsOf). */
         internal fun norm(now: Float): Opts {
@@ -533,6 +543,8 @@ object CritterPose {
                 attention = clamp(attention, 0f, 1f), phraseAhead = ahead,
                 trick = trick, trickAgo = at(trickAgo), plain = plain,
                 orb = clamp(orb, 0f, 1f), worn = worn, life = clamp(life, 0f, 1f),
+                watch = watch, watchAgo = at(watchAgo), watchLevel = watchLevel,
+                watchGone = if (watchGone >= 0f && watchGone < NEVER) now - watchGone else NEVER, ackVideo = ackVideo,
             )
         }
         /** How much of the idle happenings and talking gestures is left. */

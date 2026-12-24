@@ -3363,7 +3363,7 @@
    "name": "Watch a video together",
    "group": "Screen and pictures",
    "surface": "both",
-   "where": "PC: Brain, Work, Quiz me on a text. Phone: Brain, Your learning, Quiz me on a text. Or just ask, typed or in Live: share the video to Atlas (or send its link) and say \"watch this with me\", then \"quiz me on the last five minutes\", \"make study cards from this video\", \"keep questions 1 and 3\", \"stop looking at my screen\", \"stop watching\".",
+   "where": "PC: Brain, Work, Quiz me on a text. Phone: Brain, Your learning, Quiz me on a text. Or just ask, typed or in Live: share the video to Atlas (or send its link) and say \"watch this with me\", then \"quiz me on the last five minutes\", \"make study cards from this video\", \"keep questions 1 and 3\", \"make your video reactions smaller\", \"stop reacting to videos\", \"stop looking at my screen\", \"stop watching\".",
    "control": {
     "type": "refused",
     "setting_keys": [],

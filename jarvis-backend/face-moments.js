@@ -16,7 +16,10 @@
  *    `state: "moment"`, 2026-12-23, jarvis_watch_along.py): the nod, the glow
  *    or the cheer the PC picked for it. The kind of moment (`watch`: laugh,
  *    cheer, wow, tense, sad, think, question or music) and how strong it is
- *    (`level`, 1 to 3) ride along for a character with a move of its own.
+ *    (`level`, 1 to 3, or 0 when the owner wants them small) ride along: the fifteen characters have a reaction of
+ *    their own to each (critter-council.js WATCH). Any other `watch_along`
+ *    event - paused, skipped, stopped, a switch changed - lets go of one that
+ *    is still playing.
  * Every face that shows them is a `faces.html?mode=display&feed=parent`
  * frame (the Widget's tray, the floating face, the HUD), and Tauri delivers
  * an event to a window's top-level page, never to a frame inside it - so,
@@ -77,8 +80,9 @@ export function momentOf(frame, quiet, seen) {
     return fresh > 0 && !quiet ? { kind: "fact" } : null;
   }
   if (frame.kind === "watch_along") {
-    if (d.state !== "moment" || !WATCH_KINDS.includes(d.kind) || !WATCH_REACT.includes(d.react)) return null;
-    const level = d.level === 1 || d.level === 2 || d.level === 3 ? d.level : 1;
+    if (d.state !== "moment") return { kind: "watch-end" };
+    if (!WATCH_KINDS.includes(d.kind) || !WATCH_REACT.includes(d.react)) return null;
+    const level = d.level === 0 || d.level === 1 || d.level === 2 || d.level === 3 ? d.level : 1;
     return { kind: d.react, watch: d.kind, level };
   }
   if (frame.kind === "deep") return d.state === "done" ? { kind: "glow" } : null;

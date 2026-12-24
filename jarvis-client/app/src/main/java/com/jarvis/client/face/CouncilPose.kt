@@ -50,12 +50,12 @@ import kotlin.math.sqrt
 // What a character's pose has besides the panda's: its hands (where, how they are
 // turned, how curled), the orb, its own
 // moving part (F0..F3: each drawing says what), and how it is carried.
-private const val HAND_LX = CritterPose.N
-private const val HAND_LY = CritterPose.N + 1
-private const val HAND_LZ = CritterPose.N + 2
-private const val HAND_RX = CritterPose.N + 3
-private const val HAND_RY = CritterPose.N + 4
-private const val HAND_RZ = CritterPose.N + 5
+internal const val HAND_LX = CritterPose.N
+internal const val HAND_LY = CritterPose.N + 1
+internal const val HAND_LZ = CritterPose.N + 2
+internal const val HAND_RX = CritterPose.N + 3
+internal const val HAND_RY = CritterPose.N + 4
+internal const val HAND_RZ = CritterPose.N + 5
 private const val TURN_L0 = CritterPose.N + 6
 private const val TURN_L1 = CritterPose.N + 7
 private const val TURN_L2 = CritterPose.N + 8
@@ -66,34 +66,38 @@ private const val TURN_R1 = CritterPose.N + 12
 private const val TURN_R2 = CritterPose.N + 13
 private const val TURN_R3 = CritterPose.N + 14
 private const val CURL_R = CritterPose.N + 15
-private const val OX = CritterPose.N + 16
-private const val OY = CritterPose.N + 17
-private const val OZ = CritterPose.N + 18
+internal const val OX = CritterPose.N + 16
+internal const val OY = CritterPose.N + 17
+internal const val OZ = CritterPose.N + 18
 private const val ORB_ON = CritterPose.N + 19
-private const val F0 = CritterPose.N + 20
-private const val F1 = CritterPose.N + 21
-private const val F2 = CritterPose.N + 22
-private const val F3 = CritterPose.N + 23
+internal const val F0 = CritterPose.N + 20
+internal const val F1 = CritterPose.N + 21
+internal const val F2 = CritterPose.N + 22
+internal const val F3 = CritterPose.N + 23
 private const val GLOW = CritterPose.N + 24
-private const val SLANT = CritterPose.N + 25
-private const val WIDE = CritterPose.N + 26
-private const val YAW = CritterPose.N + 27
-private const val PX = CritterPose.N + 28
-private const val PY = CritterPose.N + 29
+/** [GLOW], for CouncilWatch (CubPose has a GLOW of its own, so this one stays private). */
+internal const val SHINE = GLOW
+internal const val SLANT = CritterPose.N + 25
+internal const val WIDE = CritterPose.N + 26
+internal const val YAW = CritterPose.N + 27
+internal const val PX = CritterPose.N + 28
+internal const val PY = CritterPose.N + 29
 private const val PZ = CritterPose.N + 30
 private const val COUNT = CritterPose.N + 31
 // (Worked with, but not part of the pose: each one's own head, eyes and look, before the panda's movements join them.)
-private const val S_YAW = COUNT
-private const val S_PITCH = COUNT + 1
-private const val S_ROLL = COUNT + 2
-private const val S_LEAN = COUNT + 3
-private const val S_TIP = COUNT + 4
-private const val S_EYE_L = COUNT + 5
-private const val S_EYE_R = COUNT + 6
-private const val S_BROW = COUNT + 7
-private const val S_LOOK_X = COUNT + 8
-private const val S_LOOK_Y = COUNT + 9
-private const val WORK = COUNT + 10
+internal const val S_YAW = COUNT
+internal const val S_PITCH = COUNT + 1
+internal const val S_ROLL = COUNT + 2
+internal const val S_LEAN = COUNT + 3
+internal const val S_TIP = COUNT + 4
+internal const val S_EYE_L = COUNT + 5
+internal const val S_EYE_R = COUNT + 6
+internal const val S_BROW = COUNT + 7
+internal const val S_LOOK_X = COUNT + 8
+internal const val S_LOOK_Y = COUNT + 9
+// (What a reaction to a video moves in hands that hold something: CouncilWatch.)
+internal const val S_Q1 = COUNT + 10
+internal const val WORK = COUNT + 13
 
 private const val TAU = CritterPose.TAU_F
 private const val SEAT_Y = -0.93f
@@ -149,9 +153,15 @@ abstract class CouncilPose internal constructor(
     /** The pose for ONE state; [t] is the character's own clock (the desktop's inner targets). */
     private fun targets(state: FaceState, t: Float, amp: Float, look: Look, since: Float, o0: Opts): FloatArray {
         val o = o0.norm(t)
-        val p = CritterPose.stateTargets(state, t, amp, look, since, o.copy(plain = true, cute = 0f)).copyOf(WORK)
+        // (A video's nod and glow are the animals': these fifteen have the reaction instead.)
+        val none = -CritterPose.NEVER
+        val p = CritterPose.stateTargets(state, t, amp, look, since, o.copy(
+            plain = true, cute = 0f,
+            ackNod = if (o.ackVideo and 1 != 0) none else o.ackNod, ackGlow = if (o.ackVideo and 2 != 0) none else o.ackGlow,
+        )).copyOf(WORK)
         var q = NONE
         var mw = 0f
+        var byHand = 0f
         fun play(mv: Int, x: Float, most: Float) {
             if (most <= 0f) return
             val w = env(x, lens[mv]) * most
@@ -170,17 +180,20 @@ abstract class CouncilPose internal constructor(
             val cw = if (kind >= 0) CritterPose.cuteOf(o) else 0f
             val ev = CritterPose.happeningV(t, SLOT, 0.5f, 5.5f, CritterPose.S_EVENT, chance, KINDS, o.attention)
             val w = o.hap * (1f - CritterPose.focusOf(o)) * (1f - CritterPose.focusEndOf(t, o)) * (1f - CritterPose.petOf(o))
+            val rest = 1f - CouncilWatch.hush(o, t)
+            byHand = 1f - own
             if (asked) play(o.trick, x, w)
-            if (kind >= 0) play(kind, cu[1], cw * own)
+            if (kind >= 0) play(kind, cu[1], cw * own * rest)
             val e = ev[0].toInt()
             // (Played at its full size or not at all: a hand has to arrive where it is going.)
             if (e >= 0 && ev[1] >= 0f && ev[1] < lens[e]) {
-                play(e, ev[1], own * w * clamp(ev[3] / 0.75f, 0f, 1f) * (1f - cw * (if (kind >= 0) CritterPose.cuteQuiet(cu[1], cute[kind]) else 0f)))
+                play(e, ev[1], own * rest * w * clamp(ev[3] / 0.75f, 0f, 1f) * (1f - cw * (if (kind >= 0) CritterPose.cuteQuiet(cu[1], cute[kind]) else 0f)))
             }
         }
         base(p, state)
         p[ORB_ON] = o.orb
         stand(p, state, t, o.orb, o.sway, o.still, q)
+        mw = max(mw, CouncilWatch.play(this, p, state, t, o, byHand, turn))
         worn(p, o.worn)
 
         // The panda's own movements, on top.
@@ -340,8 +353,9 @@ abstract class CouncilPose internal constructor(
 
     /** Whether something of its own is playing, for the frame pacer - the desktop's busy(). */
     fun busy(state: FaceState, t: Float, since: Float? = null, opts: Opts? = null): Boolean {
-        if (state != FaceState.IDLE) return false
         val u = t + off
+        if (opts != null && opts.watch >= 0 && CritterPose.awake(state) && CouncilWatch.busy(opts.norm(u), u)) return true
+        if (state != FaceState.IDLE) return false
         if (opts != null && opts.trick in lens.indices && opts.trickAgo >= 0f && opts.trickAgo < lens[opts.trick]) return true
         val ev = CritterPose.happeningV(u, SLOT, 0.5f, 5.5f, CritterPose.S_EVENT, chance, KINDS, opts?.norm(u)?.attention ?: 1f)
         return (ev[0] >= 0f && ev[1] >= 0f && ev[1] < lens[ev[0].toInt()] && ev[3] > 0f) ||

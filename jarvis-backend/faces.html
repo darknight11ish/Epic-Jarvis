@@ -1762,7 +1762,11 @@ function wearSource(id, item, full){
  * the pose is handed "seconds since", as it asks. A fact's nod is never
  * relayed while App lock or "Hide memory lists and chat history" is on -
  * the sender holds it back (the owner's rule). */
-const FACE_MOMENTS = { factAt: 0, glowAt: 0, ringAt: 0, focusOn: false, focusEndDue: 0 };
+const FACE_MOMENTS = { factAt: 0, glowAt: 0, ringAt: 0, focusOn: false, focusEndDue: 0,
+  // A video watched together: the fifteen characters' reaction (CritterPose.watchTell's
+  // record), and whether the last nod (1) and glow (2) above were that video's - the
+  // animals' answer, which a character with a reaction of its own leaves out.
+  watch: null, ackVideo: 0 };
 // The closest two of each may come (the pose's own lengths): a second one
 // sooner is dropped rather than restarting the first half way through.
 const ACK_NOD_GAP_S = 1.2, ACK_GLOW_GAP_S = 1.8;
@@ -1775,11 +1779,16 @@ const MOMENT_RING_GAP_S = 1.2;
 function faceMoment(m){
   if(!m || typeof m !== "object") return;
   const now = performance.now();
+  const CP = typeof CritterPose !== "undefined" && CritterPose.WATCH ? CritterPose : null;
+  if(m.kind === "watch-end"){ if(CP) FACE_MOMENTS.watch = CP.watchEnd(FACE_MOMENTS.watch, now / 1000); return; }
+  const video = !!CP && CP.WATCH.kinds.includes(m.watch);
+  if(video) FACE_MOMENTS.watch = CP.watchTell(FACE_MOMENTS.watch, now / 1000, m.watch, m.level);
+  const by = (bit) => { FACE_MOMENTS.ackVideo = video ? FACE_MOMENTS.ackVideo | bit : FACE_MOMENTS.ackVideo & ~bit; };
   const nod = () => {
-    if(!FACE_MOMENTS.factAt || (now - FACE_MOMENTS.factAt) / 1000 >= ACK_NOD_GAP_S) FACE_MOMENTS.factAt = now;
+    if(!FACE_MOMENTS.factAt || (now - FACE_MOMENTS.factAt) / 1000 >= ACK_NOD_GAP_S){ FACE_MOMENTS.factAt = now; by(1); }
   };
   const glow = () => {
-    if(!FACE_MOMENTS.glowAt || (now - FACE_MOMENTS.glowAt) / 1000 >= ACK_GLOW_GAP_S) FACE_MOMENTS.glowAt = now;
+    if(!FACE_MOMENTS.glowAt || (now - FACE_MOMENTS.glowAt) / 1000 >= ACK_GLOW_GAP_S){ FACE_MOMENTS.glowAt = now; by(2); }
   };
   if(m.kind === "fact" || m.kind === "glow" || m.kind === "cheer"){
     if(!FACE_MOMENTS.ringAt || (now - FACE_MOMENTS.ringAt) / 1000 >= MOMENT_RING_GAP_S) FACE_MOMENTS.ringAt = now;
@@ -2165,6 +2174,9 @@ function critterFace(o){
       if(this.council){ o.orb = e(m.orbR); o.worn = VIEW.wear ? VIEW.wear.item : ""; }
       if(FACE_MOMENTS.factAt) o.ackNod = now - FACE_MOMENTS.factAt / 1000;
       if(FACE_MOMENTS.glowAt) o.ackGlow = now - FACE_MOMENTS.glowAt / 1000;
+      if(this.council && FACE_MOMENTS.watch){
+        o.watch = CritterPose.watchNow(CritterPose.watchStep(FACE_MOMENTS.watch, now), now); o.ackVideo = FACE_MOMENTS.ackVideo;
+      }
       if(m.focusEndAt) o.focusEnd = now - m.focusEndAt;
       if(FACE_SWITCH){ o.goodbye = FACE_SWITCH.goodbye; o.hello = FACE_SWITCH.hello; }
       // A trick: a tap on it, or "do a trick" - the next of its own, in turn.

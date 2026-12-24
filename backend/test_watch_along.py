@@ -560,6 +560,57 @@ def t_heard_in_chat():
     check("status words", "5:0" in WA.act({"do": "where"})["said"])
 
 
+def t_reactions_by_asking():
+    import jarvis_animal
+    import jarvis_face_extras as FE
+    WA.ENGINE = WA.Together(run_loop=False)
+    sent = []
+    WA.ENGINE.publish = lambda kind, data: sent.append(data)
+    off, on = {"do": "set", "key": "react", "value": False}, {"do": "set", "key": "react", "value": True}
+    small, full = {"do": "set", "key": "react_small", "value": True}, {"do": "set", "key": "react_small", "value": False}
+    for said, want in (
+            ("stop reacting to the video", off), ("turn video reactions off", off), ("no more reactions to videos", off),
+            ("Atlas, don\u2019t react to videos please", off), ("react to videos", on), ("turn your video reactions back on", on),
+            ("make your video reactions smaller", small), ("can you make your video reactions a bit calmer", small),
+            ("your video reactions are too much", small), ("react less to videos", small),
+            ("make your video reactions bigger again", full), ("react more to videos", full),
+            ("how do you react to videos?", {"do": "reactions"}), ("are your video reactions on?", {"do": "reactions"}),
+            ("show me your laugh reaction", {"do": "show", "kind": "laugh", "all": False}),
+            ("show me how you react to a scary part in a video", {"do": "show", "kind": "tense", "all": False}),
+            ("show me your video reactions", {"do": "show", "kind": "laugh", "all": True}),
+            ("show me your chemical reaction", None), ("show me how you react to criticism", None),
+            ("how do people react to videos", None), ("show me funny reaction videos", None), ("react to this", None)):
+        check(f"asked: {said!r}", WA.hear(said) == want, WA.hear(said))
+    check("small, at once", "small" in WA.act(small)["said"] and WA.settings()["react_small"])
+    held = []
+    said = WA.show_reaction("wow", later=held.append)
+    held.pop()()
+    check("one is shown when asked, as small as the owner wants them", "surprise" in said
+          and sent[-1] == {"state": "moment", "on": False, "kind": "wow", "level": 0, "react": "cheer", "mood": "surprised"}, sent[-1])
+    w = World(players=[player(50)]).answer()
+    w.go(20)
+    sent_now = [d for _k, d in w.events if d.get("state") == "moment"]
+    check("a video's moment too", sent_now and sent_now[0]["level"] == 0, w.events)
+    check("switched off, it says so", "off" in WA.act(off)["said"] or not WA.settings()["react"])
+    check("... and so does the answer to how", "are off" in WA.reactions_words() and "switched off" in WA.act(small)["said"])
+    WA.act(on)
+    WA.act(full)
+    check("bigger again", not WA.settings()["react_small"])
+    real, still = FE.shown_face, jarvis_animal.values
+    try:
+        check("each of the fifteen says its own way", set(WA.WAYS) == set(FE.CHARACTERS) and len(set(WA.WAYS.values())) == 15,
+              (sorted(WA.WAYS), sorted(FE.CHARACTERS)))
+        for face, way in WA.WAYS.items():
+            FE.shown_face = lambda f=face: f
+            check(f"{face}: short enough to say aloud, and in its answer", way in WA.reactions_words() and len(way) < 120)
+        FE.shown_face = lambda: "owl"
+        check("another face says what it does", "nods or glows" in WA.reactions_words())
+        jarvis_animal.values = lambda: {"still": True}
+        check("kept still, it says why nothing moves", "keep still" in WA.show_reaction("laugh", later=held.append) and not held)
+    finally:
+        FE.shown_face, jarvis_animal.values = real, still
+
+
 def t_the_routes():
     w = World(players=[player(60)]).answer()
     for bad in (None, [], {}, {"do": "approve"}, {"do": 1}):
@@ -615,6 +666,7 @@ def t_the_switches():
         p.write_text(bad, "utf-8")
         check(f"a damaged file reads as the defaults ({bad[:12]!r})", WA.settings() == WA.DEFAULTS)
     check("the looks are off as shipped", WA.DEFAULTS["looks"] is False)
+    check("the face's reactions are on, and full, as shipped", WA.DEFAULTS["react"] is True and WA.DEFAULTS["react_small"] is False)
     check("how often", WA.set_option("look_every", 120)[0] == 200 and WA.settings()["look_every"] == 120
           and WA.set_option("look_every", 1)[0] == 400 and WA.set_option("look_every", True)[0] == 400)
     p.unlink()
@@ -623,7 +675,7 @@ def t_the_switches():
 if __name__ == "__main__":
     for t in (t_one_card_then_captions, t_it_keeps_pace, t_the_right_player, t_the_phone_and_the_owner_say_where,
               t_no_spoilers, t_the_moments, t_nothing_leaks, t_it_always_ends, t_learning_uses_the_tools_there_are,
-              t_saving_notes_asks, t_looking_at_the_screen, t_stop_looking_at_my_screen, t_heard_in_chat, t_the_routes, t_the_switches):
+              t_saving_notes_asks, t_looking_at_the_screen, t_stop_looking_at_my_screen, t_heard_in_chat, t_reactions_by_asking, t_the_routes, t_the_switches):
         print(f"\n# {t.__name__[2:].replace('_', ' ')}")
         t()
     print(f"\n{PASS} passed, {FAIL} failed")

@@ -230,6 +230,7 @@ class CritterPoseTest {
     private fun optsOf(o: kotlinx.serialization.json.JsonObject?): CritterPose.Opts {
         fun f(k: String, d: Float) = o?.get(k)?.jsonPrimitive?.float ?: d
         fun i(k: String, d: Int) = o?.get(k)?.jsonPrimitive?.content?.toFloat()?.toInt() ?: d
+        val watch = o?.get("watch")?.jsonArray?.map { it.jsonPrimitive.float }
         return CritterPose.Opts(
             calm = f("calm", 0f), serious = f("serious", 0f), still = f("still", 0f),
             variety = f("variety", 0f), cute = f("cute_moments", f("cute", 1f)),
@@ -244,6 +245,8 @@ class CritterPoseTest {
             trick = o?.get("trick")?.jsonArray?.get(0)?.jsonPrimitive?.float?.toInt() ?: -1,
             trickAgo = o?.get("trick")?.jsonArray?.get(1)?.jsonPrimitive?.float ?: CritterPose.NEVER,
             life = f("life", 1f), orb = f("orb", 0f), worn = o?.get("worn")?.jsonPrimitive?.content ?: "",
+            watch = watch?.get(0)?.toInt() ?: -1, watchAgo = watch?.get(1) ?: CritterPose.NEVER, watchLevel = watch?.get(2)?.toInt() ?: 1,
+            watchGone = watch?.get(3)?.takeIf { it >= 0f } ?: CritterPose.NEVER, ackVideo = i("ackVideo", 0),
         )
     }
 

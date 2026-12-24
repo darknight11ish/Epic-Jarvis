@@ -946,6 +946,8 @@ into the clock it happened at itself.
 | `attention` | weight, default 1 | (2026-09-29) how much the owner is using Jarvis; 0 keeps about one idle happening in four. Eased by the host over 2 s. |
 | `ackNod` | moment | a fact was just saved (`memory_saved`). **The host must not pass it while App lock or "Hide memory lists" is on** (the owner's rule). |
 | `ackGlow` | moment | a long answer is ready (`deep` done). |
+| `watch` (desktop: `[kind, seconds ago, level, seconds since it was let go or -1]`, or null; phone: `watch`, `watchAgo`, `watchLevel`, `watchGone`) | moment | (2026-12-24) the fifteen characters only: the moment of a video they are reacting to. `kind` counts along `CritterPose.WATCH.kinds`, `level` is 1 to 3 (0: keep it small). Keep one record with `watchTell` / `watchEnd` / `watchStep` and hand over `watchNow(record, now)` (phone: `CouncilWatch`, kept by `AnimalNow`). |
+| `ackVideo` | bits, default 0 | whether the latest `ackNod` (1) and `ackGlow` (2) were that video's. A character with a reaction of its own leaves those out; the animals play them as before. |
 | `focus` | weight | a focus session is on (the `focus` event), eased. |
 | `focusEnd` | moment | the focus session ended. Pass it when Jarvis is idle again: the stretch plays only in idle. |
 | `pet`, `petX`, `petDir` | weight, -1..1, -1..1 | being stroked (ease in over about 0.3 s, out over about 1 s); where the hand is across the face (-1 the viewer's left, 1 the right) and which way it is stroking. Not while waiting on you, something wrong, asleep or dozing - the pose ignores it then. |
@@ -1847,9 +1849,41 @@ of `tricks` in `critter-*.js`; `test_face_extras.py` holds the two equal. When
 Atlas reads a freer sentence with its AI model, `change_setting` reaches the
 same options (`from_setting`).
 
-**Not built: reacting to music and videos.** The poses leave a place for it:
-`uFootL`, `uFootR` and `uAway` are named in `critter-council.js`'s header, and
-a move is one more entry in a character's list.
+**Reacting to a video, each in its own way (2026-12-24).** The owner:
+*"All of them"*, to "each of the fifteen reacts to a video in its own way". The
+PC finds the moments in the captions (`jarvis_watch_along.KINDS`), and each
+character has its own answer to seven of them: a laugh, a cheer, a surprise, a
+tense part (a held breath, nine seconds at most), a sad part, a key point and a
+question. The Steward hides a laugh behind a hand, the Knight raises the shield
+when it gets tense, the Whiz's box bursts open for a surprise. The animals and
+the other faces keep the small nod and glow.
+
+- **One table.** `WATCH` in `critter-council.js`: a face everyone shares for
+  each kind (`all`) and what only that character does (`ways`), in a few words
+  each. `tools/gen_critters.py` makes the phone's copy (`WatchMoves.kt`);
+  `CouncilWatch.kt` plays it and the pose fixture holds the two equal.
+- **What it keeps.** No mouth (that moves only with Atlas's voice). Nothing
+  under Keep still, in a serious moment, waiting on the owner, at an error,
+  dozing or asleep, or with Small acknowledgements off. While Atlas listens,
+  thinks or talks, only the face answers, a little over half as much. Calm
+  motion: the face only. Gentle, or "Keep the reactions small": the hands stay
+  where they are and the rest is smaller. A focus session, a stroke and a move
+  asked for go first. What a character holds (the book, the sword and shield,
+  the box, the guitar) goes with its hands.
+- **It gives way.** A new moment lets the one before go first, in half a
+  second; pausing, skipping, stopping or switching the reactions off lets go at
+  once. The small moves at rest wait until a moment after it is over.
+- **The frame rate** rises to the full rate only while it moves; a held breath
+  is drawn at the resting rate. Battery saver and the 60 or 120 choice cap it
+  as they cap everything.
+- **By asking**, typed or in Atlas Live: "stop reacting to videos", "make your
+  video reactions smaller" (or "bigger"), "how do you react to videos?", and
+  "show me your surprised reaction", which plays one now with no video on.
+
+**Not built: reacting to music.** The eighth kind, "music", still gets the small
+glow. The poses leave a place for more: `uFootL`, `uFootR` and `uAway` are named
+in `critter-council.js`'s header, and a move is one more entry in a character's
+list.
 
 **Never tried yet on a real Pixel or on the owner's PC.** What was checked is
 the test browser, the phone's emulator pictures and the tests: that both apps
