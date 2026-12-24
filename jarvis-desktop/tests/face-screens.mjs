@@ -157,6 +157,28 @@ if (!K) {
     assert.deepEqual(r, [-1, 1, 1, -1, 2]);
     await page.close();
   });
+  await check("following the day and weather: the face wears and visits what the PC says, and the grid's cards stay plain", async () => {
+    const page = await open("faces.html", 300, 300, 1, 1e6);
+    const { cold, own_hat: ownHat } = JSON.parse(fs.readFileSync(path.join(HERE, "fixtures", "face-extras.json"), "utf8")).follow;
+    const r = await page.evaluate(([cold, ownHat]) => {
+      const g = document.createElement("canvas").getContext("2d");
+      const seen = (s) => { paintPlace(s, g, 300, 300, "idle"); return s.placeMem.id; };
+      const card = (id) => ({ theme: THEME[id], view: {} });
+      applyFaceExtras(cold);
+      const worn = faceLook("redpanda").item, grid = seen(card("redpanda"));
+      openSolo(THEME.redpanda);
+      SOLO.placeMem = null;
+      const alone = seen(SOLO);
+      closeSolo();
+      applyFaceExtras({ ...cold, v: { ...cold.v, place: "beach" }, now: { ...cold.now, place: "beach" } });
+      const picked = seen(card("redpanda"));
+      applyFaceExtras(ownHat);
+      return { worn, grid, alone, picked, hat: faceLook("whiz").item };
+    }, [cold, ownHat]);
+    assert.deepEqual(r, { worn: "scarf", grid: "", alone: "bamboo", picked: "beach", hat: "party" });
+    await page.close();
+  });
+
   await check("the screen's own rate, however many refreshes are skipped, and again on another screen", async () => {
     const page = await open("faces.html", 900, 700, 1, 1e6);
     const r = await page.evaluate(() => {
