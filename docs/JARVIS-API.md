@@ -46706,6 +46706,17 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   moment (`place`, `item`, `why`, `holiday`, `ask`?); the apps put it aside for
   an approval, an error or a serious moment. A change rings the `appearance`
   event.
+- **The `chat_react` event** (2026-12-24, `jarvis_chat_react.py`): `{state:
+  "moment", kind: "laugh" | "cheer" | "soft", level: 0 | 1 | 2}` once an answer
+  has finished and was a joke, good news shared in, or a kind word on a hard day;
+  level 0 keeps it small. Nothing of the chat is in it, and twelve seconds later
+  the copy the event stream keeps for reconnecting is wiped to `{state: "over"}`.
+  `jarvis_agent` calls it once per kept answer; not for private, temporary or
+  crisis turns, a cloud answer, or one that read a page, a mail or a file. The
+  phone moves nothing for a replayed one. The options `chat_react` (on) and
+  `chat_small` (off) are ordinary face options. By chat: "stop reacting to our
+  chats", "make your chat reactions smaller", "how do you react to our chats?",
+  "can you tell how I'm feeling?", "show me how you react to a joke".
 - **The `choice` event** (`{state: "waiting" | "gone", n}`) says only that an
   answer ended with `n` things to pick from, never the question or the options.
   `jarvis_agent` calls it once per kept answer; not for private, temporary or

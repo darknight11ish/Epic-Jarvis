@@ -591,6 +591,11 @@ SHIPPED = (
     # install(), called by plugins/ready/watch-along - no patch of its own.
     # jarvis_agent.py and jarvis_quick.py read it lazily.
     "jarvis_watch_along.py",
+    # The face reacting to what you talk about (2026-12-24): reads Atlas's own
+    # finished answer by fixed rules and sends one word, "laugh", "cheer" or
+    # "soft". No route, no patch, no model, nothing kept. jarvis_agent.py and
+    # jarvis_face_extras.py read it lazily.
+    "jarvis_chat_react.py",
     # The "About you" card and the style card (2026-12-06, design: the project
     # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
     # from facts the owner approved, kept in about-card.json, off until the

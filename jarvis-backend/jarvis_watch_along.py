@@ -1312,6 +1312,7 @@ _REACT_HOW = re.compile(rf"(?:(?:how|what)\s+(?:do|does|will|would)\s+(?:you|it|
                         rf"|(?:do|can|are|will)\s+you\s+react(?:ing)?\s+to\s+{_VS}|what\s+are\s+{_RS}|(?:are\s+{_RS}|is\s+your\s+reacting)\s+on|tell\s+me\s+about\s+{_RS})", re.I)
 _REACT_SHOW = re.compile(rf"(?:show|give|let)\s+me\s+(?:see\s+)?(?:(?:your|a|the|its)\s+)?(?:(?P<a>[a-z ]{{3,24}}?)\s+(?:video\s+)?reaction|video\s+reactions?(?:\s+(?:to|for)\s+(?P<b>.{{3,40}}))?"
                          rf"|how\s+you(?:'?d|\s+would)?\s+react\s+to\s+(?P<c>.{{3,40}}?)(?:\s+in\s+(?:a|the)\s+video)?)", re.I)
+_CHAT_ONE = re.compile(r"\b(?:chats?|conversation|jokes?|(?:good|bad|sad)\s+news|(?:hard|bad)\s+day|(?:i|we)\s+(?:say|talk))\b", re.I)
 _SHOWN = (("laugh", r"laugh\w*|funny|joke|amused|giggl\w*"), ("cheer", r"cheer\w*|applau\w*|clap\w*|win|goal|celebrat\w*|happy"),
           ("wow", r"wow|surpris\w*|shock\w*|amaz\w*|gasp|astonish\w*"), ("tense", r"tense|suspense\w*|scary|scared|held\s+breath|nervous|cliffhanger"),
           ("sad", r"sad\w*|cry\w*|moving"), ("think", r"think\w*|thoughtful|key\s+point|important\s+point|interesting"),
@@ -1460,6 +1461,8 @@ def hear(text) -> Optional[dict]:
     if _REACT_HOW.fullmatch(plain):
         return {"do": "reactions"}
     m = _REACT_SHOW.fullmatch(plain)
+    if m and _CHAT_ONE.search(plain) and "video" not in plain.lower():
+        m = None                            # reacting to a chat: jarvis_chat_react's
     if m:
         about = m.group("a") or m.group("b") or m.group("c") or ""
         kind = next((k for k, rx in _SHOWN if rx.search(about)), None)

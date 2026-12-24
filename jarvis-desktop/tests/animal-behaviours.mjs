@@ -81,6 +81,15 @@ await check("a video's moment carries its kind and strength; anything else about
   for (const state of ["changed", "ended"]) assert.deepEqual(at({ state, on: false }), { kind: "watch-end" });
 });
 
+await check("a chat's moment is one of three words and how strong; nothing else about a chat is one", () => {
+  const at = (data) => M.momentOf({ kind: "chat_react", data }, true);
+  assert.deepEqual(at({ state: "moment", kind: "laugh", level: 1 }), { kind: "chat", chat: "laugh", level: 1 });
+  assert.deepEqual(at({ state: "moment", kind: "cheer", level: 2 }), { kind: "chat", chat: "cheer", level: 2 });
+  assert.equal(at({ state: "moment", kind: "soft", level: 0 }).level, 0, "kept small");
+  assert.equal(at({ state: "moment", kind: "laugh", level: 3 }).level, 1, "never as strong as a video's");
+  for (const bad of [{ state: "over" }, { state: "moment", kind: "wow", level: 1 }, { kind: "laugh" }, {}]) assert.equal(at(bad), null);
+});
+
 // The fifteen characters' reactions (critter-council.js WATCH), without a browser.
 {
   const { createRequire } = await import("node:module");
@@ -94,7 +103,7 @@ await check("a video's moment carries its kind and strength; anything else about
   const gap = (a, b, keys = KEYS) => Math.max(...keys.map((k) => { const d = Math.abs(a[k] - b[k]); return /^f\d/.test(k) ? Math.abs(d - 2 * Math.PI * Math.round(d / (2 * Math.PI))) : d; }));
 
   await check("each of the fifteen has a reaction of its own to each of the PC's moments but music", () => {
-    assert.deepEqual([...W.kinds, "music"].sort(), [...M.WATCH_KINDS].sort());
+    assert.deepEqual([...W.kinds, "music"].sort(), [...M.WATCH_KINDS, "soft"].sort(), "\"soft\" is a chat's alone");
     assert.equal(ids.length, 15);
     const seen = new Set();
     for (const id of ids) W.kinds.forEach((k, i) => {
@@ -145,6 +154,55 @@ await check("a video's moment carries its kind and strength; anything else about
       if (id === "whiz") assert.ok(Math.abs(apart(a) - apart(b)) < 1e-6, "the gadget keeps its width");
       assert.ok(gap(a, b, ["Ly", "Ry"]) > 0.005, `${id}: its hands did not go with it`);
     }
+  });
+
+  // ---- What you talk about (jarvis_chat_react.py) ----
+  const animals = Object.keys(C.species).filter((id) => !ids.includes(id));
+  const ALL = (id) => Object.keys(at(id, 1)).filter((k) => typeof at(id, 1)[k] === "number");
+
+  await check("every animal laughs, cheers and looks softer, a little, and comes back to exactly where it was", () => {
+    assert.equal(animals.length, 9);
+    for (const id of animals) for (const [i, len] of [[0, 2.8], [1, 3], [7, 7]]) {
+      const keys = ALL(id), g = gap(at(id, 1.4, [i, 1.4, 1, -1]), at(id, 1.4), keys);
+      assert.ok(g > 0.03 && g < 0.6, `${id} ${i}: ${g}`);
+      assert.ok(gap(at(id, len + 0.01, [i, len + 0.01, 1, -1]), at(id, len + 0.01), keys) < 1e-9, `${id} ${i} is over`);
+      assert.ok(gap(at(id, 0.02, [i, 0.02, 1, -1]), at(id, 0.02), keys) < 0.02 && gap(at(id, len - 0.03, [i, len - 0.03, 1, -1]), at(id, len - 0.03), keys) < 0.02, `${id} ${i} comes and goes softly`);
+      for (const o of [{ still: 1 }, { serious: 1 }, { acks: 0 }]) assert.ok(gap(at(id, 1.4, [i, 1.4, 1, -1], o), at(id, 1.4, null, o), keys) < 1e-9, `${id} ${i} ${JSON.stringify(o)}`);
+      for (const s of ["approval", "error", "standby", "banked"]) assert.ok(gap(at(id, 1.4, [i, 1.4, 1, -1], {}, s), at(id, 1.4, null, {}, s), keys) < 1e-9, `${id} ${i} ${s}`);
+      const size = (w, o, s) => gap(at(id, 1.4, w, o, s), at(id, 1.4, null, o, s), keys);
+      assert.ok(size([i, 1.4, 0, -1]) < size([i, 1.4, 1, -1]) && size([i, 1.4, 1, -1], { life: 0.5 }) < size([i, 1.4, 1, -1]), `${id} ${i}: small and Gentle are smaller`);
+      assert.ok(Math.abs(at(id, 1.4, [i, 1.4, 1, -1]).speak - at(id, 1.4).speak) < 1e-9, `${id}: the mouth is Atlas's voice's`);
+    }
+  });
+
+  await check("the soft look is never bright: no glow, no lift, no wider eyes, no quick move", () => {
+    for (const id of [...animals, ...ids]) {
+      let was = null;
+      for (let x = 0.05; x < 7; x += 1 / 60) {
+        const P = at(id, x, [7, x, 1, -1]), Q = at(id, x);
+        const lit = "orbGlow" in P ? "orbGlow" : "glow", up = "bob" in P ? "bob" : "posY";
+        assert.ok(P[lit] <= Q[lit] + 1e-9 && P.eyeL <= Q.eyeL + 1e-9 && (!(up in P) || P[up] <= Q[up] + 1e-9), `${id} at ${x}`);
+        const d = P.headRoll - Q.headRoll;
+        if (was !== null) assert.ok(Math.abs(d - was) < 0.004, `${id}: the head jumps at ${x}`);
+        was = d;
+      }
+    }
+  });
+
+  await check("a laugh waits until Atlas has stopped talking; the soft look does not; a late, unseen or overtaken one is dropped", () => {
+    const go = (kind, steps) => {
+      const d = { kind, level: 1, at: 10, quiet: -1, seen: false };
+      for (const [st, t] of steps) { const w = C.chatStep(d, st, t); if (w !== "wait") return [w, t]; }
+      return ["wait"];
+    };
+    assert.deepEqual(go("laugh", [["speaking", 10], ["speaking", 30], ["idle", 31], ["idle", 31.2], ["idle", 31.5]]), ["play", 31.5]);
+    assert.deepEqual(go("cheer", [["listening", 10], ["listening", 10.5]]), ["play", 10.5]);
+    assert.deepEqual(go("laugh", [["idle", 10], ["speaking", 10.2], ["idle", 20], ["idle", 20.2]]), ["wait"], "the voice came late");
+    assert.deepEqual(go("soft", [["speaking", 10]]), ["play", 10]);
+    for (const s of ["approval", "error", "standby", "banked"]) for (const k of ["laugh", "soft"]) assert.equal(go(k, [[s, 10]])[0], "drop", s);
+    assert.equal(go("laugh", [["thinking", 10.1], ["thinking", 12]])[0], "drop", "the next question");
+    assert.equal(go("laugh", [["idle", 14]])[0], "drop", "no face was showing");
+    assert.equal(go("laugh", [["speaking", 10], ["speaking", 101]])[0], "drop");
   });
 
   await check("a new moment lets the one before go first; a pause lets go; other kinds change nothing", () => {
@@ -358,6 +416,23 @@ if (!K) {
     await a.page.waitForFunction(() => window.__faceOpts.ackNod < 5 && window.__faceOpts.ackGlow < 5, null, { timeout: 20000 });
     assert.equal((await opts(a.page)).watch, undefined);
     await a.done();
+  });
+
+  await check("a chat's laugh reaches an animal once Atlas has stopped talking, with no nod, no glow and no ring", async () => {
+    const { page, done } = await open("redpanda");
+    await post(page, { type: "jarvis-hud-face", state: "speaking" });
+    await page.waitForTimeout(200);
+    const before = await page.evaluate(() => [FACE_MOMENTS.factAt, FACE_MOMENTS.glowAt, FACE_MOMENTS.ringAt]);
+    await post(page, { type: "jarvis-face-moment", kind: "chat", chat: "laugh", level: 1 });
+    await page.waitForTimeout(600);
+    assert.equal(await page.evaluate(() => FACE_MOMENTS.watch), null, "not while it talks");
+    await post(page, { type: "jarvis-hud-face", state: "idle" });
+    await page.waitForFunction(() => window.__faceOpts.watch && window.__faceOpts.watch[1] > 0.1, null, { timeout: 20000 });
+    const o = await opts(page);
+    assert.deepEqual([o.watch[0], o.watch[2], o.watch[3]], [0, 1, -1]);
+    assert.deepEqual(await page.evaluate(() => [FACE_MOMENTS.factAt, FACE_MOMENTS.glowAt, FACE_MOMENTS.ringAt]), before);
+    assert.equal(await page.evaluate(() => FACE_MOMENTS.chat), null, "played once");
+    await done();
   });
 
   await check("a to-do ticked off cheers: the nod and the glow together, and one soft ring on the other faces", async () => {

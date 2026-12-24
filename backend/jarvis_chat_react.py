@@ -46,6 +46,7 @@ log (jarvis_mood), which it neither reads nor writes.
 from __future__ import annotations
 
 import re
+import sys
 import threading
 import time
 from typing import Callable, Optional
@@ -152,7 +153,7 @@ _JOKE_ASK = re.compile(
     + r"|(?:tell|say)\s+(?:me\s+)?something\s+funny|(?:make|give)\s+me\s+(?:a\s+)?laugh|entertain\s+me\s+with\s+(?:a\s+|some\s+)?" + _JOKE_WORD + r"|(?:another|one\s+(?:more|last))\s+(?:joke|pun)"
     + r"|(?:a\s+|another\s+)?(?:dad\s+)?(?:joke|pun)\s+(?:please|time)|joke\s+me)\b|\bi\s+(?:need|want|could\s+use)\s+a\s+(?:laugh|joke)\b"
     r"|\bwhat(?:'s|\s+is)\s+(?:the|your)\s+(?:funniest|best|favou?rite|worst)\s+(?:joke|pun)\b|\bdo\s+you\s+know\s+any\s+" + _JOKE_WORD, re.I)
-_MORE = re.compile(r"(?:(?:ha)+h?|lol|okay|ok|good|and|please|tell|give|hit|do|say|me|us|with|got|any|have|you|a|just|yes|yeah|sure|that'?s|hilarious|funny|no|now|alright)?"
+_MORE = re.compile(r"(?!tell\s+me\s+more\W*$)(?:(?:ha)+h?|lol|okay|ok|good|and|please|tell|give|hit|do|say|me|us|with|got|any|have|you|a|just|yes|yeah|sure|that'?s|hilarious|funny|no|now|alright)?"
                    r"(?:[\s,.!]*(?:(?:ha)+h?|lol|okay|ok|good|and|please|tell|give|hit|do|say|me|us|with|got|any|have|you|a|just|yes|yeah|sure|that'?s|hilarious|funny|no|now|alright))*"
                    r"[\s,.!]*(?:another|one\s+(?:more|last)|(?:any\s+)?more|again)(?:\s+(?:one|joke|time|please|of\s+those))*[\s.!?]*", re.I)
 #: An answer that is no joke after all: a refusal, or a question back.
@@ -371,9 +372,9 @@ def after_answer(own: str, answer: str, messages=None, *, publish: Optional[Call
             return None
         try:
             import jarvis_face_extras as FE
-            if FE.shown_face() in FE.MOVES:
-                import jarvis_offers
-                jarvis_offers.note_use("chat-reactions")
+            offers = sys.modules.get("jarvis_offers")         # (the check-ins, once they are here)
+            if offers and FE.shown_face() in FE.MOVES:
+                offers.note_use("chat-reactions")
         except Exception:
             pass
         return kind
@@ -437,6 +438,13 @@ def tell(f: dict, *, later: Callable = _later) -> str:
             import jarvis_animal
             if jarvis_animal.values().get("still"):
                 return "I'm set to keep still, so there is nothing to see. Say \"stop keeping still\", then ask me again."
+        except Exception:
+            pass
+        try:
+            import jarvis_face_extras as FE
+            worn = FE.shown_face()
+            if worn and worn not in FE.MOVES:
+                return "The face that is on now has no reactions. The animals and the fifteen characters do: say \"be the knight\" to try one."
         except Exception:
             pass
         kind = f.get("kind") if f.get("kind") in KINDS else "laugh"

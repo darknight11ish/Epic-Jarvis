@@ -1780,6 +1780,24 @@
     ]
    },
    {
+    "id": "chat_react",
+    "section": "moves",
+    "label": "React to what you talk about",
+    "detail": "A small laugh at a joke, a cheer for your good news, a softer look on a hard day. It goes by Atlas's own answers and keeps nothing. In anything serious the face stays calm.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "chat_small",
+    "section": "moves",
+    "label": "Keep those reactions small",
+    "detail": "Only the face moves, and less. The hands stay where they are.",
+    "kind": "switch",
+    "default": false,
+    "value": false
+   },
+   {
     "id": "roam",
     "section": "moves",
     "label": "Leaving its spot",
@@ -2052,6 +2070,8 @@
     "hang_corner": "br",
     "hang_idle": "small",
     "movement": "full",
+    "chat_react": true,
+    "chat_small": false,
     "roam": "helps",
     "move_ui": true,
     "helpers": "1",
