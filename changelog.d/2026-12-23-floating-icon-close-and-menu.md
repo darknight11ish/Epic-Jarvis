@@ -1,0 +1,1 @@
+- **Close the floating icon by dragging it, and hold it for a menu.** On the phone, drag the floating icon onto the Close circle at the bottom middle to turn it off. Hold your finger on it for a small menu: size, movement, open Atlas, turn off.

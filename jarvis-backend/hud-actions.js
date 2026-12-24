@@ -33,6 +33,8 @@ export const ACTION_LABELS = Object.freeze({
   delete: "Delete",
   done: "Done",
   snooze: "Snooze 10 minutes",
+  // The phone notification's Stop only (2026-12-23): no row offers it.
+  stop: "Stop",
 });
 
 /** Actions for a row that has ALREADY gone off (snooze or clear). */

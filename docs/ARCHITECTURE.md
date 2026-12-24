@@ -3134,6 +3134,10 @@ is running; the PC's hides; (c) the two mesh faces (Tokamak and Membrane) do
 not float or roam; (d) Android 15 and later may refuse to start the floating
 face from the background until Atlas is opened once. Not tried on real hardware.
 
+- **Drag to close and the hold-down menu on the floating icon** (2026-12-23) are
+  the phone's only. The PC's floating face is resized and turned off from the
+  tray menu.
+
 - **The Font setting has three choices on the PC, two on the phone** (2026-12-22).
   The phone's usual look already uses the phone's own font, so a "System" button
   would change nothing there: it shows Standard and Easy to read, and takes "set
@@ -6620,6 +6624,12 @@ off"). **The desktop gets no copy yet**: its alarm sound plays in the desktop
 window while its listener (`jarvis_speech` with `jarvis_wakeword.spot_stop`)
 runs in the backend, so a desktop twin needs its own wiring between the two and
 its own test at the PC; not built until the owner asks. No route, no card.
+
+**Stop and Turn off on a "went off" notification (2026-12-23, phone).** Stop
+takes the notice away and sends `{"do": "stop"}` (`Scheduler.stop_one`); Turn
+off, on a repeating job only, sends `pause`. The quick phrase "Stop" does the
+same as the button. The desktop has no phone-style notification, so it gets no
+copy; a stop from the phone reaches it through the ordinary `schedule` event.
 
 ## 9. Where the backend lives
 
