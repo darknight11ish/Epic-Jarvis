@@ -127,6 +127,16 @@ if (!K) {
     await page.close();
   });
 
+  await check("a move asked for by name is that one; \"do a trick\" and a tap are the next in turn", async () => {
+    const page = await open("faces.html", 300, 300, 1, 1e6);
+    const r = await page.evaluate(() => {
+      const say = (trick) => { applyFaceExtras({ v: {}, now: {}, coming: {}, trick }); return FACE_TRICK.pick; };
+      const at = Date.now() / 1000;
+      return [say({ n: 1, at }), say({ n: 2, at, move: 1 }), FACE_TRICK.n, say({ n: 3, at }), FACE_TRICK.n];
+    });
+    assert.deepEqual(r, [-1, 1, 1, -1, 2]);
+    await page.close();
+  });
   await check("the screen's own rate, however many refreshes are skipped, and again on another screen", async () => {
     const page = await open("faces.html", 900, 700, 1, 1e6);
     const r = await page.evaluate(() => {

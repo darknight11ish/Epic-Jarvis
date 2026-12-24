@@ -76,6 +76,56 @@ def swatch(tone: str) -> str:
     k, base = next(u[2] for u in UNDERTONES if u[0] == tone[-1]), _TONES[int(tone[:-1]) - 1]
     return "#" + "".join(f"{min(255, int(int(base[i * 2:i * 2 + 2], 16) * k[i] + .5)):02x}" for i in range(3))
 
+#: Every face's own moves, in the order both apps keep them (`tricks` in
+#: critter-*.js, held to them by test_face_extras): (what it does, the words
+#: that ask for it). Words with a "~" in front only count with "do" or "show
+#: me", since on their own they could mean something else ("scan the room").
+MOVES = {
+    "redpanda": (("Hug its tail", ("hug tail", "~hug")), ("Toss the orb", ("toss orb", "~toss"))),
+    "pygmyowl": (("Look right round", ("look right round", "look all way round", "turn head right round")), ("Little hop", ("hop", "little hop"))),
+    "seaotter": (("Roll over", ("roll over", "~roll")), ("Juggle the pebble", ("juggle pebble", "juggle"))),
+    "monkey": (("Sniff the banana", ("sniff banana",)), ("Twirl the banana", ("twirl banana", "~twirl"))),
+    "robot": (("Wave", ("wave", "wave at me")), ("Polish its visor", ("polish visor", "~polish"))),
+    "cat": (("Wash", ("~wash", "wash face")), ("Knead", ("knead", "make biscuits")), ("Bat the orb", ("bat orb",)), ("Tail question", ("~tail question",)),
+            ("Slow blink", ("slow blink", "blink slowly")), ("Pounce", ("pounce",)), ("Loaf", ("loaf",))),
+    "penguin": (("Waddle", ("waddle",)), ("Flap and hop", ("flap and hop", "flap wings", "flap")), ("Shake dry", ("shake dry", "shake yourself dry")),
+                ("Rock the egg", ("rock egg",)), ("Bow", ("bow", "take bow", "give bow")), ("Belly slide", ("belly slide", "slide on belly")),
+                ("Slow turn", ("slow turn", "turn slowly"))),
+    "axolotl": (("Gill flutter", ("gill flutter", "flutter gills")), ("Wave", ("wave", "wave at me")), ("Wriggle", ("wriggle",)),
+                ("Bubble", ("blow bubble", "~bubble")), ("Peek", ("~peek",)), ("Loop the loop", ("loop loop", "do loop")), ("Swim a lap", ("swim lap",))),
+    "dragon": (("Stretch wings", ("stretch wings", "spread wings")), ("Puff a ring", ("puff ring", "puff smoke ring", "blow smoke ring")),
+               ("Guard the orb", ("guard orb",)), ("Sneeze", ("sneeze",)), ("Wing shrug", ("wing shrug", "shrug wings", "shrug")), ("Fly", ("~fly", "~flight")),
+               ("Chase its tail", ("chase tail",))),
+    "steward": (("Checks the hour", ("check hour", "check watch", "look at watch", "check pocket watch")), ("Gives a small bow", ("bow", "take bow", "give bow", "small bow")),
+                ("Straightens a cuff", ("straighten cuff", "straighten cuffs", "fix cuffs", "adjust cuffs"))),
+    "archivist": (("Opens the record", ("open record", "open book")), ("Finds the line", ("find line", "~line")),
+                  ("Looks over the glasses", ("look over glasses", "look at me over glasses"))),
+    "navigator": (("Charts the whole sky", ("chart whole sky", "chart sky", "~chart")), ("Watches the horizon", ("watch horizon", "~horizon")),
+                  ("Turns the rings", ("turn rings", "~rings"))),
+    "oracle": (("Turns its stones", ("turn stones", "~stones")), ("Weighs two answers", ("weigh two answers", "weigh answers")),
+               ("Settles its weight", ("settle weight",))),
+    "prism": (("Unfolds its ring", ("unfold ring", "unfold")), ("Sends light through", ("send light through", "~light")),
+              ("Lines up its facets", ("line up facets", "align facets"))),
+    "knight": (("Raises the shield", ("raise shield", "shield up", "~shield")), ("Salutes", ("salute", "salute me", "give salute")),
+               ("Checks the hall", ("check hall",))),
+    "breakwater": (("Draws an arc", ("draw arc", "~arc", "make lightning", "~lightning")), ("Grounds the bolt", ("ground bolt", "~bolt")),
+                   ("Braces for it", ("brace", "brace for it"))),
+    "keystone": (("Lifts the stones", ("lift stones", "lift rocks", "~lift")), ("Turns down into up", ("turn down into up", "turn gravity over", "flip gravity")),
+                 ("Lets them fall", ("let them fall", "drop stones", "slam stones", "~slam"))),
+    "diver": (("Raises the lantern", ("raise lantern", "hold up lantern", "~lantern")), ("Taps the glass", ("tap glass", "knock on glass")),
+              ("Lets go some air", ("let go some air", "let out some air", "blow bubbles", "~bubbles"))),
+    "whiz": (("Scans the room", ("~scan room", "~scan")), ("Has an idea", ("have idea", "~idea", "eureka")), ("Gives it a tap", ("give it tap", "~tap", "~tinker"))),
+    "moonherald": (("Goes through its phases", ("go through phases", "~phases", "show me phases")), ("Lights its robe", ("light robe", "light up robe", "~stars")),
+                   ("Turns the crescent", ("turn crescent", "~crescent"))),
+    "rainmaker": (("Opens the umbrella", ("open umbrella", "~umbrella")), ("Has a small storm", ("have storm", "have small storm", "make it storm", "~storm")),
+                  ("Clears right up", ("clear up", "clear right up"))),
+    "headliner": (("Takes a solo", ("take solo", "play solo", "guitar solo", "~solo")), ("One big chord", ("one big chord", "play chord", "play big chord", "~chord")),
+                  ("Shakes the crest", ("shake crest", "shake hair", "headbang"))),
+    "olympian": (("Raises the fire", ("raise fire", "~fire")), ("Grounds the staff", ("ground staff", "strike staff", "bang staff", "~staff")),
+                 ("Shows its mending", ("show mending", "~mending"))),
+    "vanguard": (("Reads the room", ("~read room",)), ("Opens its ring", ("open ring", "~ring")), ("Spins its ring", ("spin ring", "~spin"))),
+}
+
 #: What it can wear: id -> (label, the other names it answers to). "own" is
 #: the one thing only that animal has (tools/gen_critters.py OWN).
 WEAR = {
@@ -316,7 +366,7 @@ _DAYS_IN = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
 _LOCK = threading.RLock()
 #: Not options: what is going on now, kept in memory only.
-_NOW: dict = {"work": "", "work_at": 0.0, "trick": 0, "trick_at": 0.0, "shown": None, "asked": None, "no": None}
+_NOW: dict = {"work": "", "work_at": 0.0, "trick": 0, "trick_at": 0.0, "move": -1, "shown": None, "asked": None, "no": None}
 #: How long after a tool started it still counts as what Atlas is doing.
 WORK_KEEP_S = 120.0
 
@@ -589,6 +639,8 @@ def public() -> dict:
     until = away_until()
     with _LOCK:
         trick = {"n": _NOW["trick"], "at": round(_NOW["trick_at"], 3)}
+        if _NOW["move"] >= 0:
+            trick["move"] = _NOW["move"]            # one asked for by name; without it, the next in turn
     return {"v": v, "now": now(v), "coming": coming(_dt.date.fromtimestamp(clock()), v),
             "away_until": until if until > clock() else 0.0, "trick": trick}
 
@@ -727,8 +779,10 @@ def go_away(minutes) -> tuple:
                  "Say \"come back\" any time.", "changed": True, "view": view()}
 
 
-def do_trick() -> tuple:
+def do_trick(move: int = -1) -> tuple:
+    """The next of its tricks, or `move`: which one, counted from 0."""
     with _LOCK:
+        _NOW["move"] = move
         _NOW["trick"] += 1
         _NOW["trick_at"] = clock()
     _ring()
@@ -788,10 +842,11 @@ _MONTHS = {m.lower(): i + 1 for i, m in enumerate(("January", "February", "March
                                                    "August", "September", "October", "November", "December"))}
 _ONOFF = re.compile(r"(?:turn|switch)\s+(?P<a>on|off)\s+(?P<x>.+)|(?:turn|switch)\s+(?P<y>.+?)\s+(?P<b>on|off)"
                     r"|(?P<c>enable|show|bring\s+back|disable|hide|stop|remove|no\s+more|no|get\s+rid\s+of)\s+(?P<z>.+)")
-_WEAR_ON = re.compile(r"(?:put\s+on|wear|try\s+on)\s+" + _ART + r"(?P<x>.+?)(?:\s+on\s+(?:" + _BEAST + r"))?"
+_WEAR_ON = re.compile(r"(?:put\s+on|wear|try\s+on|throw\s+on|pop\s+on|slip\s+on|change\s+into)\s+" + _ART + r"(?P<x>.+?)(?:\s+on\s+(?:" + _BEAST + r"))?"
                       r"|(?:put|give)\s+(?:" + _BEAST + r")\s+(?:in\s+)?" + _ART + r"(?P<y>.+)"
                       r"|put\s+" + _ART + r"(?P<z>.+?)\s+on\s+(?:" + _BEAST + r")"
-                      r"|(?:dress|change)\s+(?:" + _BEAST + r")\s+(?:up\s+)?(?:in|into)\s+" + _ART + r"(?P<w>.+)")
+                      r"|(?:dress|change)\s+(?:" + _BEAST + r")\s+(?:up\s+)?(?:in|into)\s+" + _ART + r"(?P<w>.+)"
+                      r"|put\s+(?:your|the|its|his|her|their|a|an)\s+(?P<v>.+?)\s+(?:back\s+)?on")
 _WEAR_OFF = re.compile(r"(?:take|get)\s+(?:off\s+)?" + _ART + r"(?P<x>.+?)(?:\s+off)?(?:\s+(?:of\s+)?(?:" + _BEAST + r"))?"
                        r"|(?:remove|lose|no\s+more|no)\s+" + _ART + r"(?P<y>.+?)(?:\s+(?:from|on)\s+(?:" + _BEAST + r"))?")
 _BACK = (r"(?:(?:" + _BEAST + r")(?:'s)?\s+)?" + _ART + r"(?:new\s+)?(?:background|backdrop|scenery|scene)"
@@ -826,12 +881,92 @@ _PLAIN = re.compile(r"(?:remove|turn\s+off|take\s+away|get\s+rid\s+of|no)\s+(?:a
 _RESET = re.compile(r"(?:reset|put\s+back)\s+(?:all\s+)?(?:the\s+|your\s+)?face\s+(?:options|settings|extras|studio)")
 _WHY = re.compile(r"(?:why\s+are\s+you\s+(?:wearing\s+(?:that|this|a\s+.+|the\s+.+)|(?:at|in|on)\s+the\s+.+|dressed\s+(?:like\s+that|up))"
                   r"|what\s+are\s+you\s+wearing|where\s+are\s+you\s+(?:sitting|standing)\s+(?:now|right\s+now))")
-_WHO = r"(?:(?:the\s+)?(?P<who>" + "|".join(CHARACTERS.values()) + r")(?:'s)?|your|my|its|their|the)"
+#: Every face by the names it is asked for: "owl" and "panda" too.
+_FACES = {**{n: f for f, n in (*ANIMALS.items(), *CHARACTERS.items())}, "panda": "redpanda", "owl": "pygmyowl", "otter": "seaotter",
+          "moonherald": "moonherald", "wizz": "whiz", "wiz": "whiz", "whizz": "whiz", "rain maker": "rainmaker",
+          "head liner": "headliner", "break water": "breakwater", "key stone": "keystone", "knight in armor": "knight",
+          "knight in armour": "knight", "olympic": "olympian"}
+_NAMES = "|".join(sorted(_FACES, key=len, reverse=True))
+_WHO = r"(?:(?:the\s+)?(?P<who>" + _NAMES + r")(?:'s)?|your|my|its|his|her|their|the)"
+#: Whom a request is about: a face by name, or the one on show.
+_WHOM = r"(?:(?:the\s+)?(?P<whom>" + _NAMES + r")|yourself|you|him|her|them|it|atlas)"
 _SKIN = re.compile(r"(?:make|change|set|turn|switch|give)\s+" + _WHO + r"\s+(?:skin(?:\s+(?:tone|colou?r))?\s+)?(?:to\s+|into\s+)?"
                    r"(?:be\s+)?(?:a\s+|an\s+)?(?P<x>[a-z' ,]+?)(?:\s+skin(?:\s+(?:tone|colou?r))?)?")
-_SKIN_OWN = re.compile(r"(?:reset|go\s+back\s+to|use)\s+" + _WHO + r"\s+(?:own\s+|usual\s+|normal\s+|original\s+)?skin(?:\s+(?:tone|colou?r))?")
-_ORB = re.compile(r"(?P<on>(?:hold|pick\s+up|take)\s+(?:up\s+)?(?:the|your|an|a)\s+(?:glowing\s+)?orb)"
-                  r"|(?P<off>put\s+(?:the|your)\s+orb\s+(?:away|down)|put\s+(?:away|down)\s+(?:the|your)\s+orb|(?:drop|lose)\s+(?:the|your)\s+orb)")
+#: The same with no "skin tone" after whose it is: "give the whiz darker skin",
+#: "I'd like a warmer skin tone", "darker skin, please".
+_SKIN_GIVE = re.compile(r"(?:(?:give|make|try|use|choose|pick|go\s+with|go\s+for|i\s+want|i'd\s+like|i\s+would\s+like|let's\s+(?:try|have|go\s+with))\s+)?(?:"
+                        + _WHOM + r"\s+(?:(?:to\s+)?(?:have|with)\s+)?)?(?:a\s+|an\s+|some\s+)?(?P<x>[a-z' ,]+?)\s+skin(?:\s+(?:tone|colou?r))?"
+                        r"(?:\s+(?:on|for)\s+(?:the\s+)?(?P<on>" + _NAMES + r"|you|yourself|him|her|them))?")
+#: And with no "skin" at all, for somebody named: "make the whiz a bit darker".
+_SKIN_BARE = re.compile(r"(?:make|turn)\s+" + _WHOM + r"\s+(?:look\s+)?(?P<x>[a-z' ,]+)")
+_SKIN_OWN = re.compile(r"(?:reset|go\s+back\s+to|use|give\s+(?:me\s+)?back|restore|undo|change\s+back)\s+(?:to\s+)?" + _WHO
+                       + r"\s+(?:own\s+|usual\s+|normal\s+|original\s+|old\s+)?skin(?:\s+(?:tone|colou?r))?")
+_ITS = r"(?:the|your|his|her|their|its|that|this|an|a|any)\s+"
+_BALL = r"(?:(?:little|glowing|shiny|light)\s+)*(?:orb|ball\s+of\s+light|glowing\s+ball)s?"
+_ORB = re.compile(
+    r"(?P<off>(?:put|take|give)\s+" + _ITS + _BALL + r"\s+(?:away|down|out\s+of\s+(?:your|his|her|their|its)\s+hands?)"
+    r"(?:\s+from\s+" + _WHOM.replace("whom", "f1") + r")?"
+    r"|(?:put|take)\s+(?:away|down)\s+(?:" + _ITS + r")?" + _BALL
+    + r"|(?:drop|lose|ditch|dump|hide|remove|scrap|skip|forget|(?:get\s+)?rid(?:\s+of)?|get\s+rid\s+of|let\s+go\s+of|stop\s+(?:holding|carrying)"
+    r"|no\s+more|no|without|be\s+without)\s+(?:" + _ITS + r")?" + _BALL + r"(?:\s+(?:on|from|for)\s+" + _WHOM.replace("whom", "f2") + r")?"
+    r"|(?:i\s+)?(?:don't|do\s+not)\s+(?:want|like|need|hold|show)\s+(?:" + _ITS + r")?" + _BALL
+    + r"|(?:free|empty)\s+(?:your|his|her|their|its)\s+hands|(?:keep\s+)?(?:your\s+)?hands\s+free)"
+    r"|(?P<on>(?:hold|pick\s+up|grab|take|carry|bring\s+back|add|show|use|start\s+holding)\s+(?:up\s+)?(?:" + _ITS + r")?" + _BALL
+    + r"(?:\s+(?:again|back|out))?"
+    r"|(?:give|hand)\s+" + _WHOM.replace("whom", "n1") + r"\s+(?:back\s+)?" + _ITS + _BALL + r"(?:\s+(?:back|again|to\s+hold))?"
+    r"|(?:let|have|make)\s+" + _WHOM.replace("whom", "n2") + r"\s+(?:hold|carry)\s+" + _ITS + _BALL + r"(?:\s+again)?"
+    r"|(?:i\s+want|i'd\s+like|i\s+would\s+like|bring|get|put)\s+(?:" + _ITS + r")?" + _BALL + r"\s+(?:back|in\s+(?:your|his|her|their|its)\s+hands?)"
+    r"(?:\s+again)?)")
+#: "Be the knight", "turn into the oracle"; "show me the whiz" only for the
+#: characters, whose names mean nothing else here.
+_BECOME = re.compile(r"(?:(?:be|become|turn\s+(?:yourself\s+)?into|change\s+(?:yourself\s+)?into|transform\s+into|morph\s+into|switch\s+yourself\s+to"
+                     r"|go\s+back\s+to\s+(?:being|using))\s+(?:the|a|an)\s+(?P<a>" + _NAMES + r")"
+                     r"|(?:(?:i\s+want|i'd\s+like|i\s+would\s+like)(?:\s+(?:to\s+(?:see|use|have|try)|you\s+to\s+be(?:come)?))?|let\s+me\s+see|let's\s+(?:have|see|try|use|go\s+with)"
+                     r"|show\s+me|show|bring\s+(?:back|out|in|on|up)|give\s+me|try|use|pick|choose|go\s+with|go\s+back\s+to)\s+the\s+(?P<b>"
+                     + "|".join(sorted((n for n, f in _FACES.items() if f in CHARACTERS), key=len, reverse=True)) + r"))"
+                     r"(?:\s+(?:face|character|one|model|now|again|instead|back|on))*")
+_GO_HOME = re.compile(r"go\s+(?:back\s+)?(?:to\s+your\s+(?:own\s+)?(?:home|place)|home)|(?:take|bring|send)\s+" + _WHOM + r"\s+(?:back\s+)?home")
+_GO_TO = re.compile(r"(?:let's\s+)?(?:(?:go|head|travel|move|hop)\s+(?:back\s+|over\s+)?(?:in)?to|visit)\s+the\s+(?P<x>[a-z' ]+)")
+#: Where "go to the ..." can only mean the picture behind the face. "Go to the
+#: beach" and "go to the library" are a trip, so those need the face or the
+#: background named.
+_ONLY_HERE = tuple(k for k, p in PLACES.items() if " " in p[0].removeprefix("The ") and k not in (
+    "none", "home", "atlas", "beach", "meadow", "snow", "rain", "rooftops", "aurora", "stage", "seawall", "temple"))
+_ON_SHOW = r"(?:you|yourself|your\s+face|your\s+looks?|your\s+appearance|this\s+(?:face|character|one)|the\s+face|him|her|them|it)"
+
+
+def _asks(pattern: str):
+    """The pattern with each WHO the face asked about, and each NAME one said
+    by name; every one under a group name of its own (w1, w2, ...)."""
+    n = iter(range(1, 20))
+    who = r"(?:(?:the\s+)?(?P<w{}>" + _NAMES + ")|" + _ON_SHOW + ")"
+    return re.compile(re.sub("WHO|NAME", lambda m: (who if m[0] == "WHO" else "(?P<w{}>" + _NAMES + ")").replace("{}", str(next(n))), pattern))
+
+
+_ASKS = tuple((k, _asks(p)) for k, p in (
+    ("all", r"(?:what|which\s+things|what\s+things|what\s+all|what\s+else)\s+(?:can|could|may)\s+(?:i|we|you)\s+(?:change|adjust|customi[sz]e|edit|tweak|alter|do)\s+(?:on|about|with|for|to)\s+WHO"
+            r"|what\s+(?:options|settings|choices|things\s+to\s+change)\s+(?:does|do|are\s+there\s+for)\s+WHO(?:\s+have)?|what\s+does\s+WHO\s+(?:have|offer|come\s+with)"
+            r"|how\s+(?:can|do|could)\s+i\s+(?:change|customi[sz]e|adjust|edit|tweak)\s+WHO"),
+    ("item", r"what\s+(?:can|could)\s+WHO\s+(?:wear|put\s+on)|what\s+(?:outfits?|clothes|hats|costumes|things\s+to\s+wear)\s+(?:(?:does|do|can)\s+WHO\s+(?:have|wear|put\s+on|own)|are\s+there)"),
+    ("place", r"where\s+(?:can|could)\s+WHO\s+(?:go|be|stand)|what\s+(?:places|backgrounds|backdrops|scenes)\s+(?:(?:can|does|do)\s+WHO\s+(?:go(?:\s+to)?|have|visit)|are\s+there|can\s+i\s+(?:pick|choose|use))"),
+    ("moves", r"what\s+(?:moves|tricks|gestures)\s+(?:can|does|do)\s+WHO\s+(?:do|have|know)|what\s+can\s+(?:the\s+)?NAME\s+do"),
+    ("skin", r"(?:what|which)\s+skin\s+(?:tones?|colou?rs?)\s+(?:(?:does|do|can)\s+WHO\s+(?:have|use|wear|be)|are\s+there|can\s+i\s+(?:pick|choose|use))"
+             r"|(?:does|do)\s+WHO\s+have\s+(?:a\s+|any\s+)?skin(?:\s+(?:tones?|colou?rs?))?"
+             r"|can\s+(?:i|you)\s+(?:change|adjust)\s+(?:(?:the\s+)?NAME(?:'s)?|your|his|her|their|its)\s+skin(?:\s+(?:tone|colou?r))?"
+             r"|(?:can\s+)?(?:the\s+)?NAME\s+(?:change(?:\s+(?:its|his|her|their))?|have\s+a\s+different)\s+skin(?:\s+(?:tone|colou?r))?"
+             ),
+    ("people", r"(?:who|which\s+(?:ones|characters|faces)|which\s+of\s+you)\s+(?:all\s+)?(?:has|have|can\s+have)\s+(?:a\s+)?skin\s+tones?"),
+    ("orb", r"(?:does|do|can)\s+(?:the\s+)?NAME\s+(?:have|hold|carry)\s+(?:an?|the)\s+orb|(?:do|are)\s+you\s+(?:have|holding|hold)\s+(?:an?|the|your)\s+orb"
+            r"|(?:who|which\s+(?:ones|characters|faces))\s+(?:has|have|can\s+hold|holds?)\s+(?:an?|the)\s+orb"),
+    ("cast", r"(?:what|which|who)\s+(?:are\s+(?:the|your|all\s+the)\s+)?(?:new\s+)?characters(?:\s+(?:are\s+there|do\s+you\s+have|can\s+you\s+be|can\s+i\s+(?:pick|choose|use)))?"
+             r"|who\s+(?:else\s+)?can\s+you\s+be(?:come)?|(?:list|name|show\s+me)\s+(?:all\s+)?(?:the|your)\s+(?:new\s+)?characters"),
+))
+#: What Atlas has just said when a skin tone changed.
+_AFTER_SKIN = re.compile(r"(?:\bmy skin tone is|\b[Tt]he (?P<who>" + _NAMES + r")'s skin tone is|\bback to (?:my|their) own skin tone|\bskin tone:.* already)", re.I)
+_MOVE_ASK = re.compile(r"(?:(?P<do>do|show\s+me|show|perform|play|give\s+me|let\s+me\s+see|try)\s+)?(?:(?:the\s+)?(?P<who>" + _NAMES + r")(?:'s)?\s+)?"
+                       r"(?P<x>[a-z ]+?)(?P<move>\s+(?:move|trick|thing))?")
+
+
 _ANSWER = re.compile(r"(?P<y>yes\s+)?change\s+(?:the|your)\s+look|(?P<n>keep\s+(?:the|this|your)\s+look)")
 
 
@@ -863,22 +998,28 @@ def _wear_word(words: str) -> Optional[str]:
     return "atlas" if w in ("something", "something nice", "whatever you like", "something warm") else None
 
 
+_A_BIT = r"(?:(?:just\s+|only\s+)?(?:a\s+)?(?:tiny\s+|little\s+|wee\s+)?(?:bit|little|touch|shade|tad|step|notch|hair)\s+|one\s+(?:shade|step|notch)\s+|slightly\s+|just\s+|even\s+|still\s+|some\s+)?"
+_A_LOT = r"(?P<lot>(?:much|way|far|a\s+lot|lots|two\s+(?:shades|steps|notches)|quite\s+a\s+bit)\s+)?"
+_STEP = re.compile(_A_BIT + _A_LOT + r"(?:(?P<dark>darker|deeper|browner|more\s+tan(?:ned)?|tanner|less\s+(?:light|pale|fair))"
+                   r"|(?P<light>lighter|paler|fairer|less\s+(?:dark|deep|tan(?:ned)?))|(?P<warm>warmer|more\s+golden|less\s+cool)|(?P<cool>cooler|rosier|less\s+warm))")
+
+
 def _tone(words: str) -> Optional[str]:
     """"deep and warm" as "8w", "darker" as "+1"; None: not a skin tone."""
     w = re.sub(r"\s+", " ", re.sub(r"\band\b|,|\btone\b", " ", words)).strip()
-    m = re.fullmatch(r"(?:(?:a\s+)?(?:bit|little|touch|shade)\s+|much\s+)?(darker|deeper|lighter|paler|fairer)", w)
+    m = _STEP.fullmatch(w)
     if m:
-        return ("+" if m[1] in ("darker", "deeper") else "-") + ("2" if w.startswith("much") else "1")
-    m = re.fullmatch(r"(?:(?:a\s+)?(?:bit|little|touch)\s+)?(warmer|cooler)", w)
-    if m:
-        return m[1][0]
+        if m["warm"] or m["cool"]:
+            return "w" if m["warm"] else "c"
+        return ("+" if m["dark"] else "-") + ("2" if m["lot"] else "1")
     under = "n"
     for u, n, _k in UNDERTONES:
         if re.search(rf"\b{n}\b", w):
             under, w = u, " ".join(re.sub(rf"\b{n}\b", " ", w).split())
     depth = {d.lower(): i for i, d in enumerate(DEPTHS, 1)}
-    depth.update({"lightest": 1, "very pale": 1, "pale": 1, "fair": 2, "olive": 4, "tan": 4, "tanned": 4, "brown": 6, "medium dark": 7,
-                  "dark": 8, "very dark": 9, "darkest": 10})
+    depth.update({"lightest": 1, "very pale": 1, "pale": 1, "fair": 2, "white": 2, "light brown": 5, "olive": 4, "tan": 4, "tanned": 4, "brown": 6,
+                  "medium brown": 6, "dark brown": 8, "medium dark": 7, "black": 8, "dark": 8, "very dark": 9, "darkest": 10,
+                  "as dark as possible": 10, "as light as possible": 1})
     return f"{depth[w]}{under}" if w in depth else None
 
 
@@ -888,7 +1029,7 @@ def _skin_said(who: str, tone: str) -> Optional[dict]:
     face = next((f for f, n in CHARACTERS.items() if n == who), "") if who else shown_face()
     if face not in PEOPLE:
         return {"no_skin": face or "face"}
-    if tone[0] in "+-wc" and len(tone) <= 2:
+    if tone[0] in "+-wc":
         cur = options()["skin_" + face]
         step, under = (int(cur[:-1]), cur[-1]) if cur != "own" else (_OWN_DEPTH[face], "n")
         tone = f"{max(1, min(10, step + int(tone)))}{under}" if tone[0] in "+-" else f"{step}{tone}"
@@ -913,10 +1054,46 @@ def _switch_named(words: str) -> Optional[str]:
     return next((o.id for o in OPTIONS if o.kind == "switch" and w in o.names), None)
 
 
-def hear(sentence: str) -> Optional[dict]:
+def _for(s: str, body: dict) -> dict:
+    """The body, and whom it was said about when that is not the face on show."""
+    named = re.search(r"\b(" + _NAMES + r")\b", s)
+    face = _FACES[named[1]] if named else ""
+    return {**body, "for": face} if face and shown_face() and face != shown_face() else body
+
+
+def _not_its_own(words: str, got: str) -> Optional[dict]:
+    """"Wear the crown" said to a face whose own thing is something else."""
+    w, face = _bare(words), shown_face()
+    if got != "own" or face not in OWN or w in OWN[face]:
+        return None
+    thing = next((i for i, name in OWN.values() if w in (i, name)), None)
+    return {"not_mine": thing} if thing and thing != OWN[face][0] else None
+
+
+def _hear_move(s: str) -> Optional[dict]:
+    """One of its moves by name: "take a bow", "do the knight's salute"."""
+    if re.search(r"\b(?:of|my)\b", s):
+        return None
+    m = _MOVE_ASK.fullmatch(s.replace(" at your watch", " at watch"))
+    if not m:
+        return None
+    x = " ".join(w for w in m["x"].split() if w not in ("the", "your", "its", "his", "her", "their", "a", "an", "that"))
+    shown = shown_face()
+    named = _FACES.get(m["who"] or "")
+    for face in ([named] if named else [shown, *(f for f in MOVES if f != shown)]):
+        for k, (label, says) in enumerate(MOVES.get(face) or ()):
+            sure = x in says or x == label.lower()
+            if sure and (m["do"] or named or face == shown) or (m["do"] or m["move"]) and "~" + x in says and (named or face == shown or m["move"]):
+                return {"move": [face, k]}
+    return None
+
+
+def hear(sentence: str, said: str = "") -> Optional[dict]:
     """A whole sentence, as ONE body for handle_post, {"why": true}, or None
     when it is not about any of this. Whole sentences only: "put on some
-    music" and "change the background of my slides" are not ours."""
+    music" and "change the background of my slides" are not ours. `said` is
+    what Atlas said just before: right after a skin tone changed, "a bit
+    darker" is about that and nothing else is."""
     s = " ".join(str(sentence or "").lower().replace("\u2019", "'").split()).strip(" .!?")
     s = re.sub(r"^(?:(?:please|can\s+you|could\s+you|hey\s+atlas,?|atlas,)\s+)+", "", s)
     s = re.sub(r",?\s+(?:please|thanks|thank\s+you)$", "", s)
@@ -930,17 +1107,51 @@ def hear(sentence: str) -> Optional[dict]:
         return {"trick": True}
     if _WHY.fullmatch(s):
         return {"why": True}
+    m = _BECOME.fullmatch(s)
+    if m:
+        return {"face": _FACES[m["a"] or m["b"]]}
+    for what, pattern in _ASKS:
+        m = pattern.fullmatch(s)
+        if m:
+            named = next((n for k, n in m.groupdict().items() if n), None)
+            return {"about": [what, _FACES[named] if named else ""]}
     m = _ORB.fullmatch(s)
     if m:
-        return {"orb": bool(m["on"])}
+        return _for(s, {"orb": bool(m["on"])})
     m = _SKIN_OWN.fullmatch(s)
-    if m and ("own" in s or "usual" in s or "normal" in s or "original" in s or s.startswith("reset")):
+    if m and (re.search(r"\b(?:own|usual|normal|original|old)\b", s) or re.match(r"reset|restore|undo|change\s+back|give", s)):
         return _skin_said(m["who"] or "", "own")
     m = _SKIN.fullmatch(s)
     if m and re.search(r"\bskin\b", s):
         tone = _tone(m["x"])
         if tone:
             return _skin_said(m["who"] or "", tone)
+    m = _SKIN_GIVE.fullmatch(s)
+    if m:
+        tone = _tone(m["x"])
+        if tone:
+            return _skin_said(m["whom"] or (m["on"] if m["on"] in _FACES else "") or "", tone)
+    m = _SKIN_BARE.fullmatch(s)
+    if m:
+        # "Make yourself darker" could be the screen, so only for a face that has skin.
+        tone = _tone(m["x"])
+        if tone and (_FACES.get(m["whom"]) in CHARACTERS or not m["whom"] and shown_face() in PEOPLE and "it" not in s.split()):
+            return _skin_said(m["whom"] or "", tone)
+    after = _AFTER_SKIN.search(str(said or ""))
+    if after:
+        who = (after["who"] or "").lower()
+        if re.fullmatch(r"(?:back\s+to\s+normal|(?:go\s+)?back\s+to\s+(?:how\s+(?:it\s+was|you\s+were)\s+drawn|your\s+own)|put\s+it\s+back\s+to\s+normal)", s):
+            return _skin_said(who, "own")
+        x = re.sub(r"^(?:(?:now|ok|okay|no|hmm|and|go|make\s+(?:it|that)|try)\s*,?\s+)+", "", s)
+        too = re.fullmatch(r"(?:that's\s+|it's\s+|still\s+)*(?:a\s+(?:bit|little)\s+)?too\s+(dark|deep|light|pale|warm|cool)", x)
+        if too:
+            x = {"dark": "lighter", "deep": "lighter", "light": "darker", "pale": "darker", "warm": "cooler", "cool": "warmer"}[too[1]]
+        tone = _tone(x)
+        if tone:
+            return _skin_said(who, tone)
+    got = _hear_move(s)
+    if got:
+        return got
     m = _ANSWER.fullmatch(s)
     if m and _NOW["asked"]:
         return {"answer": not m["n"]}
@@ -989,8 +1200,13 @@ def hear(sentence: str) -> Optional[dict]:
         if "and" in x or x == "look":
             return {"both": "atlas"}
         return {"place" if x in ("background", "place", "scene") else "item": "atlas"}
-    if re.fullmatch(r"go\s+(?:back\s+)?to\s+your\s+(?:own\s+)?home", s):
+    if _GO_HOME.fullmatch(s) and ("your" in s or options()["place"] != "none"):
         return {"place": "home"}
+    m = _GO_TO.fullmatch(s)
+    if m:
+        got = _choice(_BY_ID["place"], m["x"])
+        if got in _ONLY_HERE and " " in _bare(m["x"]):
+            return {"place": got}
     if _PLACE_NONE.fullmatch(s):
         return {"place": "none"}
     if _PLACE_ANY.fullmatch(s):
@@ -999,12 +1215,13 @@ def hear(sentence: str) -> Optional[dict]:
     if m:
         got = _choice(_BY_ID["place"], m["x"] or m["y"] or m["z"])
         if got:
-            return {"place": got}
+            return _for(s, {"place": got})
     m = _WEAR_ON.fullmatch(s)
     if m:
-        got = _wear_word(m["x"] or m["y"] or m["z"] or m["w"])
+        words = m["x"] or m["y"] or m["z"] or m["w"] or m["v"]
+        got = _wear_word(words)
         if got:
-            return {"item": got}
+            return _not_its_own(words, got) or _for(s, {"item": got})
     m = _ONOFF.fullmatch(s)
     if m:
         verb = re.sub(r"\s+", " ", m["c"] or "")
@@ -1036,10 +1253,136 @@ def label_of(key: str, value) -> str:
     return f"{o.label}: {_label(o, value)}" if o and valid(o, value) else str(key)
 
 
+def _title(face: str) -> str:
+    """"the knight", or "this face" for one of the classic ones."""
+    return "the " + (CHARACTERS.get(face) or ANIMALS[face]) if face in CHARACTERS or face in ANIMALS else "this face"
+
+
+def _and(words) -> str:
+    words = list(words)
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def _moves_words(face: str) -> str:
+    return _and(label[0].lower() + label[1:] for label, _w in MOVES[face])
+
+
+def about(what: str, face: str) -> str:
+    """What one face offers, in words short enough to be said aloud."""
+    here = not face or face == shown_face()
+    face = face or shown_face()
+    name = _title(face)
+    Name = name[0].upper() + name[1:]
+    v = options()
+    known = face in MOVES
+    if what == "cast":
+        return ("The fifteen characters are the " + _and(CHARACTERS.values()) + ". The animals are the " + _and(ANIMALS.values())
+                + ". Say \"be the knight\", or any other name.")
+    if what == "people" or what == "skin" and face not in PEOPLE:
+        lead = f"{Name} has no skin tone. " if known and what == "skin" else ""
+        return lead + "The people have one: the " + _and(CHARACTERS[f] for f in PEOPLE) + "."
+    if what == "skin":
+        cur = v["skin_" + face]
+        return (f"{Name} has ten steps from very light to deepest, each warm, neutral or cool. "
+                + ("It is as drawn now. " if cur == "own" else f"It is {_label(_BY_ID['skin_' + face], cur).lower()} now. ")
+                + "Say \"a bit darker skin\", \"warmer skin\" or \"deep, warm skin\".")
+    if what == "orb":
+        if face in ANIMALS:
+            return f"{Name} always has its orb. Only the fifteen characters can put theirs away."
+        return (f"{_title(face)[0].upper() + _title(face)[1:] if face in CHARACTERS else 'Each of the fifteen characters'} can hold a glowing orb. "
+                f"It is {'on' if v['orb'] else 'off'} now. Say \"{'lose the orb' if v['orb'] else 'hold the orb'}\".")
+    if not known:
+        return ("This face has no clothes, places or moves of its own. The nine animals and the fifteen characters do: say \"be the knight\", "
+                "or ask \"what characters are there?\"")
+    wear = [w[0].lower() for k, w in WEAR.items() if k not in ("none", "own", "atlas")]
+    home = PLACES[HOME[face]][0].lower().removeprefix("the ")
+    if what == "item":
+        return f"{Name} can wear a {_and(wear[:1] + [w if w in ('headphones', 'glasses') else 'a ' + w for w in wear[1:]] + ['the ' + OWN[face][1] + ', which only ' + name + ' has'])}."
+    if what == "place":
+        return (f"{Name} is at home in the {home} and can visit anywhere else: the "
+                + _and([p[0].lower().removeprefix("the ") for k, p in PLACES.items() if k not in ("none", "home", "atlas", HOME[face])]) + ".")
+    if what == "moves":
+        return f"{Name} has {len(MOVES[face])} moves: {_moves_words(face)}. Ask for one by name, or say \"do a trick\"."
+    skin = "its skin tone, " if face in PEOPLE else ""
+    orb = f"the glowing orb, {'on' if v['orb'] else 'off'} now, " if face in CHARACTERS else ""
+    tail = "" if face not in CHARACTERS or face in PEOPLE else " It has no skin tone."
+    return (f"On {name} you can change {skin}{orb}what it wears, from a {wear[0]} to its own {OWN[face][1]}, and where it is, from its own "
+            f"{home} to {len(PLACES) - 4} other places. Its moves: {_moves_words(face)}.{tail} Size, speed and sharpness work too, and the PC has an Ultra level."
+            + ("" if here else f" Say \"be {name}\" to switch to it."))
+
+
+def _still() -> bool:
+    try:
+        import jarvis_animal
+        return bool(jarvis_animal.values().get("still"))
+    except Exception:
+        return False
+
+
+def _move(face: str, k: int) -> tuple:
+    """Move `k` of `face`, when that is the face on show."""
+    now_on = shown_face()
+    label = MOVES[face][k][0]
+    if face != now_on:
+        return 200, {"ok": True, "changed": False, "said":
+                     f"\"{label}\" is one of {_title(face)}'s moves. " + (f"{_title(now_on)[0].upper() + _title(now_on)[1:]} can do these: {_moves_words(now_on)}. "
+                                                                         if now_on in MOVES else "") + f"Say \"be {_title(face)}\" first if you want that one."}
+    if _still():
+        return 200, {"ok": True, "changed": False, "said":
+                     "\"Keep the animal still\" is on, so I am not moving. Say \"stop keeping the animal still\" first."}
+    code, out = do_trick(k)
+    return code, {**out, "said": f"Watch this: {label[0].lower() + label[1:]}."}
+
+
+def _aside(body: dict, who: str) -> str:
+    """What a change needs saying beside it: it was for a face that is not on
+    show, or it does nothing on the one that is."""
+    face = shown_face()
+    key = next(iter(body), "")
+    if key.startswith("skin_") and key[5:] != face:
+        who = key[5:]
+    if who and who != face and who in MOVES:
+        return f" {_title(who)[0].upper() + _title(who)[1:]} is not the face right now: say \"be {_title(who)}\" to see it."
+    if key == "orb" and face and face not in CHARACTERS:
+        return (f" That is for the fifteen characters. {_title(face)[0].upper() + _title(face)[1:]} "
+                + ("always has its own." if face in ANIMALS else "holds none."))
+    if key in ("item", "place") and face and face not in MOVES and body[key] != "none":
+        return " It shows on the animals and the characters, and this face is neither, so pick one of those to see it."
+    return ""
+
+
+def from_setting(name: str, value: str) -> Optional[dict]:
+    """The model's own way in (change_setting): a setting's name and a value,
+    read as the sentences the owner could have said."""
+    n, x = (" ".join(re.sub(r"[_/-]+", " ", str(q or "").lower()).split()) for q in (name, value))
+    n = re.sub(r"\s+settings?$", "", n)
+    if not n or not x:
+        return None
+    named = re.search(r"\b(" + _NAMES + r")\b", n)
+    who = f"the {named[1]}'s" if named else "your"
+    if "skin" in n:
+        tries = [f"use {who} own skin tone"] if x in ("own", "normal", "reset", "original", "default") else [f"make {who} skin {x}"]
+    elif re.search(r"\borb\b", n):
+        tries = ["hold the orb" if x in ("on", "yes", "true", "hold") else "lose the orb" if x in ("off", "no", "false", "none") else ""]
+    elif re.search(r"\b(?:outfit|wear|wearing|clothes|hat|costume|item)\b", n):
+        tries = ["take off the hat" if x in ("none", "nothing", "off", "no") else f"put on the {x}", "pick your outfit" if "choose" in x else ""]
+    elif re.search(r"\b(?:background|place|scene|backdrop|location)\b", n):
+        tries = ["remove the background" if x in ("none", "nothing", "off", "no") else f"change the background to {x}"]
+    elif re.search(r"\b(?:trick|move|gesture)\b", n):
+        tries = [f"do the {x}", "do a trick"]
+    elif x in ("on", "off"):
+        tries = [f"turn {x} {n}"]
+    else:
+        tries = [f"set {n} to {x}"]
+    return next((got for got in (hear(q) for q in tries if q) if got), None)
+
+
 def act(body: dict) -> tuple:
-    """hear()'s answer, done. The three shapes POST does not take: "next" (a
-    place nobody named: the one after the one showing), "both", and "no_skin"
-    (a skin tone asked of a face that has none)."""
+    """hear()'s answer, done. The shapes POST does not take: "next" (a place
+    nobody named: the one after the one showing), "both", "no_skin" (a skin
+    tone asked of a face that has none), "about" (a question), "move" (one of
+    its moves by name), "not_mine" (another face's own thing) and "for" (whom
+    it was said about, beside a change)."""
     if body == {"why": True}:
         n = now()
         v = options()
@@ -1052,6 +1395,21 @@ def act(body: dict) -> tuple:
                      "said": f"Wearing: {_label(w, n['item']).lower()}. Place: {_label(o, n['place']).lower()}. "
                              + (f"I picked that because {why}." if why else "You picked that."
                                 if "atlas" not in (v["place"], v["item"]) else "Nothing special is going on, so I'm at home.")}
+    if "about" in body:
+        return 200, {"ok": True, "changed": False, "said": about(*body["about"])}
+    if "move" in body:
+        return _move(*body["move"])
+    if "not_mine" in body:
+        whose = _and([CHARACTERS.get(f) or ANIMALS[f] for f, o in OWN.items() if o[0] == body["not_mine"]])
+        return 200, {"ok": True, "changed": False, "said":
+                     f"That one belongs to the {whose}. My own special thing is the {OWN[shown_face()][1]}: say \"wear your "
+                     "own special thing\"."}
+    body, who = {k: v for k, v in body.items() if k != "for"}, str(body.get("for") or "")
+    code, out = _act(body)
+    return code, {**out, "said": out["said"] + _aside(body, who)} if out.get("ok") and out.get("said") else out
+
+
+def _act(body: dict) -> tuple:
     if "no_skin" in body:
         return 200, {"ok": True, "changed": False, "said":
                      f"The {CHARACTERS[body['no_skin']]} has no skin to change. " * (body["no_skin"] in CHARACTERS)

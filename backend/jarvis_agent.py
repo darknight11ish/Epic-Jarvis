@@ -4153,7 +4153,8 @@ def _settings_tool_text() -> str:
     head = ("Call this tool when the owner asks you to change one of Atlas's own "
             "settings, in any words - do not ask first, just call it. Examples: "
             "\"turn on humour\", \"switch the prompt coach off\", \"enable web "
-            "search\", \"turn on quiet hours\", \"turn on the GitHub tools\". "
+            "search\", \"turn on quiet hours\", \"turn on the GitHub tools\"; or its face's "
+            "outfit, place, orb, skin. "
             "\"setting\" is their words for it; "
             "\"value\" is on or off, or a named choice such as \"faster\". ")
     tail = ("Its own result says what happened: a loosening waits for one approval "
@@ -9252,9 +9253,9 @@ TOOLS: dict = {
         SETTINGS_TOOL, _settings_tool_text(),
         {"type": "object", "properties": {
             "setting": {"type": "string",
-                        "description": "the setting's name, in the owner's words"},
+                        "description": "its name, in their words"},
             "value": {"type": "string",
-                      "description": "on or off, or the setting's own named choice"}},
+                      "description": "on or off, or a named choice"}},
          "required": ["setting", "value"]},
         _prepare_change_setting,
         lambda args, state, **_: _execute_change_setting(args, state)),
@@ -16851,7 +16852,9 @@ TOOL_HINTS = {
     "goal_done": (r"\bgoal\b.*\b(?:done|finished|complete|reached)\b",
                   r"\bhit my goal\b", r"\bmark\b.*\bgoal\b.*\bdone\b"),
     # 2026-12-13, the Live end-to-end run of every voice tool: "make your voice faster" was shown only the repository maker.
-    "change_setting": (r"\b(?:your|the) voice\b[\s\S]{0,20}\b(?:faster|slower|louder|quieter|softer|deeper|higher)\b", r"\b(?:speak|talk)\s+(?:faster|slower|louder|quieter|more\s+slowly|more\s+quickly)\b",
+    "change_setting": (r"\b(?:orb|outfit|costume|skin tone|beanie|scarf|headphones)\b", r"\b(?:your|the) (?:face|look|skin|background|clothes|hat)\b",
+                       r"\b(?:wear|dress up|dress yourself|take a bow|the (?:steward|archivist|navigator|oracle|prism|knight|breakwater|keystone|diver|whiz|moon ?herald|rainmaker|headliner|olympian|vanguard))\b",
+                       r"\b(?:your|the) voice\b[\s\S]{0,20}\b(?:faster|slower|louder|quieter|softer|deeper|higher)\b", r"\b(?:speak|talk)\s+(?:faster|slower|louder|quieter|more\s+slowly|more\s+quickly)\b",
                        r"\bsettings?\b", r"\benable\b", r"\bdisable\b",
                        r"\bturn\b.*\b(?:on|off)\b"),
     # The standing cloud-escalation switch (2026-11-06): the one chat door to a
@@ -27524,8 +27527,11 @@ _CHANGE_WORDS = re.compile(
     r"mute|unmute|silence|show|hide|go|keep|allow|let|speak|talk|read|remember|forget|"
     r"don'?t|do not|no more|louder|quieter|slower|faster|shorter|longer|deeper|higher|"
     r"softer|on|off|i want|i'd like|i would like|i prefer)\b")
+_FACE_CHANGE_WORDS = re.compile(
+    r"\b(?:give|wear|lose|drop|ditch|hold|take|pick|dress|bring|get|remove|try|throw|do|show|"
+    r"darker|lighter|warmer|cooler)\b")
 _OFF_WORDS = re.compile(
-    r"\b(?:off|disable|stop|don'?t|do not|no|without|hide|mute|silence|quit|never|less)\b")
+    r"\b(?:lose|drop|ditch|away|remove|rid|off|disable|stop|don'?t|do not|no|without|hide|mute|silence|quit|never|less)\b")
 _YES_WORDS = re.compile(
     r"^(?:yes|yeah|yep|sure|ok|okay|please do|do it|go ahead|sounds good)\b")
 _OFFER_WORDS = re.compile(r"\b(?:turn|switch|enable|disable|change|set)\b")
@@ -27555,12 +27561,18 @@ def _asked_for_change(watch, setting: str, value: str) -> bool:
             names |= _topic(getattr(row, "key", "")) | _topic(getattr(row, "label", ""))
     except Exception:                                       # noqa: BLE001
         pass
+    # The face's own words (2026-12-24): "give the knight something warm" names
+    # the scarf it asks for, not the setting "outfit".
+    face = _face_setting(setting, value) is not None
+    if face:
+        names |= _topic(value) | {"face", "look", "skin", "orb", "wear"}
     if _YES_WORDS.match(text) and before:
         offer = before[-300:]
         return "?" in offer and bool(_OFFER_WORDS.search(offer)) and bool(names & _topic(offer))
     for part in re.split(r"[.!?;\n]+", text):
         part = _ASK_LEAD.sub("", part.strip())
-        if not part or _QUESTION_LEAD.match(part) or not _CHANGE_WORDS.search(part):
+        if not part or _QUESTION_LEAD.match(part) or not (
+                _CHANGE_WORDS.search(part) or face and _FACE_CHANGE_WORDS.search(part)):
             continue
         if off and not _OFF_WORDS.search(part):
             continue
@@ -27597,6 +27609,39 @@ TODO_NOT_ADDED = (
 def _removal_only(watch) -> bool:
     words = str(getattr(watch, "ask_words", None) or "")
     return bool(_REMOVAL_ASK.search(words)) and not _ADD_ASK.search(words)
+
+
+def _face_setting(asked: str, value: str):
+    """What a change_setting call means as one of the Face studio's own
+    changes (jarvis_face_extras.from_setting), or None."""
+    try:
+        import jarvis_face_extras
+        return jarvis_face_extras.from_setting(asked, value)
+    except Exception:                       # noqa: BLE001 - older PC: no such options
+        return None
+
+
+def _face_setting_call(body: dict, reply, steps: list, say_step, watch) -> None:
+    """One of those, done: the sentence's own runner, so it leaves the same
+    undo receipt a typed or spoken one does."""
+    try:
+        import jarvis_face_extras
+        import jarvis_quick
+        before = jarvis_face_extras.options()
+        got = jarvis_quick._run_animal("face_extra", {"body": body}, SETTINGS_TOOL_PEER, None,
+                                       conversation=getattr(watch, "conversation_id", "") or None)
+        said = str(got.reply)
+    except Exception as exc:                # noqa: BLE001
+        steps.append({"tool": SETTINGS_TOOL, "ran": False, "ok": False, "outcome": "unknown"})
+        say_step("tool_refused", SETTINGS_TOOL)
+        return reply({"ok": False, "changed": False,
+                      "error": f"the face could not be changed ({type(exc).__name__}), so nothing was changed."})
+    changed = jarvis_face_extras.options() != before
+    steps.append({"tool": SETTINGS_TOOL, "ran": True, "ok": True, "outcome": "auto"})
+    say_step("tool_finished", SETTINGS_TOOL, ok=True)
+    if changed and hasattr(watch, "changed"):
+        watch.changed.append((said, True))
+    reply({"ok": True, "changed": changed, "said": said})
 
 
 def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
@@ -27769,6 +27814,15 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
             group = str(getattr(_AF, "GITHUB_TOOLS_GROUP", ""))
         except Exception:                   # noqa: BLE001 - older PC: no group
             group = ""
+        # HOW THE FACE LOOKS (2026-12-24, the owner: "me being able to adjust
+        # Atlas through chat and Atlas live are very important"): what it wears,
+        # where it is, the orb, a skin tone, a move by name. Read by the same
+        # table a typed or spoken sentence is, and like those it asks nothing:
+        # it changes only how the face is drawn. A question or a "that face has
+        # none" comes back as its own words with nothing changed.
+        body = _face_setting(asked, value) if tool is None else None
+        if body is not None:
+            return _face_setting_call(body, reply, steps, say_step, watch)
         if tool is None or not group or tool != group:
             steps.append({"tool": name, "ran": False, "ok": False,
                           "outcome": "refused"})

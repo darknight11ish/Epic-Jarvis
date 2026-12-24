@@ -235,10 +235,17 @@ _SHARP_ORDER = [i for i, _ in SHARPNESS]
 #: Stepping walks the numbered rates; "Auto" and "Max" are ends, not steps.
 _RATE_STEPS = ["30", "60", "90", "120", "max"]
 
+#: The PC's own level above Maximum, for the fifteen characters, three to five times the work (2026-12-24).
+#: Only by its name: "sharper" stops at Maximum and Auto adjust never picks it.
+ULTRA = "sharpness:ultra"
+ULTRA_PC_ONLY = ("Ultra is only on the PC, where the graphics card can carry it. On this phone the sharpest is Maximum: "
+                 "say \"make the face as sharp as it can be\".")
+
 #: The `face_tuning` values X-Jarvis-Route may carry, and nothing else.
 DEVICE_CHANGES = (
     "sharper", "softer", "smoother", "less_smooth", "auto",
     *(f"sharpness:{i}" for i, _ in SHARPNESS),
+    ULTRA,
     *(f"frame_rate:{i}" for i, _ in FRAME_RATES if i != "auto"),
 )
 
@@ -254,6 +261,8 @@ DEVICE_SAID = {
 }
 for _i, _w in SHARPNESS:
     DEVICE_SAID[f"sharpness:{_i}"] = f"Done - sharpness {_w}, on this device only."
+DEVICE_SAID[ULTRA] = ("Done - sharpness Ultra, on this device only. It draws the fifteen characters with three to five times the work "
+                      "of Maximum, and steps down by itself while the graphics card can't keep up.")
 for _i, _w in FRAME_RATES:
     if _i != "auto":
         DEVICE_SAID[f"frame_rate:{_i}"] = f"Done - frame rate {_w}, on this device only."
@@ -313,6 +322,8 @@ def step_device(tuning: dict, change: str) -> dict:
         v = change[10:]
         return done(dict(out, quality=v, autoAdjust=False),
                     f"Sharpness on {{device}}: {_label(SHARPNESS, v)}.")
+    if change == ULTRA:
+        return done(dict(out, quality="ultra", autoAdjust=False), "Sharpness on {device}: Ultra.")
     if change.startswith("frame_rate:") and change[11:] in dict(FRAME_RATES):
         v = change[11:]
         return done(dict(out, frameRate=v, autoAdjust=False),

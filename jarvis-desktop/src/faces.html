@@ -1516,15 +1516,16 @@ function applyFaceAnimal(values){
  * worked out), the holidays of the coming year by date (`coming`) and the last
  * trick asked for. Null until heard: the face alone, as before. */
 let FACE_EXTRAS = null;
-// The tap or "do a trick" being played: the n-th, and when it began.
-const FACE_TRICK = { n: 0, at: -1e9, heard: null };
-function faceTrick(){ FACE_TRICK.n++; FACE_TRICK.at = performance.now() / 1000; }
+// The tap or "do a trick" being played: the n-th, and when it began; `pick` is
+// one asked for by name ("take a bow"), or -1 for the next in turn.
+const FACE_TRICK = { n: 0, at: -1e9, heard: null, pick: -1 };
+function faceTrick(pick){ FACE_TRICK.pick = Number.isInteger(pick) && pick >= 0 ? pick : -1; FACE_TRICK.n++; FACE_TRICK.at = performance.now() / 1000; }
 function applyFaceExtras(x){
   FACE_EXTRAS = x && typeof x === "object" && x.v && x.now ? x : null;
   const t = FACE_EXTRAS && FACE_EXTRAS.trick;
   if(!t || typeof t.n !== "number") return;
   // One asked for in chat: played once, and never an old one on opening.
-  if(FACE_TRICK.heard !== null && t.n !== FACE_TRICK.heard && Math.abs(Date.now() / 1000 - t.at) < 20) faceTrick();
+  if(FACE_TRICK.heard !== null && t.n !== FACE_TRICK.heard && Math.abs(Date.now() / 1000 - t.at) < 20) faceTrick(t.move);
   FACE_TRICK.heard = t.n;
 }
 /** A date as the PC writes it, on this computer's own clock. */
@@ -2160,7 +2161,7 @@ function critterFace(o){
       if(m.focusEndAt) o.focusEnd = now - m.focusEndAt;
       if(FACE_SWITCH){ o.goodbye = FACE_SWITCH.goodbye; o.hello = FACE_SWITCH.hello; }
       // A trick: a tap on it, or "do a trick" - the next of its own, in turn.
-      const sp = this.species, ago = now - FACE_TRICK.at, k = sp && sp.tricks ? FACE_TRICK.n % sp.tricks.length : -1;
+      const sp = this.species, ago = now - FACE_TRICK.at, k = sp && sp.tricks ? (FACE_TRICK.pick < 0 ? FACE_TRICK.n : FACE_TRICK.pick) % sp.tricks.length : -1;
       VIEW.trick = k >= 0 && ago < sp.trickLens[k] ? [k, ago] : null;
       if(VIEW.trick){ o.trick = VIEW.trick; o.cute_moments = 1; }
       return o;

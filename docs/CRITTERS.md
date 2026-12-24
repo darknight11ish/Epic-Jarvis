@@ -1788,11 +1788,23 @@ voice, clothes, places, holidays, tricks - with these differences:
 samples instead of 2x2, up to 4,096 pixels instead of 2,400, real shadows from
 hands, hair and glasses, and darker creases. It is three to five times the
 work of Maximum (measured by counting the drawing's steps, not on a real
-card). It is only ever picked by hand: Auto adjust never climbs to it, and
-"make it sharper" stops at Maximum. If the card falls behind, the face drops
+card). It is only ever picked by its name, in Settings or by asking ("use
+ultra"; on the phone Atlas says it is the PC's): Auto adjust never climbs to
+it, and "make it sharper" stops at Maximum. If the card falls behind, the face drops
 to Maximum by itself and tries again later. An animal at Ultra is drawn at
 Maximum; the same few lines (`ULTRA` in `gen_critters.py`) would give the
 animals the shadows too, if the owner wants that.
+
+**By asking**, typed or in Atlas Live, on the phone and the PC, with no AI
+model needed (`hear` in `jarvis_face_extras.py`): being one of them ("be the
+knight"), the orb ("lose the orb"), skin in small steps ("a bit darker", right
+after one changed), outfits, places, each move by its name ("take a bow",
+"do the knight's salute") and "what can I change on the knight?". The answers
+come from the same tables as the studio, so what does not apply is said ("the
+oracle has no skin to change"). `MOVES` lists every face's moves in the order
+of `tricks` in `critter-*.js`; `test_face_extras.py` holds the two equal. When
+Atlas reads a freer sentence with its AI model, `change_setting` reaches the
+same options (`from_setting`).
 
 **Not built: reacting to music and videos.** The poses leave a place for it:
 `uFootL`, `uFootR` and `uAway` are named in `critter-council.js`'s header, and

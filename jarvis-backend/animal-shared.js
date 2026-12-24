@@ -154,8 +154,8 @@ const RATES = [["auto", "Auto"], ["30", "30"], ["60", "60"], ["90", "90"], ["120
 const SHARP_ORDER = SHARP.map(([i]) => i);
 const RATE_STEPS = ["30", "60", "90", "120", "max"];
 /* This computer's own level above those four (face-tuning.js), for the fifteen
-   characters. It is only ever picked by hand, in Settings: asking for
-   "sharper" stops at Maximum, and asking for "softer" at Ultra goes to it. */
+   characters. It is only ever picked by its own name, in Settings or by asking
+   ("use ultra"): "sharper" stops at Maximum, and "softer" at Ultra goes to it. */
 const ULTRA = ["ultra", "Ultra"];
 const labelOf = (pairs, id) => (pairs.find(([i]) => i === id) || [id, id])[1];
 
@@ -163,6 +163,7 @@ const labelOf = (pairs, id) => (pairs.find(([i]) => i === id) || [id, id])[1];
 export const DEVICE_CHANGES = [
   "sharper", "softer", "smoother", "less_smooth", "auto",
   ...SHARP.map(([i]) => `sharpness:${i}`),
+  `sharpness:${ULTRA[0]}`,
   ...RATES.filter(([i]) => i !== "auto").map(([i]) => `frame_rate:${i}`),
 ];
 
@@ -214,6 +215,9 @@ export function stepTuning(tuning, change) {
   if (typeof change === "string" && change.startsWith("sharpness:") && SHARP_ORDER.includes(change.slice(10))) {
     const v = change.slice(10);
     return done({ ...out, quality: v, autoAdjust: false }, `Sharpness on {device}: ${labelOf(SHARP, v)}.`);
+  }
+  if (change === `sharpness:${ULTRA[0]}`) {
+    return done({ ...out, quality: ULTRA[0], autoAdjust: false }, `Sharpness on {device}: ${ULTRA[1]}.`);
   }
   if (typeof change === "string" && change.startsWith("frame_rate:") && RATES.some(([i]) => i === change.slice(11))) {
     const v = change.slice(11);

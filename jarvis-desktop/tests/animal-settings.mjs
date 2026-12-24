@@ -120,7 +120,7 @@ await check("the HUD's sizes are hud-presets.js's, and every surface handles a l
 });
 
 await check("the sharpness and frame-rate words are face-tuning.js's", () => {
-  // Ultra is this computer's alone, and only picked by hand: the PC's list, which the phone shares, stops at Maximum.
+  // Ultra is this computer's alone, picked here or asked for by its name: the PC's list, which the phone shares, stops at Maximum.
   assert.deepEqual(FIX.view.device.sharpness, T.QUALITIES.filter((q) => q.id !== "ultra").map(({ id, label }) => ({ id, label })));
   assert.equal(T.QUALITIES.at(-1).id, "ultra");
   assert.deepEqual(FIX.view.device.frame_rates, T.FRAME_RATES.map(({ id, label }) => ({ id, label })));
@@ -133,7 +133,9 @@ await check("Ultra is never stepped up to, and stepping down from it goes to Max
   assert.equal(A.stepTuning(at("ultra"), "softer").tuning.quality, "max");
   assert.equal(A.stepTuning(at("ultra"), "sharper").changed, false);
   assert.equal(A.stepTuning(at("ultra"), "smoother").tuning.quality, "ultra", "a frame rate asked for keeps it");
-  assert.ok(!A.DEVICE_CHANGES.includes("sharpness:ultra"));
+  assert.ok(A.DEVICE_CHANGES.includes("sharpness:ultra"), "\"use ultra\" is a change the PC may send");
+  const s = A.stepTuning(at("high", true), "sharpness:ultra");
+  assert.deepEqual([s.tuning.quality, s.tuning.autoAdjust, s.changed, s.line], ["ultra", false, true, "Sharpness on {device}: Ultra."]);
 });
 
 await check("Still: the PC's value, and an old 'on' until it has moved", () => {

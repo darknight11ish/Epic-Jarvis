@@ -149,6 +149,17 @@ class FaceExtrasTest {
     }
 
     @Test
+    fun a_move_asked_for_by_name_is_that_one_and_a_tap_is_the_next_in_turn() {
+        ExtrasNow.apply(doc(trick = """{"n":4,"at":1000}"""), nowMs = 1_000_000)
+        ExtrasNow.apply(doc(trick = """{"n":5,"at":1000,"move":2}"""), nowMs = 1_001_000)
+        assertEquals(2, ExtrasNow.trickMove)
+        ExtrasNow.apply(doc(trick = """{"n":6,"at":1000}"""), nowMs = 1_002_000)
+        assertEquals(-1, ExtrasNow.trickMove)
+        ExtrasNow.trick()
+        assertEquals(-1, ExtrasNow.trickMove)
+    }
+
+    @Test
     fun a_tap_is_a_trick_only_for_an_idle_animal_with_the_switch_on() {
         ExtrasNow.apply(doc())
         assertTrue(ExtrasNow.tapIsTrick(true, FaceState.IDLE))

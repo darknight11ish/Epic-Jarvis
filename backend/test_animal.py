@@ -268,8 +268,8 @@ def t_still_has_its_own_change_time():
 
 
 def t_device_words_and_steps():
-    # Ultra (2026-12-24) is the desktop's own, only ever picked by hand there:
-    # the PC's list is what both apps and the chat share, and it stops at Maximum.
+    # Ultra (2026-12-24) is the desktop's own, picked there or asked for by its
+    # name: the list both apps share, and "sharper" with it, stops at Maximum.
     levels = [tuple(x) for x in _js_list("QUALITIES")]
     check("sharpness ids and labels are face-tuning.js QUALITIES', but for its own Ultra",
           levels == [*AN.SHARPNESS, ("ultra", "Ultra")], levels)
@@ -287,6 +287,9 @@ def t_device_words_and_steps():
     check("sharper from Auto: Maximum, Auto adjust off",
           s["tuning"] == {"quality": "max", "frameRate": "auto", "autoAdjust": False}
           and s["changed"] and "{device}" in s["line"], s)
+    s = AN.step_device(auto, AN.ULTRA)
+    check("Ultra by its name, and only by it", s["tuning"] == {"quality": "ultra", "frameRate": "auto", "autoAdjust": False}
+          and AN.step_device({"quality": "max", "frameRate": "60", "autoAdjust": False}, "sharper")["tuning"]["quality"] == "max", s)
     s = AN.step_device(auto, "smoother")
     check("smoother from Auto: 90", s["tuning"]["frameRate"] == "90"
           and s["tuning"]["autoAdjust"] is False, s)
