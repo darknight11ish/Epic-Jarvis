@@ -119,6 +119,10 @@ def main() -> int:
           res is not None and res.read == [WA.READ_TOOL] and "zanzibread" in res.reply, res)
     res = Q.answer("I'm at 3:20")
     check("an answer that does not, does not", res is not None and res.read == [] and "3:20" in res.reply, res)
+    WA._ASKING["on"] = True
+    res = Q.answer("please stop looking at my screen")
+    check("stop looking at my screen reaches the timed looks", res is not None and res.intent == "watch_video"
+          and "stopped looking" in res.reply and not WA._ASKING["on"], res)
     res = Q.answer("stop watching")
     check("stop", res is not None and WA.ENGINE.state == "idle" and "Stopped" in res.reply, res)
     print(f"\n{PASS} passed, {FAIL} failed")

@@ -1221,6 +1221,9 @@ _REACT_OFF = re.compile(rf"(?:stop|don'?t)\s+react(?:ing)?\s+to\s+(?:{_V}|videos
 _REACT_ON = re.compile(rf"(?:you\s+can\s+)?react\s+to\s+(?:{_V}|videos)(?:\s+again)?|(?:turn|switch)\s+on\s+(?:the\s+)?video\s+reactions", re.I)
 _LOOK_OFF = re.compile(rf"(?:stop|don'?t)\s+look(?:ing)?\s+at\s+(?:my|the)\s+screen\s+(?:during|while)\s+.{{1,40}}"
                        r"|(?:turn|switch)\s+off\s+(?:the\s+)?(?:video\s+)?screen\s+looks", re.I)
+#: "Stop looking at my screen" with the timed looks switched on: they end, whatever else does.
+_EYES_OFF = re.compile(r"(?:(?:please|can\s+you|could\s+you|would\s+you|okay|ok|now)[,\s]+)*(?:stop|quit|don['\u2019]?t|do\s+not)\s+"
+                       r"(?:look(?:ing)?\s+at|watch(?:ing)?|read(?:ing)?)\s+(?:my|the)\s+screen(?:\s+any\s*more)?(?:[,\s]+(?:please|now))*", re.I)
 _LOOK_ON = re.compile(r"look\s+at\s+(?:my|the)\s+screen\s+(?:now\s+and\s+then|every\s+so\s+often|sometimes)(?:\s+.{1,40})?"
                       r"|(?:turn|switch)\s+on\s+(?:the\s+)?(?:video\s+)?screen\s+looks", re.I)
 _WHOLE = r"(?:the\s+)?(?:watch(?:ing)?\s+(?:a\s+video|videos?)\s+(?:together|with\s+(?:me|you|atlas)))"
@@ -1269,6 +1272,8 @@ def hear(text) -> Optional[dict]:
             return {"do": "set", "key": key, "value": val}
     if _LOAD.fullmatch(s):
         return {"do": "load"}
+    if _EYES_OFF.fullmatch(s) and (settings()["looks"] or _ASKING["on"]):
+        return {"do": "eyes_off"}
     if ENGINE.state == "idle":
         return None
     if _STOP.fullmatch(s):
@@ -1336,6 +1341,14 @@ def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
             "said": "Nothing was said in the captions in the last few seconds."}
     if do == "load":
         return {"said": ENGINE.load_words()}
+    if do == "eyes_off":
+        set_option("looks", False, gate=gate, tier_of=tier_of)
+        try:
+            _screen().ENGINE.stop("owner")
+        except Exception:
+            pass
+        return {"said": "I've stopped looking at your screen."
+                        + (" I'm still following the video's captions." if ENGINE.state == "on" else "")}
     if do == "set":
         return {"said": set_option(f["key"], f["value"], gate=gate, tier_of=tier_of)[1]["said"]}
     if do == "learn":

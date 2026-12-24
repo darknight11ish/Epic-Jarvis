@@ -433,6 +433,35 @@ class FakeScreen:
         g.ocr_text, g.unchecked = f"Slide {picture.decode()}", self.unchecked
 
 
+def t_stop_looking_at_my_screen():
+    """The plain words end the timed looks, whatever they are doing (2026-12-24: they used
+    to reach only "Watch with me", so the looks went on)."""
+    s = FakeScreen()
+    w = World(players=[player(10)], screen=s).answer()
+    check("with the looks off, the words are Watch with me's own, as before", WA.hear("stop looking at my screen") is None)
+    yes = dict(gate=lambda a, d, p: Verdict(True), tier_of=lambda a: "ask")
+    for said in ("stop looking at my screen", "Please stop looking at my screen.", "can you stop watching my screen now",
+                 "don't look at my screen", "Atlas, stop looking at the screen"):
+        WA.set_option("looks", True, spawn=lambda f: f(), **yes)
+        w.go(61)
+        was = s.on
+        got = WA.hear(said)
+        out = WA.act(got) if got else {"said": ""}
+        n = s.grabs
+        w.go(200)
+        check(f"{said!r} ends them: switch off, screen let go, no more looks",
+              was and got == {"do": "eyes_off"} and not WA.settings()["looks"] and not s.on and s.grabs == n
+              and out["said"].startswith("I've stopped looking"), (was, got, s.on, s.grabs - n, out))
+        check("... and the captions are still followed, and it says so", w.w.state == "on" and "captions" in out["said"])
+        w.players[0]["position_s"] = 10
+    held = []
+    WA.set_option("looks", True, spawn=held.append, **yes)
+    WA.act(WA.hear("stop looking at my screen"))
+    held.pop()()
+    check("said while the card waits, a late yes does not turn them on", not WA.settings()["looks"])
+    check("other words are left alone", WA.hear("stop looking at my calendar") is None)
+
+
 def t_looking_at_the_screen():
     s = FakeScreen()
     w = World(players=[player(10)], screen=s).answer()
@@ -594,7 +623,7 @@ def t_the_switches():
 if __name__ == "__main__":
     for t in (t_one_card_then_captions, t_it_keeps_pace, t_the_right_player, t_the_phone_and_the_owner_say_where,
               t_no_spoilers, t_the_moments, t_nothing_leaks, t_it_always_ends, t_learning_uses_the_tools_there_are,
-              t_saving_notes_asks, t_looking_at_the_screen, t_heard_in_chat, t_the_routes, t_the_switches):
+              t_saving_notes_asks, t_looking_at_the_screen, t_stop_looking_at_my_screen, t_heard_in_chat, t_the_routes, t_the_switches):
         print(f"\n# {t.__name__[2:].replace('_', ' ')}")
         t()
     print(f"\n{PASS} passed, {FAIL} failed")
