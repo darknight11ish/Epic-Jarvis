@@ -1982,7 +1982,7 @@ to on"*. Each device has its own switch, because each hears only itself.
   `Visualizer` hands over 1,024 rough 8-bit samples about fifty times a second.
   Android files that under the microphone permission Atlas has for voice. An
   update never asks for it: the question comes up only when the owner touches
-  the switch in Face studio, Music, or "Allow" there. Some protected songs read
+  the switch in Face studio, More, then Music, or "Allow" there. Some protected songs read
   as silent, and then nothing moves.
 
 **What it keeps.** Each slice of sound becomes three numbers (how loud the low,

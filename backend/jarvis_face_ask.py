@@ -1153,7 +1153,7 @@ def _music_words(about: str, v: dict) -> str:
     if _animal().values().get("still"):
         return FE.KEPT_STILL
     if dev == "phone" and _facts().get("ear") == "0":
-        return "Android has not let me hear the phone's own sound yet. Open Face studio, Music, on the phone and tap Allow. The microphone still stays off."
+        return "Android has not let me hear the phone's own sound yet. Open Face studio, More, then Music, on the phone and tap Allow. The microphone still stays off."
     if about == "music_why":
         return f"Because music is playing on the {here}. " + heard + " Say \"stop dancing\" to turn it off."
     if about == "music_not":

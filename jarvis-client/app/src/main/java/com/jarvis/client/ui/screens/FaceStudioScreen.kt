@@ -10,7 +10,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -103,6 +102,7 @@ import kotlinx.coroutines.withContext
  * Home draws. There is no card: this is only how the face looks. Colours, the
  * palette and the animal options stay in Appearance, one tap away.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FaceStudioScreen(
     face: Face,
@@ -213,13 +213,18 @@ fun FaceStudioScreen(
             }
         }
 
-        // ---- the tabs ----
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            tabs.forEach { t ->
-                Chip(t.label, t.id == tab, Role.Tab) { tab = t.id }
+        // ---- the four tabs, and under Look and More a second row ----
+        // Wrapping rows, so nothing is ever off the side of the screen.
+        val group = tabs.firstOrNull { it.id == tab }?.group ?: "face"
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FaceStudio.groups(tabs).forEach { (id, label) ->
+                Chip(label, id == group, Role.Tab) { if (id != group) tab = tabs.first { it.group == id }.id }
+            }
+        }
+        val parts = tabs.filter { it.group == group }
+        if (parts.size > 1) {
+            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                parts.forEach { t -> Chip(t.label, t.id == tab, Role.Tab) { tab = t.id } }
             }
         }
         Gap(6)
@@ -494,10 +499,20 @@ private class Rows(private val v: FaceStudio.View, private val canAct: Boolean, 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     words.forEach { c -> Chip(c.label, o.picked == c.id, Role.RadioButton, ready(o.id, c.id)) { set(o, c.id) } }
                 }
-                // "Deep brown, warm": a row for each of warm, neutral and cool.
-                colours.groupBy { it.label.substringAfterLast(", ", "") }.forEach { (kind, list) ->
-                    Text(kind.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
-                    FlowRow(maxItemsInEachRow = 5) { list.forEach { c -> Swatch(c, o.picked == c.id, ready(o.id, c.id)) { set(o, c.id) } } }
+                // Skin, in two steps: the shade, then warm, neutral or cool.
+                if (colours.isNotEmpty()) {
+                    Text("Shade, light to deep", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                    val depth = FaceStudio.skinParts(o.picked)?.first
+                    FlowRow(maxItemsInEachRow = 5) {
+                        FaceStudio.skinShades(o).forEach { c -> Swatch(c, FaceStudio.skinParts(c.id)?.first == depth, ready(o.id, c.id)) { set(o, c.id) } }
+                    }
+                    val undertones = FaceStudio.skinUndertones(o)
+                    if (undertones.isNotEmpty()) {
+                        Text("Then warm, neutral or cool", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            undertones.forEach { c -> Chip(c.label, o.picked == c.id, Role.RadioButton, ready(o.id, c.id)) { set(o, c.id) } }
+                        }
+                    }
                 }
             }
         }

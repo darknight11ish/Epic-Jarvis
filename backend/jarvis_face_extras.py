@@ -1981,7 +1981,7 @@ def _music(on: bool, where: str, do: str = "") -> tuple:
         kind = {"tap": "tap my foot", "play": "play along", "dance": "dance"}.get(do or options()["music_do"], "tap, play or dance")
         said = f"When music plays {at}, I'll {kind}."
         if where != "pc" and not _hears_phone():
-            said += " Android still needs your OK for that: open Face studio, Music, on the phone and tap Allow."
+            said += " Android still needs your OK for that: open Face studio, More, then Music, on the phone and tap Allow."
         elif _still():
             said += " I'm being kept still now, though: say \"you can move again\" first."
     return 200, {"ok": True, "said": said, "changed": out is not None, "view": view()}

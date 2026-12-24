@@ -50,6 +50,32 @@ class FaceStudioTest {
     }
 
     @Test
+    fun four_tabs_and_every_screenful_is_under_one() {
+        assertEquals(listOf("Face", "Look", "Orb and skin", "More"), FaceStudio.groups(view.tabs("steward")).map { it.second })
+        assertEquals(listOf("Face", "Look", "Orb", "More"), FaceStudio.groups(view.tabs("redpanda")).map { it.second })
+        assertEquals(listOf("Face", "Look", "More"), FaceStudio.groups(view.tabs("robot")).map { it.second })
+        for (t in FaceStudio.TABS) assertTrue("${t.id} is under no tab", FaceStudio.GROUPS.any { it.first == t.group })
+        fun under(group: String) = view.tabs("steward").filter { it.group == group }.map { it.id }
+        assertEquals(listOf("wear", "place", "holidays"), under("look"))
+        assertEquals(listOf("choose", "music", "moving", "extras"), under("more"))
+    }
+
+    @Test
+    fun skin_is_picked_in_two_steps() {
+        val own = view.option("skin_steward")!!
+        assertEquals("own", own.picked)
+        assertEquals((1..10).map { "${it}n" }, FaceStudio.skinShades(own).map { it.id })
+        assertEquals("Deep", FaceStudio.skinShades(own)[7].label)
+        assertTrue("no second step until a shade is picked", FaceStudio.skinUndertones(own).isEmpty())
+        val warm = own.copy(value = "8w")
+        assertEquals((1..10).map { "${it}w" }, FaceStudio.skinShades(warm).map { it.id })
+        assertEquals(listOf("8w" to "Warm", "8n" to "Neutral", "8c" to "Cool"), FaceStudio.skinUndertones(warm).map { it.id to it.label })
+        // Both steps together still reach all thirty the PC lists.
+        val reached = (1..10).flatMap { d -> FaceStudio.skinUndertones(own.copy(value = "${d}n")).map { it.id } }
+        assertEquals(own.choices.filter { it.swatch != null }.map { it.id }.toSet(), reached.toSet())
+    }
+
+    @Test
     fun an_older_PC_is_not_half_a_studio() {
         assertNull(FaceStudio.parse(Json.parseToJsonElement("""{"available":false}""").jsonObject))
         assertNull(FaceStudio.parse(Json.parseToJsonElement("""{"values":{}}""").jsonObject))

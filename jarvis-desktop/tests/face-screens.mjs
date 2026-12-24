@@ -56,6 +56,23 @@ await check("the fifteen are in the spec, the pose code and the Face studio's op
   for (const o of skins) assert.equal(o.choices.filter((c) => /^#[0-9a-f]{6}$/i.test(c.swatch || "")).length, 30, o.id);
 });
 
+await check("the Face studio has four tabs, and picks skin in two steps (the owner, 2026-12-24)", () => {
+  const source = fs.readFileSync(path.join(SRC, "face-studio.js"), "utf8").replace(/\r\n/g, "\n");
+  const groups = new Function(`return ${source.match(/const GROUPS = (\[.*\]);/)[1]};`)();
+  assert.deepEqual(groups.map((g) => g[1]), ["Face", "Look", "Orb and skin", "More"]);
+  const parts = new Function(`return ${source.match(/const TABS = (\[[\s\S]*?\n\]);/)[1]};`)();
+  for (const t of parts) assert.ok(groups.some((g) => g[0] === t.group), t.id);
+  const skinSteps = new Function(`${source.match(/function skinSteps\(choices, value\) \{[\s\S]*?\n\}/)[0]}; return skinSteps;`)();
+  const studio = JSON.parse(fs.readFileSync(path.join(HERE, "fixtures", "face-extras.json"), "utf8"));
+  const { choices } = (studio.view || studio).options.find((o) => o.id === "skin_steward");
+  const own = skinSteps(choices, "own");
+  assert.deepEqual(own.shades.map((c) => c.id), Array.from({ length: 10 }, (_, i) => `${i + 1}n`));
+  assert.equal(own.tones.length, 0, "no second step until a shade is picked");
+  const warm = skinSteps(choices, "8w");
+  assert.equal(warm.shades.filter((c) => c.on).map((c) => c.id).join(), "8w");
+  assert.deepEqual(warm.tones.map((c) => [c.id, c.label, c.on]), [["8w", "Warm", true], ["8n", "Neutral", false], ["8c", "Cool", false]]);
+});
+
 await check("in every move, an elbow never jumps in one frame while its hand moves slowly", () => {
   // Found 2026-12-24 in six places: an arm going straight, or pointing the way its elbow hangs.
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
