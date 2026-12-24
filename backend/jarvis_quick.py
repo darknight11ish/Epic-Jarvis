@@ -18557,7 +18557,7 @@ def _run_phone_apps() -> Result:
 # Measured: plugins/ready/goals + backend/jarvis_goals.py keep goals in
 # goals.db (one row per goal: the owner's words, a short plan of at most
 # MAX_STEPS steps, status), shown in Brain, Work, Goals. Accepting a drafted
-# goal raises ONE ordinary approval card; ticking a step and the weekly
+# goal, ticking a step and the weekly
 # check-in raise NO card; every acting step still needs its own card. There is
 # no automatic progress tracking - a step is met by the owner's tick or, where
 # a step names a project benchmark, when that benchmark's number reaches its
@@ -18573,7 +18573,7 @@ def _goals_store():
     """The real goals store, or None when the module is not installed."""
     try:
         import jarvis_goals as G
-        return G.Goals.get()
+        return G.get()
     except Exception:                       # noqa: BLE001 - module absent
         return None
 
@@ -18595,8 +18595,8 @@ def _goal_list_sentence(surface: str) -> "Result":
                       "the goals store from here right now.", "goal_list")
     if not rows:
         return Result("You have no goals tracked on this PC right now. Goals live in Brain, Work, "
-                      "Goals; accepting a drafted goal raises one ordinary card, and ticking a step "
-                      "does not.", "goal_list")
+                      "Goals; accepting a drafted goal raises no card, and neither does ticking a "
+                      "step.", "goal_list")
     shown = []
     for row in rows[:8]:
         text = str(row.get("text") or "").strip()
@@ -18607,8 +18607,8 @@ def _goal_list_sentence(surface: str) -> "Result":
              else "The goals are on the PC - the phone shows them through the same feature.")
     return Result("You are tracking " + str(len(rows)) + " goal(s) on this PC: " +
                   "; ".join(shown) + ((" and " + str(more) + " more") if more else "") + ". " +
-                  where + " Accepting a drafted goal raises one card; ticking a step raises none, "
-                  "and nothing is ticked silently.", "goal_list")
+                  where + " Accepting a drafted goal or ticking a step raises no card, and "
+                  "nothing is ticked silently.", "goal_list")
 
 
 def _goal_find(name: str) -> dict:
@@ -18637,7 +18637,7 @@ def _run_goals(name: str, f: dict, surface: str) -> "Result":
                       "short plan to paste in).", "goal_state")
     if name == "goal_about":
         return Result("Goals keep a plan you edit, with at most 7 steps, in Brain, Work, Goals on the "
-                      "PC. Accepting a drafted goal raises ONE ordinary approval card; ticking a step "
+                      "PC. Accepting a drafted goal, ticking a step "
                       "and the weekly check-in raise NO card. Every acting step still needs its own "
                       "card. Nothing ticks a step silently: a step is met when you tick it, or where it "
                       "names a project benchmark, when that number reaches its target on a read/check-in.",
@@ -18645,7 +18645,7 @@ def _run_goals(name: str, f: dict, surface: str) -> "Result":
     if name == "goal_update":
         return Result("Open Brain, Work, Goals and tick the step yourself - ticking and the weekly "
                       "check-in need no card. Say \"add a goal\" or describe the goal in chat if you "
-                      "want a short plan drafted first; accepting that draft raises ONE ordinary card. "
+                      "want a short plan drafted first; accepting that draft raises no card. "
                       "Every acting step still needs its own card.", "goal_update")
     if name == "goal_capability":
         rows = _goal_rows()
@@ -18653,7 +18653,7 @@ def _run_goals(name: str, f: dict, surface: str) -> "Result":
                  else " I cannot read the goals store from here, but the feature is on the PC.")
         return Result("Yes - I keep track of goals for you on this PC: each goal is your own words "
                       "plus a short editable plan of at most 7 steps, kept in Brain, Work, Goals."
-                      + count + " Accepting a drafted goal raises ONE ordinary card; ticking a step "
+                      + count + " Accepting a drafted goal, ticking a step "
                       "and the weekly check-in raise NO card. Progress is not tracked automatically - "
                       "you tick steps, and a step that names a project benchmark is met when that "
                       "number reaches its target.", "goal_capability")
