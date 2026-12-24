@@ -942,7 +942,7 @@ _GO_TO = re.compile(r"(?:let's\s+)?(?:(?:go|head|travel|move|hop)\s+(?:back\s+|o
 #: background named.
 _ONLY_HERE = tuple(k for k, p in PLACES.items() if " " in p[0].removeprefix("The ") and k not in (
     "none", "home", "atlas", "beach", "meadow", "snow", "rain", "rooftops", "aurora", "stage", "seawall", "temple"))
-_ON_SHOW = r"(?:you|yourself|your\s+face|your\s+looks?|your\s+appearance|this\s+(?:face|character|one)|the\s+face|him|her|them|it)"
+_ON_SHOW = r"(?:you|yourself|your\s+face|your\s+looks?|your\s+appearance|this\s+(?:face|character)|the\s+face)"
 
 
 def _asks(pattern: str):
@@ -954,8 +954,9 @@ def _asks(pattern: str):
 
 
 _ASKS = tuple((k, _asks(p)) for k, p in (
-    ("all", r"(?:what|which\s+things|what\s+things|what\s+all|what\s+else)\s+(?:can|could|may)\s+(?:i|we|you)\s+(?:change|adjust|customi[sz]e|edit|tweak|alter|do)\s+(?:on|about|with|for|to)\s+WHO"
-            r"|what\s+(?:options|settings|choices|things\s+to\s+change)\s+(?:does|do|are\s+there\s+for)\s+WHO(?:\s+have)?|what\s+does\s+WHO\s+(?:have|offer|come\s+with)"
+    ("all", r"(?:what|which\s+things|what\s+things|what\s+all|what\s+else)\s+(?:can|could|may)\s+(?:i|we|you)\s+(?:change|adjust|customi[sz]e|edit|tweak|alter)\s+(?:on|about|with|for)\s+WHO"
+            r"|what\s+(?:options|settings|choices|things\s+to\s+change)\s+(?:(?:does|do)\s+(?:(?:the\s+)?NAME|your\s+face|this\s+(?:face|character))\s+have|are\s+there\s+for\s+WHO)"
+            r"|what\s+does\s+(?:the\s+)?NAME\s+(?:have|offer|come\s+with)"
             r"|how\s+(?:can|do|could)\s+i\s+(?:change|customi[sz]e|adjust|edit|tweak)\s+WHO"
             r"|what\s+are\s+(?:my|the)\s+(?:options|choices|settings)\s+(?:for|on|with)\s+WHO"
             r"|(?:tell|show)\s+me\s+(?:everything|what|all)\s+(?:that\s+)?i\s+can\s+(?:change|adjust|customi[sz]e|edit|tweak)\s+(?:on|about|with|for)\s+WHO"),
