@@ -31944,6 +31944,27 @@ PC's build from the PC's app and points at **Platform checks**, the phone's own
 update card, where the owner downloads its APK and Android's installer asks for
 the tap. Nothing installs itself on either device.
 
+### 158.5 After the files are in: checks, undo and the two halves (added 2026-12-24)
+
+No new route and no new field: the PC's update status (section 226) carries the
+same phases and one plain sentence, and both apps already show it.
+
+* **Undo.** On a deploy-managed install a failed write, a failed safety check
+  or a backend that never comes back puts the previous program files back. The
+  status reads `failed`, and the sentence starts "Update undone" (or "UNDO DID
+  NOT FINISH"). Memory, chats and settings are not restored from old copies.
+  The desktop app cannot be rolled back.
+* **Half an update is never `done`.** `scripts/update-jarvis.ps1` now installs
+  the desktop app after the backend on this route. If the app's version still
+  differs, the status is `failed` and the sentence starts "HALF DONE".
+* **Checks.** A fixed floor (compile, imports, live answers, the egress list
+  and the approval-gate suites) always runs; more are chosen from the changed
+  files. The log's `CHECKS:` lines say which ran, why, and how many were
+  skipped. A failed extra check keeps the update and says it is not fully
+  proven.
+* **After a restart** the `AFTER RESTART:` line says whether one question to the
+  model was answered and whether the two versions match. It is a report only.
+
 ## 159. The Anti-Slop filter: three routes, a card on the desktop and three controls on the phone (added 2026-10-28)
 
 `GET` and `POST /api/antislop`, plus the read-only `POST /api/antislop/audit`,

@@ -205,6 +205,24 @@ neither route may guess about. The ONE `ROUTE:` line says which route carried
 the update and why: either the evidence that chose the deploy route, or the
 refusal that switched to it.
 
+UNDO, AND WHICH CHECKS RUN (2026-12-24, deploy route only)
+
+Every update is recorded in `_jarvis-logs/update-record.json`
+(`tools/update_rollback.py`). If the new files cannot all be written, a safety
+check fails, or the backend is stopped for the update and no new one answers,
+the program files are put back from the deploy tool's own backup and the lines
+starting `UNDO: ` say so. Databases, settings and logs are never restored over;
+a file changed after the update is left alone; replaced files are moved aside,
+not deleted. `--rollback` does the same by hand and `--confirm` is how the
+desktop app, which starts the backend itself, asks "did it come back?".
+The desktop app cannot be rolled back, and the lines say that too.
+
+Which checks run is chosen from the files the update changed
+(`tools/update_checks.py`): a floor that always runs, plus suites for what
+changed. Anything unknown gets the wider set. A failed extra check keeps the
+update and reports it as not fully proven. Old deploy backups are pruned to the
+newest ten after a successful update.
+
 WHAT IT WRITES, AND WHAT IT DOES NOT
 
 - Writes: the patcher's own `_jarvis-backup-*` folders (by the patcher), its
@@ -287,6 +305,10 @@ import urllib.parse
 import urllib.request
 from contextlib import contextmanager
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import update_checks as checks_lib      # noqa: E402 - this tool's own folder
+import update_rollback as undo_lib      # noqa: E402 - this tool's own folder
 
 KIND = "update_backend"
 EVENT_PREFIX = "JARVIS-EVENT "
@@ -2964,14 +2986,10 @@ BOUNDED_PROOF_PHASES = (
 #: The prefix and shape of the progress line the Updates card shows (ruling 5.2).
 PROOF_STEP_PREFIX = "PROOF: Step "
 PROOF_STEP_SHAPE = ("PROOF: Step {step}/{steps} - {phase} - {done} of {total}")
-#: The cheap checks phase 3 runs, each by its BARE suite name through the real
-#: runner (`backend/run_suites.py <name> --jobs 1`), staged from this update's own
-#: copy as CI runs them - so nothing here is a reimplementation.
-BOUNDED_INVARIANT_SUITES = (
-    "test_gate_egress.py",
-    "test_reconcile_live_backend.py",
-    "test_projects.py",
-)
+#: The checks phase 3 runs on EVERY update, each by its BARE suite name through the
+#: real runner (`backend/run_suites.py <name> --jobs 1`), staged from this update's
+#: own copy as CI runs them. tools/update_checks.py adds more for what changed.
+BOUNDED_INVARIANT_SUITES = checks_lib.FLOOR_SUITES + checks_lib.STANDING_SUITES
 #: The egress gate census, a real command that already exists.
 EGRESS_CHECKER_REL = Path("tools") / "check_egress_gate.py"
 #: How long the live HUD may take to answer its first request before the
@@ -3036,7 +3054,29 @@ def shipped_module_names(repo) -> list:
     return names
 
 
-def bounded_proof_plan(repo, backend) -> list:
+def choose_checks(repo, changed=None, unknown: str = "") -> dict:
+    """`update_checks.plan` for this PC: what cannot run here is never chosen.
+
+    With no `changed` list at all the answer is the wider set: not knowing is
+    never a reason to check less.
+    """
+    if changed is None and not unknown:
+        unknown = "no list of changed files was given"
+    never = set()
+    try:
+        source = (Path(repo) / "backend" / "run_suites.py").read_text(
+            encoding="utf-8", errors="replace")
+    except OSError:
+        source = ""
+    for name in ("VISIBLE_BROWSER_SUITES", "NEEDS_OWNER"):
+        block = re.search(r"^" + name + r"[^\n=]*=[^\n]*[({\[](.*?)^[)}\]]", source,
+                          re.MULTILINE | re.DOTALL)
+        if block:
+            never.update(re.findall(r"[\"'](test_\w+\.py)[\"']\s*[:,]", block.group(1)))
+    return checks_lib.plan(repo, list(changed or []), unknown=unknown, never=never)
+
+
+def bounded_proof_plan(repo, backend, chosen=None) -> list:
     """The bounded proof's checks, in order, with the phase each belongs to.
 
     Pure: building the plan starts nothing and touches no file. Each check is a
@@ -3049,6 +3089,7 @@ def bounded_proof_plan(repo, backend) -> list:
     """
     repo, backend = Path(repo), Path(backend)
     modules = shipped_module_names(repo)
+    chosen = chosen or choose_checks(repo)
     # THE INVARIANT SUITES RUN STAGED, FROM THE UPDATE'S OWN COPY - MEASURED
     # 2026-11-21 on the owner's PC. The live folder is a PATCHED DEPLOYMENT, not
     # the repository's own tree: two of these three suites compare the code they
@@ -3078,10 +3119,13 @@ def bounded_proof_plan(repo, backend) -> list:
          "command": [sys.executable, "-B",
                      str(repo / EGRESS_CHECKER_REL)]},
     ]
-    for suite in BOUNDED_INVARIANT_SUITES:
+    picked = ([(suite, "undo", "safety floor") for suite in chosen["floor"]]
+              + [(suite, "report", "always run") for suite in chosen["standing"]]
+              + [(suite, "keep", why) for suite, why in chosen["extra"].items()])
+    for suite, on_fail, why in picked:
         checks.append(
-            {"id": suite[len("test_"):-len(".py")], "phase": 2,
-             "what": f"the {suite} smoke checks, staged from this update's own copy",
+            {"id": suite[len("test_"):-len(".py")], "phase": 2, "on_fail": on_fail,
+             "what": f"the {suite} checks ({why}), staged from this update's own copy",
              "command": suites + [suite]})
     checks.extend([
         {"id": "look_spec", "phase": 3, "inprocess": "look_spec",
@@ -3090,6 +3134,11 @@ def bounded_proof_plan(repo, backend) -> list:
          "what": "the live jarvis-framework.toml parses and its [tools].enabled "
                  "list reads"},
     ])
+    # WHAT A FAILURE DOES. "undo": the update is put back. "report": it is not
+    # claimed as updated. "keep": an extra, change-picked suite - said, not undone.
+    for row in checks:
+        row.setdefault("on_fail", "undo" if row["id"] in
+                       ("py_compile", "imports", "live_hud", "egress") else "report")
     return checks
 
 
@@ -3385,7 +3434,7 @@ def _bounded_check_output(check, repo, backend, *, run, say):
 
 def bounded_proof(repo, backend, *, say=print, run=None, clock=None,
                   on_progress=None, probe=None, compile_check=None,
-                  spec_check=None, config_check=None) -> dict:
+                  spec_check=None, config_check=None, plan=None) -> dict:
     """Run the bounded post-update proof; the app path's proof stage.
 
     Prints the `PROOF: Step N/4 - <phase> - x of y` lines (ruling 5.2) and the
@@ -3402,7 +3451,7 @@ def bounded_proof(repo, backend, *, say=print, run=None, clock=None,
     """
     run = run or _run
     clock = clock or time.monotonic
-    plan = bounded_proof_plan(repo, backend)
+    plan = plan or bounded_proof_plan(repo, backend)
     phases = len(BOUNDED_PROOF_PHASES)
     bounded_proof._checks = {
         "compile": compile_check,
@@ -3436,7 +3485,8 @@ def bounded_proof(repo, backend, *, say=print, run=None, clock=None,
                         skipped_here = 0
                 results.append({"id": check["id"], "phase": phase["name"],
                                 "what": check["what"], "ok": bool(ok),
-                                "detail": detail, "skipped": skipped_here})
+                                "detail": detail, "skipped": skipped_here,
+                                "on_fail": check.get("on_fail") or "report"})
                 done_overall += 1
                 if on_progress is not None:
                     on_progress(done_overall, total, results)
@@ -4200,10 +4250,12 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
                         return 1
                     say("The update lock is lifted while the new backend starts.")
                     try:
-                        return restart_fn(backend, say=say)
+                        return restart_and_guard(backend, repo, restart_fn, say=say,
+                                                 lock_file=target, mode=mode)
                     finally:
                         _give_lock_back(target, parent, now=clock(), say=say)
-                return restart_fn(backend, say=say)
+                return restart_and_guard(backend, repo, restart_fn, say=say,
+                                         lock_file=target, mode=mode)
             if restart is False:
                 say("")
                 say("NOTE  --no-restart was given, so the backend was NOT restarted: "
@@ -4263,6 +4315,9 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
     backend = Path(backend)
     spec = mode_spec(mode)                 # unknown mode: refused here, first
     names = suite_names(repo)
+    # Read before anything is written: the release this PC is on now.
+    commit_before = installed_commit(backend)
+    previous_release = previous_release or commit_before or None
     # THE APP PATH'S PROOF IS THE BOUNDED SUBSET (ruling 5.1). The plan is built
     # ONCE, before anything is patched: its checks and their exact commands are
     # what the run reports, and building it starts nothing.
@@ -4321,6 +4376,13 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
         # desktop's Cargo.lock from the folder it sits in.)
         say(f"NOTE  {source['why']}; the code already in this folder is used, as it "
             f"always has been for a patch-only install.")
+    target_commit = str(source.get("commit") or "")
+    if (os.environ.get(AUTOMATIC_ENV) == "1" and target_commit
+            and undo_lib.read_record(backend).get("undone_commit") == target_commit):
+        say("")
+        say(UNDO_PREFIX + "This release was undone here before, so it is not tried "
+            "again by itself. Press Update to try it again.")
+        return 1
     path = Path(timings_path) if timings_path is not None else timings_path_for(backend)
     timings = pace_timings(load_timings(path), mode)
     plan = estimate(mode, names, timings, requested=requested_workers)
@@ -4369,6 +4431,20 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
     deployed = {}                 # the deploy report (version/ref), once it ran
     beside_done = False           # the look spec is delivered once the FILE half
                                   # is proved, before the proof (2026-11-21)
+    #: What a restore would put back. Started before anything is written, so a
+    #: run that is cut off still leaves the way back.
+    record = undo_lib.begin(backend, commit=target_commit)
+
+    def undo(why: str) -> bool:
+        """Put the previous version back because `why`; False if nothing to do."""
+        undo_lib.note_new_backups(backend, record)
+        if not record.get("backups"):
+            record["state"] = undo_lib.KEPT
+            undo_lib.write_record(backend, record)
+            return False
+        undo_update(backend, record, why, say=say, repo=repo)
+        return True
+
     if evidence["managed"]:
         say(f"ROUTE  {deploy_words}; it is detected from evidence on disk before "
             "anything runs, so the patch stack's guaranteed refusal is skipped.")
@@ -4502,6 +4578,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
             # the deploy tool is the PRIMARY route and the patch stack is never
             # started - the ~3-minute 51-hunk refusal is skipped, not paid.
             if not run_deploy_phase(deploy_words):
+                undo("the new files could not all be written")
                 return 1
         else:
             patch_start = clock()
@@ -4561,6 +4638,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                     # and skips the refusal entirely.
                     route = "deploy"
                     if not run_deploy_phase(refusal_route_words(refusal)):
+                        undo("the new files could not all be written")
                         return 1
                 else:
                     # Any other refusal keeps today's behaviour exactly: put
@@ -4586,6 +4664,19 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
         # A route that returned 1 above never reaches it (ruling Q1's
         # "restart only after the file half succeeded" is this one marker).
         outcome["carried"] = True
+        if route == "deploy" and not beside_done:
+            made = undo_lib.note_new_backups(backend, record)
+            changed, problems_found = undo_lib.changed_files(backend, record)
+            undo_lib.seal(backend, record)
+            if not full_proof:
+                unknown = "; ".join(problems_found)
+                if (not unknown and not made and not record.get("backups")
+                        and not _deploy_wrote_nothing(deployed)):
+                    unknown = "the update left no list of what it wrote"
+                chosen = choose_checks(repo, changed, unknown)
+                for line in checks_lib.report_lines(chosen, changed):
+                    say(line)
+                proof_plan = bounded_proof_plan(repo, backend, chosen)
 
         # ---- 2. verify the live files -----------------------------------
         emit_progress("verifying", measured=measured_now,
@@ -4605,6 +4696,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                 "live backend files still do not match this repository: "
                 + ", ".join(p["file"] for p in problems[:8]))
             say("DONE WITH PROBLEMS - do not trust this update yet")
+            undo("the new files on disk did not match the release")
             return 1
         if problems and attempt_mode != "safe":
             fell_back = True
@@ -4642,8 +4734,11 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
         # delivery away. Its `BESIDE:` line is the audit; it can never fail the
         # update, and it never claims the proof.
         if not beside_done:
+            undo_lib.keep_look_spec(backend, record)
             _release_file_step(beside_files, BESIDE_PREFIX, repo, backend,
                                previous_release, say)
+            if record.get("backups"):
+                undo_lib.seal_path(backend, record, undo_lib.LOOK_SPEC_NAME)
             # The two model servers' windows (2026-12-14): the owner's choice
             # reaches the logon tasks on EVERY update, so an install that was
             # set up before this release stops showing them too. Reported in
@@ -4740,7 +4835,7 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
             try:
                 bounded_result = bounded_proof(
                     repo, backend, say=say, run=run, clock=clock,
-                    on_progress=on_bounded_progress)
+                    on_progress=on_bounded_progress, plan=proof_plan)
             finally:
                 # EVERY ending of this tool's own run puts the lane back: the
                 # live HUD this proof starts, and the checks, read the same
@@ -4757,6 +4852,14 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                 "unproven": False,      # the bounded subset never claims the full check
                 "summary": None,
             }
+        extras_failed = []
+        if (not result["ok"] and bounded_result is not None and attempt_mode == "safe"
+                and all(row.get("on_fail") == "keep"
+                        for row in bounded_result["checks"] if not row["ok"])):
+            # Only change-picked extras failed, twice. They test a private copy
+            # of the release's code, so the update is kept and said plainly.
+            extras_failed = result["failed_names"]
+            result = dict(result, ok=True, failed=False, unproven=True)
         if not result["ok"]:
             if attempt_mode != "safe":
                 fell_back = True
@@ -4794,6 +4897,14 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                     "files, but the checks did not prove the update, so the two "
                     "halves are not claimed to match.")
             say("DONE WITH PROBLEMS - do not trust this update yet")
+            bad = [row["id"] for row in (bounded_result or {}).get("checks", [])
+                   if not row["ok"] and row.get("on_fail") == "undo"]
+            if route == "deploy" and (bad or bounded_result is None):
+                undo("a required check failed: "
+                     + ", ".join(bad or result["failed_names"][:3] or ["the check run"]))
+            else:
+                record["state"] = undo_lib.KEPT
+                undo_lib.write_record(backend, record)
             return 1
 
         # ---- it proved itself -------------------------------------------
@@ -4809,7 +4920,10 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
         if fell_back:
             say("The quick check hit a problem, so it was re-run the safe way, and "
                 "this result is that safe pass.")
-        if unproven:
+        if extras_failed:
+            say("DONE - kept, but NOT fully proven: these extra checks failed: "
+                + ", ".join(extras_failed[:8]))
+        elif unproven:
             say("DONE - no problems, but NOT fully proven (see below)")
             if result["skipped_suites"]:
                 # TWO REASONS, SAID SEPARATELY (2026-10-26). A suite skipped
@@ -4868,7 +4982,10 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
             # that switched to it) is named, and so are the bytes and marker the
             # deploy actually proved.
             say("")
-            if bounded_result is not None:
+            if extras_failed:
+                proof = ("but these extra checks failed, so it is not fully proven: "
+                         + ", ".join(extras_failed[:8]))
+            elif bounded_result is not None:
                 proof = bounded_proof_phrase(bounded_result)
             elif not unproven:
                 proof = "and the checks above are the proof"
@@ -4878,7 +4995,30 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                 f"the live backend now holds this repository's bytes at commit "
                 f"{str(deployed.get('ref') or '')[:12]} and VERSION "
                 f"{deployed.get('version') or '(not read)'}, {proof}.")
+        if record.get("backups"):
+            record["state"] = undo_lib.AWAITING_START
+        else:
+            record["state"] = undo_lib.KEPT
+        record["undone_commit"] = ""
+        undo_lib.write_record(backend, record)
+        prune_old_backups(backend, say=say)
         return 0
+
+
+def _deploy_wrote_nothing(report: dict) -> bool:
+    """True when the deploy tool itself said it had nothing to write."""
+    return any("BACKUP: nothing to overwrite or add" in str(line)
+               for line in (report or {}).get("lines") or [])
+
+
+def prune_old_backups(backend, *, say=print) -> None:
+    """After an update that worked: keep the newest backups, delete the rest."""
+    got = undo_lib.prune_backups(backend)
+    if got["deleted"]:
+        say(f"BACKUPS: removed {len(got['deleted'])} old update backup folder(s), "
+            f"kept the newest {got['kept']}.")
+    if got["failed"]:
+        say(f"BACKUPS: {len(got['failed'])} old backup folder(s) could not be removed.")
 
 
 def _call(run, cmd, cwd, on_line):
@@ -5610,6 +5750,7 @@ def restart_after_deploy(backend, *, say=print, port=None, listening=None,
     say("")
     say("RESTART  checking whether the running backend must be restarted to read "
         "the new files...")
+    LAST_RESTART.clear()
     try:
         before = listening(port) or {}
         if not before.get("listening"):
@@ -5617,6 +5758,7 @@ def restart_after_deploy(backend, *, say=print, port=None, listening=None,
             say(f"RESTART  the backend was not running before this update ({why}), so "
                 "there is nothing to restart; the files are in place and the next "
                 "start reads them.")
+            LAST_RESTART["state"] = "nothing_running"
             return 0
         pid_before = before.get("pid")
         token, source = token_finder(base)
@@ -5661,6 +5803,7 @@ def restart_after_deploy(backend, *, say=print, port=None, listening=None,
             say(f"RESTART  the backend restarted cleanly after {waited:.1f} s: pid "
                 f"{pid_before} -> {now.get('pid')}, and /api/version answers 200. The "
                 f"running process is reading the new files (token from {source}).")
+            LAST_RESTART["state"] = "restarted"
             return 0
 
         # THE WINDOW IS OVER - ONE FINAL LOOK BEFORE THE FAILURE WORDS. The
@@ -5676,6 +5819,7 @@ def restart_after_deploy(backend, *, say=print, port=None, listening=None,
                 f"after {waited:.1f} s, just past the {int(seconds)} s window. The "
                 f"running process IS the new files (token from {source}); the "
                 "window was too short for this start.")
+            LAST_RESTART["state"] = "restarted"
             return 0
         if now.get("listening") and now.get("pid") == pid_before:
             state = f"pid {pid_before} (the OLD process) is still the one serving"
@@ -5683,6 +5827,8 @@ def restart_after_deploy(backend, *, say=print, port=None, listening=None,
             state = "a process is serving but it did not answer /api/version 200"
         else:
             state = "nothing is listening on the HUD port"
+        if not (now.get("listening") and now.get("pid") == pid_before):
+            LAST_RESTART["state"] = "not_back"      # the old one stopped, nothing took over
         say(f"RESTART  the backend accepted the clean stop, but a new process was NOT "
             f"proven within {int(seconds)}s (waited {waited:.1f} s); {state}. The "
             "files are in place and the running code is NOT proven to be the new "
@@ -5696,6 +5842,253 @@ def restart_after_deploy(backend, *, say=print, port=None, listening=None,
 
 
 # ---------------------------------------------------------------------------
+#   Undo: the previous version back when the new one is not healthy
+# ---------------------------------------------------------------------------
+#
+# What is restored, and what never is, lives in tools/update_rollback.py. This
+# part decides WHEN, and says what happened. Every line the apps should show
+# starts "UNDO: ", and the LAST one is a whole sentence on its own, because the
+# phone's status shows the last line of the output.
+
+UNDO_PREFIX = "UNDO: "
+AFTER_PREFIX = "AFTER RESTART: "
+#: Set by the desktop app on its own, unasked retry (never by a button press).
+AUTOMATIC_ENV = "JARVIS_UPDATE_AUTOMATIC"
+#: What the last `restart_after_deploy` saw: nothing_running | restarted |
+#: not_back | "" (anything else, where nothing is known to be broken).
+LAST_RESTART: dict = {}
+
+
+def installed_desktop_version() -> str:
+    """The installed desktop app's version, "" when it cannot be read."""
+    try:
+        return _installed_desktop_version(load_deploy_tool())
+    except Exception:                             # noqa: BLE001 - never a crash
+        return ""
+
+
+def undo_update(backend, record: dict, why: str, *, say=print, repo=None) -> bool:
+    """Restore the previous program files, check them, and say what happened."""
+    say("")
+    say(UNDO_PREFIX + f"The update is being undone because {why}.")
+    report = undo_lib.restore(backend, record)
+    for line in report["skipped"][:10]:
+        say(UNDO_PREFIX + "left alone - " + line)
+    say(UNDO_PREFIX + f"{len(report['restored'])} file(s) put back, "
+        f"{len(report['removed'])} new file(s) set aside.")
+    old = _read_text(Path(backend) / "VERSION") or str(record.get("version_before") or "")
+    ok = report["ok"]
+    # Every restored file is a byte copy of what ran before. A second look: one
+    # that does not compile is said, because it did not run before either.
+    for leaf in report["restored"]:
+        if not leaf.endswith(".py"):
+            continue
+        try:
+            compile((Path(backend) / leaf).read_bytes(), leaf, "exec")
+        except (OSError, SyntaxError, ValueError) as exc:
+            say(UNDO_PREFIX + f"NOTE  the restored {leaf} does not compile "
+                f"({type(exc).__name__}); it was like that before the update.")
+    for line in report["failed"][:10]:
+        say(UNDO_PREFIX + "NOT put back - " + line)
+    if not ok:
+        saved = ", ".join(record.get("backups") or []) or "none recorded"
+        say(UNDO_PREFIX + f"Saved copies are in: {saved} (inside {backend}).")
+        say(UNDO_PREFIX + "UNDO DID NOT FINISH. Do not use Atlas yet. Run the update "
+            "again, or: py -3 tools\\update_backend.py --rollback --backend <folder>")
+        return False
+    say(UNDO_PREFIX + "Your memory, chats and settings were not touched.")
+    desktop = installed_desktop_version()
+    if desktop and old and desktop != old:
+        say(UNDO_PREFIX + f"Update undone: the backend is back on {old}. The desktop app "
+            f"stays on {desktop} and cannot be rolled back.")
+    else:
+        say(UNDO_PREFIX + f"Update undone: Atlas is back on {old or 'the version before'}. "
+            "Your data was not touched.")
+    return True
+
+
+def wait_for_hud(backend, *, seconds: float = RESTART_SECONDS, port=None,
+                 listening=None, http=None, sleep=time.sleep,
+                 clock=time.monotonic) -> bool:
+    """True once the HUD answers `GET /api/version` 200. Starts and stops nothing."""
+    port = hud_port() if port is None else int(port)
+    listening = listening or hud_listening
+    http = http or _hud_http
+    base = f"http://127.0.0.1:{port}"
+    deadline = clock() + float(seconds)
+    while True:
+        if (listening(port) or {}).get("listening"):
+            token, _source = hud_token_for(base, backend, http=http)
+            if http(base + "/api/version", token=token)[0] == 200:
+                return True
+        if clock() >= deadline:
+            return False
+        sleep(RESTART_POLL_SECONDS)
+
+
+def start_desktop_app(say=print, *, run=subprocess.run, popen=subprocess.Popen) -> bool:
+    """Start the desktop app when it is not running: only it starts the backend.
+
+    Windows only, and only the installed program the deploy tool already reads.
+    False when it was already running, could not be found, or would not start.
+    """
+    if os.name != "nt":
+        return False
+    try:
+        exe = Path(load_deploy_tool().desktop_exe_path(None))
+        table = run(["tasklist", "/FI", f"IMAGENAME eq {exe.name}", "/NH"],
+                    capture_output=True, text=True, timeout=20)
+        if exe.name.lower() in (table.stdout or "").lower() or not exe.is_file():
+            return False
+        popen([str(exe)], close_fds=True, creationflags=(
+            getattr(subprocess, "DETACHED_PROCESS", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)))
+    except Exception as exc:                      # noqa: BLE001 - never a crash
+        say(UNDO_PREFIX + f"the desktop app could not be started ({type(exc).__name__}).")
+        return False
+    say(UNDO_PREFIX + "the desktop app was not running, so it was started.")
+    return True
+
+
+def prove_after_restart(repo, backend, *, say=print, run=_run) -> bool:
+    """Ask the restarted Atlas for one answer, and name both versions.
+
+    The question is selftest.py's own model check: one word, straight to the
+    local model, with no size sent, so nothing is reloaded or unloaded. It never
+    undoes an update: a model that will not answer is usually Ollama, not the
+    new files. It is said plainly instead.
+    """
+    program = ("import os, sys; from pathlib import Path; "
+               "os.environ['JARVIS_BACKEND'] = sys.argv[2]; "
+               "sys.path.insert(0, sys.argv[1]); import selftest as t; "
+               "got = t.run_preflight(t.Live(backend=sys.argv[2]), "
+               "only={'backend', 'handshake', 'model'}); "
+               "asked = [r for r in got[4] if r[0] == 'model' and r[1] == t.PASS "
+               "and 'answered' in r[2]]; sys.exit(0 if asked else 1)")
+    lines = []
+    code = _call(run, [sys.executable, "-B", "-c", program,
+                       str(Path(repo) / "backend"), str(backend)],
+                 Path(repo), lines.append)
+    for line in lines:
+        say("  " + line)
+    answered = code == 0
+    say(AFTER_PREFIX + ("the model answered a question." if answered else
+                        "NOT PROVEN that the model answers. Ask Atlas something; if "
+                        "it says nothing, restart Ollama."))
+    backend_version = _read_text(Path(backend) / "VERSION")
+    desktop = installed_desktop_version()
+    if not desktop or not backend_version:
+        say(AFTER_PREFIX + "the two versions could not both be read, so a match is "
+            "not claimed.")
+    elif desktop == backend_version:
+        say(AFTER_PREFIX + f"the backend and the desktop app are both {desktop}.")
+    else:
+        say(AFTER_PREFIX + f"the backend is {backend_version} and the desktop app is "
+            f"{desktop}: they do not match yet.")
+    return answered
+
+
+def undo_after_no_start(backend, *, say=print, lock_file=None, mode="responsive",
+                        wait=None, start=None, repo=None) -> int:
+    """The new backend did not come back: restore, start the old one, check it.
+
+    Returns 1 (the update did not happen). The update lock is held only while
+    files move; the desktop will not start a backend while it is held.
+    """
+    wait = wait or wait_for_hud
+    start = start or start_desktop_app
+    record = undo_lib.read_record(backend)
+    if not record.get("backups"):
+        say(UNDO_PREFIX + "Nothing this update wrote can be put back. Start Atlas.")
+        return 1
+    target = Path(lock_file) if lock_file is not None else lock_path()
+    try:
+        taken = acquire_lock(mode, path=target)
+    except UpdateRefused as exc:
+        say(UNDO_PREFIX + f"Not undone yet: {exc.message}")
+        return 1
+    try:
+        done = undo_update(backend, record,
+                           "the new version did not start again", say=say, repo=repo)
+    finally:
+        if taken.get("ok") and not taken.get("inherited"):
+            release_lock(path=target)
+    if not done:
+        return 1
+    start(say)
+    back = wait(backend)
+    old = _read_text(Path(backend) / "VERSION") or "the version before"
+    say(UNDO_PREFIX + (f"Update undone: {old} is back and answering. Your data was not "
+                       "touched." if back else
+                       f"Update undone: {old} is back on disk but has not started either, "
+                       "so the update may not be the cause. Open Atlas."))
+    return 1
+
+
+def restart_and_guard(backend, repo, restart_fn, *, say=print, lock_file=None,
+                      mode="responsive") -> int:
+    """`restart_fn`, then act on what it saw: prove the new one, or undo it."""
+    LAST_RESTART.clear()
+    code = restart_fn(backend, say=say)
+    state = LAST_RESTART.get("state")
+    if state == "not_back":
+        start_desktop_app(say)
+        if not wait_for_hud(backend):
+            return undo_after_no_start(backend, say=say, lock_file=lock_file,
+                                       mode=mode, repo=repo)
+        say("RESTART  the new backend did start after all, so nothing is undone.")
+        code, state = 0, "restarted"
+    if code == 0 and state == "restarted":
+        _mark_healthy(backend)
+        prove_after_restart(repo, backend, say=say)
+    return code
+
+
+def _mark_healthy(backend) -> None:
+    record = undo_lib.read_record(backend)
+    if record:
+        record["state"] = undo_lib.HEALTHY
+        record["undone_commit"] = ""
+        undo_lib.write_record(backend, record)
+
+
+def confirm_start(repo, backend, *, say=print, wait=None) -> int:
+    """`--confirm`: the desktop app restarted the backend; did it come back?
+
+    Only an update still waiting to be seen running is judged, so a backend that
+    is simply stopped later is never "rolled back".
+    """
+    record = undo_lib.read_record(backend)
+    if record.get("state") != undo_lib.AWAITING_START:
+        return 0
+    wait = wait or wait_for_hud
+    if wait(backend):
+        _mark_healthy(backend)
+        prove_after_restart(repo, backend, say=say)
+        return 0
+    return undo_after_no_start(backend, say=say, repo=repo)
+
+
+def rollback_by_hand(backend, *, say=print) -> int:
+    """`--rollback`: put the version before the last update back."""
+    record = undo_lib.read_record(backend)
+    if not record.get("backups") or record.get("state") == undo_lib.ROLLED_BACK:
+        say(UNDO_PREFIX + "There is no update here that can be undone.")
+        return 1
+    listening = hud_listening(hud_port())
+    if listening.get("listening"):
+        say(UNDO_PREFIX + "Atlas is running. Quit it first (tray icon, Quit), then run "
+            "this again. Nothing was changed.")
+        return 1
+    taken = acquire_lock("safe")
+    try:
+        return 0 if undo_update(backend, record, "you asked for it", say=say) else 1
+    finally:
+        if taken.get("ok") and not taken.get("inherited"):
+            release_lock()
+
+
+# ---------------------------------------------------------------------------
 #   The command line
 # ---------------------------------------------------------------------------
 
@@ -5705,7 +6098,9 @@ def _usage() -> str:
             "[--no-restart] "
             "[--ref HEAD|<branch>|<commit>] "
             "[--modes-json] [--timings PATH] [--previous-release COMMIT]; or "
-            "update_backend.py --restore-lane --backend <backend folder>")
+            "update_backend.py --restore-lane --backend <backend folder>; or "
+            "update_backend.py --rollback --backend <backend folder>; or "
+            "update_backend.py --confirm --repo <program folder> --backend <folder>")
 
 
 def parse_args(argv) -> dict:
@@ -5715,6 +6110,7 @@ def parse_args(argv) -> dict:
     read by the owner, so they are written like the rest of the card's words."""
     out = {"mode": DEFAULT_MODE, "workers": None, "modes_json": False,
            "restore_lane": False, "full_proof": False,
+           "rollback": False, "confirm": False,
            "no_restart": False,
            "repo": None, "backend": None, "timings": None,
            "previous_release": None, "ref": None}
@@ -5729,6 +6125,9 @@ def parse_args(argv) -> dict:
             continue
         if word == "--restore-lane":
             out["restore_lane"] = True
+            continue
+        if word in ("--rollback", "--confirm"):
+            out[word[2:]] = True
             continue
         if word == "--full-proof":
             out["full_proof"] = True
@@ -5761,7 +6160,7 @@ def parse_args(argv) -> dict:
                                 "HEAD; leave --ref out entirely to deploy the published "
                                 "release's commit instead.")
         out["ref"] = str(out["ref"]).strip()
-    if not out["restore_lane"] and not out["repo"]:
+    if not (out["restore_lane"] or out["rollback"]) and not out["repo"]:
         raise UpdateRefused("bad_argument", "--repo is needed: the folder that holds "
                                            "scripts\\apply-patches.ps1.")
     if not out["backend"]:
@@ -5839,6 +6238,10 @@ def main(argv=None, *, say=print, run=_run, restart_fn=None) -> int:
             # bound, so the lane is put back here. A run that ended normally has
             # no record left and this prints nothing.
             return restore_saved_lane(args["backend"], say=say)
+        if args["rollback"]:
+            return rollback_by_hand(args["backend"], say=say)
+        if args["confirm"]:
+            return confirm_start(args["repo"], args["backend"], say=say)
         mode_spec(args["mode"])            # unknown mode refused before anything
         if args["modes_json"]:
             # A READ-ONLY question ("what modes are there, and what do they

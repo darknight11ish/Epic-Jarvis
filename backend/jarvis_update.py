@@ -1475,6 +1475,13 @@ def outcome_from(exit_code: int, output: str) -> tuple:
     """
     tail = str(output or "")
     low = tail.lower()
+    # The updater's own plain sentences come first: they say WHICH half failed,
+    # or that the update was undone, where the banners below only say "problems".
+    for line in reversed(tail.splitlines()):
+        for start in ("UNDO: Update undone", "UNDO: UNDO DID NOT FINISH", "HALF DONE: "):
+            at = line.find(start)
+            if at >= 0:
+                return FAILED, line[at:].replace("UNDO: ", "").strip()[:200]
     if "done with problems" in low:
         return FAILED, ("the update ran into problems - the script's own last "
                         "screen says which, and its log has the detail")
@@ -1492,6 +1499,25 @@ def outcome_from(exit_code: int, output: str) -> tuple:
         return FAILED, (f"the update script stopped with exit code {code} - its "
                         "own log says why")
     return DONE, ""
+
+
+def half_done_words(backend, installed_now=None) -> str:
+    """"" unless the backend and the desktop app are on different versions.
+
+    A second look after the script says it finished, because a script that
+    updated only one half has said "done" before (measured 2026-12-24). A
+    version that cannot be read is not called a mismatch here.
+    """
+    try:
+        backend_version = (Path(backend) / "VERSION").read_text(
+            encoding="utf-8").strip()
+        app_version = str((installed_now or installed)().get("version") or "").strip()
+    except Exception:                                   # noqa: BLE001
+        return ""
+    if not backend_version or not app_version or backend_version == app_version:
+        return ""
+    return (f"HALF DONE: the backend is on {backend_version} but the desktop app "
+            f"is on {app_version}. The desktop half was not updated.")
 
 
 def _claim_helper_lock() -> bool:
@@ -1622,6 +1648,9 @@ def helper_main(argv=None) -> int:
         ending = _last_line(output)
         phase, reason = outcome_from(
             int(exit_code if exit_code is not None else 1), output)
+        half = half_done_words(args.backend) if phase == DONE else ""
+        if half:
+            phase, reason = FAILED, half
     except Exception as exc:                            # noqa: BLE001
         phase, reason = FAILED, (f"the update helper could not run the script "
                                  f"({type(exc).__name__})")
