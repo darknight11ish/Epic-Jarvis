@@ -618,7 +618,7 @@ for s in ("show me the dragon", "show me the cat", "i want a cat", "be a good li
 
 
 # ---- its row for Atlas's check-ins ----
-row = FE.CHECK_INS[0]
+row = next(r for r in FE.CHECK_INS if r["id"] == "face-weather")
 check("the question is 14 words at most", len(row["ask"].split()) <= 14, row["ask"])
 check("it owns settings that exist", set(row["keys"]) <= set(FE.DEFAULTS))
 fresh(weather="cold")
