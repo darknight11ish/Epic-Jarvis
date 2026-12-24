@@ -46718,6 +46718,19 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   Since 2026-12-24 also "be the knight", "lose the orb", "a bit darker" (just
   after a skin tone changed), "take a bow", "what can I change on the knight?";
   the AI model reaches the same options with `change_setting`.
+- **The owner's own character** (2026-12-24, `jarvis_face_made.py`; face id
+  `made`). The view gains `maker` (`{face, name, about, sections, ready, sets,
+  saved, back, again, full}`) and options `made_*` with `faces: ["made"]`; two new
+  kinds are `color` (a `#rrggbb` value, any color, with ready ones as `choices`)
+  and `slider` (0 to 1, with `low` and `high` words). A choice may carry `off`,
+  why it can't be had just now, and an option `pics`, the strip its pictures are
+  on. Besides `{"made_<part>": id}`, one change is `{"made": "surprise" |
+  "outfit" | "colors" | "back" | "again" | "new" | "use"}`, `{"made_ready": name}`,
+  `{"made_set": n}`, `{"made_save": name}`, `{"made_open": id}`,
+  `{"made_delete": id}` or `{"made_say": words}`. `extras.made` is the drawing:
+  part names and numbers, worked out on the PC. By chat, with no AI model: "make
+  me a character: a fox in a green coat", "give it curly hair", "a bit taller",
+  "undo that". Tests: `backend/test_face_made.py`.
 - **In everyday words, and reading it back** (2026-12-24, `jarvis_face_ask.py`),
   typed and in Atlas Live alike. It is asked only when no other reader claimed
   the sentence. Small steps ("move a bit less", "one more helper", "stay

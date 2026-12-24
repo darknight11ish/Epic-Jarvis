@@ -40,7 +40,7 @@ export const QUALITIES = [
   { id: "max", label: "Maximum",
     note: "The sharpest edges. The most work for the graphics chip, and the most battery and heat." },
   { id: "ultra", label: "Ultra",
-    note: "For a strong graphics card. The fifteen characters get smooth edges inside the picture as well as round it, "
+    note: "For a strong graphics card. The characters get smooth edges inside the picture as well as round it, "
       + "and fuller shadows; the animals look as they do at Maximum. It is three to five times the work of Maximum, on "
       + "the card that also runs your screen and some of Atlas's AI, so Auto adjust never picks it." },
 ];

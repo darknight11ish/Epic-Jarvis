@@ -717,6 +717,9 @@
                       council: true };
   }
   for (const [id, K] of LIST) makeOne(id, K);
+  // The owner's own character is put together on the same frame (critter-made.js).
+  C.hand = { L3, R3, O3, GL, GR, GG };
+  C.makeCouncil = makeOne;
 
   /**
    * How a character is framed when its picture is `size` wide (CSS pixels, the

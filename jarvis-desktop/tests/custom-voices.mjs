@@ -347,7 +347,7 @@ await check("Jarvis's built-in voice: the PC's voices BY NAME and words, from ev
       ["steward", "bm_george", false], ["archivist", "bf_emma", false], ["navigator", "am_michael", false], ["oracle", "bm_lewis", false],
       ["prism", "af_nicole", false], ["knight", "bm_george", false], ["breakwater", "am_michael", false], ["keystone", "bm_lewis", false],
       ["diver", "am_michael", false], ["whiz", "am_michael", false], ["moonherald", "bf_isabella", false], ["rainmaker", "bf_emma", false],
-      ["headliner", "af_sarah", false], ["olympian", "bm_george", false], ["vanguard", "af_nicole", false]], "the otter's saved Sky went back to its own voice");
+      ["headliner", "af_sarah", false], ["olympian", "bm_george", false], ["vanguard", "af_nicole", false], ["made", "af", false]], "the otter's saved Sky went back to its own voice");
   const reply = CV.voiceReply(P("speaker_george"), WHERE);
   assert.equal(reply.text, "Jarvis's built-in voice is now British (male) - George.");
   assert.equal(reply.waiting, false, "no card");
@@ -581,7 +581,7 @@ await check("each animal's voice: the PC's rows, choices and words, from every r
     const av = CV.animalVoicesView(st);
     assert.equal(av.show, true, `${name}: no animals`);
     assert.deepEqual(av.animals.map((a) => a.face), ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon",
-      "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard"], name);
+      "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard", "made"], name);
     assert.ok(av.voices.length >= 9, `${name}: ${av.voices.length} voices`);
     assert.ok(!av.voices.some((v) => /sky|adam/i.test(v.id)), `${name}: no animal may pick Sky or Adam`);
     assert.deepEqual(av.paces.map((p) => p.id), ["slower", "normal", "faster"], name);
@@ -640,7 +640,7 @@ await check("each animal's voice: pick, slide, pace, Try it and Reset - at once,
   });
   assert.equal(shown.hidden, false);
   assert.deepEqual(shown.faces, ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon",
-    "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard"]);
+    "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard", "made"]);
   assert.equal(shown.name, "Red Panda");
   assert.equal(shown.line, "Bella, 2 steps higher, at normal pace.");
   assert.equal(shown.voice, "af_bella");

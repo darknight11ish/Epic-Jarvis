@@ -2614,6 +2614,7 @@ $SHIPPED = @(
     # --- Animal options (2026-09-28, animal.patch) ---
     'jarvis_animal.py'           # animal.patch: GET/POST /api/animal - "Keep the animal still" and the behaviour switches, shared by both apps, no card
     'jarvis_face_extras.py'      # the Face studio (2026-12-22): GET/POST /api/face-extras - what the face wears, its place, the holidays, hanging out, the helpers; installed by jarvis_animal.py's own routes (animal.patch), no card
+    'jarvis_face_made.py'        # the owner's own character (2026-12-24): the parts of the Face studio's builder; imported by jarvis_face_extras.py
     'jarvis_face_ask.py'         # the Face studio in everyday words (2026-12-24): changes and reads every face option, the animal switches and the calm colors, typed and in Atlas Live; no route, no card
     # --- pairing a phone by QR code, a key per device (2026-09-28, devices.patch) ---
     'jarvis_devices.py'          # devices.patch: every request's key checked (a device key never falls back to the shared one), the registry of key hashes, ONE pairing at a time, the pair_device card (PC only, Windows Hello), Remove and Retire
@@ -2754,12 +2755,14 @@ $SHIPPED = @(
     'static/critter-robot.js'
     'static/critter-cubs.js'
     'static/critter-council.js'
+    'static/critter-made.js'
     'static/face-scene.js'
     'static/critters-wear-gen.js'
     'static/face-studio.js'
     'static/face-studio.css'
     'static/critters-gen.js'
     'static/critters-council-gen.js'
+    'static/critters-made-gen.js'
     'static/lipsync.js'
     'static/sky.js'
     'static/season.js'

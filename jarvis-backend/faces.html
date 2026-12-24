@@ -317,6 +317,8 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%;object-fi
 <script src="season.js"></script>
 <script src="face-scene.js"></script>
 <script src="critters-wear-gen.js"></script>
+<script src="critters-made-gen.js"></script>
+<script src="critter-made.js"></script>
 <script>
 "use strict";
 // The spec is loaded from `faces-spec.js`, generated from
@@ -882,6 +884,8 @@ const GPU = (() => {
     get parallel(){ return !!par; },
     begin, end, poll,
     /** How a program stands, asking for nothing: "ready", "building", "failed" or "" (never asked for). */
+    // A drawing nothing will ask for again (an earlier shape of the owner's own character).
+    forget(key){ const r = progs.get(key); if(r && !r.building && gl){ gl.deleteProgram(r.pr); progs.delete(key); } },
     built(key){ const r = progs.get(key); return !progs.has(key) ? "" : !r ? "failed" : r.building ? "building" : "ready"; },
     /** The widest picture this card can draw, 0 until there is a context. */
     get maxPx(){ return gl ? (maxPx || (maxPx = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), ...gl.getParameter(gl.MAX_VIEWPORT_DIMS)))) : 0; },
@@ -1522,6 +1526,7 @@ const FACE_TRICK = { n: 0, at: -1e9, heard: null, pick: -1 };
 function faceTrick(pick){ FACE_TRICK.pick = Number.isInteger(pick) && pick >= 0 ? pick : -1; FACE_TRICK.n++; FACE_TRICK.at = performance.now() / 1000; }
 function applyFaceExtras(x){
   FACE_EXTRAS = x && typeof x === "object" && x.v && x.now ? x : null;
+  if(FACE_EXTRAS && FACE_EXTRAS.made && typeof CritterMade !== "undefined") CritterMade.set(FACE_EXTRAS.made);
   const t = FACE_EXTRAS && FACE_EXTRAS.trick;
   if(!t || typeof t.n !== "number") return;
   // One asked for in chat: played once, and never an old one on opening.
@@ -1536,6 +1541,13 @@ function faceLook(id){
   if(!x || typeof JarvisScene === "undefined") return { place: "", item: "", hol: "" };
   const H = JarvisScene.H, h = (x.coming || {})[ymd(new Date())] || "", hol = H[h] ? h : "";
   const place = x.now.place === "home" ? JarvisScene.HOME[id] : x.now.place;
+  // The owner's own character wears what is part of it; the PC has already
+  // set aside what its hood or helmet has no room for (`cannot`).
+  if(id === "made"){
+    const d = typeof CritterMade !== "undefined" && CritterMade.now, day = hol && H[hol].wear;
+    const on = !d ? "" : d.wear !== "none" ? d.wear : day && !d.cannot.includes(day) ? day : "";
+    return { place: JarvisScene.P[place] ? place : "", item: on, hol };
+  }
   let item = x.now.item === "own" ? (typeof JARVIS_WEAR !== "undefined" ? JARVIS_WEAR.own[id] : "") : x.now.item;
   // (A serious character wears a wreath where an animal gets a paper hat,
   // unless the owner picked the hat.)
@@ -1557,6 +1569,7 @@ function faceLook(id){
  * and, for the seven people, a skin tone. */
 const COUNCIL_SRC = new Map();
 function councilSource(id, kind){
+  if(id === "made") return madeSource(kind);
   const C = typeof JARVIS_COUNCIL === "undefined" ? null : JARVIS_COUNCIL, key = "council:" + id + ":" + kind;
   if(!C || !C.small[id]) return null;
   if(!COUNCIL_SRC.has(key)){
@@ -1566,8 +1579,41 @@ function councilSource(id, kind){
   }
   return [key, COUNCIL_SRC.get(key)];
 }
+/* THE OWNER'S OWN CHARACTER (critter-made.js; the owner, 2026-12-24, "Build it
+ * into Atlas"): one drawing, joined here from the parts the PC names, marched
+ * further on this computer than the phone can. A new shape is a new drawing to
+ * build, so the one before it stays up until then (`kind` 1 and 2: the shapes
+ * before this one), and the graphics card is told to forget older ones. */
+const MADE_SEEN = [];
+function madeSource(kind){
+  const M = typeof CritterMade === "undefined" ? null : CritterMade, [how, back] = String(kind).split("-"), s = M && M.shapes[Number(back) || 0];
+  if(!s || typeof JARVIS_COUNCIL === "undefined") return null;
+  const key = "council:made:" + s.key + ":" + how;
+  if(!COUNCIL_SRC.has(key)){
+    let t = M.source(s.d, how === "small" ? s.d.steps : 96);
+    if(how === "ultra") for(const [a, b] of JARVIS_COUNCIL.ultra) t = t.replace(a, () => b);
+    COUNCIL_SRC.set(key, JARVIS_COUNCIL.head + t + JARVIS_COUNCIL.main);
+    if(MADE_SEEN[0] !== s.key && !MADE_SEEN.includes(s.key)){
+      MADE_SEEN.unshift(s.key);
+      for(const old of MADE_SEEN.splice(4)) for(const m of [COUNCIL_SRC, WEAR_SRC]) for(const k of [...m.keys()]) if(k.includes(":made:" + old + ":")){ m.delete(k); GPU.forget(k); }
+    }
+  }
+  return [key, COUNCIL_SRC.get(key)];
+}
+function madeKinds(level, big){
+  const M = typeof CritterMade === "undefined" ? null : CritterMade;
+  if(!M || !M.now) return [];
+  const best = !big || level === "low" ? "small" : level === "ultra" ? "ultra" : "full", at = (k, i) => GPU.built("council:made:" + M.shapes[i].key + ":" + k);
+  const out = [at(best, 0) === "failed" ? "small" : best];
+  // While it builds: anything of this shape that is ready, then of the one before.
+  M.shapes.forEach((s, i) => { for(const k of ["ultra", "full", "small"]) if(at(k, i) === "ready") out.push(k + "-" + i); });
+  // (Nothing up yet at all: the small one is the quickest to build.)
+  if(out.length === 1 && out[0] !== "small") out.push("small");
+  return out;
+}
 /** Which drawings to try for this surface, best first; the last is always the small one. */
 function councilKinds(id, level, big){
+  if(id === "made") return madeKinds(level, big);
   if(!big || level === "low") return ["small"];
   const at = (k) => GPU.built("council:" + id + ":" + k);
   if(level === "ultra" && at("ultra") !== "failed") return at("full") === "ready" ? ["ultra", "full"] : ["ultra", "small"];
@@ -1746,6 +1792,7 @@ const WEAR_SRC = new Map();
 /** One animal's one item as a whole shader (gen_critters.py wear_whole).
  *  `full`: over a character's full drawing, so its hands hide the item right. */
 function wearSource(id, item, full){
+  if(id === "made") return madeWear(item);
   const W = typeof JARVIS_WEAR === "undefined" ? null : JARVIS_WEAR, key = "wear:" + id + ":" + item + (full ? ":full" : "");
   if(!W || !W.base[id] || !W.item[item]) return null;
   if(!WEAR_SRC.has(key)){
@@ -1754,6 +1801,14 @@ function wearSource(id, item, full){
       ? base + (c.fit[id + "." + item] || c.fit[id]) + (c.item[item] || W.item[item]) + c.tail
       : base + W.item[item] + W.tail) + W.main);
   }
+  return [key, WEAR_SRC.get(key)];
+}
+/** What the owner's own character wears, over whichever shape is on screen. */
+function madeWear(item){
+  const W = typeof JARVIS_WEAR === "undefined" ? null : JARVIS_WEAR, M = typeof CritterMade === "undefined" ? null : CritterMade, s = M && M.shapes[VIEW.madeBack || 0];
+  if(!s || !W || !W.item[item]) return null;
+  const key = "wear:made:" + s.key + ":" + item;
+  if(!WEAR_SRC.has(key)) WEAR_SRC.set(key, W.head + M.wearing(s.d, W.item[item]) + W.main);
   return [key, WEAR_SRC.get(key)];
 }
 /* What has just happened, told by the window around this frame
@@ -2168,7 +2223,7 @@ function critterFace(o){
       if(m.focusEndAt) o.focusEnd = now - m.focusEndAt;
       if(FACE_SWITCH){ o.goodbye = FACE_SWITCH.goodbye; o.hello = FACE_SWITCH.hello; }
       // A trick: a tap on it, or "do a trick" - the next of its own, in turn.
-      const sp = this.species, ago = now - FACE_TRICK.at, k = sp && sp.tricks ? (FACE_TRICK.pick < 0 ? FACE_TRICK.n : FACE_TRICK.pick) % sp.tricks.length : -1;
+      const sp = this.species, ago = now - FACE_TRICK.at, k = sp && sp.tricks ? (FACE_TRICK.pick < 0 ? FACE_TRICK.n % (sp.own || sp.tricks.length) : FACE_TRICK.pick % sp.tricks.length) : -1;
       VIEW.trick = k >= 0 && ago < sp.trickLens[k] ? [k, ago] : null;
       if(VIEW.trick){ o.trick = VIEW.trick; o.cute_moments = 1; }
       return o;
@@ -2243,6 +2298,10 @@ function critterFace(o){
       // - see LIP-SYNC. The pose scales it by how much it is speaking.
       const U = big && this.species.fullUniforms ? this.species.fullUniforms(P, FACE_MOUTH) : this.species.uniforms(P, FACE_MOUTH);
       if(this.skin) Object.assign(U, skinUniforms(this.skin, fxv("skin_" + this.id)));
+      if(this.id === "made"){
+        if(typeof CritterMade === "undefined" || !CritterMade.now) return false;
+        Object.assign(U, CritterMade.now.u, { uSway: wearSway(this.mem.get(VIEW) || {}, U) });
+      }
       VIEW.orb = U.uOrb;
       // The robot has no mouth: the same mouth track makes its eyes pulse
       // (its uniforms' uEyes2.w), so what it was handed is recorded the same.
@@ -2291,7 +2350,7 @@ function critterFace(o){
       if(!this.council) out = GPU.pass(this.id, JARVIS_CRITTERS[this.id], rw, rw, set);
       else for(const kind of councilKinds(this.id, level, big)){
         const c = councilSource(this.id, kind);
-        if(c && (out = GPU.pass(c[0], c[1], rw, rw, set))){ drawn = kind; break; }
+        if(c && (out = GPU.pass(c[0], c[1], rw, rw, set))){ drawn = kind.split("-")[0]; VIEW.madeBack = Number(kind.split("-")[1]) || 0; break; }
       }
       VIEW.ultra = drawn === "ultra";
       if(DISPLAY_MODE) window.__faceDrawn = drawn || this.id;   // for tests
@@ -2305,7 +2364,7 @@ function critterFace(o){
         const quiet = councilTint(this.id, wear.item);   // its own thing keeps its own colours on a holiday
         const hol = quiet && JARVIS_WEAR.own[this.id] === wear.item ? { a: quiet[0], b: quiet[1] }
           : wear.hol && JarvisScene.H[wear.hol] || quiet && { a: quiet[0], b: quiet[1] }, tint = (c) => { const q = parseCol(c); return [q[0]/255, q[1]/255, q[2]/255]; };
-        const sway = wearSway(wear.mem, U);
+        const sway = U.uSway || wearSway(wear.mem, U);
         const worn = GPU.pass(src[0], src[1], rw, rw, (G, L) => {
           set(G, L);
           if(L.uSeeThrough) G.uniform1f(L.uSeeThrough, 1);
@@ -2322,6 +2381,7 @@ function critterFace(o){
     // How close the frame is: only the characters come closer, when small.
     frame(){
       const s = VIEW.owner;
+      if(this.id === "made" && typeof CritterMade !== "undefined") return CritterMade.frame(s && s.css || 1e3);
       return this.council && s && s.css && CritterPose.councilFrame ? CritterPose.councilFrame(s.css) : [1, 0];
     },
     draw(g, w, h, t, st, amp){
@@ -4806,6 +4866,11 @@ councilFace({
   id:"vanguard", name:"Vanguard", tagline:"Already knows how this turns out",
   swatch:["#04060b","#33addb","#0d1f2a","#d9e6ec"],
   spec:"A slim machine from a few hundred years on. Reads the room, opens its ring and spins it."
+}),
+councilFace({
+  id:"made", name:"Your character", tagline:"The one you build yourself",
+  swatch:["#04060b","#e8a34a","#2f6f8f","#e8d9b8"],
+  spec:"Put together from parts by you, in the Face studio or by asking Atlas: a head, hair, an outfit, something to wear, colors, sizes and three moves of its own."
 }),
 ];
 

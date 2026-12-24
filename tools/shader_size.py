@@ -181,7 +181,9 @@ def main():
     print(f"Android's limit {LIMIT:,}; critters are held to {BUDGET:,}. (Measured on the phone's copy, CritterShaders.kt.)")
     print(f"  nucleus (accepted on Android): {measure(nucleus()):,}")
     over = []
-    for name, glsl in critters().items():
+    # The owner's own character is joined from parts: the three largest mixes there are stand for the rest.
+    import made_cost
+    for name, glsl in {**critters(), **made_cost.heaviest()}.items():
         n = measure(glsl)
         flag = "OVER BUDGET" if n > BUDGET else "ok"
         print(f"  {name}: {n:,}  {flag}")

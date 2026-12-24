@@ -3132,7 +3132,10 @@ there); it is in the HUD's chat box; (b) the phone's floating face can show up
 in a screen recording or a shared screen, because Android tells no app that one
 is running; the PC's hides; (c) the two mesh faces (Tokamak and Membrane) do
 not float or roam; (d) Android 15 and later may refuse to start the floating
-face from the background until Atlas is opened once. Not tried on real hardware.
+face from the background until Atlas is opened once; (e) in Build your own, any
+color is picked with three sliders on the phone, which has no color picker of
+its own, and the page a browser is served shows the parts by name, without their
+pictures. Not tried on real hardware.
 
 - **Drag to close and the hold-down menu on the floating icon** (2026-12-23) are
   the phone's only. The PC's floating face is resized and turned off from the

@@ -564,11 +564,11 @@ def _device(s: str) -> str:
 
 
 def _face_ids() -> list:
-    """The faces of this PC, in its own order; the Face studio's twenty-four
+    """The faces of this PC, in its own order; the Face studio's twenty-five
     when the list of all of them cannot be read here."""
     FE = _extras()
     rows = [str(r.get("id")) for r in (_registry()._face_rows() or []) if r.get("id") and not r.get("archived")]
-    return rows or [*FE.ANIMALS, *FE.CHARACTERS]
+    return rows or [*FE.ANIMALS, *FE.CHARACTERS, "made"]
 
 
 def _face(s: str) -> Optional[tuple]:
@@ -741,7 +741,7 @@ def _device_words(about: str) -> str:
         return (f"{here[:1].upper() + here[1:]} is picking sharpness and frame rate by itself. "
                 "Say \"make the face sharper\" or \"run at 120 fps\" to pick them yourself.")
     if about == "sharpness":
-        pc = " On the PC there is also Ultra, for the fifteen characters." if here != "this phone" and sharp != "Ultra" else ""
+        pc = " On the PC there is also Ultra, for the characters." if here != "this phone" and sharp != "Ultra" else ""
         return f"Sharpness is {sharp} on {here}. It can be {_list([w for _i, w in AN.SHARPNESS], 'or')}.{pc}"
     if about == "frame_rate":
         return (f"The frame rate is {AN._label(AN.FRAME_RATES, rate)} on {here}. "
@@ -840,10 +840,14 @@ def _summary() -> str:
     FE, AN, R = _extras(), _animal(), _registry()
     v, sw, n = FE.options(), AN.values(), FE.now()
     fid = FE.shown_face()
+    M = FE._made() if fid == "made" else None
     label = lambda key, value: FE._label(FE._BY_ID[key], value)
     now = R._face_now()
     out = [f"My face is {now}." if now and now != "no face chosen" else "No face is picked, so each app shows its own."]
-    if not fid or fid in FE.ANIMALS or fid in FE.CHARACTERS:
+    if M:
+        # (What the owner's own character wears is part of it.)
+        out = [M.tell(M.mix()), "I have no background." if n["place"] in ("none", "", None) else f"I'm at {_low(label('place', n['place']))}."]
+    elif not fid or fid in FE.ANIMALS or fid in FE.CHARACTERS:
         w = "nothing on" if n["item"] in ("none", "", None) else f"wearing the {_low(label('item', n['item'])) if n['item'] != 'own' else 'one made for me'}"
         p = "no background" if n["place"] in ("none", "", None) else f"at {_low(label('place', n['place']))}"
         out.append(f"I have {w} and {p}." if w.startswith("nothing") else f"I'm {w}, with {p}." if p.startswith("no ") else f"I'm {w}, {p}.")
@@ -888,6 +892,10 @@ def tell(f: dict) -> str:
     FE, AN = _extras(), _animal()
     about, face = str(f.get("topic") or ""), str(f.get("face") or "")
     v = FE.options()
+    # The owner's own character answers for itself (jarvis_face_made.about).
+    own = {"can": "", "wear": "item", "item": "item", "skins": "skin", "tricks": "moves"}
+    if not face and about in own and FE.shown_face() == "made" and FE._made():
+        return FE._made().about(own[about])
     if about == "move_least":
         return "I'm already on Gentle, my smallest movement. If that is still too much, say \"keep still\" and I'll only breathe and blink."
     if about == "move_most":

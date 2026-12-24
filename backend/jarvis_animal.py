@@ -262,7 +262,7 @@ DEVICE_SAID = {
 }
 for _i, _w in SHARPNESS:
     DEVICE_SAID[f"sharpness:{_i}"] = f"Done - sharpness {_w}, on this device only."
-DEVICE_SAID[ULTRA] = ("Done - sharpness Ultra, on this device only. It draws the fifteen characters with three to five times the work "
+DEVICE_SAID[ULTRA] = ("Done - sharpness Ultra, on this device only. It draws the characters with three to five times the work "
                       "of Maximum, and steps down by itself while the graphics card can't keep up.")
 for _i, _w in FRAME_RATES:
     if _i != "auto":

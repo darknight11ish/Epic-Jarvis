@@ -3,7 +3,7 @@
 The owner's feature list, as data: 194 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 08786ad88360ff20a95d1456c7774310c0f2d54b05ed39f37196ca63253d3c81); the apps' Features pages read their own
+`features/features.json` (sha256 ab23db1317e20a4828746f27f3f0534e7d54dc7373d9b604d1b69344c7ea555b); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "08786ad88360ff20a95d1456c7774310c0f2d54b05ed39f37196ca63253d3c81"
+SOURCE_SHA256 = "ab23db1317e20a4828746f27f3f0534e7d54dc7373d9b604d1b69344c7ea555b"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -1503,10 +1503,10 @@ FEATURES = (
         "id": "face-studio",
         "group": "The PC itself",
         "title": "Face studio",
-        "what": "Pick one of 44 faces and dress it up: what it wears, the place behind it, a character's orb and skin tone, a look for each of 12 holidays, hanging out on your screen, how much it moves (Full or Gentle), walking about the app, the little helpers and the small touches.",
-        "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"be the knight\", \"lose the orb\", \"what can I change on the knight?\", \"turn off all the extras\", \"move a bit less\", \"be green when you're listening\".",
+        "what": "Pick one of 45 faces, or build a character of your own from its head and hair to its outfit, colors, size and moves, and dress it up: what it wears, the place behind it, a character's orb and skin tone, a look for each of 12 holidays, hanging out on your screen, how much it moves (Full or Gentle), walking about the app, the little helpers and the small touches.",
+        "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"be the knight\", \"make me a character: a fox in a green coat\", \"give your character curly hair\", \"lose the orb\", \"what can I change on the knight?\", \"turn off all the extras\", \"move a bit less\", \"be green when you're listening\".",
         "asks": "Nothing here raises a card: it is only how the face looks, so it changes at once on both apps. \"Ask before changing\" makes Atlas ask before it picks something new by itself.",
-        "limit": "The animals, the robot and the characters wear things and have places. Only the fifteen characters hold an orb, and only the seven who are people have a skin tone. Nothing cute happens during an approval, an error or a serious moment. On the phone, showing over other apps needs Android's own permission, and the face can be seen in a screen recording.",
+        "limit": "The animals, the robot and the characters wear things and have places. Only the characters hold an orb, and only those who are people have a skin tone. A few parts can't go together in the character you build, like a hat over a hood, and Atlas says which. Nothing cute happens during an approval, an error or a serious moment. On the phone, showing over other apps needs Android's own permission, and the face can be seen in a screen recording.",
         "surface": "both",
         "covers": ["faces"],
     },

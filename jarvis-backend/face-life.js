@@ -23,7 +23,12 @@ import { loadAnimal } from "./animal-shared.js";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const shared = () => loadAnimal() || {};
-const FUR = () => (globalThis.JarvisScene ? globalThis.JarvisScene.FUR : {});
+/** Each face's flat colours; the owner's own character has the ones it was built with (jarvis_face_made's `flat`). */
+const FUR = () => {
+  const S = globalThis.JarvisScene, x = shared().extras;
+  if (S && x && x.made && x.made.flat) S.FUR.made = x.made.flat;
+  return S ? S.FUR : {};
+};
 const SVG = "http://www.w3.org/2000/svg";
 
 /** An option's value now; null until the PC has said. */

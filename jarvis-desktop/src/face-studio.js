@@ -199,8 +199,11 @@ function pic(name, at, of) {
   p.style.backgroundSize = `${of * 100}% 100%`;
   p.style.backgroundPosition = `${of > 1 ? at / (of - 1) * 100 : 0}% 0`;
   p.setAttribute("aria-hidden", "true");
+  // (A page without the pictures, like the one a browser is served, shows the words alone.)
+  if (!probed) { probed = new Image(); probed.onerror = () => document.documentElement.classList.add("no-pics"); probed.src = `made/${name}.webp`; }
   return p;
 }
+let probed = null;
 function pick(label, picture, pressed, onPress, why) {
   const b = make("button", { type: "button", className: "studio-tile" }, picture, make("span", { textContent: label }));
   b.dataset.change = ""; b.setAttribute("aria-pressed", String(pressed));

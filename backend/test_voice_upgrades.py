@@ -94,9 +94,9 @@ FAILED, PASSED = [], []
 PACK = V.pack_kind()
 
 
-# The fifteen characters (2026-12-24), after the animals and the robot.
+# The fifteen characters (2026-12-24) and the one the owner builds, after the animals and the robot.
 CHARACTERS = ("steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone",
-              "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard")
+              "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard", "made")
 
 
 def face_sid(face: str) -> int:

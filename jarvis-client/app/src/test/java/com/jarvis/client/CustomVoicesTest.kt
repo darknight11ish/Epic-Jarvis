@@ -460,7 +460,7 @@ class CustomVoicesTest {
         for (case in voices["status"]!!.jsonObject.keys) {
             val fv = requireNotNull(status(case).faceVoice) { "$case: no face_voice" }
             assertEquals(case, listOf("redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon",
-                "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard"), fv.animals.map { it.face })
+                "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard", "made"), fv.animals.map { it.face })
             assertTrue("$case: ${fv.choices.voices.size} voices", fv.choices.voices.size >= 9)
             assertTrue(case, fv.choices.voices.none { it.id == "af_sky" || it.id == "am_adam" })
             assertEquals(case, listOf("slower", "normal", "faster"), fv.choices.paces.map { it.id })

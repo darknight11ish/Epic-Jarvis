@@ -47,6 +47,7 @@
 .studio-tiles.small{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
 .studio-tiles.small .studio-tile span{padding:6px 8px 8px;font-size:12px}
 .studio-pic{display:block;width:100%;aspect-ratio:1/1;background:var(--plate2) no-repeat}
+.no-pics .studio-pic{display:none}
 .studio-tile[data-off="true"] .studio-pic{opacity:.35;filter:grayscale(1)}
 .studio-strip{padding:13px 2px;border-bottom:1px solid var(--line)}
 .studio-strip>b{display:block;font-weight:600}.studio-strip>small{color:var(--dim);font-size:13px}

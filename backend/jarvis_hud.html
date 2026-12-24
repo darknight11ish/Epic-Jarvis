@@ -5769,7 +5769,7 @@ const reactor = (() => {
     const want = ready && visible ? url : "about:blank";
     const colours = JSON.stringify((appearance && appearance.bindings) || {});
     const key = want === "about:blank" ? want : want + "\n" + colours;
-    frame.classList.toggle("reactor-animal", ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon", "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard"].includes(face));
+    frame.classList.toggle("reactor-animal", ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon", "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard", "made"].includes(face));
     if (key === shown) return;
     if (life) life.home();
     // Only the face changed, on a frame already showing one: tell it rather

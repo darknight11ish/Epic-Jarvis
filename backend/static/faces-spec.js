@@ -1171,6 +1171,33 @@ window.JARVIS_SPEC = Object.freeze({
         "min": 0.05,
         "substeps_max": 1
       }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "The owner's own character (2026-12-24), put together from parts: a head, hair, an outfit, something to wear, colors, sizes and moves. The mix is kept on the PC (backend/jarvis_face_made.py), which sends each app the parts by name and the numbers they take.",
+        "pose": "critter-made.js on the frame of critter-council.js, and MadeFace.kt on that of CouncilPose.kt, checked against each other by CritterMadeTest",
+        "shader": "jarvis-desktop/critters/made/kit.sksl: only the chosen parts are joined, by critter-made.js on the PC and MadeFace.kt on the phone, between common_head.sksl and common_tail.sksl. The PC marches the same drawing further."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "made",
+      "integrates_per_frame": false,
+      "name": "Your character",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
     }
   ],
   "frame_rate": {

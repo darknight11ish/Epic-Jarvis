@@ -694,6 +694,14 @@ CATALOGUE = (
                      "turned off there, or by asking: \"take off the hat\", "
                      "\"turn off all the extras\".",
              "where": "The Faces window on the PC; Settings → Appearance → Face studio on the phone"},
+            {"title": "A character of your own",
+             "body": "In the Face studio, Build your own puts a character "
+                     "together from parts: its head and hair, its outfit, "
+                     "colors and size, how it stands and the moves it does by "
+                     "itself. Start from one of ten, or just say \"make me a "
+                     "character: a fox in a green coat\". You can go back a "
+                     "step at any time, and save the ones you like.",
+             "where": "The Faces window on the PC; Settings → Appearance → Face studio on the phone"},
             {"title": "Serious moments stay plain",
              "body": "An approval gets an attentive look, not a wave. An error "
                      "gets a still, concerned mark. A crisis-help answer uses a "

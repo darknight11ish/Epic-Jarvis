@@ -1855,6 +1855,48 @@ a move is one more entry in a character's list.
 the test browser, the phone's emulator pictures and the tests: that both apps
 pose alike to the last digit the tests keep, that every drawing builds and fits.
 
+## Your character: built from parts (2026-12-24)
+
+The owner, after trying a preview page: *"Build it into Atlas"*. One more face,
+`made`, that the owner puts together in the Face studio's **Build your own** tab
+or by asking: head, hair, beard, outfit, pattern, colors, sizes, what is on its
+back, what it wears, how it stands, and three moves out of fourteen.
+
+- **The PC does the arithmetic** (`jarvis_face_made.py`). It holds the choices,
+  the rules, the saved characters (up to 24) and 30 steps back, and `drawing()`
+  turns a mix into part names and numbers. Both apps get those in
+  `extras.made` and only join the parts and stand the character up, so the two
+  cannot disagree. `critter-made.js` and the phone's `MadeMix.kt`, `MadePose`
+  and `MadeFace.kt` are the same code twice, held by `critter-made-golden.json`
+  (`CritterMadeTest`).
+- **The parts** are in `critters/made/kit.sksl`, on the characters' own frame.
+  Only the chosen ones are joined. Android refuses a drawing over a size, and
+  there are more than five thousand shapes, so each part is measured once
+  (`tools/made_cost.py`) and a heavier mix is marched in fewer steps, 27 to 44.
+  `tools/shader_size.py --check` measures the three largest on every run.
+- **A new shape is a new drawing**, built off the main thread while the last one
+  stays up; the last few are kept, so going back is at once. A color, a size, a
+  pattern, a stance or a move is a number, and shows on the next frame.
+- **Some parts can't go together** (`rules`, `cannot_wear`): hats with a hood or
+  a helmet, hair on a robot or a helmet, pants with a robe. The builder
+  shows them dimmed and says why, and so does Atlas when asked.
+- **Clothes from the wardrobe** fit any head size: what sits on the head is
+  scaled with it (`wear` in `kit.sksl`).
+- **A mix an app cannot draw** (a part from a newer PC) is set aside whole; the
+  one before it stays.
+- **Pictures of the parts** are strips in `src/made/` and `assets/made/`, one
+  square to a choice in the PC's order; `FaceStudioTest` checks the counts. The
+  page a browser is served has none, and shows the words alone.
+- **It costs what a character costs.** Nothing runs or looks for a change unless
+  a frame is being drawn, and it follows the same quality, pace and battery
+  settings as every other face.
+
+To add a part: draw it in `kit.sksl`, add its row to the table in
+`jarvis_face_made.py`, run `gen_critters.py` and `made_cost.py`, copy the
+numbers, and add its square to the strip on both apps.
+
+**Never tried yet on a real Pixel or on the owner's PC.**
+
 ## Every screen (2026-12-24)
 
 The owner: *"Make sure that the face models in general adapt properly to the

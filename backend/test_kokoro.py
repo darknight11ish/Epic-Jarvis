@@ -504,7 +504,9 @@ def t_the_animals_keep_their_voices_by_name_and_never_sky():
           [K.sid_of("v019", r["speaker"]) for r in V.FACE_VOICES.values()] == [
               1, 2, 3, 6, 7, 8, 10, 0, 9,
               # (The fifteen characters, 2026-12-24.)
-              9, 7, 6, 10, 2, 9, 6, 10, 6, 6, 8, 7, 3, 9, 2])
+              9, 7, 6, 10, 2, 9, 6, 10, 6, 6, 8, 7, 3, 9, 2,
+              # (The one the owner builds.)
+              0])
     d = reset("v1", face_voice=True)
     code, out = V.set_face_animal({"face": "redpanda", "speaker": "am_fenrir", "semitones": 1.0,
                                    "pace": "normal"})

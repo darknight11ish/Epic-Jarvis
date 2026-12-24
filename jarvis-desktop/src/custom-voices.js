@@ -141,7 +141,7 @@ export function faceVoiceView(status) {
  *  2026-09-28), that have a voice of their own. */
 export const ANIMAL_FACES = Object.freeze(["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon",
   "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz",
-  "moonherald", "rainmaker", "headliner", "olympian", "vanguard"]);
+  "moonherald", "rainmaker", "headliner", "olympian", "vanguard", "made"]);
 
 /**
  * The one-time question the PC asks after an animal face is picked (the

@@ -242,7 +242,7 @@ class Option:
 
 SECTIONS = (
     ("look", "What it wears and where it is", "Pick a thing to wear and a place, or leave both to Atlas."),
-    ("person", "The character itself", "Only the fifteen characters have these."),
+    ("person", "The character itself", "Only the characters have these."),
     ("choose", "When Atlas chooses", "What it may go by when you pick \"Let Atlas choose\"."),
     ("holidays", "Holidays", "One special look for the day itself, the same on every animal. On unless you turn it off."),
     ("hang", "Hang out on my screen", "The face, or a small helper, keeps you company even when there is no work."),
@@ -1405,7 +1405,7 @@ def about(what: str, face: str) -> str:
         return ("The fifteen characters are the " + _and(CHARACTERS.values()) + ". The animals are the " + _and(ANIMALS.values())
                 + ". Say \"be the knight\", or any other name.")
     if what == "ultra":
-        return ("Ultra is the PC's level above Maximum, for the fifteen characters: real shadows from hands and hair, at three to five times the work. "
+        return ("Ultra is the PC's level above Maximum, for the characters: real shadows from hands and hair, at three to five times the work. "
                 "Say \"use ultra\" on the PC. Each device keeps its own, so I can't see from here whether it is on: Settings, Appearance shows it.")
     if what == "people" or what == "skin" and face not in PEOPLE:
         lead = f"{Name} has no skin tone. " if known and what == "skin" else ""
@@ -1417,11 +1417,11 @@ def about(what: str, face: str) -> str:
                 + "Say \"a bit darker skin\", \"warmer skin\" or \"deep, warm skin\".")
     if what == "orb":
         if face in ANIMALS:
-            return f"{Name} always has its orb. Only the fifteen characters can put theirs away."
-        return (f"{_title(face)[0].upper() + _title(face)[1:] if face in CHARACTERS else 'Each of the fifteen characters'} can hold a glowing orb. "
+            return f"{Name} always has its orb. Only the characters can put theirs away."
+        return (f"{_title(face)[0].upper() + _title(face)[1:] if face in CHARACTERS else 'Each of the characters'} can hold a glowing orb. "
                 f"It is {'on' if v['orb'] else 'off'} now. Say \"{'lose the orb' if v['orb'] else 'hold the orb'}\".")
     if not known:
-        return ("This face has no clothes, places or moves of its own. The nine animals and the fifteen characters do: say \"be the knight\", "
+        return ("This face has no clothes, places or moves of its own. The nine animals and the characters do: say \"be the knight\", "
                 "or ask \"what characters are there?\"")
     wear = [w[0].lower() for k, w in WEAR.items() if k not in ("none", "own", "atlas")]
     home = PLACES[HOME[face]][0].lower().removeprefix("the ")
@@ -1475,7 +1475,7 @@ def _aside(body: dict, who: str) -> str:
     if who and who != face and who in MOVES:
         return f" {_title(who)[0].upper() + _title(who)[1:]} is not the face right now: say \"be {_title(who)}\" to see it."
     if key == "orb" and face and face not in CHARACTERS and face != "made":
-        return (f" That is for the fifteen characters. {_title(face)[0].upper() + _title(face)[1:]} "
+        return (f" That is for the characters. {_title(face)[0].upper() + _title(face)[1:]} "
                 + ("always has its own." if face in ANIMALS else "holds none."))
     if key in ("item", "place") and face and face not in MOVES and face != "made" and body[key] != "none":
         return " It shows on the animals and the characters, and this face is neither, so pick one of those to see it."

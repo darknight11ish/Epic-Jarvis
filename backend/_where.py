@@ -978,6 +978,7 @@ SHIPPED = (
     # the Face studio: what the face wears, its place, the holidays, hanging
     # out and the helpers, shared by both apps (jarvis_animal's own routes)
     "jarvis_face_extras.py",
+    "jarvis_face_made.py",
     # changing and reading all of it in everyday words, typed and in Atlas Live
     "jarvis_face_ask.py",
     # pairing a phone by QR code, with a key per device (devices.patch,
@@ -1155,12 +1156,14 @@ SHIPPED = (
     "static/critter-robot.js",
     "static/critter-cubs.js",
     "static/critter-council.js",
+    "static/critter-made.js",
     "static/face-scene.js",
     "static/critters-wear-gen.js",
     "static/face-studio.js",
     "static/face-studio.css",
     "static/critters-gen.js",
     "static/critters-council-gen.js",
+    "static/critters-made-gen.js",
     "static/lipsync.js",
     "static/sky.js",
     "static/season.js",
@@ -2564,6 +2567,9 @@ BESIDE_SHIPPED = (
     ("critter-council.js", "{repo}/backend/static/critter-council.js",
      "a script faces.html loads; served at /critter-council.js",
      BESIDE_ROUTE_SHIPPED),
+    ("critter-made.js", "{repo}/backend/static/critter-made.js",
+     "a script faces.html loads; served at /critter-made.js",
+     BESIDE_ROUTE_SHIPPED),
     ("face-scene.js", "{repo}/backend/static/face-scene.js",
      "a script faces.html loads; served at /face-scene.js",
      BESIDE_ROUTE_SHIPPED),
@@ -2583,6 +2589,10 @@ BESIDE_SHIPPED = (
     ("critters-council-gen.js", "{repo}/backend/static/critters-council-gen.js",
      "a script faces.html loads (the fifteen characters, generated); served at "
      "/critters-council-gen.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("critters-made-gen.js", "{repo}/backend/static/critters-made-gen.js",
+     "a script faces.html loads (the parts of the owner's own character, "
+     "generated); served at /critters-made-gen.js",
      BESIDE_ROUTE_SHIPPED),
     ("lipsync.js", "{repo}/backend/static/lipsync.js",
      "a script faces.html loads; served at /lipsync.js",

@@ -1233,6 +1233,8 @@ FACE_VOICES = {
     "headliner": {"name": "Headliner", "speaker": "af_sarah", "speed": 1.15, "semitones": -1.0},
     "olympian": {"name": "Olympian", "speaker": "bm_george", "speed": 0.85, "semitones": -1.5},
     "vanguard": {"name": "Vanguard", "speaker": "af_nicole", "speed": 1.0, "semitones": -1.0},
+    # The one the owner builds (2026-12-24): plain Heart, since it could be anyone.
+    "made": {"name": "Character you built", "speaker": "af_heart", "speed": 1.0, "semitones": 0.0},
 }
 #: The pitch the owner may pick for an animal, in semitones ("steps" on
 #: screen): 3 deeper to 4 higher, in half steps.
@@ -1433,6 +1435,12 @@ def _animal_row(face: str) -> dict:
                      f"{_pace_words(av['pace'])}.")}
 
 
+def _called(face: str) -> str:
+    """A face's name inside a sentence, after "the"."""
+    name = FACE_VOICES[face]["name"]
+    return name[0].lower() + name[1:] if face == "made" else name
+
+
 def face_offer() -> Optional[dict]:
     """The one-time question both apps show, or None: only while the face
     showing is an animal the owner has not answered for yet - whether
@@ -1441,7 +1449,7 @@ def face_offer() -> Optional[dict]:
     row = FACE_VOICES.get(face)
     if row is None or face_answer(face) is not None:
         return None
-    return {"face": face, "question": OFFER_QUESTION.format(name=row["name"]),
+    return {"face": face, "question": OFFER_QUESTION.format(name=_called(face)),
             "use": OFFER_USE, "keep": OFFER_KEEP}
 
 
@@ -1532,7 +1540,7 @@ def answer_face_offer(body) -> tuple:
     if not isinstance(body["answer"], str) or body["answer"] not in OFFER_ANSWERS:
         return 400, {"ok": False, "error": 'the answer must be "use" or "keep"'}
     face, answer = body["face"], body["answer"]
-    name = FACE_VOICES[face]["name"]
+    name = _called(face)
     with _STATE_LOCK:
         answers = dict(_read_state()["face_answers"])
         answers[face] = answer
@@ -1565,7 +1573,7 @@ def set_face_animal(body) -> tuple:
             or body["face"] not in FACE_VOICES:
         return 400, {"ok": False, "error": _NO_ANIMAL}
     face = body["face"]
-    name = FACE_VOICES[face]["name"]
+    name = _called(face)
     reset = set(body) == {"face", "reset"}
     if reset:
         if body["reset"] is not True:
@@ -1660,7 +1668,7 @@ def _try_face_animal(face: str, speech_module=None) -> tuple:
     semis = min(MAX_SEMITONES, max(MIN_SEMITONES, float(av["semitones"])))
     mouth: list = []
     try:
-        audio = S.kokoro_speak(engine, TRY_LINE.format(name=av["name"]),
+        audio = S.kokoro_speak(engine, TRY_LINE.format(name=_called(av["face"])),
                                _animal_sid(pack_kind(), av),
                                pace, semis, mouth=mouth)
     except Exception as exc:
