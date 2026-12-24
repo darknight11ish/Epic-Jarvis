@@ -49,6 +49,7 @@ FACES = (
     ('Vanguard', 'both'),
     ('Whiz', 'both'),
     ('Workbench', 'both'),
+    ('Your character', 'both'),
 )
 
 ANIMALS = (
