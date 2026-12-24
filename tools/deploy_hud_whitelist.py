@@ -90,6 +90,7 @@ FACE_KEYS = (
     "/critter-robot.js",
     "/critter-cubs.js",
     "/critter-council.js",
+    "/critter-music.js",
     "/face-scene.js",
     "/critters-wear-gen.js",
     "/face-studio.js",

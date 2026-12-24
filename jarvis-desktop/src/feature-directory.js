@@ -502,6 +502,22 @@ export const FEATURE_DIRECTORY = {
       "not_a_control": true
     },
     {
+      "id": "speaks-up",
+      "title": "When Atlas speaks up",
+      "group": "Talking",
+      "surface": "both",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "status": "enforced",
+      "label_note": "",
+      "example": "turn on questions about new features",
+      "example_ok": true,
+      "where": "desktop Settings: how jarvis talks; phone: how jarvis talks",
+      "where_desktop": "how jarvis talks",
+      "where_phone": "how jarvis talks",
+      "note": "",
+      "not_a_control": true
+    },
+    {
       "id": "focus",
       "title": "Focus session",
       "group": "Talking",

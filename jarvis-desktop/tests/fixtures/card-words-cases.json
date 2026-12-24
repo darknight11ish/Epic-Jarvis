@@ -359,8 +359,16 @@
       "title": "Atlas wants to turn on hands-free mode"
     },
     {
+      "action": "helpers_read",
+      "title": "Atlas wants to read web pages for your mini agents"
+    },
+    {
       "action": "helpers_start",
-      "title": "Atlas wants to start helpers on one long job"
+      "title": "Atlas wants to start mini agents on one long job"
+    },
+    {
+      "action": "helpers_start_web",
+      "title": "Atlas wants to start mini agents and search the web"
     },
     {
       "action": "history_enable",
@@ -1849,10 +1857,34 @@
       }
     },
     {
+      "action": "helpers_read",
+      "notice": {
+        "title": "Atlas wants to read web pages for your mini agents",
+        "summary": "Atlas wants to read web pages for your mini agents.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
       "action": "helpers_start",
       "notice": {
-        "title": "Atlas wants to start helpers on one long job",
-        "summary": "Atlas wants to start helpers on one long job.",
+        "title": "Atlas wants to start mini agents on one long job",
+        "summary": "Atlas wants to start mini agents on one long job.",
+        "full": "not classified, so treated as the worst case. nothing has happened yet.",
+        "body": "not classified, so treated as the worst case. nothing has happened yet.",
+        "weight": "heavy",
+        "deny_ok": true,
+        "approve_ok": false
+      }
+    },
+    {
+      "action": "helpers_start_web",
+      "notice": {
+        "title": "Atlas wants to start mini agents and search the web",
+        "summary": "Atlas wants to start mini agents and search the web.",
         "full": "not classified, so treated as the worst case. nothing has happened yet.",
         "body": "not classified, so treated as the worst case. nothing has happened yet.",
         "weight": "heavy",

@@ -13692,6 +13692,45 @@ def _scored_very_low(question: str, answer: str, steps) -> bool:
         return False
 
 
+def _hold_preset_offer(conversation, question: str, **kw) -> None:
+    """Hand the preset offer to jarvis_offers for the pause. Never raises."""
+    try:
+        import jarvis_offers as OF
+        trouble = kw["model_said_no"] or tool_trouble(kw["steps"])
+        OF.hold(conversation, "preset_offer",
+                lambda live: preset_postscript(question, conversation=conversation, **kw),
+                score=90 if trouble else 55,
+                why="I suggested it because another preset looked like a better fit for what you asked.")
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
+def _after_turn_offers(conversation, watch, steps, answer: str, *, quiet: bool) -> None:
+    """The end of a model turn, for jarvis_offers: what it leaves for the
+    pause, and that it is over. Never raises."""
+    try:
+        import jarvis_offers as OF
+        crisis = bool(watch.crisis)
+        if not quiet and not crisis:
+            import jarvis_first_use as FU
+            import jarvis_quick as Q
+            FU.note_used([str(s.get("tool")) for s in steps
+                          if isinstance(s, dict) and s.get("ran") and s.get("ok")])
+            Q.hold_offers(OF, conversation, spoken=bool(watch.spoken))
+            words = str(getattr(watch, "newest_own_words", "") or "")
+            OF.hold(conversation, "coding_preset_hint",
+                    lambda live: _coding_preset_hint_line(words, conversation, True), score=70,
+                    buttons=({"label": "Switch to it", "send": "Switch to the coding preset"},
+                             {"label": "Not now", "send": "Not now"}),
+                    why="I suggested it because you were asking about GitHub.")
+            Q.hold_chat_offers(OF, conversation,
+                               lambda want: _chat_tidy_line(watch, words, True, want))
+        OF.note_turn(conversation, live=bool(getattr(watch, "live", False)), private=quiet,
+                     crisis=crisis, answer=answer)
+    except Exception:                                       # noqa: BLE001
+        pass
+
+
 def preset_postscript(question: str, *, model_said_no: bool, offered, conversation,
                       url: str, steps=(), advisor=None, quick=None,
                       now: Optional[float] = None, answer: str = "") -> str:
@@ -16911,6 +16950,7 @@ TOOL_HINTS = {
                   r"\bhit my goal\b", r"\bmark\b.*\bgoal\b.*\bdone\b"),
     # 2026-12-13, the Live end-to-end run of every voice tool: "make your voice faster" was shown only the repository maker.
     "change_setting": (r"\b(?:orb|outfit|costume|skin tone|beanie|scarf|headphones)\b", r"\b(?:your|the) (?:face|look|skin|background|clothes|hat)\b",
+                       r"\b(?:follow|match|dress for|change with) (?:the |my )?(?:day|weather|time of day)\b",
                        r"\b(?:wear|dress up|dress yourself|take a bow|the (?:steward|archivist|navigator|oracle|prism|knight|breakwater|keystone|diver|whiz|moon ?herald|rainmaker|headliner|olympian|vanguard))\b",
                        r"\b(?:your|the) voice\b[\s\S]{0,20}\b(?:faster|slower|louder|quieter|softer|deeper|higher)\b", r"\b(?:speak|talk)\s+(?:faster|slower|louder|quieter|more\s+slowly|more\s+quickly)\b",
                        r"\bsettings?\b", r"\benable\b", r"\bdisable\b",
@@ -21189,8 +21229,17 @@ def follow_through_line(own_words: Optional[str], **gate) -> Optional[str]:
     if not follow_through_allowed(own_words=own_words, **gate):
         return None
     try:
+        # It answers something they told Atlas, so the day's one offer does not
+        # hold it back, but it is the day's one, and "no suggestions" and quiet
+        # hours silence it (jarvis_backoff, 2026-12-24).
+        import jarvis_backoff
         import jarvis_manner
-        return jarvis_manner.due_follow_up()
+        if not jarvis_backoff.may_line("follow_up", follow=True):
+            return None
+        line = jarvis_manner.due_follow_up()
+        if line:
+            jarvis_backoff.said("follow_up")
+        return line
     except Exception:
         return None
 
@@ -25649,14 +25698,13 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # ONE preset offer (2026-12-12, fixes 6 and 7): this model could not use
         # tools and the request needed one, a tool step went wrong, or the
         # request suits another preset - see `preset_postscript`. Not on a
-        # private, crisis or abandoned turn.
+        # private, crisis or abandoned turn. Since 2026-12-24 it waits for the
+        # pause with every other offer (jarvis_offers.py), so it is worked out
+        # only if it is the one that gets said.
         if not private and not watch.crisis and not out.gone:
-            _preset_line = preset_postscript(
-                _newest_user_text(messages), model_said_no=model_said_no,
-                offered=offered_tools(enabled_tools), conversation=conv_id,
-                url=cur["url"], steps=steps, answer="".join(model_words))
-            if _preset_line:
-                tell_owner(_preset_line)
+            _hold_preset_offer(conv_id, _newest_user_text(messages), model_said_no=model_said_no,
+                               offered=offered_tools(enabled_tools), url=cur["url"],
+                               steps=list(steps), answer="".join(model_words))
         # ONE check-and-retry after the answer (jarvis_verify.py, 2026-12-08).
         # The phrase checks above are the fast path and have already run; this
         # is the general second look, off unless `[verify] post_answer` says
@@ -25727,26 +25775,14 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         # so the owner is never kept waiting for a warning about it, and
         # through `announce` because a backend without an activity line must
         # still answer - this is a note, never a failure.
-        # First-use questions (jarvis_first_use.py, the owner's choice of
-        # 2026-12-19): the first time an important tool ran, the answer ends
-        # with ONE short quiz question about how he wants it. Never in a private
-        # or temporary chat or a crisis turn; the module itself waits while
-        # outside text may be steering the turn. A failure costs the question,
-        # never the answer.
-        if not private and not watch.crisis and not _looks_temporary(request):
-            try:
-                import jarvis_first_use as _first_use
-                _fu_line = _first_use.after_turn(
-                    [str(s.get("tool")) for s in steps
-                     if isinstance(s, dict) and s.get("ran") and s.get("ok")],
-                    spoken=bool(watch.spoken),
-                    conversation=conv_id if isinstance(conv_id, str) else None)
-                if _fu_line:
-                    tell_owner(_fu_line)
-            except ClientGone:
-                raise
-            except Exception:                              # noqa: BLE001
-                pass
+        # What this answer leaves for the pause after it (jarvis_offers.py,
+        # 2026-12-24): the first time an important tool ran, one short question
+        # about how they want it (jarvis_first_use.py, 2026-12-19); a habit that
+        # could be a default; and that the answer is over. Nothing is added to
+        # the answer any more. Never in a private or temporary chat or a crisis
+        # turn. A failure costs the offer, never the answer.
+        _after_turn_offers(conv_id, watch, steps, "".join(answer),
+                           quiet=bool(private or _looks_temporary(request)))
         dropped = dropped_prompt_note(sent_use["tokens"], sent_use["read"])
         if dropped and announce is not None:
             try:
@@ -25890,6 +25926,18 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         if (not private and next_time["ids"] and "".join(answer).strip()
                 and not watch.crisis and not side_talk):
             _next_time_brought_up(next_time["ids"])
+        # The face may laugh at a joke, cheer for good news or look softer on a hard
+        # day (jarvis_chat_react.py): from this answer's own words, never another
+        # model run. Not for a turn that read anything, a temporary chat or a
+        # crisis; the apps hear one word, never a word of the chat.
+        if (not private and not watch.crisis and not side_talk and not out.gone and finish == "stop"
+                and not watch.read and not _looks_temporary(request)):
+            try:
+                import jarvis_chat_react
+                jarvis_chat_react.after_answer(watch.newest_own_words, "".join(answer),
+                                               (request or {}).get("messages") or messages)
+            except Exception:                                     # noqa: BLE001
+                pass
         if not private and not watch.crisis and not side_talk:
             broken_this_turn = sum(watch.bad.values())
             if broken_this_turn:
@@ -26192,6 +26240,10 @@ class _ClaimGate:
         except Exception:
             kept, dropped = chunk, 0
         self.dropped += dropped
+        try:
+            kept = _retract_search_claim(kept, self.steps)
+        except Exception:                                  # noqa: BLE001
+            pass
         try:
             import jarvis_claims as _JC_cloud
             kept, _ = _JC_cloud.strip_cloud_promise(kept)
@@ -26566,6 +26618,29 @@ def _search_claim_line(text: str, steps: list) -> str:
             if words.search(said) and not _ran_any(steps, backing):
                 return _SEARCH_CORRECTION[label]
     return ""
+
+
+#: A sentence that is NOTHING BUT a claim to have looked: "I checked my memory
+#: just now." (field test of 2026-12-23). A correction under it left the owner
+#: reading both, so the sentence itself is replaced. A sentence that also says
+#: something else is kept and only corrected, as before.
+_BARE_SEARCH_CLAIM = re.compile(
+    r"(?P<lead>(?:^|(?<=[.!?\n]))[ \t]*)i(?:'ve|\s+have)?(?:\s+just)?\s+"
+    r"(?:checked|searched|looked\s+(?:in|through))\s+(?:my|your|the)\s+"
+    r"(?P<where>memory|records?|saved\s+facts?|notes?)(?:\s+just\s+now)?[ \t]*[.!](?=\s|$)",
+    re.I)
+
+
+def _retract_search_claim(text: str, steps: list) -> str:
+    """`text` with each bare, unbacked "I checked my memory" replaced by the truth."""
+    def fix(m):
+        notes = m.group("where").lower().startswith("note")
+        backing = ("notes_search", "my_files") if notes else ("memory_search",)
+        if _ran_any(steps, backing):
+            return m.group(0)
+        where = "your notes" if notes else "my saved memory"
+        return f"{m.group('lead')}I have not searched {where} for this."
+    return _BARE_SEARCH_CLAIM.sub(fix, text or "")
 
 
 def _guide_claim_line(text: str, steps: list) -> str:
@@ -27351,14 +27426,6 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
             kinds.append(("claim", line))
     except Exception:
         pass
-    if not crisis:
-        line = _coding_preset_hint_line(
-            words, getattr(watch, "conversation_id", "") if watch is not None else "", spoken)
-        if line:
-            kinds.append(("hint", line))
-        line = _chat_tidy_line(watch, words, spoken)
-        if line:
-            kinds.append(("hint", line))
     if crisis:
         line = ""
         try:
@@ -27377,8 +27444,8 @@ def postscript_lines(text: str, steps=(), *, watch=None, owner_words: str = "",
 #   The owner's words: Atlas "should recommend a switch to that preset when I
 #   bring up GitHub work". So when the owner's newest message is about GitHub
 #   work and the Coding preset is not the one in use, ONE plain line is added
-#   after the answer - the same place, and the same code (`postscript_lines`),
-#   as every other correction - offering the switch. It only OFFERS: the words
+#   after the answer - since 2026-12-24 at the pause after it, through
+#   jarvis_offers.py like every other offer - offering the switch. It only OFFERS: the words
 #   it names ("switch to the coding preset") are the chat sentence that already
 #   exists, and that still asks its own questions. Nothing is switched here, no
 #   card is raised, and no setting is read beyond which preset is in use.
@@ -27417,7 +27484,7 @@ def _coding_preset_hint_line(owner_words: str, conversation_id, spoken: bool = F
         return ""
 
 
-def _chat_tidy_line(watch, owner_words: str, spoken: bool = False) -> str:
+def _chat_tidy_line(watch, owner_words: str, spoken: bool = False, want: str = "both") -> str:
     """Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): on a new chat's
     first message, ONE "this looks like your <title> chat" line when it clearly
     matches a recent chat; else, while the weekly tidy is on, its weekly line.
@@ -27432,7 +27499,7 @@ def _chat_tidy_line(watch, owner_words: str, spoken: bool = False) -> str:
             first_turn=bool(getattr(watch, "first_turn", False)),
             off=bool(getattr(watch, "off_record", True)),
             live=bool(getattr(watch, "live", False)),
-            crisis=bool(getattr(watch, "crisis", False)), spoken=spoken)
+            crisis=bool(getattr(watch, "crisis", False)), spoken=spoken, want=want)
     except Exception:                                        # noqa: BLE001
         return ""
 

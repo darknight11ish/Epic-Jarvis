@@ -105,7 +105,7 @@ BESIDE = (
     "hud-chat-layout.js",
     "hud-presets.js", "hud-history.js", "history-actions.js",
     "invoke-budget.js",                                            # /<module>.js
-    "private-speech.js", "face-voice.js", "face-moments.js",
+    "private-speech.js", "face-voice.js", "face-moments.js", "face-music.js",
     "face-tuning.js", "animal-shared.js", "hud-layout.js",
     "hud-layout-store.js",                                      # /<module>.js
     # PWA Slice 2's browser bridge: the page loads it with a <script src>, so

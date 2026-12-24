@@ -113,4 +113,12 @@ class WatchAlongTest {
         assertNull(WatchAlong.reaction(obj("{\"state\":\"moment\",\"react\":\"dance\"}")))
         assertNull(WatchAlong.reaction(null))
     }
+
+    @Test fun aMomentSaysWhatKindItIsAndHowStrong() {
+        assertEquals("laugh" to 3, WatchAlong.kindAndLevel(obj("{\"state\":\"moment\",\"kind\":\"laugh\",\"react\":\"cheer\",\"level\":3}")))
+        assertEquals("tense" to 1, WatchAlong.kindAndLevel(obj("{\"kind\":\"tense\",\"level\":9}")))
+        assertEquals("cheer" to 0, WatchAlong.kindAndLevel(obj("{\"kind\":\"cheer\",\"level\":0}")))
+        assertEquals("sad" to 1, WatchAlong.kindAndLevel(obj("{\"kind\":\"sad\"}")))
+        assertEquals(null to 1, WatchAlong.kindAndLevel(null))
+    }
 }

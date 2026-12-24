@@ -187,6 +187,7 @@ speed-record.patch	speed-record/0d1c469.patch	0d1c469e95d24e06fdf6221a06bc032bc0
 spending.patch	spending/86a889d.patch	86a889dfe8a64d2e796e0d53058dc4cfcd8aff2a	2026-09-30T06:07:36+00:00	Chat tags: audit fixes (focus, error sentences, names, counts, docs) and tagging while history is off
 support-chat.patch	support-chat/d85b573.patch	d85b573f18b1bf34b3b4d966e8e9f8d9dd02db60	2026-09-28T17:46:12+00:00	Customer-support chats, backend: the details card, the support last check, offers, the window
 tag-suggest.patch	tag-suggest/041fe41.patch	041fe41726dd559e344c8c03efaea431a992374b	2026-09-30T09:10:52+00:00	WIP: Money-Off, sayable topics, model_free; overnight tags backend in progress
+tasks.patch	tasks/e600eb4.patch	e600eb4db0472118e9999e678bbd8704ea3996aa	2026-12-24T05:43:56+00:00	Rust formatting, the task patch's line numbers and the phone's feature list
 tasks.patch	tasks/3071889.patch	30718894be9d0a57815683e646290f3863fd1690	2026-12-23T17:38:55+00:00	Faces: regenerate the tasks patch for the longer HUD file
 tasks.patch	tasks/b974a46.patch	b974a4624ca0c351c629a0e6e9becfd03b1fe871	2026-12-09T10:53:55+00:00	Keep wrong-marked answers as draft tests; seed cases from DEF-092/094/095/096; save-as-test tap in both apps (#1801)
 tasks.patch	tasks/1440976.patch	144097669ddd323416861a157716ed8f72dfbce4	2026-12-07T13:52:04-08:00	Memory stays quiet when it does not help (gate, About-you core, less agreeing) (#1796)

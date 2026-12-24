@@ -2,7 +2,7 @@
 // black jacket with studs, torn jeans, and a guitar built like a comet. The
 // orb hangs from a chain at the neck.
 // uFx: x 1 when its own shades are off, y the guitar's tilt, z how loud its strings glow, w the crest (0 under a hat).
-const int MARCH_STEPS = 32;
+const int MARCH_STEPS = 30;
 const float ID_JACKET = 1.0;
 const float ID_SKIN = 2.0;
 const float ID_HAIR = 3.0;

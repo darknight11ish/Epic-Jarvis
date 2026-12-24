@@ -25,10 +25,10 @@
         /* private mode, cleared site data - the default theme is correct */
       }
       /* The glass look (glass-look.js): this computer's own choice, painted
-         before first paint like the theme. Off unless it says "on" (an older "full" or "lite" counts). */
+         before first paint like the theme. On unless it says "off" (2026-12-24). */
       try {
         var glassLook = localStorage.getItem("jarvis.glass");
-        if (glassLook === "on" || glassLook === "full" || glassLook === "lite") {
+        if (glassLook !== "off") {
           document.documentElement.setAttribute("data-glass", "on");
           var glassLevel = localStorage.getItem("jarvis.glassLevel");
           if (glassLevel === "low" || glassLevel === "high") {
@@ -1281,6 +1281,13 @@
                  net/CloudOffer.kt, word for word. -->
             <!-- "Which one?" (2026-12-03): main.js paintChoices. -->
             <div class="answer-choices" id="answer-choices" hidden></div>
+            <!-- When Atlas speaks up by itself (offers.js, 2026-12-24): one
+                 quiet line a few seconds after an answer, at most one a day.
+                 Its buttons only type words into this chat. -->
+            <section class="atlas-offer" id="atlas-offer" role="status" aria-label="Atlas has a question" hidden>
+              <p id="atlas-offer-line"></p>
+              <div class="atlas-offer-row" id="atlas-offer-row"></div>
+            </section>
             <!-- "Think harder and try again" (2026-12-12): the local second
                  try, shown under an answer that failed its quick check, once
                  per question and before any cloud offer. The same model on
@@ -1385,7 +1392,6 @@
 
     <script type="module" src="main.js"></script>
     <script type="module" src="focus-presets-bar.js"></script>
-    <script type="module" src="ability-tips-bar.js"></script>
     <script type="module" src="preset-loading-bar.js"></script>
   </body>
 </html>

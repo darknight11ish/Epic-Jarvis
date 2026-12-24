@@ -541,6 +541,7 @@ object OwlPose {
         h.hl[ORB_A] = 0.16f; h.hl[ORB_Y] = 0.55f; h.hl[ORB_D] = 0.16f
         h.cut[ORB_A] = ORB_CUT
         for (i in intArrayOf(ORB_A, ORB_Y, ORB_D)) h.own[i] = true
+        h.chat = intArrayOf(HEAD_PITCH, HEAD_ROLL, BOB, EYE_L, EYE_R, BROW, -1, -1, ORB_GLOW, FLUFF, -1)
     }
 
     /** How much this pose is speaking, 0..1 - what [uniforms] scales the beak by. */

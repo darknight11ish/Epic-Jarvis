@@ -26,7 +26,16 @@ def build() -> str:
         FE.ring = lambda: None
         FE._weather, FE._focus_on = (lambda: ""), (lambda: False)
         view = FE.view()
+        # "Follow the day and weather" on a cold day with nothing picked, then with
+        # a hat the owner picked: what the faces are sent, the phone's own hours
+        # for when the PC is out of reach among it.
+        FE._outside, FE._weather_on = (lambda: {"rain": 0, "snow": 0, "wind": 0, "cloud": .9, "fog": 0, "temp_c": 3.0}), (lambda: True)
+        FE.set_option("follow", True)
+        following = FE.public()
+        FE.set_option("item", "party")
+        picked = FE.public()
     return json.dumps({"_made_by": "tools/gen_face_extras_cases.py", "view": view, "rules": FE.RULES,
+                       "follow": {"cold": following, "own_hat": picked, "hours": {h: FE.part_of_day(h) for h in range(24)}},
                        "home": FE.HOME, "wears": {k: v[2] for k, v in FE.HOLIDAYS.items()}}, indent=1) + "\n"
 
 

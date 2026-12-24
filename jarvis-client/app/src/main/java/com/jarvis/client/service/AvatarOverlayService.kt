@@ -2,18 +2,22 @@ package com.jarvis.client.service
 
 import androidx.compose.ui.graphics.toArgb
 import android.animation.ValueAnimator
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -25,7 +29,6 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowInsets
 import android.view.WindowManager
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -40,21 +43,27 @@ import com.jarvis.client.LinkState
 import com.jarvis.client.MainActivity
 import com.jarvis.client.R
 import com.jarvis.client.data.ActivityPanelMode
+import com.jarvis.client.data.FLOATING_FPS
 import com.jarvis.client.data.FloatingAvatarMode
 import com.jarvis.client.data.FloatingClose
 import com.jarvis.client.data.FloatingIconSize
 import com.jarvis.client.data.FloatingMotion
+import com.jarvis.client.data.floatingInSight
 import com.jarvis.client.data.floatingMotion
+import com.jarvis.client.data.floatingScale
 import com.jarvis.client.data.HangOut
 import com.jarvis.client.data.PipPresence
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.floatingAvatarShowsContent
 import com.jarvis.client.face.ExtrasNow
+import com.jarvis.client.face.FaceQuality
+import com.jarvis.client.face.FaceTuningAsked
 import com.jarvis.client.net.ActivityPanel
 import com.jarvis.client.net.AnimalOptions
 import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.Steps
 import com.jarvis.client.net.TaskSteps
+import com.jarvis.client.platform.PowerWatch
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,9 +75,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The Overlay path of "Floating Jarvis" (`data/FloatingAvatar.kt`,
@@ -121,6 +132,11 @@ import kotlinx.coroutines.withContext
  * waits for the owner. "Turn off" on its notification sends it away from this
  * phone only.
  *
+ * Battery (the owner, 2026-12-24): nothing here is drawn, moved or timed while
+ * nobody can see it - the screen off, the always-on display, the lock screen
+ * ([awake]) - and it hears Battery Saver, heat and the owner's own face settings
+ * itself, since the app's screen hears nothing while another app is in front.
+ *
  * App lock: the same rule the class doc of [floatingAvatarShowsContent]
  * explains - App lock does not change what this badge shows, matching the
  * desktop's own floating face (owner's decision, 2026-09-27, cross-cutting
@@ -138,7 +154,8 @@ class AvatarOverlayService : Service() {
     private var iconView: ImageView? = null
     private var shownSize: FloatingIconSize? = null
     private var shownMotion: FloatingMotion? = null
-    private var motion: ValueAnimator? = null
+    private var wantedMotion = FloatingMotion.STILL
+    private var motion: Job? = null
     private var looker: Job? = null
     private var dot: View? = null
 
@@ -162,6 +179,13 @@ class AvatarOverlayService : Service() {
     private var closeTarget: TextView? = null
     /** The panel on screen is the hold-down menu. */
     private var menuUp = false
+
+    /** The phone is awake and unlocked: a window over other apps can be seen ([floatingInSight]). */
+    private val awake = MutableStateFlow(true)
+    private var stopPower: (() -> Unit)? = null
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) = lookAwake()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -198,6 +222,26 @@ class AvatarOverlayService : Service() {
         }
         _running.value = true
         showing = this
+        // Battery Saver, heat and the owner's face settings, for the face out
+        // here. MainActivity passes the same on while the app is in front.
+        stopPower = PowerWatch.watch(this) { saver, heat -> FaceQuality.power(saver, heat) }
+        FaceQuality.battery = { PowerWatch.battery(applicationContext) }
+        ContextCompat.registerReceiver(
+            this, screen,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        lookAwake()
+        scope.launch { JarvisRuntime.appearance.faceTuning.collect { FaceQuality.tune(it) } }
+        // "Save battery with the face", said while another app is in front.
+        scope.launch {
+            combine(JarvisRuntime.chat.faceTuningChange, JarvisRuntime.inSight) { change, seen -> change.takeIf { !seen } }
+                .collect { if (it != null) FaceTuningAsked.apply(it) }
+        }
         watcher = scope.launch {
             combine(
                 JarvisRuntime.link,
@@ -279,6 +323,9 @@ class AvatarOverlayService : Service() {
         out?.cancel()
         motion?.cancel()
         motion = null
+        if (stopPower != null) runCatching { unregisterReceiver(screen) }
+        stopPower?.invoke()
+        stopPower = null
         closePanel()
         hideCloseTarget()
         scope.cancel()
@@ -321,6 +368,7 @@ class AvatarOverlayService : Service() {
                 },
             )
         }
+        FloatingFaceView.slowScreen(icon)
         dot = badge
         iconView = icon
         shownSize = size
@@ -470,15 +518,28 @@ class AvatarOverlayService : Service() {
 
     // ------------------------------------------------ hanging out (HangOut.kt)
 
+    /** Whether anyone could see it, asked again whenever the screen or the lock changes. */
+    private fun lookAwake() {
+        val on = getSystemService(PowerManager::class.java)?.isInteractive != false
+        val locked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+        val now = floatingInSight(on, locked)
+        if (awake.value == now) return
+        awake.value = now
+        // Unlocked: somebody is looking at it again.
+        if (now) FaceQuality.used(SystemClock.uptimeMillis())
+        showOrHide()
+    }
+
     /** The face, the icon, or nothing at all. */
     private fun showOrHide() {
         val root = avatarView ?: return
         val icon = JarvisRuntime.settings.floatingAvatar.value == FloatingAvatarMode.OVERLAY
         // The face also steps aside for its own app, a full screen and a shared one.
         val away = faceShown && (covering || shared || JarvisRuntime.inSight.value)
-        val show = !pipUpNow && !away && !outOfPicture && (faceShown || icon)
+        val show = !pipUpNow && awake.value && !away && !outOfPicture && (faceShown || icon)
         root.visibility = if (show) View.VISIBLE else View.GONE
         if (!show) closePanel()
+        moveIcon()
     }
 
     /** Swaps the icon for the face when it hangs out, and back. */
@@ -524,6 +585,19 @@ class AvatarOverlayService : Service() {
         var looks = 0
         var next = SystemClock.elapsedRealtime() + 40_000L
         while (true) {
+            if (!awake.value) {
+                // Asleep in a pocket: no timer at all until the phone is unlocked.
+                path = emptyList()
+                // On the lock screen it also looks for itself now and then, in
+                // case Android's word that the phone was unlocked never came.
+                if (getSystemService(PowerManager::class.java)?.isInteractive == true) {
+                    withTimeoutOrNull(LOCKED_LOOK_MS) { awake.first { it } }
+                    lookAwake()
+                } else {
+                    awake.first { it }
+                }
+                continue
+            }
             delay(if (path.isEmpty()) HANG_TICK_MS else WALK_STEP_MS)
             val x = ExtrasNow.doc
             val out = HangOut.wanted(x, JarvisRuntime.settings.hangClosed.value, System.currentTimeMillis()) &&
@@ -597,27 +671,35 @@ class AvatarOverlayService : Service() {
 
     /** Starts, changes or stops the icon's motion ([FloatingMotion]). */
     private fun animateAvatar(move: FloatingMotion) {
+        if (move == wantedMotion) return
+        wantedMotion = move
+        moveIcon()
+    }
+
+    /**
+     * The icon's motion as it should be now: [wantedMotion] while the icon is
+     * what is on screen, and none behind the face or with the window hidden.
+     */
+    private fun moveIcon() {
+        val icon = iconView ?: return
+        val seen = !faceShown && avatarView?.visibility == View.VISIBLE
+        val move = if (seen) wantedMotion else FloatingMotion.STILL
         if (move == shownMotion) return
         shownMotion = move
         motion?.cancel()
         motion = null
-        val icon = iconView ?: return
-        if (move == FloatingMotion.STILL) {
-            icon.scaleX = 1f
-            icon.scaleY = 1f
-            return
+        fun size(f: Float) {
+            icon.scaleX = f
+            icon.scaleY = f
         }
-        motion = ValueAnimator.ofFloat(1f, move.low).apply {
-            duration = move.periodMs / 2
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = AccelerateDecelerateInterpolator()
-            addUpdateListener {
-                val f = it.animatedValue as Float
-                icon.scaleX = f
-                icon.scaleY = f
+        size(1f)
+        if (move == FloatingMotion.STILL) return
+        motion = scope.launch {
+            val from = SystemClock.uptimeMillis()
+            while (true) {
+                delay(1000L / FLOATING_FPS)
+                size(floatingScale(move, SystemClock.uptimeMillis() - from))
             }
-            start()
         }
     }
 
@@ -672,6 +754,7 @@ class AvatarOverlayService : Service() {
                     held = false
                     overClose = false
                     holder = v
+                    faceView?.touched()
                     v.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
                     return true
                 }
@@ -1085,6 +1168,7 @@ class AvatarOverlayService : Service() {
         private const val ACTION_STOP = "com.jarvis.client.STOP_AVATAR_OVERLAY"
         private const val EXTRA_BY_HAND = "by_hand"
         private const val HANG_TICK_MS = 500L
+        private const val LOCKED_LOOK_MS = 2_000L
         private const val WALK_STEP_MS = 33L
         /** How long the picture for "Watch with me" waits for the face to be gone from the screen. */
         private const val OUT_OF_PICTURE_MS = 120L

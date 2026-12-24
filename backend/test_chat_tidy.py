@@ -418,8 +418,10 @@ def t_fast_path_and_agent_hooks():
     check("the turn watch knows a first message", watch.first_turn is True
           and watch.off_record is False)
     kinds = AG.postscript_lines("Here is what I know.", (), watch=watch)
-    check("the local answer's postscript carries the line as a hint",
-          any(k == "hint" and "roof repair budget" in line for k, line in kinds), kinds)
+    check("the line is not glued to the local answer any more (2026-12-24)",
+          not any("roof repair" in line for _k, line in kinds), kinds)
+    line = AG._chat_tidy_line(watch, ROOF_NEW.lower(), True, "old")
+    check("the pause after it words it, with no brackets", "roof repair budget" in line.lower() and "(" not in line, line)
     w2 = AG._TurnWatch(req["messages"], dict(req, private=True, conversation_id="new-chat-0804"))
     check("...and not in a private chat", not any(
         "roof repair" in line for _k, line in AG.postscript_lines("Hi.", (), watch=w2)))

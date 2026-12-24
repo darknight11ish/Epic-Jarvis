@@ -1746,8 +1746,8 @@ GROUPS = (
                       # Overnight research (jarvis_overnight.py, 2026-12-15): ONE card
                       # names tonight's question; the search runs after it is approved.
                       "overnight_research",
-                      # Helpers (jarvis_helpers.py, 2026-12-19): ONE card per job.
-                      "helpers_start",
+                      # Mini agents (jarvis_helpers.py): two questions per job at most (2026-12-24).
+                      "helpers_start", "helpers_start_web", "helpers_read",
                       # Booking and buying (jarvis_payments.py, 2026-12-12): one card each, always.
                       "payments_enable", "purchase_page_read", "purchase_approve",
                       # The product check (jarvis_product_check.py, 2026-11-04):

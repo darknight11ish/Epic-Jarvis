@@ -78,6 +78,7 @@ import {
 } from "./life-log.js";
 import { relayFaceVoice } from "./face-voice.js";
 import { relayFaceMoments } from "./face-moments.js";
+import { relayFaceMusic } from "./face-music.js";
 import { startSkyFeed } from "./sky-feed.js";
 import {
   actionsOf as focusActionsOf,
@@ -2245,6 +2246,8 @@ startLink();
   // A fact saved, a long answer ready, a focus session on or off - for the
   // animal's small nod, glow and focus buddy (face-moments.js), the same way.
   relayFaceMoments(dom.faceFrame, listen, IS_TAURI ? invokeStrict : null);
+  // The beat of what this PC plays, for a character that moves to it (face-music.js).
+  relayFaceMusic(dom.faceFrame, IS_TAURI ? invokeStrict : null);
   listen("appearance-changed", () => readFaceAppearance(false));
   readFaceAppearance(true);
   // The sun, the moon and the weather behind the animal (sky-feed.js): kept

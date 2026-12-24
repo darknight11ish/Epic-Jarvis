@@ -87,7 +87,7 @@ object SeasonDraw {
 }
 
 /**
- * The shared "Seasonal touches" switch (`seasonal`, off by default) as the
+ * The shared "Seasonal touches" switch (`seasonal`, on by default) as the
  * phone last heard it from the PC ([com.jarvis.client.net.AnimalOptions]).
  * JarvisRuntime sets it whenever the animal options arrive; every FaceView
  * reads it each frame, like [SkyNow].

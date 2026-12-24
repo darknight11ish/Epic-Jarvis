@@ -1,10 +1,12 @@
 package com.jarvis.client.face
 
 import com.jarvis.client.FaceState
+import java.util.Calendar
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -39,6 +41,12 @@ data class FaceExtras(
     val ask: String? = null,
     /** The trick asked for by name ("take a bow"), counted from 0; -1: the next in turn. */
     val trickMove: Int = -1,
+    /**
+     * "Follow the day and weather", by the hour alone: a part of the day
+     * ([partOfDay]) to the place and the thing worn. For a phone that cannot
+     * reach the PC ([ExtrasNow.alone]); empty while nothing follows.
+     */
+    val clock: Map<String, Pair<String, String>> = emptyMap(),
 ) {
     fun on(id: String): Boolean = v[id] == true
     fun pick(id: String): String = v[id] as? String ?: ""
@@ -62,6 +70,10 @@ data class FaceExtras(
                 trickN = trick?.num("n")?.toLong() ?: 0L, trickAt = trick?.num("at") ?: 0.0,
                 ask = (now["ask"] as? JsonObject)?.text("question")?.takeIf { it.isNotBlank() },
                 trickMove = if (trick?.get("move") == null) -1 else trick.num("move").toInt(),
+                clock = (o["clock"] as? JsonObject)?.mapNotNull { (k, x) ->
+                    val pair = (x as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                    if (pair?.size == 2) k to (pair[0] to pair[1]) else null
+                }?.toMap() ?: emptyMap(),
             )
         }
     }
@@ -102,18 +114,31 @@ val SERIOUS = setOf(
  * which dresses the animal unless the owner picked something, and then only
  * lends it its colours.
  */
-fun lookFor(x: FaceExtras?, id: String, today: String, facts: SceneFacts?): Look {
+fun lookFor(x: FaceExtras?, id: String, today: String, facts: SceneFacts?, part: String = ""): Look {
     if (x == null || facts == null) return Look()
+    // Out of the PC's reach, what it last said of the weather goes stale: the hour alone.
+    val (nowPlace, nowItem) = x.clock[part] ?: (x.place to x.item)
     val hol = x.coming[today]?.takeIf { it in facts.wear } ?: ""
-    val place = if (x.place == "home") facts.home[id] ?: "" else x.place
-    var item = if (x.item == "own") OWN_ITEM[id] ?: "" else x.item
+    val place = if (nowPlace == "home") facts.home[id] ?: "" else nowPlace
+    var item = if (nowItem == "own") OWN_ITEM[id] ?: "" else nowItem
     if (hol.isNotEmpty() && x.pick("item").let { it == "none" || it == "atlas" }) item = facts.wear[hol] ?: ""
     if (item == "party" && x.pick("item") != "party" && id in SERIOUS) item = "leafcrown"
     return Look(place.takeIf { it in facts.places } ?: "", if (item == "none") "" else item, hol)
 }
 
+/** The part of the day at [hour], as jarvis_face_extras.HOURS has it. */
+fun partOfDay(hour: Int): String = when {
+    hour < 6 || hour >= 21 -> "night"
+    hour < 11 -> "morning"
+    hour < 17 -> "day"
+    else -> "evening"
+}
+
 /** What "Watch with me" is doing, as the face is told: never what is on the screen. */
 enum class FaceWatch { OFF, WATCHING, PAUSED }
+
+/** One mini agent on the face: which small character ("fox") and how it stands ([com.jarvis.client.net.MiniAgents.WORDS]). */
+data class MiniAgent(val look: String, val state: String)
 
 /** Set by JarvisRuntime and the services; every face reads it each frame, like [AnimalNow]. */
 object ExtrasNow {
@@ -122,6 +147,37 @@ object ExtrasNow {
     @Volatile var facts: SceneFacts? = null
     @Volatile var watch: FaceWatch = FaceWatch.OFF
     @Volatile var watchEnding: Boolean = false
+
+    /** The PC cannot be reached: a face that follows the day goes by this phone's own clock ([partNow]). */
+    @Volatile var alone: Boolean = false
+    private var partMin = -1L
+    private var part = ""
+
+    /** The part of the day for [lookFor] while [alone], else "". Read each frame, worked out once a minute. */
+    @Synchronized
+    fun partNow(nowMs: Long = System.currentTimeMillis()): String {
+        if (!alone || doc?.clock.isNullOrEmpty()) return ""
+        val min = nowMs / 60_000L
+        if (min != partMin) {
+            partMin = min
+            part = partOfDay(Calendar.getInstance().apply { timeInMillis = nowMs }.get(Calendar.HOUR_OF_DAY))
+        }
+        return part
+    }
+    /** How far the live faces are easing off to save battery ([FaceQuality.easeNow]). */
+    @Volatile var ease: Ease = Ease.FULL
+
+    @Volatile private var agents: List<MiniAgent> = emptyList()
+    @Volatile private var agentsUntil: Long = 0L
+
+    /** Mini agents at work, as the PC last said; [keepMs] later they are gone by themselves. */
+    fun agents(list: List<MiniAgent>, keepMs: Long, now: Long = System.nanoTime()) {
+        agentsUntil = now + keepMs * 1_000_000L
+        agents = list
+    }
+
+    /** The ones to show at [now] ([System.nanoTime]); empty when none are, or none were heard of lately. */
+    fun agentsAt(now: Long): List<MiniAgent> = agents.takeIf { it.isNotEmpty() && now - agentsUntil < 0L } ?: emptyList()
 
     /** The tap or "do a trick" being played: the n-th, and when it began ([System.nanoTime]). */
     @Volatile var trickN: Long = 0L
@@ -161,6 +217,9 @@ object ExtrasNow {
         watchEnding = if (phoneLeftMs != null) phoneLeftMs < 120_000L else pcEnding
     }
 
+    /** Watching a video with the owner, or working through a focus session beside him: not a moment to fall asleep. */
+    fun keepingCompany(): Boolean = watch != FaceWatch.OFF || (AnimalNow.focusOn && AnimalNow.focusBuddy)
+
     /** Whether a tap on an animal does a trick. */
     fun tapTricks(): Boolean = doc?.v?.get("tricks") == true
 
@@ -174,7 +233,7 @@ object ExtrasNow {
     /** Off the screen for now ("go away for an hour"). */
     fun away(nowMs: Long = System.currentTimeMillis()): Boolean = (doc?.awayUntil ?: 0.0) > nowMs / 1000.0
 
-    internal fun resetForTest() { doc = null; heard = null; trickN = 0; trickAt = 0; trickMove = -1; watch = FaceWatch.OFF; watchEnding = false }
+    internal fun resetForTest() { doc = null; alone = false; partMin = -1L; ease = Ease.FULL; heard = null; trickN = 0; trickAt = 0; trickMove = -1; watch = FaceWatch.OFF; watchEnding = false; agents = emptyList(); agentsUntil = 0L }
 }
 
 /** The end of a scarf, a bell, a pompom: a soft spring behind the head (the desktop's wearSway). */
@@ -207,6 +266,8 @@ data class ExtraFrame(
     /** The lens on the orb: how much, how far open; and the little clock. */
     val lens: Float = 0f, val open: Float = 0f, val soon: Float = 0f, val back: Float = 0f, val t: Double = 0.0,
     val crew: Float = 0f, val crewN: Int = 0, val crewKind: String = "mix", val working: Boolean = false, val nap: Boolean = false,
+    /** Mini agents really at work, instead of the little helpers; null for none. [agentsStill]: held still. */
+    val agents: List<MiniAgent>? = null, val agentsStill: Boolean = false,
     /** The main face steps out: only its helper is on screen. */
     val hide: Float = 0f,
     val trick: Int = -1, val trickAgo: Float = CritterPose.NEVER,
@@ -216,6 +277,8 @@ data class ExtraFrame(
     val orb: Float = 0f, val skin: String = "own",
     /** The owner's Movement: 1 for Full, [GENTLE] for Gentle, eased between the two ([CritterPose.lifeOf]). */
     val life: Float = 1f,
+    /** Moving to the music the phone plays (MusicFeed.kt); null: it is not. */
+    val music: Groove? = null,
 ) {
     /** How far the animal has turned its back (paused), in radians. */
     val turn: Float get() = (PI * back * back * (3f - 2f * back)).toFloat()
@@ -226,7 +289,7 @@ data class ExtraFrame(
         /** How much of "Alive at rest" is left on Gentle - the desktop's LIFE_GENTLE. */
         const val GENTLE = 0.5f
         /** An older PC has no such option: Full. */
-        fun lifeWant(x: FaceExtras?): Float = if (x?.pick("movement") == "gentle") GENTLE else 1f
+        fun lifeWant(x: FaceExtras?, ease: Ease = Ease.FULL): Float = if (ease != Ease.FULL || x?.pick("movement") == "gentle") GENTLE else 1f
     }
 }
 
@@ -252,9 +315,11 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
     private var item = ""; private var itemR = 0f; private var itemHol = ""
     private var hol = ""; private var holR = 0f
     private var lens = 0f; private var back = 0f; private var open = 0f; private var soon = 0f
+    private var mini: List<MiniAgent>? = null
     private var crew = 0f; private var hide = 0f; private var orb = 0f; private var life = 1f
     private var fresh = true
     private val sway = Sway()
+    private val music = MusicFeed()
 
     /** Hanging out over other apps, with the owner's yes. */
     private fun hanging(x: FaceExtras?) = hangs && x?.on("hang") == true
@@ -267,6 +332,8 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
     fun resting(state: FaceState, still: Boolean): FaceState {
         val x = now.doc
         if (state != FaceState.IDLE) idleFrom = real
+        // Left alone for long, wherever it is ([Ease.DOZE]).
+        if (state == FaceState.IDLE && fixed == null && now.ease == Ease.DOZE) return FaceState.STANDBY
         if (!hanging(x) || x == null) return state
         if (x.pick("hang_idle") == "small" && state == FaceState.IDLE && !still && real - hangAt > 55) {
             hangAt = real + 20 * ((now.trickN * 0.618) % 1.0)
@@ -278,14 +345,16 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
     /** The finger touched it: awake again. */
     fun touched() { idleFrom = real; hangAt = real }
 
-    fun step(dt: Float, face: String, state: FaceState, calm: Boolean, still: Boolean, serious: Boolean, today: String, trickLens: FloatArray, nowNs: Long = System.nanoTime()) {
+    fun step(dt: Float, face: String, state: FaceState, calm: Boolean, still: Boolean, serious: Boolean, today: String, trickLens: FloatArray, nowNs: Long = System.nanoTime(), petted: Boolean = false, focus: Boolean = false) {
         val d = min(0.25f, max(0f, dt))
         real += d
         val x = now.doc
-        val look = fixed ?: lookFor(x, face, today, now.facts)
+        val look = fixed ?: lookFor(x, face, today, now.facts, now.partNow())
         val grave = state == FaceState.APPROVAL || state == FaceState.ERROR || serious
         val held = still || calm
-        val moving = !(grave || held || x?.v?.get("place_moves") == false)
+        // Easing off, a place is a painting: the processor paints every picture of it.
+        val ease = if (fixed == null) now.ease else Ease.FULL
+        val moving = !(grave || held || ease != Ease.FULL || x?.v?.get("place_moves") == false)
         if (moving) clock += d
         if (!held) t += d
         if (fresh) {
@@ -297,7 +366,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
             item = look.item; itemR = if (item.isEmpty()) 0f else 1f
             hol = look.hol; holR = if (hol.isEmpty() || grave) 0f else 1f
             orb = if (x?.on("orb") == true) 1f else 0f
-            life = ExtraFrame.lifeWant(x)
+            life = ExtraFrame.lifeWant(x, ease)
         }
         // One fades out before the next fades in.
         fun next(id: String, r: Float, want: String, sec: Float): Pair<String, Float> = when {
@@ -313,7 +382,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
 
         fun to(v: Float, want: Float, sec: Float) = v + max(-d / sec, min(d / sec, want - v))
         orb = to(orb, if (x?.on("orb") == true) 1f else 0f, 0.35f)
-        life = to(life, ExtraFrame.lifeWant(x), 2f)   // (half the way in a second, as every option eases)
+        life = to(life, ExtraFrame.lifeWant(x, ease), 2f)   // (half the way in a second, as every option eases)
         val w = if (x?.v?.get("watch_face") == false) FaceWatch.OFF else now.watch
         lens = to(lens, if (w != FaceWatch.OFF && !grave) 1f else 0f, 0.5f)
         back = to(back, if (w == FaceWatch.PAUSED && !grave && !held) 1f else 0f, 0.6f)
@@ -325,28 +394,39 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
         val who = x?.pick("hang_who") ?: ""
         val stay = hanging(x) && (who == "helper" || who == "both")
         val alone = hanging(x) && who == "helper"
-        crew = to(crew, if (!grave && x != null && (n > 0 && working || stay)) 1f else 0f, 0.4f)
+        // The mini agents (the desktop's lifeStep): up during an approval too, held still, because the one
+        // raising its hand is what the card is about. They fade out before a little helper comes back.
+        val busy = now.agentsAt(nowNs).takeIf { it.isNotEmpty() && x != null && x.pick("agents") != "off" && state != FaceState.ERROR && !serious }
+        val company = busy == null && mini == null && !grave && x != null && (n > 0 && working || stay)
+        crew = to(crew, if (busy != null || company) 1f else 0f, 0.4f)
+        if (busy != null) mini = busy else if (crew <= 0f) mini = null
         hide = to(hide, if (alone && !grave) 1f else 0f, 0.4f)
 
         val ago = if (now.trickAt == 0L) CritterPose.NEVER else (nowNs - now.trickAt) / 1e9f
         val nth = if (now.trickMove >= 0) now.trickMove.toLong() else (now.trickN - 1).coerceAtLeast(0)
         val k = if (trickLens.isEmpty()) -1 else (nth % trickLens.size).toInt()
         val play = k >= 0 && ago >= 0f && ago < trickLens[k] && !still && !serious
+        // (Not in the studio's small pictures.)
+        if (fixed == null) {
+            music.step(x, face, state, quiet = grave || held || w != FaceWatch.OFF || FaceQuality.current.saver, held = play || petted, focus = focus, nowNs = nowNs) { CritterWear.bandReady(face) }
+        }
         f = ExtraFrame(
             place, placeR, clock, moving, hol, holR, item, itemR, itemHol,
             lens, open, soon, back, t,
             crew, if (stay) max(1, n) else n, x?.pick("helper_kind")?.takeIf { it in (now.facts?.kinds ?: emptySet()) } ?: "mix",
-            working, !working && state == FaceState.STANDBY, hide,
+            working, !working && state == FaceState.STANDBY, mini, held || grave || x?.pick("agents") == "gentle", hide,
             if (play) k else -1, if (play) ago else CritterPose.NEVER, sway,
-            orb, x?.pick("skin_$face")?.ifEmpty { null } ?: "own", life,
+            orb, x?.pick("skin_$face")?.ifEmpty { null } ?: "own", life, music.groove,
         )
     }
 
     fun snapshot(): ExtraFrame = f
 
     /** Something here is moving that wants the full frame rate. */
-    fun lively(): Boolean = f.trick >= 0 || (f.placeR > 0f && f.placeR < 1f) || (f.itemR > 0f && f.itemR < 1f) || (f.holR > 0f && f.holR < 1f) || (f.orb > 0f && f.orb < 1f) ||
-        (f.back > 0f && f.back < 1f) || (f.crew > 0f && f.working)
+    fun lively(): Boolean = f.trick >= 0 || f.music != null || (f.placeR > 0f && f.placeR < 1f) || (f.itemR > 0f && f.itemR < 1f) || (f.holR > 0f && f.holR < 1f) || (f.orb > 0f && f.orb < 1f) ||
+        (f.back > 0f && f.back < 1f) ||
+        // Mini agents can be at work for minutes: their slow moves are fine at the resting rate, so only a fade counts.
+        (if (f.agents != null) f.crew > 0f && f.crew < 1f else f.crew > 0f && f.working)
 }
 
 /** The owner's own weather and hour, for a place that has a sky (the desktop's placeSky). */

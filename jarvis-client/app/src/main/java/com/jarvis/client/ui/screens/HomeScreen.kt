@@ -1660,8 +1660,6 @@ fun HomeScreen(
         // the review's C2: Live was invisible here, and hard to find.
         HomeLiveStrip(onOpen = actions.onOpenLive)
         HomeWebJobStrip()
-        // One gentle tip when the words just sent fit it (ui/screens/AbilityTipsPlate.kt).
-        AbilityTipLine(said = state.lastUserText, streaming = state.streaming)
         }
 
         val listState = rememberLazyListState()
@@ -6319,6 +6317,8 @@ private fun Composer(
     state.promiseOffer?.let {
         PromiseOfferCard(it, actions.onAcceptPromiseOffer, actions.onDeclinePromiseOffer)
     }
+    // The one thing Atlas brings up by itself, at a pause (net/Offers.kt).
+    OfferCard(typing = text.isNotBlank(), dots = state.tabDots.isNotEmpty())
     // The free cloud asks first, every question (cloud/PhoneCloud.kt).
     val cloudAsk by com.jarvis.client.cloud.PhoneCloudAndroid.ask.collectAsState()
     cloudAsk?.let { CloudAskCard(it) }

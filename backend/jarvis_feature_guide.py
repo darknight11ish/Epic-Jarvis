@@ -528,6 +528,14 @@ def _read_chat_tidy(which):
     import jarvis_chat_tidy as M
     return (M.continue_on() if which == "continue" else M.tidy_on()) is True
 
+
+def _read_offers(which):
+    """The two things Atlas may bring up by itself (2026-12-24,
+    jarvis_offers.py): on unless the file says off; a damaged file reads as off,
+    which is also what Atlas does with one."""
+    import jarvis_offers as M
+    return M.is_on(which) is True
+
 def _read_call_recording(key):
     """One of call recording's three switches (2026-12-12, jarvis_call_notes.py),
     read the same way its routes read it: a damaged choices file reads as never
@@ -859,6 +867,8 @@ STATE_READERS = {
     "show_where_enabled": _read_show_where,
     "chat_continue_suggestions": lambda: _read_chat_tidy("continue"),
     "chat_tidy_weekly": lambda: _read_chat_tidy("weekly"),
+    "feature_questions": lambda: _read_offers("questions"),
+    "tool_ideas": lambda: _read_offers("ideas"),
 
     "call_recording": lambda: _read_call_recording("enabled"),
     "call_recording_keep_audio": lambda: _read_call_recording("keep_audio"),
@@ -3431,6 +3441,8 @@ NO_COMMAND_REASON = {
 #: links the catalogue's own row to the real switch keys that exist for it; the
 #: keys are BoolSetting keys from jarvis_settings_registry, checked by the suite.
 EXTRA_CONTROLS = {
+    # Both switches sit on one card with no Settings section of its own (2026-12-24).
+    "speaks-up": ("feature_questions", "tool_ideas"),
     # "Write like me" is enabled by its own voices control (POST
     # /api/voiceprint/enabled), not by a Settings toggle row.
     "write-like-me": ("write_like_me",),
@@ -3637,6 +3649,7 @@ OWN_CONTROLS = {
     # Red Panda" (control_set) and "use the Orbit face" (settings_choice). The
     # key is the one thing both intents carry, so a phrase that names a
     # DIFFERENT choice cannot be counted as this row's own.
+    "speaks-up": (("feature_questions", "tool_ideas"), ("settings_bool",), {}),
     "face-studio": ((), ("face_extra", "face_color"), {}),
     "faces": (("face",), ("control_set", "settings_choice"), {}),
     "focus-presets": (("focus_preset",), ("control_set",), {}),
@@ -4246,6 +4259,9 @@ CARD_FREE_SWITCHES = frozenset({
     # The two chat-tidy suggestion switches (2026-12-15): each only adds or
     # removes a suggestion line; every archive is still the owner's own words.
     "chat_continue_suggestions", "chat_tidy_weekly",
+    # The two things Atlas may bring up by itself (2026-12-24): each only adds
+    # or removes an offer.
+    "feature_questions", "tool_ideas",
 
     # The coaching pause quiets or restores the owner's own habit and goal
     # nudges and deletes nothing: no card either way (2026-12-12).

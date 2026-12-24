@@ -61,11 +61,12 @@ function fakeWindow() {
   };
 }
 
-await check("off is the default, and only the two choices are kept", () => {
+await check("on is the default since 2026-12-24, and only the two choices are kept", () => {
   assert.deepEqual([...G.GLASS_MODES], ["off", "on"]);
-  assert.equal(G.GLASS_DEFAULT, "off");
-  assert.equal(G.readGlass(fakeStorage()), "off");
-  assert.equal(G.readGlass(fakeStorage({ "jarvis.glass": "frosted" })), "off");
+  assert.equal(G.GLASS_DEFAULT, "on");
+  assert.equal(G.readGlass(fakeStorage()), "on");
+  assert.equal(G.readGlass(fakeStorage({ "jarvis.glass": "frosted" })), "on");
+  assert.equal(G.readGlass(fakeStorage({ "jarvis.glass": "off" })), "off", "an off they picked stays");
   assert.equal(G.readGlass(null), "off");
   assert.equal(G.readGlass({ getItem() { throw new Error("no"); } }), "off");
   for (const m of G.GLASS_MODES) assert.ok(G.GLASS_INFO[m].label && G.GLASS_INFO[m].line);

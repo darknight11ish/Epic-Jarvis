@@ -54,7 +54,7 @@ colour, so re-colouring the face re-colours the app.
 
 ## What the glass look does, and its limits
 
-Off by default. **Full** = panels keep 72% of their colour, a light top edge,
+On by default since 2026-12-24 (off when the owner turned it off). **Full** = panels keep 72% of their colour, a light top edge,
 a soft colour field behind, and blur. **Lite** = the same without blur.
 High Contrast ignores it. Text is tested at 4.5:1 or better.
 

@@ -461,8 +461,8 @@ def t_the_skill_offer_waits_for_the_owner_to_stop_chatting():
               len(offered) == 1 and offered[0][1] - start >= BO.QUIET_AFTER_CHAT, repr(offered))
         check("... counted as waiting while it was up, and closed after",
               offered and offered[0][2] == 1 and bo.status()["waiting"] == 0)
-        check("its own no is for good already (the ledger), so nothing is written here",
-              not bo.path.exists())
+        check("its own no is for good already (the ledger), so no \"no\" is written here",
+              not (json.loads(bo.path.read_text()).get("offers") if bo.path.exists() else None))
         for f in [BO.fingerprint("o", str(i)) for i in range(BO.MAX_WAITING)]:
             bo.opened(f)
         offered.clear()
