@@ -287,6 +287,10 @@ def jobs_tick() -> None:
     except Exception:
         pass
     import jarvis_jobs
+    # Here and not only at start-up: the first beat is immediate and runs on
+    # its own thread, so it can get to a due job before jarvis_hud.py has
+    # registered anything, and a job with no body is failed for good.
+    jarvis_jobs.register_shipped_bodies()
     jarvis_jobs.tick()
 
 
@@ -979,6 +983,10 @@ class Engine:
                 self.beat()
             except Exception:
                 pass
+            # The beat's own work is not a sleep: a job that runs for more than
+            # WAKE_JUMP_S must not read as the PC having slept.
+            with self._lock:
+                self._last_clock = time.time()
             left = next_beat - time.time()
             self._stop.wait(max(0.05, min(WAKE_POLL_S, left)))
             if self._stop.is_set():

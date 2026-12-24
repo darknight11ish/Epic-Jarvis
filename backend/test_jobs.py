@@ -1775,6 +1775,100 @@ def t_a_job_remembers_which_app_asked_and_says_only_that():
           and collected.get(unknown, {}).get("surface") == "", collected)
 
 
+# --------------------------------------------------------------------------
+#   Across restarts, and between ticks (2026-12-24)
+# --------------------------------------------------------------------------
+
+def _row_set(jid, **cols):
+    sets = ", ".join(f"{k}=?" for k in cols)
+    J._write(lambda c: c.execute(f"UPDATE jobs SET {sets} WHERE id=?",
+                                 (*cols.values(), jid)))
+
+
+def t_the_first_beat_registers_the_shipped_bodies_before_it_ticks():
+    fresh()
+    J._HANDLERS.pop("watch_github", None)
+    jid = J.create("watch_github", {}, label="due before start-up")
+    IN.jobs_tick()
+    row = J.get(jid) or {}
+    check("a due job is not failed for want of a body nobody had registered yet",
+          row.get("state") == "waiting_approval", row)
+
+
+def t_tick_from_the_command_line_has_the_shipped_bodies():
+    fresh()
+    jid = J.create("watch_github", {}, label="due, ticked by hand")
+    env = dict(os.environ, JARVIS_JOBS_DB=str(J.DB_PATH),
+               PYTHONPATH=os.pathsep.join(p for p in sys.path if p))
+    J.shutdown()
+    done = subprocess.run([sys.executable, str(Path(J.__file__)), "--tick"],
+                          env=env, capture_output=True, text=True, timeout=60)
+    row = J.get(jid) or {}
+    check("--tick does not fail a due job with no handler",
+          done.returncode == 0 and row.get("state") == "waiting_approval",
+          (row, done.stderr[-500:]))
+
+
+def t_a_job_cut_off_just_before_a_restart_is_taken_back_by_a_later_tick():
+    fresh()
+    J.register("cut_off", lambda ctx, params: {"ok": True})
+    jid = J.create("cut_off", label="cut off")
+    now = time.time()
+    _row_set(jid, state="running", started=now, heartbeat=now, attempts=1)
+    J.shutdown()
+    J.run_due()
+    check("still looking alive at the first open, so it is left alone",
+          (J.get(jid) or {}).get("state") == "running", J.get(jid))
+    _row_set(jid, heartbeat=now - 7200, started=now - 7200)
+    J.run_due()
+    row = J.get(jid) or {}
+    check("a later tick takes it back and runs it, and says it was restarted",
+          row.get("state") == "done"
+          and row.get("label", "").startswith(J.RESTARTED_PREFIX), row)
+
+
+def t_looking_again_at_a_waiting_job_is_not_an_attempt():
+    fresh()
+    J.register("still_waiting", lambda ctx, params: ctx.require(PROBE_ACTION))
+    jid = J.create("still_waiting", label="waiting")
+    for i in range(5):
+        J.run_due(now=time.time() + 3600 * i)
+    row = J.get(jid) or {}
+    check("five looks at a job nobody has answered count as one attempt",
+          row.get("state") == "waiting_approval" and row.get("attempts") == 1, row)
+
+
+def t_a_long_beat_is_not_a_slept_pc():
+    clock = [1000000.0]
+    real_time = IN.time
+    eng = IN.Engine(heartbeat_minutes=30)
+    warmed = []
+
+    class Stop:
+        waits = 0
+
+        def is_set(self):
+            return self.waits >= 2
+
+        def wait(self, seconds):
+            self.waits += 1
+            clock[0] += seconds
+
+    def slow_beat():
+        clock[0] += IN.WAKE_JUMP_S * 3
+
+    IN.time = types.SimpleNamespace(time=lambda: clock[0])
+    try:
+        eng._stop = Stop()
+        eng.beat = slow_beat
+        eng.warm_on_wake = lambda *a, **k: warmed.append(a) or {}
+        eng._run()
+    finally:
+        IN.time = real_time
+    check("a beat that took longer than the wake gap loads no model",
+          warmed == [], warmed)
+
+
 def main() -> int:
     # DISCOVERED, never a hand-written list at the bottom of the file: a
     # `t_` function that is not in a hand list is dead code that silently never
