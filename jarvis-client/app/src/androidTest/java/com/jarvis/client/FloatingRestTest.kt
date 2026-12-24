@@ -91,9 +91,9 @@ class FloatingRestTest {
             // Behind Atlas's own screen it steps aside; over another app it is out.
             shell("input keyevent KEYCODE_HOME")
             val log = StringBuilder()
-            repeat(12) { log.append("\nD ").append(it).append(' ').append(state()); Thread.sleep(1_000) }
+            repeat(18) { log.append("\nD ").append(it).append(' ').append(state()); Thread.sleep(1_000) }
             log.append("\nframes ").append(frames(2_000))
-            if (frames(1_000) <= 3) org.junit.Assert.fail("DIAG $log")
+            if (frames(1_000) <= 3 || log.count { it == '\n' } > 0 && !log.lines()[8].contains("root=0")) org.junit.Assert.fail("DIAG $log")
             val out = frames(3_000)
 
             shell("input keyevent KEYCODE_SLEEP")
@@ -122,42 +122,5 @@ class FloatingRestTest {
                 "locked=${context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked} steps=${FloatingFaceView.steps}"
         }
         return r
-    }
-
-    /** Whether a hidden window over other apps is told that the status bar came back. */
-    @Test
-    fun probeInsets() {
-        val wm = context.getSystemService(android.view.WindowManager::class.java)
-        val log = StringBuffer()
-        val views = ArrayList<android.view.View>()
-        ActivityScenario.launch(MainActivity::class.java).use { sc ->
-            main {
-                for (n in listOf("stays", "goes")) {
-                    val v = android.view.View(context)
-                    v.setOnApplyWindowInsetsListener { view, i ->
-                        val bar = i.isVisible(android.view.WindowInsets.Type.statusBars())
-                        log.append("\n").append(n).append(" bar=").append(bar)
-                        if (n == "goes") view.visibility = if (bar) android.view.View.VISIBLE else android.view.View.GONE
-                        i
-                    }
-                    wm.addView(v, android.view.WindowManager.LayoutParams(200, 200,
-                        android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                        android.graphics.PixelFormat.TRANSLUCENT))
-                    views += v
-                }
-            }
-            Thread.sleep(2_000); log.append("\n-- hide bars")
-            sc.onActivity { it.window.insetsController?.hide(android.view.WindowInsets.Type.statusBars()) }
-            Thread.sleep(3_000); log.append("\n-- home")
-            shell("input keyevent KEYCODE_HOME")
-            Thread.sleep(5_000)
-            main {
-                log.append("\nend: ").append(views.map { it.visibility })
-                log.append(" metrics bar=").append(wm.currentWindowMetrics.windowInsets.isVisible(android.view.WindowInsets.Type.statusBars()))
-                views.forEach { wm.removeView(it) }
-            }
-        }
-        org.junit.Assert.fail("DIAG insets $log")
     }
 }

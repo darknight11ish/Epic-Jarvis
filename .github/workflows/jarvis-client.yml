@@ -718,7 +718,7 @@ jobs:
               || [ "$(timeout 10 adb get-state 2>/dev/null)" != "device" ]
           }
           run_suite() {
-            timeout 900 ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.jarvis.client.FloatingRestTest --stacktrace \
+            timeout 900 ./gradlew connectedDebugAndroidTest --stacktrace \
               -Pandroid.testInstrumentationRunnerArguments.notClass=com.jarvis.client.FaceShotTest \
               2>&1 | tee smoke.log
           }
