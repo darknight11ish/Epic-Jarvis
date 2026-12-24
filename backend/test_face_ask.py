@@ -182,13 +182,22 @@ DEVICE = (("make yourself a bit bigger", "bigger"), ("you're too small", "bigger
           ("higher resolution on the face", "sharper"), ("move slower", "slower"), ("you're moving too fast", "slower"),
           ("turn off auto adjust", "auto:off"), ("turn on the face's battery saver", "battery_saver:on"),
           ("switch off battery saver for the face", "battery_saver:off"), ("make the face glow less", "glow:less"),
-          ("hide the face", "size:hidden"), ("make the face full screen", "size:full"))
+          ("hide the face", "size:hidden"), ("make the face full screen", "size:full"),
+          ("save battery with the face", "battery_saver:on"), ("save some battery on the floating face", "battery_saver:on"),
+          ("the face uses too much battery", "battery_saver:on"), ("the floating face is draining my battery", "battery_saver:on"),
+          ("stop the face draining my battery", "battery_saver:on"), ("make the face go easier on my battery", "battery_saver:on"),
+          ("stop saving battery with the face", "battery_saver:off"), ("the face doesn't need to save battery", "battery_saver:off"))
 for text, want in DEVICE:
     for live in (False, True):
         fresh()
         r = say(text, live)
         check(f"{'Live ' if live else 'typed'}: \"{text}\" -> {want}", r is not None and r.face_tuning == want and r.reply == AN.DEVICE_SAID[want],
               r and (r.face_tuning, r.reply))
+# The whole phone's battery, or anything else's, is never taken for the face's.
+for text in ("save battery", "save my battery", "use less battery", "how much battery do I have", "my car is draining the battery", "my cat is eating the battery",
+             "save battery with dark mode", "the video uses too much battery", "you're draining my battery"):
+    i = Q.match(text)
+    check(f"not the face's battery saver: \"{text}\"", i is None or i.name != "animal_device", i)
 for text in ("turn on the face's battery saver", "make the face glow less", "hide the face", "make the face full screen"):
     fresh(surface="desktop")
     r = say(text)

@@ -226,6 +226,16 @@ _FASTER = re.compile(r"(?:move|sway|bounce)\s+(?:around\s+)?" + _BIT + r"(?:fast
 _SPEED_NORMAL = re.compile(r"(?:move|go(?:\s+back)?)\s+(?:at|to)\s+(?:your|its|the)\s+(?:normal|usual|regular)\s+speed(?:\s+again)?")
 _SAVER = re.compile(r"(?:(?:turn|switch)\s+(?P<a>on|off)\s+|(?P<e>enable|disable|use|stop)\s+)(?:the\s+)?" + r"(?:(?:face(?:'s)?|animal(?:'s)?|your)\s+battery\s+saver|battery\s+saver\s+(?:for|on)\s+" + _YOU + r")|(?:turn|switch)\s+(?:the\s+)?(?:face(?:'s)?|animal(?:'s)?|your)\s+battery\s+saver\s+(?P<b>on|off)"
                     r"|(?P<s>(?:use|spend|take)\s+(?:less|not\s+so\s+much)\s+(?:of\s+(?:my|the)\s+)?battery\s+(?:on|for|drawing)\s+" + _YOU + r"|make\s+" + _YOU + r"\s+use\s+less\s+battery)")
+# "Save battery with the face" (the owner, 2026-12-24). The face has to be named:
+# "save battery" alone is the whole phone, and "you" could mean Atlas's listening.
+_FACE_OUT = r"(?:(?:the|your)\s+(?:floating\s+)?(?:face|" + "|".join((*_ANIMALS, *_PEOPLE)) + r")|the\s+floating\s+(?:icon|atlas))"
+_MY_BATTERY = r"(?:(?:my|the|the\s+phone's|my\s+phone's)\s+)?battery"
+_SAVE_ON = re.compile(r"(?:save|conserve|spare)\s+(?:some\s+|more\s+)?" + _MY_BATTERY + r"(?:\s+(?:life|power))?\s+(?:with|on|for|by\s+slowing\s+down)\s+" + _FACE_OUT
+                      + r"|" + _FACE_OUT + r"\s+(?:(?:is\s+)?(?:using|uses|takes|taking|costs|costing)(?:\s+up)?\s+(?:too\s+much|so\s+much|a\s+lot\s+of|lots\s+of)(?:\s+of)?|(?:is\s+)?(?:drains|draining|eats|eating|killing|kills)(?:\s+up)?)\s+" + _MY_BATTERY
+                      + r"|stop\s+" + _FACE_OUT + r"\s+(?:from\s+)?(?:draining|eating|using(?:\s+up)?|killing)\s+(?:so\s+much\s+|all\s+)?" + _MY_BATTERY
+                      + r"|(?:make|let|have)\s+" + _FACE_OUT + r"\s+(?:save|spare|go\s+eas(?:y|ier)\s+on)\s+" + _MY_BATTERY)
+_SAVE_OFF = re.compile(r"(?:stop|quit|no\s+more)\s+sav(?:e|ing)\s+" + _MY_BATTERY + r"\s+(?:with|on|for)\s+" + _FACE_OUT
+                       + r"|" + _FACE_OUT + r"\s+(?:doesn't|does\s+not)\s+(?:need|have)\s+to\s+save\s+" + _MY_BATTERY)
 _AUTO_OFF = re.compile(r"(?:turn|switch)\s+off\s+(?:the\s+)?(?:face(?:'s)?\s+)?auto(?:matic)?[\s-]?adjust(?:ment)?|(?:turn|switch)\s+(?:the\s+)?auto(?:matic)?[\s-]?adjust(?:ment)?\s+off|(?:stop|quit|don't)\s+(?:adjust(?:ing)?|chang(?:e|ing))\s+(?:your\s+|the\s+face(?:'s)?\s+|the\s+)?(?:own\s+)?(?:sharpness|quality|frame\s?rate|sharpness\s+and\s+frame\s?rate)(?:\s+(?:by\s+yourself|by\s+itself|automatically|on\s+your\s+own))?")
 _AUTO_ON = re.compile(r"(?:pick|choose|adjust|manage)\s+your\s+(?:own\s+)?(?:sharpness|quality|frame\s?rate|sharpness\s+and\s+frame\s?rate)(?:\s+(?:yourself|automatically|for\s+me|on\s+your\s+own))?")
 
@@ -551,6 +561,8 @@ def _device(s: str) -> str:
     if m:
         on = bool(m["s"]) or (m["a"] or m["b"]) == "on" or m["e"] in ("enable", "use")
         return "battery_saver:" + ("on" if on else "off")
+    if _SAVE_ON.fullmatch(s) or _SAVE_OFF.fullmatch(s):
+        return "battery_saver:on" if _SAVE_ON.fullmatch(s) else "battery_saver:off"
     m = _GLOW.fullmatch(s)
     if m:
         less = m["a"] == "less" or m["c"] == "much" or (m["b"] or "").split(" ")[-1] in ("down", "lower", "reduce", "dim")

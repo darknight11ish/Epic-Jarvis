@@ -31,6 +31,8 @@ internal class LooseFace(hangs: Boolean) {
         val less = !ValueAnimator.areAnimatorsEnabled()
         val speaker = JarvisRuntime.voice.speaker
         val said = speaker.mouthNow(mouth)
+        // Battery saver's calm and the owner's "All speeds", as Home has them.
+        val b = FaceQuality.current
         return host.advance(
             dtIn = dt.coerceIn(0f, 0.25f),
             wanted = JarvisRuntime.face.value,
@@ -38,11 +40,13 @@ internal class LooseFace(hangs: Boolean) {
             voiceIn = if (said) mouth[0] else speaker.level.value,
             bindings = look.bindings.value,
             face = face,
-            calm = look.look.value.motion.calmFace(less) || look.look.value.motionChoice.faceCalm(less),
+            calm = b.calm || look.look.value.motion.calmFace(less) || look.look.value.motionChoice.faceCalm(less),
+            speed = b.speed,
             voiceMouth = if (said) mouth else null,
             serious = JarvisRuntime.faceSerious.value,
             still = AnimalOptions.effectiveStill(look.animal.value, look.look.value.stillAnimal, look.animalMigrated.value),
             offline = JarvisRuntime.faceOffline.value,
+            pace = FaceQuality.pace,
         )
     }
 
