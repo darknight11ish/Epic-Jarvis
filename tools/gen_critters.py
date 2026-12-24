@@ -352,6 +352,42 @@ def golden_cases(species):
     # Their reactions to a video.
     for sp in council:
         cases.extend(watch_cases(sp))
+    # The animals' answer to what you talk about.
+    for sp in species:
+        cases.extend(chat_cases(sp))
+    return cases
+
+
+def chat_cases(sp):
+    """An animal reacting to a chat (critter-pose.js chatLook): the laugh, the cheer and the
+    softer look as each comes in, held and going; kept small, on Gentle, let go, under every
+    option, while Atlas is busy, in the quiet states, and a video's own kind, which it leaves alone."""
+    cases = []
+
+    def add(k, ago, state="idle", level=1, gone=-1, prev=None, since=99.0, **o):
+        cases.append({"species": sp, "state": state, "prev": prev or state, "since": since, "t": 910.3 + 1.7 * k + ago, "amp": 0.2, "look": {},
+                      "opts": {"watch": [k, ago, level, gone], "attention": 0, **o}})
+
+    for k in (0, 1, 7):
+        for ago in (0.25, 1.1, 2.6):
+            add(k, ago, level=2 if k == 1 else 1)
+        add(k, 1.2, level=0)
+        add(k, 1.2, life=0.5)
+    add(7, 6.1)
+    add(1, 1.2, gone=0.3)
+    add(3, 1.2)
+    # (The rest is the same code for all nine: the panda, the owl and the robot keep the most different numbers.)
+    if sp not in ("redpanda", "pygmyowl", "robot"):
+        return cases
+    for k, s in ((0, "listening"), (1, "listening"), (7, "thinking"), (7, "speaking")):
+        add(k, 1.2, state=s)
+    add(0, 0.9, state="idle", prev="speaking", since=0.3)
+    for o in ({"calm": 1}, {"serious": 1}, {"still": 1}, {"acks": 0}, {"focus": 1}, {"pet": 1, "petX": 0.5}):
+        add(0, 1.2, **o)
+        add(7, 2.7, **o)
+    for s in ("approval", "error", "banked", "standby"):
+        add(0, 1.2, state=s)
+        add(7, 2.7, state=s)
     return cases
 
 
@@ -365,12 +401,13 @@ def watch_cases(sp):
         cases.append({"species": sp, "state": state, "prev": state, "since": 99.0, "t": t + 1.7 * k + ago, "amp": 0.2, "look": {},
                       "opts": {"watch": [k, ago, level, gone], "attention": 0, **o}})
 
-    for k in range(7):
+    for k in range(8):
         for ago in (0.4, 1.9):
             add(k, ago)
         add(k, 1.4, level=1 + k % 2, life=(0.5, 0.8)[k % 2])
         add(k, 1.4, orb=(1, 0.4)[k % 2])
     add(3, 8.2)
+    add(7, 6.0)
     add(1, 2.0, gone=0.3)
     add(0, 1.5, level=0)
     if sp not in ("steward", "knight", "whiz", "vanguard"):
@@ -763,7 +800,9 @@ MOMENT_CASES = [
     for st in ("idle", "speaking", "approval", "standby")
     for o in ({}, {"pet": 0.4}, {"pet": 1, "petting": 0}, {"ackNod": 0.5}, {"ackNod": 1.3}, {"ackNod": 0.5, "acks": 0},
               {"ackGlow": 1.7}, {"ackGlow": 1.9}, {"focusEnd": 3.1}, {"focusEnd": 3.3}, {"focusEnd": 1, "focus_buddy": 0},
-              {"pet": 1, "still": 1}, {"ackNod": 0.5, "serious": 1}, {"ackNod": 0.5, "calm": 1})
+              {"pet": 1, "still": 1}, {"ackNod": 0.5, "serious": 1}, {"ackNod": 0.5, "calm": 1},
+              {"watch": [0, 1, 1, -1]}, {"watch": [0, 3, 1, -1]}, {"watch": [1, 1, 2, 0.3]}, {"watch": [1, 1, 2, 0.7]}, {"watch": [7, 3, 1, -1]},
+              {"watch": [7, 4.5, 1, -1]}, {"watch": [7, 6, 1, -1]}, {"watch": [3, 1, 1, -1]}, {"watch": [0, 1, 1, -1], "acks": 0})
 ]
 
 # The slow wander (critter-pose.js noise(), breathWave()) and the host's side

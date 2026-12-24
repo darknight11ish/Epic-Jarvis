@@ -4750,6 +4750,8 @@
      "by_hour": true,
      "by_weather": true,
      "by_work": true,
+     "chat_react": true,
+     "chat_small": false,
      "choice_ready": true,
      "first": "work",
      "follow": true,

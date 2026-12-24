@@ -246,7 +246,7 @@ class CritterPoseTest {
             trickAgo = o?.get("trick")?.jsonArray?.get(1)?.jsonPrimitive?.float ?: CritterPose.NEVER,
             life = f("life", 1f), orb = f("orb", 0f), worn = o?.get("worn")?.jsonPrimitive?.content ?: "",
             watch = watch?.get(0)?.toInt() ?: -1, watchAgo = watch?.get(1) ?: CritterPose.NEVER, watchLevel = watch?.get(2)?.toInt() ?: 1,
-            watchGone = watch?.get(3)?.takeIf { it >= 0f } ?: CritterPose.NEVER, ackVideo = i("ackVideo", 0),
+            watchGone = watch?.get(3)?.takeIf { it >= 0f } ?: CritterPose.NEVER, ackVideo = i("ackVideo", 0), watchChat = watch != null,
         )
     }
 

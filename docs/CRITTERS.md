@@ -947,6 +947,7 @@ into the clock it happened at itself.
 | `ackNod` | moment | a fact was just saved (`memory_saved`). **The host must not pass it while App lock or "Hide memory lists" is on** (the owner's rule). |
 | `ackGlow` | moment | a long answer is ready (`deep` done). |
 | `watch` (desktop: `[kind, seconds ago, level, seconds since it was let go or -1]`, or null; phone: `watch`, `watchAgo`, `watchLevel`, `watchGone`) | moment | (2026-12-24) the fifteen characters only: the moment of a video they are reacting to. `kind` counts along `CritterPose.WATCH.kinds`, `level` is 1 to 3 (0: keep it small). Keep one record with `watchTell` / `watchEnd` / `watchStep` and hand over `watchNow(record, now)` (phone: `CouncilWatch`, kept by `AnimalNow`). |
+| `watchChat` (phone only) | flag, default off | (2026-12-24) that moment is of a chat, not a video, so an animal answers it too. The desktop hands an animal `watch` only then. |
 | `ackVideo` | bits, default 0 | whether the latest `ackNod` (1) and `ackGlow` (2) were that video's. A character with a reaction of its own leaves those out; the animals play them as before. |
 | `focus` | weight | a focus session is on (the `focus` event), eased. |
 | `focusEnd` | moment | the focus session ended. Pass it when Jarvis is idle again: the stretch plays only in idle. |
@@ -1880,6 +1881,50 @@ the other faces keep the small nod and glow.
   video reactions smaller" (or "bigger"), "how do you react to videos?", and
   "show me your surprised reaction", which plays one now with no video on.
 
+**Reacting to what you talk about (2026-12-24).** The owner: *"All of them"*, to
+"the face laughs at a joke and softens on a hard day". All 24, the nine animals
+and the fifteen characters, have three small answers: a laugh, a cheer for good
+news, and a softer look (the head to one side, the eyes half soft, one slow
+blink). The other faces do nothing.
+
+- **It goes by Atlas's own answer, not by a guess about you.** When an answer has
+  finished, fixed rules on the PC look at what Atlas itself just wrote: did it
+  tell a joke, share in good news, or say a kind word? Your own words can only
+  hold it back or bear it out (`jarvis_chat_react.py read`). There is no extra run
+  of the AI model, it takes under a thousandth of a second, and nothing about it
+  is saved or written to a log. One word goes to your own devices.
+- **Not sure means nothing.** A sarcastic, mixed or serious message, anything
+  about health, death, danger, money trouble or a quarrel, somebody else's news,
+  a text being written for you, a temporary or private chat, a crisis turn, a
+  cloud answer and an answer that read a page or a mail all leave the face as it
+  is. A laugh or a cheer never comes within four messages of something serious.
+  At most a laugh in 15 seconds, a cheer a minute, a soft look every two.
+- **Tested** on 722 made-up chats (`backend/chat_react_cases.json`), most of them
+  ordinary, sarcastic, mixed, sad or private. The newest 94 were read once by the
+  finished rules, which had not seen them: 1 was wrong, a small laugh at "tell me
+  more" just after a joke. Two earlier sets read that way had 4 wrong of 210, one
+  of them unkind (a laugh soon after "I got mugged"). Those are mended, and none
+  of the 722 is wrong now. It misses about one real joke, good news or hard day in
+  ten. All of it is written by hand, in English: **it has not been tried with real
+  chats or a real model.**
+- **When it plays.** The soft look at once. A laugh or a cheer waits until Atlas
+  has stopped talking, so it never laughs over its own joke; it is dropped when you
+  ask the next thing, an approval or an error comes, or no face was showing
+  (`chatStep` in `critter-council.js`, `CouncilWatch.due`). In Atlas Live too.
+- **What it keeps.** No mouth, no sound, no brighter orb for a hard day. Smaller
+  on Gentle and with "Keep those reactions small", a little over half as much
+  while Atlas listens, thinks or talks, and nothing under Keep still, in a serious
+  moment, or with Small acknowledgements off. The characters use their video
+  laugh and cheer at a lower strength; `soft` is a kind of its own in the same
+  table. The animals' three are `chatLook` in `critter-pose.js`, copied to the phone.
+- **The battery.** Nothing runs between moments. A moment is three to seven
+  seconds, drawn by the face's own loop, at the full rate only while it moves.
+  With no face on the screen nothing is drawn, and one that arrives then is
+  dropped. Battery saver caps it as it caps everything.
+- **By asking**, typed or in Atlas Live: "stop reacting to our chats", "make your
+  chat reactions smaller", "how do you react to our chats?", "show me how you
+  react to good news".
+
 **Not built: reacting to music.** The eighth kind, "music", still gets the small
 glow. The poses leave a place for more: `uFootL`, `uFootR` and `uAway` are named
 in `critter-council.js`'s header, and a move is one more entry in a character's
@@ -2111,7 +2156,8 @@ its names>" works at once. The drawing code reads the switch from this
 computer's copy (`animal-shared.js loadAnimal`, the face frames) or the
 phone's (`AppearanceStore.animal`). The decided rules for every behaviour:
 Still and serious moments switch it off; calm makes it smaller; never
-humming, yawning, mood-guessing, reacting to email or screen content, guilt
+humming, yawning, guessing your mood or saying a word about it (what it may
+answer is under "Reacting to what you talk about"), reacting to email or screen content, guilt
 or streaks, roaming the screen, or anything cute during an approval or an
 error.
 

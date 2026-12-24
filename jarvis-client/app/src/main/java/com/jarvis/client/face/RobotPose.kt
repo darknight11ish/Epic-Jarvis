@@ -723,7 +723,7 @@ object RobotPose {
         intArrayOf(EYE_L, EYE_R, LOOK_X, LOOK_Y, GLEAM), intArrayOf(SPEAK), intArrayOf(HEAD_YAW, HEAD_PITCH, HEAD_ROLL),
         intArrayOf(L_HX, L_HY, L_HZ, R_HX, R_HY, R_HZ, FIN_GLOW),
         intArrayOf(FIN_L, FIN_R),
-    )
+    ).also { it.chat = intArrayOf(HEAD_PITCH, HEAD_ROLL, POS_Y, EYE_L, EYE_R, -1, -1, -1, GLOW, -1, HAPPY) }
 
     /** How much this pose is speaking, 0..1 - what [uniforms] scales the eyes' pulse by. */
     fun speakingWeight(p: FloatArray): Float = clamp(p[SPEAK], 0f, 1f)

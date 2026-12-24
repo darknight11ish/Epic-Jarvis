@@ -3194,6 +3194,9 @@ object JarvisRuntime {
                     scope.launch { refreshWatchAlong() }
                 }
             }
+            // Atlas's answer was a joke, good news or a kind word on a hard day
+            // (one word, nothing of the chat): a small move of the face.
+            com.jarvis.client.net.ChatReact.EVENT -> com.jarvis.client.face.AnimalNow.chatEvent(event.data, replayed)
             // The PC started, paused, extended or ended "Watch with me"
             // (the event IS the status: `{on, state, left_s, ...}`, never a
             // word from the screen). Home's sign follows it. An event that

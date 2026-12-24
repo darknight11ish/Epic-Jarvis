@@ -25831,6 +25831,18 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         if (not private and next_time["ids"] and "".join(answer).strip()
                 and not watch.crisis and not side_talk):
             _next_time_brought_up(next_time["ids"])
+        # The face may laugh at a joke, cheer for good news or look softer on a hard
+        # day (jarvis_chat_react.py): from this answer's own words, never another
+        # model run. Not for a turn that read anything, a temporary chat or a
+        # crisis; the apps hear one word, never a word of the chat.
+        if (not private and not watch.crisis and not side_talk and not out.gone and finish == "stop"
+                and not watch.read and not _looks_temporary(request)):
+            try:
+                import jarvis_chat_react
+                jarvis_chat_react.after_answer(watch.newest_own_words, "".join(answer),
+                                               (request or {}).get("messages") or messages)
+            except Exception:                                     # noqa: BLE001
+                pass
         if not private and not watch.crisis and not side_talk:
             broken_this_turn = sum(watch.bad.values())
             if broken_this_turn:
