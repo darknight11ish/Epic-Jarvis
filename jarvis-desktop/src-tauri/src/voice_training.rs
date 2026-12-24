@@ -1273,9 +1273,30 @@ pub async fn set_voice_face(app: AppHandle, enabled: bool) -> Result<Value, Stri
 /// `face_voice.animals`) - the eight animals, the robot and the fifteen
 /// characters, which count as animals here as everywhere. Anything else is refused here, before it is sent.
 pub(crate) const ANIMALS: [&str; 24] = [
-    "redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon",
-    "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone",
-    "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard",
+    "redpanda",
+    "pygmyowl",
+    "seaotter",
+    "monkey",
+    "robot",
+    "cat",
+    "penguin",
+    "axolotl",
+    "dragon",
+    "steward",
+    "archivist",
+    "navigator",
+    "oracle",
+    "prism",
+    "knight",
+    "breakwater",
+    "keystone",
+    "diver",
+    "whiz",
+    "moonherald",
+    "rainmaker",
+    "headliner",
+    "olympian",
+    "vanguard",
 ];
 
 /// How far an animal's pitch may move, in semitones ("steps" on screen):
