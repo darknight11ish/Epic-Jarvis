@@ -596,6 +596,31 @@ def t_reactions_by_asking():
     WA.act(on)
     WA.act(full)
     check("bigger again", not WA.settings()["react_small"])
+    import sys
+    import types
+    told = []
+    fake = types.SimpleNamespace(note_use=lambda i: told.append(i), changed=lambda k: told.append(k))
+    was, sys.modules["jarvis_offers"], face = sys.modules.get("jarvis_offers"), fake, FE.shown_face
+    try:
+        row = WA.CHECK_INS[0]
+        check("the check-in's sentences work", WA.hear(row["off"]) == off and WA.hear(row["tweaks"][0][2]) == small
+              and len(row["ask"].split()) <= 14)
+        FE.shown_face = lambda: "knight"
+        World(players=[player(50)]).answer().go(20)
+        check("a character's reaction in a real video is a use", told == [row["id"]], told)
+        FE.shown_face = lambda: "owl"
+        World(players=[player(50)]).answer().go(20)
+        WA.show_reaction("laugh", later=lambda go: go())
+        check("an animal's nod is not, nor one only shown", told == [row["id"]], told)
+        WA.act(small)
+        WA.act(full)
+        check("changing it counts as an answer", told[1:] == [("react_small",)] * 2, told)
+    finally:
+        FE.shown_face = face
+        if was is None:
+            del sys.modules["jarvis_offers"]
+        else:
+            sys.modules["jarvis_offers"] = was
     real, still = FE.shown_face, jarvis_animal.values
     try:
         check("each of the fifteen says its own way", set(WA.WAYS) == set(FE.CHARACTERS) and len(set(WA.WAYS.values())) == 15,

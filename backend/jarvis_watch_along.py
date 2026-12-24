@@ -152,6 +152,30 @@ WORDS = {
 #   The switches (the only thing written to disk)
 # --------------------------------------------------------------------------
 
+#: What jarvis_offers may ask about, once, after three days of use (the owner, 2026-12-24:
+#: optional features start on, and Atlas asks now and then whether they are liked).
+CHECK_INS = ({
+    "id": "video-reactions",
+    "family": "video",
+    "since": "2026-12-24",
+    "ask": "I've been reacting to the videos we watch. Do you like it?",
+    "keys": ("react", "react_small"),
+    "words": ("video reactions", "reactions"),
+    "keep": "Great, I'll keep reacting.",
+    "off": "stop reacting to videos",
+    "tweaks": (("Smaller", "smaller|less|calmer|subtle|gentler", "make your video reactions smaller"),),
+},)
+
+
+def _offers(call: str, *args) -> None:
+    """jarvis_offers.<call>(...), where this PC has it."""
+    try:
+        import jarvis_offers
+        getattr(jarvis_offers, call)(*args)
+    except Exception:
+        pass
+
+
 DEFAULTS = {"enabled": True, "react": True, "react_small": False, "looks": False, "look_every": 60}
 _FILE_LOCK = threading.RLock()
 
@@ -691,6 +715,8 @@ class Together:
             # The KIND and how strong, and nothing else: no word, time or title.
             self._emit("moment", kind=fire["kind"], level=0 if on["react_small"] else fire["level"], react=REACT[fire["kind"]],
                        mood=MOOD[fire["kind"]])
+            if fire["kind"] != "music" and _shown_face() in WAYS:
+                _offers("note_use", "video-reactions")
         self._maybe_look(gen)
 
     def _poll_card(self, gen: int) -> None:
@@ -1170,6 +1196,8 @@ def set_option(key: str, value, *, gate: Optional[Callable] = None, tier_of: Opt
         if key == "enabled" and not value:
             ENGINE.stop("off")
         ENGINE._emit("changed")
+        if key != "enabled":
+            _offers("changed", (key,))
         said = {("enabled", True): "Watch videos together is on.", ("enabled", False): WORDS["ended_off"],
                 ("react", True): "I'll react to the video.",
                 ("react", False): "I'll keep still while you watch.",
@@ -1514,14 +1542,17 @@ def _keep(ns: Optional[list]) -> str:
     return f"Kept {n} study card{'s' if n != 1 else ''} in your \"{DECK}\" deck."
 
 
-def reactions_words() -> str:
-    """"How do you react to videos?": this face's own way, whether it is on, and what to say to change it."""
-    s = settings()
+def _shown_face() -> str:
     try:
         import jarvis_face_extras
-        way = WAYS.get(jarvis_face_extras.shown_face())
+        return jarvis_face_extras.shown_face()
     except Exception:
-        way = None
+        return ""
+
+
+def reactions_words() -> str:
+    """"How do you react to videos?": this face's own way, whether it is on, and what to say to change it."""
+    s, way = settings(), WAYS.get(_shown_face())
     said = (f"As this character, {way}." if way else
             "This face nods or glows at the big moments. Each of the fifteen characters has its own reactions.")
     if not s["react"]:
