@@ -98,6 +98,21 @@ class AppSettingRouteTest {
         assertEquals("That theme is already on.", AppSettingRoute.alreadyLine(AppSettingRoute.Change("theme", "reactor")))
     }
 
+    /** The three Quick Settings tiles (2026-12-24): every job the PC may send is a
+     *  real one, or "none" to empty the slot. */
+    @Test
+    fun everyQuickTileJobIsOneThePhoneHas() {
+        for (n in 1..3) {
+            for (v in AppSettingRoute.PHONE_KEYS.getValue("quick_tile_$n")) {
+                if (v == "none") assertNull(com.jarvis.client.data.TileAction.fromWire(v))
+                else assertEquals(v, com.jarvis.client.data.TileAction.fromWire(v)?.wire)
+            }
+        }
+        assertEquals(AppSettingRoute.Change("quick_tile_1", "timer"), AppSettingRoute.fromRoute(route("quick_tile_1", "timer")))
+        assertNull(AppSettingRoute.fromRoute(route("quick_tile_4", "timer")))
+        assertNull(AppSettingRoute.fromRoute(route("quick_tile_1", "approve")))
+    }
+
     /** The phone's own voice, look and update settings (2026-12-20): every value the PC
      *  may send is one this phone's own setting really takes, so nothing is silently
      *  turned into a default. */

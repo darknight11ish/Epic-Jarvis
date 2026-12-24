@@ -80,6 +80,11 @@ object AppSettingRoute {
         "quick_stop" to ON_OFF,
         "update_checks" to ON_OFF,
         "live_look" to listOf("full", "classic"),
+        // The three Quick Settings tiles (2026-12-24). Every job is one tap in
+        // the app already, so nothing here asks for a fingerprint.
+        "quick_tile_1" to listOf("none", "focus", "timer", "brief_me", "stop_everything", "pc_play_pause"),
+        "quick_tile_2" to listOf("none", "focus", "timer", "brief_me", "stop_everything", "pc_play_pause"),
+        "quick_tile_3" to listOf("none", "focus", "timer", "brief_me", "stop_everything", "pc_play_pause"),
     )
 
     /** The Text size buttons on the Appearance screen, smallest first. */
@@ -129,7 +134,7 @@ object AppSettingRoute {
 
     /** Every [alreadyLine]: news that nothing changed, not a fault. */
     private val ALREADY_LINES: Set<String> by lazy {
-        listOf("theme", "text_size", "text_font", "glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "other")
+        listOf("theme", "text_size", "text_font", "glass", "toggle_style", "motion", "pip", "floating_size", "haptics", "quick_tile_1", "other")
             .flatMap { key -> listOf("on", "off", "bigger", "smaller").map { alreadyLine(Change(key, it)) } }
             .toSet()
     }
@@ -151,6 +156,7 @@ object AppSettingRoute {
             "smaller" -> "The small floating icon is already as small as it goes. Nothing changed."
             else -> "The small floating icon is already that size."
         }
+        "quick_tile_1", "quick_tile_2", "quick_tile_3" -> "That tile already does that. Nothing changed."
         "interrupt", "live_talk_over", "haptics", "activity_panel", "idle_new", "live_look" ->
             "That setting is already set that way."
         else -> if (change.value == "on") "That setting is already on." else "That setting is already off."
