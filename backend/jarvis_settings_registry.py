@@ -8692,7 +8692,7 @@ def set_wake_word(on: bool, *, peer=None, local=None) -> Outcome:
     try:
         import jarvis_speech as SP
     except Exception:
-        return _missing('the wake word ("hey Jarvis")')
+        return _missing('the wake word')
     try:
         got = SP.set_wake_enabled(bool(on))
     except Exception:
@@ -8863,7 +8863,7 @@ _OTHER_REACHABLE: tuple = (
     # The PC's own "hey Jarvis" switch (jarvis_speech.set_wake_enabled, POST
     # /api/voice/wake). Not a BOOL_SETTINGS row - see the block above for why -
     # so it is counted here: ON is one approval card, OFF is at once.
-    ("the wake word (\"hey Jarvis\")", "the voice", 1, "jarvis_speech"),
+    ("the wake word", "the voice", 1, "jarvis_speech"),
     # Which browser Jarvis uses: automatic, the visible browser, or the
     # windowless one (jarvis_browser_engine.MODES, POST /api/browser/engine
     # with {"mode": ...}). A local behaviour choice, at once, no card.
