@@ -55,6 +55,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import secrets
 import threading
 import time
@@ -168,10 +169,12 @@ CHECK_INS = ({
 
 
 def _offers(call: str, *args) -> None:
-    """jarvis_offers.<call>(...), where this PC has it."""
+    """jarvis_offers.<call>(...), once it is running here. Looked up, not imported:
+    it is not in the repository yet, and the base's imports must close."""
     try:
-        import jarvis_offers
-        getattr(jarvis_offers, call)(*args)
+        offers = sys.modules.get("jarvis_offers")
+        if offers:
+            getattr(offers, call)(*args)
     except Exception:
         pass
 
