@@ -15,7 +15,7 @@ class MiniAgentsTest {
 
     private val running = json(
         """{"active": true, "state": "running", "items": [
-            {"n": 1, "name": "Fox", "state": "working", "doing": "writing its part", "tries": 1},
+            {"n": 1, "name": "Fox", "state": "working", "doing": "working on your files", "tries": 1},
             {"n": 2, "name": "Moth", "state": "needs_you", "doing": "waiting for your yes to read its web pages"},
             {"n": 3, "name": "Sprout", "state": "done", "doing": "finished"}]}""",
     )
@@ -24,7 +24,7 @@ class MiniAgentsTest {
         val rows = MiniAgents.rows(running)
         assertEquals(
             listOf(
-                "Fox: working, writing its part",
+                "Fox: working on your files",
                 "Moth: needs you, waiting for your yes to read its web pages",
                 "Sprout: finished",
             ),
@@ -32,6 +32,13 @@ class MiniAgentsTest {
         )
         assertEquals(listOf(true, true, false), rows.map { it.canStop })
         assertEquals("""{"agent":2}""", MiniAgents.stopBody(rows[1].n))
+    }
+
+    @Test fun a_states_word_is_not_said_twice() {
+        fun line(state: String, doing: String) = MiniAgents.Row(1, "Fox", state, doing).line
+        assertEquals("Fox: stuck, so it is trying another way", line("stuck", "stuck, so it is trying another way"))
+        assertEquals("Fox: waiting for its turn", line("waiting", "waiting for its turn"))
+        assertEquals("Fox: working, reading a file", line("working", "reading a file"))
     }
 
     @Test fun the_face_shows_them_only_once_the_job_has_begun() {

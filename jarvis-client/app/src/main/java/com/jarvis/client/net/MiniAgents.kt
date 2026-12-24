@@ -47,9 +47,16 @@ object MiniAgents {
     data class Row(val n: Int, val name: String, val state: String, val doing: String) {
         val canStop: Boolean get() = state !in AT_REST
 
-        /** "Moth: needs you, waiting for your yes to read its web pages". */
+        /** "Moth: needs you, waiting for your yes to read its web pages"; the state's word is never said twice. */
         val line: String
-            get() = "$name: ${WORDS[state]}" + if (canStop && doing.isNotEmpty()) ", $doing" else ""
+            get() {
+                val word = WORDS[state].orEmpty()
+                return "$name: " + when {
+                    !canStop || doing.isEmpty() -> word
+                    doing.startsWith(word) -> doing
+                    else -> "$word, $doing"
+                }
+            }
     }
 
     /** What the face is given: who, how each stands, and how long that may be shown. */

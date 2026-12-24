@@ -43,16 +43,19 @@ assert.deepEqual(seeMoreLines({}), ["No more detail was kept for this one."]);
 // Mini agents at work (2026-12-24): each one's state in words, and a Stop only
 // while it can still help. The phone says the same (MiniAgentsTest.kt).
 const mini = { active: true, state: "running", items: [
-  { n: 1, name: "Fox", state: "working", doing: "writing its part" },
+  { n: 1, name: "Fox", state: "working", doing: "working on your files" },
   { n: 2, name: "Moth", state: "needs_you", doing: "waiting for your yes to read its web pages" },
   { n: 3, name: "Sprout", state: "done", doing: "finished" }, { n: 4, name: "Box", state: "dancing" }] };
 assert.deepEqual(agentRows(mini).map((r) => [r.line, r.canStop]), [
-  ["Fox: working, writing its part", true],
+  ["Fox: working on your files", true],
   ["Moth: needs you, waiting for your yes to read its web pages", true],
   ["Sprout: finished", false],
 ]);
 assert.deepEqual(agentRows({ ...mini, active: false }), []);
 assert.deepEqual(agentRows(null), []);
+assert.equal(agentRows({ active: true, items: [{ n: 1, name: "Fox", state: "stuck", doing: "stuck, so it is trying another way" }] })[0].line,
+  "Fox: stuck, so it is trying another way");
+assert.equal(agentRows({ active: true, items: [{ n: 1, name: "Fox", state: "working", doing: "reading a file" }] })[0].line, "Fox: working, reading a file");
 {
   // Every state the PC can send has a word here, and the face knows it too.
   const { noteAgents, faceAgents } = await import("../src/jarvis-link.js");

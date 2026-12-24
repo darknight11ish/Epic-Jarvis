@@ -162,8 +162,10 @@ export function agentRows(agents) {
     .map((a) => {
       const rest = ["done", "failed", "stopped"].includes(a.state);
       const doing = rest ? "" : String(a.doing || "");
+      // "working on your files" already says working: the state's word is not said twice.
+      const word = AGENT_WORDS[a.state].toLowerCase();
       return { n: a.n, name: a.name, state: a.state, canStop: !rest,
-        line: `${a.name}: ${AGENT_WORDS[a.state].toLowerCase()}${doing ? `, ${doing}` : ""}` };
+        line: `${a.name}: ${doing.startsWith(word) ? doing : doing ? `${word}, ${doing}` : word}` };
     });
 }
 
