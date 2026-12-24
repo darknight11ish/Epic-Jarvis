@@ -978,7 +978,7 @@ _ASKS = tuple((k, _asks(p)) for k, p in (
              r"|who\s+(?:else\s+)?can\s+you\s+be(?:come)?|(?:list|name|show\s+me)\s+(?:all\s+)?(?:the|your)\s+(?:new\s+)?characters"),
 ))
 #: What Atlas has just said when a skin tone changed.
-_AFTER_SKIN = re.compile(r"(?:\bmy skin tone is|\b[Tt]he (?P<who>" + _NAMES + r")'s skin tone is|\bback to (?:my|their) own skin tone|\bskin tone:.* already)", re.I)
+_AFTER_SKIN = re.compile(r"(?:\bmy skin tone is|\b[Tt]he (?P<who>" + _NAMES + r")'s skin tone is|\bback to (?:my|the (?P<own>[a-z ]+)'s) own skin tone|\bskin tone:.* already)", re.I)
 _MOVE_ASK = re.compile(r"(?:(?P<do>do|show\s+me|show|perform|give\s+me|let\s+me\s+see|try|have|make|let)\s+)?(?:(?:the\s+)?(?P<who>" + _NAMES + r")(?:'s)?\s+)?"
                        r"(?P<x>[a-z ]+?)(?P<move>\s+(?:move|trick|thing))?")
 
@@ -1022,7 +1022,7 @@ def _wear_word(words: str) -> Optional[str]:
 
 
 _A_BIT = r"(?:(?:just\s+|only\s+)?(?:a\s+)?(?:tiny\s+|little\s+|wee\s+)?(?:bit|little|touch|shade|tad|step|notch|hair)\s+|one\s+(?:shade|step|notch)\s+|slightly\s+|just\s+|even\s+|still\s+|some\s+)?"
-_A_LOT = r"(?P<lot>(?:much|way|far|a\s+lot|lots|two\s+(?:shades|steps|notches)|quite\s+a\s+bit)\s+)?"
+_A_LOT = r"(?P<lot>(?:much|way|far|(?:a\s+)?lot|lots|two\s+(?:shades|steps|notches)|quite\s+a\s+bit)\s+)?"
 _STEP = re.compile(_A_BIT + _A_LOT + r"(?:(?P<dark>darker|deeper|browner|more\s+tan(?:ned)?|tanner|less\s+(?:light|pale|fair))"
                    r"|(?P<light>lighter|paler|fairer|less\s+(?:dark|deep|tan(?:ned)?))|(?P<warm>warmer|more\s+golden|less\s+cool)|(?P<cool>cooler|rosier|less\s+warm))")
 
@@ -1173,7 +1173,7 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
             return _skin_said(m["whom"] or "", tone)
     after = _AFTER_SKIN.search(str(said or ""))
     if after:
-        who = (after["who"] or "").lower()
+        who = (after["who"] or after["own"] or "").lower()
         if re.fullmatch(r"(?:back\s+to\s+normal|(?:go\s+)?back\s+to\s+(?:how\s+(?:it\s+was|you\s+were)\s+drawn|your\s+own)|put\s+it\s+back\s+to\s+normal)", s):
             return _skin_said(who, "own")
         x = re.sub(r"^(?:(?:now|ok|okay|no|hmm|and|go|make\s+(?:it|that)|try)\s*,?\s+)+", "", s)
@@ -1443,7 +1443,12 @@ def act(body: dict) -> tuple:
                      "own special thing\"."}
     body, who = {k: v for k, v in body.items() if k != "for"}, str(body.get("for") or "")
     code, out = _act(body)
-    return code, {**out, "said": out["said"] + _aside(body, who)} if out.get("ok") and out.get("said") else out
+    said = str(out.get("said") or "")
+    key = next(iter(body), "")
+    if key.startswith("skin_") and shown_face() and key[5:] != shown_face():
+        name = CHARACTERS[key[5:]]                      # not its own skin it is talking about
+        said = said.replace("My skin tone is", f"The {name}'s skin tone is").replace("my own skin tone", f"the {name}'s own skin tone")
+    return code, {**out, "said": said + _aside(body, who)} if out.get("ok") and out.get("said") else out
 
 
 def _act(body: dict) -> tuple:

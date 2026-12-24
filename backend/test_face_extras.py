@@ -286,6 +286,7 @@ EVERYDAY = (
     ("make her skin a touch lighter", "archivist", "skin_archivist", "7n"), ("darker skin please", "keystone", "skin_keystone", "6n"),
     ("I'd like a warmer skin tone", "navigator", "skin_navigator", "6w"), ("make yourself slightly lighter", "headliner", "skin_headliner", "3n"),
     ("give the steward deep warm skin", "steward", "skin_steward", "8w"), ("make your skin two shades darker", "steward", "skin_steward", "6n"),
+    ("make your skin a lot darker", "steward", "skin_steward", "6n"),
     ("change the breakwater's skin tone to brown", "breakwater", "skin_breakwater", "6n"),
     ("put a scarf on the knight", "knight", "item", "scarf"), ("throw on some headphones", "headliner", "item", "phones"),
     ("put your beanie on", "whiz", "item", "beanie"), ("wear your crown", "knight", "item", "own"), ("give the oracle glasses", "oracle", "item", "glasses"),
@@ -361,6 +362,10 @@ r = door("make your skin a bit darker", True)
 for text, want in (("a bit darker", "6n"), ("even darker", "7n"), ("too dark", "6n"), ("make it warmer", "6w"), ("back to normal", "own")):
     r = door(text, True, r.reply)
     check(f"right after: {text}", r is not None and FE.options()["skin_steward"] == want, (r and r.reply, FE.options()["skin_steward"]))
+r = door("make the whiz a bit darker", True)
+check("somebody else's tone is said as theirs", r.reply.startswith("The whiz's skin tone is"), r.reply)
+door("a bit lighter", True, r.reply)
+check("and the next small step is still theirs", (FE.options()["skin_whiz"], FE.options()["skin_steward"]) == ("6n", "own"))
 check("on its own, \"a bit darker\" could be the lights or the screen", FE.hear("a bit darker") is None and FE.hear("make it darker") is None)
 
 #: Being one of them, by everyday words.
