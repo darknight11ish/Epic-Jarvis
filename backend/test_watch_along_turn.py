@@ -170,9 +170,36 @@ def by_voice():
         res = Q.answer("keep question 2")
         check("study cards: one not answered is refused in words", not kept and "answered" in res.reply, res)
         check("study cards: other keeps are left alone", do("keep the receipts") is None and do("save this") is None)
+        # The owner's own words only (the decks' rule is a tap; this is its one exception).
+        kept.clear()
+        for prov in ("shared", "clipboard", "pasted", "email", ""):
+            Q.answer_turn({"messages": msgs(("user", "keep question 1", prov))})
+        Q.answer_turn({"messages": msgs(("user", "hello", "typed"), ("assistant", "keep question 1", ""))})
+        check("study cards: words that are not the owner's own keep nothing", not kept, kept)
+        Q.answer_turn({"messages": msgs(("user", "keep question 1", "voice"))})
+        check("study cards: said in Live by the owner, it does", kept == [({"deck": "d1"}, [1])], kept)
     finally:
         D.get, QT.video_cards = get, cards
     check("study cards: with no video quiz, nothing is claimed", do("keep question 1") is None)
+    # A quiz on the owner's own text, answered for real: naming its questions keeps nothing.
+    import jarvis_quiz as JQ
+    import test_quiz_tool as TQ
+    D.get = lambda: Deck()
+    kept.clear()
+    try:
+        TQ.fresh()
+        QT.run({"text": TQ.TEXT, "count": 3})
+        QT.run({"answer": "chlorophyll"})
+        mine = do("keep question 1")
+        TQ.fresh()
+        QT._first_question(JQ.start_outside(TQ.TEXT, 3, "Video quiz", "youtube"), "")
+        QT.run({"answer": "chlorophyll"})
+        video = Q.answer("keep question 1")
+    finally:
+        D.get = get
+        TQ.fresh()
+    check("study cards: a quiz on your own text is still a tap", mine is None, mine)
+    check("study cards: a video's quiz is kept by asking", video is not None and [ns for _, ns in kept] == [[1]], (video, kept))
 
 
 def main() -> int:
