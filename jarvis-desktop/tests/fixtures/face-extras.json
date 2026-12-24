@@ -12,6 +12,11 @@
     "detail": "Pick a thing to wear and a place, or leave both to Atlas."
    },
    {
+    "id": "person",
+    "title": "The character itself",
+    "detail": "Only the fifteen characters have these."
+   },
+   {
     "id": "choose",
     "title": "When Atlas chooses",
     "detail": "What it may go by when you pick \"Let Atlas choose\"."
@@ -168,6 +173,66 @@
       "label": "Treasure cave"
      },
      {
+      "id": "study",
+      "label": "The study"
+     },
+     {
+      "id": "archive",
+      "label": "The great archive"
+     },
+     {
+      "id": "nightsea",
+      "label": "The night sea"
+     },
+     {
+      "id": "stones",
+      "label": "The standing stones"
+     },
+     {
+      "id": "cavern",
+      "label": "The crystal cavern"
+     },
+     {
+      "id": "hall",
+      "label": "The castle hall"
+     },
+     {
+      "id": "wreck",
+      "label": "The old wreck"
+     },
+     {
+      "id": "seawall",
+      "label": "The sea wall"
+     },
+     {
+      "id": "quarry",
+      "label": "The floating quarry"
+     },
+     {
+      "id": "garage",
+      "label": "The garage lab"
+     },
+     {
+      "id": "cloudsea",
+      "label": "The sea of clouds"
+     },
+     {
+      "id": "puddles",
+      "label": "Puddle lane"
+     },
+     {
+      "id": "stage",
+      "label": "The main stage"
+     },
+     {
+      "id": "temple",
+      "label": "The temple steps"
+     },
+     {
+      "id": "orbital",
+      "label": "The orbital deck"
+     },
+     {
       "id": "atlas",
       "label": "Let Atlas choose"
      }
@@ -181,6 +246,1215 @@
     "kind": "switch",
     "default": true,
     "value": true
+   },
+   {
+    "id": "orb",
+    "section": "person",
+    "label": "Hold a glowing orb",
+    "detail": "In the color of what Atlas is doing, as the animals do. Off, their hands are free.",
+    "kind": "switch",
+    "default": false,
+    "value": false,
+    "faces": [
+     "steward",
+     "archivist",
+     "navigator",
+     "oracle",
+     "prism",
+     "knight",
+     "breakwater",
+     "keystone",
+     "diver",
+     "whiz",
+     "moonherald",
+     "rainmaker",
+     "headliner",
+     "olympian",
+     "vanguard"
+    ]
+   },
+   {
+    "id": "skin_steward",
+    "section": "person",
+    "label": "Skin tone: steward",
+    "detail": "Face, ears, neck and hands. Kept for this one only.",
+    "kind": "choice",
+    "default": "own",
+    "value": "own",
+    "faces": [
+     "steward"
+    ],
+    "choices": [
+     {
+      "id": "own",
+      "label": "Their own",
+      "swatch": ""
+     },
+     {
+      "id": "1w",
+      "label": "Very light, warm",
+      "swatch": "#fad8b4"
+     },
+     {
+      "id": "2w",
+      "label": "Light, warm",
+      "swatch": "#f3c69d"
+     },
+     {
+      "id": "3w",
+      "label": "Light to medium, warm",
+      "swatch": "#e9b183"
+     },
+     {
+      "id": "4w",
+      "label": "Medium light, warm",
+      "swatch": "#d99b6b"
+     },
+     {
+      "id": "5w",
+      "label": "Medium, warm",
+      "swatch": "#c38255"
+     },
+     {
+      "id": "6w",
+      "label": "Medium deep, warm",
+      "swatch": "#a76b42"
+     },
+     {
+      "id": "7w",
+      "label": "Rich deep, warm",
+      "swatch": "#895434"
+     },
+     {
+      "id": "8w",
+      "label": "Deep, warm",
+      "swatch": "#6c4027"
+     },
+     {
+      "id": "9w",
+      "label": "Very deep, warm",
+      "swatch": "#502f1e"
+     },
+     {
+      "id": "10w",
+      "label": "Deepest, warm",
+      "swatch": "#3a2217"
+     },
+     {
+      "id": "1n",
+      "label": "Very light, neutral",
+      "swatch": "#f3d8c6"
+     },
+     {
+      "id": "2n",
+      "label": "Light, neutral",
+      "swatch": "#ecc6ac"
+     },
+     {
+      "id": "3n",
+      "label": "Light to medium, neutral",
+      "swatch": "#e2b190"
+     },
+     {
+      "id": "4n",
+      "label": "Medium light, neutral",
+      "swatch": "#d39b76"
+     },
+     {
+      "id": "5n",
+      "label": "Medium, neutral",
+      "swatch": "#bd825d"
+     },
+     {
+      "id": "6n",
+      "label": "Medium deep, neutral",
+      "swatch": "#a26b49"
+     },
+     {
+      "id": "7n",
+      "label": "Rich deep, neutral",
+      "swatch": "#855439"
+     },
+     {
+      "id": "8n",
+      "label": "Deep, neutral",
+      "swatch": "#69402b"
+     },
+     {
+      "id": "9n",
+      "label": "Very deep, neutral",
+      "swatch": "#4e2f21"
+     },
+     {
+      "id": "10n",
+      "label": "Deepest, neutral",
+      "swatch": "#382219"
+     },
+     {
+      "id": "1c",
+      "label": "Very light, cool",
+      "swatch": "#f3ced4"
+     },
+     {
+      "id": "2c",
+      "label": "Light, cool",
+      "swatch": "#ecbdb8"
+     },
+     {
+      "id": "3c",
+      "label": "Light to medium, cool",
+      "swatch": "#e2a99a"
+     },
+     {
+      "id": "4c",
+      "label": "Medium light, cool",
+      "swatch": "#d3947e"
+     },
+     {
+      "id": "5c",
+      "label": "Medium, cool",
+      "swatch": "#bd7c64"
+     },
+     {
+      "id": "6c",
+      "label": "Medium deep, cool",
+      "swatch": "#a2664e"
+     },
+     {
+      "id": "7c",
+      "label": "Rich deep, cool",
+      "swatch": "#85503d"
+     },
+     {
+      "id": "8c",
+      "label": "Deep, cool",
+      "swatch": "#693d2e"
+     },
+     {
+      "id": "9c",
+      "label": "Very deep, cool",
+      "swatch": "#4e2d23"
+     },
+     {
+      "id": "10c",
+      "label": "Deepest, cool",
+      "swatch": "#38201b"
+     }
+    ]
+   },
+   {
+    "id": "skin_archivist",
+    "section": "person",
+    "label": "Skin tone: archivist",
+    "detail": "Face, ears, neck and hands. Kept for this one only.",
+    "kind": "choice",
+    "default": "own",
+    "value": "own",
+    "faces": [
+     "archivist"
+    ],
+    "choices": [
+     {
+      "id": "own",
+      "label": "Their own",
+      "swatch": ""
+     },
+     {
+      "id": "1w",
+      "label": "Very light, warm",
+      "swatch": "#fad8b4"
+     },
+     {
+      "id": "2w",
+      "label": "Light, warm",
+      "swatch": "#f3c69d"
+     },
+     {
+      "id": "3w",
+      "label": "Light to medium, warm",
+      "swatch": "#e9b183"
+     },
+     {
+      "id": "4w",
+      "label": "Medium light, warm",
+      "swatch": "#d99b6b"
+     },
+     {
+      "id": "5w",
+      "label": "Medium, warm",
+      "swatch": "#c38255"
+     },
+     {
+      "id": "6w",
+      "label": "Medium deep, warm",
+      "swatch": "#a76b42"
+     },
+     {
+      "id": "7w",
+      "label": "Rich deep, warm",
+      "swatch": "#895434"
+     },
+     {
+      "id": "8w",
+      "label": "Deep, warm",
+      "swatch": "#6c4027"
+     },
+     {
+      "id": "9w",
+      "label": "Very deep, warm",
+      "swatch": "#502f1e"
+     },
+     {
+      "id": "10w",
+      "label": "Deepest, warm",
+      "swatch": "#3a2217"
+     },
+     {
+      "id": "1n",
+      "label": "Very light, neutral",
+      "swatch": "#f3d8c6"
+     },
+     {
+      "id": "2n",
+      "label": "Light, neutral",
+      "swatch": "#ecc6ac"
+     },
+     {
+      "id": "3n",
+      "label": "Light to medium, neutral",
+      "swatch": "#e2b190"
+     },
+     {
+      "id": "4n",
+      "label": "Medium light, neutral",
+      "swatch": "#d39b76"
+     },
+     {
+      "id": "5n",
+      "label": "Medium, neutral",
+      "swatch": "#bd825d"
+     },
+     {
+      "id": "6n",
+      "label": "Medium deep, neutral",
+      "swatch": "#a26b49"
+     },
+     {
+      "id": "7n",
+      "label": "Rich deep, neutral",
+      "swatch": "#855439"
+     },
+     {
+      "id": "8n",
+      "label": "Deep, neutral",
+      "swatch": "#69402b"
+     },
+     {
+      "id": "9n",
+      "label": "Very deep, neutral",
+      "swatch": "#4e2f21"
+     },
+     {
+      "id": "10n",
+      "label": "Deepest, neutral",
+      "swatch": "#382219"
+     },
+     {
+      "id": "1c",
+      "label": "Very light, cool",
+      "swatch": "#f3ced4"
+     },
+     {
+      "id": "2c",
+      "label": "Light, cool",
+      "swatch": "#ecbdb8"
+     },
+     {
+      "id": "3c",
+      "label": "Light to medium, cool",
+      "swatch": "#e2a99a"
+     },
+     {
+      "id": "4c",
+      "label": "Medium light, cool",
+      "swatch": "#d3947e"
+     },
+     {
+      "id": "5c",
+      "label": "Medium, cool",
+      "swatch": "#bd7c64"
+     },
+     {
+      "id": "6c",
+      "label": "Medium deep, cool",
+      "swatch": "#a2664e"
+     },
+     {
+      "id": "7c",
+      "label": "Rich deep, cool",
+      "swatch": "#85503d"
+     },
+     {
+      "id": "8c",
+      "label": "Deep, cool",
+      "swatch": "#693d2e"
+     },
+     {
+      "id": "9c",
+      "label": "Very deep, cool",
+      "swatch": "#4e2d23"
+     },
+     {
+      "id": "10c",
+      "label": "Deepest, cool",
+      "swatch": "#38201b"
+     }
+    ]
+   },
+   {
+    "id": "skin_navigator",
+    "section": "person",
+    "label": "Skin tone: navigator",
+    "detail": "Face, ears, neck and hands. Kept for this one only.",
+    "kind": "choice",
+    "default": "own",
+    "value": "own",
+    "faces": [
+     "navigator"
+    ],
+    "choices": [
+     {
+      "id": "own",
+      "label": "Their own",
+      "swatch": ""
+     },
+     {
+      "id": "1w",
+      "label": "Very light, warm",
+      "swatch": "#fad8b4"
+     },
+     {
+      "id": "2w",
+      "label": "Light, warm",
+      "swatch": "#f3c69d"
+     },
+     {
+      "id": "3w",
+      "label": "Light to medium, warm",
+      "swatch": "#e9b183"
+     },
+     {
+      "id": "4w",
+      "label": "Medium light, warm",
+      "swatch": "#d99b6b"
+     },
+     {
+      "id": "5w",
+      "label": "Medium, warm",
+      "swatch": "#c38255"
+     },
+     {
+      "id": "6w",
+      "label": "Medium deep, warm",
+      "swatch": "#a76b42"
+     },
+     {
+      "id": "7w",
+      "label": "Rich deep, warm",
+      "swatch": "#895434"
+     },
+     {
+      "id": "8w",
+      "label": "Deep, warm",
+      "swatch": "#6c4027"
+     },
+     {
+      "id": "9w",
+      "label": "Very deep, warm",
+      "swatch": "#502f1e"
+     },
+     {
+      "id": "10w",
+      "label": "Deepest, warm",
+      "swatch": "#3a2217"
+     },
+     {
+      "id": "1n",
+      "label": "Very light, neutral",
+      "swatch": "#f3d8c6"
+     },
+     {
+      "id": "2n",
+      "label": "Light, neutral",
+      "swatch": "#ecc6ac"
+     },
+     {
+      "id": "3n",
+      "label": "Light to medium, neutral",
+      "swatch": "#e2b190"
+     },
+     {
+      "id": "4n",
+      "label": "Medium light, neutral",
+      "swatch": "#d39b76"
+     },
+     {
+      "id": "5n",
+      "label": "Medium, neutral",
+      "swatch": "#bd825d"
+     },
+     {
+      "id": "6n",
+      "label": "Medium deep, neutral",
+      "swatch": "#a26b49"
+     },
+     {
+      "id": "7n",
+      "label": "Rich deep, neutral",
+      "swatch": "#855439"
+     },
+     {
+      "id": "8n",
+      "label": "Deep, neutral",
+      "swatch": "#69402b"
+     },
+     {
+      "id": "9n",
+      "label": "Very deep, neutral",
+      "swatch": "#4e2f21"
+     },
+     {
+      "id": "10n",
+      "label": "Deepest, neutral",
+      "swatch": "#382219"
+     },
+     {
+      "id": "1c",
+      "label": "Very light, cool",
+      "swatch": "#f3ced4"
+     },
+     {
+      "id": "2c",
+      "label": "Light, cool",
+      "swatch": "#ecbdb8"
+     },
+     {
+      "id": "3c",
+      "label": "Light to medium, cool",
+      "swatch": "#e2a99a"
+     },
+     {
+      "id": "4c",
+      "label": "Medium light, cool",
+      "swatch": "#d3947e"
+     },
+     {
+      "id": "5c",
+      "label": "Medium, cool",
+      "swatch": "#bd7c64"
+     },
+     {
+      "id": "6c",
+      "label": "Medium deep, cool",
+      "swatch": "#a2664e"
+     },
+     {
+      "id": "7c",
+      "label": "Rich deep, cool",
+      "swatch": "#85503d"
+     },
+     {
+      "id": "8c",
+      "label": "Deep, cool",
+      "swatch": "#693d2e"
+     },
+     {
+      "id": "9c",
+      "label": "Very deep, cool",
+      "swatch": "#4e2d23"
+     },
+     {
+      "id": "10c",
+      "label": "Deepest, cool",
+      "swatch": "#38201b"
+     }
+    ]
+   },
+   {
+    "id": "skin_breakwater",
+    "section": "person",
+    "label": "Skin tone: breakwater",
+    "detail": "Face, ears, neck and hands. Kept for this one only.",
+    "kind": "choice",
+    "default": "own",
+    "value": "own",
+    "faces": [
+     "breakwater"
+    ],
+    "choices": [
+     {
+      "id": "own",
+      "label": "Their own",
+      "swatch": ""
+     },
+     {
+      "id": "1w",
+      "label": "Very light, warm",
+      "swatch": "#fad8b4"
+     },
+     {
+      "id": "2w",
+      "label": "Light, warm",
+      "swatch": "#f3c69d"
+     },
+     {
+      "id": "3w",
+      "label": "Light to medium, warm",
+      "swatch": "#e9b183"
+     },
+     {
+      "id": "4w",
+      "label": "Medium light, warm",
+      "swatch": "#d99b6b"
+     },
+     {
+      "id": "5w",
+      "label": "Medium, warm",
+      "swatch": "#c38255"
+     },
+     {
+      "id": "6w",
+      "label": "Medium deep, warm",
+      "swatch": "#a76b42"
+     },
+     {
+      "id": "7w",
+      "label": "Rich deep, warm",
+      "swatch": "#895434"
+     },
+     {
+      "id": "8w",
+      "label": "Deep, warm",
+      "swatch": "#6c4027"
+     },
+     {
+      "id": "9w",
+      "label": "Very deep, warm",
+      "swatch": "#502f1e"
+     },
+     {
+      "id": "10w",
+      "label": "Deepest, warm",
+      "swatch": "#3a2217"
+     },
+     {
+      "id": "1n",
+      "label": "Very light, neutral",
+      "swatch": "#f3d8c6"
+     },
+     {
+      "id": "2n",
+      "label": "Light, neutral",
+      "swatch": "#ecc6ac"
+     },
+     {
+      "id": "3n",
+      "label": "Light to medium, neutral",
+      "swatch": "#e2b190"
+     },
+     {
+      "id": "4n",
+      "label": "Medium light, neutral",
+      "swatch": "#d39b76"
+     },
+     {
+      "id": "5n",
+      "label": "Medium, neutral",
+      "swatch": "#bd825d"
+     },
+     {
+      "id": "6n",
+      "label": "Medium deep, neutral",
+      "swatch": "#a26b49"
+     },
+     {
+      "id": "7n",
+      "label": "Rich deep, neutral",
+      "swatch": "#855439"
+     },
+     {
+      "id": "8n",
+      "label": "Deep, neutral",
+      "swatch": "#69402b"
+     },
+     {
+      "id": "9n",
+      "label": "Very deep, neutral",
+      "swatch": "#4e2f21"
+     },
+     {
+      "id": "10n",
+      "label": "Deepest, neutral",
+      "swatch": "#382219"
+     },
+     {
+      "id": "1c",
+      "label": "Very light, cool",
+      "swatch": "#f3ced4"
+     },
+     {
+      "id": "2c",
+      "label": "Light, cool",
+      "swatch": "#ecbdb8"
+     },
+     {
+      "id": "3c",
+      "label": "Light to medium, cool",
+      "swatch": "#e2a99a"
+     },
+     {
+      "id": "4c",
+      "label": "Medium light, cool",
+      "swatch": "#d3947e"
+     },
+     {
+      "id": "5c",
+      "label": "Medium, cool",
+      "swatch": "#bd7c64"
+     },
+     {
+      "id": "6c",
+      "label": "Medium deep, cool",
+      "swatch": "#a2664e"
+     },
+     {
+      "id": "7c",
+      "label": "Rich deep, cool",
+      "swatch": "#85503d"
+     },
+     {
+      "id": "8c",
+      "label": "Deep, cool",
+      "swatch": "#693d2e"
+     },
+     {
+      "id": "9c",
+      "label": "Very deep, cool",
+      "swatch": "#4e2d23"
+     },
+     {
+      "id": "10c",
+      "label": "Deepest, cool",
+      "swatch": "#38201b"
+     }
+    ]
+   },
+   {
+    "id": "skin_keystone",
+    "section": "person",
+    "label": "Skin tone: keystone",
+    "detail": "Face, ears, neck and hands. Kept for this one only.",
+    "kind": "choice",
+    "default": "own",
+    "value": "own",
+    "faces": [
+     "keystone"
+    ],
+    "choices": [
+     {
+      "id": "own",
+      "label": "Their own",
+      "swatch": ""
+     },
+     {
+      "id": "1w",
+      "label": "Very light, warm",
+      "swatch": "#fad8b4"
+     },
+     {
+      "id": "2w",
+      "label": "Light, warm",
+      "swatch": "#f3c69d"
+     },
+     {
+      "id": "3w",
+      "label": "Light to medium, warm",
+      "swatch": "#e9b183"
+     },
+     {
+      "id": "4w",
+      "label": "Medium light, warm",
+      "swatch": "#d99b6b"
+     },
+     {
+      "id": "5w",
+      "label": "Medium, warm",
+      "swatch": "#c38255"
+     },
+     {
+      "id": "6w",
+      "label": "Medium deep, warm",
+      "swatch": "#a76b42"
+     },
+     {
+      "id": "7w",
+      "label": "Rich deep, warm",
+      "swatch": "#895434"
+     },
+     {
+      "id": "8w",
+      "label": "Deep, warm",
+      "swatch": "#6c4027"
+     },
+     {
+      "id": "9w",
+      "label": "Very deep, warm",
+      "swatch": "#502f1e"
+     },
+     {
+      "id": "10w",
+      "label": "Deepest, warm",
+      "swatch": "#3a2217"
+     },
+     {
+      "id": "1n",
+      "label": "Very light, neutral",
+      "swatch": "#f3d8c6"
+     },
+     {
+      "id": "2n",
+      "label": "Light, neutral",
+      "swatch": "#ecc6ac"
+     },
+     {
+      "id": "3n",
+      "label": "Light to medium, neutral",
+      "swatch": "#e2b190"
+     },
+     {
+      "id": "4n",
+      "label": "Medium light, neutral",
+      "swatch": "#d39b76"
+     },
+     {
+      "id": "5n",
+      "label": "Medium, neutral",
+      "swatch": "#bd825d"
+     },
+     {
+      "id": "6n",
+      "label": "Medium deep, neutral",
+      "swatch": "#a26b49"
+     },
+     {
+      "id": "7n",
+      "label": "Rich deep, neutral",
+      "swatch": "#855439"
+     },
+     {
+      "id": "8n",
+      "label": "Deep, neutral",
+      "swatch": "#69402b"
+     },
+     {
+      "id": "9n",
+      "label": "Very deep, neutral",
+      "swatch": "#4e2f21"
+     },
+     {
+      "id": "10n",
+      "label": "Deepest, neutral",
+      "swatch": "#382219"
+     },
+     {
+      "id": "1c",
+      "label": "Very light, cool",
+      "swatch": "#f3ced4"
+     },
+     {
+      "id": "2c",
+      "label": "Light, cool",
+      "swatch": "#ecbdb8"
+     },
+     {
+      "id": "3c",
+      "label": "Light to medium, cool",
+      "swatch": "#e2a99a"
+     },
+     {
+      "id": "4c",
+      "label": "Medium light, cool",
+      "swatch": "#d3947e"
+     },
+     {
+      "id": "5c",
+      "label": "Medium, cool",
+      "swatch": "#bd7c64"
+     },
+     {
+      "id": "6c",
+      "label": "Medium deep, cool",
+      "swatch": "#a2664e"
+     },
+     {
+      "id": "7c",
+      "label": "Rich deep, cool",
+      "swatch": "#85503d"
+     },
+     {
+      "id": "8c",
+      "label": "Deep, cool",
+      "swatch": "#693d2e"
+     },
+     {
+      "id": "9c",
+      "label": "Very deep, cool",
+      "swatch": "#4e2d23"
+     },
+     {
+      "id": "10c",
+      "label": "Deepest, cool",
+      "swatch": "#38201b"
+     }
+    ]
+   },
+   {
+    "id": "skin_whiz",
+    "section": "person",
+    "label": "Skin tone: whiz",
+    "detail": "Face, ears, neck and hands. Kept for this one only.",
+    "kind": "choice",
+    "default": "own",
+    "value": "own",
+    "faces": [
+     "whiz"
+    ],
+    "choices": [
+     {
+      "id": "own",
+      "label": "Their own",
+      "swatch": ""
+     },
+     {
+      "id": "1w",
+      "label": "Very light, warm",
+      "swatch": "#fad8b4"
+     },
+     {
+      "id": "2w",
+      "label": "Light, warm",
+      "swatch": "#f3c69d"
+     },
+     {
+      "id": "3w",
+      "label": "Light to medium, warm",
+      "swatch": "#e9b183"
+     },
+     {
+      "id": "4w",
+      "label": "Medium light, warm",
+      "swatch": "#d99b6b"
+     },
+     {
+      "id": "5w",
+      "label": "Medium, warm",
+      "swatch": "#c38255"
+     },
+     {
+      "id": "6w",
+      "label": "Medium deep, warm",
+      "swatch": "#a76b42"
+     },
+     {
+      "id": "7w",
+      "label": "Rich deep, warm",
+      "swatch": "#895434"
+     },
+     {
+      "id": "8w",
+      "label": "Deep, warm",
+      "swatch": "#6c4027"
+     },
+     {
+      "id": "9w",
+      "label": "Very deep, warm",
+      "swatch": "#502f1e"
+     },
+     {
+      "id": "10w",
+      "label": "Deepest, warm",
+      "swatch": "#3a2217"
+     },
+     {
+      "id": "1n",
+      "label": "Very light, neutral",
+      "swatch": "#f3d8c6"
+     },
+     {
+      "id": "2n",
+      "label": "Light, neutral",
+      "swatch": "#ecc6ac"
+     },
+     {
+      "id": "3n",
+      "label": "Light to medium, neutral",
+      "swatch": "#e2b190"
+     },
+     {
+      "id": "4n",
+      "label": "Medium light, neutral",
+      "swatch": "#d39b76"
+     },
+     {
+      "id": "5n",
+      "label": "Medium, neutral",
+      "swatch": "#bd825d"
+     },
+     {
+      "id": "6n",
+      "label": "Medium deep, neutral",
+      "swatch": "#a26b49"
+     },
+     {
+      "id": "7n",
+      "label": "Rich deep, neutral",
+      "swatch": "#855439"
+     },
+     {
+      "id": "8n",
+      "label": "Deep, neutral",
+      "swatch": "#69402b"
+     },
+     {
+      "id": "9n",
+      "label": "Very deep, neutral",
+      "swatch": "#4e2f21"
+     },
+     {
+      "id": "10n",
+      "label": "Deepest, neutral",
+      "swatch": "#382219"
+     },
+     {
+      "id": "1c",
+      "label": "Very light, cool",
+      "swatch": "#f3ced4"
+     },
+     {
+      "id": "2c",
+      "label": "Light, cool",
+      "swatch": "#ecbdb8"
+     },
+     {
+      "id": "3c",
+      "label": "Light to medium, cool",
+      "swatch": "#e2a99a"
+     },
+     {
+      "id": "4c",
+      "label": "Medium light, cool",
+      "swatch": "#d3947e"
+     },
+     {
+      "id": "5c",
+      "label": "Medium, cool",
+      "swatch": "#bd7c64"
+     },
+     {
+      "id": "6c",
+      "label": "Medium deep, cool",
+      "swatch": "#a2664e"
+     },
+     {
+      "id": "7c",
+      "label": "Rich deep, cool",
+      "swatch": "#85503d"
+     },
+     {
+      "id": "8c",
+      "label": "Deep, cool",
+      "swatch": "#693d2e"
+     },
+     {
+      "id": "9c",
+      "label": "Very deep, cool",
+      "swatch": "#4e2d23"
+     },
+     {
+      "id": "10c",
+      "label": "Deepest, cool",
+      "swatch": "#38201b"
+     }
+    ]
+   },
+   {
+    "id": "skin_headliner",
+    "section": "person",
+    "label": "Skin tone: headliner",
+    "detail": "Face, ears, neck and hands. Kept for this one only.",
+    "kind": "choice",
+    "default": "own",
+    "value": "own",
+    "faces": [
+     "headliner"
+    ],
+    "choices": [
+     {
+      "id": "own",
+      "label": "Their own",
+      "swatch": ""
+     },
+     {
+      "id": "1w",
+      "label": "Very light, warm",
+      "swatch": "#fad8b4"
+     },
+     {
+      "id": "2w",
+      "label": "Light, warm",
+      "swatch": "#f3c69d"
+     },
+     {
+      "id": "3w",
+      "label": "Light to medium, warm",
+      "swatch": "#e9b183"
+     },
+     {
+      "id": "4w",
+      "label": "Medium light, warm",
+      "swatch": "#d99b6b"
+     },
+     {
+      "id": "5w",
+      "label": "Medium, warm",
+      "swatch": "#c38255"
+     },
+     {
+      "id": "6w",
+      "label": "Medium deep, warm",
+      "swatch": "#a76b42"
+     },
+     {
+      "id": "7w",
+      "label": "Rich deep, warm",
+      "swatch": "#895434"
+     },
+     {
+      "id": "8w",
+      "label": "Deep, warm",
+      "swatch": "#6c4027"
+     },
+     {
+      "id": "9w",
+      "label": "Very deep, warm",
+      "swatch": "#502f1e"
+     },
+     {
+      "id": "10w",
+      "label": "Deepest, warm",
+      "swatch": "#3a2217"
+     },
+     {
+      "id": "1n",
+      "label": "Very light, neutral",
+      "swatch": "#f3d8c6"
+     },
+     {
+      "id": "2n",
+      "label": "Light, neutral",
+      "swatch": "#ecc6ac"
+     },
+     {
+      "id": "3n",
+      "label": "Light to medium, neutral",
+      "swatch": "#e2b190"
+     },
+     {
+      "id": "4n",
+      "label": "Medium light, neutral",
+      "swatch": "#d39b76"
+     },
+     {
+      "id": "5n",
+      "label": "Medium, neutral",
+      "swatch": "#bd825d"
+     },
+     {
+      "id": "6n",
+      "label": "Medium deep, neutral",
+      "swatch": "#a26b49"
+     },
+     {
+      "id": "7n",
+      "label": "Rich deep, neutral",
+      "swatch": "#855439"
+     },
+     {
+      "id": "8n",
+      "label": "Deep, neutral",
+      "swatch": "#69402b"
+     },
+     {
+      "id": "9n",
+      "label": "Very deep, neutral",
+      "swatch": "#4e2f21"
+     },
+     {
+      "id": "10n",
+      "label": "Deepest, neutral",
+      "swatch": "#382219"
+     },
+     {
+      "id": "1c",
+      "label": "Very light, cool",
+      "swatch": "#f3ced4"
+     },
+     {
+      "id": "2c",
+      "label": "Light, cool",
+      "swatch": "#ecbdb8"
+     },
+     {
+      "id": "3c",
+      "label": "Light to medium, cool",
+      "swatch": "#e2a99a"
+     },
+     {
+      "id": "4c",
+      "label": "Medium light, cool",
+      "swatch": "#d3947e"
+     },
+     {
+      "id": "5c",
+      "label": "Medium, cool",
+      "swatch": "#bd7c64"
+     },
+     {
+      "id": "6c",
+      "label": "Medium deep, cool",
+      "swatch": "#a2664e"
+     },
+     {
+      "id": "7c",
+      "label": "Rich deep, cool",
+      "swatch": "#85503d"
+     },
+     {
+      "id": "8c",
+      "label": "Deep, cool",
+      "swatch": "#693d2e"
+     },
+     {
+      "id": "9c",
+      "label": "Very deep, cool",
+      "swatch": "#4e2d23"
+     },
+     {
+      "id": "10c",
+      "label": "Deepest, cool",
+      "swatch": "#38201b"
+     }
+    ]
    },
    {
     "id": "by_work",
@@ -657,6 +1931,66 @@
    "dragon": {
     "id": "crown",
     "label": "Crown"
+   },
+   "steward": {
+    "id": "bowtie",
+    "label": "Black bow tie"
+   },
+   "archivist": {
+    "id": "gradcap",
+    "label": "Scholar's cap"
+   },
+   "navigator": {
+    "id": "bell",
+    "label": "Compass on a cord"
+   },
+   "oracle": {
+    "id": "garland",
+    "label": "Ivy garland"
+   },
+   "prism": {
+    "id": "starfish",
+    "label": "Evening star"
+   },
+   "knight": {
+    "id": "crown",
+    "label": "Tourney crown"
+   },
+   "breakwater": {
+    "id": "crown",
+    "label": "Storm crown"
+   },
+   "keystone": {
+    "id": "garland",
+    "label": "Homecoming garland"
+   },
+   "diver": {
+    "id": "lily",
+    "label": "Sea flower"
+   },
+   "whiz": {
+    "id": "propeller",
+    "label": "Propeller cap"
+   },
+   "moonherald": {
+    "id": "starfish",
+    "label": "Morning star"
+   },
+   "rainmaker": {
+    "id": "bell",
+    "label": "Weather bell"
+   },
+   "headliner": {
+    "id": "bowtie",
+    "label": "Studded bow tie"
+   },
+   "olympian": {
+    "id": "garland",
+    "label": "Olive garland"
+   },
+   "vanguard": {
+    "id": "bell",
+    "label": "Beacon collar"
    }
   },
   "extras": {
@@ -664,6 +1998,14 @@
     "item": "none",
     "place": "none",
     "place_moves": true,
+    "orb": false,
+    "skin_steward": "own",
+    "skin_archivist": "own",
+    "skin_navigator": "own",
+    "skin_breakwater": "own",
+    "skin_keystone": "own",
+    "skin_whiz": "own",
+    "skin_headliner": "own",
     "by_work": true,
     "by_weather": true,
     "by_hour": true,
@@ -805,7 +2147,22 @@
   "cat": "rooftops",
   "penguin": "aurora",
   "axolotl": "garden",
-  "dragon": "cave"
+  "dragon": "cave",
+  "steward": "study",
+  "archivist": "archive",
+  "navigator": "nightsea",
+  "oracle": "stones",
+  "prism": "cavern",
+  "knight": "hall",
+  "diver": "wreck",
+  "breakwater": "seawall",
+  "keystone": "quarry",
+  "whiz": "garage",
+  "moonherald": "cloudsea",
+  "rainmaker": "puddles",
+  "headliner": "stage",
+  "olympian": "temple",
+  "vanguard": "orbital"
  },
  "wears": {
   "new_year": "party",

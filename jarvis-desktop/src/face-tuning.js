@@ -27,6 +27,8 @@ export const FACE_TUNING_KEY = "jarvis.faceTuning";
  * (`QualityTier` in FaceBudget.kt) - tests/continuity.mjs holds all three
  * together. The lowest is "Lower", not "Battery saver": the phone already has
  * a Battery saver switch. Each note is the one-line cost of that level.
+ * Ultra is the PC's alone (spec `desktop_only_levels`, 2026-12-24): only ever
+ * picked by hand, and only the fifteen characters have a drawing for it.
  */
 export const QUALITIES = [
   { id: "low", label: "Lower",
@@ -37,6 +39,10 @@ export const QUALITIES = [
     note: "Sharp. A fair amount of work for the graphics chip." },
   { id: "max", label: "Maximum",
     note: "The sharpest edges. The most work for the graphics chip, and the most battery and heat." },
+  { id: "ultra", label: "Ultra",
+    note: "For a strong graphics card. The fifteen characters get smooth edges inside the picture as well as round it, "
+      + "and fuller shadows; the animals look as they do at Maximum. It is three to five times the work of Maximum, on "
+      + "the card that also runs your screen and some of Atlas's AI, so Auto adjust never picks it." },
 ];
 
 /** The frame-rate choices (spec `frame_rate.targets`). 30 and 90 joined on 2026-09-28. */

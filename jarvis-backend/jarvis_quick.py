@@ -25003,7 +25003,8 @@ def _feature_guide_body(s: str, raw: str, said_guide: bool) -> Optional[Intent]:
 
 #: What "the animal" may be called: the word itself, one of the four, or the robot.
 _BEAST = (r"(?:the\s+|my\s+)?(?:animal|animals|animal\s+face|red\s+panda|panda|owl|sea\s+otter"
-          r"|otter|monkey|robot|cat|penguin|axolotl|dragon)")
+          r"|otter|monkey|robot|cat|penguin|axolotl|dragon|steward|archivist|navigator|oracle|prism|knight"
+          r"|breakwater|keystone|diver|whiz|moon\s+herald|rainmaker|headliner|olympian|vanguard)")
 _BEASTS = _BEAST + r"(?:'s|s')?"
 #: The face itself may be named too, for the per-device look ("make the face
 #: sharper", "make the face smaller") - the robot and the other faces have

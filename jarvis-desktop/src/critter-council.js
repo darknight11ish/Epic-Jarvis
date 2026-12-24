@@ -684,4 +684,16 @@
                       council: true };
   }
   for (const [id, K] of LIST) makeOne(id, K);
+
+  /**
+   * How a character is framed when its picture is `size` wide (CSS pixels, the
+   * phone's dp): [zoom, how far up the middle of the frame moves]. They stand
+   * where the animals sit, so in a small round window a whole figure would
+   * leave a face a few pixels wide: under 200 the frame closes in, from the
+   * waist up at 120 to the head and shoulders at 44. Hats stay inside it.
+   */
+  C.councilFrame = (size) => {
+    const k = clamp(Math.log(200 / Math.max(size, 1)) / Math.log(200 / 44), 0, 1), z = 1 + 1.6 * k;
+    return [z, Math.max(0, 0.945 - 1 / z)];
+  };
 })(typeof globalThis !== "undefined" ? globalThis : this);

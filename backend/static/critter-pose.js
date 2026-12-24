@@ -559,6 +559,9 @@
       attention: o.attention == null ? 1 : w(o.attention),
       nodAt: at(o.ackNod), glowAt: at(o.ackGlow), focusEndAt: at(o.focusEnd),
       arrive: -1,
+      // The fifteen characters' own (critter-council.js): how much of the orb
+      // there is, and what is worn (its id).
+      orb: w(o.orb), worn: o.worn || "",
       _n: 1,
     };
   }
@@ -1717,6 +1720,8 @@
     // by slowBy() - the owl's floating orb does not doze off or wake with
     // the owl.
     const CUT = keys.map((k) => (halflives[k] && typeof halflives[k][2] === "number" ? halflives[k][2] : null));
+    // "short" in its place: an angle that settles whichever way round is shorter.
+    const SHORT = keys.map((k) => (halflives[k] && halflives[k][2] === "short" ? 1 : 0));
     const OWN = keys.map((k) => (halflives[k] && halflives[k][3] ? 1 : 0));
     // Past eight half-lives what is left is under a five-thousandth.
     const longest = 8 * Math.max(...HL);
@@ -1770,6 +1775,9 @@
         let v0 = ((on[0][key] - on[1][key]) - (nwA[key] - nwB[key])) / FD;
         if (CUT[j] !== null) {
           x0 = below(on[0][key], CUT[j]) - below(nwA[key], CUT[j]);
+          v0 = (turn(on[0][key] - on[1][key]) - turn(nwA[key] - nwB[key])) / FD;
+        } else if (SHORT[j]) {
+          x0 = turn(x0);
           v0 = (turn(on[0][key] - on[1][key]) - turn(nwA[key] - nwB[key])) / FD;
         }
         outA[key] = cur[key] + offset(x0, v0, hl, B[j], s);

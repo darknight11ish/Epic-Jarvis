@@ -72,7 +72,8 @@ plus these files:
         (PWA Slice 3b's home-screen files),
         faces.html and the scripts and stylesheet it loads - its <script src>s
         (critter-cubs.js, face-scene.js and critters-wear-gen.js since
-        2026-12-22), face-studio.js and face-studio.css (its own window only),
+        2026-12-22, critter-council.js and critters-council-gen.js
+        since 2026-12-24), face-studio.js and face-studio.css (its own window only),
         face-words.js and jarvis-link.js which its inline script imports, and
         card-words.js and replace-confirm.js which jarvis-link.js imports
         (the browser HUD's face, 2026-10-25: the owner chose to serve it),

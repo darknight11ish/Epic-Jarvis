@@ -752,6 +752,53 @@ def tight(text):
     return re.sub(r"\n\s*\n+", "\n", re.sub(r"[ \t]*//[^\n]*", "", text))
 
 
+# ULTRA (the PC's level above Maximum, 2026-12-24), for the fifteen's fuller
+# drawings only: swaps in the text of a full drawing, made by the PC when the
+# level is first used (faces.html councilSource) - kept as swaps so the file
+# does not carry every drawing twice. The shadow is cast by the whole figure,
+# hands, hair and props, in smaller steps; and where two parts meet, the
+# daylight and the light from the ground are shaded softly (five steps out
+# along the normal). The 3x3 samples a pixel are the host's (face-pace.js).
+ULTRA = [
+    ("""    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+""", """    float res = 1.0;
+    float t = 0.02;
+    for (int i = 0; i < 40; i++) {
+        float h = map(ro + rd * t);
+        res = min(res, 9.0 * h / t);
+        t += clamp(h * 0.8, 0.012, 0.16);
+        if (res < 0.004 || t > 2.2) break;
+    }
+    res = clamp(res, 0.0, 1.0);
+    return res * res * (3.0 - 2.0 * res);
+}
+float creaseShade(float3 p, float3 n) {
+    float o = 0.0;
+    float k = 1.0;
+    for (int i = 1; i < 6; i++) {
+        float e = 0.018 * float(i);
+        o += k * (e - map(p + n * e));
+        k *= 0.72;
+    }
+    return clamp(1.0 - 3.4 * o, 0.0, 1.0);
+}
+"""),
+    ("    float3 ol = uOrb.xyz - pos;\n",
+     "    float ao = uNoShadow > 0.5 ? 1.0 : mix(0.42, 1.0, creaseShade(pos, n));\n    float3 ol = uOrb.xyz - pos;\n"),
+    ("skyCol * (0.6 + 0.4 * n.y) +", "ao * skyCol * (0.6 + 0.4 * n.y) +"),
+    ("groundCol * (0.5 - 0.5 * n.y) +", "ao * groundCol * (0.5 - 0.5 * n.y) +"),
+]
+
+
 def full(face_id):
     """The PC's fuller drawing of one of the fifteen."""
     parts = [(CRITTERS / f).read_text(encoding="utf-8") for f in ("common_head.sksl", f"full/{face_id}.sksl", "common_tail.sksl")]
@@ -860,8 +907,11 @@ def build():
             big = full(face_id)
             if len(MARCH_LINE.findall(big)) != 1:
                 sys.exit(f"full/{face_id}: needs exactly one 'const int MARCH_STEPS = N;'")
-            full_rows.append(f"  {face_id}: "
-                             + json.dumps(tight(MARCH_LINE.sub(f"const int MARCH_STEPS = {FULL_STEPS};", big))) + ",\n")
+            big = tight(MARCH_LINE.sub(f"const int MARCH_STEPS = {FULL_STEPS};", big))
+            for old, _new in ULTRA:
+                if big.count(old) != 1:
+                    sys.exit(f"full/{face_id}: ULTRA expects this once: {old[:60]!r}")
+            full_rows.append(f"  {face_id}: " + json.dumps(big) + ",\n")
         else:
             js_rows.append(f"  {face_id}: {json.dumps(glsl)},\n")
         kt_rows.append(f'    const val {const} = """{agsl}"""\n')
@@ -878,8 +928,9 @@ def build():
         "// Do not edit: edit the .sksl and re-run `python3 tools/gen_critters.py`.\n"
         "// Each of the fifteen characters twice: `small`, the phone's drawing, whole; and\n"
         "// `full`, the PC's own, which is head + full[id] + main (critter(p) as the animals').\n"
+        "// `ultra`: [old, new] text swaps that make a full one the Ultra level's.\n"
         "window.JARVIS_COUNCIL = Object.freeze({\n"
-        f" head: {json.dumps(GLSL_HEAD)},\n main: {json.dumps(GLSL_MAIN)},\n"
+        f" head: {json.dumps(GLSL_HEAD)},\n main: {json.dumps(GLSL_MAIN)},\n ultra: {json.dumps(ULTRA)},\n"
         " small: {\n" + "".join(small_rows) + " },\n full: {\n" + "".join(full_rows) + " },\n});\n"
     )
     kt = (

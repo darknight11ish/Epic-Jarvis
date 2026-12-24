@@ -1216,6 +1216,23 @@ FACE_VOICES = {
     "penguin": {"name": "Penguin", "speaker": "bm_lewis", "speed": 1.15, "semitones": 3.0},
     "axolotl": {"name": "Axolotl", "speaker": "af_heart", "speed": 1.0, "semitones": 3.0},
     "dragon": {"name": "Dragon", "speaker": "bm_george", "speed": 1.0, "semitones": 2.0},
+    # The fifteen characters of 2026-12-24, the same way: a voice in both packs,
+    # picked to suit, no two alike; NOT heard or measured yet.
+    "steward": {"name": "Steward", "speaker": "bm_george", "speed": 1.0, "semitones": -1.0},
+    "archivist": {"name": "Archivist", "speaker": "bf_emma", "speed": 0.85, "semitones": -1.0},
+    "navigator": {"name": "Navigator", "speaker": "am_michael", "speed": 1.0, "semitones": -1.0},
+    "oracle": {"name": "Oracle", "speaker": "bm_lewis", "speed": 0.85, "semitones": -3.0},
+    "prism": {"name": "Prism", "speaker": "af_nicole", "speed": 1.0, "semitones": 2.5},
+    "knight": {"name": "Knight", "speaker": "bm_george", "speed": 1.0, "semitones": -2.5},
+    "breakwater": {"name": "Breakwater", "speaker": "am_michael", "speed": 0.85, "semitones": -2.5},
+    "keystone": {"name": "Keystone", "speaker": "bm_lewis", "speed": 1.0, "semitones": -1.5},
+    "diver": {"name": "Diver", "speaker": "am_michael", "speed": 1.0, "semitones": -2.0},
+    "whiz": {"name": "Whiz", "speaker": "am_michael", "speed": 1.15, "semitones": 2.5},
+    "moonherald": {"name": "Moon Herald", "speaker": "bf_isabella", "speed": 0.85, "semitones": -1.0},
+    "rainmaker": {"name": "Rainmaker", "speaker": "bf_emma", "speed": 1.0, "semitones": 3.5},
+    "headliner": {"name": "Headliner", "speaker": "af_sarah", "speed": 1.15, "semitones": -1.0},
+    "olympian": {"name": "Olympian", "speaker": "bm_george", "speed": 0.85, "semitones": -1.5},
+    "vanguard": {"name": "Vanguard", "speaker": "af_nicole", "speed": 1.0, "semitones": -1.0},
 }
 #: The pitch the owner may pick for an animal, in semitones ("steps" on
 #: screen): 3 deeper to 4 higher, in half steps.

@@ -50,6 +50,31 @@ NOTE = ("Kept on your PC and shared with your phone. Nothing here asks first: it
 
 ANIMALS = {"redpanda": "red panda", "monkey": "monkey", "pygmyowl": "pygmy owl", "seaotter": "sea otter",
            "robot": "robot", "cat": "cat", "penguin": "penguin", "axolotl": "axolotl", "dragon": "dragon"}
+#: The fifteen characters (the owner, 2026-12-24: "All fifteen"). They wear the
+#: same things, visit the same places and keep the same holidays; two options
+#: are theirs alone: an orb to hold (off: "I don't care much for the orbs, I
+#: want that as a customizable toggle") and, for the seven people, a skin tone.
+CHARACTERS = {"steward": "steward", "archivist": "archivist", "navigator": "navigator", "oracle": "oracle",
+              "prism": "prism", "knight": "knight", "breakwater": "breakwater", "keystone": "keystone", "diver": "diver",
+              "whiz": "whiz", "moonherald": "moon herald", "rainmaker": "rainmaker", "headliner": "headliner",
+              "olympian": "olympian", "vanguard": "vanguard"}
+PEOPLE = ("steward", "archivist", "navigator", "breakwater", "keystone", "whiz", "headliner")
+
+#: Skin: ten steps from very light to very deep, each warm, neutral or cool,
+#: kept as "5w". The apps work out the drawing's colour from these; what is
+#: here is the colour of the swatch.
+DEPTHS = ("Very light", "Light", "Light to medium", "Medium light", "Medium", "Medium deep", "Rich deep", "Deep",
+          "Very deep", "Deepest")
+UNDERTONES = (("w", "warm", (1.03, 1.0, .91)), ("n", "neutral", (1, 1, 1)), ("c", "cool", (1.0, .955, 1.07)))
+_TONES = ("f3d8c6", "ecc6ac", "e2b190", "d39b76", "bd825d", "a26b49", "855439", "69402b", "4e2f21", "382219")
+
+
+def swatch(tone: str) -> str:
+    """"5w" as "#rrggbb"; "" for "own" (as they were drawn)."""
+    if tone == "own":
+        return ""
+    k, base = next(u[2] for u in UNDERTONES if u[0] == tone[-1]), _TONES[int(tone[:-1]) - 1]
+    return "#" + "".join(f"{min(255, int(int(base[i * 2:i * 2 + 2], 16) * k[i] + .5)):02x}" for i in range(3))
 
 #: What it can wear: id -> (label, the other names it answers to). "own" is
 #: the one thing only that animal has (tools/gen_critters.py OWN).
@@ -66,7 +91,14 @@ WEAR = {
 OWN = {"redpanda": ("leafcrown", "leaf crown"), "monkey": ("garland", "flower garland"),
        "pygmyowl": ("gradcap", "graduation cap"), "seaotter": ("starfish", "starfish"),
        "robot": ("propeller", "propeller cap"), "cat": ("bell", "collar and bell"),
-       "penguin": ("bowtie", "bow tie"), "axolotl": ("lily", "water lily"), "dragon": ("crown", "crown")}
+       "penguin": ("bowtie", "bow tie"), "axolotl": ("lily", "water lily"), "dragon": ("crown", "crown"),
+       "steward": ("bowtie", "black bow tie"), "archivist": ("gradcap", "scholar's cap"),
+       "navigator": ("bell", "compass on a cord"), "oracle": ("garland", "ivy garland"),
+       "prism": ("starfish", "evening star"), "knight": ("crown", "tourney crown"),
+       "breakwater": ("crown", "storm crown"), "keystone": ("garland", "homecoming garland"),
+       "diver": ("lily", "sea flower"), "whiz": ("propeller", "propeller cap"), "moonherald": ("starfish", "morning star"),
+       "rainmaker": ("bell", "weather bell"), "headliner": ("bowtie", "studded bow tie"),
+       "olympian": ("garland", "olive garland"), "vanguard": ("bell", "beacon collar")}
 
 #: Where it can be: id -> (label, other names). face-scene.js paints each one.
 PLACES = {
@@ -88,10 +120,28 @@ PLACES = {
     "aurora": ("Northern lights", ("northern lights", "aurora", "ice", "arctic")),
     "garden": ("Underwater garden", ("underwater garden", "underwater", "coral reef", "reef")),
     "cave": ("Treasure cave", ("treasure cave", "cave", "treasure")),
+    "study": ("The study", ("study",)),
+    "archive": ("The great archive", ("great archive", "archive")),
+    "nightsea": ("The night sea", ("night sea", "sea at night")),
+    "stones": ("The standing stones", ("standing stones", "stone circle", "stones")),
+    "cavern": ("The crystal cavern", ("crystal cavern", "cavern", "crystals", "crystal cave")),
+    "hall": ("The castle hall", ("castle hall", "castle", "great hall")),
+    "wreck": ("The old wreck", ("old wreck", "wreck", "shipwreck")),
+    "seawall": ("The sea wall", ("sea wall", "seawall", "lighthouse", "storm")),
+    "quarry": ("The floating quarry", ("floating quarry", "quarry")),
+    "garage": ("The garage lab", ("garage lab", "garage", "lab")),
+    "cloudsea": ("The sea of clouds", ("sea of clouds", "clouds")),
+    "puddles": ("Puddle lane", ("puddle lane", "puddles")),
+    "stage": ("The main stage", ("main stage", "stage", "concert")),
+    "temple": ("The temple steps", ("temple steps", "temple")),
+    "orbital": ("The orbital deck", ("orbital deck", "orbital")),
     "atlas": ("Let Atlas choose", ()),
 }
 HOME = {"redpanda": "bamboo", "monkey": "waterfall", "pygmyowl": "oldtree", "seaotter": "kelp", "robot": "station",
-        "cat": "rooftops", "penguin": "aurora", "axolotl": "garden", "dragon": "cave"}
+        "cat": "rooftops", "penguin": "aurora", "axolotl": "garden", "dragon": "cave",
+        "steward": "study", "archivist": "archive", "navigator": "nightsea", "oracle": "stones", "prism": "cavern",
+        "knight": "hall", "diver": "wreck", "breakwater": "seawall", "keystone": "quarry", "whiz": "garage",
+        "moonherald": "cloudsea", "rainmaker": "puddles", "headliner": "stage", "olympian": "temple", "vanguard": "orbital"}
 
 #: The twelve holidays: id -> (label, other names, what it wears that day).
 HOLIDAYS = {
@@ -135,10 +185,14 @@ class Option:
     names: tuple = ()
     #: What Atlas says when it changes: a switch, (on, off).
     said: tuple = ()
+    #: The only faces it does anything on; empty: all that wear things. An app
+    #: shows it while one of them is the face.
+    faces: tuple = ()
 
 
 SECTIONS = (
     ("look", "What it wears and where it is", "Pick a thing to wear and a place, or leave both to Atlas."),
+    ("person", "The character itself", "Only the fifteen characters have these."),
     ("choose", "When Atlas chooses", "What it may go by when you pick \"Let Atlas choose\"."),
     ("holidays", "Holidays", "One special look for the day itself, the same on every animal. On unless you turn it off."),
     ("hang", "Hang out on my screen", "The face, or a small helper, keeps you company even when there is no work."),
@@ -152,6 +206,15 @@ def _c(table) -> tuple:
     return tuple((k, v[0], tuple(v[1])) for k, v in table.items())
 
 
+def _skin(face: str) -> Option:
+    name = CHARACTERS[face]
+    return Option("skin_" + face, "person", f"Skin tone: {name.title()}", "Face, ears, neck and hands. Kept for this one only.",
+                  "choice", "own",
+                  (("own", "Their own", ("their own", "own", "its own", "as drawn", "normal", "usual", "original")),
+                   *((f"{i}{u}", f"{d}, {n}", ()) for u, n, _k in UNDERTONES for i, d in enumerate(DEPTHS, 1))),
+                  (f"{name}'s skin tone", f"skin tone of the {name}", f"skin tone for the {name}"), faces=(face,))
+
+
 OPTIONS = (
     Option("item", "look", "Wearing", "Fitted to each animal in 3D. Every animal also has one thing only it can wear.",
            "choice", "none", _c(WEAR), ("outfit", "clothes", "hat", "costume")),
@@ -161,6 +224,12 @@ OPTIONS = (
            "Slow, small movement behind the face: water, leaves, snow. Off keeps the picture still.",
            "switch", True, (), ("gentle movement in places", "background movement", "movement in the background",
                                 "moving backgrounds"), ("the places move gently now", "the places are still pictures now")),
+
+    Option("orb", "person", "Hold a glowing orb",
+           "In the color of what Atlas is doing, as the animals do. Off, their hands are free.",
+           "switch", False, (), ("orb", "glowing orb", "holding an orb", "holding the orb", "characters orb"),
+           ("the characters hold their orb now", "the orb is put away"), faces=tuple(CHARACTERS)),
+    *(_skin(f) for f in PEOPLE),
 
     Option("by_work", "choose", "What Atlas is doing", "Reading, looking things up, code, a focus session, planning a trip.",
            "switch", True, (), ("choosing by work", "choosing by task", "outfits by task"),
@@ -586,7 +655,10 @@ def view() -> dict:
             "sections": [{"id": i, "title": t, "detail": d} for i, t, d in SECTIONS],
             "options": [{"id": o.id, "section": o.section, "label": o.label, "detail": o.detail, "kind": o.kind,
                          "default": o.default, "value": v[o.id],
-                         **({"choices": [{"id": c[0], "label": c[1]} for c in o.choices]} if o.choices else {})}
+                         **({"faces": list(o.faces)} if o.faces else {}),
+                         **({"choices": [{"id": c[0], "label": c[1],
+                                          **({"swatch": swatch(c[0])} if o.id.startswith("skin_") else {})}
+                                         for c in o.choices]} if o.choices else {})}
                         for o in OPTIONS],
             "own": {a: {"id": i, "label": w[0].upper() + w[1:]} for a, (i, w) in OWN.items()},
             "extras": public()}
@@ -607,10 +679,12 @@ def _said(o: Option, value) -> str:
     if o.id == "item":
         return {"none": "Took it off.", "atlas": "I'll pick what to wear.", "own": "Wearing my own special thing."}.get(
             value, f"Wearing the {_label(o, value).lower()}.")
+    if o.id.startswith("skin_"):
+        return "Back to my own skin tone." if value == "own" else f"My skin tone is {_label(o, value).lower()} now."
     if o.id == "place":
         return {"none": "Nothing behind me now.", "atlas": "I'll pick the place.", "home": "Home it is."}.get(
-            value, f"Off to the {_label(o, value).lower()}." if value not in ("space", "aurora", "bamboo") else
-            f"Off to {_label(o, value).lower()}.")
+            value, f"Off to {_label(o, value).lower()}." if value in ("space", "aurora", "bamboo", "puddles")
+            or _label(o, value).startswith("The ") else f"Off to the {_label(o, value).lower()}.")
     return f"{o.label}: {_label(o, value).lower()}."
 
 
@@ -662,14 +736,18 @@ def do_trick() -> tuple:
 
 
 #: What "remove all the extras" turns off: everything ADDED round the face.
-EXTRAS_OFF = {"item": "none", "place": "none", "holidays": False, "hang": False, "roam": "never", "move_ui": False,
+EXTRAS_OFF = {"orb": False, "item": "none", "place": "none", "holidays": False, "hang": False, "roam": "never", "move_ui": False,
               "helpers": "0", "send_pet": False, "tricks": False, "watch_face": False}
 
 
 def reset(plain: bool) -> tuple:
     """Everything back as it came, or (plain) every extra off. The birthday is
-    the owner's own, so it is kept either way."""
-    keep = {"birthday": options()["birthday"]} if options()["birthday"] else {}
+    the owner's own, so it is kept either way; so is a skin tone when only the
+    extras go: it is how that person looks, not something added."""
+    v = options()
+    keep = {"birthday": v["birthday"]} if v["birthday"] else {}
+    if plain:
+        keep.update({k: x for k, x in v.items() if k.startswith("skin_") and x != "own"})
     _write(values={**(EXTRAS_OFF if plain else {}), **keep}, away_until=0.0)
     with _LOCK:
         _NOW.update(shown=None, asked=None, no=None)
@@ -701,7 +779,7 @@ def handle_post(body) -> tuple:
 
 # ------------------------------------------------------------- what is heard --
 
-_BEAST = (r"(?:(?:the|my|your)\s+)?(?:" + "|".join(list(ANIMALS.values()) + ["panda", "owl", "otter", "animal", "face"])
+_BEAST = (r"(?:(?:the|my|your)\s+)?(?:" + "|".join([*ANIMALS.values(), *CHARACTERS.values()] + ["panda", "owl", "otter", "animal", "face"])
           + r")|yourself|you|atlas")
 _ART = r"(?:(?:a|an|the|your|its|my|some|on)\s+)*"
 _NUM = {"an": 1, "a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "ten": 10, "fifteen": 15, "twenty": 20,
@@ -748,6 +826,12 @@ _PLAIN = re.compile(r"(?:remove|turn\s+off|take\s+away|get\s+rid\s+of|no)\s+(?:a
 _RESET = re.compile(r"(?:reset|put\s+back)\s+(?:all\s+)?(?:the\s+|your\s+)?face\s+(?:options|settings|extras|studio)")
 _WHY = re.compile(r"(?:why\s+are\s+you\s+(?:wearing\s+(?:that|this|a\s+.+|the\s+.+)|(?:at|in|on)\s+the\s+.+|dressed\s+(?:like\s+that|up))"
                   r"|what\s+are\s+you\s+wearing|where\s+are\s+you\s+(?:sitting|standing)\s+(?:now|right\s+now))")
+_WHO = r"(?:(?:the\s+)?(?P<who>" + "|".join(CHARACTERS.values()) + r")(?:'s)?|your|my|its|their|the)"
+_SKIN = re.compile(r"(?:make|change|set|turn|switch|give)\s+" + _WHO + r"\s+(?:skin(?:\s+(?:tone|colou?r))?\s+)?(?:to\s+|into\s+)?"
+                   r"(?:be\s+)?(?:a\s+|an\s+)?(?P<x>[a-z' ,]+?)(?:\s+skin(?:\s+(?:tone|colou?r))?)?")
+_SKIN_OWN = re.compile(r"(?:reset|go\s+back\s+to|use)\s+" + _WHO + r"\s+(?:own\s+|usual\s+|normal\s+|original\s+)?skin(?:\s+(?:tone|colou?r))?")
+_ORB = re.compile(r"(?P<on>(?:hold|pick\s+up|take)\s+(?:up\s+)?(?:the|your|an|a)\s+(?:glowing\s+)?orb)"
+                  r"|(?P<off>put\s+(?:the|your)\s+orb\s+(?:away|down)|put\s+(?:away|down)\s+(?:the|your)\s+orb|(?:drop|lose)\s+(?:the|your)\s+orb)")
 _ANSWER = re.compile(r"(?P<y>yes\s+)?change\s+(?:the|your)\s+look|(?P<n>keep\s+(?:the|this|your)\s+look)")
 
 
@@ -779,6 +863,51 @@ def _wear_word(words: str) -> Optional[str]:
     return "atlas" if w in ("something", "something nice", "whatever you like", "something warm") else None
 
 
+def _tone(words: str) -> Optional[str]:
+    """"deep and warm" as "8w", "darker" as "+1"; None: not a skin tone."""
+    w = re.sub(r"\s+", " ", re.sub(r"\band\b|,|\btone\b", " ", words)).strip()
+    m = re.fullmatch(r"(?:(?:a\s+)?(?:bit|little|touch|shade)\s+|much\s+)?(darker|deeper|lighter|paler|fairer)", w)
+    if m:
+        return ("+" if m[1] in ("darker", "deeper") else "-") + ("2" if w.startswith("much") else "1")
+    m = re.fullmatch(r"(?:(?:a\s+)?(?:bit|little|touch)\s+)?(warmer|cooler)", w)
+    if m:
+        return m[1][0]
+    under = "n"
+    for u, n, _k in UNDERTONES:
+        if re.search(rf"\b{n}\b", w):
+            under, w = u, " ".join(re.sub(rf"\b{n}\b", " ", w).split())
+    depth = {d.lower(): i for i, d in enumerate(DEPTHS, 1)}
+    depth.update({"lightest": 1, "very pale": 1, "pale": 1, "fair": 2, "olive": 4, "tan": 4, "tanned": 4, "brown": 6, "medium dark": 7,
+                  "dark": 8, "very dark": 9, "darkest": 10})
+    return f"{depth[w]}{under}" if w in depth else None
+
+
+def _skin_said(who: str, tone: str) -> Optional[dict]:
+    """One person's tone as a body. `who` is the name said, or "" for the face
+    on show; "darker" and "warmer" go from the tone it has."""
+    face = next((f for f, n in CHARACTERS.items() if n == who), "") if who else shown_face()
+    if face not in PEOPLE:
+        return {"no_skin": face or "face"}
+    if tone[0] in "+-wc" and len(tone) <= 2:
+        cur = options()["skin_" + face]
+        step, under = (int(cur[:-1]), cur[-1]) if cur != "own" else (_OWN_DEPTH[face], "n")
+        tone = f"{max(1, min(10, step + int(tone)))}{under}" if tone[0] in "+-" else f"{step}{tone}"
+    return {"skin_" + face: tone}
+
+
+#: The step nearest to how each was drawn: where "darker" starts from.
+_OWN_DEPTH = {"steward": 4, "archivist": 8, "navigator": 6, "breakwater": 8, "keystone": 5, "whiz": 6, "headliner": 4}
+
+
+def shown_face() -> str:
+    """The face both apps wear, or ""."""
+    try:
+        import jarvis_voices
+        return jarvis_voices.appearance_face()
+    except Exception:
+        return ""
+
+
 def _switch_named(words: str) -> Optional[str]:
     w = _bare(words.replace("\u2019", "'").replace(".", ""))
     return next((o.id for o in OPTIONS if o.kind == "switch" and w in o.names), None)
@@ -801,6 +930,17 @@ def hear(sentence: str) -> Optional[dict]:
         return {"trick": True}
     if _WHY.fullmatch(s):
         return {"why": True}
+    m = _ORB.fullmatch(s)
+    if m:
+        return {"orb": bool(m["on"])}
+    m = _SKIN_OWN.fullmatch(s)
+    if m and ("own" in s or "usual" in s or "normal" in s or "original" in s or s.startswith("reset")):
+        return _skin_said(m["who"] or "", "own")
+    m = _SKIN.fullmatch(s)
+    if m and re.search(r"\bskin\b", s):
+        tone = _tone(m["x"])
+        if tone:
+            return _skin_said(m["who"] or "", tone)
     m = _ANSWER.fullmatch(s)
     if m and _NOW["asked"]:
         return {"answer": not m["n"]}
@@ -897,8 +1037,9 @@ def label_of(key: str, value) -> str:
 
 
 def act(body: dict) -> tuple:
-    """hear()'s answer, done. The two shapes POST does not take: "next" (a
-    place nobody named: the one after the one showing) and "both"."""
+    """hear()'s answer, done. The three shapes POST does not take: "next" (a
+    place nobody named: the one after the one showing), "both", and "no_skin"
+    (a skin tone asked of a face that has none)."""
     if body == {"why": True}:
         n = now()
         v = options()
@@ -911,6 +1052,11 @@ def act(body: dict) -> tuple:
                      "said": f"Wearing: {_label(w, n['item']).lower()}. Place: {_label(o, n['place']).lower()}. "
                              + (f"I picked that because {why}." if why else "You picked that."
                                 if "atlas" not in (v["place"], v["item"]) else "Nothing special is going on, so I'm at home.")}
+    if "no_skin" in body:
+        return 200, {"ok": True, "changed": False, "said":
+                     f"The {CHARACTERS[body['no_skin']]} has no skin to change. " * (body["no_skin"] in CHARACTERS)
+                     + "Skin tones are for the " + ", ".join(CHARACTERS[f] for f in PEOPLE[:-1])
+                     + f" and {CHARACTERS[PEOPLE[-1]]}. Pick one of them first, or name them."}
     if body == {"place": "next"}:
         ids = [i for i in PLACES if i not in ("none", "atlas")]
         cur = options()["place"]

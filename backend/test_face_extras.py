@@ -224,5 +224,42 @@ for said, want in (("go to your home", ("place", "home")), ("wear your own thing
     r = go(said)
     check(f"the studio's own example '{said}' works", r is not None and FE.options()[want[0]] == want[1], (r and r.reply, FE.options()[want[0]]))
 
+# ---- the fifteen characters (2026-12-24) ----
+fresh()
+check("all fifteen are listed, each with a home, a thing of its own and a place that exists",
+      len(FE.CHARACTERS) == 15 and all(f in FE.OWN and FE.HOME[f] in FE.PLACES for f in FE.CHARACTERS))
+check("the orb starts off, and every skin tone starts as they were drawn",
+      FE.DEFAULTS["orb"] is False and all(FE.DEFAULTS["skin_" + f] == "own" for f in FE.PEOPLE) and len(FE.PEOPLE) == 7)
+rows = {o["id"]: o for o in FE.view()["options"]}
+check("an app is told which faces those options are for",
+      rows["orb"]["faces"] == list(FE.CHARACTERS) and rows["skin_whiz"]["faces"] == ["whiz"] and "faces" not in rows["item"])
+check("thirty tones, each with a swatch of its own",
+      len({c["swatch"] for c in rows["skin_whiz"]["choices"][1:]}) == 30
+      and all(len(c["swatch"]) == 7 for c in rows["skin_whiz"]["choices"][1:]) and rows["skin_whiz"]["choices"][0]["swatch"] == "")
+FE.shown_face = lambda: "steward"
+for said, want in (("hold your orb", ("orb", True)), ("put the orb away", ("orb", False)), ("turn on the orb", ("orb", True)),
+                   ("hide your orb", ("orb", False)),
+                   ("make your skin darker", ("skin_steward", "5n")), ("make your skin a little lighter", ("skin_steward", "3n")),
+                   ("change the archivist's skin tone to deep warm", ("skin_archivist", "8w")),
+                   ("give the whiz a medium skin tone", ("skin_whiz", "5n")),
+                   ("set your skin color to very light, cool", ("skin_steward", "1c")),
+                   ("put the knight in the castle", ("place", "hall")), ("change the background to the sea of clouds", ("place", "cloudsea"))):
+    fresh()
+    FE.set_option(want[0], True if want == ("orb", False) else FE.DEFAULTS[want[0]])
+    r = go(said)
+    check(f"by asking: {said}", r is not None and FE.options()[want[0]] == want[1], r and r.reply)
+fresh()
+go("change your skin tone to deep warm"); go("make your skin tone lighter")
+check("lighter goes one step from the tone it has", FE.options()["skin_steward"] == "7w", FE.options()["skin_steward"])
+go("turn off all the extras")
+check("taking the extras off keeps a chosen skin tone", FE.options()["skin_steward"] == "7w")
+go("use your own skin tone")
+check("and back to their own", FE.options()["skin_steward"] == "own")
+FE.shown_face = lambda: "knight"
+r = go("make your skin darker")
+check("a face with no skin says so, and nothing changes", r is not None and "no skin" in r.reply
+      and FE.options() == {**FE.DEFAULTS, **{k: v for k, v in FE.EXTRAS_OFF.items()}}, r and r.reply)
+check("skin care is not ours", FE.hear("give me a skin care routine") is None and FE.hear("change my skin care routine") is None)
+
 print(f"\n{len(FAILS)} failed: {FAILS}" if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)
