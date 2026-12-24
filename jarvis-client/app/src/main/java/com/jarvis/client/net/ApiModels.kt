@@ -119,7 +119,7 @@ data class StatusInfo(
      */
     @SerialName("ollama") val ollama: Boolean? = null,
     /**
-     * What Jarvis is doing right now, in words - "Step 2/3: a click in another
+     * What Atlas is doing right now, in words - "Step 2/3: a click in another
      * program's window" (a step number and a fixed word, never a control's name,
      * a window title or an address - security audit L4).
      *

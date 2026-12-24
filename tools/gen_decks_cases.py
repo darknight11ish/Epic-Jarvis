@@ -144,11 +144,11 @@ WORDS = {'section_title': 'My study decks',
  'stop': 'Stop',
  'back_answer': 'Answer',
  'key_label_model': 'Answer key written by the model',
- 'guess_label': "Jarvis's guess"}
+ 'guess_label': "Atlas's guess"}
 
 WORDS.update({
     # the intros, changed 2026-09-30: Keep now saves, so "Nothing is saved" is no longer true
-    "quiz_intro": ("Paste some text and Jarvis writes a few questions about it. Your answers are "
+    "quiz_intro": ("Paste some text and Atlas writes a few questions about it. Your answers are "
                    "marked by the model on this PC. Nothing is saved unless you choose Keep, "
                    "nothing is learned, and nothing leaves this PC."),
     "spanish_intro": ("Type your answers in Spanish. Paste some Spanish text of your own and the "

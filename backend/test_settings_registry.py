@@ -316,7 +316,7 @@ def _check_phone_declines_the_pc_only_cards():
     desktop_ids`), so one id could be "both" for a reason that only ever held
     on the PC. `jarvis-client`'s own `ui/OpenPlace.kt` had the right answer all
     along ("notifications" is in its PC_ONLY set, so the phone answers "only in
-    Jarvis on your PC"); this reads that same file as text and holds the
+    Atlas on your PC"); this reads that same file as text and holds the
     registry to it, the way OpenPlaceTest reads this file.
 
     2026-10-29 (the settings wrong-app audit's finding 7): the 2026-10-09

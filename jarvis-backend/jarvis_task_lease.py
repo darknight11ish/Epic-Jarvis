@@ -170,7 +170,7 @@ _OWN_WINDOW_MARKERS = (
 #: Every window the desktop shell opens is TITLED "Jarvis ...". Measured in
 #: the shell's own source: `src-tauri/src/lib.rs:707` (the HUD),
 #: `windows.rs:686` ("Jarvis Desktop - Settings"), `:793` ("Jarvis - Brain"),
-#: `:839` ("Jarvis - Faces"), `:886` ("Jarvis - Everything Jarvis can do"),
+#: `:839` ("Jarvis - Faces"), `:886` ("Jarvis - Everything Atlas can do"),
 #: `:926` ("Jarvis - Welcome"), and `tauri.conf.json`'s "Jarvis Desktop
 #: Widget". A prefix rather than five more strings, so a window added to the
 #: shell later is refused without this list having to learn its name.

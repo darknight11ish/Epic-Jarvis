@@ -8,7 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md, 2026-10-08; the
+ * "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, 2026-10-08; the
  * owner's request of the same day: *"is there a button where I can find the
  * entire feature set of Jarvis on my desktop or android phone?"*).
  *
@@ -62,7 +62,7 @@ object Features {
     const val READING = "Reading the list…"
 
     /** The row on the Brain that opens the screen, and its screen's own words. */
-    const val HEADING = "Everything Jarvis can do"
+    const val HEADING = "Everything Atlas can do"
     const val INTRO =
         "Every feature Atlas has, in plain words, in nine groups: what it does, how to " +
             "reach it, whether it asks first, and one real limit. Both apps show the same " +

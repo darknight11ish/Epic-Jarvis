@@ -69,7 +69,7 @@ Small models grade unreliably. `grader_verified()` is true only when
 backend/quiz_grader_results.json - written by eval_quiz_grader.py, which runs
 quiz_grader_cases.json against the REAL local model on the owner's PC - shows
 at least 80% of the cases separated correctly and no prompt-injection answer
-that won. No file means false, and the apps then say "Jarvis's guess".
+that won. No file means false, and the apps then say "Atlas's guess".
 """
 from __future__ import annotations
 
@@ -496,7 +496,7 @@ def grader_verified(model: Optional[str] = None) -> bool:
     function (jarvis_second_card.study_call does): the name of the model that
     answered the last call when it was NOT the everyday one ("" otherwise). A
     result measured on a different model does not vouch for that one - the
-    marks stay "Jarvis's guess" until eval_quiz_grader.py has been run on it."""
+    marks stay "Atlas's guess" until eval_quiz_grader.py has been run on it."""
     try:
         d = json.loads(RESULTS_PATH.read_text(encoding="utf-8"))
         other = ""

@@ -126,7 +126,7 @@ object HudLayout {
      * queue and the emergency stop - stay on Home, drawn as one compact row
      * ([homeStrip]): the owner asked for the strip's height back, not for the
      * safety controls to hide behind a menu. Its three informational cards -
-     * Right now, Attention budget and What Jarvis is doing - open from the More
+     * Right now, Attention budget and What Atlas is doing - open from the More
      * menu ([moreStrip]), because they are things to check, not things to act
      * on in a hurry. The split is decided by `safety`, not by an edit, so no
      * preset, edit or pasted document can move the safety pair off Home (the
@@ -151,7 +151,7 @@ object HudLayout {
         // from the More menu beside the chat's own controls (2026-11-10).
         Card("brain.now.right-now", "Right now", "What Atlas is doing at this moment.", TOP_STRIP, menu = "brain.now.right-now"),
         Card("brain.now.budget", "Attention budget", "How much Atlas may interrupt you today.", TOP_STRIP, menu = "brain.now.budget"),
-        Card("brain.now.trace", "What Jarvis is doing", "The steps behind the last answer.", TOP_STRIP, menu = "brain.now.trace"),
+        Card("brain.now.trace", "What Atlas is doing", "The steps behind the last answer.", TOP_STRIP, menu = "brain.now.trace"),
         Card("brain.work.today", "Today", "Today's plan and what is left of it.", BODY, menu = "brain.work.today"),
         Card("brain.work.coming-up", "Coming up", "Timers, alarms, reminders and the to-do list.", BODY, menu = "brain.work.coming-up"),
         Card("brain.work.jobs", "Background jobs", "Work that outlives the conversation.", BODY, menu = "brain.work.jobs"),
@@ -160,10 +160,10 @@ object HudLayout {
         Card("brain.work.decks", "My study decks", "The fading-card decks and the radar.", BODY, menu = "brain.work.decks"),
         Card("brain.work.briefing", "Morning briefing", "The three lines worth reading first.", BODY, menu = "brain.work.briefing"),
         Card("brain.work.retirement", "Retirement what-if", "What the numbers look like later.", BODY, menu = "brain.work.retirement"),
-        Card("brain.memory.learning", "Learning", "How much Jarvis remembers and whether it learns.", BODY, menu = "brain.memory.learning"),
+        Card("brain.memory.learning", "Learning", "How much Atlas remembers and whether it learns.", BODY, menu = "brain.memory.learning"),
         Card("brain.memory.topics", "Topics", "A mode for each topic of what Jarvis learns.", BODY, menu = "brain.memory.topics"),
         Card("brain.memory.profile", "Always keep in mind", "Facts pinned to every answer.", BODY, menu = "brain.memory.profile"),
-        Card("brain.memory.wiki", "Wiki", "The wiki Jarvis builds from your notes.", BODY, menu = "brain.memory.wiki"),
+        Card("brain.memory.wiki", "Wiki", "The wiki Atlas builds from your notes.", BODY, menu = "brain.memory.wiki"),
         Card("brain.model.models", "Models", "Which model answers, and where it runs.", BODY, menu = "brain.model.models"),
         Card("brain.model.compute", "Compute", "What the cards are doing.", BODY, menu = "brain.model.compute"),
         Card("brain.model.skills", "Skills", "What Atlas has been taught to do.", BODY, menu = "brain.model.skills"),

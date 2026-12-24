@@ -1386,7 +1386,7 @@ def t_last_card():
         last = SC.status()["last"]
         check("nobody asked: the owner reads plain words, with no tier in them",
               "tier" not in last["why"] and "not a person saying yes" not in last["why"]
-              and "Ask again from Jarvis on your PC" in last["why"], last)
+              and "Ask again from Atlas on your PC" in last["why"], last)
         check("... and it says what happened: nothing changed",
               "nothing changed" in last["why"], last)
         check("... while the diagnosis keeps the tier and the old sentence, for a bug report",

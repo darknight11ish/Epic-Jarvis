@@ -1530,7 +1530,7 @@
       "name": "Background jobs",
       "group": "Talking",
       "surface": "both",
-      "where": "PC: Brain, Work, Background jobs. Phone: Brain, What Jarvis is doing, Background jobs.",
+      "where": "PC: Brain, Work, Background jobs. Phone: Brain, What Atlas is doing, Background jobs.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -1578,15 +1578,15 @@
     },
     {
       "id": "now",
-      "name": "What Jarvis is doing right now",
+      "name": "What Atlas is doing right now",
       "group": "Talking",
       "surface": "both",
-      "where": "PC: Brain, Now. Phone: Brain, What Jarvis is doing, Doing.",
+      "where": "PC: Brain, Now. Phone: Brain, What Atlas is doing, Doing.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on What Jarvis is doing right now",
-        "turn_off": "turn off What Jarvis is doing right now",
+        "turn_on": "turn on What Atlas is doing right now",
+        "turn_off": "turn off What Atlas is doing right now",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
@@ -1594,7 +1594,7 @@
         "section": null,
         "location": "Brain, Now.",
         "search": [
-          "What Jarvis is doing right now"
+          "What Atlas is doing right now"
         ],
         "found": true
       },
@@ -1611,7 +1611,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on What Jarvis is doing right now",
+        "example_phrase": "turn on What Atlas is doing right now",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -1698,7 +1698,7 @@
       "name": "Focus session",
       "group": "Talking",
       "surface": "both",
-      "where": "PC: Brain, Work, Focus session. Phone: Brain, What Jarvis is doing, Focus session. Snooze, \"I'm doing research\", pause and stop by voice.",
+      "where": "PC: Brain, Work, Focus session. Phone: Brain, What Atlas is doing, Focus session. Snooze, \"I'm doing research\", pause and stop by voice.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -2400,15 +2400,15 @@
     },
     {
       "id": "wiki",
-      "name": "The wiki Jarvis builds",
+      "name": "The wiki Atlas builds",
       "group": "Memory",
       "surface": "both",
       "where": "PC: Brain, Memory, Wiki. Phone: Brain, What Jarvis knows about you, Wiki.",
       "control": {
         "type": "refused",
         "setting_keys": [],
-        "turn_on": "turn on The wiki Jarvis builds",
-        "turn_off": "turn off The wiki Jarvis builds",
+        "turn_on": "turn on The wiki Atlas builds",
+        "turn_off": "turn off The wiki Atlas builds",
         "adjust": [],
         "intent": "feature_switch_refused"
       },
@@ -2416,7 +2416,7 @@
         "section": null,
         "location": "Brain, Memory, Wiki.",
         "search": [
-          "The wiki Jarvis builds"
+          "The wiki Atlas builds"
         ],
         "found": true
       },
@@ -2433,7 +2433,7 @@
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
       "label": "Command-Only (Runs When You Ask — No Switch Needed)",
       "label_evidence": {
-        "example_phrase": "turn on The wiki Jarvis builds",
+        "example_phrase": "turn on The wiki Atlas builds",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
@@ -2454,7 +2454,7 @@
       "name": "Deep questions",
       "group": "Memory",
       "surface": "both",
-      "where": "PC: Brain, Memory, Deep questions. Phone: Brain, Jarvis on your PC, Deep questions.",
+      "where": "PC: Brain, Memory, Deep questions. Phone: Brain, Atlas on your PC, Deep questions.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -3834,7 +3834,7 @@
       "name": "Tutorials and the FAQ",
       "group": "Notes and files",
       "surface": "both",
-      "where": "PC: Brain, Tutorials and the FAQ. Phone: Brain, Tutorials and the FAQ. On the PC that one place also holds the \"Everything Jarvis can do\" button.",
+      "where": "PC: Brain, Tutorials and the FAQ. Phone: Brain, Tutorials and the FAQ. On the PC that one place also holds the \"Everything Atlas can do\" button.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4166,7 +4166,7 @@
       "name": "Talk to a chatbot for me",
       "group": "Notes and files",
       "surface": "both",
-      "where": "PC: Brain, Work, Talk to a chatbot for me. Phone: Brain, What Jarvis is doing, Talk to a chatbot for me. \"Ask several and compare\" puts one question to several at once.",
+      "where": "PC: Brain, Work, Talk to a chatbot for me. Phone: Brain, What Atlas is doing, Talk to a chatbot for me. \"Ask several and compare\" puts one question to several at once.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4217,7 +4217,7 @@
       "name": "Deal with customer support for me",
       "group": "Notes and files",
       "surface": "both",
-      "where": "PC: Brain, Work, Chat with customer support for me. Phone: Brain, What Jarvis is doing, Chat with customer support for me.",
+      "where": "PC: Brain, Work, Chat with customer support for me. Phone: Brain, What Atlas is doing, Chat with customer support for me.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7195,7 +7195,7 @@
       "name": "Compute",
       "group": "The PC itself",
       "surface": "both",
-      "where": "PC: Brain, Model, Compute. Phone: Brain, Jarvis on your PC, Compute.",
+      "where": "PC: Brain, Model, Compute. Phone: Brain, Atlas on your PC, Compute.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7246,7 +7246,7 @@
       "name": "Skills",
       "group": "The PC itself",
       "surface": "both",
-      "where": "PC: Brain, Model, Skills, and Settings, Skills: install one from a folder or a .zip, import your Hermes skills, turn one off and back on, or edit one. Phone: Brain, Jarvis on your PC, Skills - the list is there; installing and editing are the PC's.",
+      "where": "PC: Brain, Model, Skills, and Settings, Skills: install one from a folder or a .zip, import your Hermes skills, turn one off and back on, or edit one. Phone: Brain, Atlas on your PC, Skills - the list is there; installing and editing are the PC's.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7469,7 +7469,7 @@
       "name": "The Work tab",
       "group": "The PC itself",
       "surface": "both",
-      "where": "PC: Brain, Work. The phone has no Work tab: the same plates sit under Brain's own headings - Focus session and Background jobs under What Jarvis is doing; Today, Morning briefing and Coming up under Money and time; Quiz me on a text and My study decks under Your learning.",
+      "where": "PC: Brain, Work. The phone has no Work tab: the same plates sit under Brain's own headings - Focus session and Background jobs under What Atlas is doing; Today, Morning briefing and Coming up under Money and time; Quiz me on a text and My study decks under Your learning.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7571,7 +7571,7 @@
       "name": "Hardware and models",
       "group": "The PC itself",
       "surface": "both",
-      "where": "PC: Settings, Hardware and models. Phone: Brain, Jarvis on your PC, Hardware.",
+      "where": "PC: Settings, Hardware and models. Phone: Brain, Atlas on your PC, Hardware.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7739,7 +7739,7 @@
       "name": "The second graphics card",
       "group": "The PC itself",
       "surface": "both",
-      "where": "PC: Settings, Second graphics card. Phone: Brain, Jarvis on your PC, Second graphics card.",
+      "where": "PC: Settings, Second graphics card. Phone: Brain, Atlas on your PC, Second graphics card.",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -7800,7 +7800,7 @@
       "name": "The big model (slow)",
       "group": "The PC itself",
       "surface": "both",
-      "where": "PC: Settings, Big model (slow). Phone: Brain, Jarvis on your PC, Big model (slow).",
+      "where": "PC: Settings, Big model (slow). Phone: Brain, Atlas on your PC, Big model (slow).",
       "control": {
         "type": "section_switch",
         "setting_keys": [
@@ -8022,7 +8022,7 @@
       "name": "What this backend supports",
       "group": "The PC itself",
       "surface": "both",
-      "where": "PC: Settings, What this backend supports. Phone: Brain, Jarvis on your PC, This backend.",
+      "where": "PC: Settings, What this backend supports. Phone: Brain, Atlas on your PC, This backend.",
       "control": {
         "type": "refused",
         "setting_keys": [],

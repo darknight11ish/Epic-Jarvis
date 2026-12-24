@@ -1850,7 +1850,7 @@ def list_features(words=None) -> dict:
 # a few rows match it names them and asks which one - it never guesses.
 
 CAPABILITY_NOT_A_FEATURE = "That is not one of my features on this PC."
-CAPABILITY_TAIL = ('Open "Everything Jarvis can do" - Brain, Tutorials and the '
+CAPABILITY_TAIL = ('Open "Everything Atlas can do" - Brain, Tutorials and the '
                    "FAQ - to read the whole list.")
 
 #: Words that belong to the QUESTION, not to the area being asked about.

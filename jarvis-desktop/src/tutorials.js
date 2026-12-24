@@ -579,7 +579,7 @@ export async function showTutorials(root) {
   paint("");
   body.append(faqBox);
 
-  // "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md, the owner's
+  // "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, the owner's
   // request of 2026-10-08): the whole feature set, opened from the one Help
   // place. This is PR #106's page, moved here on 2026-10-08 with the FAQ - the
   // button was NOT deleted with the Settings card, because the Brain is now the
@@ -646,7 +646,7 @@ async function mountWhatsNew(box) {
 }
 
 /**
- * The "Everything Jarvis can do" button, and the live line that says what
+ * The "Everything Atlas can do" button, and the live line that says what
  * happened when it is pressed.
  *
  * The same three lines the Settings card used for the same command

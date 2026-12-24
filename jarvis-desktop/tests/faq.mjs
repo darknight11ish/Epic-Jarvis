@@ -23,7 +23,7 @@
  *   * THE ONE HELP PLACE IS REACHABLE THE WAY THE APP SAYS. The palette's own
  *     Help row (`entry.help`) leaves "tutorials" for the Brain, and the Brain
  *     opens that view for it - the never-hideable entry that must keep working.
- *   * "EVERYTHING JARVIS CAN DO" MOVED WITH IT. The button is in the Brain's
+ *   * "EVERYTHING ATLAS CAN DO" MOVED WITH IT. The button is in the Brain's
  *     Tutorials tab, pressing it calls `open_features` (features.mjs holds the
  *     ACL side), and the page it opens is untouched.
  *
@@ -235,7 +235,7 @@ await check("no NEW page error while the Help tab renders", async () => {
   assert.deepEqual(errors, [], errors.join(" | "));
 });
 
-/* ── 4. "Everything Jarvis can do" moved with the FAQ ────────────────────── */
+/* ── 4. "Everything Atlas can do" moved with the FAQ ────────────────────── */
 
 await check("the button is in the Help tab, and pressing it asks for the window", async () => {
   const page = await brainHelp();

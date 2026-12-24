@@ -3197,8 +3197,8 @@
       "notice": {
         "title": "Atlas wants to write to your notes after reading outside text",
         "summary": "Atlas wants to write to your notes after outside text.",
-        "full": "adds one entry to your notes on this PC (today's Logseq journal, today's Obsidian daily note, or a new Joplin note); nothing already there is changed; asked because Jarvis read outside text in this conversation, or your message was not typed. nothing has happened yet.",
-        "body": "adds one entry to your notes on this PC (today's Logseq journal, today's Obsidian daily note, or a new Joplin note); nothing already there is changed; asked because Jarvis read outside text in this conversation, or your message was not typed. nothing has happened yet.",
+        "full": "adds one entry to your notes on this PC (today's Logseq journal, today's Obsidian daily note, or a new Joplin note); nothing already there is changed; asked because Atlas read outside text in this conversation, or your message was not typed. nothing has happened yet.",
+        "body": "adds one entry to your notes on this PC (today's Logseq journal, today's Obsidian daily note, or a new Joplin note); nothing already there is changed; asked because Atlas read outside text in this conversation, or your message was not typed. nothing has happened yet.",
         "weight": "normal",
         "deny_ok": true,
         "approve_ok": false

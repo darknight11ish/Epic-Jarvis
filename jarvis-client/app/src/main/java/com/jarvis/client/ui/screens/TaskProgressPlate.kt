@@ -36,7 +36,7 @@ import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.delay
 
 /**
- * "Task progress" on the Brain screen, under "What Jarvis is doing" (the
+ * "Task progress" on the Brain screen, under "What Atlas is doing" (the
  * owner's ask of 2026-12-15): what the PC is doing now, how far it has got and
  * - when the PC can guess - how long is left; and the tasks it finished
  * lately, each with a "See more" that opens its own details in place.

@@ -14181,7 +14181,7 @@ function paintQuiz() {
   if (qz.error) parts.push(el("p", "empty failed", qz.error));
   if (qz.crisis) {
     // The PC's help words, shown calmly in place of a mark: no colour, no
-    // mark label, no "Jarvis's guess". Text only; kept until the next action.
+    // mark label, no "Atlas's guess". Text only; kept until the next action.
     const calm = el("div", "quiz-crisis");
     calm.setAttribute("role", "status");
     for (const para of quizCrisisParagraphs(qz.crisis)) {

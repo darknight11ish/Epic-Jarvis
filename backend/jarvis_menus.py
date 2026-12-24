@@ -722,7 +722,7 @@ MENUS: tuple = (
               "frequently asked questions")),
     _m("brain.tab.galaxy", "Galaxy", "The map of what Jarvis knows.", (DESKTOP,),
        area="brain", view="galaxy", kind="tab", names=("galaxy",)),
-    _m("brain.tab.now", "Now", "What Jarvis is doing right now.", (DESKTOP,),
+    _m("brain.tab.now", "Now", "What Atlas is doing right now.", (DESKTOP,),
        area="brain", view="now", kind="tab", names=("now",)),
     _m("brain.tab.trust", "Trust", "Content risk and the audit chain.",
        (DESKTOP,), area="brain", view="trust", kind="tab", hide=False,
@@ -732,7 +732,7 @@ MENUS: tuple = (
        why="It holds pending attention, so it can never be hidden."),
 
     # ---- Brain: Memory -------------------------------------------------
-    _m("brain.memory.learning", "Learning", "How much Jarvis remembers and whether it learns.",
+    _m("brain.memory.learning", "Learning", "How much Atlas remembers and whether it learns.",
        area="brain", view="memory", names=("learning", "memory counts")),
     _m("brain.memory.history-import", "Bring in old chats", "Import chats from another AI.",
        (DESKTOP,), area="brain", view="memory", names=("bring in old chats", "history import")),
@@ -752,7 +752,7 @@ MENUS: tuple = (
        why="Something is waiting on you; it must not be hidden away."),
     _m("brain.memory.known", "What Jarvis knows about you", "The facts, by topic.",
        (DESKTOP,), area="brain", view="memory", names=("what jarvis knows about you",)),
-    _m("brain.memory.wiki", "Wiki", "The wiki Jarvis builds from your notes.",
+    _m("brain.memory.wiki", "Wiki", "The wiki Atlas builds from your notes.",
        area="brain", view="memory", names=("wiki", "the wiki")),
     _m("brain.memory.deep", "Deep questions", "Slow questions and their answers.",
        area="brain", view="memory", names=("deep questions",)),
@@ -911,12 +911,12 @@ MENUS: tuple = (
               "making pictures")),
 
     # ---- Brain: Now, Trust, Watch --------------------------------------
-    _m("brain.now.right-now", "Right now", "What Jarvis is doing and its power state.",
+    _m("brain.now.right-now", "Right now", "What Atlas is doing and its power state.",
        area="brain", view="now", names=("right now",)),
     _m("brain.now.budget", "Attention budget", "How many interruptions are left.",
        area="brain", view="now", hide=False, kind="card",
        why="Pending attention is counted here, so it stays visible."),
-    _m("brain.now.trace", "What Jarvis is doing", "The tool steps, newest last.",
+    _m("brain.now.trace", "What Atlas is doing", "The tool steps, newest last.",
        area="brain", view="now", names=("trace", "what jarvis is doing")),
     _m("brain.now.findings", "Findings", "What Jarvis noticed on its own.", (PHONE,),
        area="brain", view="now", names=("findings",)),

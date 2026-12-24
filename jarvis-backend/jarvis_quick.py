@@ -5238,7 +5238,7 @@ def _match(text, now: float, conversation: Optional[str] = None,
     # --- "what can you do?" is the feature OVERVIEW now (2026-10-31 audit) ----
     # The sayable list is still the answer for "what can I say"/"help"; the
     # capability question is answered by group from the catalogue, capped, and
-    # points at "Everything Jarvis can do".
+    # points at "Everything Atlas can do".
     if _FEATURE_OVERVIEW.fullmatch(s):
         return Intent("feature_overview", {"words": ""})
 
@@ -18590,6 +18590,8 @@ def _goal_rows() -> list:
 
 def _goal_list_sentence(surface: str) -> "Result":
     rows = _goal_rows()
+    if rows is not None:
+        rows = [r for r in rows if r.get("status") not in ("stopped", "done")]
     if rows is None:
         return Result("The goals feature lives on the PC (Brain, Work, Goals), but I cannot read "
                       "the goals store from here right now.", "goal_list")
@@ -18609,6 +18611,132 @@ def _goal_list_sentence(surface: str) -> "Result":
                   "; ".join(shown) + ((" and " + str(more) + " more") if more else "") + ". " +
                   where + " Accepting a drafted goal or ticking a step raises no card, and "
                   "nothing is ticked silently.", "goal_list")
+
+
+# --------------------------------------------------------------------------
+# Goals by chat: add and stop (phone field test, 2026-12-24)
+#
+# The goal tools are not in the shipped `[tools].enabled` list, so "add a goal:
+# ..." reached a model with no goal tool: it answered "I've drafted that goal"
+# and nothing was saved. Code does it now, from the owner's own words, with the
+# same rule as `goal_add`: open straight away, no card. "Delete the X goal"
+# STOPS tracking it - jarvis_goals keeps deleting for the owner's own tap on
+# the Goals screen, so talking cannot throw away what was written.
+# --------------------------------------------------------------------------
+
+_ASK_LEAD = r"(?:(?:hey\s+)?(?:atlas|jarvis)[,:\s]+)?(?:(?:please|can\s+you|could\s+you)\s+)?"
+_GOAL_ADD_RX = re.compile(
+    r"^\s*" + _ASK_LEAD +
+    r"(?:(?:(?:add|create|set|make|start)\s+(?:me\s+)?(?:a\s+)?(?:new\s+)?goal|new\s+goal)"
+    r"(?:\s*[:\-]\s*|\s+(?:to|of|called)\s+)(?P<text>.+?)"
+    r"|add\s+(?P<text2>.+?)\s+(?:to|as\s+one\s+of)\s+my\s+goals)"
+    r"(?:\s+please)?\s*[.!]*\s*$", re.I | re.S)
+_GOAL_STOP_RX = re.compile(
+    r"^\s*" + _ASK_LEAD + r"(?:remove|delete|drop|stop\s+tracking)\s+"
+    r"(?:(?:the\s+|my\s+)?goal\s*(?:[:\-]|to\b|about\b|called\b)\s*(?P<name>.+?)"
+    r"|(?:the\s+|my\s+)?(?P<name2>.+?)\s+goal)(?:\s+please)?\s*[.!]*\s*$", re.I)
+_GOAL_ACCEPT_RX = re.compile(
+    r"^\s*(?:(?:yes|yeah|ok|okay|sure)[,.\s]+)?(?:please\s+)?accept\s+"
+    r"(?:it|that|the\s+goal|that\s+goal)(?:\s+please)?\s*[.!]*\s*$", re.I)
+
+
+def _goal_change(text, said: Optional[str]) -> Optional[Intent]:
+    """"add a goal: ...", "delete the ... goal", and a chat "yes, accept it"
+    after Atlas talked about a goal. The owner's words keep their own case."""
+    raw = str(text or "")
+    if not raw or len(raw) > 400:
+        return None
+    if _GOAL_ACCEPT_RX.match(raw) and re.search(r"\bgoals?\b", str(said or ""), re.I):
+        return Intent("goal_accept")
+    m = _GOAL_ADD_RX.match(raw)
+    if m:
+        words = " ".join((m.group("text") or m.group("text2")).split())
+        if words and not re.match(r"(?:my|the|this)\s+project\b", words, re.I):
+            return Intent("goal_add", {"text": words})
+    m = _GOAL_STOP_RX.match(raw)
+    if m:
+        return Intent("goal_stop", {"name": " ".join((m.group("name") or m.group("name2")).split())})
+    return None
+
+
+def _run_goal_change(name: str, f: dict) -> "Result":
+    if name == "goal_accept":
+        return Result("A yes in chat does not save or accept a goal. Ask \"what goals do I "
+                      "have?\" to see what is saved, or say \"add a goal: ...\" and it is added "
+                      "straight away.", name)
+    store = _goals_store()
+    if store is None:
+        return Result("I cannot reach the goals store on this PC, so nothing was changed.", name)
+    try:
+        if name == "goal_add":
+            goal = store.create(str(f.get("text") or ""), start=True)
+            return Result(f"Added the goal \"{goal['text']}\". It is open now - there is nothing "
+                          "to accept.", name, private=True)
+        goal = store.find_one(str(f.get("name") or ""))
+        store.stop(goal["id"])
+        return Result(f"Stopped tracking the goal \"{goal['text']}\". Nothing was deleted - to "
+                      "delete it, use Remove on the Goals screen.", name, private=True)
+    except (KeyError, ValueError, OverflowError) as exc:
+        why = str(exc.args[0] if exc.args else exc)
+        return Result(f"Nothing was changed: {why}.", name, private=True)
+    except Exception as exc:                # noqa: BLE001 - say so, never "done"
+        return Result(f"Nothing was changed: the goals store failed ({type(exc).__name__}).", name)
+
+
+# --------------------------------------------------------------------------
+# "The second one", from a list Atlas just wrote (phone field test, 2026-12-24)
+#
+# Only the to-do list, and only when the owner's request before that list was
+# to tick or remove something: the listed line must name exactly one real item.
+# --------------------------------------------------------------------------
+
+_LIST_LINE = re.compile(r"^\s*(?:\d{1,2}[.):]|[-*\u2022])\s+(.+)$", re.M)
+
+
+def _pick_from_todo_list(text, messages, sched) -> Optional[Intent]:
+    word = re.sub(r"^(?:the\s+|option\s+|number\s+)+", "", str(text or "").lower().strip(" .!?"))
+    word = re.sub(r"\s+one$", "", word) or word
+    pick = _PICK_WORDS.get(word)
+    said = newest_jarvis_words(messages)
+    msgs = messages.get("messages") if isinstance(messages, dict) else messages
+    if pick is None or not said or not isinstance(msgs, list):
+        return None
+    # The owner's request that the list answered: the last user turn before it.
+    asked, after_list = "", False
+    for m in reversed(msgs):
+        role = m.get("role") if isinstance(m, dict) else None
+        if role == "assistant":
+            after_list = True
+        elif role == "user" and after_list:
+            asked = str(m.get("content") or "").lower()
+            break
+    if re.search(r"\b(?:reminders?|alarms?|timers?|goals?|notes?|emails?)\b", asked):
+        return None
+    if re.search(r"\b(?:remove|delete|scratch|take)\b", asked):
+        name = "todo_remove"
+    elif re.search(r"\b(?:mark|tick|check|cross|done|complete)\b", asked):
+        name = "todo_done"
+    else:
+        return None
+    items = sched.todos()
+    lines = _LIST_LINE.findall(said)
+    if len(lines) >= 2:
+        if pick > len(lines):
+            return None
+        line = lines[pick - 1].lower()
+        hits = [i for i in items if i["text"].lower() in line]
+        longest = max((len(i["text"]) for i in hits), default=0)
+        hits = [i for i in hits if len(i["text"]) == longest]
+    elif said.startswith("Which one:"):
+        low = said.lower()
+        named = sorted((i for i in items if i["text"].lower() in low),
+                       key=lambda i: low.index(i["text"].lower()))
+        hits = named[pick - 1:pick] if len(named) >= 2 else []
+    else:
+        return None
+    if len(hits) != 1:
+        return None
+    return Intent(name, {"text": hits[0]["text"]})
 
 
 def _goal_find(name: str) -> dict:
@@ -36224,7 +36352,7 @@ NOTE_CHANGE_REFUSAL = (
 OBSIDIAN_STYLE_REFUSAL = (
     'That is not one of my features on this PC. Jarvis does not change your '
     'Obsidian theme, styles or templates - only Obsidian does that. Open '
-    '"Everything Jarvis can do" - Brain, Tutorials and the FAQ - to read the '
+    '"Everything Atlas can do" - Brain, Tutorials and the FAQ - to read the '
     'whole list.')
 #: The organizer's own sentence when it cannot be planned at all (module absent).
 ORGANIZER_MISSING = (
@@ -50010,6 +50138,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     if n in _ANDROID_INTENTS:
         return _run_android(n, _android_state())
     if n in _GOAL_INTENTS:
+        if n in ("goal_add", "goal_stop", "goal_accept"):
+            return _run_goal_change(n, f)
         return _run_goals(n, f, _client_surface(peer, local, client_surface))
     if n == "project_next":
         if isinstance(project, dict) and project.get("given"):
@@ -51600,7 +51730,8 @@ _PRICE_RADAR_INTENTS = frozenset({"price_radar_state", "price_radar_about", "pri
                                   "price_radar_book", "price_radar_lookup", "price_radar_track"})
 
 #: The goal answers (2026-10-31): fixed words plus the PC's real goal list.
-_GOAL_INTENTS = frozenset({"goal_capability", "goal_list", "goal_state", "goal_about", "goal_update"})
+_GOAL_INTENTS = frozenset({"goal_add", "goal_stop", "goal_accept", "goal_capability",
+                           "goal_list", "goal_state", "goal_about", "goal_update"})
 
 #: The project store's three reads (2026-11-19, PM1). A DISPATCH set: every
 #: name here is routed to `_run_project_answers` before the rest of the chain,
@@ -53345,6 +53476,17 @@ def _answer_one(text, *, sched=None, now: Optional[float] = None,
     intent = None if private else _take_choice(conversation, text, now)
     if intent == "cancel":
         return Result(CHOICE_CANCELLED_SAID, "note_which_cancelled")
+    if intent is None and not private:
+        intent = _goal_change(text, newest_jarvis_words(messages))
+    if intent is None and not private:
+        try:
+            _pick_sched = sched
+            if _pick_sched is None:
+                import jarvis_schedule
+                _pick_sched = jarvis_schedule.get()
+            intent = _pick_from_todo_list(text, messages, _pick_sched)
+        except Exception:                   # noqa: BLE001 - never a failed turn
+            intent = None
     if intent is None:
         intent = match(text, now, conversation, said=newest_jarvis_words(messages))
     if live and _live_hush(intent, text):

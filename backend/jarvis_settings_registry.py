@@ -468,7 +468,7 @@ SECTIONS: tuple = (
     # 2026-10-19: readable transcript text kept, ON by default). A card on the
     # desktop drawn from GET /api/media-index; the phone has NO card yet, so
     # this Section is app="desktop" (the phone's own OpenPlace.kt answers
-    # "only in Jarvis on your PC"), and docs/ARCHITECTURE.md section 8 records
+    # "only in Atlas on your PC"), and docs/ARCHITECTURE.md section 8 records
     # that follow-up. The spoken switch is the BoolSetting later in this file,
     # so "open searchable recordings" opens the right place on the PC.
     Section("media-index", ("searchable recordings",

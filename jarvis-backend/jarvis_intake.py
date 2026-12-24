@@ -1685,14 +1685,14 @@ RETIRE_CARD_SOURCE = "feedback_retire"
 #: The `source` jarvis_gate's denial proposal carries ("gate_denial"). A Reject
 #: click carries none of the owner's words - jarvis_hud.py sends only {id, by}
 #: and jarvis_gate.decide NULLs prompt and detail - so anything learned from one
-#: is Jarvis's guess, and the review card has to say so. Spelled out here for
+#: is Atlas's guess, and the review card has to say so. Spelled out here for
 #: the same reason RETIRE_CARD_SOURCE is: no patch of this module's own.
 GUESS_SOURCE = "gate_denial"
 #: Why a guessed card stayed a card, in the PC's own words. It goes in the same
 #: `auto_reason` line both apps already show under a review card, so the marking
 #: is visible wherever the queue is read - the Brain window on the PC and the
 #: phone's Memory tab alike - and not only in this backend.
-GUESS_REASON = ("Jarvis's guess, not something you said: made from an action you turned "
+GUESS_REASON = ("Atlas's guess, not something you said: made from an action you turned "
                 "down, with no reason given and none made up")
 
 

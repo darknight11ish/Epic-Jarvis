@@ -1153,7 +1153,7 @@ CATALOGUE = (
                      "it.",
              "where": "Brain \u2192 Work",
              "try": {"desktop": "open-work", "phone": "open-work"}},
-            {"title": "What Jarvis is doing right now",
+            {"title": "What Atlas is doing right now",
              "body": "Now is the live view: the turn running, each tool it "
                      "called, and what it found. It is how you tell a hard "
                      "question apart from a stuck one, and Stop is beside it. "

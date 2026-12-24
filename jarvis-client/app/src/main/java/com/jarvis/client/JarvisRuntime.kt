@@ -1127,7 +1127,7 @@ object JarvisRuntime {
     val activity: StateFlow<Activity> = _activity.asStateFlow()
 
     /**
-     * What Jarvis is doing right now, in words, or null when it has nothing to
+     * What Atlas is doing right now, in words, or null when it has nothing to
      * say. AUTONOMY-PROPOSALS §3c: the backend's per-step `announce()`
      * sentence, carried as `activity_detail` beside `activity`. Read off the
      * activity event when it carries one and off `/api/status` otherwise.
@@ -3209,7 +3209,7 @@ object JarvisRuntime {
             // the face and Appearance show it now, not at the next poll.
             "sky" -> runCatching { sky() }
             // One step of the tool loop - asking the model, a tool starting,
-            // finishing or refused - kept for Mind's "What Jarvis is doing".
+            // finishing or refused - kept for Mind's "What Atlas is doing".
             // It used to fall through to "unhandled" below.
             "step" -> {
                 // Counted for "private answers stay on screen": an answer a

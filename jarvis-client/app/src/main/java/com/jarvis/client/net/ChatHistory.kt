@@ -567,7 +567,7 @@ object ChatHistory {
             "${n.coerceAtLeast(0)} earlier questions were left out: their answers were not kept."
         }
     const val CONTINUED_TAINTED =
-        "Jarvis read outside text earlier in this chat, so writing notes and some other actions ask you first."
+        "Atlas read outside text earlier in this chat, so writing notes and some other actions ask you first."
     const val CONTINUED_NOTHING =
         "None of its answers were kept, so Jarvis has nothing to read back. New questions are still " +
             "filed with this chat."

@@ -1602,7 +1602,7 @@ $("open-faces").addEventListener("click", async () => {
   }
 });
 
-// "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md, the owner's request
+// "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md, the owner's request
 // of 2026-10-08) used to be opened from a button in this window, in the "Help
 // and FAQ" card. Both moved to the Brain's "Tutorials and the FAQ" on
 // 2026-10-08: the card was the second way in to help, and the owner chose to

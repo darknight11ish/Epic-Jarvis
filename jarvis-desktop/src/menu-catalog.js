@@ -1883,7 +1883,7 @@ export const MENUS = [
   {
     "id": "brain.tab.now",
     "title": "Now",
-    "about": "What Jarvis is doing right now.",
+    "about": "What Atlas is doing right now.",
     "apps": [
       "desktop"
     ],
@@ -1936,7 +1936,7 @@ export const MENUS = [
   {
     "id": "brain.memory.learning",
     "title": "Learning",
-    "about": "How much Jarvis remembers and whether it learns.",
+    "about": "How much Atlas remembers and whether it learns.",
     "apps": [
       "desktop",
       "phone"
@@ -2116,7 +2116,7 @@ export const MENUS = [
   {
     "id": "brain.memory.wiki",
     "title": "Wiki",
-    "about": "The wiki Jarvis builds from your notes.",
+    "about": "The wiki Atlas builds from your notes.",
     "apps": [
       "desktop",
       "phone"
@@ -2841,7 +2841,7 @@ export const MENUS = [
   {
     "id": "brain.now.right-now",
     "title": "Right now",
-    "about": "What Jarvis is doing and its power state.",
+    "about": "What Atlas is doing and its power state.",
     "apps": [
       "desktop",
       "phone"
@@ -2878,7 +2878,7 @@ export const MENUS = [
   },
   {
     "id": "brain.now.trace",
-    "title": "What Jarvis is doing",
+    "title": "What Atlas is doing",
     "about": "The tool steps, newest last.",
     "apps": [
       "desktop",

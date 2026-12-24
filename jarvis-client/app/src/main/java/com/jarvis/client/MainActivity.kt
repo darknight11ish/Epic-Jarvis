@@ -4351,7 +4351,7 @@ class MainActivity : FragmentActivity() {
                             // audit row 16, 2026-09-27), where the old
                             // "Settings" group moved to.
                             onOpenSettings = { nav.go(Screen.SETTINGS) },
-                            // "Everything Jarvis can do" (docs/FEATURES-LIST-
+                            // "Everything Atlas can do" (docs/FEATURES-LIST-
                             // DESIGN.md, the owner's request of 2026-10-08):
                             // its own read-only screen, opened from the row
                             // beside Tutorials.
@@ -4665,7 +4665,7 @@ class MainActivity : FragmentActivity() {
                         onOpenFind = if (paired) ({ nav.go(Screen.FIND) }) else null,
                     )
 
-                    // "Everything Jarvis can do" (docs/FEATURES-LIST-DESIGN.md,
+                    // "Everything Atlas can do" (docs/FEATURES-LIST-DESIGN.md,
                     // the owner's request of 2026-10-08): every feature, in
                     // plain words, read from this app's own copy of
                     // features/features.json. Read-only, no card, no request to
@@ -5722,7 +5722,7 @@ class MainActivity : FragmentActivity() {
                                 // name of one it has not got ("Install", which
                                 // raises an install card, and no download until
                                 // it is approved) - sits at the bottom of the
-                                // "Jarvis on your PC" heading, behind its own
+                                // "Atlas on your PC" heading, behind its own
                                 // menu. So it lands on the plate, the same way
                                 // "open the galaxy" lands on the Galaxy: the
                                 // section is named for this screen only, and the

@@ -136,7 +136,7 @@ CLASSES = {
     "no_video": (400, "That link does not point to one video. Paste a video's own address."),
     "bad_count": (400, "Ask for between 1 and 10 questions."),
     "bad_language": (400, "The caption language must be a short code such as en or es."),
-    "outside_text_turn": (409, "Jarvis has just read outside text or private things in this "
+    "outside_text_turn": (409, "Atlas has just read outside text or private things in this "
                                "conversation, so it will not fetch a video's captions now. "
                                "Start from the Quiz page."),
     "request_waiting": (409, "A YouTube card is already waiting. Answer it first."),

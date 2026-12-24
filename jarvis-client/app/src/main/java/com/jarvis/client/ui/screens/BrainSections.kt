@@ -59,7 +59,7 @@ import com.jarvis.client.ui.theme.LocalRadii
  * ## Two keys that may never collide, and one count that may not lie
  *
  * The first build of these headings drew `item(key = section.key)` for the
- * heading and let each plate keep its own key. Under "What Jarvis is doing"
+ * heading and let each plate keep its own key. Under "What Atlas is doing"
  * the first plate's key was also `"doing"`, and under "Your projects and
  * goals" it was `"projects"` - so tapping either heading handed LazyColumn two
  * items with one key and the app died:
@@ -100,7 +100,7 @@ import com.jarvis.client.ui.theme.LocalRadii
  *    one of these plates shown at a time). Grouped because all of them answer
  *    "what is coming, and what will it cost" at a glance rather than being
  *    worked in.
- *  * **What Jarvis is doing** - live state and the jobs that steer it: what it
+ *  * **What Atlas is doing** - live state and the jobs that steer it: what it
  *    is doing, the tool steps, a chatbot or a support chat running now, a
  *    focus session, the background jobs, the job list, the GitHub watch list,
  *    and what it noticed on its own.
@@ -110,7 +110,7 @@ import com.jarvis.client.ui.theme.LocalRadii
  *    own heading rather than part of the projects, because a deck is practised
  *    on the PC's schedule and has a right answer, where a project is worked on
  *    and has a goal.
- *  * **Jarvis on your PC** - the machine Jarvis runs on and the way into the
+ *  * **Atlas on your PC** - the machine Jarvis runs on and the way into the
  *    rest of the app: the model, the graphics cards and compute plan, its
  *    skills, the audit chain, what this backend supports, the deep questions,
  *    PC help, the tutorials, "everything Jarvis can do", and Settings.
@@ -207,7 +207,7 @@ internal object BrainSections {
      *
      * The order follows the owner's own list - what waits on them first - with
      * one constraint from the screen itself: "Money and time" is drawn before
-     * "What Jarvis is doing", and the goals plate sits under "Your projects and
+     * "What Atlas is doing", and the goals plate sits under "Your projects and
      * goals" with the projects. Coming up is therefore drawn above Goals, which
      * is what GoalsTest holds ("Goals is below Coming up").
      */
@@ -260,7 +260,7 @@ internal object BrainSections {
         ),
         Section(
             key = "doing",
-            title = "What Jarvis is doing",
+            title = "What Atlas is doing",
             hint = "",
             // NOT attention: the interruption budget may never be inside a
             // heading that can be shut (see [ALWAYS_DRAWN]).
@@ -337,7 +337,7 @@ internal object BrainSections {
         ),
         Section(
             key = "pc",
-            title = "Jarvis on your PC",
+            title = "Atlas on your PC",
             hint = "",
             plates = listOf(
                 Plate("models", guard = "brain.model.models"),
@@ -411,7 +411,7 @@ internal object BrainSections {
      *    inside a heading that can be shut without breaking that rule. It is
      *    also the one number here the owner checks at a glance.
      *
-     *    It was inside "What Jarvis is doing" - one of the two headings that
+     *    It was inside "What Atlas is doing" - one of the two headings that
      *    crashed on 2026-10-10 - so it was both unreachable on the new screen
      *    and absent from the collapsed one. It is emitted outside every heading
      *    now, which is what this list, the heading note above it and
@@ -503,7 +503,7 @@ internal object BrainSections {
  *  * the title is a real heading ([heading]), as the old `GroupHeading` was, so
  *    "navigate by headings" walks the headings instead of every row;
  *  * the row carries [stateDescription] "Expanded" or "Collapsed" - the words
- *    this app already uses on the FAQ's and "Everything Jarvis can do"'s own
+ *    this app already uses on the FAQ's and "Everything Atlas can do"'s own
  *    open/close cards - so the state is announced and never left to the
  *    chevron's direction;
  *  * the state is drawn as a word too, and the whole row is the target, at the

@@ -1,5 +1,5 @@
 /**
- * "Everything Jarvis can do" - the desktop page (docs/FEATURES-LIST-DESIGN.md,
+ * "Everything Atlas can do" - the desktop page (docs/FEATURES-LIST-DESIGN.md,
  * the owner's request of 2026-10-08).
  *
  * The page reads `src/features.json` and draws it. The COMPLETENESS of that file

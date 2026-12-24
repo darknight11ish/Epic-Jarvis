@@ -438,7 +438,7 @@ data class HomeState(
      */
     val focusApproval: String?,
     /**
-     * What Jarvis is doing right now, in words, or null. Shown under the link
+     * What Atlas is doing right now, in words, or null. Shown under the link
      * label while the stream is live; a sentence about a step that may have
      * finished is not shown over a link that cannot confirm it.
      */
@@ -1035,7 +1035,7 @@ data class HomeActions(
      * owner reported on 2026-10-13 that the button "doesn't take me to a list
      * to actually choose from", and it did not - it opened the Brain at its
      * first section with nothing scrolled to and nothing opened, while the
-     * Models plate is at the bottom of the "Jarvis on your PC" heading, behind
+     * Models plate is at the bottom of the "Atlas on your PC" heading, behind
      * its own menu. This one opens the Brain AT that plate.
      *
      * Since 2026-10-27 it is also the lane pill's own action on Home
@@ -6460,6 +6460,27 @@ private fun Composer(
     // tap the mic, start a second recorder over the window, and neither would
     // hear a clean "confirm".
     val handsfreeNow by com.jarvis.client.JarvisRuntime.handsfreeNow.collectAsState()
+    // While Atlas answers, the words in the box can wait in line. Queue is on
+    // its own line: beside Stop and the microphone it squeezed the box to a few
+    // letters wide (phone field test, 2026-12-24).
+    if (state.streaming && canQueue) {
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            Box(
+                Modifier
+                    .height(48.dp)
+                    .clip(radii.controlShape)
+                    .background(accent)
+                    .pressable(enabled = true, onClick = { sendNow() })
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(queueLabel, style = MaterialTheme.typography.labelLarge, color = chrome.surface0)
+            }
+        }
+    }
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Bottom,
@@ -6516,22 +6537,6 @@ private fun Composer(
             )
         }
         Spacer(Modifier.width(10.dp))
-        // While Atlas answers, the words in the box can wait in line. Stop stays
-        // where it was; Queue is its own button so neither can be hit by mistake.
-        if (state.streaming && canQueue) {
-            Box(
-                Modifier
-                    .height(48.dp)
-                    .clip(radii.controlShape)
-                    .background(accent)
-                    .pressable(enabled = true, onClick = { sendNow() })
-                    .padding(horizontal = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(queueLabel, style = MaterialTheme.typography.labelLarge, color = chrome.surface0)
-            }
-            Spacer(Modifier.width(8.dp))
-        }
         Box(
             Modifier
                 .height(48.dp)
