@@ -382,6 +382,14 @@ door("a bit lighter", True, r.reply)
 check("and the next small step is still theirs", (FE.options()["skin_whiz"], FE.options()["skin_steward"]) == ("6n", "own"))
 check("on its own, \"a bit darker\" could be the lights or the screen", FE.hear("a bit darker") is None and FE.hear("make it darker") is None)
 
+# The faces this PC has. Beside the repository the reader finds the spec by
+# itself; run_suites' staged folder holds none, and there every "be the knight"
+# went unanswered (2026-12-24).
+import jarvis_settings_registry as SR  # noqa: E402
+SR._faces_from_repo_spec = lambda: [
+    {"id": f["id"], "name": f.get("name") or f["id"]}
+    for f in json.loads((_where.REPO / "jarvis-desktop" / "src" / "jarvis-visual-spec.json").read_text(encoding="utf-8"))["faces"]]
+
 #: Being one of them, by everyday words.
 for text, face in (("be the knight", "knight"), ("turn into the oracle", "oracle"), ("can you turn into the moon herald", "moonherald"), ("I want the whiz", "whiz"),
                    ("show me the rainmaker", "rainmaker"), ("let me see the headliner", "headliner"), ("switch to the diver", "diver"),
