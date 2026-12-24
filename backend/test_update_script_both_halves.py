@@ -13,6 +13,7 @@ reads no real install and starts nothing.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -102,10 +103,17 @@ def run(*, app="1.0.0", installer="works", tool_exit=0, tool_says="",
 
 
 def main() -> int:
-    if not SHELL:
-        print("SKIPPED  no PowerShell on this machine, so the script could not be run.")
-        print("0 passed, 1 skipped, 0 failed")
-        return 0
+    if os.name != "nt" or not SHELL:
+        # The script is a Windows program. Elsewhere only its words are read;
+        # the Windows CI job runs it.
+        text = (Path(REPO) / "scripts" / "update-jarvis.ps1").read_text(
+            encoding="utf-8-sig")
+        check("the script names a half-done update",
+              "HALF DONE: the backend is on" in text)
+        check("the script keeps the undo sentence for last", "UNDO: " in text)
+        print("SKIPPED  the script was not run: it needs Windows PowerShell.")
+        print(f"\n{len(PASSED)} passed, 1 skipped, {len(FAILED)} failed")
+        return 1 if FAILED else 0
     code, out, calls, _ = run()
     check("an older app is closed, updated and started again",
           code == 0 and calls == ["stop 4242", "install", "start app"], (code, calls, out[-900:]))

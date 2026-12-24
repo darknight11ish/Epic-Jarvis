@@ -1697,6 +1697,8 @@ jobs:
             'test_turn.py',
             'test_ui_control.py',
             'test_uncensored_optins.py',
+            'test_update_rollback.py',
+            'test_update_script_both_halves.py',
             'test_version.py',
             'test_voice_contract.py',
             'test_voice_enroll.py',
