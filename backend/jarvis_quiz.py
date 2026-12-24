@@ -1146,17 +1146,6 @@ def _keep_cards(s: _Quiz, keep) -> tuple:
     return spec, cards
 
 
-def answered_cards(qid: str) -> list:
-    """The answered questions of a quiz on a video, as the cards `keep` would make, for
-    "keep questions 1 and 3" said in chat. [] for any other quiz."""
-    with _LOCK:
-        s = _get(qid)
-        if s.provenance != "outside" or s.source not in KEEPABLE:
-            return []
-        ns = [i + 1 for i, q in enumerate(s.questions) if q["mark"] is not None]
-        return _keep_cards(s, {"cards": [{"n": n} for n in ns]})[1] if ns else []
-
-
 def finish(qid: str, keep=None) -> dict:
     """The summary; with `keep`, first the chosen questions go to a review deck
     (all or nothing - a failure leaves the quiz open). Returns the summary, plus

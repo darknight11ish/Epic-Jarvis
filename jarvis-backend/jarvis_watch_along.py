@@ -1283,9 +1283,6 @@ _NOTES_BARE = re.compile(rf"(?:give|make|take|write)\s+(?:me\s+)?(?:some\s+|stud
 _CARD_WORD = r"(?:study\s+|review\s+|flash\s*)?cards?"
 _CARDS = re.compile(rf"(?:(?:make|give|create)\s+(?:me\s+)?(?:some\s+)?{_CARD_WORD}(?:\s+(?:from|on|about|of|for)\s+(?:{_SPAN}|{_THIS}))?"
                     rf"|turn\s+{_THIS}\s+into\s+{_CARD_WORD})", re.I)
-#: "Keep questions one and three", "save question 2 as a study card", "keep all of them".
-_KEEP = re.compile(rf"(?:keep|save)\s+(?:(?P<all>all(?:\s+of)?(?:\s+(?:them|the\s+questions|those(?:\s+questions)?|these(?:\s+questions)?))?)"
-                   rf"|(?:questions?|numbers?)\s+(?P<ns>[\w\s,]+?))(?:\s+(?:as|in|to|into|for)\s+(?:a\s+|my\s+)?{_CARD_WORD})?", re.I)
 _NUM = {"few": 3, "five": 5, "ten": 10, "fifteen": 15, "twenty": 20, "thirty": 30}
 
 
@@ -1334,27 +1331,6 @@ def with_link(text, messages) -> str:
     return said
 
 
-def _quiz_cards():
-    """The open or just-finished video quiz, as jarvis_quiz_tool holds it, or None."""
-    try:
-        import jarvis_quiz_tool as QT
-        return QT if QT.video_cards() else None
-    except Exception:
-        return None
-
-
-def _question_numbers(words: str) -> Optional[list]:
-    ns = []
-    for w in re.sub(r"[,&]", " ", words.lower()).split():
-        if w in ("and", "question", "questions", "number", "numbers"):
-            continue
-        n = _ONES.get(w, int(w) if w.isdigit() else 0)
-        if not n:
-            return None
-        ns.append(n)
-    return sorted(set(ns)) or None
-
-
 def hear(text) -> Optional[dict]:
     """What a whole sentence asks of this feature, or None. Everything but starting and
     the switches is only ours while a video is on, so an ordinary "quiz me on the
@@ -1382,11 +1358,6 @@ def hear(text) -> Optional[dict]:
     if _EYES_OFF.fullmatch(s) and (settings()["looks"] or _ASKING["on"]):
         return {"do": "eyes_off"}
     s = _POLITE_END.sub("", _POLITE_FRONT.sub("", s, count=1))
-    m = _KEEP.fullmatch(s)
-    if m and _quiz_cards():
-        ns = None if m.group("all") else _question_numbers(m.group("ns"))
-        if m.group("all") or ns:
-            return {"do": "keep", "ns": ns}
     if ENGINE.state == "idle":
         return None
     if _STOP.fullmatch(s) or _DONE.fullmatch(s):
@@ -1426,32 +1397,10 @@ QUIZ_DOOR = (" To answer here in chat, turn on \"Quiz me\" in Settings, Tools. O
 LESSON_DOOR = "Lessons are switched off. Turn on \"Quiz me\" in Settings, Tools, then ask me again."
 
 
-CARDS_DOOR = ("To make study cards here in chat, turn on \"Quiz me\" in Settings, Tools. Or make a quiz on "
-              "the Quiz page and tick the questions to keep.")
-CARDS_FIRST = "I'll quiz you first. Then say which to keep, like \"keep questions 1 and 3\". "
-DECK = "From videos"
-
-
-def _keep(ns: Optional[list]) -> str:
-    """The questions the owner named, kept as study cards. Naming them is the pick, the same
-    as the ticks on the Quiz page; only questions they answered can be kept."""
-    QT = _quiz_cards()
-    if QT is None:
-        return "There's no video quiz to keep questions from."
-    have = {c["n"]: c for c in QT.video_cards()}
-    want = ns or sorted(have)
-    missing = [n for n in want if n not in have]
-    if missing:
-        return (f"I can only keep questions you've answered. Question {missing[0]} isn't one of them, "
-                "so I kept nothing.")
-    try:
-        import jarvis_decks as D
-        decks = D.get().list_decks()["decks"]
-        did = next((d["id"] for d in decks if d["name"].strip().lower() == DECK.lower()), None)
-        n = D.get().keep({"deck": did} if did else {"new_deck": DECK}, [have[k] for k in want])
-    except Exception as exc:                            # jarvis_decks.DeckError says it in plain words
-        return str(getattr(exc, "message", "") or "I couldn't save those study cards. Nothing was kept.")
-    return f"Kept {n} study card{'s' if n != 1 else ''} in your \"{DECK}\" deck."
+#: Study cards are made by the owner's tap, never by words (docs/QUIZ-DECKS-DESIGN.md), so
+#: asking for them makes the quiz and says where the ticks are.
+CARDS_TICK = ("Open it on the Quiz page, answer the questions, and tick the ones to keep as study cards. "
+              "Answered here in chat, a quiz has no ticks.")
 
 
 def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
@@ -1496,21 +1445,17 @@ def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
             pass
         return {"said": "I've stopped looking at your screen."
                         + (" I'm still following the video's captions." if ENGINE.state == "on" else "")}
-    if do == "keep":
-        return {"said": _keep(f.get("ns"))}
     if do == "set":
         return {"said": set_option(f["key"], f["value"], gate=gate, tier_of=tier_of)[1]["said"]}
     if do == "learn":
         door = _quiz_door_open()
         if f["what"] == "lesson" and not door:
             return {"said": LESSON_DOOR}
-        cards = f["what"] == "cards"                    # a quiz first: the owner picks which to keep
-        if cards and not door:
-            return {"said": CARDS_DOOR}
-        if cards:
-            f = dict(f, what="quiz")
+        if f["what"] == "cards":
+            out = ENGINE.learn("quiz", f.get("span", ""), f.get("minutes"))
+            return {"said": f"I made a quiz from {out['covers']}. {CARDS_TICK}" if out["ok"] else out["said"]}
         out = ENGINE.learn(f["what"], f.get("span", ""), f.get("minutes"))
-        said = (CARDS_FIRST if cards and out["ok"] else "") + out["said"]
+        said = out["said"]
         if out["ok"] and out.get("preview"):
             said = out["preview"].strip() + "\n\n" + said
         if out["ok"] and f["what"] == "quiz" and not door:

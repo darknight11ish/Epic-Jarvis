@@ -120,7 +120,7 @@ def by_voice():
     for said, want in (("can you stop watching", "stop"), ("please stop watching the video", "stop"), ("I'm done with the video", "stop"),
                        ("are you still watching?", "where"), ("I'm at three twenty", "at"), ("quiz me", "learn"),
                        ("ask me some questions about the video", "learn"), ("give me notes on this", "learn"),
-                       ("make study cards from this video", "learn"), ("keep question two", None),
+                       ("make study cards from this video", "learn"),
                        ("make cards for Christmas", None), ("make a note to buy milk", None), ("test me on French verbs", None)):
         check(f"with a video on: {said}", do(said) == want, do(said))
 
@@ -138,41 +138,17 @@ def by_voice():
         WA.settings, WA.set_option = real, keep_set
     check("screen looks off: Watch with me's own stop answers", do("stop looking at my screen") is None)
 
-    # Study cards: a quiz first, then the owner names the ones to keep.
-    import jarvis_decks as D
-    import jarvis_quiz_tool as QT
-    kept = []
-
-    class Deck:
-        decks: list = []
-
-        def list_decks(self):
-            return {"decks": self.decks}
-
-        def keep(self, spec, cards):
-            kept.append((spec, [c["n"] for c in cards]))
-            return len(cards)
-
-    get, D.get = D.get, lambda: Deck()
-    cards, QT.video_cards = QT.video_cards, lambda: [{"n": 1}, {"n": 3}]
-    try:
-        for said, spec, ns in (("keep questions one and three", {"new_deck": "From videos"}, [1, 3]),
-                               ("save question 3 as a study card", {"new_deck": "From videos"}, [3]),
-                               ("keep all of them", {"new_deck": "From videos"}, [1, 3])):
-            kept.clear()
-            res = Q.answer(said)
-            check(f"study cards: {said}", kept == [(spec, ns)] and "Kept" in res.reply, (kept, res))
-        Deck.decks = [{"id": "d1", "name": "from videos"}]
-        kept.clear()
-        Q.answer("keep question 1")
-        check("study cards: the same deck is used again", kept == [({"deck": "d1"}, [1])], kept)
-        kept.clear()
-        res = Q.answer("keep question 2")
-        check("study cards: one not answered is refused in words", not kept and "answered" in res.reply, res)
-        check("study cards: other keeps are left alone", do("keep the receipts") is None and do("save this") is None)
-    finally:
-        D.get, QT.video_cards = get, cards
-    check("study cards: with no video quiz, nothing is claimed", do("keep question 1") is None)
+    # Study cards are made by a tap, never by words (docs/QUIZ-DECKS-DESIGN.md): the quiz is
+    # made, and the answer says where the ticks are.
+    w = watching(400.0)
+    learn, w.learn = w.learn, lambda what, span="", minutes=None: seen.append((what, span, minutes)) or {
+        "ok": True, "said": "Question 1", "covers": "the video so far"}
+    seen.clear()
+    res = Q.answer("make study cards from this video")
+    check("study cards: a quiz is made, and the ticks are on its page", seen == [("quiz", "far", None)]
+          and "tick the ones to keep" in res.reply and "Question 1" not in res.reply, (seen, res))
+    w.learn = learn
+    check("study cards: no words save one", all(do(x) is None for x in ("keep questions 1 and 3", "keep all of them")))
 
 
 def main() -> int:

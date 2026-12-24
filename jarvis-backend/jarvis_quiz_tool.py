@@ -56,7 +56,6 @@ THE RULES IT KEEPS
 """
 from __future__ import annotations
 
-import time
 from typing import Any, Optional
 
 MAX_NOTES = 3
@@ -86,11 +85,6 @@ _STATE: dict = {"qid": None, "rid": None}
 #: The words behind the last quiz or lesson, so "save study notes" can be offered at
 #: its end. In memory only; a new start replaces it, a video or topic start empties it.
 _LAST_SOURCE: dict = {}
-
-#: The answered questions of the last VIDEO quiz, so "keep questions 1 and 3" still works
-#: once the quiz has ended. In memory only, for KEEP_S; a new quiz empties it.
-_ENDED: dict = {"cards": [], "at": 0.0}
-KEEP_S = 1800.0
 
 _LEVEL_WORDS = {"got_it": "Got it.", "partly": "Partly.", "not_yet": "Not yet."}
 
@@ -131,16 +125,6 @@ def reset() -> None:
     _STATE["rid"] = None
     _STATE["lrid"] = None
     _STATE["lesson_args"] = None
-
-
-def video_cards() -> list:
-    """The answered questions of the open video quiz, or of the one that just ended."""
-    if _STATE.get("qid"):
-        try:
-            return _quiz().answered_cards(_STATE["qid"])
-        except Exception:  # noqa: BLE001 - closed, or an older jarvis_quiz
-            return []
-    return list(_ENDED["cards"]) if time.monotonic() - _ENDED["at"] < KEEP_S else []
 
 
 def _fail(why: str, **more: Any) -> dict:
@@ -265,7 +249,6 @@ def _first_question(quiz_view: dict, intro: str) -> dict:
     """The reply for a quiz that is open: its id and the first question."""
     _STATE["qid"] = quiz_view.get("id")
     _STATE["rid"] = None
-    _ENDED.update(cards=[], at=0.0)
     qs = list(quiz_view.get("questions") or [])
     total = len(qs)
     if not total:
@@ -438,7 +421,6 @@ def finish(args: Optional[dict] = None) -> dict:
     if not qid:
         return _fail(WORDS["no_quiz"])
     lead = str(args.get("_lead") or "").strip()
-    cards = video_cards() if qid == _STATE.get("qid") else []
     try:
         view = _quiz().show(qid)
         res = _quiz().finish(qid)
@@ -462,9 +444,6 @@ def finish(args: Optional[dict] = None) -> dict:
     if look:
         said += " Worth another look: " + "; ".join(
             f"question {x['n']}, {x['prompt']}" for x in look[:3]) + "."
-    if cards:
-        _ENDED.update(cards=cards, at=time.monotonic())
-        said += " To make study cards, say which to keep, like \"keep question 1\"."
     return _offer({"ok": True, "finished": True, "counts": counts, "total": total,
                    "again": look, "say": (lead + " " + said).strip()})
 

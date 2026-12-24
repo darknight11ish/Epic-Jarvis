@@ -157,31 +157,6 @@ def t_video_waits_for_its_card_then_opens():
     check("an answer before a quiz exists never invents one", d["ok"] is False, d)
 
 
-def t_a_video_quizs_questions_can_be_named_and_kept():
-    y = YouTube()
-    fresh(youtube=y)
-    T._ENDED.update(cards=[], at=0.0)
-    T.run({"video": "https://youtu.be/dQw4w9WgXcQ", "count": 3})
-    y.state = "ready"
-    T.run({"op": "status"})
-    check("nothing to keep before a question is answered", T.video_cards() == [])
-    T.run({"answer": "chlorophyll"})
-    check("an answered question can be kept while the quiz is open", [c["n"] for c in T.video_cards()] == [1])
-    T.run({"answer": "to make food"})
-    end = T.run({"answer": "no"})
-    check("the end says how", end.get("finished") and "say which to keep" in end["say"], end["say"])
-    cards = T.video_cards()
-    check("they can still be named once it has ended", [c["n"] for c in cards] == [1, 2, 3])
-    check("each is marked as from a video", all(c["source"] == "youtube" and c["front"] and c["passage"] for c in cards), cards)
-    T._ENDED["at"] -= T.KEEP_S + 1
-    check("for half an hour, no longer", T.video_cards() == [])
-    fresh()
-    T.run({"text": TEXT, "count": 3})
-    for a in ("chlorophyll", "x", "y"):
-        end = T.run({"answer": a})
-    check("a quiz on your own text is as before", T.video_cards() == [] and "which to keep" not in end["say"], end["say"])
-
-
 def t_source_rules():
     fresh()
     check("no source asks what to quiz on", T.run({"op": "start"})["say"] == T.WORDS["no_source"])
