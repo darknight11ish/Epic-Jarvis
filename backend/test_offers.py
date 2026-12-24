@@ -161,17 +161,17 @@ def t_a_module_can_register_its_own():
     fresh()
     import types
     m = types.ModuleType("jarvis_zz_test")
-    m.CHECK_INS = ({"id": "face-weather", "family": "face", "since": "2026-12-24",
+    m.CHECK_INS = ({"id": "zz-weather", "family": "face", "since": "2026-12-24",
                     "ask": "The face has been following the weather. Do you like it?", "keys": ("by_weather",),
                     "words": ("weather look",), "keep": "Great, it stays.", "off": "turn off choosing by weather",
                     "tweaks": (("Gentler", "calmer|less", "move gently"),), "in_use": lambda: True}, {"id": "broken"})
     sys.modules["jarvis_zz_test"] = m
     try:
         rows = O.features()
-        check("another module's CHECK_INS is found", "face-weather" in rows and "broken" not in rows)
+        check("another module's CHECK_INS is found", "zz-weather" in rows and "broken" not in rows)
         check("...and wins over the built-in row for the same setting", "by-weather" not in rows)
         FX.set_option("by_weather", False)
-        check("changing its setting by hand settles it", "face-weather" in O._read()["settled"])
+        check("changing its setting by hand settles it", "zz-weather" in O._read()["settled"])
     finally:
         del sys.modules["jarvis_zz_test"]
 
