@@ -546,6 +546,10 @@ SHIPPED = (
     # The facts a question about Atlas is about, handed to the model
     # (jarvis_agent.py) and the dated "what is new" list (jarvis_quick.py).
     "jarvis_atlas_facts.py",
+    # The dated "What's new" log: Atlas's own changes plus the skills and
+    # plug-ins the owner added. jarvis_brain_reads.py and
+    # jarvis_atlas_facts.py read it; no route and no patch of its own.
+    "jarvis_changelog.py",
     # "open"/"adjust" any setting by voice or chat (2026-09-27): jarvis_quick.py
     # (already SHIPPED, above) is the only importer - no patch of its own.
     "jarvis_settings_registry.py",

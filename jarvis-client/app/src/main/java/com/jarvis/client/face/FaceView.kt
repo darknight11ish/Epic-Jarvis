@@ -685,6 +685,14 @@ fun FaceThumbnail(
 }
 
 /**
+ * One tile's offscreen picture. Every tile of one animal is the same size, so
+ * sharing the face's picture made them all show whichever was drawn last.
+ */
+class OwnLayer {
+    var node: android.graphics.RenderNode? = null
+}
+
+/**
  * One still picture of an animal dressed as [look] says, for the Face studio's
  * tiles. Like [FaceThumbnail] it has no clock: [draw] shows the same moment
  * each time, with the clothes and garlands that are ready by then.
@@ -692,7 +700,7 @@ fun FaceThumbnail(
 class FaceStill(private val face: CritterFace, bindings: Bindings, look: Look) {
     private val frame = FaceHost(ExtrasFeed(fixed = look)).let { host ->
         repeat(STILL_FRAME_STEPS) { host.advance(1f / 30f, FaceState.IDLE, null, null, bindings, face) }
-        host.snapshot()
+        host.snapshot().copy(still = true, ownLayer = OwnLayer())
     }
 
     fun DrawScope.draw(background: Color) = drawFace(frame, face, notches = 0, glow = null, background = background, glowScale = 1f)
@@ -1128,6 +1136,10 @@ data class FaceFrame(
      * never shows the live animal's pose (CritterFaces.layerFor).
      */
     val still: Boolean = false,
+    /** A studio tile's own offscreen picture; null: the face's shared one (CritterFaces.layerFor). */
+    val ownLayer: OwnLayer? = null,
+    /** Let out of its box (LooseFace): the whole figure, however small. */
+    val whole: Boolean = false,
     /**
      * What the animals are handed for the new behaviours (the owner's
      * decisions of 2026-09-28; [AnimalFeed.opts]): the owner's switches, a

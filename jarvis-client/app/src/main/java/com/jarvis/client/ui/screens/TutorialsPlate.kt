@@ -19,6 +19,7 @@ import com.jarvis.client.net.WhatsNew
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Kicker
 import com.jarvis.client.ui.parts.Plate
+import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.Rule
 import com.jarvis.client.ui.parts.Secondary
 import com.jarvis.client.ui.parts.Section
@@ -278,12 +279,68 @@ private fun WhatsNewList() {
         Gap(4)
         Text(now.versionLine, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
     }
-    for (words in now.bullets) {
-        Gap(6)
-        Text("\u2022 $words", style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+    if (now.days.isNotEmpty()) {
+        ChangeLog(now.days)
+    } else {
+        for (words in now.bullets) {
+            Gap(6)
+            Text("\u2022 $words", style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+        }
     }
     if (now.words.isNotEmpty()) {
         Gap(4)
         Text(now.words, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    }
+}
+
+/**
+ * The dated change log: a filter, one row per date (tap to open), and one row
+ * per change (tap for its details). The newest date starts open.
+ */
+@Composable
+private fun ChangeLog(days: List<WhatsNew.Day>) {
+    val chrome = LocalChrome.current
+    var filter by remember { mutableStateOf(WhatsNew.Filter.ALL) }
+    var openDay by remember { mutableStateOf<String?>(days.first().date) }
+    var openEntry by remember { mutableStateOf<String?>(null) }
+
+    Gap(6)
+    for (choice in WhatsNew.Filter.entries) {
+        Quiet(
+            if (choice == filter) "\u2713 ${choice.label}" else choice.label,
+            onClick = { filter = choice },
+        )
+    }
+    val shown = WhatsNew.filtered(days, filter)
+    if (shown.isEmpty()) {
+        Text(WhatsNew.NONE_OF_KIND, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+    }
+    for (day in shown) {
+        val dayOpen = openDay == day.date
+        Gap(4)
+        Quiet(
+            "${if (dayOpen) "\u25BE" else "\u25B8"} ${day.date.ifEmpty { WhatsNew.NO_DATE }} (${day.entries.size})",
+            onClick = { openDay = if (dayOpen) null else day.date },
+        )
+        if (!dayOpen) continue
+        for (entry in day.entries) {
+            val key = "${day.date}|${entry.title}"
+            val open = openEntry == key
+            val tag = if (entry.yours) "[${WhatsNew.YOURS_TAG}] " else ""
+            Quiet(
+                "${if (open) "\u25BE" else "\u25B8"} $tag${entry.title}",
+                color = if (entry.yours) chrome.textHi else chrome.textMid,
+                onClick = { openEntry = if (open) null else key },
+            )
+            if (open) {
+                Text(entry.detail, style = MaterialTheme.typography.bodySmall, color = chrome.textHi)
+                Gap(4)
+                Secondary(
+                    text = WhatsNew.ASK,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { JarvisRuntime.askInChat.value = WhatsNew.question(entry.title, day.date) },
+                )
+            }
+        }
     }
 }

@@ -3992,6 +3992,12 @@ object JarvisRuntime {
      * Reads `/api/recent-changes` once ([WhatsNew]): what changed in the PC's
      * Atlas, in the PC's own words. A read, so not held on a stale link.
      */
+    /**
+     * A question waiting to be put in the message box ("Ask Atlas about this"
+     * on the change log). The activity takes it; nothing is sent.
+     */
+    val askInChat = MutableStateFlow<String?>(null)
+
     suspend fun whatsNew(): WhatsNew.Shown =
         when (val answer = api.recentChanges()) {
             is ApiResult.Ok -> WhatsNew.parse(answer.value)

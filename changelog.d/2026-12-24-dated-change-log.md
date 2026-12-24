@@ -1,0 +1,1 @@
+- **A change log by date, with details you can open, and what you added marked apart:** "What's new" (Brain, Tutorials, on the PC and the phone) now lists changes under their dates. Tap one for its details, filter between Atlas's updates and the skills and plug-ins you added, or press "Ask Atlas about this" to put a question about it in the chat box.

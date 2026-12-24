@@ -1338,6 +1338,7 @@ permissions = [
   # sentence put in the chat box for them to read and send. It sends nothing and
   # starts nothing; the PC's own chat door checks every size when it is sent.
   "allow-brain-bench-in-chat",
+  "allow-brain-ask-about-update",
 ]
 
 # Changing what Jarvis remembers about the owner.

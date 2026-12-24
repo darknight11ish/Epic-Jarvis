@@ -52,6 +52,16 @@ object FaceStudio {
         fun suits(face: String): Boolean = faces == null || face in faces
     }
 
+    const val CLOSED_HERE = "You turned it off on this phone. Switch it on to bring it back."
+
+    /**
+     * An option as this phone should show it. "Hang out" turned off here by
+     * hand reads off, although the shared choice is still on: a switch saying
+     * "on" with no face on the screen looked broken (the owner, 2026-12-24).
+     */
+    fun shownHere(o: Option, closedHere: Boolean): Option =
+        if (o.id == "hang" && closedHere && o.on) o.copy(value = false, detail = CLOSED_HERE) else o
+
     data class View(
         val intro: String,
         val sections: List<Section>,

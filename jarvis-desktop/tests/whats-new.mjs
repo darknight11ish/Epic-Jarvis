@@ -83,7 +83,7 @@ await check("the pane shows the PC's own bullets, word for word, and nothing els
   const rows = await page.locator(".whats-new-list li").allInnerTexts();
   const version = await page.locator(".whats-new-version").innerText();
   await page.close();
-  assert.equal(heading, "What's new in Jarvis");
+  assert.equal(heading, "What's new in Atlas");
   assert.deepEqual(rows, ANSWER.bullets,
     "the pane did not draw exactly the record's bullets");
   assert.match(version, /0\.2\.320/, `the version line said "${version}"`);
@@ -168,6 +168,24 @@ await check("the pane only reads: one read command, and the navigation", async (
   const writes = names.filter((n) =>
     /^(install|update|approve|decide|set_|save_|mark_|delete|forget|erase|answer_)/.test(n));
   assert.deepEqual(writes, [], `opening the pane wrote something: ${writes.join(", ")}`);
+});
+
+await check("the dated log folds by date, marks and filters the owner's additions", async () => {
+  const days = [{ date: "2026-12-22", items: [
+    { kind: "atlas", title: "A new thing", detail: "It does <b>this</b>." },
+    { kind: "yours", title: 'Added the skill "weather"', detail: "Came from an outside source." },
+  ] }];
+  const page = await tutorialsPage({ recentChanges: { ...ANSWER, days } });
+  const rows = () => page.locator(".change-entry > summary").allInnerTexts();
+  assert.equal((await rows()).length, 2);
+  assert.equal(await page.locator(".change-detail").first().isVisible(), false);
+  await page.locator(".change-entry > summary").first().click();
+  assert.equal(await page.locator(".change-detail").first().innerText(), "It does <b>this</b>.");
+  await page.locator('.change-log-filter[data-kind="yours"]').click();
+  const mine = await rows();
+  assert.equal(mine.length, 1);
+  assert.match(mine[0], /Added by you/);
+  await page.close();
 });
 
 /* ── The wiring, read from the real sources ─────────────────────────────── */

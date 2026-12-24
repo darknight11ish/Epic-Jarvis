@@ -1,0 +1,1 @@
+- **The Face studio's small pictures show each choice again:** on the phone, every tile under Wear (and Holidays) drew the same animal with nothing on, because they all shared one saved picture. Each tile now has its own.

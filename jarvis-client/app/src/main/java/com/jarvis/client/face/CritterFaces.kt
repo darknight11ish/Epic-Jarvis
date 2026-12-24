@@ -90,6 +90,9 @@ abstract class CritterFace(
      */
     open fun framing(dp: Float): FloatArray = PLAIN_FRAME
 
+    /** [framing] for this frame: never closer for a face that is out of its box. */
+    fun framingFor(f: FaceFrame, dp: Float): FloatArray = if (f.whole) PLAIN_FRAME else framing(dp)
+
     /** Uniforms of its own that are not the pose's (the seven people's skin). */
     protected open fun ownUniforms(x: ExtraFrame): Map<String, FloatArray> = emptyMap()
 
@@ -214,13 +217,14 @@ abstract class CritterFace(
         val key = if (still) -px else px
         layers[key]?.let { return it }
         if (layers.size >= 4) layers.remove(layers.keys.first())
-        return android.graphics.RenderNode(id).apply {
-            // Forces an offscreen buffer the size of this node. That buffer
-            // is what makes this cheaper: the shader runs once per pixel of
-            // IT, and the enlarging happens when it is drawn scaled below.
-            setUseCompositingLayer(true, null)
-            layers[key] = this
-        }
+        return newLayer().also { layers[key] = it }
+    }
+
+    private fun newLayer() = android.graphics.RenderNode(id).apply {
+        // Forces an offscreen buffer the size of this node. That buffer is what
+        // makes this cheaper: the shader runs once per pixel of IT, and the
+        // enlarging happens when it is drawn scaled below.
+        setUseCompositingLayer(true, null)
     }
 
     override fun draw(
@@ -303,7 +307,7 @@ abstract class CritterFace(
         // Standby's dim follows the pose nodding off and waking (DimRule.sleep).
         paint.colorFilter = filterFor(DimRule.sleep(f.awakeDim, posed.overlay[0]), ground)
         val uniforms = uniformsOf(p, f.mouth) + ownUniforms(f.extra)
-        val frame = framing(4f * r / density)
+        val frame = framingFor(f, 4f * r / density)
         val (near, up) = frame
         // What it wears: a second picture over the first, posed, turned and
         // lit the same (CritterWear). Null while there is none.
@@ -379,7 +383,8 @@ abstract class CritterFace(
 
         // For the Face editor's readout: traced / drawn, the live face only.
         if (!f.still) FaceQuality.noteTrace(px, kotlin.math.round(side).toInt())
-        val node = layerFor(px, f.still)
+        val own = f.ownLayer
+        val node = if (own == null) layerFor(px, f.still) else own.node ?: newLayer().also { own.node = it }
         node.setPosition(0, 0, px, px)
         val rec = node.beginRecording(px, px)
         try {

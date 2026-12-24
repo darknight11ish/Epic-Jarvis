@@ -41722,8 +41722,19 @@ and the origin check like every other Brain read.
 | `available` | true when the module is installed on this PC; `false` with `why` when it is not |
 | `version` | the `VERSION` beside the module, read at answer time, or `""` when this PC has none |
 | `bullets` | the module's own newest-first bullets, at most 20, each cut to 400 characters |
+| `days` | the dated log, newest first: `[{date, items: [{kind, title, detail}]}]`. `kind` is `atlas` (a change to Atlas) or `yours` (a skill or plug-in server the owner added, updated or removed, from `jarvis_changelog.py`). `[]` when it cannot be built; an older PC has no such field |
 | `empty_words` | the module's own `NO_RECORD_WORDS`, for a record that carries nothing |
 | `source` | `"jarvis_recent_changes.py"` |
+
+**The dated log (2026-12-24).** Both apps draw `days` as one fold per date and
+one per change, with a filter (All / Atlas updates / Added by you) and "Ask
+Atlas about this", which puts a question in the chat box and sends nothing
+(desktop `brain_ask_about_update`). `yours` rows are found by comparing what is
+installed now with the last read (`changelog-yours.json` beside the settings):
+a removal is dated the day it was noticed, and something added and removed
+between two reads is not seen. A skill's description is shown in the apps and
+is left out of the facts given to the model. `days` names the owner's skills
+and plug-ins, so the sentence below about personal data is about `bullets`.
 
 **It never invents a change.** A missing module answers `501` with
 `available: false` and the standard "run apply-patches.ps1" sentence; a module

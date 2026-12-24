@@ -1,0 +1,1 @@
+- **Atlas now answers correctly when you ask whether "Hey Atlas" works on your phone:** it does, including with the app in the background. Before, the AI model guessed and could say it was a PC-only feature. It now gives a fixed answer with the steps to turn it on.

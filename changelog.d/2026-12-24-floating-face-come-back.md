@@ -1,0 +1,1 @@
+- **The floating face's switch no longer says on when the face is off:** turn it off by holding it (or from its notification) and "Hang out on my screen" in the phone's Face studio now reads off, with one tap to bring it back. Your PC's setting is not changed.
