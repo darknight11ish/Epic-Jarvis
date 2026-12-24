@@ -12,7 +12,7 @@ import kotlin.math.sin
 
 /**
  * Seasonal touches behind the character faces (the owner's decision of
- * 2026-09-28: "seasonal touches from the date (off by default)", one switch
+ * 2026-09-28: "seasonal touches from the date" (on by default since 2026-12-24), one switch
  * in the animal options - `seasonal` in [com.jarvis.client.net.AnimalOptions]
  * - changeable by asking Jarvis).
  *

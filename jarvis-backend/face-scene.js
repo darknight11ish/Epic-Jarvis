@@ -380,6 +380,32 @@
     return out;
   };
 
+  /* ---- the mini agents: the same small characters, each one standing for a real piece of work ---- */
+  const SHEET = `<path d="M-7-9H7V8H-7Z" fill="#fff6e4"/><path d="M-4-4.500H4M-4-.500H4M-4 3.500H1" stroke="#33102e99" stroke-width="1.700" fill="none"/>`;
+  /** A small sign beside the head, so a state never rests on colour or movement alone. */
+  const SIGN = {
+    needs_you: `<circle cx="17" cy="-49" r="8.500" fill="#ffcf4a"/><path d="M14.200-51.500q.200-3 3-3t3 2.700q0 1.600-3 3v1.600M17.200-44.300v.100" fill="none" stroke="#2b1020" stroke-width="2.200" stroke-linecap="round"/>`,
+    stuck: `<path d="M17-58L26-42.500H8Z" fill="#c9331f" stroke="#c9331f" stroke-width="2" stroke-linejoin="round"/><path d="M17-53v5.500M17-44.500v.100" stroke="#ffffff" stroke-width="2.300" stroke-linecap="round"/>`,
+    done: `<circle cx="17" cy="-49" r="8" fill="#fff6e4"/><path d="M13.200-49l2.800 3 5-5.800" fill="none" stroke="#2b1020" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>`,
+    failed: `<circle cx="17" cy="-49" r="8" fill="#fff6e4"/><path d="M13.800-52.200l6.400 6.400M20.200-52.200l-6.400 6.400" fill="none" stroke="#c9331f" stroke-width="2.400" stroke-linecap="round"/>`,
+  };
+  /** Mini agents at work, in a 400 x 400 box. `list`: [{look, state}], as the PC last said it
+   *  (jarvis_helpers.snapshot) - nothing here guesses a state or moves one on. Each keeps its own
+   *  place, so nobody seems to walk off with work that is not being fetched. `still`: no movement. */
+  const agents = (t, list, still) => {
+    const n = list.length, size = n > 3 ? 1 : 1.2;
+    let out = "";
+    for (let i = 0; i < n; i++) {
+      const st = list[i].state, k = KINDS[list[i].look] ? list[i].look : "box", q = still ? .4 : t * .7 + i * 1.7, x = n < 2 ? 318 : 62 + 276 * i / (n - 1);
+      const resting = st === "waiting" || st === "stopped" || st === "failed", hop = st === "needs_you" && !still ? 3 * Math.max(0, Math.sin(t * 2.4)) : 0;
+      const eye = resting ? .3 : !still && (t + i) % 4.3 < .12 ? .1 : 1;
+      const front = st === "working" ? `<g transform="translate(0 -9)">${SHEET}</g>` : st === "stuck" ? `<g transform="translate(16 -7) rotate(24)">${SHEET}</g>` : "";
+      const pose = { t: q, walk: 0, dir: 1, eye: eye, lx: 0, ly: st === "needs_you" ? .8 : st === "working" ? -.7 : 0, hand: st === "needs_you" ? "up" : st === "working" ? "work" : "", carry: "", happy: st === "done", squash: st === "stuck" ? .5 : resting ? .3 : 0 };
+      out += `<g transform="translate(${x.toFixed(1)} ${(392 - hop).toFixed(1)}) scale(${size})"><g opacity="${st === "stopped" ? .5 : 1}">${helper(k, TINT[k], pose)}${front}</g>${SIGN[st] || ""}</g>`;
+    }
+    return out;
+  };
+
   /* ---- "Watch with me" on the face: its orb is a lens (docs/SCREEN-DESIGN.md) ---- */
   /** `k` 0..1: how far the lens has come. `open` 0..1: shut while paused, wide
    *  for the one moment it looks. */
@@ -511,5 +537,5 @@
     const h = H[id]; if (!h) return false;
     g.save(); g.scale(s / 560, s / 560); (front ? h.front : h.back)(g, 560, t); g.restore(); return true;
   }
-  root.JarvisScene = { P, HOME, H, HOLIDAYS, KINDS, FUR, place, theme, sky, pick, holiday, dateOf, helper, crew, TINT, head, wrap, hug, over, lens, minutes, project };
+  root.JarvisScene = { P, HOME, H, HOLIDAYS, KINDS, FUR, place, theme, sky, pick, holiday, dateOf, helper, crew, agents, TINT, head, wrap, hug, over, lens, minutes, project };
 })(typeof globalThis !== "undefined" ? globalThis : this);

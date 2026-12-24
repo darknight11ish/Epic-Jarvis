@@ -19,6 +19,7 @@ bool chat_tidy_weekly
 bool checkin_list
 bool coaching_paused
 bool fade_unused
+bool feature_questions
 bool follow_through
 bool forms_after_search
 bool full_tool_list
@@ -73,6 +74,7 @@ bool talk_to_type
 bool timeline_chats
 bool timeline_habits
 bool timeline_mood
+bool tool_ideas
 bool vault_organizer
 bool voice_check_locked
 bool voice_follows_face
@@ -99,6 +101,7 @@ bool-no-toggle chat_tidy_weekly
 bool-no-toggle checkin_list
 bool-no-toggle coaching_paused
 bool-no-toggle fade_unused
+bool-no-toggle feature_questions
 bool-no-toggle forms_after_search
 bool-no-toggle full_tool_list
 bool-no-toggle gap_watch
@@ -132,6 +135,7 @@ bool-no-toggle talk_to_type
 bool-no-toggle timeline_chats
 bool-no-toggle timeline_habits
 bool-no-toggle timeline_mood
+bool-no-toggle tool_ideas
 bool-no-toggle vault_organizer
 bool-no-toggle voice_check_locked
 bool-no-toggle website_logins

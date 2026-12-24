@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -74,6 +75,19 @@ object PowerWatch {
             if (listening) runCatching { pm.removeThermalStatusListener(thermal) }
         }
     }
+
+    /**
+     * The battery's percent and whether it is on a charger, from the last
+     * notice Android sent about it - one quick read, no receiver left behind.
+     * Null when it cannot be read; the face then goes on as it was.
+     */
+    fun battery(app: Context): Pair<Int, Boolean>? = runCatching {
+        val i = app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED), Context.RECEIVER_NOT_EXPORTED) ?: return null
+        val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+        if (level < 0 || scale <= 0) return null
+        level * 100 / scale to (i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
+    }.getOrNull()
 
     private const val TAG = "JarvisPowerWatch"
 }

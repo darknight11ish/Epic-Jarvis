@@ -3,6 +3,7 @@ package com.jarvis.client
 import com.jarvis.client.face.Council
 import com.jarvis.client.face.CouncilPose
 import com.jarvis.client.face.CritterPose
+import com.jarvis.client.face.WatchMoves
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,6 +74,64 @@ class CouncilPoseTest {
                 now
             })
             assertTrue("$id: move $k did nothing to be seen ($moved)", moved > 0.03f)
+        }
+    }
+
+    private fun video(k: Int, ago: Float, gone: Float = CritterPose.NEVER, life: Float = 1f, still: Float = 0f) =
+        CritterPose.Opts(watch = k, watchAgo = ago, watchLevel = 3, watchGone = gone, life = life, still = still)
+    private fun apart(a: Map<String, FloatArray>, b: Map<String, FloatArray>) =
+        a.keys.maxOf { n -> a.getValue(n).indices.maxOf { i -> abs(a.getValue(n)[i] - b.getValue(n)[i]) } }
+
+    @Test
+    fun `each reaction to a video plays from start to end without a jump, on Full and on Gentle`() = each { id, c ->
+        for (life in listOf(1f, 0.5f)) for (k in WatchMoves.KINDS.indices) {
+            var moved = 0f
+            steady(id, "${WatchMoves.KINDS[k]} at $life", 0.45f, (-2..(WatchMoves.TIMES[k][0] * 60).toInt() + 30).asSequence().map { f ->
+                val ago = f / 60f
+                val now = c.at(FaceState.IDLE, 600f + ago, video(k, ago, life = life))
+                if (f == 60) moved = apart(now, c.at(FaceState.IDLE, 600f + ago, CritterPose.Opts(life = life)))
+                now
+            })
+            assertTrue("$id: ${WatchMoves.KINDS[k]} did nothing to be seen ($moved)", moved > 0.03f)
+        }
+    }
+
+    @Test
+    fun `a reaction that is let go is gone in half a second without a jump`() = each { id, c ->
+        for (k in WatchMoves.KINDS.indices) {
+            steady(id, "${WatchMoves.KINDS[k]} let go", 0.45f, (0..60).asSequence().map { f ->
+                val gone = f / 60f
+                c.at(FaceState.IDLE, 600.7f + gone, video(k, 0.7f + gone, gone = gone))
+            })
+            assertTrue("$id", apart(c.at(FaceState.IDLE, 601.3f, video(k, 1.3f, gone = 0.5f)), c.at(FaceState.IDLE, 601.3f, video(k, 1.3f, gone = 1.2f))) < 1e-4f)
+        }
+    }
+
+    @Test
+    fun `no reaction under still, while it waits on you or sleeps, and never one with the mouth`() = each { id, c ->
+        for (k in WatchMoves.KINDS.indices) {
+            val o = video(k, 1.2f)
+            for (s in listOf(FaceState.APPROVAL, FaceState.ERROR, FaceState.STANDBY, FaceState.BANKED)) {
+                assertEquals("$id ${WatchMoves.KINDS[k]} $s", 0f, apart(c.at(s, 50f, o), c.at(s, 50f)), 1e-5f)
+            }
+            assertEquals("$id ${WatchMoves.KINDS[k]} still", 0f,
+                apart(c.at(FaceState.IDLE, 50f, video(k, 1.2f, still = 1f)), c.at(FaceState.IDLE, 50f, CritterPose.Opts(still = 1f))), 1e-5f)
+            assertEquals("$id: it moved its mouth for a video", 0f, c.at(FaceState.IDLE, 50f, o).getValue("uFace")[0], 0f)
+        }
+    }
+
+    @Test
+    fun `the arms reach their hands through every reaction`() = each { id, c ->
+        val plain = c.at(FaceState.IDLE, 30f)
+        for (k in WatchMoves.KINDS.indices) for (f in 0..40) {
+            val ago = f * WatchMoves.TIMES[k][0] / 40f
+            val u = c.at(FaceState.IDLE, 30f + ago, video(k, ago))
+            for (n in listOf("uForeL", "uForeR", "uUpL", "uUpR")) {
+                fun long(v: FloatArray) = kotlin.math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
+                // (Within the last 6% of its reach it is taken up gradually, and passing in front of the shoulder it draws in: elbow().)
+                val own = long(plain.getValue(n))
+                assertTrue("$id ${WatchMoves.KINDS[k]} at $ago: $n is ${long(u.getValue(n))} long, not $own", long(u.getValue(n)) in own * 0.75f..own * 1.06f)
+            }
         }
     }
 

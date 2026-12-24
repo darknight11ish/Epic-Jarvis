@@ -296,6 +296,27 @@ def t_stop_and_pause_refuse_when_nothing_runs():
     check("a body that is not an object is a 400", code == 400)
 
 
+def t_one_mini_agent_can_be_stopped_and_the_rest_carry_on():
+    _reset()
+    import jarvis_helpers as H
+    kept, real = [], (H.stop_one, H.snapshot)
+    H.stop_one = lambda n: (kept.append(n), (n == 2, "Moth has stopped." if n == 2 else "There is no mini agent 9."))[1]
+    H.snapshot = lambda: {"state": "running", "active": True, "needs": "", "items": [{"n": 2, "name": "Moth", "state": "working", "doing": "x"}]}
+    try:
+        code, out = TC.handle_post("/api/task/stop", {"agent": 2})
+        check("stopping one answers 200 and stops nothing else", code == 200 and out["ok"] is True and kept == [2], repr((code, out)))
+        code, out = TC.handle_post("/api/task/stop", {"agent": 9})
+        check("one that is not there is a 409", code == 409 and out["ok"] is False, repr((code, out)))
+        for bad in (True, "2", 2.5, None, [2]):
+            seen = len(kept)
+            code, out = TC.handle_post("/api/task/stop", {"agent": bad})
+            check(f"a number or nothing: {bad!r}", code != 200 and len(kept) == seen, repr((code, out)))
+        check("the reading carries them", TC.status()["agents"]["items"][0]["name"] == "Moth")
+    finally:
+        H.stop_one, H.snapshot = real
+    check("with no job there is nothing to say", TC.status()["agents"] is None, repr(TC.status()["agents"]))
+
+
 def t_stop_and_pause_reach_a_running_task_without_a_card():
     _reset()
     asked = []
@@ -752,6 +773,7 @@ def t_the_real_file():
 
 
 NEW_TESTS = (t_stop_and_pause_refuse_when_nothing_runs,
+             t_one_mini_agent_can_be_stopped_and_the_rest_carry_on,
              t_stop_and_pause_reach_a_running_task_without_a_card,
              t_a_signal_after_the_last_step_does_not_outlive_the_run,
              t_notes_are_bounded_and_cleaned, t_the_audit_line_never_carries_the_note,

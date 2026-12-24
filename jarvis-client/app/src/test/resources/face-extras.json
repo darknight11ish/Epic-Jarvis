@@ -17,6 +17,16 @@
     "detail": "Only the fifteen characters have these."
    },
    {
+    "id": "day",
+    "title": "Follow the day and weather",
+    "detail": "The outfit and the place change by themselves with the time of day and your weather, a few times a day at most."
+   },
+   {
+    "id": "music",
+    "title": "Moving to your music",
+    "detail": "The fifteen characters tap, play or dance to whatever you put on, each in its own way. With no music playing it does nothing. It rests for an approval, an error, sleep, a video you watch together and battery saver."
+   },
+   {
     "id": "choose",
     "title": "When Atlas chooses",
     "detail": "What it may go by when you pick \"Let Atlas choose\"."
@@ -38,8 +48,8 @@
    },
    {
     "id": "helpers",
-    "title": "Little helpers",
-    "detail": "Small flat characters that stand for the agents Atlas is running."
+    "title": "Mini agents and little helpers",
+    "detail": "Mini agents do real work on a job you gave them. Little helpers only keep the face company."
    },
    {
     "id": "touches",
@@ -1457,6 +1467,197 @@
     ]
    },
    {
+    "id": "follow",
+    "section": "day",
+    "label": "Follow the day and weather",
+    "detail": "A scarf when it is cold, a meadow in the morning, a quiet night scene late. Your own look is back when you turn it off. The weather counts only while it is on under the sun, moon and weather.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "follow_item",
+    "section": "day",
+    "label": "What it wears",
+    "detail": "",
+    "kind": "choice",
+    "default": "unless",
+    "value": "unless",
+    "choices": [
+     {
+      "id": "unless",
+      "label": "Follows, unless I picked one"
+     },
+     {
+      "id": "over",
+      "label": "Follows, even over my pick"
+     },
+     {
+      "id": "no",
+      "label": "Stays as it is"
+     }
+    ]
+   },
+   {
+    "id": "follow_place",
+    "section": "day",
+    "label": "Where it is",
+    "detail": "",
+    "kind": "choice",
+    "default": "unless",
+    "value": "unless",
+    "choices": [
+     {
+      "id": "unless",
+      "label": "Follows, unless I picked one"
+     },
+     {
+      "id": "over",
+      "label": "Follows, even over my pick"
+     },
+     {
+      "id": "no",
+      "label": "Stays as it is"
+     }
+    ]
+   },
+   {
+    "id": "music_pc",
+    "section": "music",
+    "label": "Move to music on the PC",
+    "detail": "Follows the beat of the sound this PC plays. The microphone stays off, and nothing is recorded, saved or sent.",
+    "kind": "switch",
+    "default": true,
+    "value": true,
+    "faces": [
+     "steward",
+     "archivist",
+     "navigator",
+     "oracle",
+     "prism",
+     "knight",
+     "breakwater",
+     "keystone",
+     "diver",
+     "whiz",
+     "moonherald",
+     "rainmaker",
+     "headliner",
+     "olympian",
+     "vanguard"
+    ]
+   },
+   {
+    "id": "music_phone",
+    "section": "music",
+    "label": "Move to music on the phone",
+    "detail": "Follows the beat of the sound the phone plays, in headphones too. Android puts this under the microphone permission Atlas already has for voice, but the microphone is never opened, and nothing is recorded, saved or sent. Some protected songs read as silent, and then nothing moves.",
+    "kind": "switch",
+    "default": true,
+    "value": true,
+    "faces": [
+     "steward",
+     "archivist",
+     "navigator",
+     "oracle",
+     "prism",
+     "knight",
+     "breakwater",
+     "keystone",
+     "diver",
+     "whiz",
+     "moonherald",
+     "rainmaker",
+     "headliner",
+     "olympian",
+     "vanguard"
+    ]
+   },
+   {
+    "id": "music_do",
+    "section": "music",
+    "label": "When music plays",
+    "detail": "Left to Atlas, a lively song is danced to and a calm one is played along with or tapped.",
+    "kind": "choice",
+    "default": "atlas",
+    "value": "atlas",
+    "faces": [
+     "steward",
+     "archivist",
+     "navigator",
+     "oracle",
+     "prism",
+     "knight",
+     "breakwater",
+     "keystone",
+     "diver",
+     "whiz",
+     "moonherald",
+     "rainmaker",
+     "headliner",
+     "olympian",
+     "vanguard"
+    ],
+    "choices": [
+     {
+      "id": "atlas",
+      "label": "Let Atlas choose"
+     },
+     {
+      "id": "tap",
+      "label": "Tap along"
+     },
+     {
+      "id": "play",
+      "label": "Play along"
+     },
+     {
+      "id": "dance",
+      "label": "Dance"
+     }
+    ]
+   },
+   {
+    "id": "music_late",
+    "section": "music",
+    "label": "Music timing",
+    "detail": "Wireless headphones and speakers play a little late. If it moves too early, let it wait.",
+    "kind": "choice",
+    "default": "none",
+    "value": "none",
+    "faces": [
+     "steward",
+     "archivist",
+     "navigator",
+     "oracle",
+     "prism",
+     "knight",
+     "breakwater",
+     "keystone",
+     "diver",
+     "whiz",
+     "moonherald",
+     "rainmaker",
+     "headliner",
+     "olympian",
+     "vanguard"
+    ],
+    "choices": [
+     {
+      "id": "none",
+      "label": "On the beat"
+     },
+     {
+      "id": "little",
+      "label": "Wait a little"
+     },
+     {
+      "id": "more",
+      "label": "Wait more"
+     }
+    ]
+   },
+   {
     "id": "by_work",
     "section": "choose",
     "label": "What Atlas is doing",
@@ -1780,6 +1981,24 @@
     ]
    },
    {
+    "id": "chat_react",
+    "section": "moves",
+    "label": "React to what you talk about",
+    "detail": "A small laugh at a joke, a cheer for your good news, a softer look on a hard day. It goes by Atlas's own answers and keeps nothing. In anything serious the face stays calm.",
+    "kind": "switch",
+    "default": true,
+    "value": true
+   },
+   {
+    "id": "chat_small",
+    "section": "moves",
+    "label": "Keep those reactions small",
+    "detail": "Only the face moves, and less. The hands stay where they are.",
+    "kind": "switch",
+    "default": false,
+    "value": false
+   },
+   {
     "id": "roam",
     "section": "moves",
     "label": "Leaving its spot",
@@ -1812,10 +2031,33 @@
     "value": true
    },
    {
+    "id": "agents",
+    "section": "helpers",
+    "label": "Mini agents at work",
+    "detail": "While mini agents work on your job, each one stands in front of the face and shows what it is really doing. Calm keeps them still.",
+    "kind": "choice",
+    "default": "full",
+    "value": "full",
+    "choices": [
+     {
+      "id": "full",
+      "label": "Lively"
+     },
+     {
+      "id": "gentle",
+      "label": "Calm"
+     },
+     {
+      "id": "off",
+      "label": "Off"
+     }
+    ]
+   },
+   {
     "id": "helpers",
     "section": "helpers",
-    "label": "How many",
-    "detail": "Beside the main face, at the same time.",
+    "label": "Little helpers",
+    "detail": "Company beside the face while Atlas works. They stand aside for mini agents.",
     "kind": "choice",
     "default": "1",
     "value": "1",
@@ -2014,8 +2256,8 @@
   },
   "extras": {
    "v": {
-    "item": "none",
-    "place": "none",
+    "item": "atlas",
+    "place": "atlas",
     "place_moves": true,
     "orb": false,
     "skin_steward": "own",
@@ -2025,6 +2267,13 @@
     "skin_keystone": "own",
     "skin_whiz": "own",
     "skin_headliner": "own",
+    "follow": true,
+    "follow_item": "unless",
+    "follow_place": "unless",
+    "music_pc": true,
+    "music_phone": true,
+    "music_do": "atlas",
+    "music_late": "none",
     "by_work": true,
     "by_weather": true,
     "by_hour": true,
@@ -2052,8 +2301,11 @@
     "hang_corner": "br",
     "hang_idle": "small",
     "movement": "full",
+    "chat_react": true,
+    "chat_small": false,
     "roam": "helps",
     "move_ui": true,
+    "agents": "full",
     "helpers": "1",
     "helper_kind": "mix",
     "send_pet": true,
@@ -2062,10 +2314,28 @@
     "choice_ready": true
    },
    "now": {
-    "place": "none",
+    "place": "home",
     "item": "none",
     "why": "",
     "holiday": ""
+   },
+   "clock": {
+    "morning": [
+     "meadow",
+     "none"
+    ],
+    "day": [
+     "home",
+     "none"
+    ],
+    "evening": [
+     "beach",
+     "none"
+    ],
+    "night": [
+     "oldtree",
+     "none"
+    ]
    },
    "coming": {
     "2026-12-25": "christmas",
@@ -2156,6 +2426,240 @@
     "",
     "the sun is going down"
    ]
+  }
+ },
+ "follow": {
+  "cold": {
+   "v": {
+    "item": "atlas",
+    "place": "atlas",
+    "place_moves": true,
+    "orb": false,
+    "skin_steward": "own",
+    "skin_archivist": "own",
+    "skin_navigator": "own",
+    "skin_breakwater": "own",
+    "skin_keystone": "own",
+    "skin_whiz": "own",
+    "skin_headliner": "own",
+    "follow": true,
+    "follow_item": "unless",
+    "follow_place": "unless",
+    "music_pc": true,
+    "music_phone": true,
+    "music_do": "atlas",
+    "music_late": "none",
+    "by_work": true,
+    "by_weather": true,
+    "by_hour": true,
+    "by_day": true,
+    "birthday": "",
+    "first": "work",
+    "ask_first": false,
+    "say_why": true,
+    "holidays": true,
+    "hol_new_year": true,
+    "hol_lunar_new_year": true,
+    "hol_valentines": true,
+    "hol_st_patricks": true,
+    "hol_easter": true,
+    "hol_mothers_day": true,
+    "hol_fathers_day": true,
+    "hol_independence_day": true,
+    "hol_halloween": true,
+    "hol_thanksgiving": true,
+    "hol_christmas": true,
+    "hol_new_years_eve": true,
+    "hang": false,
+    "hang_who": "face",
+    "hang_where": "corner",
+    "hang_corner": "br",
+    "hang_idle": "small",
+    "movement": "full",
+    "chat_react": true,
+    "chat_small": false,
+    "roam": "helps",
+    "move_ui": true,
+    "agents": "full",
+    "helpers": "1",
+    "helper_kind": "mix",
+    "send_pet": true,
+    "tricks": true,
+    "watch_face": true,
+    "choice_ready": true
+   },
+   "now": {
+    "place": "home",
+    "item": "scarf",
+    "why": "it's cold in your town",
+    "holiday": ""
+   },
+   "clock": {
+    "morning": [
+     "meadow",
+     "none"
+    ],
+    "day": [
+     "home",
+     "none"
+    ],
+    "evening": [
+     "beach",
+     "none"
+    ],
+    "night": [
+     "oldtree",
+     "none"
+    ]
+   },
+   "coming": {
+    "2026-12-25": "christmas",
+    "2026-12-31": "new_years_eve",
+    "2027-01-01": "new_year",
+    "2027-02-06": "lunar_new_year",
+    "2027-02-14": "valentines",
+    "2027-03-17": "st_patricks",
+    "2027-03-28": "easter",
+    "2027-05-09": "mothers_day",
+    "2027-06-20": "fathers_day",
+    "2027-07-04": "independence_day",
+    "2027-10-31": "halloween",
+    "2027-11-25": "thanksgiving"
+   },
+   "away_until": 0.0,
+   "trick": {
+    "n": 0,
+    "at": 0.0
+   }
+  },
+  "own_hat": {
+   "v": {
+    "item": "party",
+    "place": "atlas",
+    "place_moves": true,
+    "orb": false,
+    "skin_steward": "own",
+    "skin_archivist": "own",
+    "skin_navigator": "own",
+    "skin_breakwater": "own",
+    "skin_keystone": "own",
+    "skin_whiz": "own",
+    "skin_headliner": "own",
+    "follow": true,
+    "follow_item": "unless",
+    "follow_place": "unless",
+    "music_pc": true,
+    "music_phone": true,
+    "music_do": "atlas",
+    "music_late": "none",
+    "by_work": true,
+    "by_weather": true,
+    "by_hour": true,
+    "by_day": true,
+    "birthday": "",
+    "first": "work",
+    "ask_first": false,
+    "say_why": true,
+    "holidays": true,
+    "hol_new_year": true,
+    "hol_lunar_new_year": true,
+    "hol_valentines": true,
+    "hol_st_patricks": true,
+    "hol_easter": true,
+    "hol_mothers_day": true,
+    "hol_fathers_day": true,
+    "hol_independence_day": true,
+    "hol_halloween": true,
+    "hol_thanksgiving": true,
+    "hol_christmas": true,
+    "hol_new_years_eve": true,
+    "hang": false,
+    "hang_who": "face",
+    "hang_where": "corner",
+    "hang_corner": "br",
+    "hang_idle": "small",
+    "movement": "full",
+    "chat_react": true,
+    "chat_small": false,
+    "roam": "helps",
+    "move_ui": true,
+    "agents": "full",
+    "helpers": "1",
+    "helper_kind": "mix",
+    "send_pet": true,
+    "tricks": true,
+    "watch_face": true,
+    "choice_ready": true
+   },
+   "now": {
+    "place": "home",
+    "item": "party",
+    "why": "",
+    "holiday": ""
+   },
+   "clock": {
+    "morning": [
+     "meadow",
+     "party"
+    ],
+    "day": [
+     "home",
+     "party"
+    ],
+    "evening": [
+     "beach",
+     "party"
+    ],
+    "night": [
+     "oldtree",
+     "party"
+    ]
+   },
+   "coming": {
+    "2026-12-25": "christmas",
+    "2026-12-31": "new_years_eve",
+    "2027-01-01": "new_year",
+    "2027-02-06": "lunar_new_year",
+    "2027-02-14": "valentines",
+    "2027-03-17": "st_patricks",
+    "2027-03-28": "easter",
+    "2027-05-09": "mothers_day",
+    "2027-06-20": "fathers_day",
+    "2027-07-04": "independence_day",
+    "2027-10-31": "halloween",
+    "2027-11-25": "thanksgiving"
+   },
+   "away_until": 0.0,
+   "trick": {
+    "n": 0,
+    "at": 0.0
+   }
+  },
+  "hours": {
+   "0": "night",
+   "1": "night",
+   "2": "night",
+   "3": "night",
+   "4": "night",
+   "5": "night",
+   "6": "morning",
+   "7": "morning",
+   "8": "morning",
+   "9": "morning",
+   "10": "morning",
+   "11": "day",
+   "12": "day",
+   "13": "day",
+   "14": "day",
+   "15": "day",
+   "16": "day",
+   "17": "evening",
+   "18": "evening",
+   "19": "evening",
+   "20": "evening",
+   "21": "night",
+   "22": "night",
+   "23": "night"
   }
  },
  "home": {

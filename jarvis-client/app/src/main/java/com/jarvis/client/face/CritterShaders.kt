@@ -8121,6 +8121,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -8132,7 +8136,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -9018,6 +9026,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -9029,7 +9041,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -9228,7 +9244,7 @@ float3 bookAt(float3 b) {
 float partBook(float3 b) {
     b = bookAt(b);
     return min(box(b - float3(0.090, 0.0, 0.024), float3(0.089, 0.123, 0.002), 0.005),
-               box(b - float3(0.084, 0.0, 0.009), float3(0.076, 0.113, 0.009), 0.004));
+               box(b - float3(0.084, 0.0, 0.009), float3(0.076, 0.113, 0.009), 0.004)) + 0.05 * uAway;
 }
 float map(float3 p) {
     float3 b = toBody(p);
@@ -9929,6 +9945,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -9940,7 +9960,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -10839,6 +10863,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -10850,7 +10878,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -11666,6 +11698,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -11677,7 +11713,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -12484,6 +12524,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -12495,7 +12539,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -13346,6 +13394,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -13357,7 +13409,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -14211,7 +14267,7 @@ float3 aces(float3 x) {
 // does as it is told near these hands: broken stone hangs round them, and the
 // plumb bob at the chest does not always hang down. The orb floats among the stones.
 // uFx: x the stones' turn, y how far out they stand, z the plumb bob's rise (0 hangs, 1 stands up), w the hair's height (0 under a hat).
-const int MARCH_STEPS = 29;
+const int MARCH_STEPS = 27;
 const float ID_COAT = 1.0;
 const float ID_SKIN = 2.0;
 const float ID_HAIR = 3.0;
@@ -14283,6 +14339,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -14294,7 +14354,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -15216,6 +15280,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -15227,7 +15295,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -16059,6 +16131,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -16070,7 +16146,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -16944,6 +17024,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -16955,7 +17039,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -17750,7 +17838,7 @@ float3 aces(float3 x) {
 // The orb is a bit of sun it keeps by.
 // uFx: x how far the umbrella is open, y how hard it rains, z how dark the
 // cloud is, w the cloud's top curls (0 under a hat).
-const int MARCH_STEPS = 34;
+const int MARCH_STEPS = 33;
 const float ID_COAT = 1.0;
 const float ID_CLOUD = 2.0;
 const float ID_BOOT = 3.0;
@@ -17819,6 +17907,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -17830,7 +17922,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -18637,7 +18733,7 @@ float3 aces(float3 x) {
 // black jacket with studs, torn jeans, and a guitar built like a comet. The
 // orb hangs from a chain at the neck.
 // uFx: x 1 when its own shades are off, y the guitar's tilt, z how loud its strings glow, w the crest (0 under a hat).
-const int MARCH_STEPS = 32;
+const int MARCH_STEPS = 30;
 const float ID_JACKET = 1.0;
 const float ID_SKIN = 2.0;
 const float ID_HAIR = 3.0;
@@ -18707,6 +18803,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -18718,7 +18818,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -19584,7 +19688,7 @@ float3 aces(float3 x) {
 // one shoulder, and a tall bronze fire-bowl. Their own god, not one from the
 // myths: the keeper of the flame. The orb is the fire's heart.
 // uFx: x the flame's height, y how brightly the gold runs, z the lift of the staff, w 0 when its own wreath is off.
-const int MARCH_STEPS = 30;
+const int MARCH_STEPS = 29;
 const float ID_CLOTH = 1.0;
 const float ID_STONE = 2.0;
 const float ID_HAIR = 3.0;
@@ -19652,6 +19756,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -19663,7 +19771,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;
@@ -19897,7 +20009,7 @@ float map(float3 p) {
     d = min(min(d, partCloth(b, d)), partArms(b));
     d = min(d, min(min(headShape(c), partHair(c)), partWreath(c)));
     b = staffAt(b);
-    return min(min(d, min(partStaff(b), partFire(b))), orbDist(p));
+    return min(min(d, min(partStaff(b), partFire(b)) + 0.10 * uAway), orbDist(p));
 }
 float partAt(float3 p) {
     float3 b = toBody(p);
@@ -19909,9 +20021,9 @@ float partAt(float3 p) {
     if (d < best) { best = d; id = ID_STONE; }
     d = partHair(c);
     if (d < best) { best = d; id = ID_HAIR; }
-    d = min(partStaff(staffAt(b)), partWreath(c));
+    d = min(partStaff(staffAt(b)) + 0.10 * uAway, partWreath(c));
     if (d < best) { best = d; id = ID_GOLD; }
-    d = partFire(staffAt(b));
+    d = partFire(staffAt(b)) + 0.10 * uAway;
     if (d < best) { best = d; id = ID_FIRE; }
     if (orbDist(p) < best) id = ID_ORB;
     return id;
@@ -20589,6 +20701,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -20600,7 +20716,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;

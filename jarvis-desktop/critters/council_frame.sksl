@@ -55,6 +55,10 @@ uniform float3 uHandR2;
 uniform float4 uCurlR;
 uniform float4 uThumbR;
 uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
 uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
 
 // The middle of the head, above the neck.
@@ -66,7 +70,11 @@ const float BOUND_R = 1.35;
 
 float3 toBody(float3 p) {
     p -= uBodyPos;
-    return float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
 }
 float3 toHead(float3 p) {
     p -= uNeck;

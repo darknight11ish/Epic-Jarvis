@@ -4,7 +4,7 @@ package com.jarvis.client.ui
  * Dots on Home's tabs row (2026-12-19, the owner chose all eight of the
  * Claude and Claude Duet ideas; this is "dots on the phone's tabs"): a small
  * dot on a tab while something there waits for you, like the dots on Claude
- * Duet's own bottom bar. Off by default (Appearance, "Dots on tabs", or "turn
+ * Duet's own bottom bar. On by default since 2026-12-24 (Appearance, "Dots on tabs", or "turn
  * on tab dots" by chat).
  *
  * Which tab gets one, and why:
