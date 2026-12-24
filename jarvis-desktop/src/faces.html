@@ -1766,7 +1766,10 @@ const FACE_MOMENTS = { factAt: 0, glowAt: 0, ringAt: 0, focusOn: false, focusEnd
   // A video watched together: the fifteen characters' reaction (CritterPose.watchTell's
   // record), and whether the last nod (1) and glow (2) above were that video's - the
   // animals' answer, which a character with a reaction of its own leaves out.
-  watch: null, ackVideo: 0 };
+  watch: null, ackVideo: 0,
+  // What you are talking about (jarvis_chat_react.py): a laugh, a cheer or a softer look,
+  // until its moment comes (CritterPose.chatStep). Then it is `watch` too.
+  chat: null };
 // The closest two of each may come (the pose's own lengths): a second one
 // sooner is dropped rather than restarting the first half way through.
 const ACK_NOD_GAP_S = 1.2, ACK_GLOW_GAP_S = 1.8;
@@ -1776,11 +1779,25 @@ const FOCUS_END_WAIT_S = 60;
 // The other twenty faces' answer to the same moments (2026-12-12): one soft
 // ring from the middle (drawMomentRing), no closer together than this.
 const MOMENT_RING_GAP_S = 1.2;
+const CHAT_KINDS = ["laugh", "cheer", "soft"];
+/** Each frame of a character's: whether the chat's moment has come. */
+function stepChat(st, now){
+  const d = FACE_MOMENTS.chat;
+  if(!d) return;
+  const todo = CritterPose.chatStep(d, st, now);
+  if(todo === "wait") return;
+  FACE_MOMENTS.chat = null;
+  if(todo === "play") FACE_MOMENTS.watch = CritterPose.watchTell(FACE_MOMENTS.watch, now, d.kind, d.level, true);
+}
 function faceMoment(m){
   if(!m || typeof m !== "object") return;
   const now = performance.now();
   const CP = typeof CritterPose !== "undefined" && CritterPose.WATCH ? CritterPose : null;
   if(m.kind === "watch-end"){ if(CP) FACE_MOMENTS.watch = CP.watchEnd(FACE_MOMENTS.watch, now / 1000); return; }
+  if(m.kind === "chat"){
+    if(CP && CHAT_KINDS.includes(m.chat)) FACE_MOMENTS.chat = { kind: m.chat, level: m.level, at: now / 1000, quiet: -1, seen: false };
+    return;
+  }
   const video = !!CP && CP.WATCH.kinds.includes(m.watch);
   if(video) FACE_MOMENTS.watch = CP.watchTell(FACE_MOMENTS.watch, now / 1000, m.watch, m.level);
   const by = (bit) => { FACE_MOMENTS.ackVideo = video ? FACE_MOMENTS.ackVideo | bit : FACE_MOMENTS.ackVideo & ~bit; };
@@ -2101,6 +2118,7 @@ function critterFace(o){
         if((now * 1000 - FACE_MOMENTS.focusEndDue) / 1000 <= FOCUS_END_WAIT_S) m.focusEndAt = now;
         FACE_MOMENTS.focusEndDue = 0;
       }
+      stepChat(st, now);
       // The pauses in the owner's talking (the microphone) while listening,
       // and in Jarvis's real voice (the lip-sync track's own level) while
       // speaking. Both the levels as heard, not the face's enveloped ones:
@@ -2174,8 +2192,11 @@ function critterFace(o){
       if(this.council){ o.orb = e(m.orbR); o.worn = VIEW.wear ? VIEW.wear.item : ""; }
       if(FACE_MOMENTS.factAt) o.ackNod = now - FACE_MOMENTS.factAt / 1000;
       if(FACE_MOMENTS.glowAt) o.ackGlow = now - FACE_MOMENTS.glowAt / 1000;
-      if(this.council && FACE_MOMENTS.watch){
-        o.watch = CritterPose.watchNow(CritterPose.watchStep(FACE_MOMENTS.watch, now), now); o.ackVideo = FACE_MOMENTS.ackVideo;
+      if(FACE_MOMENTS.watch){
+        // (An animal's answer to a video is the nod and the glow above; to a chat, its own.)
+        const r = CritterPose.watchStep(FACE_MOMENTS.watch, now);
+        if(this.council || r.chat) o.watch = CritterPose.watchNow(r, now);
+        if(this.council) o.ackVideo = FACE_MOMENTS.ackVideo;
       }
       if(m.focusEndAt) o.focusEnd = now - m.focusEndAt;
       if(FACE_SWITCH){ o.goodbye = FACE_SWITCH.goodbye; o.hello = FACE_SWITCH.hello; }

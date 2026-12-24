@@ -167,31 +167,54 @@ internal object CouncilWatch {
         val time = WatchMoves.TIMES[o.watch]
         val g = t - o.watchGone
         if (g > 0f) return g < REST
-        return x > 0f && x < time[0] && (WatchMoves.KINDS[o.watch] != "tense" || x < 2f || x > time[0] - time[3])
+        return x > 0f && x < time[0] && (WatchMoves.KINDS[o.watch].let { it != "tense" && it != "soft" } || x < 2f || x > time[0] - time[3])
     }
 
     /**
      * The host's side ([AnimalNow]): the moment playing, its strength, when it came and
      * was let go (seconds on the host's clock; [gone] below 0: not), and the one waiting for
      * it to go - the desktop's watchTell(), watchEnd(), watchStep() and watchNow().
+     * [chat]: of a chat, not a video, so an animal answers it too.
      */
-    class Rec(val kind: Int, val level: Int, val at: Double, val gone: Double = -1.0, val next: Rec? = null)
+    class Rec(val kind: Int, val level: Int, val at: Double, val gone: Double = -1.0, val next: Rec? = null, val chat: Boolean = false)
 
     fun step(r: Rec?, now: Double): Rec? {
         val n = r?.next
-        return if (n != null && now - r.gone >= REST) Rec(n.kind, n.level, max(n.at, r.gone + REST)) else r
+        return if (n != null && now - r.gone >= REST) Rec(n.kind, n.level, max(n.at, r.gone + REST), chat = n.chat) else r
     }
 
-    fun tell(r0: Rec?, now: Double, kind: String?, level: Int): Rec? {
+    fun tell(r0: Rec?, now: Double, kind: String?, level: Int, chat: Boolean = false): Rec? {
         val i = WatchMoves.KINDS.indexOf(kind)
         if (i < 0) return r0
-        val n = Rec(i, if (level in 0..3) level else 1, now)
+        val n = Rec(i, if (level in 0..3) level else 1, now, chat = chat)
         val r = step(r0, now)
         if (r == null || now - r.at >= WatchMoves.TIMES[r.kind][0] || (r.gone >= 0 && now - r.gone >= REST)) return n
-        return Rec(r.kind, r.level, r.at, if (r.gone >= 0) r.gone else now, n)
+        return Rec(r.kind, r.level, r.at, if (r.gone >= 0) r.gone else now, n, r.chat)
     }
 
-    fun end(r0: Rec?, now: Double): Rec? = step(r0, now)?.let { Rec(it.kind, it.level, it.at, if (it.gone >= 0) it.gone else now) }
+    fun end(r0: Rec?, now: Double): Rec? = step(r0, now)?.let { Rec(it.kind, it.level, it.at, if (it.gone >= 0) it.gone else now, chat = it.chat) }
+
+    /**
+     * A chat's moment waiting to play (jarvis_chat_react.py) - the desktop's chatStep(), which
+     * says why: a laugh waits until Atlas has stopped talking for [CHAT_REST], the soft look
+     * comes at once, and one nobody saw arrive, or that you have moved on from, is dropped.
+     */
+    class Due(val kind: String, val level: Int, val at: Double) { var quiet = -1.0; var seen = false }
+    enum class Todo { PLAY, WAIT, DROP }
+    private const val CHAT_REST = 0.35
+    private const val CHAT_LATE = 90.0
+    private const val CHAT_SEEN = 3.0
+    private const val CHAT_THINK = 1.5
+    fun due(d: Due, state: FaceState, now: Double): Todo {
+        if (now - d.at > CHAT_LATE || (!d.seen && now - d.at > CHAT_SEEN)) return Todo.DROP
+        d.seen = true
+        if (d.kind == "soft") return if (CritterPose.awake(state)) Todo.PLAY else Todo.DROP
+        if (state == FaceState.SPEAKING) { d.quiet = -1.0; return Todo.WAIT }
+        if (state == FaceState.THINKING) return if (now - d.at < CHAT_THINK) Todo.WAIT else Todo.DROP
+        if (state != FaceState.IDLE && state != FaceState.LISTENING) return Todo.DROP
+        if (d.quiet < 0) d.quiet = now
+        return if (now - d.quiet >= CHAT_REST) Todo.PLAY else Todo.WAIT
+    }
 
     /** Whether the pose is still handed [r]. */
     fun live(r: Rec?, now: Double): Boolean = r != null && now - r.at < WatchMoves.TIMES[r.kind][0] + KEEP

@@ -563,6 +563,7 @@ object OtterPose {
     ).also { h ->
         // (rock is an angle: rolled right over, it settles the short way round.)
         h.cut[ROCK] = PI.toFloat()
+        h.chat = intArrayOf(HEAD_PITCH, HEAD_ROLL, BOB, EYE_L, EYE_R, -1, -1, -1, ORB_GLOW, -1, -1)
     }
 
     /** How much this pose is speaking, 0..1 - what [uniforms] scales the mouth by. */

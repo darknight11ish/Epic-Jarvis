@@ -336,6 +336,16 @@ OPTIONS = (
            "choice", "full", (("full", "Full", ("full", "more", "normal", "lively")),
                               ("gentle", "Gentle", ("gentle", "gently", "less", "half", "softer"))),
            ("movement", "body movement", "the movement", "how much you move", "how much the face moves")),
+    # (What it reacts to and what it never does: jarvis_chat_react.py.)
+    Option("chat_react", "moves", "React to what you talk about",
+           "A small laugh at a joke, a cheer for your good news, a softer look on a hard day. It goes by Atlas's own answers "
+           "and keeps nothing. In anything serious the face stays calm.",
+           "switch", True, (), ("reacting to our chats", "chat reactions", "reactions to our chats", "conversation reactions",
+                                "react to what you talk about", "react to what i talk about", "reacting to what i say"),
+           ("I'll react to our chats", "I'll keep a calm face while we talk")),
+    Option("chat_small", "moves", "Keep those reactions small", "Only the face moves, and less. The hands stay where they are.",
+           "switch", False, (), ("small chat reactions", "softer chat reactions", "smaller chat reactions", "keep those reactions small"),
+           ("I'll keep my reactions to our chats small", "I'll react to our chats in full again")),
     Option("roam", "moves", "Leaving its spot", "Never during an approval, an error or anything serious.",
            "choice", "helps", (("never", "Stays put", ("stay put", "never")), ("helps", "Leaves when it helps", ("when it helps",)),
                                ("often", "Roams freely", ("freely", "often", "whenever you want")))),
@@ -770,6 +780,8 @@ def set_option(key, value) -> tuple:
     said = _said(o, value)
     if key.startswith("hol_") and value and not v["holidays"]:
         said += " Holiday looks are off altogether, so turn those on too."
+    if key == "chat_small" and not v["chat_react"]:
+        said += " They are off just now. Say \"react to our chats\" to turn them on."
     if key == "movement" and _still():
         # Being kept still is the owner's own setting, so a change of how much it
         # moves never lifts it: it is saved for when it moves again, and says so.
@@ -803,7 +815,7 @@ def do_trick(move: int = -1) -> tuple:
 
 
 #: What "remove all the extras" turns off: everything ADDED round the face.
-EXTRAS_OFF = {"orb": False, "item": "none", "place": "none", "holidays": False, "hang": False, "roam": "never", "move_ui": False,
+EXTRAS_OFF = {"orb": False, "item": "none", "place": "none", "holidays": False, "hang": False, "chat_react": False, "roam": "never", "move_ui": False,
               "helpers": "0", "send_pet": False, "tricks": False, "watch_face": False}
 
 
@@ -1001,6 +1013,15 @@ _MOVE_ASK = re.compile(r"(?:(?P<do>do|show\s+me|show|perform|give\s+me|let\s+me\
                        r"(?P<x>[a-z ]+?)(?P<move>\s+(?:move|trick|thing))?")
 
 
+def _chat(call: str, *args):
+    """jarvis_chat_react.<call>: reacting to what is being talked about."""
+    try:
+        import jarvis_chat_react
+        return getattr(jarvis_chat_react, call)(*args)
+    except Exception:
+        return None
+
+
 _ANSWER = re.compile(r"(?P<y>yes\s+)?change\s+(?:the|your)\s+look|(?P<n>keep\s+(?:the|this|your)\s+look)")
 
 
@@ -1162,6 +1183,9 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
     s = re.sub(r",?\s+(?:please|thanks|thank\s+you)$", "", s)
     if not s or len(s) > 120:
         return None
+    got = _chat("hear", s)
+    if got:
+        return got
     if _RESET.fullmatch(s):
         return {"reset": "default"}
     if _PLAIN.fullmatch(s):
@@ -1461,7 +1485,7 @@ def act(body: dict) -> tuple:
     """hear()'s answer, done. The shapes POST does not take: "next" (a place
     or an outfit nobody named: the one after the one showing), "both", "no_skin" (a skin
     tone asked of a face that has none), "about" (a question), "move" (one of
-    its moves by name), "not_mine" (another face's own thing) and "for" (whom
+    its moves by name), "chat" (reacting to a chat: a question, or one to see), "not_mine" (another face's own thing) and "for" (whom
     it was said about, beside a change)."""
     if body == {"why": True}:
         n = now()
@@ -1475,6 +1499,8 @@ def act(body: dict) -> tuple:
                      "said": f"Wearing: {_label(w, n['item']).lower()}. Place: {_label(o, n['place']).lower()}. "
                              + (f"I picked that because {why}." if why else "You picked that."
                                 if "atlas" not in (v["place"], v["item"]) else "Nothing special is going on, so I'm at home.")}
+    if "chat" in body:
+        return 200, {"ok": True, "changed": False, "said": _chat("tell", body) or "I could not do that just now."}
     if "about" in body:
         return 200, {"ok": True, "changed": False, "said": about(*body["about"])}
     if "move" in body:

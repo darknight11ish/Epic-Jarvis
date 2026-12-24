@@ -570,12 +570,16 @@
    * a host hands the latest one in as `opts.watch`: [kind, seconds ago, level 0
    * to 3 (0: the owner asked for small ones, so as on Gentle), seconds since it was let go or -1] (watchTell, watchEnd, watchNow).
    *
-   * Each of the seven kinds is a FACE everyone shares (WATCH.all) and something
+   * Each of the kinds is a FACE everyone shares (WATCH.all) and something
    * only that character does (WATCH.ways). While Atlas listens, thinks or
    * talks only the face answers; waiting on you, at an error, dozing and asleep
    * nothing does. Gentle keeps the hands where they are and the rest smaller.
-   * The mouth stays shut: it moves only with Atlas's voice. The eighth kind,
+   * The mouth stays shut: it moves only with Atlas's voice. The PC's eighth kind,
    * "music", is not here.
+   *
+   * WHAT YOU TALK ABOUT uses the same way in (2026-12-24, jarvis_chat_react.py): its
+   * laugh and its cheer are these two, and "soft" - for a hard day - is the last kind
+   * below. No video sends that one.
    *
    * One word is one small change, done by how much of the reaction there is:
    *   key=v  toward v        key+v, key-v  added        key*v  times v
@@ -593,10 +597,10 @@
   const OPEN_L = "gL:-.12,.62,-.78,.2,.72,.66,.08", ASK_L = "gL:-.10,.45,-.89,.33,.84,.42,.14", ASK_R = "gR:.10,.45,-.89,-.33,.84,.42,.14";
   const CHIN_L = "gL:.45,.84,-.1,.15,-.3,.94,.64", CHIN_R = "gR:-.45,.84,-.1,-.15,-.3,.94,.64", HEART_L = "gL:.96,.20,-.05,0,0,1,.10", HEART_R = "gR:-.96,.20,-.05,0,0,1,.10";
   const WATCH = {
-    kinds: ["laugh", "cheer", "wow", "tense", "sad", "think", "question"],
+    kinds: ["laugh", "cheer", "wow", "tense", "sad", "think", "question", "soft"],
     // How long it lasts, how fast the face and then the body come in, how long it takes to go.
     times: { laugh: [3.6, 0.35, 0.60, 0.9], cheer: [4, 0.40, 0.75, 0.9], wow: [3, 0.18, 0.46, 0.9], tense: [9, 0.7, 0.95, 1.4],
-             sad: [5, 0.9, 1.1, 1.2], think: [4.6, 0.8, 0.95, 1.0], question: [3.4, 0.4, 0.75, 0.9] },
+             sad: [5, 0.9, 1.1, 1.2], think: [4.6, 0.8, 0.95, 1.0], question: [3.4, 0.4, 0.75, 0.9], soft: [7, 1.1, 1.3, 1.6] },
     all: {
       laugh: "wide+1.3 br+.35 eL*.80 eR*.80 hr+.06 hp-.03 hp~.012,13,.8 y~.006,13,.8",
       cheer: "wide+1.1 br+.5 eL+.06 eR+.06 hp+.05 y^.014,.15,.6 y^.009,.8,.55",
@@ -605,6 +609,8 @@
       sad: "hp-.07 hr+.07 ly-.35 br+.25 slant+.26 eL*.80 eR*.80 wide-.35 ln-.015",
       think: "hr+.11 hp+.02 hp~-.035,1.6,0 br+.15 slant-.06 eL*.88 eR*.88 ly+.2",
       question: "hr-.10 hp+.015 br+.6 eL+.10 eR+.10 lx*.2 ly*.2 wide+.15",
+      // (Kind, not sorry for itself: the head to one side, looking at you, a little nearer.)
+      soft: "hr+.09 hp-.025 hp~.008,1.2,0 ln+.028 br+.28 slant+.10 eL*.88 eR*.88 lx*.3 ly*.3",
     },
     ways: {
       steward: {
@@ -615,6 +621,7 @@
         sad: "R:.030,.950,-.215 " + HEART_R + " ln-.05 hp-.05",
         think: "R:.085,1.120,-.265 " + CHIN_R,
         question: "R:.270,.880,-.250 " + ASK_R,
+        soft: "R:.030,.950,-.215 " + HEART_R + " ln+.015",
       },
       archivist: {
         laugh: "f0=.75 f1=3.0 f2=.2 hp-.04 ln+.03",
@@ -624,6 +631,7 @@
         sad: "f0=.04 f1=-.35 f2=0",
         think: "f0=.75 f1=.5 f2=.9 ly=-.5 hp-.06",
         question: "f0=.55 f1=.1 f2=.5 hp-.13 ly=.9 br+.4",
+        soft: "f0=.06 f1=.05 f2=0 L:-.070,.905,-.318 R:.070,.905,-.318 gB:-.62,.55,-.35,-.35,.1,.93,.20",
       },
       navigator: {
         laugh: "f3=.75 f3~.35,8,.3",
@@ -633,6 +641,7 @@
         sad: "f3=0 L:-.030,.965,-.235 " + HEART_L,
         think: "f1~.5,.8,0 f3=.7 L:-.085,1.105,-.285 " + CHIN_L,
         question: "f1~.35,1.8,0 f3=.5 L:-.270,.930,-.255 " + ASK_L,
+        soft: "f3=.15 L:-.030,.965,-.235 " + HEART_L,
       },
       oracle: {
         laugh: "f2=.22 f2~.13,9,.4 f3=.6",
@@ -642,6 +651,7 @@
         sad: "f0=0 f1=0 f2=0 f3=.03 y-.012 hp-.05",
         think: "f0~.30,.7,0 f1~-.30,.7,0 f2=.35 f3=.9",
         question: "f2=.20 f3=.6 R:.370,.840,-.265 gR:-.1,.35,-.93,-.25,.9,.2,.20",
+        soft: "f0=0 f1=0 f2=.05 f3=.28 y-.006",
       },
       prism: {
         laugh: "f0=.30 f2=1.0 f2~.45,8,.4",
@@ -651,6 +661,7 @@
         sad: "f0=-.15 f2=.06 y-.020",
         think: "f0=.45 f1@1,3.6 f2=.9",
         question: "f0=.28 f2=.6 yaw~.12,1.8,0",
+        soft: "f0=-.06 f2=.32 y-.008",
       },
       knight: {
         laugh: "hr~.05,10,.6 rl~.014,10,.6 glow+.4",
@@ -660,6 +671,7 @@
         sad: "hp-.11 glow-.35",
         think: "hr+.06 glow+.2",
         question: "f0=.06 hy+.22 hr-.05 glow+.2",
+        soft: "hp-.045 glow-.10",
       },
       breakwater: {
         laugh: "f0=.75 f0~.35,8,.4",
@@ -669,6 +681,7 @@
         sad: "f0=.10 f2=.05 R:.040,1.000,-.270 " + HEART_R,
         think: "f0=.8 R:.085,1.200,-.280 " + CHIN_R,
         question: "f0=.7 R:.330,.950,-.290 " + ASK_R,
+        soft: "f0=.25 f2=.10 R:.040,1.000,-.270 " + HEART_R,
       },
       keystone: {
         laugh: "f1=.30 f1~.10,9,.3",
@@ -678,6 +691,7 @@
         sad: "f1=-.04 f2=0 B:.200,.770,-.190 gB:-.80,-.35,-.45,-.45,0,.89,.35",
         think: "f1=.55 L:-.075,1.200,-.285 Ly~-.02,2.4,0 " + CHIN_L,
         question: "f1=.35 L:-.315,.950,-.285 " + ASK_L,
+        soft: "f1=.02 f2=0 B:.200,.770,-.190 gB:-.80,-.35,-.45,-.45,0,.89,.35",
       },
       diver: {
         laugh: "f1@1,3.4 hr~.05,9,.6",
@@ -687,6 +701,7 @@
         sad: "f2=.10 y-.012 R:.300,.770,-.200",
         think: "f2=.7 L:-.085,1.135,-.330 " + CHIN_L,
         question: "L:-.165,1.395,-.365 gL:.42,.78,.10,.05,-.10,1,.62 Lz^.040,1.0,.35 Lz^.040,1.45,.35",
+        soft: "f2=.45 y-.006",
       },
       whiz: {
         laugh: "f0=.7 f0~.3,9,.5 f2=1.0 f2~.2,8,.4",
@@ -696,6 +711,7 @@
         sad: "f0=0 f2=.25 q2-.06",
         think: "f0=.45 f2=1.1 q2+.09 q3-.025 ly=-.5",
         question: "f0=1 f2=1 q2+.06 yaw~.12,1.8,0",
+        soft: "f0=0 f2=.5 q2-.03",
       },
       moonherald: {
         laugh: "f1~.28,5,.5 f2=1",
@@ -705,6 +721,7 @@
         sad: "f0=.29 f2=.05 y-.020",
         think: "f0=.20 f2=.8 R:.095,1.140,-.290 gR:-.40,.88,-.1,-.2,-.3,.93,.55",
         question: "f1~.2,1.8,0 f2=.8 R:.265,.900,-.255 " + ASK_R,
+        soft: "f0=.10 f2=.35 y-.010",
       },
       rainmaker: {
         laugh: "f1=0 f2=0 hr~.07,6,.4",
@@ -714,6 +731,7 @@
         sad: "f1=.75 f2=.35",
         think: "f1=.45 f2=.45 L:-.110,1.010,-.255 gL:.55,.75,-.2,.1,-.3,.95,.60",
         question: "f1=.08 f2=0 L:-.240,.900,-.235 " + ASK_L,
+        soft: "brolly=1 f1=.12 f2=0 R:.215,.960,-.270",
       },
       headliner: {
         laugh: "f2=.9 q1~.034,9,.2",
@@ -723,6 +741,7 @@
         sad: "f1-.06 f2=.25 q1~.030,2.2,0 q2-.04",
         think: "f2=.55 q1~.006,2,0 q2-.03",
         question: "f1+.06 f2=.5 q2+.05",
+        soft: "f2=.40 q1~.022,1.8,0",
       },
       olympian: {
         laugh: "f0=1.0 f0~.35,8,.4",
@@ -732,6 +751,7 @@
         sad: "f0=.30 f1=1.6 L:-.100,1.010,-.265 gL:.88,.40,-.1,0,-.1,1,.10",
         think: "f0=1.0 f1=1 L:-.075,1.195,-.300 gL:.50,.80,-.1,.1,-.35,.93,.60",
         question: "f0=.95 f1=.7 L:-.320,.930,-.265 " + ASK_L,
+        soft: "f0=.55 f1=1.2 L:-.100,1.010,-.265 gL:.88,.40,-.1,0,-.1,1,.10",
       },
       vanguard: {
         laugh: "f1~.28,8,.4 f2=.9",
@@ -741,6 +761,7 @@
         sad: "f0=-.05 f2=.08 y-.012",
         think: "f2=1 f3=.87 f3~-.75,1.7,0,1.5708",
         question: "f0=.3 f2=.8 R:.275,.990,-.265 " + ASK_R,
+        soft: "f0=-.02 f2=.32 y-.006",
       },
     },
   };
@@ -858,7 +879,7 @@
     if (!o.watch || o.acks <= 0) return false;
     const x = t - o.watch[1], T = C.WATCH.times[o.watch[0]], g = t - o.watch[3];
     if (g > 0) return g < WATCH_REST;
-    return x > 0 && x < T[0] && (C.WATCH.kinds[o.watch[0]] !== "tense" || x < 2 || x > T[0] - T[3]);
+    return x > 0 && x < T[0] && (!/^(tense|soft)$/.test(C.WATCH.kinds[o.watch[0]]) || x < 2 || x > T[0] - T[3]);
   }
 
   /* The host's side: one record per face page, handed back each time.
@@ -866,19 +887,36 @@
      so a skip through a video never makes it jump. `now` is any clock in seconds. */
   const WATCH_REST = 0.5, WATCH_AFTER = 2.5, WATCH_KEEP = WATCH_AFTER + 1.5;
   /** Where the record is now: the one waiting takes over once the one before has gone. */
-  C.watchStep = (r, now) => (r && r.next && now - r.gone >= WATCH_REST ? { i: r.next.i, level: r.next.level, at: Math.max(r.next.at, r.gone + WATCH_REST), gone: -1, next: null } : r);
-  /** A moment of `kind` (WATCH.kinds; any other changes nothing), 1 to 3 strong. */
-  C.watchTell = (r, now, kind, level) => {
-    const i = WATCH.kinds.indexOf(kind), n = { i, level: level === 0 || level === 2 || level === 3 ? level : 1, at: now, gone: -1, next: null };
+  C.watchStep = (r, now) => (r && r.next && now - r.gone >= WATCH_REST ? { i: r.next.i, level: r.next.level, at: Math.max(r.next.at, r.gone + WATCH_REST), gone: -1, next: null, chat: r.next.chat } : r);
+  /** A moment of `kind` (WATCH.kinds; any other changes nothing), 1 to 3 strong. `chat`: of a chat, not a video, so an animal is handed it too. */
+  C.watchTell = (r, now, kind, level, chat) => {
+    const i = WATCH.kinds.indexOf(kind), n = { i, level: level === 0 || level === 2 || level === 3 ? level : 1, at: now, gone: -1, next: null, chat: !!chat };
     if (i < 0) return r;
     r = C.watchStep(r, now);
     if (!r || now - r.at >= C.WATCH.times[r.i][0] || (r.gone >= 0 && now - r.gone >= WATCH_REST)) return n;
-    return { i: r.i, level: r.level, at: r.at, gone: r.gone >= 0 ? r.gone : now, next: n };
+    return { i: r.i, level: r.level, at: r.at, gone: r.gone >= 0 ? r.gone : now, next: n, chat: r.chat };
   };
   /** The video was paused, stopped or skipped, or its reactions switched off: whatever plays is let go. */
-  C.watchEnd = (r, now) => { r = C.watchStep(r, now); return r && { i: r.i, level: r.level, at: r.at, gone: r.gone >= 0 ? r.gone : now, next: null }; };
+  C.watchEnd = (r, now) => { r = C.watchStep(r, now); return r && { i: r.i, level: r.level, at: r.at, gone: r.gone >= 0 ? r.gone : now, next: null, chat: r.chat }; };
   /** What the pose is handed (`opts.watch`), or null. */
   C.watchNow = (r, now) => (r && now - r.at < C.WATCH.times[r.i][0] + WATCH_KEEP ? [r.i, now - r.at, r.level, r.gone >= 0 ? now - r.gone : -1] : null);
+
+  /* A chat's moment waiting to play. A laugh belongs AFTER the joke: it waits until
+     Atlas has stopped talking (or writing) for CHAT_REST; the soft look comes at once.
+     One nobody saw arrive, one still waiting after CHAT_LATE, and one overtaken by
+     your next question, a card or an error is dropped. */
+  const CHAT_REST = 0.35, CHAT_LATE = 90, CHAT_SEEN = 3, CHAT_THINK = 1.5;
+  /** `d`: {kind, level, at, quiet, seen}. What to do with it now: "play", "wait" or "drop". */
+  C.chatStep = (d, state, now) => {
+    if (now - d.at > CHAT_LATE || (!d.seen && now - d.at > CHAT_SEEN)) return "drop";
+    d.seen = true;
+    if (d.kind === "soft") return AWAKE[state] ? "play" : "drop";
+    if (state === "speaking") { d.quiet = -1; return "wait"; }
+    if (state === "thinking") return now - d.at < CHAT_THINK ? "wait" : "drop";
+    if (state !== "idle" && state !== "listening") return "drop";
+    if (d.quiet < 0) d.quiet = now;
+    return now - d.quiet >= CHAT_REST ? "play" : "wait";
+  };
 
   function makeOne(id, K) {
     const half = Object.assign({}, HALF), cute = [K.lens[0], K.lens[1]];
@@ -966,7 +1004,7 @@
       if (K.turn[3]) P.f3 *= TAU / K.turn[3];
       return P;
     }
-    const inner = makePose(targets, KEYS, half, pandaWake);
+    const inner = makePose(targets, KEYS, half, pandaWake, true);
     function pose(state, prev, since, t, amp, look, hist, opts) {
       const o = Object.assign({}, optsOf(opts, t + K.off));
       if (opts && opts.trick) o.trick = [opts.trick[0], t + K.off - opts.trick[1]];
