@@ -2294,8 +2294,8 @@
    },
    "now": {
     "place": "home",
-    "item": "none",
-    "why": "",
+    "item": "scarf",
+    "why": "it's cold in your town",
     "holiday": ""
    },
    "clock": {

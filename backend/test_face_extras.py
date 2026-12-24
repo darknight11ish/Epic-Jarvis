@@ -276,6 +276,10 @@ r = go("why are you wearing that?")
 check("... and asked, it says why it kept it", r is not None and "hour and a half" in r.reply and "raining" not in r.reply, r and r.reply)
 NOW[0] += FE.FOLLOW_KEEP_S
 check("later it changes", look()[:2] == ("home", "none"), look())
+fresh()
+look()                                          # the PC just started: no weather yet
+FE._outside, NOW[0] = lambda: dict(SKY["cold"]), NOW[0] + 60
+check("the first weather to arrive shows at once", look()[1] == "scarf", look())
 changes, last = 0, look()[:2]
 for k in range(24 * 3):                         # a day of showers, a reading every 20 minutes
     NOW[0] += 20 * 60

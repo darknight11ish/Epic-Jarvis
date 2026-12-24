@@ -670,13 +670,19 @@ def follows(v: dict, part: str) -> bool:
 
 
 def _steady(part: str, want: tuple) -> tuple:
-    """`want`, or what it shows still if that is newer than FOLLOW_KEEP_S. The
-    reason is said only while it is true."""
-    t = clock()
+    """`want`, or what it shows still if the outfit or the place changed less
+    than FOLLOW_KEEP_S ago. The two change together or wait together. The
+    reason is said only while it is true. The first weather after there was
+    none (the PC just started, or it was just turned on) shows at once."""
+    t, known = clock(), bool(_outside())
     with _LOCK:
-        had = _NOW["look"].get(part)
-        if had is None or want[0] == had[0] or not 0 <= t - had[1] < FOLLOW_KEEP_S:
-            _NOW["look"][part] = (want[0], had[1] if had and want[0] == had[0] else t)
+        look = _NOW["look"]
+        had, since = look.get(part), t - look.get("at", 0.0)
+        # (Under 2 seconds: the other part, changed in this same answer.)
+        if had is None or want[0] == had[0] or known and not had[1] or not 2 <= since < FOLLOW_KEEP_S:
+            if had is None or want[0] != had[0]:
+                look["at"] = t
+            look[part] = (want[0], known)
             return want
         return had[0], ""
 
