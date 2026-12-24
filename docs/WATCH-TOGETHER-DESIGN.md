@@ -19,7 +19,7 @@ The PC's bar has a strip with "Stop watching" and the Brain's block says it too.
 
 ## Two rules this touches
 
-- **"A picture is taken only when you ask"** (2026-09-28; `docs/SCREEN-DESIGN.md`, "never in the background"). Following captions takes no picture and keeps that rule. The timed looks bend it, so they ship switched off, with a card to turn on, until the owner decides.
+- **"A picture is taken only when you ask"** (2026-09-28; `docs/SCREEN-DESIGN.md`, "never in the background"). Following captions takes no picture and keeps that rule. The timed looks bend it, so the owner was asked, and chose "Yes, with a switch" (2026-12-23): off until turned on with a card, the sign on the whole time, and only while a video is watched together. Everywhere else the old rule stands.
 - **A quiz from outside text cannot be kept as study cards** (section 14 of `docs/STUDY-FROM-TEXT-DESIGN.md` left it open). Unchanged: a quiz from a video can be taken, and its questions are not kept, until the owner decides.
 
 ## What it does not do

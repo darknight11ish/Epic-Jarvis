@@ -41,7 +41,7 @@ THE RULES IT KEEPS (each has a test in test_watch_along.py)
     "Watch with me" - its sign, its never-look list, its pause rules, its hiding
     of secrets - and only the WORDS are kept, in memory, for this session. This
     changes the 2026-09-28 rule "a picture is taken only when the owner asks", so
-    it is a switch and a card, and the owner decides it.
+    it is a switch and a card: the owner chose "Yes, with a switch" (2026-12-23).
 
 WHAT IS A GUESS
 The moments are found by plain rules over the caption words, not by watching. A
