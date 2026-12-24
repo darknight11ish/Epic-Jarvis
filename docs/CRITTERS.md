@@ -1855,7 +1855,7 @@ PC finds the moments in the captions (`jarvis_watch_along.KINDS`), and each
 character has its own answer to seven of them: a laugh, a cheer, a surprise, a
 tense part (a held breath, nine seconds at most), a sad part, a key point and a
 question. The Steward hides a laugh behind a hand, the Knight raises the shield
-when it gets tense, the Whiz's box bursts open for a surprise. The animals and
+when it gets tense, the Whiz's aerial shoots up in surprise. The animals and
 the other faces keep the small nod and glow.
 
 - **One table.** `WATCH` in `critter-council.js`: a face everyone shares for
@@ -1869,7 +1869,7 @@ the other faces keep the small nod and glow.
   motion: the face only. Gentle, or "Keep the reactions small": the hands stay
   where they are and the rest is smaller. A focus session, a stroke and a move
   asked for go first. What a character holds (the book, the sword and shield,
-  the box, the guitar) goes with its hands.
+  the gadget, the guitar) goes with its hands.
 - **It gives way.** A new moment lets the one before go first, in half a
   second; pausing, skipping, stopping or switching the reactions off lets go at
   once. The small moves at rest wait until a moment after it is over.

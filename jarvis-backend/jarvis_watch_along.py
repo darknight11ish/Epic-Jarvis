@@ -1291,21 +1291,21 @@ _SHOWN = (("laugh", r"laugh\w*|funny|joke|amused|giggl\w*"), ("cheer", r"cheer\w
 _SHOWN = tuple((k, re.compile(rf"\b(?:{v})\b", re.I)) for k, v in _SHOWN)
 #: In words, for "how do you react to videos?": the drawings are critter-council.js WATCH.
 WAYS = {
-    "steward": "I hide a laugh behind my hand, clap for a cheer and put a hand to my heart when it is sad",
-    "archivist": "my book flies open at a laugh, I look at you over it for a question and hug it shut when it gets tense",
-    "navigator": "my compass spins at a cheer, I shade my eyes when it gets tense and a hand goes to my chin for a key point",
-    "oracle": "my rings turn right round at a cheer, open wide for a surprise and settle when it is sad",
-    "prism": "my shards ripple at a laugh, fly wide for a surprise and pull in close when it gets tense",
-    "knight": "my crest shakes at a laugh, I salute a cheer and raise my shield when it gets tense",
-    "breakwater": "I raise a fist for a cheer, throw my arms up in surprise and press fist to palm when it gets tense",
-    "keystone": "my stones chuckle at a laugh, spin at a cheer and lock tight when it gets tense",
-    "diver": "my propeller spins at a laugh, my lamp goes up when it gets tense and I tap my helmet for a question",
-    "whiz": "my box rattles at a laugh, bursts open for a surprise and I hide behind it when it gets tense",
-    "moonherald": "my moon rocks at a laugh, I rise with open arms for a cheer and curl up when it is sad",
-    "rainmaker": "my umbrella pops open for a cheer, and the rain comes when it gets tense or sad",
-    "headliner": "I play a quick lick for a cheer, throw a hand up in surprise and strum slowly when it is sad",
-    "olympian": "my flame leaps at a laugh, flares for a surprise and burns low when it gets tense",
-    "vanguard": "my rings spin at a cheer, burst out for a surprise and close in when it gets tense",
+    "steward": "I hide a laugh behind my hand, clap politely for a cheer and put a hand to my heart when it is sad",
+    "archivist": "I hide a smile behind my open book, hug it closed when it gets tense and look up over it for a question",
+    "navigator": "my compass spins for a cheer, I shade my eyes when it gets tense and a hand goes to my chin for a key point",
+    "oracle": "my brow stone spins right round for a cheer, my stones jump apart in surprise and lock when it gets tense",
+    "prism": "my shards ripple at a laugh, fly out in surprise and pull in close when it gets tense",
+    "knight": "I salute a cheer, stand behind my shield when it gets tense and bow my helmet when it is sad",
+    "breakwater": "I throw up a fist for a cheer, press fist to palm when it gets tense and rub my chin for a key point",
+    "keystone": "my stones jiggle at a laugh, burst outward in surprise and pull in when it gets tense",
+    "diver": "I swing my lamp up for a cheer, lift it to look when it gets tense and tap my helmet for a question",
+    "whiz": "I bounce my gadget for a cheer, the aerial shoots up in surprise and I hide behind it when it gets tense",
+    "moonherald": "I rise with my arms spread for a cheer, my crescent rocks at a laugh and half of me goes dark when it is sad",
+    "rainmaker": "I pop my umbrella open for a cheer, pour with rain when it gets tense and drizzle softly when it is sad",
+    "headliner": "I rock out for a cheer, throw a hand up in surprise and strum slow and low when it is sad",
+    "olympian": "my flame dances at a laugh, I lift my torch for a cheer and the flame shrinks when it gets tense",
+    "vanguard": "my ring spins for a cheer, flies out in surprise and draws in when it gets tense",
 }
 _LOOK_OFF = re.compile(rf"(?:stop|don'?t)\s+look(?:ing)?\s+at\s+(?:my|the)\s+screen\s+(?:during|while)\s+.{{1,40}}"
                        r"|(?:turn|switch)\s+off\s+(?:the\s+)?(?:video\s+)?screen\s+looks", re.I)

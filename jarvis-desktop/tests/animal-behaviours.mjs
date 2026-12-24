@@ -142,7 +142,7 @@ await check("a video's moment carries its kind and strength; anything else about
     for (const [id, k] of [["archivist", 0], ["knight", 3], ["whiz", 3], ["headliner", 1]]) {
       const a = at(id, 1.5), b = at(id, 1.5, [k, 1.5, 3, -1]);
       const apart = (P) => Math.hypot(P.Rx - P.Lx, P.Ry - P.Ly, P.Rz - P.Lz);
-      if (id === "whiz") assert.ok(Math.abs(apart(a) - apart(b)) < 1e-6, "the box keeps its width");
+      if (id === "whiz") assert.ok(Math.abs(apart(a) - apart(b)) < 1e-6, "the gadget keeps its width");
       assert.ok(gap(a, b, ["Ly", "Ry"]) > 0.005, `${id}: its hands did not go with it`);
     }
   });

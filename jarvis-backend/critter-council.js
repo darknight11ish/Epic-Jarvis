@@ -584,7 +584,7 @@
    *   key@units,long         turned right round, by a whole unit it repeats after
    *   L:x,y,z  R:..  B:..    a hand's place (B: both, the left one mirrored)
    *   gL:f,f,f,n,n,n,curl    how it is held (GL, GR, GG)
-   * q1..q3 are what a character holds: the Whiz's box (across, up, back), and
+   * q1..q3 are what a character holds: the Whiz's gadget (across, up, back), and
    * the Headliner's strumming hand and the hand on the neck. `brolly` is the
    * Rainmaker's f0, opened by the hand that lifts it.
    *
