@@ -25020,7 +25020,7 @@ _BEASTS = _BEAST + r"(?:'s|s')?"
 #: The face itself may be named too, for the per-device look ("make the face
 #: sharper", "make the face smaller") - the robot and the other faces have
 #: sharpness, size and speed as much as the animals do.
-_FACE_NAMED = r"(?:" + _BEAST + r"|(?:the\s+|atlas'?s?\s+)?face)"
+_FACE_NAMED = r"(?:" + _BEAST + r"|(?:the\s+|your\s+|atlas'?s?\s+)?face)"
 
 _STILL_ON = re.compile(
     r"keep\s+" + _BEAST + r"\s+still"
@@ -25067,7 +25067,7 @@ _RATE_WORD = {"30": "30", "thirty": "30", "60": "60", "sixty": "60", "90": "90",
               "ninety": "90", "120": "120", "a hundred and twenty": "120",
               "one hundred and twenty": "120", "max": "max", "maximum": "max"}
 _DEV_MAKE = re.compile(
-    r"make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+(sharper|crisper|clearer|more\s+detailed"
+    r"make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+(?:(?:a\s+(?:tiny\s+)?(?:bit|little|touch)|even|slightly|much)\s+)?(sharper|crisper|clearer|more\s+detailed"
     r"|softer|less\s+sharp|blurrier|smoother|less\s+smooth|choppier)"
     r"|make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+as\s+sharp\s+as\s+(?:it\s+can(?:\s+be)?|possible)")
 #: "Sharpness" alone is the face's own word; "quality", "resolution" and

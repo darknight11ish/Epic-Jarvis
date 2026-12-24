@@ -290,7 +290,10 @@ EVERYDAY = (
     ("put a scarf on the knight", "knight", "item", "scarf"), ("throw on some headphones", "headliner", "item", "phones"),
     ("put your beanie on", "whiz", "item", "beanie"), ("wear your crown", "knight", "item", "own"), ("give the oracle glasses", "oracle", "item", "glasses"),
     ("take the knight to the garage", "knight", "place", "garage"), ("go to the castle hall", "knight", "place", "hall"),
-    ("go to your home", "prism", "place", "home"), ("put the olympian on the main stage", "olympian", "place", "stage"),
+    ("go to your home", "prism", "place", "home"), ("put the knight back home", "knight", "place", "home"),
+    ("I'd rather you didn't hold the orb", "steward", "orb", False), ("get the orb out of the way", "whiz", "orb", False),
+    ("change the skin tone of the whiz to medium", "whiz", "skin_whiz", "5n"), ("make your skin tone lighter by two steps", "steward", "skin_steward", "2n"),
+    ("give the knight a hat", "knight", "item", "beanie"), ("put some headphones on", "whiz", "item", "phones"), ("change your outfit", "steward", "item", "own"), ("put the olympian on the main stage", "olympian", "place", "stage"),
 )
 for live in (False, True):
     how = "Live" if live else "typed"
@@ -306,7 +309,8 @@ for live in (False, True):
 for live in (False, True):
     for text, face, k in (("take a bow", "steward", 1), ("check your watch", "steward", 0), ("salute", "knight", 1), ("do the knight's salute", "knight", 1),
                           ("raise your shield", "knight", 0), ("show me your solo", "headliner", 0), ("open your umbrella", "rainmaker", 0),
-                          ("tap the glass", "diver", 1), ("do a loaf", "cat", 6), ("scan the room move", "whiz", 0)):
+                          ("tap the glass", "diver", 1), ("do a loaf", "cat", 6), ("scan the room move", "whiz", 0),
+                          ("make the knight salute", "knight", 1), ("play a solo", "headliner", 0), ("do the solo", "headliner", 0)):
         fresh()
         FE.shown_face = lambda f=face: f
         r = door(text, live)
@@ -345,7 +349,9 @@ for face, name in {**FE.CHARACTERS, **FE.ANIMALS}.items():
 for text, words in (("what can the oracle wear", "ivy garland"), ("where can the knight go", "castle hall"), ("what moves does the diver have", "taps the glass"),
                     ("what skin tones does the whiz have", "ten steps"), ("who has a skin tone", "headliner"), ("does the knight have an orb", "off now"),
                     ("what can I change on you", "skin tone"), ("who can you be", "vanguard"), ("what characters are there", "moon herald"),
-                    ("how can I customize the olympian", "olive garland")):
+                    ("how can I customize the olympian", "olive garland"), ("what are my options for the knight", "tourney crown"),
+                    ("what's your skin tone", "as drawn"), ("is the orb on", "off now"), ("can the knight wear a scarf", "a scarf"),
+                    ("how do I turn on ultra", "Say \"use ultra\"")):
     r = door(text, False)
     check(f"answered: {text}", r is not None and words in r.reply and FE.options() == FE.DEFAULTS, r and r.reply)
 
@@ -360,7 +366,8 @@ check("on its own, \"a bit darker\" could be the lights or the screen", FE.hear(
 #: Being one of them, by everyday words.
 for text, face in (("be the knight", "knight"), ("turn into the oracle", "oracle"), ("can you turn into the moon herald", "moonherald"), ("I want the whiz", "whiz"),
                    ("show me the rainmaker", "rainmaker"), ("let me see the headliner", "headliner"), ("switch to the diver", "diver"),
-                   ("become a dragon", "dragon"), ("change your face to the vanguard", "vanguard")):
+                   ("become a dragon", "dragon"), ("change your face to the vanguard", "vanguard"),
+                   ("next character", "archivist"), ("switch characters", "archivist")):
     i = Q.match(text)
     check(f"becomes the {face}: {text}", i is not None and i.f.get("key") == "face" and i.f.get("value") == face, i)
 
@@ -392,7 +399,7 @@ for name, value, key, want in (("orb", "off", "orb", False), ("orb", "on", "orb"
     check(f"the model's {name} = {value}", body is not None and FE.options()[key] == want, body)
 check("the model's own words for anything else are not ours", FE.from_setting("web search", "off") is None and FE.from_setting("theme", "dark") is None)
 for s in ("show me the dragon", "show me the cat", "i want a cat", "be a good listener", "turn into a pdf", "go to the study", "scan the room", "find the line",
-          "take a solo trip", "what can you do", "what can i change", "what can i wear", "where can we go", "make dinner darker", "make the screen darker",
+          "take a solo trip", "take a solo", "raise the shield", "what is ultra", "change the outfit for the wedding", "get changed", "what can you do", "what can i change", "what can i wear", "where can we go", "make dinner darker", "make the screen darker",
           "make it lighter", "give me a lighter version", "no orbs in the garden", "wash the car", "open the record for alice", "salute the flag",
           "tap the glass"):
     check(f'not ours: "{s}"', FE.hear(s) is None, FE.hear(s))

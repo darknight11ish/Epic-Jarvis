@@ -846,7 +846,7 @@ _WEAR_ON = re.compile(r"(?:put\s+on|wear|try\s+on|throw\s+on|pop\s+on|slip\s+on|
                       r"|(?:put|give)\s+(?:" + _BEAST + r")\s+(?:in\s+)?" + _ART + r"(?P<y>.+)"
                       r"|put\s+" + _ART + r"(?P<z>.+?)\s+on\s+(?:" + _BEAST + r")"
                       r"|(?:dress|change)\s+(?:" + _BEAST + r")\s+(?:up\s+)?(?:in|into)\s+" + _ART + r"(?P<w>.+)"
-                      r"|put\s+(?:your|the|its|his|her|their|a|an)\s+(?P<v>.+?)\s+(?:back\s+)?on")
+                      r"|put\s+(?:your|the|its|his|her|their|a|an|some)\s+(?P<v>.+?)\s+(?:back\s+)?on")
 _WEAR_OFF = re.compile(r"(?:take|get)\s+(?:off\s+)?" + _ART + r"(?P<x>.+?)(?:\s+off)?(?:\s+(?:of\s+)?(?:" + _BEAST + r"))?"
                        r"|(?:remove|lose|no\s+more|no)\s+" + _ART + r"(?P<y>.+?)(?:\s+(?:from|on)\s+(?:" + _BEAST + r"))?")
 _BACK = (r"(?:(?:" + _BEAST + r")(?:'s)?\s+)?" + _ART + r"(?:new\s+)?(?:background|backdrop|scenery|scene)"
@@ -901,6 +901,7 @@ _SKIN_GIVE = re.compile(r"(?:(?:give|make|try|use|choose|pick|go\s+with|go\s+for
 _SKIN_BARE = re.compile(r"(?:make|turn)\s+" + _WHOM + r"\s+(?:look\s+)?(?P<x>[a-z' ,]+)")
 _SKIN_OWN = re.compile(r"(?:reset|go\s+back\s+to|use|give\s+(?:me\s+)?back|restore|undo|change\s+back)\s+(?:to\s+)?" + _WHO
                        + r"\s+(?:own\s+|usual\s+|normal\s+|original\s+|old\s+)?skin(?:\s+(?:tone|colou?r))?")
+_ITS_ANY = r"(?:the|your|his|her|their|its)\s+"
 _ITS = r"(?:the|your|his|her|their|its|that|this|an|a|any)\s+"
 _BALL = r"(?:(?:little|glowing|shiny|light)\s+)*(?:orb|ball\s+of\s+light|glowing\s+ball)s?"
 _ORB = re.compile(
@@ -909,7 +910,9 @@ _ORB = re.compile(
     r"|(?:put|take)\s+(?:away|down)\s+(?:" + _ITS + r")?" + _BALL
     + r"|(?:drop|lose|ditch|dump|hide|remove|scrap|skip|forget|(?:get\s+)?rid(?:\s+of)?|get\s+rid\s+of|let\s+go\s+of|stop\s+(?:holding|carrying)"
     r"|no\s+more|no|without|be\s+without)\s+(?:" + _ITS + r")?" + _BALL + r"(?:\s+(?:on|from|for)\s+" + _WHOM.replace("whom", "f2") + r")?"
-    r"|(?:i\s+)?(?:don't|do\s+not)\s+(?:want|like|need|hold|show)\s+(?:" + _ITS + r")?" + _BALL
+    r"|(?:get|move)\s+" + _ITS + _BALL + r"\s+out\s+of\s+(?:the|my|your)\s+(?:way|hands?|sight)"
+    r"|(?:i'd|i\s+would)\s+(?:rather|prefer(?:\s+(?:it\s+)?if)?)\s+you\s+(?:didn't|did\s+not|don't)\s+(?:hold|have|carry|show)\s+(?:" + _ITS + r")?" + _BALL
+    + r"|(?:i\s+)?(?:don't|do\s+not)\s+(?:want|like|need|hold|show)\s+(?:" + _ITS + r")?" + _BALL
     + r"|(?:free|empty)\s+(?:your|his|her|their|its)\s+hands|(?:keep\s+)?(?:your\s+)?hands\s+free)"
     r"|(?P<on>(?:hold|pick\s+up|grab|take|carry|bring\s+back|add|show|use|start\s+holding)\s+(?:up\s+)?(?:" + _ITS + r")?" + _BALL
     + r"(?:\s+(?:again|back|out))?"
@@ -925,7 +928,14 @@ _BECOME = re.compile(r"(?:(?:be|become|turn\s+(?:yourself\s+)?into|change\s+(?:y
                      r"|show\s+me|show|bring\s+(?:back|out|in|on|up)|give\s+me|try|use|pick|choose|go\s+with|go\s+back\s+to)\s+the\s+(?P<b>"
                      + "|".join(sorted((n for n, f in _FACES.items() if f in CHARACTERS), key=len, reverse=True)) + r"))"
                      r"(?:\s+(?:face|character|one|model|now|again|instead|back|on))*")
-_GO_HOME = re.compile(r"go\s+(?:back\s+)?(?:to\s+your\s+(?:own\s+)?(?:home|place)|home)|(?:take|bring|send)\s+" + _WHOM + r"\s+(?:back\s+)?home")
+#: "Change the skin tone of the whiz to medium".
+_SKIN_OF = re.compile(r"(?:make|change|set|turn|switch)\s+the\s+skin(?:\s+(?:tone|colou?r))?\s+(?:of|on|for)\s+(?:the\s+)?(?P<who>" + _NAMES
+                      + r"|him|her|them|you|yourself)\s+(?:to\s+(?:be\s+)?|into\s+)?(?:a\s+|an\s+)?(?P<x>[a-z' ,]+)")
+_ANOTHER = re.compile(r"(?:(?:switch|change)\s+(?:to\s+)?(?:(?:the|your)\s+)?|(?:be|try|use|show\s+me|give\s+me|pick|switch\s+to|change\s+to)\s+)?"
+                      r"(?P<x>(?:the\s+)?next\s+character|another\s+(?:one\s+of\s+the\s+)?characters?|a\s+different\s+character)|(?:switch|change|swap)\s+(?:your\s+)?characters?")
+_NEW_OUTFIT = re.compile(r"(?:change|switch|swap)\s+(?:" + _ITS_ANY + r")?(?:outfits?|clothes|costume)|(?:try|wear|put\s+on|show\s+me|give\s+me)\s+"
+                         r"(?:something\s+(?:else|different)|(?:a|an)?\s*(?:another|different|new|other)\s+(?:outfit|costume|hat|clothes))")
+_GO_HOME = re.compile(r"(?:put)\s+" + _WHOM.replace("whom", "whom0") + r"\s+(?:back\s+)?(?:at\s+|in\s+)?(?:(?:his|her|its|their|your)\s+)?(?:own\s+)?home|go\s+(?:back\s+)?(?:to\s+your\s+(?:own\s+)?(?:home|place)|home)|(?:take|bring|send)\s+" + _WHOM + r"\s+(?:back\s+)?home")
 _GO_TO = re.compile(r"(?:let's\s+)?(?:(?:go|head|travel|move|hop)\s+(?:back\s+|over\s+)?(?:in)?to|visit)\s+the\s+(?P<x>[a-z' ]+)")
 #: Where "go to the ..." can only mean the picture behind the face. "Go to the
 #: beach" and "go to the library" are a trip, so those need the face or the
@@ -946,8 +956,10 @@ def _asks(pattern: str):
 _ASKS = tuple((k, _asks(p)) for k, p in (
     ("all", r"(?:what|which\s+things|what\s+things|what\s+all|what\s+else)\s+(?:can|could|may)\s+(?:i|we|you)\s+(?:change|adjust|customi[sz]e|edit|tweak|alter|do)\s+(?:on|about|with|for|to)\s+WHO"
             r"|what\s+(?:options|settings|choices|things\s+to\s+change)\s+(?:does|do|are\s+there\s+for)\s+WHO(?:\s+have)?|what\s+does\s+WHO\s+(?:have|offer|come\s+with)"
-            r"|how\s+(?:can|do|could)\s+i\s+(?:change|customi[sz]e|adjust|edit|tweak)\s+WHO"),
-    ("item", r"what\s+(?:can|could)\s+WHO\s+(?:wear|put\s+on)|what\s+(?:outfits?|clothes|hats|costumes|things\s+to\s+wear)\s+(?:(?:does|do|can)\s+WHO\s+(?:have|wear|put\s+on|own)|are\s+there)"),
+            r"|how\s+(?:can|do|could)\s+i\s+(?:change|customi[sz]e|adjust|edit|tweak)\s+WHO"
+            r"|what\s+are\s+(?:my|the)\s+(?:options|choices|settings)\s+(?:for|on|with)\s+WHO"
+            r"|(?:tell|show)\s+me\s+(?:everything|what|all)\s+(?:that\s+)?i\s+can\s+(?:change|adjust|customi[sz]e|edit|tweak)\s+(?:on|about|with|for)\s+WHO"),
+    ("item", r"can\s+(?:the\s+)?NAME\s+wear\s+[a-z' ]+|what\s+(?:can|could)\s+WHO\s+(?:wear|put\s+on)|what\s+(?:outfits?|clothes|hats|costumes|things\s+to\s+wear)\s+(?:(?:does|do|can)\s+WHO\s+(?:have|wear|put\s+on|own)|are\s+there)"),
     ("place", r"where\s+(?:can|could)\s+WHO\s+(?:go|be|stand)|what\s+(?:places|backgrounds|backdrops|scenes)\s+(?:(?:can|does|do)\s+WHO\s+(?:go(?:\s+to)?|have|visit)|are\s+there|can\s+i\s+(?:pick|choose|use))"),
     ("moves", r"what\s+(?:moves|tricks|gestures)\s+(?:can|does|do)\s+WHO\s+(?:do|have|know)|what\s+can\s+(?:the\s+)?NAME\s+do"),
     ("skin", r"(?:what|which)\s+skin\s+(?:tones?|colou?rs?)\s+(?:(?:does|do|can)\s+WHO\s+(?:have|use|wear|be)|are\s+there|can\s+i\s+(?:pick|choose|use))"
@@ -955,6 +967,10 @@ _ASKS = tuple((k, _asks(p)) for k, p in (
              r"|can\s+(?:i|you)\s+(?:change|adjust)\s+(?:(?:the\s+)?NAME(?:'s)?|your|his|her|their|its)\s+skin(?:\s+(?:tone|colou?r))?"
              r"|(?:can\s+)?(?:the\s+)?NAME\s+(?:change(?:\s+(?:its|his|her|their))?|have\s+a\s+different)\s+skin(?:\s+(?:tone|colou?r))?"
              ),
+    ("skin", r"what(?:'s|\s+is)\s+(?:your|(?:the\s+)?NAME(?:'s)?)\s+skin(?:\s+(?:tone|colou?r))?"),
+    ("orb", r"is\s+(?:the|your|(?:the\s+)?NAME(?:'s)?)\s+orb\s+(?:on|off|out|showing)"),
+    ("ultra", r"is\s+ultra\s+(?:on|off)|(?:what\s+is|what's|what\s+does)\s+(?:the\s+)?ultra\s+(?:quality|sharpness|level|detail)(?:\s+do)?"
+              r"|how\s+(?:do|can)\s+i\s+(?:use|turn\s+on|get|switch\s+to|enable)\s+ultra(?:\s+(?:quality|sharpness|level|detail))?"),
     ("people", r"(?:who|which\s+(?:ones|characters|faces)|which\s+of\s+you)\s+(?:all\s+)?(?:has|have|can\s+have)\s+(?:a\s+)?skin\s+tones?"),
     ("orb", r"(?:does|do|can)\s+(?:the\s+)?NAME\s+(?:have|hold|carry)\s+(?:an?|the)\s+orb|(?:do|are)\s+you\s+(?:have|holding|hold)\s+(?:an?|the|your)\s+orb"
             r"|(?:who|which\s+(?:ones|characters|faces))\s+(?:has|have|can\s+hold|holds?)\s+(?:an?|the)\s+orb"),
@@ -963,7 +979,7 @@ _ASKS = tuple((k, _asks(p)) for k, p in (
 ))
 #: What Atlas has just said when a skin tone changed.
 _AFTER_SKIN = re.compile(r"(?:\bmy skin tone is|\b[Tt]he (?P<who>" + _NAMES + r")'s skin tone is|\bback to (?:my|their) own skin tone|\bskin tone:.* already)", re.I)
-_MOVE_ASK = re.compile(r"(?:(?P<do>do|show\s+me|show|perform|play|give\s+me|let\s+me\s+see|try)\s+)?(?:(?:the\s+)?(?P<who>" + _NAMES + r")(?:'s)?\s+)?"
+_MOVE_ASK = re.compile(r"(?:(?P<do>do|show\s+me|show|perform|give\s+me|let\s+me\s+see|try|have|make|let)\s+)?(?:(?:the\s+)?(?P<who>" + _NAMES + r")(?:'s)?\s+)?"
                        r"(?P<x>[a-z ]+?)(?P<move>\s+(?:move|trick|thing))?")
 
 
@@ -973,6 +989,11 @@ _ANSWER = re.compile(r"(?P<y>yes\s+)?change\s+(?:the|your)\s+look|(?P<n>keep\s+(
 def _bare(s: str) -> str:
     s = re.sub(r"^(?:the|my|a|an|your|any|all\s+the|all)\s+", "", " ".join(s.split()))
     return re.sub(r"\s+(?:again|please|now|for\s+me)$", "", s)
+
+
+def _next(ids, cur) -> str:
+    ids = list(ids)
+    return ids[(ids.index(cur) + 1) % len(ids)] if cur in ids else ids[0]
 
 
 def _choice(o: Option, words: str) -> Optional[str]:
@@ -992,6 +1013,8 @@ def _wear_word(words: str) -> Optional[str]:
     got = _choice(_BY_ID["item"], w)
     if got:
         return got
+    if w == "hat":
+        return "beanie"
     # "Put on the crown": that animal's own thing, by its name.
     if any(w in (i, name) for i, name in OWN.values()):
         return "own"
@@ -1007,6 +1030,8 @@ _STEP = re.compile(_A_BIT + _A_LOT + r"(?:(?P<dark>darker|deeper|browner|more\s+
 def _tone(words: str) -> Optional[str]:
     """"deep and warm" as "8w", "darker" as "+1"; None: not a skin tone."""
     w = re.sub(r"\s+", " ", re.sub(r"\band\b|,|\btone\b", " ", words)).strip()
+    # "Lighter by two steps", "darker by a bit": the size of the step last.
+    w = re.sub(r"^(\w+) (?:by )?(two (?:steps|shades|notches)|a (?:bit|little|touch|lot)|one (?:step|shade|notch))$", r"\2 \1", w)
     m = _STEP.fullmatch(w)
     if m:
         if m["warm"] or m["cool"]:
@@ -1110,6 +1135,10 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
     m = _BECOME.fullmatch(s)
     if m:
         return {"face": _FACES[m["a"] or m["b"]]}
+    if _ANOTHER.fullmatch(s):
+        return {"face": _next(CHARACTERS, shown_face())}
+    if _NEW_OUTFIT.fullmatch(s):
+        return {"item": "next"}
     for what, pattern in _ASKS:
         m = pattern.fullmatch(s)
         if m:
@@ -1126,6 +1155,11 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
         tone = _tone(m["x"])
         if tone:
             return _skin_said(m["who"] or "", tone)
+    m = _SKIN_OF.fullmatch(s)
+    if m:
+        tone = _tone(m["x"])
+        if tone:
+            return _skin_said(m["who"] if m["who"] in _FACES else "", tone)
     m = _SKIN_GIVE.fullmatch(s)
     if m:
         tone = _tone(m["x"])
@@ -1200,8 +1234,8 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
         if "and" in x or x == "look":
             return {"both": "atlas"}
         return {"place" if x in ("background", "place", "scene") else "item": "atlas"}
-    if _GO_HOME.fullmatch(s) and ("your" in s or options()["place"] != "none"):
-        return {"place": "home"}
+    if _GO_HOME.fullmatch(s) and ("your" in s or options()["place"] != "none" or re.search(r"\b(?:" + _NAMES + r")\b", s)):
+        return _for(s, {"place": "home"})
     m = _GO_TO.fullmatch(s)
     if m:
         got = _choice(_BY_ID["place"], m["x"])
@@ -1278,6 +1312,9 @@ def about(what: str, face: str) -> str:
     if what == "cast":
         return ("The fifteen characters are the " + _and(CHARACTERS.values()) + ". The animals are the " + _and(ANIMALS.values())
                 + ". Say \"be the knight\", or any other name.")
+    if what == "ultra":
+        return ("Ultra is the PC's level above Maximum, for the fifteen characters: real shadows from hands and hair, at three to five times the work. "
+                "Say \"use ultra\" on the PC. Each device keeps its own, so I can't see from here whether it is on: Settings, Appearance shows it.")
     if what == "people" or what == "skin" and face not in PEOPLE:
         lead = f"{Name} has no skin tone. " if known and what == "skin" else ""
         return lead + "The people have one: the " + _and(CHARACTERS[f] for f in PEOPLE) + "."
@@ -1379,7 +1416,7 @@ def from_setting(name: str, value: str) -> Optional[dict]:
 
 def act(body: dict) -> tuple:
     """hear()'s answer, done. The shapes POST does not take: "next" (a place
-    nobody named: the one after the one showing), "both", "no_skin" (a skin
+    or an outfit nobody named: the one after the one showing), "both", "no_skin" (a skin
     tone asked of a face that has none), "about" (a question), "move" (one of
     its moves by name), "not_mine" (another face's own thing) and "for" (whom
     it was said about, beside a change)."""
@@ -1419,6 +1456,9 @@ def _act(body: dict) -> tuple:
         ids = [i for i in PLACES if i not in ("none", "atlas")]
         cur = options()["place"]
         body = {"place": ids[(ids.index(cur) + 1) % len(ids)] if cur in ids else "home"}
+    if body == {"item": "next"}:
+        ids = [i for i in WEAR if i not in ("none", "atlas")]
+        body = {"item": _next(ids, options()["item"])}
     if body == {"both": "atlas"}:
         set_option("place", "atlas")
         code, out = set_option("item", "atlas")
