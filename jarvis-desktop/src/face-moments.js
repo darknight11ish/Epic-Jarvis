@@ -17,6 +17,8 @@
  *    or the cheer the PC picked for it. The kind of moment (`watch`: laugh,
  *    cheer, wow, tense, sad, think, question or music) and how strong it is
  *    (`level`, 1 to 3) ride along for a character with a move of its own.
+ *  - a VIDEO watched together starting or stopping, so a character stops moving
+ *    to music and watches it (critter-music.js).
  * Every face that shows them is a `faces.html?mode=display&feed=parent`
  * frame (the Widget's tray, the floating face, the HUD), and Tauri delivers
  * an event to a window's top-level page, never to a frame inside it - so,
@@ -77,6 +79,7 @@ export function momentOf(frame, quiet, seen) {
     return fresh > 0 && !quiet ? { kind: "fact" } : null;
   }
   if (frame.kind === "watch_along") {
+    if (d.state !== "moment") return typeof d.on === "boolean" ? { kind: "video", on: d.on } : null;
     if (d.state !== "moment" || !WATCH_KINDS.includes(d.kind) || !WATCH_REACT.includes(d.react)) return null;
     const level = d.level === 1 || d.level === 2 || d.level === 3 ? d.level : 1;
     return { kind: d.react, watch: d.kind, level };
@@ -120,6 +123,7 @@ export function relayFaceMoments(frame, listen, invoke) {
   let lock = null;       // unknown: a saved fact does not nod
   let heard = false;     // a security-changed has arrived
   let focusOn = null;    // unknown until a focus event
+  let video = false;     // a video being watched together, as far as this window heard
   const seen = new Set();
   const post = (m) => {
     const w = frame.contentWindow;
@@ -152,9 +156,11 @@ export function relayFaceMoments(frame, listen, invoke) {
     const m = momentOf(event && event.payload, quietOf(lock), seen);
     if (!m) return;
     if (m.kind === "focus") focusOn = m.on;
+    if (m.kind === "video") { if (m.on === video) return; video = m.on; }
     post(m);
   });
   frame.addEventListener("load", () => {
     if (focusOn === true) post({ kind: "focus", on: true });
+    if (video) post({ kind: "video", on: true });
   });
 }

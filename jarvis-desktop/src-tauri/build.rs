@@ -621,6 +621,10 @@ fn main() {
             "set_animal",
             "get_face_extras",
             "set_face_extra",
+            // "Move to your music" (music.rs): the beat of what this PC plays,
+            // asked for by a window with a face that can dance. A speed and a
+            // time, never sound; asking is what keeps it listening.
+            "follow_music",
             "migrate_animal_still",
             // Settings' "What asks first" (backend/asks-first.patch): every
             // action and whether it asks, in the PC's words; "Ask me first"

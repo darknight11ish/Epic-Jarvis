@@ -243,6 +243,8 @@ class Option:
 SECTIONS = (
     ("look", "What it wears and where it is", "Pick a thing to wear and a place, or leave both to Atlas."),
     ("person", "The character itself", "Only the fifteen characters have these."),
+    ("music", "Moving to your music", "The fifteen characters tap, play or dance to whatever you put on, each in its own way. "
+     "With no music playing it does nothing. It rests for an approval, an error, sleep, a video you watch together and battery saver."),
     ("choose", "When Atlas chooses", "What it may go by when you pick \"Let Atlas choose\"."),
     ("holidays", "Holidays", "One special look for the day itself, the same on every animal. On unless you turn it off."),
     ("hang", "Hang out on my screen", "The face, or a small helper, keeps you company even when there is no work."),
@@ -280,6 +282,32 @@ OPTIONS = (
            "switch", False, (), ("orb", "glowing orb", "holding an orb", "holding the orb", "characters orb"),
            ("the characters hold their orb now", "the orb is put away"), faces=tuple(CHARACTERS)),
     *(_skin(f) for f in PEOPLE),
+
+    # Moving to music (the owner, 2026-12-24: "make it a toggle that is
+    # defaulted to on"; on the phone he picked "Phone's own sound"). One switch
+    # for each device, because each hears only itself. Neither opens a
+    # microphone (the PC's music.rs, the phone's MusicEar.kt).
+    Option("music_pc", "music", "Move to music on the PC",
+           "Follows the beat of the sound this PC plays. The microphone stays off, and nothing is recorded, saved or sent.",
+           "switch", True, (), ("moving to music on the pc", "dancing on the pc", "music moves on the pc"),
+           ("I'll move to the music your PC plays", "I won't move to music on the PC any more"), faces=tuple(CHARACTERS)),
+    Option("music_phone", "music", "Move to music on the phone",
+           "Follows the beat of the sound the phone plays, in headphones too. Android puts this under the microphone permission "
+           "Atlas already has for voice, but the microphone is never opened, and nothing is recorded, saved or sent. "
+           "Some protected songs read as silent, and then nothing moves.",
+           "switch", True, (), ("moving to music on the phone", "dancing on the phone", "music moves on the phone"),
+           ("I'll move to the music your phone plays", "I won't move to music on the phone any more"), faces=tuple(CHARACTERS)),
+    Option("music_do", "music", "When music plays", "Left to Atlas, a lively song is danced to and a calm one is played along with or tapped.",
+           "choice", "atlas", (("atlas", "Let Atlas choose", ("atlas", "you choose", "whatever you like", "anything", "everything", "all of them", "a mix")),
+                               ("tap", "Tap along", ("tap", "tapping", "just tap", "tap your foot", "foot tapping", "tapping your foot", "nod along")),
+                               ("play", "Play along", ("play", "playing", "playing along", "play an instrument", "instruments", "your instrument")),
+                               ("dance", "Dance", ("dancing", "always dance"))),
+           ("music moves", "how you move to music", "what you do to music", "how you dance", "dance style", "dancing style", "music style"),
+           faces=tuple(CHARACTERS)),
+    Option("music_late", "music", "Music timing", "Wireless headphones and speakers play a little late. If it moves too early, let it wait.",
+           "choice", "none", (("none", "On the beat", ("on the beat", "not late", "none", "normal", "no delay")), ("little", "Wait a little", ("a little", "a little later", "later")),
+                              ("more", "Wait more", ("more", "a lot", "a lot later", "much later"))),
+           ("music timing", "dance timing", "beat timing", "beat delay", "music delay", "dancing delay"), faces=tuple(CHARACTERS)),
 
     Option("by_work", "choose", "What Atlas is doing", "Reading, looking things up, code, a focus session, planning a trip.",
            "switch", True, (), ("choosing by work", "choosing by task", "outfits by task"),
@@ -365,6 +393,9 @@ OPTIONS = (
            ("I'll tell you when a choice is waiting", "I won't notify you about waiting choices")),
 )
 _BY_ID = {o.id: o for o in OPTIONS}
+#: Moving to music with no device named: the one being talked from.
+MUSIC_NAMES = ("moving to music", "moving to my music", "moving to the music", "moving with the music", "dancing", "dancing to music", "dancing to my music",
+               "dancing to the music", "music dancing", "music reactions", "music movement", "move to music", "dance to music", "dance mode")
 DEFAULTS = {o.id: o.default for o in OPTIONS}
 _DAYS_IN = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 
@@ -741,6 +772,12 @@ def _said(o: Option, value) -> str:
         return "Back to my own skin tone." if value == "own" else f"My skin tone is {_label(o, value).lower()} now."
     if o.id == "movement":
         return "I'll move more gently now." if value == "gentle" else "I'll move fully now."
+    if o.id == "music_do":
+        return {"atlas": "I'll choose: tap, play or dance, whichever suits the song.", "tap": "I'll just tap along to music.",
+                "play": "I'll play along with music.", "dance": "I'll dance to music."}[value]
+    if o.id == "music_late":
+        return {"none": "I'll move right on the beat I hear.", "little": "I'll wait a little for the sound.",
+                "more": "I'll wait longer for the sound, as long as I can."}[value]
     if o.id == "place":
         return {"none": "Nothing behind me now.", "atlas": "I'll pick the place.", "home": "Home it is."}.get(
             value, f"Off to {_label(o, value).lower()}." if value in ("space", "aurora", "bamboo", "puddles")
@@ -803,7 +840,7 @@ def do_trick(move: int = -1) -> tuple:
 
 
 #: What "remove all the extras" turns off: everything ADDED round the face.
-EXTRAS_OFF = {"orb": False, "item": "none", "place": "none", "holidays": False, "hang": False, "roam": "never", "move_ui": False,
+EXTRAS_OFF = {"orb": False, "music_pc": False, "music_phone": False, "item": "none", "place": "none", "holidays": False, "hang": False, "roam": "never", "move_ui": False,
               "helpers": "0", "send_pet": False, "tricks": False, "watch_face": False}
 
 
@@ -1303,6 +1340,8 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
         key = _switch_named(m["x"] or m["y"] or m["z"])
         # "Show Easter" is a question about the day; "turn off Easter" is ours.
         bare_day = verb and key and key.startswith("hol_") and not re.search(r"(look|theme|decorations)$", _bare(m["z"]))
+        if not key and _bare(m["x"] or m["y"] or m["z"]) in MUSIC_NAMES:
+            return {"music": [(m["a"] or m["b"]) == "on" if not verb else verb in ("enable", "show", "bring back"), ""]}
         if key and not bare_day:
             return {key: (m["a"] or m["b"]) == "on" if not verb else verb in ("enable", "show", "bring back")}
     m = _WEAR_OFF.fullmatch(s)
@@ -1319,6 +1358,12 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
                 got = _choice(o, m[2])
                 if got:
                     return {o.id: got}
+    if s.startswith("start "):
+        # "Start dancing to my music": left to its own reader (jarvis_face_ask),
+        # a sentence that starts so would be a program to open.
+        import jarvis_face_ask as FA
+        got = FA._music(s, "")
+        return got[1]["body"] if got and got[0] == "face_extra" else None
     return None
 
 
@@ -1423,6 +1468,8 @@ def _aside(body: dict, who: str) -> str:
         who = key[5:]
     if who and who != face and who in MOVES:
         return f" {_title(who)[0].upper() + _title(who)[1:]} is not the face right now: say \"be {_title(who)}\" to see it."
+    if key.startswith("music") and face and face not in CHARACTERS and body[key] is not False and not (key == "music" and body[key][0] is False):
+        return f" Only the fifteen characters move to music, and {_title(face)} is not one of them. Say \"be the headliner\" to see it."
     if key == "orb" and face and face not in CHARACTERS:
         return (f" That is for the fifteen characters. {_title(face)[0].upper() + _title(face)[1:]} "
                 + ("always has its own." if face in ANIMALS else "holds none."))
@@ -1494,7 +1541,80 @@ def act(body: dict) -> tuple:
     return code, {**out, "said": said + _aside(body, who)} if out.get("ok") and out.get("said") else out
 
 
+_ON = {"pc": "on the PC", "phone": "on the phone"}
+
+
+def device() -> str:
+    """"pc" or "phone": the app being talked from; "" when it did not say."""
+    try:
+        import jarvis_surface
+        return {"desktop": "pc", "phone": "phone"}.get(jarvis_surface.current(), "")
+    except Exception:
+        return ""
+
+
+def _dancer_shown() -> bool:
+    v = options()
+    return (v["music_pc"] or v["music_phone"]) and shown_face() in CHARACTERS
+
+
+#: Atlas may ask about this once, days later (jarvis_offers, where it is installed; nothing reads this otherwise).
+CHECK_INS = (*globals().get("CHECK_INS", ()), {
+    "id": "face-music", "family": "music", "since": "2026-12-24",
+    "ask": "The characters can move to your music now. Do you like it?",
+    "keys": ("music_pc", "music_phone", "music_do", "music_late"),
+    "words": ("moving to music", "dancing", "dancing to music", "music"),
+    "keep": "Great, it stays.", "off": "stop dancing to my music",
+    "tweaks": (("Just a foot", "less|calmer|smaller|subtle|foot|feet", "just tap your foot"),),
+    "in_use": _dancer_shown,
+})
+
+
+def _music(on: bool, where: str, do: str = "") -> tuple:
+    """Moving to music, switched for one device or both, and (`do`) what it
+    does. One switch each, so what was said is about the one named, else the
+    one being talked from; the answer says which, and how the other stands."""
+    v = options()
+    where = where or device() or "pc"
+    these = ("pc", "phone") if where == "both" else (where,)
+    turn = [d for d in these if v["music_" + d] is not on]
+    out = None
+    for d in turn:
+        code, out = set_option("music_" + d, on)
+        if not out.get("ok"):
+            return code, out
+    if do and v["music_do"] != do:
+        code, out = set_option("music_do", do)
+        if not out.get("ok"):
+            return code, out
+    at = "on the PC and the phone" if where == "both" else _ON[where]
+    other = {"pc": "phone", "phone": "pc"}.get(where)
+    if not on:
+        said = f"I {'was not moving' if out is None else 'will not move'} to music {at}{'' if out is None else ' any more'}."
+        if other and v["music_" + other]:
+            said += f" It is still on for the {'PC' if other == 'pc' else 'phone'}: say \"stop on both\" for that too."
+    else:
+        kind = {"tap": "tap my foot", "play": "play along", "dance": "dance"}.get(do or options()["music_do"], "tap, play or dance")
+        said = f"When music plays {at}, I'll {kind}."
+        if where != "pc" and not _hears_phone():
+            said += " Android still needs your OK for that: open Face studio, Music, on the phone and tap Allow."
+        elif _still():
+            said += " I'm being kept still now, though: say \"you can move again\" first."
+    return 200, {"ok": True, "said": said, "changed": out is not None, "view": view()}
+
+
+def _hears_phone() -> bool:
+    """False only when the phone asking said it may not hear its own sound."""
+    try:
+        import jarvis_surface
+        return jarvis_surface.face().get("ear") != "0"
+    except Exception:
+        return True
+
+
 def _act(body: dict) -> tuple:
+    if "music" in body:
+        return _music(*body["music"])
     if "no_skin" in body:
         return 200, {"ok": True, "changed": False, "said":
                      f"The {CHARACTERS.get(body['no_skin'], '')} has no skin to change. " * (body["no_skin"] in CHARACTERS)

@@ -17,6 +17,11 @@
     "detail": "Only the fifteen characters have these."
    },
    {
+    "id": "music",
+    "title": "Moving to your music",
+    "detail": "The fifteen characters tap, play or dance to whatever you put on, each in its own way. With no music playing it does nothing. It rests for an approval, an error, sleep, a video you watch together and battery saver."
+   },
+   {
     "id": "choose",
     "title": "When Atlas chooses",
     "detail": "What it may go by when you pick \"Let Atlas choose\"."
@@ -1457,6 +1462,142 @@
     ]
    },
    {
+    "id": "music_pc",
+    "section": "music",
+    "label": "Move to music on the PC",
+    "detail": "Follows the beat of the sound this PC plays. The microphone stays off, and nothing is recorded, saved or sent.",
+    "kind": "switch",
+    "default": true,
+    "value": true,
+    "faces": [
+     "steward",
+     "archivist",
+     "navigator",
+     "oracle",
+     "prism",
+     "knight",
+     "breakwater",
+     "keystone",
+     "diver",
+     "whiz",
+     "moonherald",
+     "rainmaker",
+     "headliner",
+     "olympian",
+     "vanguard"
+    ]
+   },
+   {
+    "id": "music_phone",
+    "section": "music",
+    "label": "Move to music on the phone",
+    "detail": "Follows the beat of the sound the phone plays, in headphones too. Android puts this under the microphone permission Atlas already has for voice, but the microphone is never opened, and nothing is recorded, saved or sent. Some protected songs read as silent, and then nothing moves.",
+    "kind": "switch",
+    "default": true,
+    "value": true,
+    "faces": [
+     "steward",
+     "archivist",
+     "navigator",
+     "oracle",
+     "prism",
+     "knight",
+     "breakwater",
+     "keystone",
+     "diver",
+     "whiz",
+     "moonherald",
+     "rainmaker",
+     "headliner",
+     "olympian",
+     "vanguard"
+    ]
+   },
+   {
+    "id": "music_do",
+    "section": "music",
+    "label": "When music plays",
+    "detail": "Left to Atlas, a lively song is danced to and a calm one is played along with or tapped.",
+    "kind": "choice",
+    "default": "atlas",
+    "value": "atlas",
+    "faces": [
+     "steward",
+     "archivist",
+     "navigator",
+     "oracle",
+     "prism",
+     "knight",
+     "breakwater",
+     "keystone",
+     "diver",
+     "whiz",
+     "moonherald",
+     "rainmaker",
+     "headliner",
+     "olympian",
+     "vanguard"
+    ],
+    "choices": [
+     {
+      "id": "atlas",
+      "label": "Let Atlas choose"
+     },
+     {
+      "id": "tap",
+      "label": "Tap along"
+     },
+     {
+      "id": "play",
+      "label": "Play along"
+     },
+     {
+      "id": "dance",
+      "label": "Dance"
+     }
+    ]
+   },
+   {
+    "id": "music_late",
+    "section": "music",
+    "label": "Music timing",
+    "detail": "Wireless headphones and speakers play a little late. If it moves too early, let it wait.",
+    "kind": "choice",
+    "default": "none",
+    "value": "none",
+    "faces": [
+     "steward",
+     "archivist",
+     "navigator",
+     "oracle",
+     "prism",
+     "knight",
+     "breakwater",
+     "keystone",
+     "diver",
+     "whiz",
+     "moonherald",
+     "rainmaker",
+     "headliner",
+     "olympian",
+     "vanguard"
+    ],
+    "choices": [
+     {
+      "id": "none",
+      "label": "On the beat"
+     },
+     {
+      "id": "little",
+      "label": "Wait a little"
+     },
+     {
+      "id": "more",
+      "label": "Wait more"
+     }
+    ]
+   },
+   {
     "id": "by_work",
     "section": "choose",
     "label": "What Atlas is doing",
@@ -2025,6 +2166,10 @@
     "skin_keystone": "own",
     "skin_whiz": "own",
     "skin_headliner": "own",
+    "music_pc": true,
+    "music_phone": true,
+    "music_do": "atlas",
+    "music_late": "none",
     "by_work": true,
     "by_weather": true,
     "by_hour": true,

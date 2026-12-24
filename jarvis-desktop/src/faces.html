@@ -310,6 +310,7 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%;object-fi
 <script src="critter-robot.js"></script>
 <script src="critter-cubs.js"></script>
 <script src="critter-council.js"></script>
+<script src="critter-music.js"></script>
 <script src="critters-gen.js"></script>
 <script src="critters-council-gen.js"></script>
 <script src="lipsync.js"></script>
@@ -1742,6 +1743,58 @@ function wearSway(m, U){
   }
   return at.map((v, i) => Math.max(-0.07, Math.min(0.07, (q.p[i] - v) * 0.8)));
 }
+/* MOVING TO YOUR MUSIC (critter-music.js; the owner, 2026-12-24: on unless
+ * switched off). The beat comes from the window around this frame, which asks
+ * Rust (face-music.js, music.rs): a speed and the time of a beat, never sound.
+ * Only the one face on its own dances, never the grid's cards.
+ *
+ * It rests - and says so, so nothing goes on listening - while the switch is
+ * off, under Still and reduced motion, in a serious moment, for an approval or
+ * an error, asleep, and while a video is watched together: then the face
+ * watches the video. While Atlas is busy, or you are in a focus session, only a
+ * foot keeps time. */
+const MUSIC = { heard: null, video: false, told: false, toldAt: -1e9, at: 0, clock: null, moves: null, now: "" };
+const MUSIC_BUSY = new Set(["listening", "thinking", "speaking"]);
+function musicMay(id, st){
+  const M = typeof CritterPose !== "undefined" && CritterPose.music;
+  if(!M || !M.HOW[id] || !DISPLAY_MODE || fxv("music_pc") !== true) return false;
+  return !FACE_STILL && !CALM.matches && !faceSerious() && !FACE_WATCH && !MUSIC.video && (st === "idle" || MUSIC_BUSY.has(st));
+}
+/** One step for the face on show: `held` says something else is playing (a trick, a stroke, a reaction). */
+function musicStep(id, st, held, ready){
+  const M = typeof CritterPose !== "undefined" && CritterPose.music, now = performance.now() / 1000;
+  if(!M || !M.HOW[id]) return null;
+  const dt = Math.min(0.25, Math.max(0, now - MUSIC.at)), may = musicMay(id, st);
+  if(now - MUSIC.at > 1 || !MUSIC.moves || MUSIC.id !== id){ MUSIC.moves = M.REST; MUSIC.clock = MUSIC.clock || M.START; MUSIC.id = id; }
+  MUSIC.at = now;
+  if(DISPLAY_MODE && window.parent !== window && (may !== MUSIC.told || may && now - MUSIC.toldAt > 2)){
+    MUSIC.told = may; MUSIC.toldAt = now;
+    try { window.parent.postMessage({ type: "jarvis-face-music-want", on: may }, location.origin); } catch(e) { /* no window around it */ }
+  }
+  const s = MUSIC.moves, still = s.tap + s.play + s.dance < 0.001, late = { none: 0, little: 0.12, more: 0.24 }[fxv("music_late")] || 0;
+  const r = MUSIC.heard && { ...MUSIC.heard, at: MUSIC.heard.at + late };
+  const c = MUSIC.clock = M.clockStep(MUSIC.clock, r, now, dt, still), m = M.beat(c.b, c.bpm, c.e), gentle = fxv("movement") === "gentle";
+  let want = "";
+  if(may && c.on && !held){
+    const pick = fxv("music_do");
+    want = pick === "tap" || pick === "play" || pick === "dance" ? pick : M.choose(id, c.b, gentle ? Math.min(c.e, 0.3) : c.e);
+    if(st !== "idle" || FACE_MOMENTS.focusOn) want = "tap";
+    // An instrument is only taken up once it can be drawn (ready also builds it).
+    if(M.HOW[id].inst && !ready() && want === "play") want = "tap";
+  }
+  MUSIC.moves = M.movesStep(s, id, m, dt, want, may ? 0.6 : 0.35);
+  MUSIC.now = want;
+  const w = MUSIC.moves, k = Math.max(w.tap, w.play, w.dance);
+  if(DISPLAY_MODE) window.__faceMusic = { may, on: c.on, want, bpm: c.bpm, b: c.b, k };   // for tests
+  return { moves: w, m, k, size: gentle ? 0.6 : 1 };
+}
+/** The instrument `inst` over this character, as wearSource() has a hat; built when first asked about. */
+function bandSource(id, full){
+  const W = typeof JARVIS_WEAR === "undefined" ? null : JARVIS_WEAR, inst = CritterPose.music.HOW[id].inst, key = "band:" + id + (full ? ":full" : "");
+  if(!W || !W.council || !W.council.band || !W.council.band[inst]) return null;
+  if(!WEAR_SRC.has(key)) WEAR_SRC.set(key, W.head + (full ? JARVIS_COUNCIL.full[id] : W.base[id]) + W.council.fit[id] + W.council.band[inst][full ? 1 : 0] + W.council.bandTail + W.main);
+  return [key, WEAR_SRC.get(key)];
+}
 const WEAR_SRC = new Map();
 /** One animal's one item as a whole shader (gen_critters.py wear_whole).
  *  `full`: over a character's full drawing, so its hands hide the item right. */
@@ -1784,6 +1837,7 @@ function faceMoment(m){
   if(m.kind === "fact" || m.kind === "glow" || m.kind === "cheer"){
     if(!FACE_MOMENTS.ringAt || (now - FACE_MOMENTS.ringAt) / 1000 >= MOMENT_RING_GAP_S) FACE_MOMENTS.ringAt = now;
   }
+  if(m.kind === "video"){ MUSIC.video = m.on === true; return; }
   if(m.kind === "fact"){
     nod();
   } else if(m.kind === "glow"){
@@ -2163,6 +2217,10 @@ function critterFace(o){
       o.attention = e(m.attR);
       o.life = LIFE_GENTLE + (1 - LIFE_GENTLE) * e(m.fullR);
       if(this.council){ o.orb = e(m.orbR); o.worn = VIEW.wear ? VIEW.wear.item : ""; }
+      // Moving to your music, on the one face on show.
+      m.music = this.council && DISPLAY_MODE
+        ? musicStep(this.id, m.st, !!(VIEW.trick || m.petR > 0 || VIEW.react), () => this.bandReady()) : null;
+      if(m.music) o.music = m.music.k;
       if(FACE_MOMENTS.factAt) o.ackNod = now - FACE_MOMENTS.factAt / 1000;
       if(FACE_MOMENTS.glowAt) o.ackGlow = now - FACE_MOMENTS.glowAt / 1000;
       if(m.focusEndAt) o.focusEnd = now - m.focusEndAt;
@@ -2200,8 +2258,16 @@ function critterFace(o){
       m.opts = o;
       // For tests: what display mode's one face was last handed.
       if(DISPLAY_MODE) window.__faceOpts = o;
-      return this.species.pose(st, m.prev, this.since(m, st), t, amp, this.look(m),
-                              { past: m.past }, o);
+      const P = this.species.pose(st, m.prev, this.since(m, st), t, amp, this.look(m),
+                                  { past: m.past }, o), u = m.music;
+      return u ? CritterPose.music.groove(this.id, P, u.moves, u.m, { turn: u.moves.turn, notch: u.moves.notch, size: u.size }) : P;
+    },
+    /** Can its instrument be drawn now? Asking has it built, ahead of its turn. */
+    bandReady(){
+      const src = typeof GPU !== "undefined" && !GPU.dead && bandSource(this.id, VIEW.drawnFull === true);
+      if(!src) return false;
+      if(GPU.built(src[0]) === "") GPU.pass(src[0], src[1], 8, 8, () => {});
+      return GPU.built(src[0]) === "ready";
     },
     // How long the face has been in its state, as the pose and the frame
     // pacer are told it. Idle: how long it has RESTED, which a face that
@@ -2293,7 +2359,7 @@ function critterFace(o){
         const c = councilSource(this.id, kind);
         if(c && (out = GPU.pass(c[0], c[1], rw, rw, set))){ drawn = kind; break; }
       }
-      VIEW.ultra = drawn === "ultra";
+      VIEW.ultra = drawn === "ultra"; VIEW.drawnFull = drawn === "full" || drawn === "ultra";
       if(DISPLAY_MODE) window.__faceDrawn = drawn || this.id;   // for tests
       if(!out) return false;
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
@@ -2317,6 +2383,19 @@ function critterFace(o){
         if(worn) blit(worn);
         window.__faceWorn = worn ? src[0] : null;
       }
+      // What it plays, over all of it the same way; it takes its place from the hands.
+      const mm = this.mem.get(VIEW), play = mm && mm.music ? mm.music.moves.play : 0;
+      const band = play > 0.35 && CritterPose.music.HOW[this.id].inst ? bandSource(this.id, VIEW.drawnFull) : null;
+      if(band && GPU.built(band[0]) === "ready"){
+        const shown = GPU.pass(band[0], band[1], rw, rw, (G, L) => {
+          set(G, L);
+          if(L.uSeeThrough) G.uniform1f(L.uSeeThrough, 1);
+          const k = Math.min(1, (play - 0.35) / 0.4);
+          G.uniform1f(L.uWear, k * k * (3 - 2 * k)); G.uniform1f(L.uTint, 0);
+        });
+        if(shown) blit(shown);
+        window.__faceBand = shown ? band[0] : null;
+      } else window.__faceBand = null;
       return true;
     },
     // How close the frame is: only the characters come closer, when small.
@@ -2344,7 +2423,8 @@ function critterFace(o){
       const hushed = !!o && (o.focus * o.focus_buddy >= 0.99 || o.serious >= 0.99);
       VIEW.busy = !!(sp && m && (
         (sp.busy && !FACE_STILL && !CALM.matches && !hushed && sp.busy(st, t, this.since(m, st), o))
-        || (typeof CritterPose !== "undefined" && CritterPose.momentsBusy && CritterPose.momentsBusy(st, o))));
+        || (typeof CritterPose !== "undefined" && CritterPose.momentsBusy && CritterPose.momentsBusy(st, o))
+        || o && o.music > 0));
       // How opaque the face switch draws it (display mode's switchFace): 1
       // while the animal plays its own goodbye or hello; a gentle cross-fade
       // under Still, calm motion or a serious moment - and while waiting on
@@ -8408,6 +8488,12 @@ async function bootDisplay() {
       // What just happened, for the animals (face-moments.js): a fact saved,
       // a long answer ready, a focus session on or off.
       if (data && data.type === "jarvis-face-moment") { faceMoment(data); return; }
+      // The beat of what this PC plays (face-music.js): a speed and a time.
+      if (data && data.type === "jarvis-face-music") {
+        const now = performance.now() / 1000;
+        MUSIC.heard = data.bpm > 0 ? { bpm: data.bpm, at: now - data.ago, e: data.energy, heard: now } : null;
+        return;
+      }
       if (!data || data.type !== "jarvis-hud-face") return;
       // The floating window was tapped: the drag strip over it kept the tap.
       if (data.trick === true) { if (FACE_EXTRAS && FACE_EXTRAS.v.tricks !== false) faceTrick(); return; }

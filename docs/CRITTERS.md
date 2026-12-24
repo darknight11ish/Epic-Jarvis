@@ -1847,13 +1847,52 @@ of `tricks` in `critter-*.js`; `test_face_extras.py` holds the two equal. When
 Atlas reads a freer sentence with its AI model, `change_setting` reaches the
 same options (`from_setting`).
 
-**Not built: reacting to music and videos.** The poses leave a place for it:
-`uFootL`, `uFootR` and `uAway` are named in `critter-council.js`'s header, and
-a move is one more entry in a character's list.
+**Not built: reacting to videos.** A move is one more entry in a character's
+list. (Music is: "Moving to music" below.)
 
 **Never tried yet on a real Pixel or on the owner's PC.** What was checked is
 the test browser, the phone's emulator pictures and the tests: that both apps
 pose alike to the last digit the tests keep, that every drawing builds and fits.
+
+## Moving to music (2026-12-24)
+
+The fifteen characters tap a foot, play along or dance to whatever the device is
+playing. The owner: *"Continue to build it but make it a toggle that is defaulted
+to on"*. Each device has its own switch, because each hears only itself.
+
+**What it hears.** Neither app opens a microphone for this, and nothing is recorded, saved or sent.
+
+- **PC** (`music.rs`): the sound on its way to the speakers (Windows' loopback,
+  the reader the meeting recorder has).
+- **Phone** (`MusicEar.kt`): the owner picked *"Phone's own sound"*. Android's
+  `Visualizer` hands over 1,024 rough 8-bit samples about fifty times a second.
+  Android files that under the microphone permission Atlas has for voice. An
+  update never asks for it: the question comes up only when the owner touches
+  the switch in Face studio, Music, or "Allow" there. Some protected songs read
+  as silent, and then nothing moves.
+
+**What it keeps.** Each slice of sound becomes three numbers (how loud the low,
+middle and high parts are) and is dropped. The beat finder (`beat.rs`,
+`MusicBeat.kt`) keeps eight seconds of one number, how suddenly it got louder, in memory. It
+answers with a speed, the time of a beat and how lively it is, or with nothing:
+talk, film, rain and typing have no steady beat. The two copies are held together by
+`music-beat-cases.json`.
+
+**The moves** are in `critter-music.js`, added to the pose after everything
+else, so a face with no music is drawn exactly as before. `MusicMoves.kt` is the phone's copy, held to
+it by `music-golden.json` (`tools/gen_music_golden.py`). The clock behind them follows
+the beat by going a little quicker or slower and never jumps. Five take up an instrument
+(`critters/wear/band.sksl`), the rest play what they already hold, or their own hands and chest.
+
+**When it rests:** the switch is off; an approval, an error, sleep or a serious
+moment; kept still or reduced motion; a video watched together; battery saver;
+no face on show. Then nothing listens either: the ear shuts five seconds after
+the last face that wanted it. While Atlas is busy, or you are in a focus session, only a foot keeps
+time. Gentle movement takes smaller steps. The rules are `musicMay()` in
+`faces.html` and `MusicFeed.kt`.
+
+**Never tried yet** on a real Pixel, on the owner's PC or with real songs. What was checked: made
+music and talk, the test browser, and that both apps agree.
 
 ## Every screen (2026-12-24)
 

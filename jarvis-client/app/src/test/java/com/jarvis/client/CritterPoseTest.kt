@@ -149,7 +149,7 @@ class CritterPoseTest {
             }
             val got = uniformsOf(sp)(pose, mouth)
             val want = o["uniforms"]!!.jsonObject
-            assertEquals("uniform names differ from the desktop's", want.keys, got.keys)
+            assertEquals("uniform names differ from the desktop's", want.keys, got.keys - (setOf("uFootL", "uFootR", "uAway") - want.keys))   // (a character's feet: only music moves those, MusicMovesTest)
             val where = "$sp: ${o["state"]} from ${o["prev"]} at t=${o["t"]} opts=$opts"
             // Where the sleeping Zs rise from, and how much to show them.
             val ov = o["overlay"]!!.jsonObject

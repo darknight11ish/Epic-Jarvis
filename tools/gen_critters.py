@@ -62,7 +62,7 @@ ANIMALS += COUNCIL
 # The pose code, in load order: critter-pose.js holds the shared helpers and
 # the panda; each other animal's file registers itself with it.
 POSE_JS = [ROOT / "jarvis-desktop" / "src" / f
-           for f in ("critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js", "critter-cubs.js", "critter-council.js")]
+           for f in ("critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js", "critter-cubs.js", "critter-council.js", "critter-music.js")]
 OUT_JS = ROOT / "jarvis-desktop" / "src" / "critters-gen.js"
 # The fifteen characters' two drawings each, for the PC (see the top).
 OUT_COUNCIL_JS = ROOT / "jarvis-desktop" / "src" / "critters-council-gen.js"
@@ -644,7 +644,10 @@ const cases = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const out = cases.map(c => {
   const api = C.species[c.species];
   const P = api.pose(c.state, c.prev, c.since, c.t, c.amp, c.look, c.hist, c.opts);
-  return { ...c, uniforms: api.uniforms(P, c.mouth), overlay: api.overlay(P, c.view) };
+  const uniforms = api.uniforms(P, c.mouth);
+  // Only music lifts a foot or moves the book (critter-music.js), and no case here plays any.
+  for (const k of ['uFootL', 'uFootR', 'uAway']) if (uniforms[k] !== undefined && [].concat(uniforms[k]).every(v => !v)) delete uniforms[k];
+  return { ...c, uniforms, overlay: api.overlay(P, c.view) };
 });
 // Six decimals: the Kotlin copies run in 32-bit floats and are checked to
 // within a thousandth, so more digits would only be noise in the diff.
@@ -890,13 +893,21 @@ def council_wear(shared, fits, items, lens, tail, tight):
     star = swap(items["starfish"], "normalize(float3(-0.60, 0.74, -0.34))", "normalize(float3(0.0, 0.50, -0.86))")
     star = swap(star, "h - n * 0.236", "(h - float3(0.0, 0.34, 0.0) - n * W_STAR) * 0.72")
     own_items = {"starfish": star + lens["none"], "glasses": items["glasses"] + lens["glasses"].replace("toHead(", "wHeadAt(")}
+    # What they play (band.sksl), each written for the phone's hands and the PC's;
+    # the ray reaches as far as the hands do, not only round the neck.
+    text = (CRITTERS / "wear" / "band.sksl").read_text(encoding="utf-8")
+    none = lens["none"].replace("toHead(", "wHeadAt(")
+    band = {m.group(1): [tight((m.group(2) + none).replace("uGripL", "uHandL.xyz").replace("uGripR", "uHandR.xyz")), tight(m.group(2) + none)]
+            for m in re.finditer(r"^//@band (\w+)\n(.*?)(?=^//@)", text, re.M | re.S)}
+    reach = swap(t, "sphereSpan(ro, rd, uNeck - 0.12 * uBodyR1, 0.36)", "sphereSpan(ro, rd, uBodyPos + 1.10 * uBodyR1 - 0.26 * uBodyR2, 0.50)")
     tints = {}
     for face_id, _ in COUNCIL:
         tints[face_id] = {} if face_id in LIVELY else {k: list(v) for k, v in QUIET.items()}
         if face_id in OWN_TINT:
             tints[face_id][OWN[face_id]] = list(OWN_TINT[face_id])
     return {"fit": {k: tight(shared + v + head) for k, v in fits.items()},
-            "item": {k: tight(v) for k, v in own_items.items()}, "tail": tight(skull + t), "tint": tints}
+            "item": {k: tight(v) for k, v in own_items.items()}, "tail": tight(skull + t), "tint": tints,
+            "band": band, "bandTail": tight(skull + reach)}
 
 
 def wear_whole(w, animal, item, glsl):
@@ -970,7 +981,9 @@ def build():
         "window.JARVIS_WEAR = Object.freeze("
         + json.dumps({**w, "head": GLSL_HEAD, "main": GLSL_MAIN.replace("critter(p)", "wearing(p)")}, indent=1) + ");\n"
     )
-    phone_wear = json.dumps({**w, "main": AGSL_MAIN.replace("critter(p)", "wearing(p)")}, indent=1) + "\n"
+    # (The phone has only the smaller drawings, so only their instruments go to it.)
+    c = {**w["council"], "band": {k: v[0] for k, v in w["council"]["band"].items()}}
+    phone_wear = json.dumps({**w, "council": c, "main": AGSL_MAIN.replace("critter(p)", "wearing(p)")}, indent=1) + "\n"
     pose_files = [str(f) for f in POSE_JS if f.exists()]
     res = subprocess.run(["node", "-e", NODE, *pose_files],
                          input=json.dumps(golden_cases([a for a, _, _ in animals()])),

@@ -46742,10 +46742,19 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   only when nothing was being talked about, and "quality" and "resolution" are
   left to the model.
 - **`X-Jarvis-Face`** (request): the asking app's own face settings as one
-  line, `q=high;f=auto;s=1;a=1;b=0;z=large` - sharpness, frame rate, speed,
-  Auto adjust, battery saver (phone) and size - so "how sharp is the face?" has
+  line, `q=high;f=auto;s=1;a=1;b=0;z=large;e=0` - sharpness, frame rate, speed,
+  Auto adjust, battery saver (phone), size and, from a phone Android has not let
+  hear its own sound, `e=0` - so "how sharp is the face?" has
   a true answer. A fixed vocabulary (`jarvis_surface.from_face_value`); anything
   else is dropped. Without it the answer says the device did not tell it.
+- **Moving to music** (2026-12-24): four more options in `/api/face-extras`,
+  for the fifteen characters. `music_pc` and `music_phone` are switches, both on;
+  `music_do` is `atlas`, `tap`, `play` or `dance`; `music_late` is `none`,
+  `little` or `more`. No new route and no field that carries music: each app
+  finds the beat on its own device and nothing about it reaches the server.
+  By asking: "stop dancing to my music", "just tap your foot", "play along with
+  the song", "you're dancing too early" (`_music` in `jarvis_face_ask.py`). With no device
+  named it is the one being talked from. "Stop the music" stays the player's.
 - **Tests:** `backend/test_face_extras.py`, `backend/test_face_ask.py`; the two apps' copies of the rules are
   held equal by `tools/gen_face_extras_cases.py` and `tools/gen_face_scene.py`.
   **Not field-tested** (`docs/FIELD-TEST-FACES-2026-12-23.md`).

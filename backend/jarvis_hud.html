@@ -5846,6 +5846,10 @@ const reactor = (() => {
       .then(m => m.relayFaceMoments(frame, (name, fn) => Promise.resolve(tauriEvent.listen(name, fn)).catch(() => {}),
                                     tauriCore && typeof tauriCore.invoke === "function" ? (c) => tauriCore.invoke(c) : null))
       .catch(() => { /* the animal simply does not nod or glow */ });
+    // The beat of what this PC plays, for a character that moves to it.
+    import("./face-music.js")
+      .then(m => m.relayFaceMusic(frame, tauriCore && typeof tauriCore.invoke === "function" ? (c) => tauriCore.invoke(c) : null))
+      .catch(() => { /* it stays as it was */ });
   }
 
   if (window.__jarvisAppearance) {

@@ -148,6 +148,11 @@ pub mod media_index;
 // plays and the microphone, sent to the call recorder's own routes behind its
 // one card. Started only by the owner's words to Atlas on this PC.
 pub mod meeting;
+// "Move to your music": the beat of what this PC plays, for the characters
+// (docs/CRITTERS.md). beat.rs finds it; music.rs listens to the PC's own sound,
+// never a microphone, and only while a face that can dance keeps asking.
+pub mod beat;
+pub mod music;
 // Jarvis's own calendar's ONE switch, for Settings (calendar_settings.rs;
 // 2026-10-30; JARVIS-API section 168): the phone has drawn this switch since
 // its own slice, and the desktop's calendar lives in the HUD, which has no
@@ -2120,6 +2125,8 @@ pub fn run() {
             // button and a read of whether one is running. Starting comes from
             // the owner's words, through the PC's `meeting_record` event.
             meeting::meeting_record,
+            // A speed and the time of a beat, for a face on show; never sound.
+            music::follow_music,
             // The to-do list's day carry-over (todo_carryover.rs; 2026-11-02;
             // JARVIS-API section 179). Settings only: no mode given reads the
             // mode in force and the two modes in the PC's own words; {"mode":

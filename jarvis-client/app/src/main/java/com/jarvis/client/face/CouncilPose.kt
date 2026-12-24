@@ -95,6 +95,24 @@ private const val S_LOOK_X = COUNT + 8
 private const val S_LOOK_Y = COUNT + 9
 private const val WORK = COUNT + 10
 
+/**
+ * For MusicMoves.kt, which moves these same bodies to a beat: where the numbers
+ * it changes are, and what it adds after them - where the body is over its feet,
+ * whether the thing in its hands is put away for an instrument, and the feet.
+ */
+internal object CouncilSlot {
+    const val HAND_R = HAND_RX
+    const val YAW = com.jarvis.client.face.YAW
+    const val WIDE = com.jarvis.client.face.WIDE
+    const val GLOW = com.jarvis.client.face.GLOW
+    const val F0 = com.jarvis.client.face.F0
+    const val DX = COUNT
+    const val AWAY = COUNT + 3
+    const val FOOT_L = COUNT + 4
+    const val FOOT_R = COUNT + 8
+    const val MUSIC = COUNT + 12
+}
+
 private const val TAU = CritterPose.TAU_F
 private const val SEAT_Y = -0.93f
 private const val SLOT = 16f
@@ -130,7 +148,11 @@ abstract class CouncilPose internal constructor(
     private val orbL: Boolean = false,
     /** Arms hung straight are let bend a little with it, or the elbow would snap at the end of its reach. */
     private val hang: Float = 0f,
+    /** It floats: it has no feet to move. */
+    private val floats: Boolean = false,
 ) {
+    /** What one repeat of each turning part is (0: it does not turn). */
+    internal val turns: FloatArray get() = turn
     private val cute = floatArrayOf(lens[0], lens[1])
     private val half = CritterPose.HalfLives(
         CritterPose.HALF.hl.copyOf(COUNT).also { a ->
@@ -169,13 +191,15 @@ abstract class CouncilPose internal constructor(
             val kind = cu[0].toInt()
             val cw = if (kind >= 0) CritterPose.cuteOf(o) else 0f
             val ev = CritterPose.happeningV(t, SLOT, 0.5f, 5.5f, CritterPose.S_EVENT, chance, KINDS, o.attention)
+            // (None of its own accord while it moves to music: `music`, 0..1.)
+            val quiet = 1f - clamp(o.music, 0f, 1f)
             val w = o.hap * (1f - CritterPose.focusOf(o)) * (1f - CritterPose.focusEndOf(t, o)) * (1f - CritterPose.petOf(o))
             if (asked) play(o.trick, x, w)
-            if (kind >= 0) play(kind, cu[1], cw * own)
+            if (kind >= 0) play(kind, cu[1], cw * own * quiet)
             val e = ev[0].toInt()
             // (Played at its full size or not at all: a hand has to arrive where it is going.)
             if (e >= 0 && ev[1] >= 0f && ev[1] < lens[e]) {
-                play(e, ev[1], own * w * clamp(ev[3] / 0.75f, 0f, 1f) * (1f - cw * (if (kind >= 0) CritterPose.cuteQuiet(cu[1], cute[kind]) else 0f)))
+                play(e, ev[1], own * quiet * w * clamp(ev[3] / 0.75f, 0f, 1f) * (1f - cw * (if (kind >= 0) CritterPose.cuteQuiet(cu[1], cute[kind]) else 0f)))
             }
         }
         base(p, state)
@@ -270,7 +294,22 @@ abstract class CouncilPose internal constructor(
     /** The body's turn, the head's own, and where the body stands. */
     private fun turned(p: FloatArray) = mul(ry(-p[YAW]), mul(rx(-p[LEAN]), rz(-p[BODY_ROLL])))
     private fun headTurn(p: FloatArray) = mul(ry(-p[HEAD_YAW]), mul(rx(p[HEAD_PITCH]), rz(-p[HEAD_ROLL])))
-    private fun seat(p: FloatArray) = floatArrayOf(p[PX], SEAT_Y + p[PY] + p[BOB], p[PZ])
+    // (Moving to music has it over feet that stay put: MusicMoves.)
+    private fun seat(p: FloatArray): FloatArray {
+        val d = CouncilSlot.DX
+        return if (p.size > d) floatArrayOf(p[PX] + p[d], SEAT_Y + p[PY] + p[BOB] + p[d + 1], p[PZ] + p[d + 2]) else floatArrayOf(p[PX], SEAT_Y + p[PY] + p[BOB], p[PZ])
+    }
+    /** A foot beside where the body would carry it (x, y, z), and how far its toes are up. */
+    private fun foot(p: FloatArray, m: FloatArray, at: Int): FloatArray {
+        if (p.size <= at || floats) return FloatArray(4)
+        val d = CouncilSlot.DX
+        val x = invRow(m, 0)
+        val z = invRow(m, 2)
+        return floatArrayOf(
+            p[at] - (p[d] * x[0] + p[d + 1] * x[1] + p[d + 2] * x[2]), p[at + 1] - p[d + 1],
+            p[at + 2] - (p[d] * z[0] + p[d + 1] * z[1] + p[d + 2] * z[2]), p[at + 3],
+        )
+    }
 
     /** Uniform name to value, as the desktop's `uniforms()`; [mouth] as [CritterPose.uniforms]. */
     fun uniforms(p: FloatArray, mouth: FloatArray? = null): Map<String, FloatArray> {
@@ -280,7 +319,7 @@ abstract class CouncilPose internal constructor(
         val br = clamp(0.5f + (p[BREATH] - 1f) / 0.036f, 0f, 1f)
         val mo = CritterPose.mouthOf(p[SPEAK], mouth)
         val on = clamp(p[ORB_ON], 0f, 1f)
-        val out = LinkedHashMap<String, FloatArray>(48)
+        val out = LinkedHashMap<String, FloatArray>(52)
         out["uBodyPos"] = pos
         out["uBodyR0"] = invRow(m, 0); out["uBodyR1"] = invRow(m, 1); out["uBodyR2"] = invRow(m, 2)
         out["uNeck"] = plus(pos, apply(m, 0f, neck + 0.004f * br, 0f))
@@ -300,6 +339,8 @@ abstract class CouncilPose internal constructor(
         val orb = plus(pos, apply(m, p[OX], p[OY], p[OZ]))
         out["uOrb"] = floatArrayOf(orb[0], orb[1], orb[2], if (on > 0.02f) orbR * on else -9f)
         out["uOrbGlow"] = floatArrayOf(on * (0.55f + 0.4f * p[GLOW]) * (0.4f + 0.6f * smooth(clamp((p[GLOW] - 0.3f) / 0.4f, 0f, 1f))))
+        out["uFootL"] = foot(p, m, CouncilSlot.FOOT_L); out["uFootR"] = foot(p, m, CouncilSlot.FOOT_R)
+        out["uAway"] = floatArrayOf(if (p.size > CouncilSlot.AWAY) p[CouncilSlot.AWAY] else 0f)
         hand(out, LEFT, -1f, p, HAND_LX, TURN_L0, br)
         hand(out, RIGHT, 1f, p, HAND_RX, TURN_R0, br)
         return out
@@ -711,7 +752,7 @@ object OraclePose : CouncilPose(
 object PrismPose : CouncilPose(
     off = 1033f, sh = floatArrayOf(0.235f, 1.09f, 0f), arm = floatArrayOf(0.250f, 0.270f), neck = 1.170f, hands = 1f,
     orbR = 0.054f, turn = floatArrayOf(0f, TAU / 11f, 0f, 0f), chance = 0.45f, wave = 1, lens = floatArrayOf(5.4f, 4f, 3.4f),
-    live = floatArrayOf(0.8f, 1.4f, 1f, 1.5f, 1.5f),
+    live = floatArrayOf(0.8f, 1.4f, 1f, 1.5f, 1.5f), floats = true,
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -1003,7 +1044,7 @@ object WhizPose : CouncilPose(
 object MoonHeraldPose : CouncilPose(
     off = 2503f, sh = floatArrayOf(0.165f, 1.08f, 0f), arm = floatArrayOf(0.240f, 0.235f), neck = 1.180f, hands = 1.1f,
     orbR = 0.040f, turn = floatArrayOf(1f, TAU, 0f, 0f), chance = 0.45f, wave = 1, lens = floatArrayOf(6.4f, 4.4f, 3.6f),
-    live = floatArrayOf(0.8f, 1.2f, 1f, 0.8f, 0.8f), both = true,
+    live = floatArrayOf(0.8f, 1.2f, 1f, 0.8f, 0.8f), both = true, floats = true,
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)

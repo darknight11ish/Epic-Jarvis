@@ -565,6 +565,8 @@
       // The fifteen characters' own (critter-council.js): how much of the orb
       // there is, and what is worn (its id).
       orb: w(o.orb), worn: o.worn || "",
+      // How far it is moving to music (critter-music.js), when its own idle moves rest.
+      music: w(o.music),
       _n: 1,
     };
   }

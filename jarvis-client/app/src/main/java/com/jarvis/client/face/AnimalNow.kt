@@ -482,6 +482,9 @@ class AnimalFeed {
         return petW > 0f
     }
 
+    /** Being stroked, or only just let go of. */
+    fun petted(): Boolean = petW > 0f
+
     /**
      * A focus session has the idle happenings to itself: it is on and the
      * focus buddy works through it (the pose's focusOf, at full weight). The

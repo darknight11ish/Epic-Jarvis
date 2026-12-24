@@ -2413,6 +2413,7 @@ STATIC_ASSETS = {
     "/private-speech.js": ("private-speech.js", "text/javascript; charset=utf-8"),
     "/face-voice.js": ("face-voice.js", "text/javascript; charset=utf-8"),
     "/face-moments.js": ("face-moments.js", "text/javascript; charset=utf-8"),
+    "/face-music.js": ("face-music.js", "text/javascript; charset=utf-8"),
     # the face out of its box: the pet round Send, and walking about (2026-12-22)
     "/face-life.js": ("face-life.js", "text/javascript; charset=utf-8"),
     "/face-life.css": ("face-life.css", "text/css; charset=utf-8"),
@@ -2448,6 +2449,7 @@ STATIC_ASSETS = {
     "/critter-robot.js": ("critter-robot.js", "text/javascript; charset=utf-8"),
     "/critter-cubs.js": ("critter-cubs.js", "text/javascript; charset=utf-8"),
     "/critter-council.js": ("critter-council.js", "text/javascript; charset=utf-8"),
+    "/critter-music.js": ("critter-music.js", "text/javascript; charset=utf-8"),
     "/face-scene.js": ("face-scene.js", "text/javascript; charset=utf-8"),
     "/critters-wear-gen.js": ("critters-wear-gen.js", "text/javascript; charset=utf-8"),
     "/face-studio.js": ("face-studio.js", "text/javascript; charset=utf-8"),
