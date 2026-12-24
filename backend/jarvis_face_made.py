@@ -32,6 +32,7 @@ import math
 import os
 import random
 import re
+import sys
 import threading
 import time
 from typing import Callable, Optional
@@ -421,9 +422,10 @@ def _put(new: dict, d: Optional[dict] = None) -> bool:
 def _used() -> None:
     if not _shown():
         return
+    offers = sys.modules.get("jarvis_offers")   # (the check-ins, where this PC has them)
     try:
-        import jarvis_offers
-        jarvis_offers.note_use("face-made")
+        if offers:
+            offers.note_use("face-made")
     except Exception:
         pass
 
