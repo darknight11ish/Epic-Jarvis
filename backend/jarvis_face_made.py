@@ -537,7 +537,9 @@ def panel() -> dict:
     m = d["mix"]
     return {"face": FACE, "name": m["name"], "about": summary(m), "sections": [{"id": i, "title": t, "detail": x, "say": SAY[i]} for i, t, x in SECTIONS],
             "ready": [p["name"] for p in READY], "sets": [list(s[:4]) for s in COLOR_SETS],
-            "saved": [{"id": r["id"], "name": r["name"], "open": r["name"] == m["name"], "made": drawing(r["mix"])} for r in d["saved"]],
+            "saved": [{"id": r["id"], "name": r["name"], "open": r["name"] == m["name"], "about": summary(r["mix"]),
+                       "colors": [swatch(r["mix"]["skin"]) if HEADS[r["mix"]["head"]].get("skin") else r["mix"]["col"]["fur"], *(r["mix"]["col"][k] for k in ("top", "trim", "low"))]}
+                      for r in d["saved"]],
             "back": bool(d["past"]), "again": bool(d["next"]), "full": len(d["saved"]) >= SAVED_MAX}
 
 
@@ -665,7 +667,7 @@ def _surprise(now: dict, what: str) -> dict:
 def handle(key: str, value) -> Optional[tuple]:
     """ONE change from an app or a sentence, or None when `key` is not this
     module's: "made_<part>" and its value, or one of "made": surprise, outfit,
-    colors, back, again, new; "made_ready", "made_open", "made_delete",
+    colors, back, again, new, use (put it on show); "made_ready", "made_open", "made_delete",
     "made_save", "made_set", "made_mix" (undo's own) and "made_say"."""
     if not isinstance(key, str) or key != "made" and not key.startswith("made_"):
         return None
@@ -674,6 +676,9 @@ def handle(key: str, value) -> Optional[tuple]:
             return surprise({"surprise": "all"}.get(value, value))
         if value in ("back", "again"):
             return step_back(value == "again")
+        if value == "use":
+            said = "It's on show already." if _shown() else _wear_it()
+            return _ok(said, said.startswith("I'm"))
         if value == "new":
             return _ok("A plain one to start from.", _put(BASE))
         return _no("That is not something the character builder does.")

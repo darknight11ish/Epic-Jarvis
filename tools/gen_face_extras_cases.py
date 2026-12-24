@@ -25,6 +25,10 @@ def build() -> str:
         FE.clock = lambda: dt.datetime(2026, 12, 22, 12, 0).timestamp()
         FE.ring = lambda: None
         FE._weather, FE._focus_on = (lambda: ""), (lambda: False)
+        import jarvis_face_made as M
+        M.clock = FE.clock
+        FE.handle_post({"made_save": "Juniper"})        # one saved character, so its list has a row
+        FE.handle_post({"made_size_tall": 0.5})          # and a step back
         view = FE.view()
     return json.dumps({"_made_by": "tools/gen_face_extras_cases.py", "view": view, "rules": FE.RULES,
                        "home": FE.HOME, "wears": {k: v[2] for k, v in FE.HOLIDAYS.items()}}, indent=1) + "\n"

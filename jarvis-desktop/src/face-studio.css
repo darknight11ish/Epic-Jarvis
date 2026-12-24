@@ -1,5 +1,5 @@
 /* The Face studio: the Faces window's own screen (face-studio.js). One live
-   preview that stays put, eight tabs beside it, big things to press. */
+   preview that stays put, nine tabs beside it, big things to press. */
 /* The picture grows with a big screen (520 px on 4K at 100%), and stays 340 on an ordinary window. */
 .studio{display:grid;grid-template-columns:minmax(260px,clamp(340px,min(22vw,42vh),520px)) minmax(0,1fr);gap:22px;align-items:start;margin-top:20px}
 .studio-see{position:sticky;top:14px;display:flex;flex-direction:column;gap:10px}
@@ -43,6 +43,23 @@
 .studio-switch:checked::after{transform:translateX(19px)}
 .studio-switch:disabled{opacity:.45;cursor:default}
 .studio select{background:var(--plate2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit;font-size:13px}
+/* The builder: a part by its picture (one strip of pictures to a kind), a color, a size. */
+.studio-tiles.small{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
+.studio-tiles.small .studio-tile span{padding:6px 8px 8px;font-size:12px}
+.studio-pic{display:block;width:100%;aspect-ratio:1/1;background:var(--plate2) no-repeat}
+.studio-tile[data-off="true"] .studio-pic{opacity:.35;filter:grayscale(1)}
+.studio-strip{padding:13px 2px;border-bottom:1px solid var(--line)}
+.studio-strip>b{display:block;font-weight:600}.studio-strip>small{color:var(--dim);font-size:13px}
+.studio-tools,.studio-parts{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.studio .chip.go{border-color:var(--pick);color:var(--pick)}
+.studio-parts .chip[aria-pressed="true"]{border-color:var(--pick);background:#0d1f28;color:var(--pick)}
+.studio-set{display:inline-flex;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;padding:0;background:none}
+.studio-set i{display:block;width:19px;height:30px}
+button.studio-set:hover{border-color:var(--line-hot)}
+.studio input[type="color"]{width:44px;height:34px;padding:2px;border:1px solid var(--line);border-radius:9px;background:var(--plate2)}
+.studio input[type="text"]{background:var(--plate2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit;font-size:13px;min-width:180px}
+.studio-slide{display:flex;gap:10px;align-items:center;color:var(--dim)}
+.studio-slide input{width:min(260px,40vw);accent-color:var(--pick)}
 .studio-say{color:var(--dim);margin-top:20px;font-size:13px}
 .studio-bar{position:sticky;bottom:0;z-index:6;display:flex;gap:12px;align-items:center;min-height:46px;padding:7px 14px;border:1px solid var(--line);border-radius:12px;background:var(--plate2);margin-top:14px}
 .studio-bar[hidden]{display:none}

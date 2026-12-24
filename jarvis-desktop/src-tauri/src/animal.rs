@@ -144,7 +144,8 @@ pub(crate) fn extras_change(
     let (key, value) = obj.iter().next().expect("one entry");
     let small = match value {
         serde_json::Value::Bool(_) | serde_json::Value::Number(_) => true,
-        serde_json::Value::String(s) => s.len() <= 40,
+        // (Letters, not bytes: a character's name may be in any script.)
+        serde_json::Value::String(s) => s.chars().count() <= 40,
         _ => false,
     };
     if key.is_empty() || key.len() > 40 || !small {
@@ -320,6 +321,9 @@ mod tests {
             (json!({ "helpers": "0" }), false),
             (json!({ "away_minutes": 60 }), false),
             (json!({ "reset": "plain" }), false),
+            (json!({ "made_size_tall": 0.62 }), true),
+            // Twenty-four letters are more bytes in many scripts, and still a name.
+            (json!({ "made_save": "Ж".repeat(24) }), true),
         ] {
             assert_eq!(extras_change(&change).unwrap(), (change.clone(), adds));
         }

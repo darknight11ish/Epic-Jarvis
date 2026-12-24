@@ -270,7 +270,8 @@
      "rainmaker",
      "headliner",
      "olympian",
-     "vanguard"
+     "vanguard",
+     "made"
     ]
    },
    {
@@ -1912,8 +1913,1905 @@
     "kind": "switch",
     "default": true,
     "value": true
+   },
+   {
+    "id": "made_head",
+    "section": "made_face",
+    "label": "Head",
+    "detail": "",
+    "kind": "choice",
+    "default": "person",
+    "value": "fox",
+    "faces": [
+     "made"
+    ],
+    "pics": "head",
+    "choices": [
+     {
+      "id": "person",
+      "label": "Person"
+     },
+     {
+      "id": "cartoon",
+      "label": "Cartoon"
+     },
+     {
+      "id": "fox",
+      "label": "Fox"
+     },
+     {
+      "id": "cat",
+      "label": "Cat"
+     },
+     {
+      "id": "bear",
+      "label": "Bear"
+     },
+     {
+      "id": "rabbit",
+      "label": "Rabbit"
+     },
+     {
+      "id": "robot",
+      "label": "Robot"
+     },
+     {
+      "id": "knight",
+      "label": "Knight helmet"
+     },
+     {
+      "id": "visor",
+      "label": "Space helmet"
+     }
+    ]
+   },
+   {
+    "id": "made_hair",
+    "section": "made_face",
+    "label": "Hair",
+    "detail": "",
+    "kind": "choice",
+    "default": "short",
+    "value": "none",
+    "faces": [
+     "made"
+    ],
+    "pics": "hair",
+    "choices": [
+     {
+      "id": "none",
+      "label": "None"
+     },
+     {
+      "id": "short",
+      "label": "Short, parted"
+     },
+     {
+      "id": "swept",
+      "label": "Swept back"
+     },
+     {
+      "id": "spikes",
+      "label": "Spiky"
+     },
+     {
+      "id": "crest",
+      "label": "Crest"
+     },
+     {
+      "id": "curls",
+      "label": "Curls"
+     },
+     {
+      "id": "bob",
+      "label": "Bob"
+     },
+     {
+      "id": "long",
+      "label": "Long"
+     },
+     {
+      "id": "pony",
+      "label": "Ponytail"
+     },
+     {
+      "id": "bun",
+      "label": "Bun"
+     },
+     {
+      "id": "braids",
+      "label": "Braids"
+     },
+     {
+      "id": "hood",
+      "label": "Hood up"
+     }
+    ]
+   },
+   {
+    "id": "made_top",
+    "section": "made_outfit",
+    "label": "Outfit",
+    "detail": "",
+    "kind": "choice",
+    "default": "jumper",
+    "value": "dungarees",
+    "faces": [
+     "made"
+    ],
+    "pics": "top",
+    "choices": [
+     {
+      "id": "tee",
+      "label": "T-shirt"
+     },
+     {
+      "id": "jumper",
+      "label": "Sweater"
+     },
+     {
+      "id": "hoodie",
+      "label": "Hoodie"
+     },
+     {
+      "id": "jacket",
+      "label": "Jacket"
+     },
+     {
+      "id": "suit",
+      "label": "Suit"
+     },
+     {
+      "id": "coat",
+      "label": "Long coat"
+     },
+     {
+      "id": "dungarees",
+      "label": "Dungarees"
+     },
+     {
+      "id": "armour",
+      "label": "Armor"
+     },
+     {
+      "id": "dress",
+      "label": "Dress"
+     },
+     {
+      "id": "robe",
+      "label": "Robe"
+     }
+    ]
+   },
+   {
+    "id": "made_pattern",
+    "section": "made_outfit",
+    "label": "Pattern",
+    "detail": "In the second color.",
+    "kind": "choice",
+    "default": "plain",
+    "value": "stripes",
+    "faces": [
+     "made"
+    ],
+    "pics": "pattern",
+    "choices": [
+     {
+      "id": "plain",
+      "label": "Plain"
+     },
+     {
+      "id": "stripes",
+      "label": "Stripes"
+     },
+     {
+      "id": "checks",
+      "label": "Checks"
+     },
+     {
+      "id": "dots",
+      "label": "Dots"
+     },
+     {
+      "id": "zigzag",
+      "label": "Zigzag"
+     },
+     {
+      "id": "star",
+      "label": "Star"
+     },
+     {
+      "id": "moon",
+      "label": "Moon"
+     },
+     {
+      "id": "leaf",
+      "label": "Leaf"
+     }
+    ]
+   },
+   {
+    "id": "made_low",
+    "section": "made_outfit",
+    "label": "Lower half",
+    "detail": "",
+    "kind": "choice",
+    "default": "trousers",
+    "value": "trousers",
+    "faces": [
+     "made"
+    ],
+    "pics": "low",
+    "choices": [
+     {
+      "id": "trousers",
+      "label": "Pants"
+     },
+     {
+      "id": "shorts",
+      "label": "Shorts"
+     },
+     {
+      "id": "boots",
+      "label": "Tall boots"
+     },
+     {
+      "id": "skirt",
+      "label": "Skirt"
+     },
+     {
+      "id": "plates",
+      "label": "Leg armor"
+     }
+    ]
+   },
+   {
+    "id": "made_back",
+    "section": "made_extra",
+    "label": "On the back",
+    "detail": "",
+    "kind": "choice",
+    "default": "none",
+    "value": "tail",
+    "faces": [
+     "made"
+    ],
+    "pics": "back",
+    "choices": [
+     {
+      "id": "none",
+      "label": "Nothing"
+     },
+     {
+      "id": "cape",
+      "label": "Cape"
+     },
+     {
+      "id": "wings",
+      "label": "Wings"
+     },
+     {
+      "id": "pack",
+      "label": "Backpack"
+     },
+     {
+      "id": "tail",
+      "label": "Tail"
+     }
+    ]
+   },
+   {
+    "id": "made_wear",
+    "section": "made_extra",
+    "label": "To wear",
+    "detail": "",
+    "kind": "choice",
+    "default": "none",
+    "value": "none",
+    "faces": [
+     "made"
+    ],
+    "pics": "wear",
+    "choices": [
+     {
+      "id": "none",
+      "label": "Nothing"
+     },
+     {
+      "id": "beanie",
+      "label": "Beanie"
+     },
+     {
+      "id": "party",
+      "label": "Party hat"
+     },
+     {
+      "id": "crown",
+      "label": "Crown"
+     },
+     {
+      "id": "gradcap",
+      "label": "Graduation cap"
+     },
+     {
+      "id": "propeller",
+      "label": "Propeller cap"
+     },
+     {
+      "id": "leafcrown",
+      "label": "Leaf crown",
+      "off": "It would go through the ears."
+     },
+     {
+      "id": "phones",
+      "label": "Headphones",
+      "off": "It would go through the ears."
+     },
+     {
+      "id": "glasses",
+      "label": "Glasses"
+     },
+     {
+      "id": "scarf",
+      "label": "Scarf"
+     },
+     {
+      "id": "bowtie",
+      "label": "Bow tie"
+     },
+     {
+      "id": "garland",
+      "label": "Garland"
+     },
+     {
+      "id": "bell",
+      "label": "Bell collar"
+     }
+    ]
+   },
+   {
+    "id": "made_place",
+    "section": "made_extra",
+    "label": "Its home",
+    "detail": "Where it is when its place is \"Its own home\".",
+    "kind": "choice",
+    "default": "study",
+    "value": "oldtree",
+    "faces": [
+     "made"
+    ],
+    "choices": [
+     {
+      "id": "library",
+      "label": "Library"
+     },
+     {
+      "id": "rain",
+      "label": "Rainy window"
+     },
+     {
+      "id": "beach",
+      "label": "Beach at sunset"
+     },
+     {
+      "id": "meadow",
+      "label": "Spring meadow"
+     },
+     {
+      "id": "snow",
+      "label": "Snowy cabin"
+     },
+     {
+      "id": "space",
+      "label": "Deep space"
+     },
+     {
+      "id": "bamboo",
+      "label": "Misty bamboo"
+     },
+     {
+      "id": "waterfall",
+      "label": "Jungle waterfall"
+     },
+     {
+      "id": "oldtree",
+      "label": "Moonlit old tree"
+     },
+     {
+      "id": "kelp",
+      "label": "Kelp cove"
+     },
+     {
+      "id": "station",
+      "label": "Space station"
+     },
+     {
+      "id": "rooftops",
+      "label": "Rooftops at dusk"
+     },
+     {
+      "id": "aurora",
+      "label": "Northern lights"
+     },
+     {
+      "id": "garden",
+      "label": "Underwater garden"
+     },
+     {
+      "id": "cave",
+      "label": "Treasure cave"
+     },
+     {
+      "id": "study",
+      "label": "The study"
+     },
+     {
+      "id": "archive",
+      "label": "The great archive"
+     },
+     {
+      "id": "nightsea",
+      "label": "The night sea"
+     },
+     {
+      "id": "stones",
+      "label": "The standing stones"
+     },
+     {
+      "id": "cavern",
+      "label": "The crystal cavern"
+     },
+     {
+      "id": "hall",
+      "label": "The castle hall"
+     },
+     {
+      "id": "wreck",
+      "label": "The old wreck"
+     },
+     {
+      "id": "seawall",
+      "label": "The sea wall"
+     },
+     {
+      "id": "quarry",
+      "label": "The floating quarry"
+     },
+     {
+      "id": "garage",
+      "label": "The garage lab"
+     },
+     {
+      "id": "cloudsea",
+      "label": "The sea of clouds"
+     },
+     {
+      "id": "puddles",
+      "label": "Puddle lane"
+     },
+     {
+      "id": "stage",
+      "label": "The main stage"
+     },
+     {
+      "id": "temple",
+      "label": "The temple steps"
+     },
+     {
+      "id": "orbital",
+      "label": "The orbital deck"
+     }
+    ]
+   },
+   {
+    "id": "made_color_top",
+    "section": "made_color",
+    "label": "Outfit",
+    "detail": "",
+    "kind": "color",
+    "default": "#2f6f8f",
+    "value": "#e8dcc0",
+    "faces": [
+     "made"
+    ],
+    "choices": [
+     {
+      "id": "#efece6",
+      "label": "white",
+      "swatch": "#efece6"
+     },
+     {
+      "id": "#d3bf9c",
+      "label": "beige",
+      "swatch": "#d3bf9c"
+     },
+     {
+      "id": "#c4cad0",
+      "label": "silver",
+      "swatch": "#c4cad0"
+     },
+     {
+      "id": "#7d838a",
+      "label": "grey",
+      "swatch": "#7d838a"
+     },
+     {
+      "id": "#34373d",
+      "label": "charcoal",
+      "swatch": "#34373d"
+     },
+     {
+      "id": "#1f1f23",
+      "label": "black",
+      "swatch": "#1f1f23"
+     },
+     {
+      "id": "#6b442a",
+      "label": "brown",
+      "swatch": "#6b442a"
+     },
+     {
+      "id": "#a84a22",
+      "label": "rust",
+      "swatch": "#a84a22"
+     },
+     {
+      "id": "#dd7a2c",
+      "label": "orange",
+      "swatch": "#dd7a2c"
+     },
+     {
+      "id": "#d99a2b",
+      "label": "mustard",
+      "swatch": "#d99a2b"
+     },
+     {
+      "id": "#e3c22f",
+      "label": "yellow",
+      "swatch": "#e3c22f"
+     },
+     {
+      "id": "#9cc23a",
+      "label": "lime",
+      "swatch": "#9cc23a"
+     },
+     {
+      "id": "#3b7d4a",
+      "label": "green",
+      "swatch": "#3b7d4a"
+     },
+     {
+      "id": "#1f4a43",
+      "label": "forest",
+      "swatch": "#1f4a43"
+     },
+     {
+      "id": "#3aa9a5",
+      "label": "turquoise",
+      "swatch": "#3aa9a5"
+     },
+     {
+      "id": "#79b0d8",
+      "label": "sky",
+      "swatch": "#79b0d8"
+     },
+     {
+      "id": "#2f62a8",
+      "label": "blue",
+      "swatch": "#2f62a8"
+     },
+     {
+      "id": "#1f2c4c",
+      "label": "navy",
+      "swatch": "#1f2c4c"
+     },
+     {
+      "id": "#6a4594",
+      "label": "purple",
+      "swatch": "#6a4594"
+     },
+     {
+      "id": "#a99ad0",
+      "label": "lavender",
+      "swatch": "#a99ad0"
+     },
+     {
+      "id": "#dd7f9e",
+      "label": "pink",
+      "swatch": "#dd7f9e"
+     },
+     {
+      "id": "#b83280",
+      "label": "magenta",
+      "swatch": "#b83280"
+     },
+     {
+      "id": "#b8322e",
+      "label": "red",
+      "swatch": "#b8322e"
+     },
+     {
+      "id": "#6d2233",
+      "label": "burgundy",
+      "swatch": "#6d2233"
+     }
+    ]
+   },
+   {
+    "id": "made_color_trim",
+    "section": "made_color",
+    "label": "Second color",
+    "detail": "",
+    "kind": "color",
+    "default": "#e8d9b8",
+    "value": "#a8402e",
+    "faces": [
+     "made"
+    ],
+    "choices": [
+     {
+      "id": "#efece6",
+      "label": "white",
+      "swatch": "#efece6"
+     },
+     {
+      "id": "#d3bf9c",
+      "label": "beige",
+      "swatch": "#d3bf9c"
+     },
+     {
+      "id": "#c4cad0",
+      "label": "silver",
+      "swatch": "#c4cad0"
+     },
+     {
+      "id": "#7d838a",
+      "label": "grey",
+      "swatch": "#7d838a"
+     },
+     {
+      "id": "#34373d",
+      "label": "charcoal",
+      "swatch": "#34373d"
+     },
+     {
+      "id": "#1f1f23",
+      "label": "black",
+      "swatch": "#1f1f23"
+     },
+     {
+      "id": "#6b442a",
+      "label": "brown",
+      "swatch": "#6b442a"
+     },
+     {
+      "id": "#a84a22",
+      "label": "rust",
+      "swatch": "#a84a22"
+     },
+     {
+      "id": "#dd7a2c",
+      "label": "orange",
+      "swatch": "#dd7a2c"
+     },
+     {
+      "id": "#d99a2b",
+      "label": "mustard",
+      "swatch": "#d99a2b"
+     },
+     {
+      "id": "#e3c22f",
+      "label": "yellow",
+      "swatch": "#e3c22f"
+     },
+     {
+      "id": "#9cc23a",
+      "label": "lime",
+      "swatch": "#9cc23a"
+     },
+     {
+      "id": "#3b7d4a",
+      "label": "green",
+      "swatch": "#3b7d4a"
+     },
+     {
+      "id": "#1f4a43",
+      "label": "forest",
+      "swatch": "#1f4a43"
+     },
+     {
+      "id": "#3aa9a5",
+      "label": "turquoise",
+      "swatch": "#3aa9a5"
+     },
+     {
+      "id": "#79b0d8",
+      "label": "sky",
+      "swatch": "#79b0d8"
+     },
+     {
+      "id": "#2f62a8",
+      "label": "blue",
+      "swatch": "#2f62a8"
+     },
+     {
+      "id": "#1f2c4c",
+      "label": "navy",
+      "swatch": "#1f2c4c"
+     },
+     {
+      "id": "#6a4594",
+      "label": "purple",
+      "swatch": "#6a4594"
+     },
+     {
+      "id": "#a99ad0",
+      "label": "lavender",
+      "swatch": "#a99ad0"
+     },
+     {
+      "id": "#dd7f9e",
+      "label": "pink",
+      "swatch": "#dd7f9e"
+     },
+     {
+      "id": "#b83280",
+      "label": "magenta",
+      "swatch": "#b83280"
+     },
+     {
+      "id": "#b8322e",
+      "label": "red",
+      "swatch": "#b8322e"
+     },
+     {
+      "id": "#6d2233",
+      "label": "burgundy",
+      "swatch": "#6d2233"
+     }
+    ]
+   },
+   {
+    "id": "made_color_low",
+    "section": "made_color",
+    "label": "Lower half",
+    "detail": "",
+    "kind": "color",
+    "default": "#2b3340",
+    "value": "#35506e",
+    "faces": [
+     "made"
+    ],
+    "choices": [
+     {
+      "id": "#efece6",
+      "label": "white",
+      "swatch": "#efece6"
+     },
+     {
+      "id": "#d3bf9c",
+      "label": "beige",
+      "swatch": "#d3bf9c"
+     },
+     {
+      "id": "#c4cad0",
+      "label": "silver",
+      "swatch": "#c4cad0"
+     },
+     {
+      "id": "#7d838a",
+      "label": "grey",
+      "swatch": "#7d838a"
+     },
+     {
+      "id": "#34373d",
+      "label": "charcoal",
+      "swatch": "#34373d"
+     },
+     {
+      "id": "#1f1f23",
+      "label": "black",
+      "swatch": "#1f1f23"
+     },
+     {
+      "id": "#6b442a",
+      "label": "brown",
+      "swatch": "#6b442a"
+     },
+     {
+      "id": "#a84a22",
+      "label": "rust",
+      "swatch": "#a84a22"
+     },
+     {
+      "id": "#dd7a2c",
+      "label": "orange",
+      "swatch": "#dd7a2c"
+     },
+     {
+      "id": "#d99a2b",
+      "label": "mustard",
+      "swatch": "#d99a2b"
+     },
+     {
+      "id": "#e3c22f",
+      "label": "yellow",
+      "swatch": "#e3c22f"
+     },
+     {
+      "id": "#9cc23a",
+      "label": "lime",
+      "swatch": "#9cc23a"
+     },
+     {
+      "id": "#3b7d4a",
+      "label": "green",
+      "swatch": "#3b7d4a"
+     },
+     {
+      "id": "#1f4a43",
+      "label": "forest",
+      "swatch": "#1f4a43"
+     },
+     {
+      "id": "#3aa9a5",
+      "label": "turquoise",
+      "swatch": "#3aa9a5"
+     },
+     {
+      "id": "#79b0d8",
+      "label": "sky",
+      "swatch": "#79b0d8"
+     },
+     {
+      "id": "#2f62a8",
+      "label": "blue",
+      "swatch": "#2f62a8"
+     },
+     {
+      "id": "#1f2c4c",
+      "label": "navy",
+      "swatch": "#1f2c4c"
+     },
+     {
+      "id": "#6a4594",
+      "label": "purple",
+      "swatch": "#6a4594"
+     },
+     {
+      "id": "#a99ad0",
+      "label": "lavender",
+      "swatch": "#a99ad0"
+     },
+     {
+      "id": "#dd7f9e",
+      "label": "pink",
+      "swatch": "#dd7f9e"
+     },
+     {
+      "id": "#b83280",
+      "label": "magenta",
+      "swatch": "#b83280"
+     },
+     {
+      "id": "#b8322e",
+      "label": "red",
+      "swatch": "#b8322e"
+     },
+     {
+      "id": "#6d2233",
+      "label": "burgundy",
+      "swatch": "#6d2233"
+     }
+    ]
+   },
+   {
+    "id": "made_color_shoe",
+    "section": "made_color",
+    "label": "Shoes",
+    "detail": "",
+    "kind": "color",
+    "default": "#5a3a28",
+    "value": "#5a3a28",
+    "faces": [
+     "made"
+    ],
+    "choices": [
+     {
+      "id": "#efece6",
+      "label": "white",
+      "swatch": "#efece6"
+     },
+     {
+      "id": "#d3bf9c",
+      "label": "beige",
+      "swatch": "#d3bf9c"
+     },
+     {
+      "id": "#c4cad0",
+      "label": "silver",
+      "swatch": "#c4cad0"
+     },
+     {
+      "id": "#7d838a",
+      "label": "grey",
+      "swatch": "#7d838a"
+     },
+     {
+      "id": "#34373d",
+      "label": "charcoal",
+      "swatch": "#34373d"
+     },
+     {
+      "id": "#1f1f23",
+      "label": "black",
+      "swatch": "#1f1f23"
+     },
+     {
+      "id": "#6b442a",
+      "label": "brown",
+      "swatch": "#6b442a"
+     },
+     {
+      "id": "#a84a22",
+      "label": "rust",
+      "swatch": "#a84a22"
+     },
+     {
+      "id": "#dd7a2c",
+      "label": "orange",
+      "swatch": "#dd7a2c"
+     },
+     {
+      "id": "#d99a2b",
+      "label": "mustard",
+      "swatch": "#d99a2b"
+     },
+     {
+      "id": "#e3c22f",
+      "label": "yellow",
+      "swatch": "#e3c22f"
+     },
+     {
+      "id": "#9cc23a",
+      "label": "lime",
+      "swatch": "#9cc23a"
+     },
+     {
+      "id": "#3b7d4a",
+      "label": "green",
+      "swatch": "#3b7d4a"
+     },
+     {
+      "id": "#1f4a43",
+      "label": "forest",
+      "swatch": "#1f4a43"
+     },
+     {
+      "id": "#3aa9a5",
+      "label": "turquoise",
+      "swatch": "#3aa9a5"
+     },
+     {
+      "id": "#79b0d8",
+      "label": "sky",
+      "swatch": "#79b0d8"
+     },
+     {
+      "id": "#2f62a8",
+      "label": "blue",
+      "swatch": "#2f62a8"
+     },
+     {
+      "id": "#1f2c4c",
+      "label": "navy",
+      "swatch": "#1f2c4c"
+     },
+     {
+      "id": "#6a4594",
+      "label": "purple",
+      "swatch": "#6a4594"
+     },
+     {
+      "id": "#a99ad0",
+      "label": "lavender",
+      "swatch": "#a99ad0"
+     },
+     {
+      "id": "#dd7f9e",
+      "label": "pink",
+      "swatch": "#dd7f9e"
+     },
+     {
+      "id": "#b83280",
+      "label": "magenta",
+      "swatch": "#b83280"
+     },
+     {
+      "id": "#b8322e",
+      "label": "red",
+      "swatch": "#b8322e"
+     },
+     {
+      "id": "#6d2233",
+      "label": "burgundy",
+      "swatch": "#6d2233"
+     }
+    ]
+   },
+   {
+    "id": "made_color_eye",
+    "section": "made_color",
+    "label": "Eyes",
+    "detail": "",
+    "kind": "color",
+    "default": "#4a7a5a",
+    "value": "#5a8a4a",
+    "faces": [
+     "made"
+    ],
+    "choices": [
+     {
+      "id": "#efece6",
+      "label": "white",
+      "swatch": "#efece6"
+     },
+     {
+      "id": "#d3bf9c",
+      "label": "beige",
+      "swatch": "#d3bf9c"
+     },
+     {
+      "id": "#c4cad0",
+      "label": "silver",
+      "swatch": "#c4cad0"
+     },
+     {
+      "id": "#7d838a",
+      "label": "grey",
+      "swatch": "#7d838a"
+     },
+     {
+      "id": "#34373d",
+      "label": "charcoal",
+      "swatch": "#34373d"
+     },
+     {
+      "id": "#1f1f23",
+      "label": "black",
+      "swatch": "#1f1f23"
+     },
+     {
+      "id": "#6b442a",
+      "label": "brown",
+      "swatch": "#6b442a"
+     },
+     {
+      "id": "#a84a22",
+      "label": "rust",
+      "swatch": "#a84a22"
+     },
+     {
+      "id": "#dd7a2c",
+      "label": "orange",
+      "swatch": "#dd7a2c"
+     },
+     {
+      "id": "#d99a2b",
+      "label": "mustard",
+      "swatch": "#d99a2b"
+     },
+     {
+      "id": "#e3c22f",
+      "label": "yellow",
+      "swatch": "#e3c22f"
+     },
+     {
+      "id": "#9cc23a",
+      "label": "lime",
+      "swatch": "#9cc23a"
+     },
+     {
+      "id": "#3b7d4a",
+      "label": "green",
+      "swatch": "#3b7d4a"
+     },
+     {
+      "id": "#1f4a43",
+      "label": "forest",
+      "swatch": "#1f4a43"
+     },
+     {
+      "id": "#3aa9a5",
+      "label": "turquoise",
+      "swatch": "#3aa9a5"
+     },
+     {
+      "id": "#79b0d8",
+      "label": "sky",
+      "swatch": "#79b0d8"
+     },
+     {
+      "id": "#2f62a8",
+      "label": "blue",
+      "swatch": "#2f62a8"
+     },
+     {
+      "id": "#1f2c4c",
+      "label": "navy",
+      "swatch": "#1f2c4c"
+     },
+     {
+      "id": "#6a4594",
+      "label": "purple",
+      "swatch": "#6a4594"
+     },
+     {
+      "id": "#a99ad0",
+      "label": "lavender",
+      "swatch": "#a99ad0"
+     },
+     {
+      "id": "#dd7f9e",
+      "label": "pink",
+      "swatch": "#dd7f9e"
+     },
+     {
+      "id": "#b83280",
+      "label": "magenta",
+      "swatch": "#b83280"
+     },
+     {
+      "id": "#b8322e",
+      "label": "red",
+      "swatch": "#b8322e"
+     },
+     {
+      "id": "#6d2233",
+      "label": "burgundy",
+      "swatch": "#6d2233"
+     }
+    ]
+   },
+   {
+    "id": "made_color_fur",
+    "section": "made_color",
+    "label": "Fur",
+    "detail": "",
+    "kind": "color",
+    "default": "#c8602a",
+    "value": "#c8602a",
+    "faces": [
+     "made"
+    ],
+    "choices": [
+     {
+      "id": "#efece6",
+      "label": "white",
+      "swatch": "#efece6"
+     },
+     {
+      "id": "#d3bf9c",
+      "label": "beige",
+      "swatch": "#d3bf9c"
+     },
+     {
+      "id": "#c4cad0",
+      "label": "silver",
+      "swatch": "#c4cad0"
+     },
+     {
+      "id": "#7d838a",
+      "label": "grey",
+      "swatch": "#7d838a"
+     },
+     {
+      "id": "#34373d",
+      "label": "charcoal",
+      "swatch": "#34373d"
+     },
+     {
+      "id": "#1f1f23",
+      "label": "black",
+      "swatch": "#1f1f23"
+     },
+     {
+      "id": "#6b442a",
+      "label": "brown",
+      "swatch": "#6b442a"
+     },
+     {
+      "id": "#a84a22",
+      "label": "rust",
+      "swatch": "#a84a22"
+     },
+     {
+      "id": "#dd7a2c",
+      "label": "orange",
+      "swatch": "#dd7a2c"
+     },
+     {
+      "id": "#d99a2b",
+      "label": "mustard",
+      "swatch": "#d99a2b"
+     },
+     {
+      "id": "#e3c22f",
+      "label": "yellow",
+      "swatch": "#e3c22f"
+     },
+     {
+      "id": "#9cc23a",
+      "label": "lime",
+      "swatch": "#9cc23a"
+     },
+     {
+      "id": "#3b7d4a",
+      "label": "green",
+      "swatch": "#3b7d4a"
+     },
+     {
+      "id": "#1f4a43",
+      "label": "forest",
+      "swatch": "#1f4a43"
+     },
+     {
+      "id": "#3aa9a5",
+      "label": "turquoise",
+      "swatch": "#3aa9a5"
+     },
+     {
+      "id": "#79b0d8",
+      "label": "sky",
+      "swatch": "#79b0d8"
+     },
+     {
+      "id": "#2f62a8",
+      "label": "blue",
+      "swatch": "#2f62a8"
+     },
+     {
+      "id": "#1f2c4c",
+      "label": "navy",
+      "swatch": "#1f2c4c"
+     },
+     {
+      "id": "#6a4594",
+      "label": "purple",
+      "swatch": "#6a4594"
+     },
+     {
+      "id": "#a99ad0",
+      "label": "lavender",
+      "swatch": "#a99ad0"
+     },
+     {
+      "id": "#dd7f9e",
+      "label": "pink",
+      "swatch": "#dd7f9e"
+     },
+     {
+      "id": "#b83280",
+      "label": "magenta",
+      "swatch": "#b83280"
+     },
+     {
+      "id": "#b8322e",
+      "label": "red",
+      "swatch": "#b8322e"
+     },
+     {
+      "id": "#6d2233",
+      "label": "burgundy",
+      "swatch": "#6d2233"
+     }
+    ]
+   },
+   {
+    "id": "made_color_mark",
+    "section": "made_color",
+    "label": "Markings",
+    "detail": "",
+    "kind": "color",
+    "default": "#f4e6d2",
+    "value": "#f4e6d2",
+    "faces": [
+     "made"
+    ],
+    "choices": [
+     {
+      "id": "#efece6",
+      "label": "white",
+      "swatch": "#efece6"
+     },
+     {
+      "id": "#d3bf9c",
+      "label": "beige",
+      "swatch": "#d3bf9c"
+     },
+     {
+      "id": "#c4cad0",
+      "label": "silver",
+      "swatch": "#c4cad0"
+     },
+     {
+      "id": "#7d838a",
+      "label": "grey",
+      "swatch": "#7d838a"
+     },
+     {
+      "id": "#34373d",
+      "label": "charcoal",
+      "swatch": "#34373d"
+     },
+     {
+      "id": "#1f1f23",
+      "label": "black",
+      "swatch": "#1f1f23"
+     },
+     {
+      "id": "#6b442a",
+      "label": "brown",
+      "swatch": "#6b442a"
+     },
+     {
+      "id": "#a84a22",
+      "label": "rust",
+      "swatch": "#a84a22"
+     },
+     {
+      "id": "#dd7a2c",
+      "label": "orange",
+      "swatch": "#dd7a2c"
+     },
+     {
+      "id": "#d99a2b",
+      "label": "mustard",
+      "swatch": "#d99a2b"
+     },
+     {
+      "id": "#e3c22f",
+      "label": "yellow",
+      "swatch": "#e3c22f"
+     },
+     {
+      "id": "#9cc23a",
+      "label": "lime",
+      "swatch": "#9cc23a"
+     },
+     {
+      "id": "#3b7d4a",
+      "label": "green",
+      "swatch": "#3b7d4a"
+     },
+     {
+      "id": "#1f4a43",
+      "label": "forest",
+      "swatch": "#1f4a43"
+     },
+     {
+      "id": "#3aa9a5",
+      "label": "turquoise",
+      "swatch": "#3aa9a5"
+     },
+     {
+      "id": "#79b0d8",
+      "label": "sky",
+      "swatch": "#79b0d8"
+     },
+     {
+      "id": "#2f62a8",
+      "label": "blue",
+      "swatch": "#2f62a8"
+     },
+     {
+      "id": "#1f2c4c",
+      "label": "navy",
+      "swatch": "#1f2c4c"
+     },
+     {
+      "id": "#6a4594",
+      "label": "purple",
+      "swatch": "#6a4594"
+     },
+     {
+      "id": "#a99ad0",
+      "label": "lavender",
+      "swatch": "#a99ad0"
+     },
+     {
+      "id": "#dd7f9e",
+      "label": "pink",
+      "swatch": "#dd7f9e"
+     },
+     {
+      "id": "#b83280",
+      "label": "magenta",
+      "swatch": "#b83280"
+     },
+     {
+      "id": "#b8322e",
+      "label": "red",
+      "swatch": "#b8322e"
+     },
+     {
+      "id": "#6d2233",
+      "label": "burgundy",
+      "swatch": "#6d2233"
+     }
+    ]
+   },
+   {
+    "id": "made_size_tall",
+    "section": "made_size",
+    "label": "Height",
+    "detail": "",
+    "kind": "slider",
+    "default": 0.5,
+    "value": 0.5,
+    "low": "Short",
+    "high": "Tall",
+    "faces": [
+     "made"
+    ],
+    "choices": []
+   },
+   {
+    "id": "made_size_chest",
+    "section": "made_size",
+    "label": "Shoulders",
+    "detail": "",
+    "kind": "slider",
+    "default": 0.5,
+    "value": 0.4,
+    "low": "Narrow",
+    "high": "Broad",
+    "faces": [
+     "made"
+    ],
+    "choices": []
+   },
+   {
+    "id": "made_size_waist",
+    "section": "made_size",
+    "label": "Middle",
+    "detail": "",
+    "kind": "slider",
+    "default": 0.4,
+    "value": 0.42,
+    "low": "Slim",
+    "high": "Round",
+    "faces": [
+     "made"
+    ],
+    "choices": []
+   },
+   {
+    "id": "made_size_head",
+    "section": "made_size",
+    "label": "Head",
+    "detail": "",
+    "kind": "slider",
+    "default": 0.35,
+    "value": 0.62,
+    "low": "Small",
+    "high": "Big",
+    "faces": [
+     "made"
+    ],
+    "choices": []
+   },
+   {
+    "id": "made_stance",
+    "section": "made_move",
+    "label": "How it stands",
+    "detail": "",
+    "kind": "choice",
+    "default": "easy",
+    "value": "easy",
+    "faces": [
+     "made"
+    ],
+    "pics": "stance",
+    "choices": [
+     {
+      "id": "easy",
+      "label": "Relaxed"
+     },
+     {
+      "id": "calm",
+      "label": "Calm"
+     },
+     {
+      "id": "proud",
+      "label": "Proud"
+     },
+     {
+      "id": "formal",
+      "label": "Formal"
+     },
+     {
+      "id": "crossed",
+      "label": "Arms crossed"
+     },
+     {
+      "id": "shy",
+      "label": "Shy"
+     }
+    ]
+   },
+   {
+    "id": "made_move1",
+    "section": "made_move",
+    "label": "First move",
+    "detail": "",
+    "kind": "choice",
+    "default": null,
+    "value": "hop",
+    "faces": [
+     "made"
+    ],
+    "pics": "moves",
+    "choices": [
+     {
+      "id": "wave",
+      "label": "Waves"
+     },
+     {
+      "id": "bow",
+      "label": "Takes a bow"
+     },
+     {
+      "id": "salute",
+      "label": "Salutes"
+     },
+     {
+      "id": "stretch",
+      "label": "Has a stretch"
+     },
+     {
+      "id": "look",
+      "label": "Looks around"
+     },
+     {
+      "id": "shrug",
+      "label": "Shrugs"
+     },
+     {
+      "id": "dance",
+      "label": "Has a little dance"
+     },
+     {
+      "id": "hop",
+      "label": "Hops"
+     },
+     {
+      "id": "spin",
+      "label": "Turns around"
+     },
+     {
+      "id": "heart",
+      "label": "Hand on heart"
+     },
+     {
+      "id": "think",
+      "label": "Thinks it over"
+     },
+     {
+      "id": "clap",
+      "label": "Claps"
+     },
+     {
+      "id": "flex",
+      "label": "Shows its muscles"
+     },
+     {
+      "id": "nod",
+      "label": "Nods"
+     }
+    ]
+   },
+   {
+    "id": "made_move2",
+    "section": "made_move",
+    "label": "Second move",
+    "detail": "",
+    "kind": "choice",
+    "default": null,
+    "value": "wave",
+    "faces": [
+     "made"
+    ],
+    "pics": "moves",
+    "choices": [
+     {
+      "id": "wave",
+      "label": "Waves"
+     },
+     {
+      "id": "bow",
+      "label": "Takes a bow"
+     },
+     {
+      "id": "salute",
+      "label": "Salutes"
+     },
+     {
+      "id": "stretch",
+      "label": "Has a stretch"
+     },
+     {
+      "id": "look",
+      "label": "Looks around"
+     },
+     {
+      "id": "shrug",
+      "label": "Shrugs"
+     },
+     {
+      "id": "dance",
+      "label": "Has a little dance"
+     },
+     {
+      "id": "hop",
+      "label": "Hops"
+     },
+     {
+      "id": "spin",
+      "label": "Turns around"
+     },
+     {
+      "id": "heart",
+      "label": "Hand on heart"
+     },
+     {
+      "id": "think",
+      "label": "Thinks it over"
+     },
+     {
+      "id": "clap",
+      "label": "Claps"
+     },
+     {
+      "id": "flex",
+      "label": "Shows its muscles"
+     },
+     {
+      "id": "nod",
+      "label": "Nods"
+     }
+    ]
+   },
+   {
+    "id": "made_move3",
+    "section": "made_move",
+    "label": "Third move",
+    "detail": "",
+    "kind": "choice",
+    "default": null,
+    "value": "look",
+    "faces": [
+     "made"
+    ],
+    "pics": "moves",
+    "choices": [
+     {
+      "id": "wave",
+      "label": "Waves"
+     },
+     {
+      "id": "bow",
+      "label": "Takes a bow"
+     },
+     {
+      "id": "salute",
+      "label": "Salutes"
+     },
+     {
+      "id": "stretch",
+      "label": "Has a stretch"
+     },
+     {
+      "id": "look",
+      "label": "Looks around"
+     },
+     {
+      "id": "shrug",
+      "label": "Shrugs"
+     },
+     {
+      "id": "dance",
+      "label": "Has a little dance"
+     },
+     {
+      "id": "hop",
+      "label": "Hops"
+     },
+     {
+      "id": "spin",
+      "label": "Turns around"
+     },
+     {
+      "id": "heart",
+      "label": "Hand on heart"
+     },
+     {
+      "id": "think",
+      "label": "Thinks it over"
+     },
+     {
+      "id": "clap",
+      "label": "Claps"
+     },
+     {
+      "id": "flex",
+      "label": "Shows its muscles"
+     },
+     {
+      "id": "nod",
+      "label": "Nods"
+     }
+    ]
    }
   ],
+  "maker": {
+   "face": "made",
+   "name": "Juniper",
+   "about": "A fox with a tail, wearing dungarees.",
+   "sections": [
+    {
+     "id": "made_start",
+     "title": "Start from one that's ready",
+     "detail": "Then change anything you like. All ten are originals.",
+     "say": "\"Surprise me with a new character\", \"make me a character: a fox in a green coat\"."
+    },
+    {
+     "id": "made_face",
+     "title": "Head and hair",
+     "detail": "",
+     "say": "\"Give your character longer hair\", \"make it a robot\", \"add a thick gray beard\"."
+    },
+    {
+     "id": "made_outfit",
+     "title": "Outfit",
+     "detail": "",
+     "say": "\"Put your character in a yellow hoodie\", \"add stripes to your outfit\"."
+    },
+    {
+     "id": "made_extra",
+     "title": "Extras",
+     "detail": "One thing on the back and one thing to wear.",
+     "say": "\"Give your character a red cape\", \"put on glasses\", \"take off the hat\"."
+    },
+    {
+     "id": "made_color",
+     "title": "Colors",
+     "detail": "",
+     "say": "\"Make your boots red\", \"make your outfit darker\", \"give your character green eyes\"."
+    },
+    {
+     "id": "made_size",
+     "title": "Size and shape",
+     "detail": "",
+     "say": "\"Make your character taller\", \"a bit broader shoulders\", \"smaller nose\"."
+    },
+    {
+     "id": "made_move",
+     "title": "How it stands and moves",
+     "detail": "It does its three moves by itself now and then, and when you tap it.",
+     "say": "\"Take a bow\", \"teach your character to dance\", \"stand with your arms crossed\"."
+    },
+    {
+     "id": "made_saved",
+     "title": "Saved characters",
+     "detail": "Open one to go on with it. Saving again under the same name updates it.",
+     "say": "\"Save your character as Juno\", \"switch to Juno\", \"list my characters\"."
+    }
+   ],
+   "ready": [
+    "Juniper",
+    "Marlow",
+    "Pip",
+    "Ines",
+    "Bramble",
+    "Sir Alder",
+    "Nova",
+    "Wren",
+    "Tansy",
+    "Dez"
+   ],
+   "sets": [
+    [
+     "#2f6f8f",
+     "#e8d9b8",
+     "#2b3340",
+     "#5a3a28"
+    ],
+    [
+     "#8a2f3a",
+     "#e6c48a",
+     "#2c2a33",
+     "#3b2619"
+    ],
+    [
+     "#38604f",
+     "#eadfc6",
+     "#4a3a2e",
+     "#2c221c"
+    ],
+    [
+     "#26304a",
+     "#c98a4b",
+     "#26304a",
+     "#2a1c16"
+    ],
+    [
+     "#d99a2b",
+     "#2b3642",
+     "#33424f",
+     "#e4e7ea"
+    ],
+    [
+     "#5a4a8a",
+     "#e2c25a",
+     "#2e2a44",
+     "#6b4a2e"
+    ],
+    [
+     "#e6e4de",
+     "#e0703a",
+     "#3a4654",
+     "#8a8378"
+    ],
+    [
+     "#26222c",
+     "#c23a5a",
+     "#3a3f52",
+     "#d9d4c8"
+    ],
+    [
+     "#6b4a2e",
+     "#d9c39a",
+     "#3a4636",
+     "#2f2018"
+    ],
+    [
+     "#3aa39a",
+     "#f2e6c9",
+     "#5a4632",
+     "#e8e2d4"
+    ],
+    [
+     "#a8455a",
+     "#f4ead8",
+     "#4b3a5a",
+     "#5a3a28"
+    ],
+    [
+     "#7d8f56",
+     "#f0e4c4",
+     "#5b4a3a",
+     "#3a2a20"
+    ]
+   ],
+   "saved": [
+    {
+     "id": "c1797940800000",
+     "name": "Juniper",
+     "open": true,
+     "about": "A fox with a tail, wearing dungarees.",
+     "colors": [
+      "#c8602a",
+      "#e8dcc0",
+      "#a8402e",
+      "#35506e"
+     ]
+    }
+   ],
+   "back": true,
+   "again": false,
+   "full": false
+  },
   "own": {
    "redpanda": {
     "id": "leafcrown",
@@ -2085,6 +3983,161 @@
    "trick": {
     "n": 0,
     "at": 0.0
+   },
+   "made": {
+    "name": "Juniper",
+    "parts": {
+     "head": "beast",
+     "hair": "none",
+     "hairpaint": "strands",
+     "whiskers": "none",
+     "top": "dungarees",
+     "low": "legs",
+     "back": "tail",
+     "backpaint": "fur"
+    },
+    "steps": 37,
+    "span": [
+     0.42,
+     0.56,
+     0.2,
+     0.4
+    ],
+    "shadow": 0.36,
+    "glove": 0,
+    "u": {
+     "uSkin": [
+      0.3596,
+      0.07402,
+      0.01586
+     ],
+     "uLip": [
+      0.3596,
+      0.07402,
+      0.01586
+     ],
+     "uPalmSkin": [
+      0.56239,
+      0.4921,
+      0.40108
+     ],
+     "uBuild": [
+      1.0,
+      1.0532,
+      0.99,
+      1.0908
+     ],
+     "uShape": [
+      1.01,
+      0.0036,
+      0.948,
+      0.0
+     ],
+     "uBeast": [
+      0.165,
+      0.118,
+      0.062,
+      0.098
+     ],
+     "uSnout": [
+      0.092,
+      0.058
+     ],
+     "uLeg": [
+      0.063,
+      0.06,
+      0.0,
+      0.0
+     ],
+     "uMode": [
+      1.0,
+      0.0,
+      0.0,
+      1.0
+     ],
+     "uMode2": [
+      0.0,
+      0.074,
+      0.0,
+      0.5
+     ],
+     "cTop": [
+      0.50181,
+      0.44523,
+      0.32831
+     ],
+     "cTrim": [
+      0.24427,
+      0.03329,
+      0.01844
+     ],
+     "cLow": [
+      0.02357,
+      0.05124,
+      0.09817
+     ],
+     "cShoe": [
+      0.06489,
+      0.02773,
+      0.01466
+     ],
+     "cHair": [
+      0.02773,
+      0.01244,
+      0.0079
+     ],
+     "cTip": [
+      0.02773,
+      0.01244,
+      0.0079
+     ],
+     "cEye": [
+      0.06489,
+      0.15907,
+      0.04396
+     ],
+     "cMark": [
+      0.56239,
+      0.4921,
+      0.40108
+     ],
+     "cBack": [
+      0.3596,
+      0.07402,
+      0.01586
+     ]
+    },
+    "build": [
+     1.0,
+     1.0532,
+     0.99,
+     1.0908
+    ],
+    "out": 0.00798,
+    "stance": "easy",
+    "moves": [
+     "hop",
+     "wave",
+     "look"
+    ],
+    "frame": [
+     1.01704,
+     0.02492
+    ],
+    "wear": "none",
+    "cannot": [
+     "leafcrown",
+     "phones"
+    ],
+    "home": "oldtree",
+    "flat": {
+     "f": "#e8dcc0",
+     "d": "#a8402e",
+     "m": "#c8602a",
+     "b": "#c8602a",
+     "h": "",
+     "e": "#5a8a4a"
+    }
    }
   }
  },

@@ -4,9 +4,10 @@
  * settings, remove any extra details, and more both through chat with atlas
  * and in settings for all of these additions").
  *
- * One live picture of the face stays beside eight tabs: Face, Orb and skin
- * (only while one of the fifteen characters is the face), Wear, Place,
- * Let Atlas choose, Holidays, Moving about, Little extras. Every option, word
+ * One live picture of the face stays beside nine tabs: Face, Build your own
+ * (the owner, 2026-12-24: a character put together from parts), Orb and skin
+ * (only while one of the characters is the face), Wear, Place, Let Atlas
+ * choose, Holidays, Moving about, Little extras. Every option, word
  * and choice comes from the PC (backend/jarvis_face_extras.py, GET
  * /api/face-extras) - nothing is listed twice, so an option added there
  * appears here, on the phone and in what Atlas understands.
@@ -33,6 +34,7 @@ const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.cr
 /** Tab -> the PC's sections (and single options) it shows. */
 const TABS = [
   { id: "face", label: "Face" },
+  { id: "make", label: "Build your own" },
   { id: "person", label: "Orb and skin", sections: ["person"], say: "\"Hold your orb\", \"put the orb away\", \"make your skin darker\", \"change the steward's skin tone to deep warm\"." },
   { id: "wear", label: "Wear", tiles: "item", say: "\"Put on a beanie\", \"take off the hat\", \"wear your own thing\"." },
   { id: "place", label: "Place", tiles: "place", also: ["place_moves"], say: "\"Change the background to the beach\", \"go to your home\", \"remove the background\"." },
@@ -45,13 +47,15 @@ const STATES = [["idle", "Resting"], ["listening", "Listening"], ["thinking", "T
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
+/** The builder's part that is open (the PC's own list, view.maker.sections). */
+let part = "made_start";
 let view = null, tab = "face", face = "", state = "idle", busy = false, undo = null, tileRun = 0;
 
 const option = (id) => view && view.options.find((o) => o.id === id);
 /** Some options are for some faces only (the PC says which, `faces`): is it for the one on show? */
 const suits = (o) => !o.faces || o.faces.includes(face);
 /** A tab with nothing for this face is not offered. */
-const offered = (t) => !(t.id === "person" && view && view.options && !view.options.some((o) => o.section === "person" && suits(o)));
+const offered = (t) => !(t.id === "make" && !(view && view.maker)) && !(t.id === "wear" && face === "made") && !(t.id === "person" && view && view.options && !view.options.some((o) => o.section === "person" && suits(o)));
 const isAnimal = () => { const f = typeof THEME !== "undefined" && THEME[face]; return !!f && f.family === "critter"; };
 
 function words(error) {
@@ -149,6 +153,7 @@ function tiles(o) {
 /* ---- one option, one row ---- */
 
 function row(o) {
+  if (o.pics) return strip(o);
   const text = make("div", { className: "studio-words" }, make("b", { textContent: o.label, id: `fx-${o.id}-l` }));
   if (o.detail) text.append(make("small", { textContent: o.detail, id: `fx-${o.id}-d` }));
   const line = make("div", { className: "studio-row" }, text);
@@ -178,8 +183,109 @@ function row(o) {
       chips.append(b);
     }
     line.append(chips);
-  } else line.append(day(o));
+  } else if (o.kind === "color") line.append(color(o));
+  else if (o.kind === "slider") line.append(slider(o));
+  else line.append(day(o));
   return line;
+}
+
+/* ---- the builder's own kinds of row ---- */
+
+/** One picture out of a strip of them (made/<name>.webp, one to a choice, in the PC's order). */
+function pic(name, at, of) {
+  const p = make("i", { className: "studio-pic" });
+  p.style.backgroundImage = `url("made/${name}.webp")`;
+  p.style.backgroundSize = `${of * 100}% 100%`;
+  p.style.backgroundPosition = `${of > 1 ? at / (of - 1) * 100 : 0}% 0`;
+  p.setAttribute("aria-hidden", "true");
+  return p;
+}
+function pick(label, picture, pressed, onPress, why) {
+  const b = make("button", { type: "button", className: "studio-tile" }, picture, make("span", { textContent: label }));
+  b.dataset.change = ""; b.setAttribute("aria-pressed", String(pressed));
+  if (why) { b.dataset.off = "true"; b.title = why; b.setAttribute("aria-label", `${label}. ${why}`); }
+  // One it can't have says why, in the bar where every change is told.
+  b.addEventListener("click", () => (why ? tell(why, "") : onPress()));
+  return b;
+}
+/** A choice of a part, by its picture. */
+function strip(o) {
+  const box = make("div", { className: "studio-tiles small" });
+  box.setAttribute("role", "group"); box.setAttribute("aria-labelledby", `fx-${o.id}-l`);
+  o.choices.forEach((c, i) => { const b = pick(c.label, pic(o.pics, i, o.choices.length), o.value === c.id, () => set(o, c.id), c.off); b.dataset.choice = c.id; box.append(b); });
+  const out = make("div", { className: "studio-strip" }, make("b", { textContent: o.label, id: `fx-${o.id}-l` }));
+  if (o.detail) out.append(make("small", { textContent: o.detail }));
+  out.append(box); out.dataset.option = o.id;
+  return out;
+}
+/** A color: the ready ones, and any other from the computer's own picker. */
+function color(o) {
+  const chips = make("div", { className: "chips" });
+  chips.setAttribute("role", "group"); chips.setAttribute("aria-labelledby", `fx-${o.id}-l`);
+  for (const c of o.choices) {
+    const b = make("button", { type: "button", className: "chip studio-swatch", title: c.label });
+    b.style.background = c.swatch; b.setAttribute("aria-label", c.label); b.setAttribute("aria-pressed", String(o.value === c.id));
+    b.dataset.change = ""; b.dataset.choice = c.id; b.addEventListener("click", () => set(o, c.id)); chips.append(b);
+  }
+  const any = make("input", { type: "color", value: o.value, title: "Any color", id: `fx-${o.id}` });
+  any.setAttribute("aria-label", `${o.label}: any color`); any.dataset.change = "";
+  any.addEventListener("change", () => set(o, any.value.toLowerCase()));
+  chips.append(any);
+  return chips;
+}
+function slider(o) {
+  const range = make("input", { type: "range", min: 0, max: 1, step: 0.02, value: o.value, id: `fx-${o.id}` });
+  range.setAttribute("aria-labelledby", `fx-${o.id}-l`); range.dataset.change = "";
+  range.addEventListener("change", () => set(o, Number(range.value)));
+  return make("div", { className: "studio-slide" }, make("small", { textContent: o.low }), range, make("small", { textContent: o.high }));
+}
+
+/** "Build your own": everything on it comes from the PC (jarvis_face_made.py). */
+function builder() {
+  const m = view.maker, s = m.sections.find((x) => x.id === part) || m.sections[0], out = [];
+  // (Going back a step is the PC's own, so the bar's Undo is not offered here too.)
+  const act = (body) => () => change(body);
+  const tools = make("div", { className: "chips studio-tools" }, button("Surprise me", act({ made: "surprise" })), button("New outfit", act({ made: "outfit" })), button("New colors", act({ made: "colors" })));
+  for (const [text, what, on] of [["Back a step", "back", m.back], ["Forward", "again", m.again]]) { const b = button(text, act({ made: what })); b.disabled = !on; if (!on) delete b.dataset.change; tools.append(b); }
+  if (face !== m.face) { const b = button("Use this one", act({ made: "use" })); b.classList.add("go"); tools.append(b); }
+  out.push(make("h3", { textContent: m.name || "Your character" }), make("p", { textContent: m.about }), tools);
+  const parts = make("div", { className: "studio-parts" });
+  parts.setAttribute("role", "group"); parts.setAttribute("aria-label", "Part of the builder");
+  for (const x of m.sections) { const b = make("button", { type: "button", className: "chip", textContent: x.title }); b.setAttribute("aria-pressed", String(x.id === s.id)); b.addEventListener("click", () => { part = x.id; tell(""); paint(); }); b.dataset.choice = x.id; b.dataset.change = ""; parts.append(b); }
+  out.push(parts);
+  if (s.detail) out.push(make("p", { textContent: s.detail }));
+  if (s.id === "made_start") {
+    const box = make("div", { className: "studio-tiles small" });
+    m.ready.forEach((n, i) => { const b = pick(n, pic("ready", i, m.ready.length), m.name === n, act({ made_ready: n })); b.dataset.choice = n; box.append(b); });
+    out.push(box, make("div", { className: "chips", style: "padding-top:12px" }, button("Start plain", act({ made: "new" }))));
+  } else if (s.id === "made_saved") out.push(...saved(m));
+  else {
+    if (s.id === "made_color") {
+      const sets = make("div", { className: "chips" });
+      m.sets.forEach((q, i) => { const b = make("button", { type: "button", className: "studio-set", title: `Colors that go together, ${i + 1}` }, ...q.map((c) => { const e = make("i"); e.style.background = c; return e; }));
+        b.setAttribute("aria-label", b.title); b.dataset.change = ""; b.dataset.choice = `set${i}`; b.addEventListener("click", act({ made_set: i })); sets.append(b); });
+      out.push(make("b", { textContent: "Colors that go together" }), sets);
+    }
+    out.push(...view.options.filter((o) => o.section === s.id).map(row));
+  }
+  out.push(make("p", { className: "studio-say", textContent: `Or ask Atlas: ${s.say}` }));
+  return out;
+}
+function saved(m) {
+  const name = make("input", { type: "text", maxLength: 24, value: m.name, placeholder: "A name for it", id: "made-name" });
+  name.setAttribute("aria-label", "Name"); name.dataset.change = "";
+  const keep = button("Save", () => change({ made_save: name.value.trim() }));
+  name.addEventListener("keydown", (e) => { if (e.key === "Enter") keep.click(); });
+  const out = [make("div", { className: "studio-row" }, make("div", { className: "studio-words" }, make("b", { textContent: "Save this one" })), make("div", { className: "chips" }, name, keep))];
+  if (!m.saved.length) out.push(make("p", { textContent: "None saved yet." }));
+  for (const r of m.saved) {
+    const dots = make("span", { className: "studio-set" }, ...r.colors.map((c) => { const e = make("i"); e.style.background = c; return e; }));
+    const gone = button("Delete", () => { if (gone.dataset.sure) change({ made_delete: r.id }); else { gone.dataset.sure = "1"; gone.textContent = "Delete it for good?"; } });
+    const line = make("div", { className: "studio-row" }, make("div", { className: "studio-words" }, make("b", { textContent: r.name }), make("small", { textContent: r.about })), dots,
+      make("div", { className: "chips" }, r.open ? make("small", { textContent: "Open now" }) : button("Open", () => change({ made_open: r.id })), gone));
+    line.dataset.option = r.id; out.push(line);
+  }
+  return out;
 }
 
 /** A month and a day, never a year. */
@@ -224,6 +330,7 @@ function holidays() {
 
 function panel(t) {
   if (!view || view.available === false) return [make("p", { textContent: (view && view.why) || "Asking your PC…" })];
+  if (t.id === "make") return builder();
   const out = [], section = (id) => view.sections.find((s) => s.id === id);
   if (t.tiles) {
     if (!isAnimal()) out.push(make("p", { textContent: "Only the animals, the robot and the characters can wear things and have places. This is how it looks on the red panda; pick one of them under Face to use it." }));
@@ -249,8 +356,8 @@ function panel(t) {
 function paint() {
   const now = view && view.extras && view.extras.now, held = document.activeElement && document.activeElement.closest("#studio-panels [data-change]");
   const where = held && [held.closest("[data-option]")?.dataset.option, held.dataset.choice, held.id];
-  const theme = typeof THEME !== "undefined" && THEME[face];
-  $("studio-name").textContent = theme ? theme.name : "";
+  const theme = typeof THEME !== "undefined" && THEME[tab === "make" ? "made" : face];
+  $("studio-name").textContent = theme ? (theme.id === "made" && view && view.maker && view.maker.name) || theme.name : "";
   const why = $("studio-why");
   if (now && now.holiday && isAnimal()) why.textContent = `Dressed up for ${option("hol_" + now.holiday).label}.`;
   else why.textContent = now && now.why && isAnimal() ? now.why[0].toUpperCase() + now.why.slice(1) + "." : "";
@@ -273,14 +380,19 @@ function paint() {
     if (again) again.focus({ preventScroll: true });
   }
   for (const b of $("studio-states").children) b.setAttribute("aria-pressed", String(b.dataset.state === state));
+  if (posted !== seen()) post();
 }
 
 function open(id) { tab = id; paint(); }
 
+/** The face in the preview: the one worn, or the one being built while the builder is open. */
+const seen = () => (tab === "make" ? "made" : face);
+let posted = "";
 /** What the preview frame is told: the face on show and the state picked. */
 function post() {
+  posted = seen();
   const f = $("studio-preview");
-  if (f.contentWindow) f.contentWindow.postMessage({ type: "jarvis-hud-face", state, appearance: face ? { face, bindings: currentDocument().bindings } : undefined }, "/");
+  if (f.contentWindow) f.contentWindow.postMessage({ type: "jarvis-hud-face", state, appearance: seen() ? { face: seen(), bindings: currentDocument().bindings } : undefined }, "/");
 }
 
 async function load() {
