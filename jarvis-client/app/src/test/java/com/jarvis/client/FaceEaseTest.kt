@@ -126,6 +126,7 @@ class FaceEaseTest {
 
     /** An animal that plays no happenings; nothing is drawn. */
     private class Plain : CritterFace("fake", "Fake", "") {
+        override fun busyAt(state: FaceState, t: Float) = false
         override fun pose(f: FaceFrame) = FloatArray(0)
         override fun uniformsOf(p: FloatArray, mouth: FloatArray?) = emptyMap<String, FloatArray>()
         override fun overlayOf(p: FloatArray, yaw: Float, pitch: Float) = floatArrayOf(0f, 0f, 0f)

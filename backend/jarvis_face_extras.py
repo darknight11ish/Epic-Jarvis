@@ -2031,7 +2031,7 @@ def _checkin_in_use() -> bool:
 #: The one question Atlas may ask about following the day and weather, once it
 #: has shown on a few days (jarvis_offers.py decides when, and reads this).
 #: Each last item is a sentence `hear` already knows.
-CHECK_INS = ({
+CHECK_INS = (*CHECK_INS, {
     "id": "face-weather", "family": "face", "since": "2026-12-24",
     "ask": "I've been dressing for the day and weather. Do you like it?",
     "keys": ("follow", "follow_item", "follow_place"),
