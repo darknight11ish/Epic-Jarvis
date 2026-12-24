@@ -750,7 +750,7 @@ class Together:
         """The owner says where the video is: from then on it is counted from there."""
         with self.lock:
             if self.state != "on":
-                return {"ok": False, "error": "none", "said": self._not_on()}
+                return {"ok": False, "error": "no_video", "said": self._not_on()}
             pos = self.clock.now() if value is None else parse_time(value)
             if pos is None:
                 return {"ok": False, "error": "bad_time", "said": WORDS["bad_time"]}
@@ -765,7 +765,7 @@ class Together:
         """Back to reading the PC's or the phone's own player."""
         with self.lock:
             if self.state != "on" or where not in ("pc", "phone"):
-                return {"ok": False, "error": "none", "said": self._not_on()}
+                return {"ok": False, "error": "no_video", "said": self._not_on()}
             self.where, self.why, self.locked = where, "", None
             self.last_read = -1e9
         self._emit("changed")
@@ -775,7 +775,7 @@ class Together:
     def mark(self) -> dict:
         with self.lock:
             if self.state != "on":
-                return {"ok": False, "error": "none", "said": self._not_on()}
+                return {"ok": False, "error": "no_video", "said": self._not_on()}
             if len(self.marks) >= MARKS_MAX:
                 return {"ok": False, "error": "marks_full", "said": WORDS["marks_full"]}
             pos = self.clock.now()
@@ -826,7 +826,7 @@ class Together:
         tool that already makes it; this only hands over the words."""
         with self.lock:
             if self.state != "on":
-                return {"ok": False, "error": "none", "said": self._not_on()}
+                return {"ok": False, "error": "no_video", "said": self._not_on()}
             if span == "marks" and not self.marks:
                 return {"ok": False, "error": "no_marks", "said": WORDS["no_marks"]}
         text, words = self.part(span, minutes)
@@ -849,8 +849,8 @@ class Together:
                     "covers": words}
         if what == "lesson":
             QT._remember(title, text, True)
-            out = QT._tutor().start({"text": text, "title": title, "tainted": True, "video": True,
-                                     "kind": "transcript", "source": "text"})
+            out = QT._tutor().start(dict(text=text, title=title, tainted=True, video=True,
+                                          kind="transcript", source="text"))
             return {"ok": bool(out.get("ok")), "said": str(out.get("say") or out.get("why") or WORDS["failed"]),
                     "lesson": bool(out.get("ok")), "covers": words}
         if what == "notes":
