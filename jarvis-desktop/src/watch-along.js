@@ -294,9 +294,9 @@ export function createWatchBlock(deps) {
     paintOptions(s);
   }
 
-  async function send(body) {
+  async function send(body, meanwhile = "") {
     S.busy = true;
-    S.said = "";
+    S.said = meanwhile;
     paint();
     let out = null;
     try {
@@ -314,10 +314,9 @@ export function createWatchBlock(deps) {
   }
 
   async function doLearn(what) {
-    S.said = "Working on it...";
     const body = { do: "learn", what, span: span.value };
     if (span.value === "last") body.minutes = 5;
-    const out = await send(body);
+    const out = await send(body, "Working on it...");
     if (!out || out.ok !== true) return;
     if (what === "notes") { S.preview = String(out.preview || ""); paint(); }
     if (what === "quiz" && out.quiz) deps.adopt(out.quiz);

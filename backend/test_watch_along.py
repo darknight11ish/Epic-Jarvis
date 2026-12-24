@@ -245,7 +245,8 @@ def t_the_moments():
     sent = [d for _k, d in w.events if d.get("state") == "moment"]
     check("it is sent as the video gets there, once", w.kinds() == ["laugh"], w.events)
     check("the event carries the kind, the strength and what today's faces do, and nothing else",
-          sent[0] == {"state": "moment", "on": True, "kind": "laugh", "level": 3, "react": "cheer"}, sent)
+          sent[0] == {"state": "moment", "on": True, "kind": "laugh", "level": 3, "react": "cheer",
+                      "mood": "amused"}, sent)
     p["position_s"] = 320.0
     w.go(5)
     check("moments that were skipped over are not", w.kinds() == ["laugh"], w.kinds())
@@ -256,6 +257,11 @@ def t_the_moments():
     WA.set_option("react", True)
     check("every kind has something for a face to do", set(WA.REACT) == set(WA.KINDS)
           and set(WA.REACT.values()) <= {"fact", "glow", "cheer"})
+    check("...and a mood the new characters know, or none", set(WA.MOOD) == set(WA.KINDS)
+          and set(WA.MOOD.values()) == {"surprised", "amused", "thoughtful", "tense", ""})
+    for said, want in (("turn off watching videos together", False), ("turn on watch a video together", True),
+                       ("turn watching videos with me off", False)):
+        check(f"the whole feature by words: {said!r}", WA.hear(said) == {"do": "set", "key": "enabled", "value": want})
 
 
 def t_nothing_leaks():
