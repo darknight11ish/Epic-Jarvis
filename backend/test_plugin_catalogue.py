@@ -212,6 +212,9 @@ NO_PATCH = {
     # Watching a video together (2026-12-23, jarvis_watch_along.py): GET/POST
     # /api/watch-along from its own install(), no patch, the same shape.
     "watch-along",
+    # Loose ends (2026-12-24, jarvis_loose_ends.py): GET/POST /api/loose-ends from its
+    # own install(), no patch, the same shape.
+    "loose-ends",
 }
 
 

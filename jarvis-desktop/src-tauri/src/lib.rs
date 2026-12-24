@@ -1568,6 +1568,8 @@ pub fn run() {
             brain::promise::promise_not_now,
             brain::promise::promise_status,
             brain::promise::set_promise_offers,
+            brain::loose_ends::get_loose_ends,
+            brain::loose_ends::change_loose_ends,
             brain::history_import::history_import_status,
             brain::history_import::history_import_start,
             brain::history_import::history_import_cancel,

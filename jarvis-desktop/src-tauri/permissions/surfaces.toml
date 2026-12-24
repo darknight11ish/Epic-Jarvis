@@ -1945,6 +1945,17 @@ permissions = [
   "allow-set-promise-offers",
 ]
 
+# Loose ends (2026-12-24; jarvis_loose_ends.py), under Coming up in the Brain:
+# read the list, and change only that list (a setting, Done, Drop, Keep, Clear).
+# No card; nothing on it runs or approves anything.
+[[set]]
+identifier = "loose-ends"
+description = "Read the Loose ends list and change it (a setting, Done, Drop, Keep or Clear)."
+permissions = [
+  "allow-get-loose-ends",
+  "allow-change-loose-ends",
+]
+
 # "Bring in chats from ChatGPT, Claude, Gemini or DeepSeek" (history-import.patch; the
 # owner's choice of 2026-09-28): the owner picks an export file on this PC in
 # the Windows "Open" dialog (run in Rust - the window gets no file access),

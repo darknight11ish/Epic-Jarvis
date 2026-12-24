@@ -1177,6 +1177,9 @@ fun BrainScreen(
                             showPrivateBusy = showPrivateBusy,
                             onShowPrivate = onShowPrivate,
                         )
+                        // "Loose ends" (2026-12-24, LooseEndsPlate.kt): the
+                        // desktop's same part of Coming up.
+                        LooseEndsSection(canAct = canAct, privateHidden = privateHidden)
                     }
                 }
 

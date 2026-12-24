@@ -451,6 +451,7 @@ import {
   READING as PHOTO_READING,
   shrinkPicture,
 } from "./photo-reminder.js";
+import { createLooseEnds } from "./loose-ends.js";
 import { PROMISE_SWITCH, PROMISE_SWITCH_HINT, switchLine as promiseSwitchLine } from "./promise-offer.js";
 import { HISTORY_IMPORT, mountHistoryImport } from "./history-import.js";
 import {
@@ -1244,6 +1245,20 @@ const liveButtons = new Set();
 
 const STALE_TITLE = "Waiting for the link to catch up. Nothing can be sent until it does.";
 
+/** Loose ends, under Coming up (loose-ends.js). */
+const looseEnds = createLooseEnds({
+  root: document.getElementById("loose-ends"),
+  invoke,
+  isTauri: IS_TAURI,
+  toast,
+  canAct: () => linkWords(currentLink()).canAct,
+  live: {
+    add: (b) => { liveButtons.add(b); syncLiveButton(b); },
+    remove: (b) => { liveButtons.delete(b); },
+  },
+  errorText: (e) => errorText(e),
+});
+
 /** The retirement what-if (brain.work.retirement, retirement.js): the numbers
  *  typed there live in its boxes only and go when the tab, the window or the
  *  private lists go. */
@@ -1558,6 +1573,7 @@ function render(name) {
       renderChatbot();
       renderSupport();
       renderComingUp();
+      void looseEnds.load();
       renderLifeLog();
       renderWorkout();
       renderQuiz();

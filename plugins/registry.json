@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 48,
-  "ready_count": 77,
+  "folder_count": 49,
+  "ready_count": 78,
   "folders": [
     {
       "name": "skill-hub",
@@ -392,6 +392,14 @@
       "install": "handler",
       "stack_order": 205,
       "summary": "watch a YouTube video together: GET/POST /api/watch-along. After the caption reader's own card for the link, Atlas keeps pace with the video (Windows' media controls, the phone's, or your own words), answers questions about it, sends the kind of each big moment to the face, and hands any part to the quiz, the lesson or the study notes. Captions stay in memory.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "loose-ends",
+      "module": "jarvis_loose_ends",
+      "install": "handler",
+      "stack_order": 207,
+      "summary": "one quiet list of things that stopped half way: GET/POST /api/loose-ends gathers timed-out approval cards, failed jobs, unfinished setup questions and stalled goals (and, only if you ask, chats that stop on a question). Nothing on it runs or approves anything.",
       "why": "born as a folder: it replaces no patch"
     }
   ],
