@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.PhoneUpdate
@@ -44,6 +46,15 @@ internal fun UpdateSection(canAct: Boolean) {
     var said by remember { mutableStateOf<PhoneUpdate.Said?>(null) }
     var asking by remember { mutableStateOf(false) }
     var reads by remember { mutableIntStateOf(0) }
+    val clipboard = LocalClipboardManager.current
+    val save: (String) -> Unit = { body ->
+        scope.launch {
+            JarvisRuntime.saveUpdateChoice(body)?.let {
+                said = PhoneUpdate.Said(it, waiting = false)
+            }
+            reads += 1
+        }
+    }
 
     LaunchedEffect(reads) {
         when (val r = JarvisRuntime.updateStatus()) {
@@ -121,6 +132,38 @@ internal fun UpdateSection(canAct: Boolean) {
                     PhoneUpdate.lastOutcomeWords(v)?.let {
                         Gap(2)
                         Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                    }
+                    v.problem?.let {
+                        Gap(6)
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.warnInk)
+                        v.report?.let { report ->
+                            Quiet("Copy report", onClick = { clipboard.setText(AnnotatedString(report)) })
+                        }
+                    }
+                    v.onFailedCheck?.let { choice ->
+                        Gap(6)
+                        Text(
+                            PhoneUpdate.CHOICE_TITLE + ": " +
+                                if (choice == "undo") PhoneUpdate.CHOICE_UNDO else PhoneUpdate.CHOICE_KEEP,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textHi,
+                        )
+                        Text(
+                            PhoneUpdate.CHOICE_NOTE,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo,
+                        )
+                        Quiet(
+                            "Change to: " +
+                                if (choice == "undo") PhoneUpdate.CHOICE_KEEP else PhoneUpdate.CHOICE_UNDO,
+                            onClick = { save(PhoneUpdate.choiceBody(choice != "undo")) },
+                        )
+                        if (v.trimming) {
+                            Quiet(
+                                PhoneUpdate.STOP_TRIMMING,
+                                onClick = { save(PhoneUpdate.STOP_TRIMMING_BODY) },
+                            )
+                        }
                     }
                 }
                 Gap(6)

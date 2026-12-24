@@ -15,7 +15,9 @@ import shutil
 import sys
 import traceback
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -176,27 +178,159 @@ def t_an_interrupted_restore_finishes_on_the_next_try():
           not broken["ok"] and R.read_record(live)["state"] == R.ROLLBACK_FAILED, broken)
 
 
-def t_pruning_keeps_the_newest_and_touches_nothing_else():
+def _old_backups(live: Path, stamps) -> list:
+    for stamp in stamps:
+        _deploy_into(live, stamp, {"jarvis_a.py": f"A = '{stamp}'\n"})
+    return R.backup_folders(live)
+
+
+def t_a_trim_keeps_the_newest_ten_and_two_weeks_and_touches_nothing_else():
     root = T._make_root()
     live = _live(root)
-    for day in range(1, 15):
-        _deploy_into(live, f"202612{day:02d}-000000", {"jarvis_a.py": f"A = {day}\n"})
+    _old_backups(live, [f"202611{d:02d}-000000" for d in range(1, 16)]
+                 + [f"202612{d:02d}-000000" for d in range(20, 24)])
     others = ["_jarvis-backup-2026-10-17-000001", "_jarvis-deploy-backup-tool-mine",
+              "_jarvis-deploy-backup-gatepatch-20200101-000000",
               "_jarvis-deploy-backup-tool-20200101-000000", "_jarvis-logs", "notes"]
     for name in others:
         (live / name).mkdir(exist_ok=True)
         (live / name / "keep.txt").write_text("x", encoding="utf-8")
-    oldest = "_jarvis-deploy-backup-tool-20261201-000000"
-    R.write_record(live, {"state": R.HEALTHY, "backups": [oldest]})
-    got = R.prune_backups(live)
-    left = R.backup_folders(live)
-    check("only the oldest real backups go, and the newest ten stay",
-          got["deleted"] == [f"_jarvis-deploy-backup-tool-202612{d:02d}-000000"
-                             for d in (2, 3, 4)], got)
-    check("a backup the last update still points at is kept", oldest in left, left)
-    check("folders that are not this tool's backups are untouched (no journal, "
-          "another name, another tool)",
-          all((live / name / "keep.txt").exists() for name in others))
+    pinned = "_jarvis-deploy-backup-tool-20261101-000000"
+    R.write_record(live, {"state": R.HEALTHY, "backups": [pinned]})
+    now = datetime(2026, 12, 24)
+    plan = R.trim_plan(live, now=now)
+    check("19 copies: the 9 oldest that are not in use are listed, ten newest stay",
+          plan["remove"] == [f"_jarvis-deploy-backup-tool-202611{d:02d}-000000"
+                             for d in range(2, 10)] and plan["kept"] == 11, plan)
+    check("everything from the last 14 days stays, however many there are",
+          R.trim_plan(live, keep=1, days=60, now=now)["remove"] == [])
+    got = R.trim_backups(live, plan["remove"] + others, now=now)
+    check("only listed backups are deleted; other folders are untouched",
+          got["deleted"] == plan["remove"] and pinned in R.backup_folders(live)
+          and all((live / n / "keep.txt").exists() for n in others), got)
+
+
+def t_nothing_is_deleted_without_the_yes_and_the_yes_is_remembered():
+    import jarvis_update as J
+    root = T._make_root()
+    live = _live(root)
+    before = _old_backups(live, [f"202601{d:02d}-000000" for d in range(1, 16)])
+    U.prune_old_backups(live, say=lambda s: None)
+    check("the updater deletes nothing before the card was approved",
+          R.backup_folders(live) == before)
+    asked: list = []
+    no = SimpleNamespace(allowed=False, tier="ask", outcome="denied")
+    J.ask_trim(backend=live, rules=R, tier_of=lambda a: "ask",
+               gate=lambda *a: asked.append(a) or no)
+    check("a no deletes nothing and is not asked again",
+          R.backup_folders(live) == before
+          and J.ask_trim(backend=live, rules=R, gate=lambda *a: asked.append(a) or no,
+                         tier_of=lambda a: "ask") == "declined before" and len(asked) == 1)
+    action, detail, text = asked[0]
+    check("the card says how many, that it is for good, and that it repeats unasked",
+          action == "delete_file" and "5 old update copies" in text
+          and "for good" in text and "WITHOUT asking again" in text, text[:600])
+    J.change_setting({"ask_again": True}, backend=live)
+    yes = SimpleNamespace(allowed=True, tier="ask", outcome="approved")
+    J.ask_trim(backend=live, rules=R, tier_of=lambda a: "ask", gate=lambda *a: yes)
+    check("a yes trims to ten and is remembered",
+          len(R.backup_folders(live)) == 10 and R.trim_approved(live))
+    _old_backups(live, ["20260201-000000"])
+    U.prune_old_backups(live, say=lambda s: None)
+    check("after that the updater trims by itself", len(R.backup_folders(live)) <= 11)
+    check("switching it off is direct, switching it on is not",
+          J.change_setting({"trim_backups": True}, backend=live)[0] == 400
+          and J.change_setting({"trim_backups": False}, backend=live)[0] == 200
+          and not R.trim_approved(live))
+
+
+def t_missing_ratings_are_listed_on_a_card_and_added_only_on_a_yes():
+    import jarvis_update as J
+    root = T._make_root()
+    live = _live(root)
+    repo = root / "repo"
+    (repo / "jarvis-backend").mkdir(parents=True)
+    (repo / "jarvis-backend" / "jarvis_gate.py").write_text(
+        '_RISK = {"a": ("yes", "local", "old words")}\n'
+        '_RISK.update({"b": ("hard", "outbound", "does b")})\n', encoding="utf-8")
+    original = b'_RISK: dict = {"a": ("no", "local", "mine")}\r\n'
+    (live / "jarvis_gate.py").write_bytes(original)
+    check("only what is missing is listed; an existing rating is never offered",
+          list(J.missing_ratings(live, repo)) == ["b"], J.missing_ratings(live, repo))
+    seen: list = []
+    no = SimpleNamespace(allowed=False, tier="ask", outcome="timed_out")
+    J.ask_ratings(backend=live, repo=repo, tier_of=lambda a: "ask",
+                  gate=lambda *a: seen.append(a) or no)
+    check("no yes, no change", (live / "jarvis_gate.py").read_bytes() == original)
+    check("the card names each rating it wants to add",
+          seen[0][0] == "change_own_config" and "* b: hard to undo, leaves this PC" in seen[0][2])
+    check("a loosened tier raises no card",
+          J.ask_ratings(backend=live, repo=repo, tier_of=lambda a: "auto",
+                        gate=lambda *a: seen.append(a)) == "the action is not tier ask"
+          and len(seen) == 1)
+    yes = SimpleNamespace(allowed=True, tier="ask", outcome="approved")
+    got = J.ask_ratings(backend=live, repo=repo, tier_of=lambda a: "ask",
+                        gate=lambda *a: yes)
+    ratings = J.read_ratings(live / "jarvis_gate.py")
+    check("a yes adds exactly the listed rating and keeps a copy of the old file",
+          got == "added 1" and ratings["a"][2] == "mine" and ratings["b"][0] == "hard"
+          and [p.read_bytes() for p in live.glob("jarvis_gate.py.before-ratings-*")]
+          == [original], (got, ratings))
+
+
+def t_a_failed_check_is_remembered_and_the_choice_is_honoured():
+    import jarvis_update as J
+    for choice in ("warn", "undo"):
+        root, repo, backend = _managed()
+        (repo / "backend" / "test_one.py").write_text("import one\n", encoding="utf-8")
+        J.change_setting({"on_failed_check": choice}, backend=backend)
+        code, said = _run_update(root, repo, backend, fail_suite="test_one.py")
+        prefs = J.update_preferences(backend)
+        if choice == "warn":
+            check("keep and warn: kept, and the problem is there in plain words",
+                  code == 0 and _is_new(backend)
+                  and "the one tests" in prefs["problem"]["plain"]
+                  and prefs["problem"]["undone"] is False, prefs)
+        else:
+            check("undo chosen: the old version is back",
+                  code == 1 and _is_old(backend) and prefs["problem"]["undone"] is True,
+                  said[-500:])
+
+
+def t_a_fix_raises_the_ordinary_card_once():
+    import jarvis_update as J
+    root = T._make_root()
+    live = _live(root)
+    R.write_problem(live, ["one"], version="0.2.2", commit="a" * 40, undone=True)
+    asked: list = []
+    kw = dict(backend=live, repo=root, ask=lambda body, note="": (
+        asked.append(note) or (202, {})))
+    check("the same release is not looked at",
+          J.offer_fix(published_now=lambda: {"version": "0.2.2"},
+                      check=lambda r, b: 0, **kw) == "nothing newer to look at")
+    check("a release that still fails raises nothing",
+          J.offer_fix(published_now=lambda: {"version": "0.2.3"},
+                      check=lambda r, b: 1, **kw) == "not shown to be fixed" and not asked)
+    J.offer_fix(published_now=lambda: {"version": "0.2.3"}, check=lambda r, b: 0, **kw)
+    J.offer_fix(published_now=lambda: {"version": "0.2.3"}, check=lambda r, b: 0, **kw)
+    check("a fixed one raises one card that says so",
+          len(asked) == 1 and "passes what failed last time" in asked[0], asked)
+
+    @contextmanager
+    def pin(repo_arg, **kwargs):
+        yield {"tree": Path(REPO), "commit": "b" * 40}
+
+    ran: list = []
+    check("the check runs the failed suite from the new release",
+          U.check_fix(root, live, say=lambda s: None, pin=pin,
+                      run=lambda *a: ran.append(a) or 0) == 2 and not ran)
+    R.write_problem(live, ["gate_egress"], version="0.2.2", commit="a" * 40, undone=True)
+    check("... and passes only when it passes",
+          U.check_fix(root, live, say=lambda s: None, pin=pin,
+                      run=lambda cmd, cwd, on_line: 0) == 0)
+    check("... and not when it fails",
+          U.check_fix(root, live, say=lambda s: None, pin=pin,
+                      run=lambda cmd, cwd, on_line: 1) == 1)
 
 
 def t_the_floor_always_runs_and_the_unknown_widens():

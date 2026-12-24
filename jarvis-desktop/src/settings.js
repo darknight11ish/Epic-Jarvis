@@ -306,6 +306,7 @@ const OPEN_READS = new Set([
   "get_hotkeys",
   "update_status",
   "backend_update_status",
+  "get_update_care",
   "get_security_settings",
   "supervisor_status",
   "get_second_card",
@@ -2769,7 +2770,49 @@ function paintUpdate(status) {
   paintUpdateState();
 }
 
+/** The update choice and the last failed check (JARVIS-API 158.6). */
+let updateCareReport = "";
+
+function paintUpdateCare(care) {
+  const box = $("update-care");
+  if (!box) return;
+  if (!care || typeof care !== "object" || !care.on_failed_check) {
+    box.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  $("update-care-choice").value = care.on_failed_check === "undo" ? "undo" : "warn";
+  const problem = care.problem && care.problem.plain ? care.problem : null;
+  updateCareReport = problem ? String(problem.report || problem.plain) : "";
+  $("update-care-problem").hidden = !problem;
+  $("update-care-problem").textContent = problem ? problem.plain : "";
+  $("update-care-copy").hidden = !problem;
+  $("update-care-stop-trim").hidden = care.trim_backups !== true;
+}
+
+async function loadUpdateCare(change) {
+  try {
+    paintUpdateCare(await invoke(change ? "set_update_care" : "get_update_care", change));
+  } catch (error) {
+    if (change) report($("update-care-status"), String(error.message || error), "bad");
+  }
+}
+
+$("update-care-choice")?.addEventListener("change", (event) =>
+  loadUpdateCare({ onFailedCheck: event.target.value }));
+$("update-care-stop-trim")?.addEventListener("click", () =>
+  loadUpdateCare({ stopTrimming: true }));
+$("update-care-copy")?.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(updateCareReport);
+    report($("update-care-status"), "Copied.", "good");
+  } catch (error) {
+    report($("update-care-status"), "Could not copy the report.", "bad");
+  }
+});
+
 async function loadUpdate() {
+  loadUpdateCare();
   try {
     paintUpdate(await invoke("update_status"));
   } catch (error) {

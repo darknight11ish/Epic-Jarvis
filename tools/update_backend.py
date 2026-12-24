@@ -4860,6 +4860,21 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
             # of the release's code, so the update is kept and said plainly.
             extras_failed = result["failed_names"]
             result = dict(result, ok=True, failed=False, unproven=True)
+        # THE OWNER'S CHOICE for a failed check that is not a safety check:
+        # keep the update and say so (the default), or undo it.
+        failed_rows = [row for row in (bounded_result or {}).get("checks", [])
+                       if not row["ok"]]
+        safety = [row["id"] for row in failed_rows if row.get("on_fail") == "undo"]
+        not_safety = [row["id"] for row in failed_rows if row.get("on_fail") != "undo"]
+        if (not_safety and not safety and attempt_mode == "safe" and route == "deploy"
+                and undo_lib.undo_on_failed_check(backend)):
+            _remember_problem(backend, not_safety, deployed, target_commit,
+                              undone=True, result=bounded_result)
+            say("")
+            say("DONE WITH PROBLEMS - do not trust this update yet")
+            undo("a check failed, and you chose to undo updates when that happens: "
+                 + ", ".join(not_safety[:3]))
+            return 1
         if not result["ok"]:
             if attempt_mode != "safe":
                 fell_back = True
@@ -4897,8 +4912,11 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
                     "files, but the checks did not prove the update, so the two "
                     "halves are not claimed to match.")
             say("DONE WITH PROBLEMS - do not trust this update yet")
-            bad = [row["id"] for row in (bounded_result or {}).get("checks", [])
-                   if not row["ok"] and row.get("on_fail") == "undo"]
+            bad = safety
+            _remember_problem(backend, safety or not_safety or result["failed_names"],
+                              deployed, target_commit,
+                              undone=route == "deploy" and bool(bad or bounded_result is None),
+                              result=bounded_result)
             if route == "deploy" and (bad or bounded_result is None):
                 undo("a required check failed: "
                      + ", ".join(bad or result["failed_names"][:3] or ["the check run"]))
@@ -5001,8 +5019,57 @@ def _update_locked(repo, backend, mode: str, *, requested_workers,
             record["state"] = undo_lib.KEPT
         record["undone_commit"] = ""
         undo_lib.write_record(backend, record)
+        if extras_failed:
+            _remember_problem(backend, not_safety, deployed, target_commit,
+                              undone=False, result=bounded_result)
+        else:
+            undo_lib.clear_problem(backend)
         prune_old_backups(backend, say=say)
         return 0
+
+
+def _remember_problem(backend, checks, deployed, commit, *, undone, result) -> None:
+    """Keep what failed, so the apps can explain it and a fix can be spotted."""
+    lines = [f"{row.get('id')}: {row.get('detail')}" for row in
+             ((result or {}).get("checks") or []) if not row.get("ok", True)]
+    undo_lib.write_problem(backend, [str(c) for c in checks],
+                           version=str((deployed or {}).get("version") or ""),
+                           commit=commit or str((deployed or {}).get("ref") or ""),
+                           undone=undone, lines=lines)
+
+
+def check_fix(repo, backend, *, say=print, run=None, pin=None) -> int:
+    """0 when the newest release passes the checks that failed last time.
+
+    It runs those suites from a clean copy of that release and changes nothing.
+    1 when they still fail, 2 when it cannot tell (nothing remembered, the same
+    release, or a failed check that only an installed update can run).
+    """
+    problem = undo_lib._read_dict(Path(backend) / undo_lib.PROBLEM_REL)
+    suites = [f"test_{name}.py" for name in problem.get("checks") or []]
+    if not suites:
+        say("CHECK FIX: nothing is remembered as failed.")
+        return 2
+    with (pin or deploy_source)(repo, say=say) as source:
+        tree = Path(source.get("tree") or repo)
+        commit = str(source.get("commit") or "")
+        if not commit or commit == problem.get("commit"):
+            say("CHECK FIX: there is no newer release to look at.")
+            return 2
+        missing = [s for s in suites if not (tree / "backend" / s).is_file()]
+        if missing:
+            say("CHECK FIX: that check cannot be run before installing: "
+                + ", ".join(missing))
+            return 2
+        for suite in suites:
+            code = _call(run or _run, [sys.executable, "-B",
+                                       str(tree / "backend" / "run_suites.py"), suite],
+                         tree, say)
+            if code != 0:
+                say(f"CHECK FIX: {suite} still fails.")
+                return 1
+    say("CHECK FIX: the newest release passes what failed last time.")
+    return 0
 
 
 def _deploy_wrote_nothing(report: dict) -> bool:
@@ -5012,8 +5079,14 @@ def _deploy_wrote_nothing(report: dict) -> bool:
 
 
 def prune_old_backups(backend, *, say=print) -> None:
-    """After an update that worked: keep the newest backups, delete the rest."""
-    got = undo_lib.prune_backups(backend)
+    """After an update that worked: trim old backups, if the owner agreed to that.
+
+    Without that yes nothing is deleted; the running backend asks for it with a
+    card (jarvis_update.py).
+    """
+    if not undo_lib.trim_approved(backend):
+        return
+    got = undo_lib.trim_backups(backend, undo_lib.trim_plan(backend)["remove"])
     if got["deleted"]:
         say(f"BACKUPS: removed {len(got['deleted'])} old update backup folder(s), "
             f"kept the newest {got['kept']}.")
@@ -6110,7 +6183,7 @@ def parse_args(argv) -> dict:
     read by the owner, so they are written like the rest of the card's words."""
     out = {"mode": DEFAULT_MODE, "workers": None, "modes_json": False,
            "restore_lane": False, "full_proof": False,
-           "rollback": False, "confirm": False,
+           "rollback": False, "confirm": False, "check_fix": False,
            "no_restart": False,
            "repo": None, "backend": None, "timings": None,
            "previous_release": None, "ref": None}
@@ -6126,8 +6199,8 @@ def parse_args(argv) -> dict:
         if word == "--restore-lane":
             out["restore_lane"] = True
             continue
-        if word in ("--rollback", "--confirm"):
-            out[word[2:]] = True
+        if word in ("--rollback", "--confirm", "--check-fix"):
+            out[word[2:].replace("-", "_")] = True
             continue
         if word == "--full-proof":
             out["full_proof"] = True
@@ -6242,6 +6315,8 @@ def main(argv=None, *, say=print, run=_run, restart_fn=None) -> int:
             return rollback_by_hand(args["backend"], say=say)
         if args["confirm"]:
             return confirm_start(args["repo"], args["backend"], say=say)
+        if args["check_fix"]:
+            return check_fix(args["repo"], args["backend"], say=say)
         mode_spec(args["mode"])            # unknown mode refused before anything
         if args["modes_json"]:
             # A READ-ONLY question ("what modes are there, and what do they

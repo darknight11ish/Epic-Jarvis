@@ -788,6 +788,10 @@ class JarvisApi(
     suspend fun updateRequest(): ApiResult<JsonObject> =
         postExplained(PhoneUpdate.REQUEST_PATH, PhoneUpdate.REQUEST_BODY)
 
+    /** `POST /api/update/setting` - [PhoneUpdate.choiceBody] or the stop-trimming body. */
+    suspend fun updateSetting(body: String): ApiResult<JsonObject> =
+        postExplained(PhoneUpdate.SETTING_PATH, body)
+
 
     // ------------------------------------------------------------ notes ----
 

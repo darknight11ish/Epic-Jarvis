@@ -211,6 +211,7 @@ pub mod todo_carryover;
 pub mod tray;
 pub mod tutorials;
 pub mod update;
+pub mod update_care;
 pub mod update_progress;
 pub mod update_window;
 pub mod vision;
@@ -1984,6 +1985,8 @@ pub fn run() {
             update::update_both,
             update::restart_app,
             backend_update::backend_update_status,
+            update_care::get_update_care,
+            update_care::set_update_care,
             backend_update::set_update_folders,
             hotkeys::get_hotkeys,
             hotkeys::set_hotkeys,

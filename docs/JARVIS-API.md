@@ -31922,7 +31922,8 @@ same updater itself after the yes - `backend/jarvis_update.py`, documented in
 section 226.4 below: `scripts/update-jarvis.ps1` in a detached helper, holding
 the shared `update-in-progress.lock` so the two roads cannot patch at once.
 
-**What deliberately does not exist.** No route downloads an installer, no page
+**What deliberately does not exist** (see 158.6 for the one card the backend now
+raises unasked)**.** No route downloads an installer, no page
 may start one (the HUD window still holds no update command in
 `capabilities/hud.json`), no timer or startup path reaches it, and the chat's
 "do it now" is still only the card.
@@ -31964,6 +31965,30 @@ same phases and one plain sentence, and both apps already show it.
   proven.
 * **After a restart** the `AFTER RESTART:` line says whether one question to the
   model was answered and whether the two versions match. It is a report only.
+
+### 158.6 A failed check, old update copies, missing ratings (added 2026-12-24)
+
+`GET /api/update/status` also carries `on_failed_check` (`"warn"` or `"undo"`),
+`trim_backups` (bool) and `problem` (null, or `{plain, report, version,
+undone}`). `POST /api/update/setting` takes `{"on_failed_check": ...}`,
+`{"trim_backups": false}` (off only) or `{"ask_again": true}`. Chat: "set
+failed update checks to undo". Safety checks always undo, whatever is chosen.
+
+In an installed, deploy-managed backend a background pass (two minutes after
+start, then every six hours) may raise, one at a time:
+
+* **`change_own_config`** - "Add N missing approval ratings": lists each one;
+  a yes appends exactly those to `jarvis_gate.py`, keeping a copy. No existing
+  rating or tier changes. They apply at the next start.
+* **`delete_file`** - "Delete N old update copies, and keep trimming them?":
+  keeps the newest 10 and everything from the last 14 days. The card says the
+  yes is remembered and later updates trim without asking.
+* **`desktop_update`** - the ordinary update card, when a newer release passes
+  the check that failed last time (run from a clean copy of that release first).
+  Once per release. Only a failed test suite can be checked this way.
+
+Nothing is approved, installed or deleted without the yes. A "no" is remembered;
+a card that timed out is offered again after a restart or the next pass.
 
 ## 159. The Anti-Slop filter: three routes, a card on the desktop and three controls on the phone (added 2026-10-28)
 

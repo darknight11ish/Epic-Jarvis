@@ -993,6 +993,8 @@ fn main() {
             // startup path and no setting can call any of these three.
             "update_both",
             "backend_update_status",
+            "get_update_care",
+            "set_update_care",
             "set_update_folders",
             // The version handshake (2026-11-03, the owner's ask that an
             // Update press leaves both halves in step): this executable's

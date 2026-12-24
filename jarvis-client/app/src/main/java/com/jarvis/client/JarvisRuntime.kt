@@ -8042,6 +8042,15 @@ object JarvisRuntime {
         )
     }
 
+    /** Saves one update choice on the PC. Null when saved, else why not. */
+    suspend fun saveUpdateChoice(body: String): String? {
+        actionBlocker()?.let { return it }
+        return when (val r = api.updateSetting(body)) {
+            is ApiResult.Failed -> describe(r.error)
+            is ApiResult.Ok -> (r.value["error"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+        }
+    }
+
     /**
      * Ask the PC for the update. ONE approval card is raised there; nothing is
      * downloaded or changed before the owner approves it. A stale link is held

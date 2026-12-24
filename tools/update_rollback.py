@@ -4,8 +4,8 @@ The deploy tool (tools/reconcile_live_backend.py) already keeps a copy of every
 file it overwrites, in a `_jarvis-deploy-backup-tool-<stamp>` folder with a
 `_journal.json` naming each one. This module is what USES that copy on its own:
 `tools/update_backend.py` calls it when a required check fails, or when the new
-backend does not come back after its restart. It also prunes the oldest of those
-folders after an update that worked.
+backend does not come back after its restart. It also trims the oldest of those
+folders, only after the owner has said yes on the card that asks.
 
 WHAT A RESTORE WILL AND WILL NOT TOUCH
   - Only paths the deploy's own journal names, plus the look spec when this run
@@ -33,6 +33,7 @@ import json
 import os
 import re
 import shutil
+from datetime import datetime, timedelta
 from pathlib import Path
 
 #: Written by tools/reconcile_live_backend.py (its BACKUP_PREFIX / JOURNAL_NAME).
@@ -51,8 +52,9 @@ MARKERS = ("SOURCE-COMMIT", "VERSION", "DEPLOY-MANIFEST")
 #: Data and settings. Never restored over, whatever a journal says.
 DATA_SUFFIXES = (".db", ".sqlite", ".sqlite3", ".db-wal", ".db-shm", ".jsonl",
                  ".toml", ".env", ".key", ".pem", ".log")
-#: How many deploy backup folders stay after a successful update.
+#: What a trim keeps: the newest few, and everything from the last two weeks.
 KEEP_BACKUPS = 10
+KEEP_DAYS = 14
 
 #: Record states.
 APPLYING = "applying"              # files are being written or checked
@@ -332,21 +334,29 @@ def _drop_bytecode(live: Path, paths: list) -> None:
                 pass
 
 
-def prune_backups(backend, *, keep: int = KEEP_BACKUPS) -> dict:
-    """Delete the oldest deploy backup folders, keeping the newest `keep`.
+def backup_day(name: str) -> "datetime | None":
+    """When a deploy backup was made, from the stamp in its name."""
+    try:
+        return datetime.strptime(name[len(BACKUP_PREFIX):], "%Y%m%d-%H%M%S")
+    except ValueError:
+        return None
 
-    A folder is deleted only when ALL of this is true: its name is exactly the
+
+def trim_plan(backend, *, keep: int = KEEP_BACKUPS, days: int = KEEP_DAYS,
+              now=None) -> dict:
+    """Which old deploy backup folders a trim would delete. Deletes nothing.
+
+    A folder is listed only when ALL of this is true: its name is exactly the
     deploy tool's prefix plus its date stamp; it is a real folder, not a link to
-    somewhere else; it holds that tool's journal; and the current record does
-    not point at it. Anything else in the backend folder is left alone.
-    Returns {"deleted", "failed", "kept"}.
+    somewhere else; it holds that tool's journal; the current record does not
+    point at it; it is not one of the newest `keep`; and it is older than `days`
+    days. Returns {"remove": [names, oldest first], "kept": count, "bytes": n}.
     """
     live = Path(backend)
-    shape = re.compile(re.escape(BACKUP_PREFIX) + r"\d{8}-\d{6}\Z")
     ours = []
     for name in backup_folders(live):
         folder = live / name
-        if not shape.match(name) or os.path.islink(folder):
+        if backup_day(name) is None or os.path.islink(folder):
             continue
         if os.path.realpath(folder) != os.path.join(os.path.realpath(live), name):
             continue                                # a junction points elsewhere
@@ -357,12 +367,112 @@ def prune_backups(backend, *, keep: int = KEEP_BACKUPS) -> dict:
         if isinstance(doc, dict) and isinstance(doc.get("entries"), list):
             ours.append(name)
     in_use = set(read_record(live).get("backups") or [])
-    old = [n for n in ours[:max(0, len(ours) - max(1, keep))] if n not in in_use]
-    out = {"deleted": [], "failed": [], "kept": len(ours) - len(old)}
-    for name in old:
+    cutoff = (now or datetime.now()) - timedelta(days=days)
+    remove = [n for n in ours[:max(0, len(ours) - max(1, keep))]
+              if n not in in_use and backup_day(n) < cutoff]
+    size = 0
+    for name in remove:
+        for root, _dirs, files in os.walk(live / name):
+            for leaf in files:
+                try:
+                    size += os.lstat(os.path.join(root, leaf)).st_size
+                except OSError:
+                    pass
+    return {"remove": remove, "kept": len(ours) - len(remove), "bytes": size}
+
+
+def trim_backups(backend, names, *, now=None) -> dict:
+    """Delete the folders in `names` that a fresh plan still lists. For good."""
+    live = Path(backend)
+    plan = trim_plan(live, now=now)
+    out = {"deleted": [], "failed": [], "kept": plan["kept"]}
+    for name in plan["remove"]:
+        if name not in set(names):
+            continue
         try:
             shutil.rmtree(live / name)
             out["deleted"].append(name)
         except OSError:
             out["failed"].append(name)
     return out
+
+
+# --------------------------------------------------------------------------
+#   What the owner chose, and what failed last time
+# --------------------------------------------------------------------------
+#
+# Both live in the backend folder, so the updater (run from the program folder)
+# and the running backend (jarvis_update.py) read the same two files.
+
+SETTINGS_REL = Path("_jarvis-logs") / "update-settings.json"
+PROBLEM_REL = Path("_jarvis-logs") / "update-problem.json"
+
+
+def _read_dict(path: Path) -> dict:
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def read_settings(backend) -> dict:
+    return _read_dict(Path(backend) / SETTINGS_REL)
+
+
+def undo_on_failed_check(backend) -> bool:
+    """False unless the owner chose "undo the update". The default keeps it."""
+    return read_settings(backend).get("on_failed_check") == "undo"
+
+
+def trim_approved(backend) -> bool:
+    """True only after the owner said yes on the card that asks for it."""
+    return read_settings(backend).get("trim_backups") is True
+
+
+def plain_check(check: str) -> str:
+    """A failed check's id in plain words."""
+    known = {"py_compile": "the new program files can be read by Python",
+             "imports": "every new module loads",
+             "live_hud": "Atlas starts and answers",
+             "egress": "nothing can leave this PC without a card",
+             "look_spec": "the face's look file matches this release",
+             "config": "your settings file can be read"}
+    if check in known:
+        return known[check]
+    name = check[len("test_"):] if check.startswith("test_") else check
+    name = name[:-3] if name.endswith(".py") else name
+    return f"the {name.replace('_', ' ')} tests"
+
+
+def write_problem(backend, checks: list, *, version: str, commit: str,
+                  undone: bool, lines=()) -> None:
+    """Remember a failed check, with words a person can read or send on."""
+    what = ", ".join(plain_check(c) for c in checks[:6]) or "a check"
+    plain = (f"The update to {version or 'the new version'} failed this: {what}. "
+             + ("It was undone, so you are on the version before." if undone else
+                "It was kept, but that part is not proven to work."))
+    home = str(Path.home())
+    detail = "\n".join(str(line) for line in list(lines)[-30:])
+    detail = detail.replace(str(Path(backend)), "<backend>").replace(home, "<home>")
+    report = (f"Atlas update problem\nVersion: {version or 'unknown'} "
+              f"(commit {commit[:12] or 'unknown'})\nUndone: {'yes' if undone else 'no'}\n"
+              f"Failed: {', '.join(checks) or 'unknown'}\n{plain}\n\n{detail}".rstrip())
+    old = _read_dict(Path(backend) / PROBLEM_REL)
+    path = Path(backend) / PROBLEM_REL
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(
+            {"checks": list(checks), "version": version, "commit": commit,
+             "undone": undone, "plain": plain, "report": report,
+             "asked_version": old.get("asked_version") or ""}, indent=1),
+            encoding="utf-8")
+    except OSError:
+        pass
+
+
+def clear_problem(backend) -> None:
+    try:
+        (Path(backend) / PROBLEM_REL).unlink()
+    except OSError:
+        pass

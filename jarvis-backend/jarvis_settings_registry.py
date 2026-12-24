@@ -6631,6 +6631,21 @@ def set_recall_total(value, *, peer=None, local=None) -> Outcome:
     return _say(code, out)
 
 
+def set_update_check_failure(value: str, *, peer=None, local=None) -> Outcome:
+    """What the updater does when a check that is not a safety check fails."""
+    try:
+        import jarvis_update as U
+        code, out = U.change_setting({"on_failed_check": value})
+    except Exception as exc:                # noqa: BLE001 - said, never swallowed
+        return Outcome(False, "That could not be saved "
+                              f"({type(exc).__name__}), so nothing was changed.")
+    return _say(code, out, on_ok=(
+        "Saved. If an extra check fails after an update, the update is undone."
+        if value == "undo" else
+        "Saved. If an extra check fails after an update, it is kept and you are "
+        "told. A failed safety check always undoes it."))
+
+
 CHOICE_SETTINGS: tuple = (
     # Model auto-pick's override and its return time (2026-12-13). The values
     # are jarvis_limits rows (`[model_pick] pin` / `idle_minutes`).
@@ -7156,6 +7171,18 @@ CHOICE_SETTINGS: tuple = (
         "About card, pinned facts and found facts together (2000, 4000, 6000, "
         "8000 or 12000)",
     ),
+    # The update's one choice (2026-12-24). Cardless either way: a failed SAFETY
+    # check is always undone, whatever this says.
+    ChoiceSetting(
+        "update_check_failure",
+        ("what happens when an update check fails", "when an update check fails",
+         "failed update checks", "the failed update check setting"),
+        "updates", {"keep": "warn", "keep and warn": "warn", "warn": "warn",
+                    "warn me": "warn", "undo": "undo", "undo the update": "undo",
+                    "roll back": "undo", "rollback": "undo"},
+        set_update_check_failure,
+        "what happens when an extra check fails after an update: keep it and warn "
+        "(the starting choice), or undo the update"),
 )
 
 

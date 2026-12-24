@@ -29407,7 +29407,16 @@ def _update_words(kind: str, state: str, f: dict) -> Result:
 def _update_answer(kind: str, desktop, fetch=None) -> Result:
     """The check's own answer. `kind` is "update_ask" or "update_notes"."""
     state, f = _update_facts(desktop, fetch=fetch)
-    return _update_words(kind, state, f)
+    answer = _update_words(kind, state, f)
+    try:
+        import jarvis_update
+        problem = jarvis_update.update_preferences().get("problem")
+    except Exception:                                   # noqa: BLE001
+        problem = None
+    if problem:
+        answer = Result(f"{answer.reply} {problem['plain']} Settings, then Updates, "
+                        "has a report you can copy.", kind)
+    return answer
 
 
 def _update_tier(action: str) -> str:
