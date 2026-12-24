@@ -1362,6 +1362,7 @@ mod tests {
             "knight",
             "moonherald",
             "vanguard",
+            "made",
         ] {
             assert!(has_face(id), "the spec has no face {id}");
         }

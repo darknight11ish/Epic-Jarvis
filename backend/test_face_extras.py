@@ -247,7 +247,7 @@ check("the orb starts off, and every skin tone starts as they were drawn",
       FE.DEFAULTS["orb"] is False and all(FE.DEFAULTS["skin_" + f] == "own" for f in FE.PEOPLE) and len(FE.PEOPLE) == 7)
 rows = {o["id"]: o for o in FE.view()["options"]}
 check("an app is told which faces those options are for",
-      rows["orb"]["faces"] == list(FE.CHARACTERS) and rows["skin_whiz"]["faces"] == ["whiz"] and "faces" not in rows["item"])
+      rows["orb"]["faces"] == [*FE.CHARACTERS, "made"] and rows["skin_whiz"]["faces"] == ["whiz"] and "faces" not in rows["item"])
 check("thirty tones, each with a swatch of its own",
       len({c["swatch"] for c in rows["skin_whiz"]["choices"][1:]}) == 30
       and all(len(c["swatch"]) == 7 for c in rows["skin_whiz"]["choices"][1:]) and rows["skin_whiz"]["choices"][0]["swatch"] == "")

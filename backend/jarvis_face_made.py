@@ -350,7 +350,7 @@ def drawing(m: dict) -> dict:
             "stance": m["stance"], "moves": list(m["moves"]), "frame": [round(1 / max((high + .93) / 1.80, .92), 5), round((high - .93) / 2 + .07, 5)],
             "wear": r["wear"], "cannot": sorted(cannot_wear(m)), "home": m["place"],
             # For the flat drawing a PC with no working graphics card shows.
-            "flat": {"f": c["top"], "d": c["trim"], "m": skin, "h": c["hair"] if h.get("skin") and r["hair"] != "none" else "", "e": c["eye"]}}
+            "flat": {"f": c["top"], "d": c["trim"], "m": skin, "b": skin, "h": c["hair"] if h.get("skin") and r["hair"] != "none" else "", "e": c["eye"]}}
 
 
 # ------------------------------------------------------------------ the store --
@@ -1263,7 +1263,8 @@ def about(what: str) -> str:
                 "This head has no skin tone, but its color is yours: say \"make your fur gray\"." if HEADS[m["head"]]["d"] == "beast" else
                 "This head has no skin tone, but its color is yours: say \"make your helmet blue\".")
     if what == "orb":
-        return "The character you made keeps its hands free. The orb is for the fifteen characters and the animals."
+        on = _extras().options()["orb"]
+        return f"It can hold a glowing orb. It is {'on' if on else 'off'} now. Say \"{'lose the orb' if on else 'hold the orb'}\"."
     if what == "item":
         no = cannot_wear(m)
         return "It can wear " + _and([_called("wear", w) for w in WEARS if w != "none" and w not in no]) + "." + (" " + next(iter(no.values())) if no else "")

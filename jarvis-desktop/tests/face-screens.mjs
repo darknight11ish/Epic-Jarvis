@@ -36,13 +36,13 @@ const check = async (name, fn) => {
 
 await check("the fifteen are in the spec, the pose code and the Face studio's options, in one order", () => {
   const spec = JSON.parse(fs.readFileSync(path.join(SRC, "jarvis-visual-spec.json"), "utf8"));
-  assert.deepEqual(spec.faces.map((f) => f.id).slice(-15), FIFTEEN);
+  assert.deepEqual(spec.faces.map((f) => f.id).slice(-16), [...FIFTEEN, "made"]);
   assert.deepEqual(Object.keys(C.species).filter((k) => C.species[k].council), FIFTEEN);
   const studio = JSON.parse(fs.readFileSync(path.join(HERE, "fixtures", "face-extras.json"), "utf8"));
   const view = studio.view || studio;
   const orb = view.options.find((o) => o.id === "orb");
   assert.equal(orb.value, false, "the orb starts off");
-  assert.deepEqual(orb.faces, FIFTEEN);
+  assert.deepEqual(orb.faces, [...FIFTEEN, "made"]);
   const skins = view.options.filter((o) => o.id.startsWith("skin_"));
   assert.equal(skins.length, 7, "the seven people");
   for (const o of skins) assert.equal(o.choices.filter((c) => /^#[0-9a-f]{6}$/i.test(c.swatch || "")).length, 30, o.id);

@@ -278,7 +278,7 @@ OPTIONS = (
     Option("orb", "person", "Hold a glowing orb",
            "In the color of what Atlas is doing, as the animals do. Off, their hands are free.",
            "switch", False, (), ("orb", "glowing orb", "holding an orb", "holding the orb", "characters orb"),
-           ("the characters hold their orb now", "the orb is put away"), faces=tuple(CHARACTERS)),
+           ("the characters hold their orb now", "the orb is put away"), faces=(*CHARACTERS, "made")),
     *(_skin(f) for f in PEOPLE),
 
     Option("by_work", "choose", "What Atlas is doing", "Reading, looking things up, code, a focus session, planning a trip.",
@@ -1474,7 +1474,7 @@ def _aside(body: dict, who: str) -> str:
         who = key[5:]
     if who and who != face and who in MOVES:
         return f" {_title(who)[0].upper() + _title(who)[1:]} is not the face right now: say \"be {_title(who)}\" to see it."
-    if key == "orb" and face and face not in CHARACTERS:
+    if key == "orb" and face and face not in CHARACTERS and face != "made":
         return (f" That is for the fifteen characters. {_title(face)[0].upper() + _title(face)[1:]} "
                 + ("always has its own." if face in ANIMALS else "holds none."))
     if key in ("item", "place") and face and face not in MOVES and face != "made" and body[key] != "none":

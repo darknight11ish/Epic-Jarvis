@@ -77,6 +77,13 @@ OWN = {"redpanda": "leafcrown", "monkey": "garland", "pygmyowl": "gradcap", "sea
        "steward": "bowtie", "archivist": "gradcap", "navigator": "bell", "oracle": "garland", "prism": "starfish",
        "knight": "crown", "breakwater": "crown", "keystone": "garland", "diver": "lily", "whiz": "propeller",
        "moonherald": "starfish", "rainmaker": "bell", "headliner": "bowtie", "olympian": "garland", "vanguard": "bell"}
+# The owner's own character (critters/made/, 2026-12-24): its parts, which each
+# app joins for the mix the PC sends (backend/jarvis_face_made.py). The phone's
+# tests check its joins and its poses against the desktop's (OUT_MADE_GOLDEN).
+MADE = CRITTERS / "made"
+MADE_JS = ROOT / "jarvis-desktop" / "src" / "critter-made.js"
+OUT_MADE_JS = ROOT / "jarvis-desktop" / "src" / "critters-made-gen.js"
+OUT_MADE_PHONE = OUT_WEAR_PHONE.with_name("critter-made.json")
 OUT_KT = (ROOT / "jarvis-client" / "app" / "src" / "main" / "java" / "com" / "jarvis"
           / "client" / "face" / "CritterShaders.kt")
 OUT_GOLDEN = (ROOT / "jarvis-client" / "app" / "src" / "test" / "resources"
@@ -88,6 +95,7 @@ OUT_ZS = OUT_GOLDEN.with_name("critter-zs-golden.json")
 # frame pacer on both apps reads: one line of 0s and 1s per animal, four
 # samples a second over the first 320 seconds and around a day-long clock.
 OUT_BUSY = OUT_GOLDEN.with_name("critter-busy-golden.json")
+OUT_MADE_GOLDEN = OUT_GOLDEN.with_name("critter-made-golden.json")
 
 # The desktop (WebGL) copy of each face is marched with MORE steps than the
 # phone's (`MARCH_STEPS` in jarvis-desktop/critters/<face>.sksl, which Android's
@@ -899,6 +907,28 @@ def council_wear(shared, fits, items, lens, tail, tight):
             "item": {k: tight(v) for k, v in own_items.items()}, "tail": tight(skull + t), "tint": tints}
 
 
+# The ten ready-made characters: each one's joined drawing (its length and a
+# checksum) and its pose in every state and every move.
+MADE_NODE = r"""
+for (const f of process.argv.slice(1)) if (!f.endsWith('critter-made.js')) require(f);
+let text = ''; process.stdin.on('data', (d) => text += d).on('end', () => {
+  const { parts, drawings, items } = JSON.parse(text);
+  globalThis.JARVIS_MADE_PARTS = parts; require(process.argv[process.argv.length - 1]);
+  const M = globalThis.CritterMade, C = globalThis.CritterPose;
+  const sum = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return [s.length, h]; };
+  const STATES = ['idle', 'listening', 'thinking', 'speaking', 'approval', 'standby', 'error', 'banked'], out = [];
+  drawings.forEach((d, n) => {
+    M.set(d); const sp = C.species.made, poses = [];
+    const at = (st, t, opts) => { const P = sp.pose(st, st, 9, t, st === 'speaking' ? 0.4 : 0, {}, {}, opts); poses.push({ state: st, t, opts, P, U: sp.uniforms(P, null) }); };
+    for (const st of STATES) { at(st, 12.9 + n, {}); at(st, 31.4 + n, { orb: 1 }); }
+    for (let k = 0; k < sp.trickLens.length; k++) if (k < 3 || n === 1) for (const x of [0.3, 0.5, 0.7]) at('idle', 40, { trick: [k, sp.trickLens[k] * x] });
+    out.push({ drawing: d, source: sum(M.source(d, d.steps)), worn: sum(M.wearing(d, items.beanie)), key: M.keyOf(d), frames: [44, 96, 200, 600].map((s) => M.frame(s)), poses });
+  });
+  process.stdout.write(JSON.stringify(out, (k, v) => typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v) + '\n');
+});
+"""
+
+
 def wear_whole(w, animal, item, glsl):
     """One animal's one item as a whole shader: the join both apps make."""
     main = (GLSL_MAIN if glsl else AGSL_MAIN).replace("critter(p)", "wearing(p)")
@@ -908,6 +938,31 @@ def wear_whole(w, animal, item, glsl):
     else:
         text = w["base"][animal] + w["item"][item] + w["tail"]
     return (GLSL_HEAD if glsl else "") + text + main
+
+
+def made():
+    """The parts a made character is joined from, as both apps are given them."""
+    def text(name):
+        return tight((CRITTERS / name).read_text(encoding="utf-8"))
+
+    kit = (MADE / "kit.sksl").read_text(encoding="utf-8")
+    parts = {m.group(1).strip(): tight(re.sub(r"^//@include [^\n]*\n", "", m.group(2), flags=re.M))
+             for m in re.finditer(r"^//@part ([^\n]+)\n(.*?)(?=^//@(?:part|done))", kit, re.M | re.S)}
+    tail = wear()["council"]["tail"]
+    # A made head can be any size: what sits on it is scaled with it.
+    for old, new in (("float d = itemAt(h, S, q, T) * W_S;", "float d = itemAt(h, S, q, T) * W_S * (ITEM_ON_HEAD > 0.5 ? uBuild.w : 1.0);"),
+                     ("itemAt(h, 0.0, q, wTorso(q))) * W_S;", "itemAt(h, 0.0, q, wTorso(q))) * W_S * (ITEM_ON_HEAD > 0.5 ? uBuild.w : 1.0);"),
+                     ("float3 c = uNeck + (HC.y + 0.08 * W_S) * uHeadR1;", "float3 c = uNeck + (HC.y + 0.08 * W_S) * uBuild.w * uHeadR1;"),
+                     ("sphereSpan(ro, rd, c, W_S)", "sphereSpan(ro, rd, c, W_S * uBuild.w)")):
+        if tail.count(old) != 1:
+            sys.exit(f"made: expected once in the wardrobe's end: {old}")
+        tail = tail.replace(old, new)
+    sys.path.insert(0, str(ROOT / "backend"))
+    import jarvis_face_made as M
+    drawings = [M.drawing(M.whole(p)) for p in M.READY]
+    end = FUR.sub("", (CRITTERS / "common_tail.sksl").read_text(encoding="utf-8"))
+    return {"head": text("common_head.sksl"), "frame": text("council_frame.sksl"), "toon": text("council_toon.sksl"),
+            "human": text("council_human.sksl"), "parts": parts, "tail": tight(end), "wearTail": tail, "first": drawings[0]}, drawings
 
 
 def build():
@@ -982,7 +1037,18 @@ def build():
     drift = subprocess.run(["node", "-e", DRIFT_NODE, *pose_files],
                            input=json.dumps({"times": DRIFT_TIMES, "ahead": AHEAD_STEPS}),
                            capture_output=True, text=True, check=True)
-    return {OUT_JS: js, OUT_COUNCIL_JS: js_council, OUT_WEAR_JS: js_wear, OUT_WEAR_PHONE: phone_wear, OUT_KT: kt, OUT_GOLDEN: res.stdout, OUT_ZS: zs.stdout, OUT_BUSY: busy.stdout, OUT_DRIFT: drift.stdout}
+    m, drawings = made()
+    for t in (*m["parts"].values(), m["head"], m["tail"]):
+        if '"""' in t or "$" in t:
+            sys.exit("critters/made: no triple quote or dollar sign in a part")
+    js_made = (
+        "// GENERATED by tools/gen_critters.py from jarvis-desktop/critters/made/kit.sksl and the shared pieces.\n"
+        "// Do not edit: edit the .sksl and re-run `python3 tools/gen_critters.py`.\n"
+        "window.JARVIS_MADE_PARTS = Object.freeze(" + json.dumps(m, indent=1) + ");\n"
+    )
+    made_gold = subprocess.run(["node", "-e", MADE_NODE, *pose_files, str(MADE_JS)], input=json.dumps({"parts": m, "drawings": drawings, "items": w["item"]}),
+                               capture_output=True, text=True, check=True)
+    return {OUT_MADE_JS: js_made, OUT_MADE_PHONE: json.dumps(m, indent=1) + "\n", OUT_MADE_GOLDEN: made_gold.stdout, OUT_JS: js, OUT_COUNCIL_JS: js_council, OUT_WEAR_JS: js_wear, OUT_WEAR_PHONE: phone_wear, OUT_KT: kt, OUT_GOLDEN: res.stdout, OUT_ZS: zs.stdout, OUT_BUSY: busy.stdout, OUT_DRIFT: drift.stdout}
 
 
 def main():
