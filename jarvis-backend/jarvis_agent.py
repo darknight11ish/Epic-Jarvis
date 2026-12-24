@@ -26133,6 +26133,10 @@ class _ClaimGate:
             kept, dropped = chunk, 0
         self.dropped += dropped
         try:
+            kept = _retract_search_claim(kept, self.steps)
+        except Exception:                                  # noqa: BLE001
+            pass
+        try:
             import jarvis_claims as _JC_cloud
             kept, _ = _JC_cloud.strip_cloud_promise(kept)
             kept, _ = _JC_cloud.strip_task_recap(kept)
@@ -26506,6 +26510,29 @@ def _search_claim_line(text: str, steps: list) -> str:
             if words.search(said) and not _ran_any(steps, backing):
                 return _SEARCH_CORRECTION[label]
     return ""
+
+
+#: A sentence that is NOTHING BUT a claim to have looked: "I checked my memory
+#: just now." (field test of 2026-12-23). A correction under it left the owner
+#: reading both, so the sentence itself is replaced. A sentence that also says
+#: something else is kept and only corrected, as before.
+_BARE_SEARCH_CLAIM = re.compile(
+    r"(?P<lead>(?:^|(?<=[.!?\n]))[ \t]*)i(?:'ve|\s+have)?(?:\s+just)?\s+"
+    r"(?:checked|searched|looked\s+(?:in|through))\s+(?:my|your|the)\s+"
+    r"(?P<where>memory|records?|saved\s+facts?|notes?)(?:\s+just\s+now)?[ \t]*[.!](?=\s|$)",
+    re.I)
+
+
+def _retract_search_claim(text: str, steps: list) -> str:
+    """`text` with each bare, unbacked "I checked my memory" replaced by the truth."""
+    def fix(m):
+        notes = m.group("where").lower().startswith("note")
+        backing = ("notes_search", "my_files") if notes else ("memory_search",)
+        if _ran_any(steps, backing):
+            return m.group(0)
+        where = "your notes" if notes else "my saved memory"
+        return f"{m.group('lead')}I have not searched {where} for this."
+    return _BARE_SEARCH_CLAIM.sub(fix, text or "")
 
 
 def _guide_claim_line(text: str, steps: list) -> str:
