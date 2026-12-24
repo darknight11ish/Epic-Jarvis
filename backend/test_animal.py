@@ -423,12 +423,14 @@ def t_per_device_goes_in_the_header():
               and "this device only" in r.reply, (r and r.reply, rf))
     check("the PC stored nothing for them", AN.values() == before
           and not AN.settings_path().exists())
-    for phrase in ("raise the quality", "lower the frame rate", "turn down the resolution",
-                   "set the resolution to 1080", "set the frame rate to 60"):
+    for phrase in ("raise the quality", "turn down the resolution", "set the resolution to 1080",
+                   "set the frame rate of the video to 60"):
         r = go(phrase)
         check(f"{phrase!r} names no animal: not an animal request",
               r is None or not str(r.intent).startswith("animal"), r and r.intent)
-    for phrase, change in (("lower the animal's frame rate", "less_smooth"),
+    # A frame rate is only the face's in Atlas, so it needs no name (2026-12-24).
+    for phrase, change in (("lower the animal's frame rate", "less_smooth"), ("lower the frame rate", "less_smooth"),
+                           ("set the frame rate to 60", "frame_rate:60"),
                            ("turn up the robot's quality", "sharper"),
                            ("raise the sharpness", "sharper")):
         r = go(phrase)

@@ -183,6 +183,83 @@ for text in ("turn on the face's battery saver", "make the face glow less", "hid
     r = say(text)
     check(f"on the PC, \"{text}\" says it is the phone's and what to say instead", not r.face_tuning and "phone" in r.reply and "say" in r.reply.lower(), r.reply)
 
+# ---- a frame rate or a size with no face named (the owner, 2026-12-24) ----
+PLAIN = (("set the frame rate to 120", "frame_rate:120"), ("set the frame rate to a hundred and twenty", "frame_rate:120"), ("frame rate 60", "frame_rate:60"),
+         ("set fps to 90", "frame_rate:90"), ("120 fps", "frame_rate:120"), ("use 60 frames per second", "frame_rate:60"), ("make it 30 fps", "frame_rate:30"),
+         ("switch to sixty fps", "frame_rate:60"), ("cap the frame rate at 60", "frame_rate:60"), ("max frame rate", "frame_rate:max"),
+         ("set your frame rate to the highest", "frame_rate:max"), ("set the frame rate to auto", "auto"), ("automatic frame rate", "auto"),
+         ("raise the frame rate", "smoother"), ("turn the frame rate up a bit", "smoother"), ("higher frame rate", "smoother"),
+         ("lower the frame rate", "less_smooth"), ("turn down the frame rate", "less_smooth"),
+         ("set your size to large", "size:large"), ("make yourself medium", "size:medium"), ("make the face large", "size:large"), ("be large", "size:large"),
+         ("change your size to medium", "size:medium"), ("increase your size", "bigger"), ("turn your size down a bit", "smaller"), ("set the axolotl's size to large", "size:large"))
+for text, want in PLAIN:
+    for live in (False, True):
+        fresh()
+        r = say(text, live)
+        check(f"{'Live ' if live else 'typed'}: \"{text}\" -> {want}", r is not None and r.face_tuning == want and r.reply == AN.DEVICE_SAID[want], r and (r.face_tuning, r.reply))
+for surface, text, want, word in (("phone", "make yourself small", "size:medium", "smallest"), ("desktop", "set your size to extra large", "size:large", "biggest"),
+                                  ("desktop", "make yourself small", "size:small", "Small"), ("phone", "set your size to extra large", "size:extra_large", "Extra large")):
+    fresh(surface=surface)
+    r = say(text)
+    check(f"on the {surface}: \"{text}\" is {want}, and says so", r.face_tuning == want and word in r.reply, (r.face_tuning, r.reply))
+fresh()
+r = say("set the frame rate to 45")
+check("a rate there is none of: what there is, and nothing changes", not r.face_tuning and "120" in r.reply and "Nothing was changed" in r.reply, r.reply)
+
+
+def after(before, text, live=False):
+    """`text` said right after Atlas said `before`."""
+    i = Q.match(text, said=before)
+    return None if i is None else Q.run(i, None, time.time(), live=live)
+
+
+for text in ("what's the frame rate", "what is your frame rate", "how many fps is this", "what's your size"):
+    fresh(facts="q=high;f=60;s=1;a=0;z=large")
+    r = say(text)
+    check(f"asked: \"{text}\"", r is not None and ("60" in r.reply or "Large" in r.reply) and not r.face_tuning, r and r.reply)
+
+# What could mean something else is asked about, and the answer is taken.
+for text, face, words in (("make it bigger", "bigger", ("text_size", "bigger")), ("smaller", "smaller", ("text_size", "smaller")),
+                          ("set the size to large", "size:large", ("text_size", "120")), ("increase the size", "bigger", ("text_size", "bigger"))):
+    for live in (False, True):
+        fresh()
+        r = say(text, live)
+        check(f"{'Live ' if live else 'typed'}: \"{text}\" asks which", "my face or the text" in r.reply and not r.face_tuning, r.reply)
+        for answer in ("your face", "the face", "I mean your face", "you"):
+            got = after(r.reply, answer, live)
+            check(f"   \"{answer}\"", got is not None and got.face_tuning == face, got and got.reply)
+        i = Q.match("the text", said=r.reply)
+        check("   \"the text\"", i is not None and i.name == "app_setting" and (i.f["key"], i.f["value"]) == words, i)
+for text, want in (("set the refresh rate to 120", "frame_rate:120"), ("120 hertz", "frame_rate:120"), ("raise the refresh rate", "smoother")):
+    fresh()
+    r = say(text, True)
+    check(f"\"{text}\" asks which", "screen's refresh rate" in r.reply and not r.face_tuning, r.reply)
+    got = after(r.reply, "your face")
+    check("   \"your face\"", got is not None and got.face_tuning == want, got and got.reply)
+    got = after(r.reply, "the screen")
+    check("   \"the screen\" says where it is", got is not None and "Screen refresh rate" in got.reply and not got.face_tuning, got and got.reply)
+
+# Small steps right after one.
+for before, text, want in ((AN.DEVICE_SAID["frame_rate:60"], "make it 90", "frame_rate:90"), (AN.DEVICE_SAID["frame_rate:60"], "back to 120", "frame_rate:120"),
+                           (AN.DEVICE_SAID["bigger"], "a bit bigger", "bigger"), (AN.DEVICE_SAID["bigger"], "a bit more", "bigger"), (AN.DEVICE_SAID["smaller"], "again", "smaller"),
+                           (AN.DEVICE_SAID["size:large"], "make it smaller", "smaller")):
+    fresh()
+    r = after(before, text)
+    check(f"right after: \"{text}\" -> {want}", r is not None and r.face_tuning == want, r and r.reply)
+# "It" is whatever was being talked about.
+for before, text in (("Here is the picture of a cat you asked for.", "make it bigger"), ("The table has four columns.", "smaller"), ("That video plays at 30.", "set the frame rate to 60"),
+                     ("The video is ready.", "what's the frame rate"), ("I set a timer for 5 minutes.", "make it bigger"), ("The oven is at 180.", "make it 120"),
+                     ("The window is 900 wide.", "set the size to large"), ("Which size box?", "size large")):
+    fresh()
+    check(f"after \"{before[:24]}...\", \"{text}\" is left to the model", Q.match(text, said=before) is None, Q.match(text, said=before))
+for text in ("run at 60", "be normal", "go to 90", "make it 120", "raise the quality", "lower the resolution", "a bit more", "again", "the text", "your face", "the screen",
+             "make the window bigger", "make the picture bigger", "what's the size", "open paint and make it bigger", "set the frame rate of the video to 60", "size 12 shoes", "go large on the pizza"):
+    i = Q.match(text, said="")
+    check(f"on its own, left to the model: \"{text}\"", i is None or i.name not in ("animal_device", "face_tell"), i)
+fresh()
+i = Q.match("bring the helpers back")
+check("helpers asked back while some are here: still a face request", i is not None and i.name == "face_extra", i)
+
 # ---- faces ----
 if NS:
     for text, want in (("be the dragon", "dragon"), ("turn into the cat", "cat"), ("become a penguin", "penguin"), ("be the knight again", "knight")):
@@ -336,7 +413,7 @@ Watch.ask_words = "what's the weather tomorrow"
 check("not asked for: not changed", not AG._asked_for_change(Watch(), "outfit", "scarf"))
 
 # ---- what is NOT about the face ----
-for text in ("move my meeting to friday", "move the card to done", "where are you", "calm down", "be quiet", "stop", "turn it down", "make it bigger", "slow down",
+for text in ("move my meeting to friday", "move the card to done", "where are you", "calm down", "be quiet", "stop", "turn it down", "slow down",
              "go home", "turn on battery saver", "what's my size", "change the background of my slides", "make the font bigger", "less", "stay awake",
              "wear a coat tomorrow?", "turn blue", "what is the frame rate of this video", "stop the music", "hide", "be more gentle", "you're too stiff", "can you be a monkey?", "make my face sharper", "make my face bigger"):
     check(f"left alone: \"{text}\"", FA.hear(text) is None, FA.hear(text))

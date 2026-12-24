@@ -350,7 +350,11 @@ def step_device(tuning: dict, change: str) -> dict:
 # speed never goes above 1x: motion settings only ever slow the face.
 
 #: The `face_tuning` values for size and speed, and nothing else.
-LOOK_CHANGES = ("bigger", "smaller", "slower", "faster", "speed:normal", "size:max", "size:min")
+#: `size:<id>` is one size by its name; an app without that size takes its
+#: nearest end (the PC has no Extra large, the phone no Small).
+SIZE_IDS = ("small", "medium", "large", "extra_large")
+LOOK_CHANGES = ("bigger", "smaller", "slower", "faster", "speed:normal", "size:max", "size:min",
+                *(f"size:{i}" for i in SIZE_IDS))
 
 #: Settings only the phone's face has - its battery saver, how strongly it
 #: glows, hidden or full screen - so neither step rule knows them. The phone
@@ -375,6 +379,10 @@ DEVICE_SAID.update({
     "speed:normal": "Done - the face moves at its normal speed again, on this device only.",
     "size:max": "Done - the face is as big as it goes, on this device only.",
     "size:min": "Done - the face is as small as it goes, on this device only.",
+    "size:small": "Done - face size Small, on this device only.",
+    "size:medium": "Done - face size Medium, on this device only.",
+    "size:large": "Done - face size Large, on this device only.",
+    "size:extra_large": "Done - face size Extra large, on this device only.",
     "battery_saver:on": "Done - the face's battery saver is on, on this device only.",
     "battery_saver:off": "Done - the face's battery saver is off, on this device only.",
     "glow:less": "Done - the face glows a step less, on this device only.",
@@ -392,6 +400,14 @@ def _snap_speed(v) -> float:
     if n != n:
         return 1.0
     return min((sp for sp, _ in SPEEDS), key=lambda sp: abs(sp - n))
+
+
+def nearest_size(want: str, sizes) -> str:
+    """`want` on this ladder of sizes, or the end of the ladder nearest to it."""
+    order = [i for i, _ in sizes]
+    if want in order:
+        return want
+    return order[0] if SIZE_IDS.index(want) < SIZE_IDS.index(order[0]) else order[-1]
 
 
 def step_look(look: dict, change: str, sizes=DESKTOP_SIZES, default=DESKTOP_SIZE_DEFAULT) -> dict:
@@ -422,6 +438,11 @@ def step_look(look: dict, change: str, sizes=DESKTOP_SIZES, default=DESKTOP_SIZE
         if size == end:
             return done(dict(out), f"The face is already as {'big' if change == 'size:max' else 'small'} as it goes on {{device}}.")
         return done(dict(out, size=end), f"Face size on {{device}}: {_label(sizes, end)}.")
+    if change.startswith("size:") and change[5:] in SIZE_IDS:
+        want = nearest_size(change[5:], sizes)
+        if size == want:
+            return done(dict(out), f"The face is already {_label(sizes, want)} on {{device}}.")
+        return done(dict(out, size=want), f"Face size on {{device}}: {_label(sizes, want)}.")
     speeds = [sp for sp, _ in SPEEDS]
     if change in ("slower", "faster"):
         j = speeds.index(speed) + (1 if change == "faster" else -1)

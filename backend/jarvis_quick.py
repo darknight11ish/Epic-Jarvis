@@ -3948,7 +3948,7 @@ def match(text, now: Optional[float] = None,
     # when you're listening", "what can you wear?". Only over a miss, like the
     # reader above, so no other reader loses a sentence.
     if got is None or got.name in ("feature_unknown", "unknown_self_name"):
-        asked = _face_asked(text)
+        asked = _face_asked(text, said)
         if asked is not None:
             got = asked
     # "Do you have a monkey face?", "what themes are there?", "quiz yourself"
@@ -25087,10 +25087,10 @@ _DEV_MAKE = re.compile(
     r"make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+(?:(?:a\s+(?:tiny\s+)?(?:bit|little|touch)|even|slightly|much)\s+)?(sharper|crisper|clearer|more\s+detailed"
     r"|softer|less\s+sharp|blurrier|smoother|less\s+smooth|choppier)"
     r"|make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+as\s+sharp\s+as\s+(?:it\s+can(?:\s+be)?|possible)")
-#: "Sharpness" alone is the face's own word; "quality", "resolution" and
-#: "frame rate" are everyday words for video, games and screens, so they
-#: count only when an animal, robot or face is named ("lower the frame rate"
-#: on its own is not an animal request - it goes to the model).
+#: "Sharpness" alone is the face's own word; "quality" and "resolution" are
+#: everyday words for video, games and screens, so they count only when an
+#: animal, robot or face is named. "Frame rate" on its own is read last, by
+#: jarvis_face_ask (the owner, 2026-12-24: "set the frame rate to 120").
 _DEV_WHAT = (r"(?:(?:the\s+)?(sharpness)"
              r"|(?:" + _BEASTS + r"|(?:the\s+|my\s+)?face(?:'s)?)\s+(sharpness|quality|resolution|frame\s?rate))")
 _DEV_UPDOWN = re.compile(
@@ -25189,12 +25189,12 @@ def _face_extra(s: str, said: Optional[str] = None) -> Optional[Intent]:
     return Intent("face_extra", {"body": got}) if got else None
 
 
-def _face_asked(text) -> Optional[Intent]:
+def _face_asked(text, said: Optional[str] = None) -> Optional[Intent]:
     """jarvis_face_ask.hear's reading of a sentence nothing else claimed: one of
     this file's own face intents, `face_color`, or `face_tell` (words only)."""
     try:
         import jarvis_face_ask as FA
-        got = FA.hear(str(text or "")) or FA.hear(normalize_spoken_command(text) or "")
+        got = FA.hear(str(text or ""), said or "") or FA.hear(normalize_spoken_command(text) or "", said or "")
     except Exception:
         return None
     return Intent(*got) if got else None
@@ -48929,6 +48929,13 @@ def _run_animal(n: str, f: dict, peer, local,
         if f["change"] in AN.PHONE_CHANGES and _client_surface(peer, local, client_surface) != "phone":
             import jarvis_face_ask as FA
             return Result(FA.tell({"topic": "phone_only", "change": f["change"]}), "face_tell")
+        if f["change"].startswith("size:") and f["change"][5:] in AN.SIZE_IDS:
+            # A size this app does not have is its nearest, and is said as that.
+            sizes = AN.PHONE_SIZES if _client_surface(peer, local, client_surface) == "phone" else AN.DESKTOP_SIZES
+            near = AN.nearest_size(f["change"][5:], sizes)
+            if near != f["change"][5:]:
+                end = "smallest" if near == sizes[0][0] else "biggest"
+                return Result(f"Done - face size {dict(sizes)[near]}, the {end} here, on this device only.", n, face_tuning=f"size:{near}")
         return Result(said, n, face_tuning=f["change"])
     if n == "face_tell":
         import jarvis_face_ask as FA
@@ -52977,6 +52984,9 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
         try:
             it = match(c, now, conversation, said=newest_jarvis_words(said))
         except Exception:                       # noqa: BLE001 - never a failed turn
+            it = None
+        # "Open Paint and make it bigger": the size of what, only the whole message says.
+        if it is not None and it.name == "face_tell" and str(it.f.get("topic")).startswith("which_"):
             it = None
         intents.append(it)
     if any(_MULTI_BULK_RX.search(c) for c in uniq) or any(

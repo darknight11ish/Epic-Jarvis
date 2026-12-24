@@ -46733,6 +46733,14 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   `size:max` and `size:min` (both apps) and, on the phone alone,
   `battery_saver:on|off`, `glow:less|more`, `size:hidden` and `size:full`
   (`jarvis_animal.PHONE_CHANGES`). Asked of the PC, those are answered in words.
+  `size:small`, `size:medium`, `size:large` and `size:extra_large` are one size
+  by name; an app without that size takes its nearest.
+- **With no face named** (2026-12-24): a frame rate is only the face's, so "set
+  the frame rate to 120" and "60 fps" change it. A size or a refresh rate could
+  also be the text's or the phone screen's, so Atlas asks which ("make it
+  bigger", "set the size to large") and takes the answer. "It" is asked about
+  only when nothing was being talked about, and "quality" and "resolution" are
+  left to the model.
 - **`X-Jarvis-Face`** (request): the asking app's own face settings as one
   line, `q=high;f=auto;s=1;a=1;b=0;z=large` - sharpness, frame rate, speed,
   Auto adjust, battery saver (phone) and size - so "how sharp is the face?" has

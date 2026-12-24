@@ -345,7 +345,19 @@ object AnimalOptions {
     // fixture. The speed never goes above 1x.
 
     /** The `face_tuning` values for size and speed. */
-    val LOOK_CHANGES: List<String> = listOf("bigger", "smaller", "slower", "faster", "speed:normal", "size:max", "size:min")
+    val LOOK_CHANGES: List<String> = listOf(
+        "bigger", "smaller", "slower", "faster", "speed:normal", "size:max", "size:min",
+        "size:small", "size:medium", "size:large", "size:extra_large",
+    )
+
+    /** Every size either app has, smallest first: one this app lacks is its nearest end. */
+    private val SIZE_IDS = listOf("small", "medium", "large", "extra_large")
+
+    private fun nearestSize(want: String, order: List<String>): String = when {
+        want in order -> want
+        SIZE_IDS.indexOf(want) < SIZE_IDS.indexOf(order.first()) -> order.first()
+        else -> order.last()
+    }
 
     /**
      * What only this phone's face has, by asking (2026-12-24): its Battery
@@ -422,6 +434,11 @@ object AnimalOptions {
                 if (s == end) done(s, sp, "The face is already as ${if (change == "size:max") "big" else "small"} as it goes on {device}.")
                 else done(end, sp, "Face size on {device}: ${words(end)}.")
             }
+            "size:small", "size:medium", "size:large", "size:extra_large" -> {
+                val want = nearestSize(change.removePrefix("size:"), order)
+                if (s == want) done(s, sp, "The face is already ${words(want)} on {device}.")
+                else done(want, sp, "Face size on {device}: ${words(want)}.")
+            }
             "slower", "faster" -> {
                 val j = speeds.indexOf(sp) + if (change == "faster") 1 else -1
                 when {
@@ -443,7 +460,8 @@ object AnimalOptions {
      * Where this phone's own size sits on [PHONE_SIZES] before a step: Hidden
      * asked to grow shows the smallest size, and Full screen (the voice-only
      * size, above the ladder) asked to shrink comes down to Extra large and
-     * asked to grow stays. Null: step the size as it is.
+     * asked to grow stays. A size asked for by name is that size from either.
+     * Null: step the size as it is.
      */
     fun offLadder(size: String, change: String): LookStep? = when {
         size == "hidden" && change == "bigger" ->
@@ -454,6 +472,10 @@ object AnimalOptions {
             LookStep("extra_large", 1f, true, "Face size on {device}: Extra large.")
         size == "full_screen" && change == "bigger" ->
             LookStep("full_screen", 1f, false, "The face is already as big as it goes on {device}.")
+        (size == "hidden" || size == "full_screen") && change.removePrefix("size:") in SIZE_IDS -> {
+            val want = nearestSize(change.removePrefix("size:"), PHONE_SIZES.map { it.first })
+            LookStep(want, 1f, true, "Face size on {device}: ${PHONE_SIZES.first { it.first == want }.second}.")
+        }
         else -> null
     }
 }

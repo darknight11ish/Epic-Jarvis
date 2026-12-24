@@ -141,6 +141,78 @@ _RATE = re.compile(
 _RATE_WORD = {"30": "30", "thirty": "30", "60": "60", "sixty": "60", "90": "90", "ninety": "90", "120": "120", "one twenty": "120",
               "a hundred and twenty": "120", "one hundred and twenty": "120", "one hundred twenty": "120", "a hundred twenty": "120",
               "max": "max", "maximum": "max", "the max": "max", "the maximum": "max", "full": "max"}
+# --- said with no face named (2026-12-24, the owner's "set the frame rate to
+# 120") ------------------------------------------------------------------------
+# A frame rate is the face's in Atlas and nothing else's, so it needs no name.
+# The other words here have a second meaning, and those are ASKED about
+# (`which_rate`, `which_size`): a "refresh rate" is also the phone's screen, a
+# "size" is also the text's. Left to the model on purpose: "quality" and
+# "resolution" (a video's, a picture's), and "it" once something else was the
+# subject.
+_FR = r"(?:the\s+|your\s+)?(?:frame\s?rate|fps|frames\s+(?:a|per)\s+second)"
+_RR = r"(?:the\s+|your\s+|my\s+)?refresh\s?rate"
+_FPS = r"(?:fps|frames?\s+(?:a|per)\s+second)"
+_HZ = r"(?:hz|hertz)"
+_SET = r"(?:set|change|put|switch|turn|move|bring|get|cap|limit|lock|keep|hold|make)"
+_GO = r"(?:(?:set|cap|limit|lock|keep|make|put|switch|change|turn)\s+(?:it\s+)?(?:to\s+|at\s+)?|(?:use|try|go|run|draw|i\s+want|i'd\s+like|give\s+me|back|go\s+back)\s+(?:it\s+)?(?:to\s+|at\s+|in\s+)?)"
+_VAL = r"(?P<v>[a-z0-9' ]+?)"
+_BY = r"(?:\s+(?:a\s+(?:little\s+|tiny\s+)?bit|a\s+little|a\s+step|a\s+notch))?"
+
+
+def _rate_forms(noun: str, unit: str):
+    return (re.compile(_SET + r"\s+" + noun + r"\s+(?:up\s+|down\s+|back\s+)?(?:to|at|on)\s+" + _VAL + r"(?:\s*(?:fps|hz|hertz|frames?(?:\s+(?:a|per)\s+second)?))?"
+                       r"|" + noun + r"\s+(?:to\s+|at\s+|of\s+)?(?P<w>(?:\d{1,3}|[a-z]+(?:\s+(?:and\s+)?[a-z]+){0,3}))(?:\s*(?:fps|hz|hertz))?"
+                       r"|(?:" + _GO + r")?(?P<x>\d{1,3}|(?:thirty|sixty|ninety|one\s+twenty|(?:a|one)\s+hundred(?:\s+and)?\s+twenty))\s*" + unit
+                       + r"|(?:(?:use|go\s+to|give\s+me|i\s+want|set|run\s+at)\s+)?(?:the\s+)?(?P<y>max|maximum|highest|top|best|lowest|minimum|auto|automatic)\s+" + re.sub(r"^\(\?:[^)]*\)\?", "", noun)),
+            re.compile(r"(?:raise|increase|turn\s+up|bump\s+up|boost|up)\s+" + noun + _BY + r"|(?:turn|bump|push|put)\s+" + noun + r"\s+up" + _BY
+                       + r"|(?:a\s+)?(?:higher|better|faster)\s+" + re.sub(r"^\(\?:[^)]*\)\?", "", noun)),
+            re.compile(r"(?:lower|reduce|decrease|turn\s+down|drop|cut)\s+" + noun + _BY + r"|(?:turn|bring|put)\s+" + noun + r"\s+down" + _BY
+                       + r"|(?:a\s+)?(?:lower|slower)\s+" + re.sub(r"^\(\?:[^)]*\)\?", "", noun)))
+
+
+_PLAIN_RATE = _rate_forms(_FR, _FPS)
+_PLAIN_REFRESH = _rate_forms(_RR, _HZ)
+_PLAIN_VALUE = {"30": "30", "thirty": "30", "60": "60", "sixty": "60", "90": "90", "ninety": "90", "120": "120", "one twenty": "120",
+                "a hundred and twenty": "120", "one hundred and twenty": "120", "one hundred twenty": "120", "a hundred twenty": "120",
+                "max": "max", "maximum": "max", "the max": "max", "the maximum": "max", "full": "max", "highest": "max", "the highest": "max", "top": "max",
+                "best": "max", "the highest it goes": "max", "as high as it goes": "max", "as high as possible": "max",
+                "lowest": "30", "the lowest": "30", "minimum": "30", "the minimum": "30", "as low as possible": "30", "as low as it goes": "30",
+                "auto": "auto", "automatic": "auto"}
+_ASK_RATE = re.compile(r"(?:what(?:'s|\s+is)|tell\s+me|check)\s+" + _FR + r"(?:\s+(?:set\s+(?:to|at)|at|on|now|right\s+now|at\s+the\s+moment))?"
+                       r"|(?:what|which)\s+(?:frame\s?rate|fps)\s+(?:is\s+(?:it|this)|are\s+we)(?:\s+(?:at|on|set\s+to|running(?:\s+at)?|getting))?|how\s+many\s+(?:fps|frames(?:\s+(?:a|per)\s+second)?)(?:\s+(?:is\s+(?:it|this)|are\s+(?:we|you))(?:\s+(?:getting|running|running\s+at|at))?)?")
+_ASK_REFRESH = re.compile(r"(?:what(?:'s|\s+is)|tell\s+me|check)\s+" + _RR + r"(?:\s+(?:set\s+(?:to|at)|at|on|now|right\s+now))?")
+#: A subject of the last answer that has a frame rate or a size of its own.
+_OTHER_RATE = re.compile(r"\b(?:video|movie|film|clip|game|stream(?:ing)?|recording|camera|webcam|monitor|tv|television|youtube)s?\b", re.I)
+_OTHER_SIZE = re.compile(r"\b(?:picture|photo|image|drawing|chart|graph|diagram|table|window|widget|panel|logo|icon|page|slide|document|file|video|map|shirt|shoe|order|size)s?\b", re.I)
+_SAID_RATE = re.compile(r"\bframe rate\b", re.I)
+_SAID_SIZE = re.compile(r"\bface is (?:one size|as (?:big|small))|\bface size\b|\bThe face is already\b|^I'm (?:small|medium|large|extra large|full screen)\b", re.I)
+_SAID_TEXT = re.compile(r"\btext size\b|\btext is\b|\bthe text\b.*\b(?:bigger|smaller|size)\b", re.I)
+WHICH_SIZE, WHICH_RATE = "Do you mean my face or the text?", "Do you mean how often my face is drawn, or the screen's refresh rate?"
+
+_SIZE_ID = {"small": "small", "tiny": "small", "medium": "medium", "large": "large", "big": "large",
+            "extra large": "extra_large", "extra-large": "extra_large", "very large": "extra_large", "xl": "extra_large", "huge": "extra_large",
+            "max": "max", "maximum": "max", "biggest": "max", "the biggest": "max", "the largest": "max", "largest": "max", "min": "min", "minimum": "min",
+            "smallest": "min", "the smallest": "min"}
+_SIZES = r"(?P<v>(?:the\s+)?(?:" + "|".join(sorted((k for k in _SIZE_ID if not k.startswith("the ")), key=len, reverse=True)) + r"))"
+_MY_SIZE = r"(?:your\s+(?:face(?:'s)?\s+|own\s+)?|(?:the\s+)?face(?:'s)?\s+|" + _NAMED + r"(?:'s)\s+)size"
+
+
+def _size_forms(noun: str):
+    return (re.compile(r"(?:set|change|put|switch|turn|make)\s+" + noun + r"\s+(?:up\s+|down\s+|back\s+)?(?:to\s+|at\s+)?" + _SIZES + r"|" + noun + r"\s+(?:to\s+)?" + _SIZES.replace("<v>", "<w>")),
+            re.compile(r"(?:raise|increase|turn\s+up|bump\s+up)\s+" + noun + _BY + r"|(?:turn|bump|put)\s+" + noun + r"\s+up" + _BY + r"|make\s+" + noun + r"\s+" + _BIT + r"(?:bigger|larger)"),
+            re.compile(r"(?:lower|reduce|decrease|turn\s+down)\s+" + noun + _BY + r"|(?:turn|bring|put)\s+" + noun + r"\s+down" + _BY + r"|make\s+" + noun + r"\s+" + _BIT + r"(?:smaller|tinier)"))
+
+
+_FACE_SIZE = _size_forms(_MY_SIZE)
+_PLAIN_SIZE = _size_forms(r"(?:the\s+)?size")
+_BE_SIZE = re.compile(r"(?:make\s+" + _YOU + r"|be|go)\s+(?:a\s+)?(?P<v>small|tiny|medium|big|large|huge|extra[\s-]large|very\s+large)(?:\s+size)?")
+_ASK_SIZE = re.compile(r"(?:what(?:'s|\s+is)|tell\s+me)\s+" + _MY_SIZE + r"(?:\s+(?:set\s+to|now|right\s+now))?")
+_IT_BIGGER = re.compile(r"(?:make\s+(?:it|this|that)\s+|go\s+|even\s+)?" + _BIT + r"(?P<b>bigger|larger|smaller)(?:\s+(?:please|again|still))?|make\s+(?:it|this|that)\s+(?P<i>small|medium|large)(?:\s+again)?")
+_AGAIN_SIZE = re.compile(r"(?:(?:and\s+)?(?:again|once\s+more|one\s+more(?:\s+size)?|(?:a\s+(?:bit|little)\s+)?more))")
+_ANSWER_FACE = re.compile(r"(?:(?:i\s+(?:mean|meant)|it's|make)\s+)?(?:" + _YOU + r"|yours|your\s+face|the\s+first(?:\s+one)?|how\s+often\s+(?:you're|your\s+face\s+is|you\s+are)\s+drawn|the\s+drawing)")
+_ANSWER_TEXT = re.compile(r"(?:(?:i\s+(?:mean|meant)|it's|make)\s+)?(?:the\s+|my\s+)?(?:text|words|writing|letters|font)(?:\s+size)?|the\s+second(?:\s+one)?")
+_ANSWER_SCREEN = re.compile(r"(?:(?:i\s+(?:mean|meant)|it's)\s+)?(?:the\s+|my\s+)?(?:phone(?:'s)?\s+)?(?:screen|display|phone)(?:'s)?(?:\s+(?:refresh\s+)?rate)?|the\s+second(?:\s+one)?")
+
 _SHARPER = re.compile(r"(?:make\s+" + _YOU + r"\s+|look\s+)" + _BIT + r"(?:sharper|crisper|clearer|more\s+detailed)|(?:you|" + _NAMED + r")\s+(?:look|looks)\s+(?:a\s+bit\s+|a\s+little\s+|kind\s+of\s+|really\s+|so\s+)?(?:blurry|fuzzy|pixelated|grainy|soft|jagged)|(?:you're|you\s+are|" + _NAMED + r"(?:'s|\s+is))\s+(?:a\s+bit\s+|a\s+little\s+|kind\s+of\s+|really\s+|so\s+|too\s+)?(?:blurry|fuzzy|pixelated|grainy|jagged)")
 _SHARPER_TOO = re.compile(r"(?:higher|better|more)\s+(?:resolution|quality|sharpness|detail)\s+(?:on|for)\s+" + _YOU)
 _SOFTER_TOO = re.compile(r"(?:lower|less)\s+(?:resolution|quality|sharpness|detail)\s+(?:on|for)\s+" + _YOU)
@@ -311,18 +383,19 @@ def _color(words: str) -> Optional[tuple]:
 #   A sentence
 # --------------------------------------------------------------------------
 
-def hear(sentence: str) -> Optional[tuple]:
+def hear(sentence: str, said: str = "") -> Optional[tuple]:
     """(intent name, its fields) for a sentence about the face, or None. Whole
     sentences only. The names are jarvis_quick's own (face_extra,
     animal_switch, animal_device, settings_choice) and two of this module's:
-    face_color (a change to the saved colors) and face_tell (words only)."""
+    face_color (a change to the saved colors) and face_tell (words only).
+    `said` is what Atlas said just before: "make it bigger" is about that."""
     s = clean(sentence)
     if not s or len(s) > 140:
         return None
     if re.match(r"\s*(?:can|could)\s+you\s+be\s", str(sentence).lower()) and str(sentence).rstrip().endswith("?"):
         return None   # "Can you be a monkey?" asks what there is (jarvis_self_catalogue)
     try:
-        return _change(s) or _question(s) or _question(clean(sentence, asking=True))
+        return _change(s) or _question(s) or _question(clean(sentence, asking=True)) or _plain(s, str(said or ""))
     except ImportError:
         return None
 
@@ -364,6 +437,108 @@ def _change(s: str) -> Optional[tuple]:
     if got:
         return "animal_device", {"change": got}
     return _face(s) or _colors(s)
+
+
+def _rate_of(s: str, forms) -> Optional[tuple]:
+    """What a sentence about a rate wants: ("frame_rate:60",), ("smoother",),
+    ("auto",), or ("",) for a rate there is none of; None when it is not one."""
+    to, up, down = forms
+    if up.fullmatch(s):
+        return ("smoother",)
+    if down.fullmatch(s):
+        return ("less_smooth",)
+    m = to.fullmatch(s)
+    if not m:
+        return None
+    word = " ".join((m["v"] or m["w"] or m["x"] or m["y"] or "").split())
+    v = _PLAIN_VALUE.get(word)
+    if v is None:
+        return ("",) if re.fullmatch(r"\d{1,3}", word) else None
+    return ("auto" if v == "auto" else f"frame_rate:{v}",)
+
+
+def _size_of(s: str, forms) -> str:
+    """"bigger", "smaller" or "size:large" for a sentence about a size, or ""."""
+    to, up, down = forms
+    if up.fullmatch(s):
+        return "bigger"
+    if down.fullmatch(s):
+        return "smaller"
+    m = to.fullmatch(s)
+    return "size:" + _SIZE_ID[(m["v"] or m["w"]).strip()] if m else ""
+
+
+def _rate(change: str) -> tuple:
+    return ("animal_device", {"change": change}) if change else ("face_tell", {"topic": "rate_choices"})
+
+
+def _text_to(change: str) -> tuple:
+    """The same size change for the words on the screen, each app's Text size."""
+    v = {"bigger": "bigger", "smaller": "smaller", "size:small": "90", "size:medium": "100", "size:large": "120", "size:extra_large": "130",
+         "size:max": "150", "size:min": "90"}[change]
+    return "app_setting", {"key": "text_size", "value": v}
+
+
+def _plain(s: str, said: str) -> Optional[tuple]:
+    """A size or a frame rate with no face named. `said` is what Atlas said
+    just before; what is asked back is answered here too."""
+    asked = re.search(r"Do you mean my face or the text\? I'll make it (?:the )?(?P<c>[a-z ]+?) once", said)
+    if asked:
+        change = {"bigger": "bigger", "smaller": "smaller"}.get(asked["c"]) or "size:" + _SIZE_ID.get(asked["c"], "large")
+        if _ANSWER_FACE.fullmatch(s):
+            return "animal_device", {"change": change}
+        if _ANSWER_TEXT.fullmatch(s):
+            return _text_to(change)
+    asked = re.search(r"or the screen's refresh rate\? I'll make it (?P<c>[a-z0-9]+) once", said)
+    if asked:
+        if _ANSWER_FACE.fullmatch(s):
+            c = asked["c"]
+            return _rate({"higher": "smoother", "lower": "less_smooth", "auto": "auto"}.get(c) or f"frame_rate:{c}")
+        if _ANSWER_SCREEN.fullmatch(s):
+            return "face_tell", {"topic": "screen_rate"}
+    if not _OTHER_RATE.search(said):
+        got = _rate_of(s, _PLAIN_RATE)
+        if got:
+            return _rate(got[0])
+        if _ASK_RATE.fullmatch(s):
+            return "face_tell", {"topic": "frame_rate"}
+        if _SAID_RATE.search(said):       # right after one: "make it 90", "back to 60"
+            m = re.fullmatch(r"(?:" + _GO + r")?(?P<x>\d{1,3}|thirty|sixty|ninety|one\s+twenty|max|auto)(?:\s+(?:please|instead|again))?", s)
+            if m:
+                v = _PLAIN_VALUE.get(" ".join(m["x"].split()))
+                return _rate("auto" if v == "auto" else f"frame_rate:{v}" if v else "")
+        got = _rate_of(s, _PLAIN_REFRESH)
+        if got:
+            c = {"smoother": "higher", "less_smooth": "lower", "auto": "auto"}.get(got[0]) or got[0].partition(":")[2]
+            return "face_tell", {"topic": "which_rate", "change": c} if c else {"topic": "rate_choices"}
+        if _ASK_REFRESH.fullmatch(s):
+            return "face_tell", {"topic": "refresh"}
+    if _ASK_SIZE.fullmatch(s):
+        return "face_tell", {"topic": "size"}
+    change = _size_of(s, _FACE_SIZE)
+    m = _BE_SIZE.fullmatch(s)
+    if m and not change:
+        change = "size:" + _SIZE_ID[" ".join(m["v"].split())]
+    if change:
+        return "animal_device", {"change": change}
+    change, bare = _size_of(s, _PLAIN_SIZE), False
+    if not change:
+        m = _IT_BIGGER.fullmatch(s)
+        if m:
+            change, bare = ("smaller" if m["b"] == "smaller" else "bigger") if m["b"] else "size:" + m["i"], True
+        elif _AGAIN_SIZE.fullmatch(s):
+            step = re.search(r"one size (bigger|smaller), on this", said)
+            return ("animal_device", {"change": step[1]}) if step else None
+    if not change:
+        return None
+    if _SAID_SIZE.search(said):
+        return "animal_device", {"change": change}
+    if _SAID_TEXT.search(said):
+        return _text_to(change)
+    # "It" is whatever was being talked about, so it is asked about only when nothing was.
+    if said and (bare or _OTHER_SIZE.search(said)):
+        return None
+    return "face_tell", {"topic": "which_size", "change": change}
 
 
 def _device(s: str) -> str:
@@ -744,6 +919,20 @@ def tell(f: dict) -> str:
         return _colors_words(str(f.get("state") or ""))
     if about in ("sharpness", "frame_rate", "speed", "size", "saver"):
         return _device_words(about)
+    if about == "which_size":
+        c = str(f.get("change") or "bigger")
+        word = {"size:extra_large": "extra large", "size:max": "the biggest", "size:min": "the smallest"}.get(c) or c.replace("size:", "")
+        return f"{WHICH_SIZE} I'll make it {word} once you say \"your face\" or \"the text\"."
+    if about == "which_rate":
+        return f"{WHICH_RATE} I'll make it {f.get('change')} once you say \"your face\"."
+    if about == "screen_rate":
+        return ("The screen's own rate can't be changed by asking me. " + ("It is in Settings, Screen refresh rate: say \"open screen refresh rate\"." if _here() == "this phone" else
+                "On a PC it is in Windows' display settings, and on your phone in Atlas's Settings, Screen refresh rate."))
+    if about == "refresh":
+        return (_device_words("frame_rate") + " The screen's own refresh rate is " +
+                ("in Settings, Screen refresh rate." if _here() == "this phone" else "in Windows' display settings."))
+    if about == "rate_choices":
+        return f"My frame rate can be {_list([w for _i, w in _animal().FRAME_RATES], 'or')}. Nothing was changed."
     if about == "wear":
         fid = face or FE.shown_face()
         own = FE.OWN.get(fid)

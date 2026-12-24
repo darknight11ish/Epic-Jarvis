@@ -239,7 +239,11 @@ export function stepTuning(tuning, change) {
 // face-tuning.js's "All speeds", never above 1x.
 
 /** The `face_tuning` values for size and speed; anything else is ignored. */
-export const LOOK_CHANGES = ["bigger", "smaller", "slower", "faster", "speed:normal", "size:max", "size:min"];
+export const LOOK_CHANGES = ["bigger", "smaller", "slower", "faster", "speed:normal", "size:max", "size:min",
+  "size:small", "size:medium", "size:large", "size:extra_large"];
+
+/** Every size either app has, smallest first: one asked for by name that this app lacks is its nearest end. */
+const SIZE_IDS = ["small", "medium", "large", "extra_large"];
 
 /** The speeds both apps offer, slowest first, with their words. */
 export const LOOK_SPEEDS = [[0.25, "0.25\u00d7"], [0.5, "0.5\u00d7"], [0.75, "0.75\u00d7"], [1, "1\u00d7"]];
@@ -278,6 +282,13 @@ export function stepLook(look, change, sizes = DESKTOP_SIZES, fallback = DESKTOP
     const end = order[change === "size:max" ? order.length - 1 : 0];
     if (size === end) return done({ ...out }, `The face is already as ${change === "size:max" ? "big" : "small"} as it goes on {device}.`);
     return done({ ...out, size: end }, `Face size on {device}: ${labelOf(sizes, end)}.`);
+  }
+  const named = typeof change === "string" && change.startsWith("size:") ? change.slice(5) : "";
+  if (SIZE_IDS.includes(named)) {
+    const want = order.includes(named) ? named
+      : order[SIZE_IDS.indexOf(named) < SIZE_IDS.indexOf(order[0]) ? 0 : order.length - 1];
+    if (size === want) return done({ ...out }, `The face is already ${labelOf(sizes, want)} on {device}.`);
+    return done({ ...out, size: want }, `Face size on {device}: ${labelOf(sizes, want)}.`);
   }
   const speeds = LOOK_SPEEDS.map(([sp]) => sp);
   if (change === "slower" || change === "faster") {

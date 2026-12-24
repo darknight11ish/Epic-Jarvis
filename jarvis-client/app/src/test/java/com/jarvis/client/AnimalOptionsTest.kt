@@ -167,6 +167,9 @@ class AnimalOptionsTest {
         assertEquals("medium", AnimalOptions.offLadder("hidden", "bigger")?.size)
         assertEquals("extra_large", AnimalOptions.offLadder("full_screen", "smaller")?.size)
         assertNull(AnimalOptions.offLadder("large", "bigger"))
+        assertEquals("large", AnimalOptions.offLadder("hidden", "size:large")?.size)
+        assertEquals("medium", AnimalOptions.offLadder("full_screen", "size:small")?.size)
+        assertNull(AnimalOptions.offLadder("large", "size:medium"))
         assertEquals("smaller", AnimalOptions.fromRoute("""{"face_tuning":"smaller"}"""))
     }
 

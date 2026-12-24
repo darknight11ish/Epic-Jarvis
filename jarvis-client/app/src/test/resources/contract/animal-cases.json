@@ -47,10 +47,14 @@
   "sharpness:low": "Done - sharpness Lower, on this device only.",
   "sharpness:max": "Done - sharpness Maximum, on this device only.",
   "sharpness:medium": "Done - sharpness Balanced, on this device only.",
+  "size:extra_large": "Done - face size Extra large, on this device only.",
   "size:full": "Done - the face fills the screen, on this device only. Say \"make the face smaller\" to go back.",
   "size:hidden": "Done - the face is hidden, on this device only. Say \"make the face bigger\" to bring it back.",
+  "size:large": "Done - face size Large, on this device only.",
   "size:max": "Done - the face is as big as it goes, on this device only.",
+  "size:medium": "Done - face size Medium, on this device only.",
   "size:min": "Done - the face is as small as it goes, on this device only.",
+  "size:small": "Done - face size Small, on this device only.",
   "slower": "Done - the face moves one step slower, on this device only.",
   "smaller": "Done - the face is one size smaller, on this device only.",
   "smoother": "Done - one step smoother (a higher frame rate), on this device only.",
@@ -64,7 +68,11 @@
   "faster",
   "speed:normal",
   "size:max",
-  "size:min"
+  "size:min",
+  "size:small",
+  "size:medium",
+  "size:large",
+  "size:extra_large"
  ],
  "look_steps": [
   {
@@ -167,6 +175,62 @@
   },
   {
    "app": "desktop",
+   "change": "size:small",
+   "changed": false,
+   "from": {
+    "size": "small",
+    "speed": 0.25
+   },
+   "line": "The face is already Small on {device}.",
+   "look": {
+    "size": "small",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
    "change": "bigger",
    "changed": true,
    "from": {
@@ -265,6 +329,62 @@
   },
   {
    "app": "desktop",
+   "change": "size:small",
+   "changed": false,
+   "from": {
+    "size": "small",
+    "speed": 0.5
+   },
+   "line": "The face is already Small on {device}.",
+   "look": {
+    "size": "small",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
    "change": "bigger",
    "changed": true,
    "from": {
@@ -358,6 +478,62 @@
    "line": "The face is already as small as it goes on {device}.",
    "look": {
     "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:small",
+   "changed": false,
+   "from": {
+    "size": "small",
+    "speed": 1.0
+   },
+   "line": "The face is already Small on {device}.",
+   "look": {
+    "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "small",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
     "speed": 1.0
    }
   },
@@ -461,6 +637,62 @@
   },
   {
    "app": "desktop",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Small.",
+   "look": {
+    "size": "small",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:medium",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "The face is already Medium on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
    "change": "bigger",
    "changed": true,
    "from": {
@@ -559,6 +791,62 @@
   },
   {
    "app": "desktop",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Small.",
+   "look": {
+    "size": "small",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:medium",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "The face is already Medium on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
    "change": "bigger",
    "changed": true,
    "from": {
@@ -652,6 +940,62 @@
    "line": "Face size on {device}: Small.",
    "look": {
     "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Small.",
+   "look": {
+    "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:medium",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "The face is already Medium on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
     "speed": 1.0
    }
   },
@@ -755,6 +1099,62 @@
   },
   {
    "app": "desktop",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Small.",
+   "look": {
+    "size": "small",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:large",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "The face is already Large on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:extra_large",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "The face is already Large on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "desktop",
    "change": "bigger",
    "changed": false,
    "from": {
@@ -853,6 +1253,62 @@
   },
   {
    "app": "desktop",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Small.",
+   "look": {
+    "size": "small",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:large",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "The face is already Large on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:extra_large",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "The face is already Large on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "desktop",
    "change": "bigger",
    "changed": false,
    "from": {
@@ -946,6 +1402,62 @@
    "line": "Face size on {device}: Small.",
    "look": {
     "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Small.",
+   "look": {
+    "size": "small",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:large",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "The face is already Large on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:extra_large",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "The face is already Large on {device}.",
+   "look": {
+    "size": "large",
     "speed": 1.0
    }
   },
@@ -1048,6 +1560,62 @@
    }
   },
   {
+   "app": "desktop",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face size on {device}: Small.",
+   "look": {
+    "size": "small",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:medium",
+   "changed": false,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "The face is already Medium on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "desktop",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.75
+   }
+  },
+  {
    "app": "phone",
    "change": "bigger",
    "changed": true,
@@ -1142,6 +1710,62 @@
    "line": "The face is already as small as it goes on {device}.",
    "look": {
     "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:small",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "The face is already Medium on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:medium",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "The face is already Medium on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Extra large.",
+   "look": {
+    "size": "extra_large",
     "speed": 0.25
    }
   },
@@ -1245,6 +1869,62 @@
   },
   {
    "app": "phone",
+   "change": "size:small",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "The face is already Medium on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:medium",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "The face is already Medium on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Extra large.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
    "change": "bigger",
    "changed": true,
    "from": {
@@ -1338,6 +2018,62 @@
    "line": "The face is already as small as it goes on {device}.",
    "look": {
     "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:small",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "The face is already Medium on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:medium",
+   "changed": false,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "The face is already Medium on {device}.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "medium",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Extra large.",
+   "look": {
+    "size": "extra_large",
     "speed": 1.0
    }
   },
@@ -1441,6 +2177,62 @@
   },
   {
    "app": "phone",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:large",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "The face is already Large on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Extra large.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
    "change": "bigger",
    "changed": true,
    "from": {
@@ -1539,6 +2331,62 @@
   },
   {
    "app": "phone",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:large",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "The face is already Large on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Extra large.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
    "change": "bigger",
    "changed": true,
    "from": {
@@ -1632,6 +2480,62 @@
    "line": "Face size on {device}: Medium.",
    "look": {
     "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:large",
+   "changed": false,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "The face is already Large on {device}.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:extra_large",
+   "changed": true,
+   "from": {
+    "size": "large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Extra large.",
+   "look": {
+    "size": "extra_large",
     "speed": 1.0
    }
   },
@@ -1735,6 +2639,62 @@
   },
   {
    "app": "phone",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.25
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:extra_large",
+   "changed": false,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.25
+   },
+   "line": "The face is already Extra large on {device}.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.25
+   }
+  },
+  {
+   "app": "phone",
    "change": "bigger",
    "changed": false,
    "from": {
@@ -1833,6 +2793,62 @@
   },
   {
    "app": "phone",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.5
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:extra_large",
+   "changed": false,
+   "from": {
+    "size": "extra_large",
+    "speed": 0.5
+   },
+   "line": "The face is already Extra large on {device}.",
+   "look": {
+    "size": "extra_large",
+    "speed": 0.5
+   }
+  },
+  {
+   "app": "phone",
    "change": "bigger",
    "changed": false,
    "from": {
@@ -1926,6 +2942,62 @@
    "line": "Face size on {device}: Medium.",
    "look": {
     "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "extra_large",
+    "speed": 1.0
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 1.0
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:extra_large",
+   "changed": false,
+   "from": {
+    "size": "extra_large",
+    "speed": 1.0
+   },
+   "line": "The face is already Extra large on {device}.",
+   "look": {
+    "size": "extra_large",
     "speed": 1.0
    }
   },
@@ -2024,6 +3096,62 @@
    "line": "Face size on {device}: Medium.",
    "look": {
     "size": "medium",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:small",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:medium",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face size on {device}: Medium.",
+   "look": {
+    "size": "medium",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:large",
+   "changed": true,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "Face size on {device}: Large.",
+   "look": {
+    "size": "large",
+    "speed": 0.75
+   }
+  },
+  {
+   "app": "phone",
+   "change": "size:extra_large",
+   "changed": false,
+   "from": {
+    "size": "unknown",
+    "speed": 0.75
+   },
+   "line": "The face is already Extra large on {device}.",
+   "look": {
+    "size": "extra_large",
     "speed": 0.75
    }
   }
