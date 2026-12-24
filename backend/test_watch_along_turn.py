@@ -74,6 +74,107 @@ def turn(words, provenance="typed"):
     return json.dumps(sent[0]["messages"]) if sent else "", out, [s.get("tool") for s in steps if s.get("tool")]
 
 
+def by_voice():
+    """Everything the page can do, asked in the words people say aloud."""
+    def msgs(*rows):
+        return [{"role": r, "content": c, "provenance": p} for r, c, p in rows]
+
+    # A link cannot be said aloud: it is shared (or sent) first, then "watch this with me".
+    ask = ("user", "Watch this with me.", "voice")
+    want = f"watch this with me {LINK}"
+    for what, rows, ok in (
+            ("a link shared to Live just before", [("user", f"How bread works {LINK}", "shared"), ask], True),
+            ("a link sent on its own, and answered", [("user", LINK, "typed"), ("assistant", "Read it?", ""), ask], True),
+            ("a link from the clipboard", [("user", LINK, "clipboard"), ask], True),
+            ("a polite ask", [("user", LINK, "shared"), ("user", "hey atlas, can you watch this with me please?", "voice")], True),
+            ("no link", [("user", "hello", "typed"), ask], False),
+            ("a link further back than the last message", [("user", LINK, "shared"), ("user", "thanks", "typed"), ask], False),
+            ("two links", [("user", f"{LINK} {LINK}", "shared"), ask], False),
+            ("a page of text with a link in it", [("user", "words " * 80 + LINK, "shared"), ask], False),
+            ("another site", [("user", "https://example.com/x", "shared"), ask], False),
+            ("a link in a mail", [("user", LINK, "email"), ask], False),
+            ("a link only Atlas wrote", [("assistant", LINK, ""), ask], False),
+            ("another question", [("user", LINK, "shared"), ("user", "what is this about?", "voice")], False)):
+        m = msgs(*rows)
+        got = WA.with_link(m[-1]["content"], m)
+        check(f"start by voice: {what}", got == (want if ok else m[-1]["content"]), got)
+    seen = []
+    saved, WA.act = WA.act, lambda f, **k: seen.append(f) or {"said": "Okay.", "read": False}
+    try:
+        WA.ENGINE = WA.Together(run_loop=False)
+        res = Q.answer_turn({"messages": msgs(("user", LINK, "shared"), ask)})
+    finally:
+        WA.act = saved
+    check("... through the real chat turn", res is not None and seen == [{"do": "start", "url": LINK}], (res, seen))
+
+    for said, sec in (("three twenty", 200), ("three oh five", 185), ("twelve minutes", 720), ("three minutes twenty", 200),
+                      ("one hour five minutes", 3900), ("an hour and five minutes", 3900), ("forty five seconds", 45),
+                      ("twenty-one thirty", 1290), ("home", None), ("the shop", None), ("three", None)):
+        check(f"a time said aloud: {said}", WA.parse_time(said) == sec, WA.parse_time(said))
+
+    def do(s):
+        got = Q.match(s)
+        return got.f.get("do") if got and got.name == "watch_video" else None
+
+    watching()
+    for said, want in (("can you stop watching", "stop"), ("please stop watching the video", "stop"), ("I'm done with the video", "stop"),
+                       ("are you still watching?", "where"), ("I'm at three twenty", "at"), ("quiz me", "learn"),
+                       ("ask me some questions about the video", "learn"), ("give me notes on this", "learn"),
+                       ("make study cards from this video", "learn"), ("keep question two", None),
+                       ("make cards for Christmas", None), ("make a note to buy milk", None), ("test me on French verbs", None)):
+        check(f"with a video on: {said}", do(said) == want, do(said))
+
+    # "Stop looking at my screen" ends the timed looks, with or without a video.
+    opts = dict(WA.settings())
+    real, WA.settings = WA.settings, lambda: dict(opts, looks=True)
+    off = []
+    keep_set, WA.set_option = WA.set_option, lambda k, v, **kw: off.append((k, v)) or (200, {"said": ""})
+    try:
+        for said in ("stop looking at my screen", "don't look at my screen", "please stop watching my screen"):
+            check(f"screen looks on: {said}", do(said) == "eyes_off", do(said))
+        res = Q.answer("stop looking at my screen")
+        check("... and they are switched off", off == [("looks", False)] and "stopped looking" in res.reply, (off, res))
+    finally:
+        WA.settings, WA.set_option = real, keep_set
+    check("screen looks off: Watch with me's own stop answers", do("stop looking at my screen") is None)
+
+    # Study cards: a quiz first, then the owner names the ones to keep.
+    import jarvis_decks as D
+    import jarvis_quiz_tool as QT
+    kept = []
+
+    class Deck:
+        decks: list = []
+
+        def list_decks(self):
+            return {"decks": self.decks}
+
+        def keep(self, spec, cards):
+            kept.append((spec, [c["n"] for c in cards]))
+            return len(cards)
+
+    get, D.get = D.get, lambda: Deck()
+    cards, QT.video_cards = QT.video_cards, lambda: [{"n": 1}, {"n": 3}]
+    try:
+        for said, spec, ns in (("keep questions one and three", {"new_deck": "From videos"}, [1, 3]),
+                               ("save question 3 as a study card", {"new_deck": "From videos"}, [3]),
+                               ("keep all of them", {"new_deck": "From videos"}, [1, 3])):
+            kept.clear()
+            res = Q.answer(said)
+            check(f"study cards: {said}", kept == [(spec, ns)] and "Kept" in res.reply, (kept, res))
+        Deck.decks = [{"id": "d1", "name": "from videos"}]
+        kept.clear()
+        Q.answer("keep question 1")
+        check("study cards: the same deck is used again", kept == [({"deck": "d1"}, [1])], kept)
+        kept.clear()
+        res = Q.answer("keep question 2")
+        check("study cards: one not answered is refused in words", not kept and "answered" in res.reply, res)
+        check("study cards: other keeps are left alone", do("keep the receipts") is None and do("save this") is None)
+    finally:
+        D.get, QT.video_cards = get, cards
+    check("study cards: with no video quiz, nothing is claimed", do("keep question 1") is None)
+
+
 def main() -> int:
     WA.ENGINE = WA.Together(run_loop=False)
     sent, out, tools = turn("why did it rise?")
@@ -125,6 +226,7 @@ def main() -> int:
           and "stopped looking" in res.reply and not WA._ASKING["on"], res)
     res = Q.answer("stop watching")
     check("stop", res is not None and WA.ENGINE.state == "idle" and "Stopped" in res.reply, res)
+    by_voice()
     print(f"\n{PASS} passed, {FAIL} failed")
     return 1 if FAIL else 0
 

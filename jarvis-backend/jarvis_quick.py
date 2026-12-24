@@ -53591,6 +53591,27 @@ def newest_jarvis_words(body) -> Optional[str]:
     return None
 
 
+def _with_video_link(body, text: Optional[str]) -> Optional[str]:
+    """"Watch this with me", with the YouTube link shared or sent just before it: a link
+    cannot be said aloud in Atlas Live (jarvis_watch_along.with_link). The caption reader's
+    card still asks. A share otherwise goes to the model, as before: `text` comes back
+    unchanged for every other sentence, and for a turn the app added words or a file to."""
+    msgs = body.get("messages") if isinstance(body, dict) else None
+    if not isinstance(msgs, list) or len(msgs) < 2 or not all(isinstance(m, dict) for m in msgs):
+        return text
+    last = msgs[-1]
+    said = last.get("content")
+    if (last.get("role") != "user" or last.get("provenance") not in _OWN_WORDS or last.get("attachment")
+            or not isinstance(said, str) or any(m.get("role") == "system" for m in msgs)):
+        return text
+    try:
+        import jarvis_watch_along
+        got = jarvis_watch_along.with_link(said, msgs)
+    except Exception:                               # noqa: BLE001 - an older backend
+        return text
+    return got if got != said else text
+
+
 def newest_own_words(body) -> Optional[str]:
     """The newest message's words when they are the owner's own and nothing
     else came with them; None otherwise (then the model answers, as before).
@@ -53899,6 +53920,8 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
     # change in that chat only, never written to manner.json.
     temporary = _temporary_body(body)
     text = newest_own_words(body)
+    if not private:
+        text = _with_video_link(body, text)
     if text is None and not private:
         # THE MEASURED FIELD FAILURE OF 2026-11-19 is answered here: a request
         # that carries the owner's sentence but no `provenance` tag used to skip
