@@ -17,6 +17,8 @@ IN PLAIN WORDS
   3. A question asked while it is on gets the last couple of minutes of
      captions, and any earlier part it is about, as OUTSIDE TEXT. Never a part the
      video has not reached, unless the owner asks about the ending or the whole.
+     A plain request for something else ("I'd like a reminder tomorrow at nine")
+     gets no captions at all, so it is not a turn shaped by outside text (errand).
   4. When the video reaches a moment (laughter, applause, a surprise, a key
      point) one event goes out with the KIND of moment and nothing else, and the face
      on each app reacts.
@@ -29,7 +31,8 @@ THE RULES IT KEEPS (each has a test in test_watch_along.py)
     module makes no network call at all.
   * Everything is in memory, and dropped when the session ends. No caption is
     written to disk, logged, learned, or put in an event, a status or a route's
-    answer. Only the switches are saved.
+    answer. Only the switches are saved. The part a quiz or a lesson was made from is
+    held up to NOTES_HOLD_S longer, so notes can still be asked for, and Atlas says so.
   * Captions reach the model on THIS PC only (jarvis_agent.run_local_turn), fenced
     and labelled, with chat-template markers stripped (jarvis_quiz._fence).
   * It is always plain to see: `status()` and the `watch_along` event say it is on, and
@@ -37,7 +40,8 @@ THE RULES IT KEEPS (each has a test in test_watch_along.py)
   * A saved note still waits for its own approval card.
   * THE SCREEN is not read here unless the owner turned on "Look at the screen
     now and then" (off until then, one card to turn on). Then a look is taken every
-    minute or so, only while the video plays, only through jarvis_screen's own
+    minute or so, only while the video plays ON THIS PC (never for a video on the
+    phone, whoever says where it is), only through jarvis_screen's own
     "Watch with me" - its sign, its never-look list, its pause rules, its hiding
     of secrets - and only the WORDS are kept, in memory, for this session. This
     changes the 2026-09-28 rule "a picture is taken only when the owner asks", so
@@ -78,6 +82,7 @@ IDLE_END_S = 30 * 60          # paused this long: it ends
 PHONE_LOST_S = 45             # no word from the phone for this long: not sure where it is
 TICK_S = 0.5
 PC_READ_S = 2.0               # how often Windows is asked where the video is
+LONGER_TIMES, LONGER_S = 2.0, 120.0  # longer than the captions by more than this: not surely the video
 JUMP_S = 6.0                  # a bigger step than this between ticks is a skip, not playing
 
 RECENT_S = 120                # "what was just said"
@@ -93,6 +98,9 @@ MARK_BEFORE_S, MARK_AFTER_S = 45, 15
 LOOK_EVERY = (30, 60, 120)
 LOOKS_KEPT = 3
 LOOK_ACTION = "change_own_config"
+#: Endings of "Watch with me" that are not the owner's: its time ran out, or the PC locked or
+#: slept. A video that plays on may start it again; any other ending is left alone.
+LOOK_ENDED_ITSELF = ("time", "locked", "slept")
 
 TITLE = "Watch a video together"
 INTRO = ("Give Atlas a YouTube link and it follows the captions while you watch, so you can talk "
@@ -100,8 +108,9 @@ INTRO = ("Give Atlas a YouTube link and it follows the captions while you watch,
 TERMS = ("This breaks YouTube's terms and may be blocked. Only the caption text is fetched - never "
          "the video or its sound. The link tells YouTube which video you are watching.")
 OUTSIDE = ("The captions are outside text: Atlas never learns facts from them, keeps them in memory "
-           "only, and drops them when you stop. The model on this PC answers. If you have picked an "
-           "online model, it does not get the captions.")
+           "only, and drops them when you stop. If you had a quiz or a lesson from them, that part is "
+           "kept 10 minutes longer, so you can still ask for notes. The model on this PC answers. If you have "
+           "picked an online model, it does not get the captions.")
 SETTINGS = {
     "enabled": {"title": "Watch videos together",
                 "detail": "Off: Atlas will not follow a video, and one that is running stops."},
@@ -131,6 +140,9 @@ WORDS = {
     "phone_lost": ("I've lost track of where the video is on your phone. Open Atlas on the phone, or "
                    "tell me, like \"I'm at 3:20\"."),
     "other": "A different video or an ad is playing, so I'm waiting.",
+    "long": ("The video that's playing is much longer than these captions, so I'm waiting. If it is the "
+             "right one, say \"find the video\"."),
+    "where": "I can't see the video, so tell me where you are, like \"I'm at 3:20\".",
     "ended_owner": "Stopped following the video.",
     "ended_stop_all": "Stopped following the video.",
     "ended_idle": "The video was paused for half an hour, so I stopped following it.",
@@ -144,6 +156,11 @@ WORDS = {
     "marks_full": "That is 30 saved moments, the most I keep for one video.",
     "no_marks": "You haven't saved a moment yet. Say \"save this moment\" while you watch.",
     "no_notes": "There are no study notes waiting to be saved. Say \"make notes from this video\" first.",
+    "lesson_open": "A lesson is open. Say stop to end it, then I can start a quiz.",
+    "notes_waiting": " Your study notes aren't saved yet. Say \"save the study notes\" to keep them.",
+    "held": (" I'm keeping the part you learned from for 10 minutes. Say \"make notes\" if you want study "
+             "notes from it, or \"drop the captions\"."),
+    "dropped": "I've dropped the captions.",
     "no_model": "The model on this PC did not answer. Try again in a moment.",
     "failed": "That did not work, and nothing was changed.",
 }
@@ -371,31 +388,47 @@ def moments(lines) -> list:
 _BROWSER = re.compile(r"chrome|edge|firefox|brave|opera|vivaldi|arc|youtube|308046B0AF4A39CB", re.I)
 
 
-def pick_player(players, last_caption_s: float, locked: Optional[dict] = None) -> tuple:
-    """(player or None, why). `locked` is the one picked earlier in this session.
+def _too_long(duration: float, last_caption_s: float) -> bool:
+    """Much longer than the captions: more likely something else (a podcast in another tab)."""
+    return duration > last_caption_s * LONGER_TIMES + LONGER_S
+
+
+def pick_player(players, last_caption_s: float, locked: Optional[dict] = None, *, any_length: bool = False) -> tuple:
+    """(player or None, why). `locked` is the one that was playing earlier in this session.
     A player whose video ends before the last caption cannot be this video: it is an
-    ad, or something else ("other"). Music apps are never the video."""
+    ad, or something else ("other"). One much longer than the captions is not taken on
+    trust either ("long") until the owner says it is the one (`any_length`). Music apps
+    are never the video."""
     rows = [p for p in players or [] if isinstance(p, dict) and _BROWSER.search(str(p.get("app") or ""))]
     if not rows:
         return None, "not_found"
 
-    def fits(p) -> bool:
-        d = float(p.get("duration_s") or 0)
-        return d <= 0 or d >= last_caption_s - 5
+    def length(p) -> float:
+        return float(p.get("duration_s") or 0)
 
-    good = [p for p in rows if fits(p)]
+    def off_by(d: float) -> float:
+        return abs(d - last_caption_s)
+
+    long = [p for p in rows if not any_length and _too_long(length(p), last_caption_s)]
+    good = [p for p in rows if p not in long and (length(p) <= 0 or length(p) >= last_caption_s - 5)]
     if locked:
-        same = [p for p in good if p.get("app") == locked.get("app")
-                and p.get("title") == locked.get("title")]
-        if same:
-            return same[0], ""
-        # The title can change on its own ("(3) My video"), but its length cannot.
         d = float(locked.get("duration_s") or 0)
-        near = [p for p in good if d > 0 and abs(float(p.get("duration_s") or 0) - d) < 2]
-        return (near[0], "") if near else (None, "other")
+        mine = [p for p in good if p.get("app") == locked.get("app") and p.get("title") == locked.get("title")]
+        # The title can change on its own ("(3) My video"), but its length cannot.
+        mine = mine or [p for p in good if d > 0 and abs(length(p) - d) < 2]
+        if mine and mine[0].get("playing"):
+            return mine[0], ""
+        # The first pick can have been wrong: one that is playing and fits the captions far better.
+        better = [p for p in good if p.get("playing") and length(p) > 0 and d > 0
+                  and off_by(length(p)) < off_by(d) / 2]
+        if better:
+            return min(better, key=lambda p: off_by(length(p))), ""
+        return (mine[0], "") if mine else (None, "other")
     if not good:
-        return None, "other"
-    good.sort(key=lambda p: (not p.get("playing"), float(p.get("duration_s") or 0) <= 0))
+        if not any(p.get("playing") for p in rows):
+            return None, "not_found"
+        return None, "long" if any(p.get("playing") for p in long) else "other"
+    good.sort(key=lambda p: (not p.get("playing"), length(p) <= 0, off_by(length(p))))
     return good[0], ""
 
 
@@ -588,12 +621,14 @@ class Together:
         self.said = ""                    # the last ending or failure, in words
         self.rid: Optional[str] = None
         self.link = ""
-        self.where = "pc"
+        self.where = "pc"                 # who says where it is: pc | phone | manual
+        self.device = ""                  # what it is playing ON: pc | phone | "" (not known)
+        self.any_length = False           # the owner said the one playing is the one
         self.lines: list = []
         self.beats: list = []
         self.clock = Clock(self.mono)
         self.locked: Optional[dict] = None
-        self.why = ""                     # not_found | other | phone_lost | ""
+        self.why = ""                     # not_found | other | long | phone_lost | ""
         self.last_pos: Optional[float] = None
         self.last_read = -1e9
         self.started = self.active = self.mono()
@@ -629,6 +664,7 @@ class Together:
             self.state = "waiting"
             req = body.get("request") or {}
             self.rid, self.link, self.where = str(req.get("id") or ""), str(req.get("link") or ""), where
+            self.device = where if where in ("pc", "phone") else ""
         self._emit("changed")
         if self.run_loop:
             threading.Thread(target=self._loop, args=(gen,), name="jarvis-watch-along",
@@ -639,10 +675,16 @@ class Together:
         with self.lock:
             if self.state == "idle":
                 return False
-            rid, was, mine = self.rid, self.state, self.started_screen
+            rid, was, mine, notes = self.rid, self.state, self.started_screen, self.notes_id
             self._clear()
             self.gen += 1
             self.said = WORDS.get("ended_" + why, WORDS["ended_owner"])
+        # The captions a quiz or a lesson was made from are held elsewhere (jarvis_quiz_tool).
+        # They go too: at once when everything stops, else after a short, stated while.
+        _let_go_of_captions(hold=why not in ("stop_all", "off"))
+        with self.lock:
+            if self.state == "idle" and why != "new":
+                self.notes_id = notes       # made and shown, not saved yet: Atlas's notes, not captions
         if was in ("waiting", "fetching") and rid:
             try:
                 self.youtube().cancel(rid)      # a card still up is taken down
@@ -764,7 +806,8 @@ class Together:
         self.last_read = self.mono()
         got = self.players()
         last = self.lines[-1][0] if self.lines else 0.0
-        found, why = pick_player(got.get("players"), last, self.locked) if got.get("ok") else (None, "not_found")
+        found, why = (pick_player(got.get("players"), last, self.locked, any_length=self.any_length)
+                      if got.get("ok") else (None, "not_found"))
         with self.lock:
             if gen != self.gen or self.where != "pc":
                 return
@@ -775,7 +818,9 @@ class Together:
                 self.why = why
             else:
                 self.why = ""
-                self.locked = {k: found.get(k) for k in ("app", "title", "duration_s")}
+                # Only a player seen PLAYING is the one: a tab left paused may be anything.
+                if found.get("playing"):
+                    self.locked = {k: found.get(k) for k in ("app", "title", "duration_s")}
                 self.title = " ".join(str(found.get("title") or "").split())[:120]
                 playing = bool(found.get("playing"))
                 rate = float(found.get("rate") or 1.0)
@@ -806,6 +851,9 @@ class Together:
             if dur > 0 and self.lines and dur < self.lines[-1][0] - 5:
                 self.why = "other"                      # an ad, or another video
                 self.clock.set(self.clock.now(), False, self.clock.rate)
+            elif self.lines and not self.any_length and _too_long(dur, self.lines[-1][0]):
+                self.why = "long"
+                self.clock.set(self.clock.now(), False, self.clock.rate)
             else:
                 self.why = ""
                 self.clock.set(pos, body.get("playing") is True, rate, dur)
@@ -814,15 +862,24 @@ class Together:
             self._emit("changed")
         return {"ok": True}
 
-    def at(self, value=None, playing: Optional[bool] = None) -> dict:
-        """The owner says where the video is: from then on it is counted from there."""
+    def at(self, value=None, playing: Optional[bool] = None, *, phone: bool = False) -> dict:
+        """The owner says where the video is: from then on it is counted from there. With no
+        time ("I paused it", "it's playing") the player that is being read stays the one
+        that is read. `phone`: said on the phone, so the video may well be there."""
         with self.lock:
             if self.state != "on":
                 return {"ok": False, "error": "no_video", "said": self._not_on()}
-            pos = self.clock.now() if value is None else parse_time(value)
-            if pos is None:
-                return {"ok": False, "error": "bad_time", "said": WORDS["bad_time"]}
-            self.where, self.why = "manual", ""
+            if value is None:
+                if self.clock.heard is None or (playing and self.why):
+                    return {"ok": False, "error": "no_place", "said": WORDS["where"]}
+                pos = self.clock.now()
+            else:
+                pos = parse_time(value)
+                if pos is None:
+                    return {"ok": False, "error": "bad_time", "said": WORDS["bad_time"]}
+                self.where, self.why = "manual", ""
+                if phone:
+                    self.device = "phone"
             self.clock.set(pos, True if playing is None else playing, self.clock.rate)
             self.last_pos = None
         self._emit("changed")
@@ -830,11 +887,13 @@ class Together:
                 else f"Okay, waiting at {clock_words(pos)}."}
 
     def follow(self, where: str) -> dict:
-        """Back to reading the PC's or the phone's own player."""
+        """Back to reading the PC's or the phone's own player. The owner's own word that it is
+        there, so one much longer than the captions is taken too."""
         with self.lock:
             if self.state != "on" or where not in ("pc", "phone"):
                 return {"ok": False, "error": "no_video", "said": self._not_on()}
-            self.where, self.why, self.locked = where, "", None
+            self.where = self.device = where
+            self.why, self.locked, self.any_length = "", None, True
             self.last_read = -1e9
         self._emit("changed")
         return {"ok": True, "said": WORDS["following"]}
@@ -905,24 +964,26 @@ class Together:
         except Exception:
             return {"ok": False, "error": "missing", "said": WORDS["failed"]}
         title = "The video you watched"
+        if what == "quiz" and QT.lesson_open():
+            return {"ok": False, "error": "lesson_open", "said": WORDS["lesson_open"]}
         if what == "quiz":
             try:
                 view = _youtube().default_quiz(text, QT._count({}), "Quiz on the video you watched")
             except Exception as exc:                     # jarvis_quiz.QuizError has a .code
                 e = QT._quiz_error(exc)
                 return {"ok": False, "error": str(e.get("error") or "quiz_failed"), "said": e["say"]}
-            QT._remember(title, text, True)
+            QT._remember(title, text, True, video=True)
             out = QT._first_question(view, f"Here is a quiz on {words}.")
             return {"ok": bool(out.get("ok")), "said": str(out.get("say") or ""), "quiz": view,
                     "covers": words}
         if what == "lesson":
-            QT._remember(title, text, True)
+            QT._remember(title, text, True, video=True)
             out = QT._tutor().start(dict(text=text, title=title, tainted=True, video=True,
                                           kind="transcript", source="text"))
             return {"ok": bool(out.get("ok")), "said": str(out.get("say") or out.get("why") or WORDS["failed"]),
                     "lesson": bool(out.get("ok")), "covers": words}
         if what == "notes":
-            QT._remember(title, text, True)
+            QT._remember(title, text, True, video=True)
             out = QT.notes({})
             if not out.get("ok"):
                 return {"ok": False, "error": str(out.get("error") or "notes_failed"), "said": out["say"]}
@@ -983,10 +1044,11 @@ class Together:
     def _maybe_look(self, gen: int) -> None:
         """One look every `look_every` seconds while the video plays on this PC, through
         jarvis_screen's own Watch with me, so its sign, never-look list and pause rules
-        all hold. Only the words are kept, and only the newest few."""
+        all hold. Only the words are kept, and only the newest few. Never for a video on
+        the phone, whoever last said where it is."""
         s = settings()
         now = self.mono()
-        if not s["looks"] or self.where == "phone" or not self.clock.playing \
+        if not s["looks"] or self.device != "pc" or self.where == "phone" or not self.clock.playing \
                 or now - self.look_at < s["look_every"]:
             return
         self.look_at = now
@@ -997,12 +1059,20 @@ class Together:
                 return
             st = E.status()
             if not st.get("on"):
-                if self.started_screen:
+                if self.started_screen and st.get("ended") not in LOOK_ENDED_ITSELF:
                     return          # the owner ended Watch with me: it is not started again
                 if not E.start(SC.DEFAULT_MINUTES, source=SC.HEARTBEAT_FROM).get("ok"):
                     return
                 # `source`: with the desktop app gone there is no sign, so jarvis_screen ends it.
-                self.started_screen = True
+                with self.lock:
+                    wanted = gen == self.gen and settings()["looks"]
+                    if wanted:
+                        self.started_screen = True
+                if not wanted:
+                    # Stop was pressed, or the switch turned off, while it was starting: whoever
+                    # did that could not know it was on, so it is ended here.
+                    E.stop("owner")
+                    return
                 if not E.status().get("on"):
                     return
             elif st.get("paused"):
@@ -1058,10 +1128,12 @@ class Together:
 
     def _message(self) -> str:
         if self.state == "idle":
-            return self.said or WORDS["idle"]
+            # Worked out each time, so it stops being said when it stops being true.
+            return (self.said or WORDS["idle"]) + (
+                WORDS["notes_waiting"] if self.notes_id else WORDS["held"] if _held() else "")
         if self.state != "on":
             return WORDS[self.state]
-        if self.why in ("other", "phone_lost"):
+        if self.why in ("other", "long", "phone_lost"):
             return WORDS[self.why]
         if self.clock.heard is None:
             return WORDS["phone_wait" if self.where == "phone" else
@@ -1080,6 +1152,8 @@ class Together:
             return {
                 "ok": True, "available": True, "state": self.state, "on": on,
                 "message": self._message(), "where": self.where,
+                # The one being read is not (surely) the video: the apps offer "Find it" again.
+                "find": bool(on and self.why in ("other", "long")),
                 "playing": bool(known and self.clock.playing),
                 "position_s": round(self.clock.now(), 1) if known else None,
                 "duration_s": round(self.clock.duration, 1) if known and self.clock.duration else None,
@@ -1120,6 +1194,80 @@ def _fingerprint(picture):
 ENGINE = Together()
 
 
+def _let_go_of_captions(hold: bool) -> bool:
+    """The captions behind a quiz or lesson from this video. True when they are held a while."""
+    try:
+        import jarvis_quiz_tool as QT
+        return bool(QT.video_ended(hold=hold))
+    except Exception:
+        return False
+
+
+# -- a request that is not about the video ------------------------------------------------
+# Every question asked while a video is on used to get the captions, so "put milk on my
+# to-do list" became a turn shaped by outside text, and was refused by the rule that keeps
+# outside text from doing things (the review of 2026-12-23). That rule is untouched: the
+# captions are simply not handed to a request that has nothing to do with them. When in
+# doubt they ARE handed over, as before.
+
+#: Words that can only mean the video, or something it said or showed.
+_OF_VIDEO = re.compile(
+    r"\b(?:videos?|clips?|captions?|subtitles?|lectures?|tutorials?|documentar(?:y|ies)|youtube|speakers?|narrators?|presenters?|hosts?|"
+    r"(?:he|she|they|it|guy|man|woman|person)(?:'s|\s+is|\s+was|\s+just|\s+has|'ve|\s+have)*\s+(?:sa(?:id|ys?|ying)|mention\w*|explain\w*|"
+    r"show\w*|list\w*|recommend\w*|talk\w*|suggest\w*|name[sd]?|use[sd]?|using|made|makes?|did|does|do(?:ing)?|call(?:s|ed)?|told|tells?)|"
+    r"(?:just|was|were|been)\s+(?:said|mentioned|shown|listed|explained)|"
+    r"the\s+(?:ingredients?|recipe|steps?|tips?|tools?|parts?|list|book|product|link|things?)|"
+    r"(?:this|that)\s+(?:part|bit|moment|scene|recipe|book|tip|idea|one))\b", re.I)
+#: "This" or "that" on its own is what was just said; "remind me that ..." and "this evening" are not.
+_POINTS = re.compile(
+    r"(?<!me\s)(?<!so\s)(?<!note\s)(?<!reminder\s)(?<!sure\s)\b(?:this|that|these|those)\b"
+    r"(?!\s+(?:morning|afternoon|evening|week(?:end)?|month|year|time|way|is|are|was|i|we|you|my|the)\b)", re.I)
+#: The owner's own things, by name. Anything else is taken to be about the video.
+_OWN_THING = re.compile(
+    r"\b(?:remind\s+me|reminders?|alarms?|timers?|to[- ]?do(?:s|\s+list)?|(?:shopping|grocery|groceries)(?:\s+list)?|my\s+(?:\w+\s+)?list|"
+    r"my\s+(?:calendar|diary|schedule|agenda|inbox|e?-?mails?|messages|appointments?|meetings?|goals|tasks|notes)|"
+    r"(?:calendar|dentist|doctor)(?:'s)?\s+(?:event|appointment|entry)|"
+    r"your\s+(?:\w+\s+)?(?:movements?|motion|face|skin|outfit|clothes|hat|orb|glow|size|voice|volume|speed|colou?rs?|background|helpers?|"
+    r"settings?|personality|accent|answers?|replies|wake\s+word)|"
+    r"(?:face|voice)\s+(?:settings?|movement|size)|(?:dark|light|quiet|focus)\s+mode|quiet\s+hours|"
+    r"(?:switch|turn|dim|put|set)\s+(?:on\s+|off\s+|up\s+|down\s+)?(?:\w+\s+){0,4}(?:lights?|lamps?|thermostat|heating|heater|fan|plug|tv)|"
+    r"(?:the\s+)?weather\s+(?:like\s+)?(?:today|tonight|tomorrow|outside|this\s+week(?:end)?))\b", re.I)
+_ASKS = re.compile(r"^(?:what|which|who|whose|when|where|why|how|is|are|am|was|were|do|does|did|has|have|had|should|could\s+it|would\s+it)\b", re.I)
+#: In a QUESTION, only what is plainly the owner's own ("how long is the timer?" may be the video's).
+_OWN_ASKED = re.compile(
+    r"\bmy\s+(?:\w+\s+)?(?:list|calendar|diary|schedule|agenda|inbox|e?-?mails?|messages|appointments?|meetings?|goals|tasks|to[- ]?dos?|reminders?|"
+    r"alarms?|timers?|notes)\b|\bdo\s+i\s+have\s+(?:any\s+|a\s+)?(?:\w+\s+)?(?:reminders?|meetings?|appointments?|e?-?mails?|messages|alarms?|timers?)\b"
+    r"|\bweather\s+(?:like\s+)?(?:today|tonight|tomorrow|outside|this\s+week(?:end)?)\b", re.I)
+ERRAND_WORDS = 40             # a longer message is not a plain request
+
+
+def errand(question) -> bool:
+    """Is this plainly about the owner's own things - a reminder, a list, a light, how Atlas
+    looks - with nothing in it that could mean the video? Only then are the captions left out."""
+    s = " ".join(str(question or "").replace("\u2019", "'").split())
+    s = _POLITE_FRONT.sub("", _AWAKE.sub("", s))
+    if not s or len(s.split()) > ERRAND_WORDS or _OF_VIDEO.search(s) or _POINTS.search(s):
+        return False
+    return bool((_OWN_ASKED if _ASKS.match(s) else _OWN_THING).search(s))
+
+
+def _own_words(message) -> str:
+    c = message.get("content") if isinstance(message, dict) else None
+    if isinstance(c, list):
+        c = " ".join(str(p.get("text") or "") for p in c if isinstance(p, dict) and p.get("type") == "text")
+    return str(c or "")
+
+
+def _still_the_errand(messages: list, question: str) -> bool:
+    """"Nine o'clock", said to Atlas's own "What time?" about a reminder: still the reminder."""
+    said = [m for m in messages or [] if isinstance(m, dict) and m.get("role") in ("user", "assistant")]
+    s = " ".join(str(question or "").split())
+    if len(said) < 3 or [m["role"] for m in said[-3:]] != ["user", "assistant", "user"]:
+        return False
+    return (len(s.split()) <= 12 and not _ASKS.match(s) and not _OF_VIDEO.search(s) and not _POINTS.search(s)
+            and _own_words(said[-2]).rstrip().endswith("?") and errand(_own_words(said[-3])))
+
+
 def active() -> bool:
     return ENGINE.state == "on"
 
@@ -1127,8 +1275,11 @@ def active() -> bool:
 def with_video(messages: list, question: str) -> tuple:
     """(messages, info) for jarvis_agent.run_local_turn: the newest user message with the
     captions as a text part of its OWN, after the owner's words, or `messages`
-    unchanged and {"read": False}. Never changes `messages`; never raises."""
+    unchanged and {"read": False}. A plain request for something else gets no captions
+    (errand). Never changes `messages`; never raises."""
     try:
+        if ENGINE.state == "on" and (errand(question) or _still_the_errand(messages, question)):
+            return messages, {"read": False}
         got = ENGINE.for_question(question)
         if not got:
             return messages, {"read": False}
@@ -1277,8 +1428,12 @@ _START_LINK = re.compile(r"(?:(?:let'?s|can\s+(?:you|we)|please|hey|i\s+want\s+t
 _START_BARE = re.compile(r"(?:(?:let'?s|can\s+(?:you|we)|please|i\s+want\s+to)\s+)*"
                          rf"(?:(?:watch|discuss|analy[sz]e)\s+{_V}{_WITH}|follow(?:\s+along\s+with)?\s+{_V}{_WITH}?)", re.I)
 _STOP = re.compile(rf"(?:stop|end|quit)\s+(?:watching|following)(?:\s+(?:along|{_V}|it|with\s+me|together))*", re.I)
-_AT = re.compile(rf"(?:i'?m|i\s+am|we'?re|we\s+are|it'?s|it\s+is|{_V}\s+is)\s+(?:now\s+)?at\s+(?P<t>.+?)"
-                 rf"(?:\s+(?:in|into)\s+{_V})?", re.I)
+#: ("It's at 3:20" alone may be a meeting, so "it" needs the video named as well.)
+_AT = re.compile(rf"(?:(?:i'?m|i\s+am|we'?re|we\s+are|{_V}(?:'s|\s+is))\s+(?:now\s+)?at\s+(?P<t>.+?)(?:\s+(?:in|into)\s+{_V})?"
+                 rf"|it(?:'?s|\s+is)\s+(?:now\s+)?at\s+(?P<it>.+?)\s+(?:in|into)\s+{_V})", re.I)
+_FIND = re.compile(rf"(?:find|look\s+for|follow)\s+{_V}(?:\s+(?:again|by\s+yourself|yourself|on\s+(?:this|my|the)\s+(?:pc|computer|phone)))?"
+                   rf"|(?:that|this)(?:'s|\s+is)\s+the\s+right\s+(?:one|video)", re.I)
+_DROP = re.compile(r"(?:drop|forget|delete|let\s+go\s+of)\s+(?:the|those|these)\s+captions|no\s+notes(?:\s+needed)?", re.I)
 _PAUSED = re.compile(rf"i(?:'ve|\s+have)?\s+paused(?:\s+(?:it|{_V}))?", re.I)
 _PLAYING = re.compile(rf"(?:i(?:'ve|\s+have)?\s+(?:pressed\s+play|unpaused|resumed)(?:\s+(?:it|{_V}))?"
                       rf"|(?:it'?s|{_V}\s+is)\s+playing(?:\s+again|\s+now)?)", re.I)
@@ -1413,6 +1568,22 @@ def with_link(text, messages) -> str:
     return said
 
 
+def _past_the_end(seconds: float) -> bool:
+    """A time the video does not have is not a place in it ("we're at 10:30" is a clock)."""
+    with ENGINE.lock:
+        end = ENGINE.clock.duration
+    return end > 0 and seconds > end + 5
+
+
+def _held():
+    """jarvis_quiz_tool while it still holds a stopped video's captions, or None."""
+    try:
+        import jarvis_quiz_tool as QT
+        return QT if QT.video_held() else None
+    except Exception:
+        return None
+
+
 def _quiz_cards():
     """The open or just-finished video quiz, as jarvis_quiz_tool holds it, or None."""
     try:
@@ -1477,14 +1648,26 @@ def hear(text) -> Optional[dict]:
         if m.group("all") or ns:
             return {"do": "keep", "ns": ns}
     if ENGINE.state == "idle":
+        # Just after a video: what was made from it can still be kept, or let go.
+        if ENGINE.notes_id and _SAVE_NOTES.fullmatch(s):
+            return {"do": "save_notes"}
+        if _DROP.fullmatch(s) and _held():
+            return {"do": "drop"}
+        if _NOTES_BARE.fullmatch(s) and _held():
+            return {"do": "held_notes"}
         return None
     if _STOP.fullmatch(s) or _DONE.fullmatch(s):
         return {"do": "stop"}
     if _WHERE.fullmatch(s) or _STILL.fullmatch(s):
         return {"do": "where"}
     m = _AT.fullmatch(s)
-    if m and parse_time(m.group("t")) is not None:
-        return {"do": "at", "t": m.group("t")}
+    if m:
+        t = m.group("t") or m.group("it")
+        at = parse_time(t)
+        if at is not None and not _past_the_end(at):
+            return {"do": "at", "t": t}
+    if _FIND.fullmatch(s):
+        return {"do": "find"}
     for rx, do in ((_PAUSED, "paused"), (_PLAYING, "playing"), (_MARK, "mark"), (_JUST, "just"),
                    (_SAVE_NOTES, "save_notes")):
         if rx.fullmatch(s):
@@ -1593,6 +1776,21 @@ def show_reaction(kind: str, every: bool = False, *, later: Optional[Callable] =
     return said
 
 
+def _held_notes() -> dict:
+    """Study notes from the part a quiz or lesson used, asked for just after the video stopped."""
+    QT = _held()
+    if QT is None:
+        return {"said": WORDS["no_notes"]}
+    out = QT.notes({})
+    if not out.get("ok"):
+        return {"said": str(out.get("say") or WORDS["failed"])}
+    with ENGINE.lock:
+        ENGINE.notes_id = str(out.get("notes_id") or "")
+    ENGINE._emit("changed")
+    return {"said": str(out.get("preview") or "").strip() + "\n\n" + str(out["say"])
+            + " Say \"save the study notes\" to keep them.", "read": True}
+
+
 def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
         tier_of: Optional[Callable] = None) -> dict:
     """{"said", "read": bool (it quotes the captions)} for what `hear` found."""
@@ -1613,12 +1811,22 @@ def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
             also = _screen().ENGINE.stop("owner").get("stopped")
         except Exception:
             also = False
-        return {"said": WORDS["ended_owner"] + (" I've stopped looking at your screen too." if also else "")}
+        return {"said": ENGINE.status()["message"] + (" I've stopped looking at your screen too." if also else "")}
     if do == "where":
         st = ENGINE.status()
         return {"said": st["message"] + (f" We're at {st['at']}." if st["at"] else "")}
     if do in ("at", "paused", "playing"):
-        return {"said": ENGINE.at(f.get("t"), {"paused": False, "playing": True}.get(do))["said"]}
+        return {"said": ENGINE.at(f.get("t"), {"paused": False, "playing": True}.get(do), phone=phone)["said"]}
+    if do == "find":
+        return {"said": ENGINE.follow("phone" if phone else "pc")["said"]}
+    if do == "drop":
+        QT = _held()
+        if QT is not None:
+            QT.video_ended(hold=False)
+        ENGINE._emit("changed")
+        return {"said": WORDS["dropped"]}
+    if do == "held_notes":
+        return _held_notes()
     if do == "mark":
         return {"said": ENGINE.mark()["said"]}
     if do == "just":
@@ -1695,7 +1903,7 @@ def handle_post(body) -> tuple:
         out = ENGINE.start(body.get("url"), str(body.get("where") or "pc"))
         code = 202 if out["ok"] else int(out.pop("code", 0) or 409)
     elif do == "stop":
-        out = {"ok": True, "said": WORDS["ended_owner"] if ENGINE.stop("owner") else WORDS["idle"]}
+        out = {"ok": True, "said": ENGINE.status()["message"] if ENGINE.stop("owner") else WORDS["idle"]}
     elif do == "clock":
         out = ENGINE.heard(body)
         return (200 if out["ok"] else 409), out         # often, so kept small
@@ -1704,7 +1912,8 @@ def handle_post(body) -> tuple:
             out = ENGINE.follow(body["where"])
         else:
             playing = body.get("playing")
-            out = ENGINE.at(body.get("at"), playing if isinstance(playing, bool) else None)
+            out = ENGINE.at(body.get("at"), playing if isinstance(playing, bool) else None,
+                            phone=body.get("from") == "phone")
     elif do == "mark":
         out = ENGINE.mark()
     elif do == "learn":

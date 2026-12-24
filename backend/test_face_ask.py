@@ -423,6 +423,44 @@ check("asked for in the owner's own words, however loosely", AG._asked_for_chang
 Watch.ask_words = "what's the weather tomorrow"
 check("not asked for: not changed", not AG._asked_for_change(Watch(), "outfit", "scarf"))
 
+# Through the WHOLE tool, not only its face half: "movement" was taken for the apps' own "Switch
+# movement" first, and the answer was that it could not be changed (the review of 2026-12-23).
+def whole_tool(setting, value, words):
+    turn = Watch()
+    turn.ask_words, turn.ask_before, turn.changed, turn.tainted = words, "", [], False
+    turn.read, turn.provenance, turn.app_context, turn.flags, turn.newest_own_words = {}, None, None, None, words
+    convo: list = []
+    AG._settings_call({"setting": setting, "value": value}, {"id": "c1"}, convo, [], lambda *a, **k: None, watch=turn)
+    return json.loads(convo[-1]["content"])
+
+
+for setting in ("movement", "your movement", "face movement", "the face's movement", "body movement", "motion"):
+    for value, was in (("gentle", "full"), ("full", "gentle")):
+        fresh(movement=was)
+        got = whole_tool(setting, value, f"i like your movement on {value} more so set it that way")
+        check(f"change_setting, all of it: {setting} = {value}", got.get("ok") and got.get("changed") and state()["movement"] == value, got)
+fresh()
+got = whole_tool("movement", "off", "turn off your movement")
+check("... a value it does not have names Full and Gentle, not a switch", not got["ok"] and "gentle" in got["error"].lower() and "switch motion" not in got["error"], got)
+for setting in ("switch movement", "face animations"):
+    got = whole_tool(setting, "off", f"turn off {setting}")
+    check(f"... and {setting} is still the apps' own", not got["ok"] and "kept by" in got["error"], got)
+
+# ---- a real pet is not the face ----
+for text in ("my cat is too small", "my cat is a bit too fidgety", "my cat looks blurry", "my cat is so still", "my cat never moves", "hide the cat",
+             "the penguin is too small", "the dragon is too big", "the monkey moves too fast", "my dog is too small"):
+    fresh(face="axolotl")
+    check(f"somebody's own animal: \"{text}\"", FA.hear(text) is None, FA.hear(text))
+for text, face in (("the penguin is too small", "penguin"), ("the owl is too small", "pygmyowl"), ("my robot is too small", "robot"), ("the moon herald is too small", "moonherald"),
+                   ("the animal is too small", "cat"), ("you're too small", "cat"), ("your face is too small", "cat")):
+    fresh(face=face)
+    check(f"the face on show: \"{text}\"", FA.hear(text) == ("animal_device", {"change": "bigger"}), FA.hear(text))
+fresh(face="cat")
+check("\"my cat\" is a real one even when the cat is on show", FA.hear("my cat is too small") is None)
+fresh(face="cat")
+check("hiding the one on show still works", FA.hear("hide the cat") == ("animal_device", {"change": "size:hidden"}), FA.hear("hide the cat"))
+fresh()
+
 # ---- what is NOT about the face ----
 for text in ("move my meeting to friday", "move the card to done", "where are you", "calm down", "be quiet", "stop", "turn it down", "slow down",
              "go home", "turn on battery saver", "what's my size", "change the background of my slides", "make the font bigger", "less", "stay awake",

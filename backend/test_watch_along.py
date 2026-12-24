@@ -160,7 +160,7 @@ def t_the_right_player():
     check("something shorter than the captions is an ad", WA.pick_player([ad], 595) == (None, "other"))
     check("a playing tab wins over a paused one",
           WA.pick_player([player(1, False, title="a"), player(2, title="b")], 595)[0]["title"] == "b")
-    rows = [player(3, False)]
+    rows = [player(3)]
     w = World(players=rows).answer()
     w.go(3)
     rows[0].update(title="Another video", duration_s=2000.0, playing=True)
@@ -173,6 +173,158 @@ def t_the_right_player():
     rows.clear()
     w.go(3)
     check("a closed tab stops the clock", not w.w.clock.playing and w.w.why == "not_found")
+
+
+def t_a_video_left_open_is_not_the_one():
+    """2026-12-23: a paused podcast in another tab was taken for good, and the right one was
+    then "a different video" (the review's item 2)."""
+    pod = player(1500, False, title="A two hour podcast", duration_s=7200.0)
+    w = World(players=[pod]).answer()
+    w.go(3)
+    check("a paused podcast is not taken", w.w.locked is None and w.w.clock.heard is None)
+    check("... and it says to press play", "Press play" in w.w.status()["message"], w.w.status()["message"])
+    pod.update(title="How to bake", duration_s=605.0, position_s=0.0, playing=True)
+    w.go(20)
+    check("the right one is followed as soon as it plays", abs(w.w.clock.now() - 20) < 2.5, w.w.clock.now())
+
+    near = player(400, False, title="Another talk", duration_s=900.0)
+    right = player(0, False)
+    w = World(players=[near, right]).answer()
+    w.go(3)
+    right["playing"] = True
+    w.go(10)
+    check("a paused one of about the same length does not hold on either",
+          w.w.locked["title"] == "How to bake" and w.w.clock.now() < 15, (w.w.locked, w.w.clock.now()))
+
+    first = player(100, title="Another talk", duration_s=900.0)
+    w = World(players=[first]).answer()
+    w.go(3)
+    first["playing"] = False
+    w.players.append(player(30))
+    w.go(4)
+    check("a wrong one that played first gives way to one that fits the captions far better",
+          w.w.locked["title"] == "How to bake" and w.w.clock.now() < 40, (w.w.locked, w.w.clock.now()))
+    w = World(players=[player(100)]).answer()
+    w.go(3)
+    w.players[0]["playing"] = False
+    w.players.append(player(30, title="Next up", duration_s=640.0))
+    w.go(4)
+    check("the right one, paused, does not give way to the next",
+          w.w.locked["title"] == "How to bake" and not w.w.clock.playing, w.w.locked)
+
+    long = player(400, title="Lofi", duration_s=7200.0)
+    w = World(players=[long]).answer()
+    w.go(5)
+    st = w.w.status()
+    check("a playing one much longer than the captions is asked about, not followed",
+          not w.w.clock.playing and st["find"] and "much longer" in st["message"], st)
+    check("... and gives no question the wrong minute", w.w.for_question("what did he say?") is None)
+    check("the owner's word settles it", WA.hear("find the video") == {"do": "find"}
+          and WA.act({"do": "find"})["said"] and (w.go(4) or w.w.clock.playing) and not w.w.status()["find"])
+    ph = World(where="phone").answer()
+    ph.w.heard({"position_s": 400, "playing": True, "duration_s": 7200})
+    check("the same on the phone", ph.w.why == "long" and not ph.w.clock.playing)
+    ph.w.follow("phone")
+    ph.w.heard({"position_s": 400, "playing": True, "duration_s": 7200})
+    check("... until the owner says it is the one", ph.w.clock.playing)
+
+
+def t_paused_and_playing_keep_the_player():
+    """"I paused it" used to end the automatic following (item 6)."""
+    p = player(30)
+    w = World(players=[p]).answer()
+    w.go(5)
+    check("I paused it", "waiting at" in WA.act({"do": "paused"})["said"] and w.w.where == "pc")
+    p["playing"] = False
+    w.go(10)
+    p["playing"] = True
+    w.go(20)
+    check("it is still read from the player", abs(w.w.clock.now() - 55) < 2.5, w.w.clock.now())
+    check("it's playing", WA.act({"do": "playing"})["said"] and w.w.where == "pc")
+    n = World().answer()
+    n.go(3)
+    got = WA.act({"do": "playing"})["said"]
+    check("with nothing found, it's playing asks where - never from 0:00",
+          "tell me where" in got and n.w.clock.heard is None, got)
+    n.w.at("3:20")
+    n.w.at(None, False)
+    n.w.at(None, True)
+    n.go(10)
+    check("after a time was given, both still work", abs(n.w.clock.now() - 210) < 0.1 and n.w.where == "manual")
+
+
+def t_the_captions_go_when_it_stops():
+    """What a quiz or a lesson was made from was kept until the next one (item 5)."""
+    text = "bread and flour " * 40
+
+    def stopped(why="owner", made="quiz", noted=False):
+        w = World(players=[player(300)]).answer()
+        w.go(2)
+        QT._remember("The video you watched", text if made else "", True, video=True)
+        if noted:
+            QT._LAST_SOURCE["noted"] = True
+        w.w.stop(why)
+        return w
+    stopped(made="")
+    check("nothing learned from: nothing is held", not QT._LAST_SOURCE and "for 10 minutes" not in WA.ENGINE.status()["message"])
+    for why in ("stop_all", "off"):
+        stopped(why)
+        check(f"{why}: gone at once", not QT._LAST_SOURCE and "captions" not in WA.ENGINE.status()["message"])
+    stopped(noted=True)
+    check("notes were already made from it: gone at once", not QT._LAST_SOURCE)
+    w = stopped()
+    check("a quiz was made from it: held, and it says so and for how long",
+          QT.video_held() and "for 10 minutes" in w.w.status()["message"], w.w.status()["message"])
+    check("said out loud as well", WA.hear("drop the captions") == {"do": "drop"}
+          and WA.hear("make notes") == {"do": "held_notes"})
+    QT.hold_tick(again=False)
+    check("not dropped early", QT.video_held())
+    real = QT.time.monotonic
+    ago = QT._HOLD["until"]
+    QT.time = types.SimpleNamespace(monotonic=lambda: ago + 1)
+    try:
+        QT.hold_tick(again=False)
+        check("dropped when the time is up, and no longer said to be kept", not QT._LAST_SOURCE
+              and "10 minutes" not in w.w.status()["message"], w.w.status()["message"])
+        QT.time.monotonic = real
+        stopped()
+        QT._STATE["qid"] = "open"
+        most = QT._HOLD["most"]
+        QT.time.monotonic = lambda: QT._HOLD["until"] + 1 if QT._HOLD["until"] < most else most
+        QT.hold_tick(again=False)
+        check("a quiz still open keeps it", QT.video_held())
+        for _ in range(12):
+            QT.hold_tick(again=False)
+        check("... but never past an hour", not QT._LAST_SOURCE)
+    finally:
+        QT.reset()
+        QT.time = __import__("time")
+    stopped()
+    check("the owner can let go of it now", "dropped" in WA.act({"do": "drop"})["said"] and not QT._LAST_SOURCE
+          and WA.hear("drop the captions") is None and WA.hear("make notes") is None)
+    QT._remember("Your own text", text)
+    World(players=[player(300)]).answer().w.stop()
+    check("text that is not a video's is left alone", QT._LAST_SOURCE.get("title") == "Your own text")
+    QT._remember("", "")
+    w = World(players=[player(300)]).answer()
+    w.w.notes_id = "abc"
+    w.w.stop()
+    check("notes made but not saved outlive Stop, and it says so", w.w.notes_id == "abc"
+          and "save the study notes" in w.w.status()["message"] and WA.hear("save the study notes") == {"do": "save_notes"})
+    check("the card and the page say how long", "10 minutes longer" in WA.OUTSIDE
+          and "10 minutes longer" in __import__("inspect").getsource(YT))
+
+
+def t_a_quiz_does_not_start_over_a_lesson():
+    w = World(players=[player(300)]).answer()
+    w.go(2)
+    QT.TUTOR = types.SimpleNamespace(status=lambda: {"open": True})
+    try:
+        out = w.w.learn("quiz")
+        check("a lesson is open: the quiz is refused, as anywhere else", not out["ok"]
+              and out["error"] == "lesson_open" and "Say stop" in out["said"] and not QT._STATE["qid"], out)
+    finally:
+        QT.TUTOR = None
 
 
 def t_the_phone_and_the_owner_say_where():
@@ -516,6 +668,59 @@ def t_looking_at_the_screen():
     s.on = True
     w.w.stop()
     check("ending the video ends the watching it started, and drops the words", not s.on and not w.w.looks)
+    # The review of 2026-12-23: a time given by hand on the phone made it "manual", and the PC's
+    # own screen was then read during a video on the phone.
+    WA._save(looks=True)
+    for how, told in (("in the phone's own page", lambda: WA.handle_post({"do": "at", "at": "3:20", "from": "phone"})),
+                      ("in the phone's chat", lambda: WA.act({"do": "at", "t": "3:20"}, phone=True)),
+                      ("by \"it's playing\"", lambda: WA.act({"do": "playing"}, phone=True)),
+                      ("on the PC, for a video that is on the phone", lambda: WA.act({"do": "at", "t": "3:20"}))):
+        p = World(where="phone", screen=s).answer()
+        p.w.heard({"position_s": 5, "playing": True, "duration_s": 605})
+        n = s.grabs
+        told()
+        p.go(200)
+        check(f"a video on the phone never has this PC's screen read, with a time given {how}",
+              s.grabs == n and not s.on and not p.w.looks, s.grabs - n)
+    p = World(screen=s, players=[player(10)]).answer()
+    WA.act({"do": "at", "t": "3:20"}, phone=True)
+    n = s.grabs
+    p.go(200)
+    check("nor one started on the PC once the phone says where it is", s.grabs == n)
+    WA.act({"do": "find"})
+    p.go(5)
+    check("saying it is on the PC brings the looks back", s.grabs == n + 1)
+    p.w.stop()
+
+    # Its half hour ran out during a pause: the video plays on, so it goes on.
+    s.on, why = False, {"ended": "time"}
+    plain, s.status = s.status, lambda: {**plain(), **({} if s.on else why)}
+    p = World(screen=s, players=[player(10)]).answer()
+    p.go(5)
+    s.on, n = False, s.grabs
+    p.go(120)
+    check("Watch with me's own time running out does not end the looks", s.on and s.grabs > n)
+    s.on, why["ended"], n = False, "owner", s.grabs
+    p.go(120)
+    check("the owner ending it does", not s.on and s.grabs == n)
+    p.w.stop()
+    s.status = plain
+
+    # Stop pressed while the first look is starting Watch with me.
+    for what, press in (("Stop", lambda w: w.w.stop()), ("the switch turned off", lambda w: WA.set_option("looks", False))):
+        WA._save(looks=True)
+        p = World(screen=s, players=[player(10)]).answer()
+        begin = s.start
+
+        def slow(minutes=None, source=None):
+            press(p)
+            return begin(minutes, source)
+        s.start, n = slow, s.grabs
+        p.go(5)
+        s.start = begin
+        check(f"{what} in the middle of starting leaves nothing watching", not s.on and s.grabs == n)
+        p.w.stop()
+    WA._save(looks=True)
     p = World(where="phone", screen=s).answer()
     p.w.heard({"position_s": 5, "playing": True, "duration_s": 605})
     p.go(30)
@@ -542,7 +747,7 @@ def t_heard_in_chat():
     for said, want in (
             ("stop watching", {"do": "stop"}), ("stop watching the video", {"do": "stop"}),
             ("I'm at 3:20", {"do": "at", "t": "3:20"}), ("I'm at home", None), ("I'm at the shop in town", None),
-            ("the video is at 12 minutes", {"do": "at", "t": "12 minutes"}),
+            ("the video is at 8 minutes", {"do": "at", "t": "8 minutes"}),
             ("I paused it", {"do": "paused"}), ("save this moment", {"do": "mark"}),
             ("save this", None), ("what did he just say?", {"do": "just"}),
             ("quiz me on this video", {"do": "learn", "what": "quiz", "span": "far"}),
@@ -551,7 +756,11 @@ def t_heard_in_chat():
             ("make study notes from my saved moments", {"do": "learn", "what": "notes", "span": "marks"}),
             ("make notes from the whole video", {"do": "learn", "what": "notes", "span": "all"}),
             ("save the study notes", {"do": "save_notes"}), ("quiz me on photosynthesis", None),
-            ("why did he do that?", None), ("remind me to call Sam at 3:20", None)):
+            ("why did he do that?", None), ("remind me to call Sam at 3:20", None),
+            ("it's at 3:20", None), ("It's at 10:30.", None), ("it is at 5 minutes", None),
+            ("it's at 3:20 in the video", {"do": "at", "t": "3:20"}),
+            ("we're at 2 hours", None), ("I'm at 10:30", None), ("I'm at 9:30", {"do": "at", "t": "9:30"}),
+            ("find it on this pc", None), ("find the video on this pc", {"do": "find"})):
         check(f"a video on: {said!r}", WA.hear(said) == want, WA.hear(said))
     got = WA.act({"do": "just"})
     check("what was just said is quoted, and marked as read", got["read"] and "crust" in got["said"], got)
@@ -698,7 +907,8 @@ def t_the_switches():
 
 
 if __name__ == "__main__":
-    for t in (t_one_card_then_captions, t_it_keeps_pace, t_the_right_player, t_the_phone_and_the_owner_say_where,
+    for t in (t_one_card_then_captions, t_it_keeps_pace, t_the_right_player, t_a_video_left_open_is_not_the_one,
+              t_paused_and_playing_keep_the_player, t_the_captions_go_when_it_stops, t_a_quiz_does_not_start_over_a_lesson, t_the_phone_and_the_owner_say_where,
               t_no_spoilers, t_the_moments, t_nothing_leaks, t_it_always_ends, t_learning_uses_the_tools_there_are,
               t_saving_notes_asks, t_looking_at_the_screen, t_stop_looking_at_my_screen, t_heard_in_chat, t_reactions_by_asking, t_the_routes, t_the_switches):
         print(f"\n# {t.__name__[2:].replace('_', ' ')}")

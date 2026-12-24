@@ -27701,6 +27701,22 @@ def _face_change(setting: str, value: str, watch):
         return None
 
 
+def _face_movement(asked: str, value: str) -> bool:
+    """Do these words mean how much the face moves (Full or Gentle) - and not
+    one of the apps' own animation switches, which have on and off?"""
+    try:
+        import jarvis_face_ask as FA
+        got = FA.named(asked, value)
+    except Exception:                       # noqa: BLE001 - older PC: no such option
+        return False
+    if got is None:
+        return False
+    if got[0] == "face_extra":
+        return "movement" in (got[1].get("body") or {})
+    return got[1].get("topic") == "movement" and bool(
+        re.fullmatch(r"(?:(?:the|your)\s+)?(?:body\s+)?movements?", " ".join(str(asked).lower().split())))
+
+
 def _face_state(FA):
     """Everything _face_change may change, to tell a change from a refusal."""
     import jarvis_settings_registry as R
@@ -27791,11 +27807,15 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         return stop(R.cannot_change_setting_words(asked))
     # A setting an app keeps itself (the theme, vibration, interrupting Atlas):
     # the sentence that changes it, never the general "cannot" list (2026-12-20).
-    app_words = getattr(R, "app_setting_tool_words", lambda _w: None)(asked)
+    # HOW MUCH THE FACE MOVES comes first (2026-12-24): "movement" and "face
+    # movement" are also, loosely, names of two app settings ("Switch movement",
+    # "Face animation"), and this tool then said it could not change them.
+    moves = _face_movement(asked, value)
+    app_words = None if moves else getattr(R, "app_setting_tool_words", lambda _w: None)(asked)
     if app_words:
         return stop(app_words)
-    setting = R.find_bool_setting_words(asked)
-    choice = None if setting is not None else R.find_choice_setting_words(asked)
+    setting = None if moves else R.find_bool_setting_words(asked)
+    choice = None if moves or setting is not None else R.find_choice_setting_words(asked)
     wake_word = bool(setting is None and choice is None and R.wake_word_from_words(asked))
     browser = bool(setting is None and choice is None and not wake_word
                    and R.browser_mode_named(asked))
