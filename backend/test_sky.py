@@ -600,7 +600,7 @@ def t_the_patch():
 if __name__ == "__main__":
     for fn in (t_off_by_default, t_find_place_offline, t_place_from_either_app_and_forget,
                t_a_phone_change_moves_the_open_meteo_approval_off,
-               t_weather_source_cards, t_open_meteo_reads, t_home_assistant_reads,
+               t_weather_source_cards, t_open_meteo_reads, t_the_temperature_is_for_what_the_face_wears, t_home_assistant_reads,
                t_lockdown_stops_the_weather, t_get_reads_only_when_asked, t_install_wraps_the_route, t_the_patch):
         print(f"\n--- {fn.__name__} ---")
         try:
