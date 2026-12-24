@@ -148,7 +148,7 @@ impl Finder {
 
     /// The beat now, or `None` while nothing steady is playing.
     pub fn beat(&self) -> Option<Beat> {
-        self.on.then(|| Beat {
+        self.on.then_some(Beat {
             bpm: self.bpm,
             ago: self.ago % (60.0 / self.bpm),
             energy: self.energy,
