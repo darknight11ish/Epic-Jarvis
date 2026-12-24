@@ -7903,6 +7903,9 @@ def _choice_now(setting: "ChoiceSetting") -> Optional[str]:
             # key its list maps to the value), never a second wording here.
             import jarvis_answer_style as AS
             return _option_words(setting, AS.current())
+        if key == "update_check_failure":
+            import jarvis_update as UP
+            return _option_words(setting, UP.update_preferences()["on_failed_check"])
         if key == "small_approvals":
             # The SAME function the approval itself reads. The mode is turned
             # into the row's own two words: asking for the small cards too

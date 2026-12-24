@@ -247,18 +247,19 @@ def t_nothing_downloads_or_runs_before_the_yes():
           code.count("urllib") == 1
           and "from urllib.parse import urlsplit" in code,
           [l.strip() for l in code.splitlines() if "urllib" in l])
-    check("'subprocess' is used at the two places that start the helper, and "
-          "nowhere else", code.count("subprocess.Popen(") == 2,
+    check("'subprocess' starts the helper at two places, and runs the read-only "
+          "fix check at one more", code.count("subprocess.Popen(") == 2
+          and code.count("subprocess.run(") == 1,
           [l.strip() for l in code.splitlines() if "subprocess." in l])
     tree = ast.parse(src)
     starts = [n for n in ast.walk(tree)
               if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
               and n.func.attr in ("Popen", "run", "call") and isinstance(
                   n.func.value, ast.Name) and n.func.value.id == "subprocess"]
-    check("... and both are Popen (no shell, no check=True, no captured pipe "
-          "from a request)", len(starts) == 2 and all(
-              isinstance(n.func, ast.Attribute) and n.func.attr == "Popen"
-              for n in starts), [n.func.attr for n in starts])
+    check("... two Popen and one run, none with a shell or check=True",
+          sorted(n.func.attr for n in starts) == ["Popen", "Popen", "run"]
+          and not any(k.arg in ("shell", "check") for n in starts for k in n.keywords),
+          [n.func.attr for n in starts])
 
 
 def t_the_request_body_cannot_change_what_runs():

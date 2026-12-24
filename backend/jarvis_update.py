@@ -1861,7 +1861,7 @@ def change_setting(body, *, backend=None) -> tuple:
     values = {}
     if "on_failed_check" in body:
         if body["on_failed_check"] not in ON_FAILED:
-            return _refusal(400, "on_failed_check must be 'warn' or 'undo'")
+            return _refusal(400, "the choice for a failed check must be warn or undo")
         values["on_failed_check"] = body["on_failed_check"]
     if "trim_backups" in body:
         if body["trim_backups"] is not False:

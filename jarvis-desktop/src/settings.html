@@ -4269,8 +4269,11 @@
           </label>
           <p class="hint">A failed safety check always undoes the update.</p>
           <p class="state" id="update-care-problem" role="status" hidden></p>
+          <details id="update-care-report" hidden>
+            <summary>Report to copy</summary>
+            <pre id="update-care-report-text"></pre>
+          </details>
           <div class="row">
-            <button class="btn" id="update-care-copy" type="button" hidden>Copy report</button>
             <button class="btn" id="update-care-stop-trim" type="button" hidden>Stop trimming old update copies</button>
             <span class="status" id="update-care-status" role="status"></span>
           </div>
