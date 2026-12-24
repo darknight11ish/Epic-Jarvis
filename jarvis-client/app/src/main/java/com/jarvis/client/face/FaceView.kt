@@ -163,6 +163,11 @@ fun FaceView(
      * sleeping animal. Only TalkBack's words differ ([FaceWords.spoken]).
      */
     focusQuiet: Boolean = false,
+    /**
+     * A new [face] is shown at once, with its hello and no goodbye from the
+     * old one: the Face studio's preview, which sits beside the new name.
+     */
+    switchAtOnce: Boolean = false,
 ) {
     val host = remember { FaceHost() }
     var frame by remember { mutableStateOf(host.snapshot()) }
@@ -251,7 +256,7 @@ fun FaceView(
         // A face that has hardly been seen yet (the app opening on the
         // default face, and the owner's arriving a moment later) is not a
         // switch the owner made: it is worn at once.
-        if (host.onScreenS() < SWITCH_SETTLE_S) {
+        if (switchesAtOnce(switchAtOnce, host.onScreenS())) {
             shownFace = face
             host.wear(face)
             frame = host.snapshot()
@@ -1198,6 +1203,9 @@ private const val SWITCH_POLL_MS = 16L
 
 /** A face on screen for less than this has not really been seen: a change then is worn at once. */
 private const val SWITCH_SETTLE_S = 1f
+
+/** Whether a new face is worn with no goodbye: asked for, or the old one was hardly seen. */
+internal fun switchesAtOnce(asked: Boolean, onScreenS: Float): Boolean = asked || onScreenS < SWITCH_SETTLE_S
 
 /**
  * How early a resting frame may arrive and still be drawn - the desktop's
