@@ -1829,3 +1829,32 @@ def _act(body: dict) -> tuple:
         return code, {**out, "said": f"Took it off. The {name} look is off now; say \"turn on the {name} look\" "
                                      "to have it back."} if out.get("ok") else out
     return handle_post(body)
+
+
+def _checkin_in_use() -> bool:
+    """Whether the day or the weather shows on the face right now: the last look
+    worked out, compared with what the owner would see with following off."""
+    try:
+        v = options()
+        plain = {"item": ("none", "own", "atlas"), "place": ("none", "home", "atlas")}
+        with _LOCK:
+            look = {p: _NOW["look"].get(p, ("",))[0] for p in plain}
+        return shown_face() in MOVES and any(follows(v, p) and look[p] not in ("", v[p], *plain[p]) for p in plain)
+    except Exception:
+        return False
+
+
+#: The one question Atlas may ask about following the day and weather, once it
+#: has shown on a few days (jarvis_offers.py decides when, and reads this).
+#: Each last item is a sentence `hear` already knows.
+CHECK_INS = ({
+    "id": "face-weather", "family": "face", "since": "2026-12-24",
+    "ask": "I've been dressing for the day and weather. Do you like it?",
+    "keys": ("follow", "follow_item", "follow_place"),
+    "words": ("weather look", "weather outfit", "day and weather", "weather"),
+    "keep": "Great, it stays.",
+    "off": "stop following the weather",
+    "tweaks": (("Outfit only", "just the outfit|only the outfit|not the background|no background", "don't change your background with the weather"),
+               ("Background only", "just the background|only the background|no outfits|not the outfit", "don't change your outfit with the weather")),
+    "in_use": _checkin_in_use,
+},)

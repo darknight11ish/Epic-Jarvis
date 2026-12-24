@@ -606,5 +606,26 @@ for s in ("show me the dragon", "show me the cat", "i want a cat", "be a good li
     check(f'not ours: "{s}"', FE.hear(s) is None, FE.hear(s))
 
 
+# ---- its row for Atlas's check-ins ----
+row = FE.CHECK_INS[0]
+check("the question is 14 words at most", len(row["ask"].split()) <= 14, row["ask"])
+check("it owns settings that exist", set(row["keys"]) <= set(FE.DEFAULTS))
+fresh(weather="cold")
+r = go(row["off"])
+check("its off sentence turns it off", r is not None and FE.options()["follow"] is False, r and r.reply)
+for (_, _, sentence), left, gone in zip(row["tweaks"], ("item", "place"), ("place", "item")):
+    fresh(weather="cold")
+    r, v = go(sentence), FE.options()
+    check(f'"{sentence}" leaves the other part following', r is not None and FE.follows(v, left) and not FE.follows(v, gone), r and r.reply)
+for face, sky, change, want in (("redpanda", "cold", {}, True), ("redpanda", "mild", {}, False), ("reactor", "cold", {}, False),
+                                ("redpanda", "cold", {"follow": False}, False), ("redpanda", "cold", {"item": "party", "place": "library"}, False)):
+    fresh(weather=sky)
+    FE.shown_face = lambda face=face: face
+    for k, x in change.items():
+        FE.set_option(k, x)
+    FE.now()
+    check(f"in use: {face}, {sky}, {change or 'nothing picked'} is {want}", row["in_use"]() is want)
+
+
 print(f"\n{len(FAILS)} failed: {FAILS}" if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)
