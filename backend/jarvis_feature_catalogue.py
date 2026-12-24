@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 193 rows from features/features.json.
+The owner's feature list, as data: 194 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 8d3ba86601804be67d06d323c824fb81c17fb8d3a7103823abc45d70cf39bba8); the apps' Features pages read their own
+`features/features.json` (sha256 d3ea3ca9e881f510dd3d79f5ad18f9719c60122aa895a56ed30f4d21eba21888); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "8d3ba86601804be67d06d323c824fb81c17fb8d3a7103823abc45d70cf39bba8"
+SOURCE_SHA256 = "d3ea3ca9e881f510dd3d79f5ad18f9719c60122aa895a56ed30f4d21eba21888"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -733,6 +733,17 @@ FEATURES = (
         "surface": "both",
         "aliases": ["quizzes me on a text"],
         "covers": ["brain.work.quiz", "brain.work.quiz.youtube"],
+    },
+    {
+        "id": "watch-together",
+        "group": "Screen and pictures",
+        "title": "Watch a video together",
+        "what": "Give Atlas a YouTube link and it follows the captions as the video plays on your PC or phone, through pauses and skips. Talk about it while it plays, save a moment, and turn it into a quiz, study notes or a lesson. The face reacts to big moments.",
+        "where": "PC: Brain, Work, Quiz me on a text. Phone: Brain, Your learning, Quiz me on a text. Or just ask: \"watch this with me\" and the link, \"quiz me on the last five minutes\", \"stop watching\".",
+        "asks": "One card for each video, because its captions are read from YouTube. \"Look at the screen now and then\" is off until you turn it on, with a card of its own. Saving study notes asks too.",
+        "limit": "It breaks YouTube's terms and may be blocked. Only the caption text is read, never the video or its sound, and it is dropped when you stop. A video with no captions cannot be followed. On the phone, following by itself needs Android's Notification access; without it you type the time.",
+        "surface": "both",
+        "covers": ["brain.work.quiz.watch"],
     },
     {
         "id": "pictures",

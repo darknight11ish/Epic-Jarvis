@@ -807,6 +807,7 @@ CORE_OWNER_WORDED = (
     ("What is Choose Jarvis's face?", 'faces'),
     ('What is Animal options?', 'animal-options'),
     ('What is Face studio?', 'face-studio'),
+    ('What is Watch a video together?', 'watch-together'),
     ('What is Set up Jarvis?', 'first-run'),
     ('What is First-time setup questionnaire?', 'setup-questionnaire'),
     ('What is Show or hide menus?', 'menu-visibility'),
@@ -1393,7 +1394,7 @@ def t_the_core_subset_holds():
     old_rows = sorted(pinned - rows)
     check(f"the core subset carries its {len(CORE_OWNER_WORDED)} owner-worded "
           "cases, one for EVERY catalogue row",
-          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 193
+          len(CORE_OWNER_WORDED) == len(C.FEATURES) == 194
           and pinned == rows and not new_rows and not old_rows,
           f"{len(CORE_OWNER_WORDED)} cases, {len(C.FEATURES)} rows; "
           f"rows with no core question: {new_rows[:5]}; pinned ids that are "
@@ -1628,10 +1629,10 @@ def t_outside_the_catalogue_falls_through():
 # one picture into another format); 185 since 2026-12-12, the workout coach;
 # 186 since 2026-12-13, the smart-memory row; 187 since 2026-12-15, trackers; 188 since 2026-12-13, search everywhere at once.
 # 192 since 2026-12-16 (show me where to click); 191 since 2026-12-20, when hands off, routines and how full is this chat merged together.
-# 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
+# 194 since 2026-12-23 (watching a video together); 193 since 2026-12-22 (Face studio). The pin is the catalogue's real length, so
 # a row that is added without an answer of its own words fails here.
 def t_every_catalogue_row_answers_from_its_own_words():
-    check("the catalogue has its 193 rows", len(C.FEATURES) == 193,
+    check("the catalogue has its 194 rows", len(C.FEATURES) == 194,
           len(C.FEATURES))
     missing = []
     for row in C.FEATURES:

@@ -136,6 +136,7 @@ import {
   DROP as LOOK_DROP,
   lookHeld,
 } from "./look-rules.js";
+import { createWatchStrip } from "./watch-along.js";
 import { followClip, trackFor } from "./face-voice.js";
 import { ignoreWhileTalking, loadBargeIn } from "./barge-in.js";
 import {
@@ -8797,6 +8798,10 @@ function screenTake(payload) {
 }
 
 listen("screen-status", (event) => screenTake(event && event.payload));
+
+// Watching a video together (watch-along.js): the bar says so, with Stop, the
+// whole time - also when it was started on the phone.
+createWatchStrip({ root: $("watch-along-strip"), invoke, listen, announce });
 
 listen("screen-look", (event) => {
   const p = (event && event.payload) || {};

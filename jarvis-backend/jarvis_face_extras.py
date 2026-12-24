@@ -954,7 +954,7 @@ _GO_TO = re.compile(r"(?:let's\s+)?(?:(?:go|head|travel|move|hop)\s+(?:back\s+|o
 #: background named.
 _ONLY_HERE = tuple(k for k, p in PLACES.items() if " " in p[0].removeprefix("The ") and k not in (
     "none", "home", "atlas", "beach", "meadow", "snow", "rain", "rooftops", "aurora", "stage", "seawall", "temple"))
-_ON_SHOW = r"(?:you|yourself|your\s+face|your\s+looks?|your\s+appearance|this\s+(?:face|character|one)|the\s+face|him|her|them|it)"
+_ON_SHOW = r"(?:you|yourself|your\s+face|your\s+looks?|your\s+appearance|this\s+(?:face|character)|the\s+face)"
 
 
 def _asks(pattern: str):
@@ -966,10 +966,11 @@ def _asks(pattern: str):
 
 
 _ASKS = tuple((k, _asks(p)) for k, p in (
-    ("all", r"(?:what|which\s+things|what\s+things|what\s+all|what\s+else)\s+(?:can|could|may)\s+(?:i|we|you)\s+(?:change|adjust|customi[sz]e|edit|tweak|alter|do)\s+(?:on|about|with|for|to)\s+WHO"
-            r"|what\s+(?:options|settings|choices|things\s+to\s+change)\s+(?:does|do|are\s+there\s+for)\s+WHO(?:\s+have)?|what\s+does\s+WHO\s+(?:have|offer|come\s+with)"
+    ("all", r"(?:what|which\s+things|what\s+things|what\s+all|what\s+else)\s+(?:can|could|may)\s+(?:i|we|you)\s+(?:change|adjust|customi[sz]e|edit|tweak|alter)\s+(?:on|about|with|for)\s+WHO"
+            r"|what\s+(?:options|settings|choices|things\s+to\s+change)\s+(?:(?:does|do)\s+(?:(?:the\s+)?NAME|this\s+character)\s+have|are\s+there\s+for\s+(?:the\s+)?NAME)"
+            r"|what\s+does\s+(?:the\s+)?NAME\s+(?:have|offer|come\s+with)"
             r"|how\s+(?:can|do|could)\s+i\s+(?:change|customi[sz]e|adjust|edit|tweak)\s+WHO"
-            r"|what\s+are\s+(?:my|the)\s+(?:options|choices|settings)\s+(?:for|on|with)\s+WHO"
+            r"|what\s+are\s+(?:my|the)\s+(?:options|choices|settings)\s+(?:for|on|with)\s+(?:the\s+)?NAME"
             r"|(?:tell|show)\s+me\s+(?:everything|what|all)\s+(?:that\s+)?i\s+can\s+(?:change|adjust|customi[sz]e|edit|tweak)\s+(?:on|about|with|for)\s+WHO"),
     ("item", r"can\s+(?:the\s+)?NAME\s+wear\s+[a-z' ]+|what\s+(?:can|could)\s+WHO\s+(?:wear|put\s+on)|what\s+(?:outfits?|clothes|hats|costumes|things\s+to\s+wear)\s+(?:(?:does|do|can)\s+WHO\s+(?:have|wear|put\s+on|own)|are\s+there)"),
     ("place", r"where\s+(?:can|could)\s+WHO\s+(?:go|be|stand)|what\s+(?:places|backgrounds|backdrops|scenes)\s+(?:(?:can|does|do)\s+WHO\s+(?:go(?:\s+to)?|have|visit)|are\s+there|can\s+i\s+(?:pick|choose|use))"),
@@ -989,10 +990,6 @@ _ASKS = tuple((k, _asks(p)) for k, p in (
     ("cast", r"(?:what|which|who)\s+(?:are\s+(?:the|your|all\s+the)\s+)?(?:new\s+)?characters(?:\s+(?:are\s+there|do\s+you\s+have|can\s+you\s+be|can\s+i\s+(?:pick|choose|use)))?"
              r"|who\s+(?:else\s+)?can\s+you\s+be(?:come)?|(?:list|name|show\s+me)\s+(?:all\s+)?(?:the|your)\s+(?:new\s+)?characters"),
 ))
-#: "What settings do you have?" is every setting, and "what can I do with you?"
-#: is everything Atlas does: the face only when it is named.
-_COULD_BE_ANYTHING = re.compile(r"\b(?:options|settings|choices|do|have|offer|come|it)\b")
-_MEANS_THE_FACE = re.compile(r"\bsettings?\b.*\bface\b|\bcan\s+i\b.*\b(?:face|looks?|appearance)\b|\blooks?\b|\bappearance\b|\bthis\s+(?:face|character|one)\b")
 #: What Atlas has just said when a skin tone changed.
 _AFTER_SKIN = re.compile(r"(?:\bmy skin tone is|\b[Tt]he (?P<who>" + _NAMES + r")'s skin tone is|\bback to (?:my|the (?P<own>[a-z ]+)'s) own skin tone|\bskin tone:.* already)", re.I)
 _MOVE_ASK = re.compile(r"(?:(?P<do>do|show\s+me|show|perform|give\s+me|let\s+me\s+see|try|have|make|let)\s+)?(?:(?:the\s+)?(?P<who>" + _NAMES + r")(?:'s)?\s+)?"
@@ -1159,8 +1156,6 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
         m = pattern.fullmatch(s)
         if m:
             named = next((n for k, n in m.groupdict().items() if n), None)
-            if what == "all" and not named and not _MEANS_THE_FACE.search(s) and _COULD_BE_ANYTHING.search(s):
-                return None
             return {"about": [what, _FACES[named] if named else ""]}
     m = _ORB.fullmatch(s)
     if m:

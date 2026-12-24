@@ -352,6 +352,11 @@ for text, face, words in (("lose the orb", "cat", "The cat always has its own"),
     check(f"done, and what it will not show yet is said: {text}", r is not None and words in r.reply, r and r.reply)
 
 #: "What can I change on the knight?" - from the same tables the options are.
+# The staged copy run_suites.py runs has no face list beside it: this repository's.
+import jarvis_settings_registry as R  # noqa: E402
+if not R._face_rows():
+    SPEC = json.loads((ROOT / "jarvis-desktop" / "src" / "jarvis-visual-spec.json").read_text(encoding="utf-8"))
+    R._faces_from_repo_spec = lambda: [{"id": str(f["id"]), "name": str(f.get("name") or f["id"])} for f in SPEC["faces"]]
 FE.shown_face = lambda: "steward"
 fresh()
 for face, name in {**FE.CHARACTERS, **FE.ANIMALS}.items():
@@ -431,7 +436,8 @@ for name, value, key, want in (("orb", "off", "orb", False), ("orb", "on", "orb"
     check(f"the model's {name} = {value}", body is not None and FE.options()[key] == want, body)
 check("the model's own words for anything else are not ours", FE.from_setting("web search", "off") is None and FE.from_setting("theme", "dark") is None)
 for s in ("show me the dragon", "show me the cat", "i want a cat", "be a good listener", "turn into a pdf", "go to the study", "scan the room", "find the line",
-          "take a solo trip", "take a solo", "raise the shield", "what is ultra", "change the outfit for the wedding", "get changed", "what can you do", "what can i change", "what can i wear", "where can we go", "make dinner darker", "make the screen darker",
+          "take a solo trip", "take a solo", "raise the shield", "what is ultra", "what settings do you have", "what options do you have", "what can i do with you", "how do i change it", "what does it have",
+          "what can i change", "what can it do", "where can it go", "change the outfit for the wedding", "get changed", "what can you do", "what can i change", "what can i wear", "where can we go", "make dinner darker", "make the screen darker",
           "make it lighter", "give me a lighter version", "no orbs in the garden", "wash the car", "open the record for alice", "salute the flag",
           "tap the glass"):
     check(f'not ours: "{s}"', FE.hear(s) is None, FE.hear(s))

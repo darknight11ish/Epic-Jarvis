@@ -2429,6 +2429,26 @@ body {
   box-sizing: border-box;
 }
 
+/* Watch a video together (watch-along.js): the block under it. No motion. */
+.wa-at {
+  width: 6em;
+}
+
+.wa-notes {
+  max-height: 18em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+
+.wa-option {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 8px 0;
+}
+
 .yt-status {
   margin: 6px 0;
   color: var(--text);

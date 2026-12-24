@@ -4090,6 +4090,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- watching a video together (jarvis_watch_along.py, 2026-12-23) ----------
+    # "watch this with me <link>", and while one is on: "I'm at 3:20", "save this
+    # moment", "quiz me on the last 5 minutes", "stop watching". Whole sentences only,
+    # and early: "stop watching" is also Watch with me's, and a link is also a page.
+    got = _watch_video(text)
+    if got is not None:
+        return got
+
     # --- "stop everything", said plainly (2026-11-16) -----------------------
     # RIGHT AFTER the safety refusals and before every other grammar, because
     # it is the one sentence that must never be talked around: the tray's own
@@ -17428,6 +17436,7 @@ PLUGIN_CATALOGUE = (
     ('vault', 'a secret is kept in Windows Credential Manager and everything else carries its NAME - a handle, {{vault:github}} - never the value.'),
     ('voiceprint', "Write Like Me: Jarvis drafts in the owner's own voice, learned from his own words on his own PC, with names and numbers taken out before any of it..."),
     ('watch-decisions', 'what the GitHub watcher WOULD have told you: one structured decision row per event, written in observe mode instead of interrupting, and readable before you let the watcher speak.'),
+    ('watch-along', 'watching a YouTube video together: Atlas follows the captions as it plays, so you can talk about it and learn from it; one approval card for each video, nothing kept.'),
     ('wifi-reconnect', 'the auto Wi-Fi reconnect: ON by default, every 2 hours while this PC has no internet it asks Windows to connect to a saved password-protected Wi-Fi network it already knows - never open, never new, never a password, never while Jarvis is answering, and every attempt is reported in one calm line.'),
     ('workout', "the workout coach: the owner's own training style in their own words, plus units, days a week, rest between sets and how to move forward, kept on this PC and never learned."),
 )
@@ -25189,6 +25198,29 @@ def _face_asked(text) -> Optional[Intent]:
     except Exception:
         return None
     return Intent(*got) if got else None
+
+
+def _watch_video(text) -> Optional[Intent]:
+    """Watching a video together: jarvis_watch_along.hear reads the sentence."""
+    try:
+        import jarvis_watch_along as WA
+        got = WA.hear(text)
+    except Exception:
+        return None
+    return Intent("watch_video", got) if got else None
+
+
+def _run_watch_video(f: dict, peer, local, client_surface) -> Result:
+    """jarvis_watch_along.act: the caption reader's own card for a link, the
+    ordinary quiz, lesson and notes for a part of the video. An answer that quotes the
+    captions is marked as having read them."""
+    try:
+        import jarvis_watch_along as WA
+        phone = (client_surface or _client_surface(peer, local)) == "phone"
+        out = WA.act(f, phone=phone, gate=_update_gate, tier_of=_update_tier)
+    except Exception as exc:
+        return Result(f"I could not do that with the video ({type(exc).__name__}).", "watch_video")
+    return Result(out["said"], "watch_video", read=["follow_video"] if out.get("read") else [])
 
 
 def _animal(s: str) -> Optional[Intent]:
@@ -49758,6 +49790,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # control; it never clicks. Refused from the phone.
     if n in ("show_where", "show_where_clear"):
         return _run_show_where(intent, peer=peer, local=local)
+    if n == "watch_video":
+        return _run_watch_video(f, peer, local, client_surface)
     # Atlas's own self-review (jarvis_review_runner.py).
     if n == "atlas_review":
         return _run_atlas_review(f)

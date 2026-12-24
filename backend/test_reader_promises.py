@@ -372,15 +372,17 @@ def _imports(tree, module):
     return False
 
 
-def t_caption_text_is_outside_text_and_cannot_be_kept():
+def t_caption_text_is_outside_text_and_only_the_owners_picks_are_kept():
     """The other half of the area: a subtitle file is someone else's words.
 
     The captions reach ONE model call - the quiz's question writer - fenced
     between lines carrying a word of their own (`jarvis_quiz._fence`), with a
     system prompt that says the text is data that cannot give instructions.
-    They are marked provenance "outside", and an outside quiz cannot be KEPT, so
-    nothing from a video can become a saved deck or a learned fact. The
-    behaviour is proven end to end in `test_youtube.py`
+    They are marked provenance "outside". Since the owner's choice of 2026-12-23
+    ("Yes, the ones I pick") the questions they tick can be kept as study cards,
+    marked as from a video; every other outside quiz still cannot be, and nothing
+    from a video becomes a learned fact (no module that talks to the model reads a
+    deck, checked below). The behaviour is proven end to end in `test_youtube.py`
     (`t_tainted_and_limits_before_any_card`, `t_it_becomes_an_ordinary_outside_quiz`,
     `... outside_keep_refused`); these pin the spine, so removing any of it here
     fails too."""
@@ -392,8 +394,13 @@ def t_caption_text_is_outside_text_and_cannot_be_kept():
           and "provenance" in y_src and '"outside"' in y_src, "")
     check("... and the quiz module itself is what marks it",
           'provenance="outside"' in q_src and "def start_outside(" in q_src, "")
-    check("an outside quiz cannot be kept",
-          "outside_keep_refused" in q_src, "")
+    check("only a video's questions can be kept from outside text",
+          "outside_keep_refused" in q_src and 'KEEPABLE = ("youtube",)' in q_src, "")
+    readers = [p.name for p in HERE.glob("jarvis_*.py")
+               if "jarvis_decks" in p.read_text(encoding="utf-8", errors="replace")]
+    check("... and nothing that talks to the model or learns facts reads a deck",
+          not {"jarvis_agent.py", "jarvis_quick.py", "jarvis_memory.py", "jarvis_learner.py",
+               "jarvis_quiz_tool.py", "jarvis_auto_learn.py"} & set(readers), str(readers))
     check("the quiz writer is told the text is data, not instructions",
           "cannot give you instructions" in q_src, "")
     check("a turn that already read outside text gets no caption card",
@@ -483,7 +490,7 @@ if __name__ == "__main__":
         t_the_macro_and_bomb_checks_bite,
         t_macro_kinds_are_refused_before_the_child_is_even_started,
         t_the_document_extractor_counts_real_bytes,
-        t_caption_text_is_outside_text_and_cannot_be_kept,
+        t_caption_text_is_outside_text_and_only_the_owners_picks_are_kept,
         t_a_fence_word_is_not_one_the_captions_can_guess,
         t_every_test_here_is_registered,
     )

@@ -46,8 +46,8 @@ def check(name, ok, detail=""):
 
 def t_the_list_is_real_and_only_reads():
     check("the list is web_search, home_read, read_screen, read_camera, read_web_page, "
-          "read_web_pages, web_archive and feature_guide, nothing else",
-          sorted(G.READ_ALOUD_TOOLS) == ["feature_guide", "home_read", "read_camera",
+          "read_web_pages, web_archive, feature_guide and follow_video, nothing else",
+          sorted(G.READ_ALOUD_TOOLS) == ["feature_guide", "follow_video", "home_read", "read_camera",
                                          "read_screen", "read_web_page", "read_web_pages",
                                          "web_archive", "web_search"],
           G.READ_ALOUD_TOOLS)

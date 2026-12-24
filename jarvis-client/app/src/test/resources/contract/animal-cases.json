@@ -3585,8 +3585,7 @@
      "2027-06-20": "fathers_day",
      "2027-07-04": "independence_day",
      "2027-10-31": "halloween",
-     "2027-11-25": "thanksgiving",
-     "2027-12-25": "christmas"
+     "2027-11-25": "thanksgiving"
     },
     "now": {
      "holiday": "",

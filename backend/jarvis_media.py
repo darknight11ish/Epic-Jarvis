@@ -171,6 +171,64 @@ async def _now_playing_async() -> dict:
             "artist": str(getattr(info, "artist", "") or "")}
 
 
+def _seconds(value) -> float:
+    """A Windows time span (a timedelta, or a plain number) in seconds; 0 when unreadable."""
+    try:
+        return max(0.0, float(value.total_seconds() if hasattr(value, "total_seconds") else value))
+    except Exception:
+        return 0.0
+
+
+async def _players_async() -> dict:
+    """Every player reporting to Windows, with WHERE it is (2026-12-23, for
+    jarvis_watch_along.py). A read: nothing is started, stopped or moved."""
+    import datetime as _dt
+    try:
+        from winrt.windows.media.control import (
+            GlobalSystemMediaTransportControlsSessionManager as Manager,
+            GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
+        )
+    except ImportError:
+        return {"ok": False, "reason": "not_installed"}
+    out = []
+    for session in list((await Manager.request_async()).get_sessions()):
+        try:
+            info = session.get_playback_info()
+            line = session.get_timeline_properties()
+            props = await session.try_get_media_properties_async()
+            rate = getattr(info, "playback_rate", None)
+            # Windows holds the position as it was at `last_updated_time`; a browser
+            # reports only on play, pause and skip, so the age of the reading matters.
+            stamp = getattr(line, "last_updated_time", None)
+            age = 0.0
+            if isinstance(stamp, _dt.datetime):
+                now = _dt.datetime.now(stamp.tzinfo or _dt.timezone.utc)
+                age = (now - (stamp if stamp.tzinfo else stamp.replace(tzinfo=_dt.timezone.utc))
+                       ).total_seconds()
+            out.append({"app": str(getattr(session, "source_app_user_model_id", "") or ""),
+                        "title": str(getattr(props, "title", "") or ""),
+                        "playing": info.playback_status == Status.PLAYING,
+                        "position_s": _seconds(line.position),
+                        "duration_s": _seconds(line.end_time),
+                        "rate": float(rate) if rate else 1.0,
+                        "age_s": age if 0 <= age < 24 * 3600 else 0.0})
+        except Exception:
+            continue        # one player that cannot be read is not a reason to lose the others
+    return {"ok": True, "players": out}
+
+
+def _default_players() -> dict:
+    import sys
+    if sys.platform != "win32":
+        return {"ok": False, "reason": "not_windows"}
+    try:
+        return asyncio.run(_players_async())
+    except ImportError:
+        return {"ok": False, "reason": "not_installed"}
+    except Exception as exc:
+        return {"ok": False, "reason": type(exc).__name__}
+
+
 def _default_control(action: str) -> dict:
     import sys
     if sys.platform != "win32":
@@ -226,6 +284,9 @@ class Deps:
     now_playing: Callable[[], dict] = _default_now_playing
     #: ("up"/"down"/"mute"/"unmute") -> {"ok": bool, "reason"?: str}.
     volume: Callable[[str], dict] = _default_volume
+    #: () -> {"ok": bool, "players"?: [{"app", "title", "playing", "position_s",
+    #: "duration_s", "rate", "age_s"}], "reason"?: str}.
+    players: Callable[[], dict] = _default_players
 
 
 DEPS = Deps()
@@ -280,6 +341,22 @@ def volume(action: str, *, deps: Optional[Deps] = None) -> dict:
     if out.get("reason") == "not_windows":
         return {"ok": False, "said": "Changing the PC's volume only works on Windows."}
     return {"ok": False, "said": "Atlas could not change this PC's volume just now."}
+
+
+def players(*, deps: Optional[Deps] = None) -> dict:
+    """Every player reporting to Windows and where each one is: {"ok", "players",
+    "said"}. Titles are OUTSIDE TEXT. No route returns this; it is read by
+    jarvis_watch_along.py, and only while a video is being watched together."""
+    deps = deps or DEPS
+    try:
+        out = deps.players()
+    except Exception as exc:
+        out = {"ok": False, "reason": type(exc).__name__}
+    if not out.get("ok"):
+        return {"ok": False, "players": [], "reason": str(out.get("reason") or ""),
+                "said": _REASON_WORDS.get(str(out.get("reason") or ""), _UNKNOWN_REASON)}
+    return {"ok": True, "players": [p for p in out.get("players") or [] if isinstance(p, dict)],
+            "said": ""}
 
 
 def now_playing(*, deps: Optional[Deps] = None) -> dict:

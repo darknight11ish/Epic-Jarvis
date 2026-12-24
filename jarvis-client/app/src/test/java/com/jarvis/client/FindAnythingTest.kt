@@ -313,8 +313,9 @@ class FindAnythingTest {
             // 142 -> 143: three new places met in one merge (`settings.routines`,
             // `settings.chat-fullness`, `settings.show-where`); each branch had
             // counted only its own.
+            // 144 -> 145 (2026-12-23): `brain.work.quiz.watch`, watching a video together.
             "the catalogue must still carry the names at all",
-            144,
+            145,
             MenuCatalog.MENUS.size,
         )
         assertTrue(

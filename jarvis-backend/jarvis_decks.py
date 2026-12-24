@@ -134,6 +134,9 @@ LOCK_SCREEN = "Atlas: cards are ready."
 JOB_RULE = {"every": "day", "at": "04:00"}
 
 KEY_LABEL = "Answer key written by the model"
+#: On every card kept from a video's quiz (the owner's choice of 2026-12-23): its
+#: question and passage came from captions, which are someone else's words.
+VIDEO_LABEL = "From a video's captions"
 
 CLASSES = {
     "deck_unavailable": (503, "Review decks cannot be used right now. Nothing was kept."),
@@ -552,7 +555,7 @@ _SCHEMA = (
     " level TEXT, key_source TEXT, state INTEGER NOT NULL, step INTEGER,"
     " stability REAL, difficulty REAL, due REAL NOT NULL, last_review REAL,"
     " reps INTEGER NOT NULL DEFAULT 0, lapses INTEGER NOT NULL DEFAULT 0,"
-    " first_day TEXT, created TEXT NOT NULL)",
+    " first_day TEXT, created TEXT NOT NULL, source TEXT)",
     "CREATE INDEX IF NOT EXISTS cards_deck ON cards (deck_id)",
 )
 
@@ -560,6 +563,10 @@ _SCHEMA = (
 # --------------------------------------------------------------------------
 #   The store
 # --------------------------------------------------------------------------
+
+def _source_label(source) -> Optional[str]:
+    return VIDEO_LABEL if source == "video" else None
+
 
 class Decks:
     """One study database. The module keeps one (get()); tests make their own
@@ -587,6 +594,15 @@ class Decks:
         c.execute("PRAGMA secure_delete = ON")
         for stmt in _SCHEMA:
             c.execute(stmt)
+        # A study file made before 2026-12-23 has no `source` (its cards are the
+        # owner's own text). Two connections may add it at once: the second is told
+        # it is there already.
+        if "source" not in {r[1] for r in c.execute("PRAGMA table_info(cards)")}:
+            try:
+                c.execute("ALTER TABLE cards ADD COLUMN source TEXT")
+            except sqlite3.OperationalError as exc:
+                if "duplicate column" not in str(exc):
+                    raise
         return c
 
     def _exists(self) -> bool:
@@ -929,7 +945,7 @@ class Decks:
 
     def _card_row(self, c, cid: str):
         return c.execute("SELECT id, deck_id, front, back, passage, kind, level, key_source,"
-                         " state, step, stability, difficulty, due, last_review, first_day"
+                         " state, step, stability, difficulty, due, last_review, first_day, source"
                          " FROM cards WHERE id=?", (cid,)).fetchone()
 
     def deck_cards(self, did: str) -> dict:
@@ -956,6 +972,7 @@ class Decks:
                 "kind": row[5] or "", "level": row[6] or None,
                 "key_source": row[7] or None,
                 "key_label": KEY_LABEL if row[7] == "model" else None,
+                "source_label": _source_label(row[15]),
                 "new": row[13] is None, "due_day": None if row[13] is None else _day(row[12])}
 
     def card_act(self, did: str, cid: str, do, front=None, back=None) -> dict:
@@ -1006,7 +1023,7 @@ class Decks:
 
     def keep(self, spec: dict, cards: list) -> int:
         """Called by jarvis_quiz.finish (injected). `cards` come from the
-        quiz's own questions: front, back, passage, kind, level, key_source.
+        quiz's own questions: front, back, passage, kind, level, key_source, source.
         One transaction: a card that does not fit means none is kept."""
         if not cards:
             raise DeckError("nothing_to_keep")
@@ -1047,13 +1064,15 @@ class Decks:
                         c.execute(
                             "INSERT INTO cards (id, deck_id, front, back, passage, kind, level,"
                             " key_source, state, step, stability, difficulty, due, last_review,"
-                            " reps, lapses, first_day, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,NULL,?)",
+                            " reps, lapses, first_day, created, source)"
+                            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,NULL,?,?)",
                             (cid, did, _seal(aead, front, f"card|{cid}|front"),
                              _seal(aead, back, f"card|{cid}|back"),
                              _seal(aead, passage, f"card|{cid}|passage"),
                              str(k.get("kind") or "")[:20], str(k.get("level") or "")[:2] or None,
                              str(k.get("key_source") or "")[:8] or None, st["state"], st["step"],
-                             None, None, st["due"], None, self._today()))
+                             None, None, st["due"], None, self._today(),
+                             "video" if k.get("source") == "youtube" else None))
                     c.execute("COMMIT")
                 except BaseException:
                     c.execute("ROLLBACK")
@@ -1160,7 +1179,8 @@ class Decks:
                 out = {"ok": True,
                        "back": {"answer": back,
                                 "passage": self._unseal(aead, row[4], f"card|{cid}|passage")},
-                       "key_label": KEY_LABEL if row[7] == "model" else None}
+                       "key_label": KEY_LABEL if row[7] == "model" else None,
+                       "source_label": _source_label(row[15])}
                 if isinstance(answer, str) and answer.strip():
                     out["grade"] = grade_spoken_answer(back, answer)
             now = self._clock()

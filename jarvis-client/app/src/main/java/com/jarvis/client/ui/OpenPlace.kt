@@ -446,6 +446,7 @@ object OpenPlace {
         "pictures" to Where.Go(Screen.BRAIN, "pictures"),
         "wiki" to Where.Go(Screen.BRAIN, "wiki"),
         "quiz" to Where.Go(Screen.BRAIN, "quiz"),
+        "watch-together" to Where.Go(Screen.BRAIN, "quiz"),
         "decks" to Where.Go(Screen.BRAIN, "decks"),
         "retirement" to Where.Go(Screen.BRAIN, "retirement"),
         "skills" to Where.Go(Screen.BRAIN, "skills"),
