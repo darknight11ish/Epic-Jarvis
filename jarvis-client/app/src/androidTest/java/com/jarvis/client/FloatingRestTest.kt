@@ -90,7 +90,10 @@ class FloatingRestTest {
             waitFor("the floating face's service") { AvatarOverlayService.running.value }
             // Behind Atlas's own screen it steps aside; over another app it is out.
             shell("input keyevent KEYCODE_HOME")
-            waitFor("the face to be out and moving") { frames(1_000) > 3 }
+            val log = StringBuilder()
+            repeat(12) { log.append("\nD ").append(it).append(' ').append(state()); Thread.sleep(1_000) }
+            log.append("\nframes ").append(frames(2_000))
+            if (frames(1_000) <= 3) org.junit.Assert.fail("DIAG $log")
             val out = frames(3_000)
 
             shell("input keyevent KEYCODE_SLEEP")
@@ -104,5 +107,57 @@ class FloatingRestTest {
             Log.i("JarvisFloatingRest", "3 s out: $out frames; 4 s with the screen off: $off")
             assertTrue("with the screen off it still worked out $off frames in 4 s (out over another app: $out in 3 s)", off == 0L)
         }
+    }
+
+    private fun state(): String {
+        var r = ""
+        main {
+            val c = AvatarOverlayService::class.java
+            val s = c.declaredFields.first { it.name == "showing" }.apply { isAccessible = true }.get(null)
+            fun f(n: String) = runCatching { c.getDeclaredField(n).apply { isAccessible = true }.get(s) }.getOrElse { "?" }
+            val root = f("avatarView") as? android.view.View
+            r = "faceShown=${f("faceShown")} covering=${f("covering")} shared=${f("shared")} inSight=${JarvisRuntime.inSight.value} " +
+                "awake=${(f("awake") as? kotlinx.coroutines.flow.StateFlow<*>)?.value} root=${root?.visibility} win=${root?.windowVisibility} " +
+                "faceNow=${FloatingFaceView.faceNow()} doc=${com.jarvis.client.face.ExtrasNow.doc} closed=${JarvisRuntime.settings.hangClosed.value} " +
+                "locked=${context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked} steps=${FloatingFaceView.steps}"
+        }
+        return r
+    }
+
+    /** Whether a hidden window over other apps is told that the status bar came back. */
+    @Test
+    fun probeInsets() {
+        val wm = context.getSystemService(android.view.WindowManager::class.java)
+        val log = StringBuffer()
+        val views = ArrayList<android.view.View>()
+        ActivityScenario.launch(MainActivity::class.java).use { sc ->
+            main {
+                for (n in listOf("stays", "goes")) {
+                    val v = android.view.View(context)
+                    v.setOnApplyWindowInsetsListener { view, i ->
+                        val bar = i.isVisible(android.view.WindowInsets.Type.statusBars())
+                        log.append("\n").append(n).append(" bar=").append(bar)
+                        if (n == "goes") view.visibility = if (bar) android.view.View.VISIBLE else android.view.View.GONE
+                        i
+                    }
+                    wm.addView(v, android.view.WindowManager.LayoutParams(200, 200,
+                        android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                        android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        android.graphics.PixelFormat.TRANSLUCENT))
+                    views += v
+                }
+            }
+            Thread.sleep(2_000); log.append("\n-- hide bars")
+            sc.onActivity { it.window.insetsController?.hide(android.view.WindowInsets.Type.statusBars()) }
+            Thread.sleep(3_000); log.append("\n-- home")
+            shell("input keyevent KEYCODE_HOME")
+            Thread.sleep(5_000)
+            main {
+                log.append("\nend: ").append(views.map { it.visibility })
+                log.append(" metrics bar=").append(wm.currentWindowMetrics.windowInsets.isVisible(android.view.WindowInsets.Type.statusBars()))
+                views.forEach { wm.removeView(it) }
+            }
+        }
+        org.junit.Assert.fail("DIAG insets $log")
     }
 }
