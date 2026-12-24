@@ -29,7 +29,7 @@
           wave, bump, envAHR, happening, happeningV, noise, breathWave, NONE4, playingV, beat, shift, looks, restingGaze, optsOf, mods, blinkAt,
           overlayAt, ease, toward, eyesOpen, eyesClose, gaze, NONE, ZERO2, AWAKE, focusOf, petOf, cuteOf,
           switchE, listenNod, phraseBeat, ackNodOf, ackGlowOf, focusEndOf, variant, arrivalOf, cuteAt,
-          cuteQuiet, cuteBusy, fullTurn, lidSet, lidNod, lidWake, HELLO_S, GOODBYE_S, TAU } = C.util;
+          cuteQuiet, cuteBusy, fullTurn, lidSet, lidNod, lidWake, HELLO_S, GOODBYE_S, TAU, lifeOf, settleAt } = C.util;
 
   const KEYS = [
     "headYaw", "headPitch", "headRoll", "swing", "lean", "breath", "bob",
@@ -69,6 +69,8 @@
   const S_LISTEN = 100, S_THINK = 103, S_FOCUS = 106, S_NOD = 118, S_PHRASE = 119, S_CUTE = 121;
   // ...and the monkey's own seeds for the slow wander (critter-pose.js noise()): its talking sway and its breathing.
   const N_YAW = 32, N_ROLL = 33, N_BREATH = 34;
+  // ...and for what moves while it rests (critter-pose.js "Alive at rest").
+  const N_LIFE = 88;
   // How long each cute moment lasts: sniffing its banana, twirling it.
   const CUTE_LEN = [5.5, 4.4];
   // Its idle happenings, and how often each comes up: kicking its legs,
@@ -415,6 +417,11 @@
     // moment ago, further back along it (follow-through), and the legs
     // trail it a little. The head stays more level than the body.
     m[2] *= 1 - 0.6 * fw;   // (a focus session: it hangs steadier)
+    // Alive at rest (critter-pose.js): a wider, slower-dying swing, everything
+    // that hangs trailing it further, and the free arm, the legs and the vine
+    // each giving a little of their own.
+    const a = lifeOf(state, o);
+    m[2] *= 1 + 1.7 * a;
     P.swing = swingAt(state, t, m);
     const s1 = swingAt(state, t - TAIL_LAG, m), s2 = swingAt(state, t - 2 * TAIL_LAG, m);
     const s3 = swingAt(state, t - 3 * TAIL_LAG, m), s4 = swingAt(state, t - 4 * TAIL_LAG, m);
@@ -424,8 +431,24 @@
     P.tail2 += tw; P.tail3 += 1.6 * tw; P.tail4 += 2.0 * tw;
     P.tailCurl += sw * 0.12 * wave(t, 59, 0.3);
     const legLag = 1.5 * (s2 - P.swing);
-    P.legLo -= legLag; P.legRo += legLag;
-    P.headRoll -= 0.4 * P.swing;
+    P.legLo -= legLag * (1 + 0.8 * a); P.legRo += legLag * (1 + 0.8 * a);
+    P.headRoll -= (0.4 + 0.3 * a) * P.swing;
+    if (a > 0) {
+      const late = breathWave(t - 0.35, breathK, N_BREATH), f = settleAt(t, N_LIFE + 1), fH = settleAt(t - 0.45, N_LIFE + 1);
+      const free = a * (1 - scratch) * (1 - peel) * (1 - sniff) * (1 - twirl) * (state === "thinking" ? 0.3 : 1);
+      P.lean += a * 0.045 * f; P.headRoll += a * 0.05 * noise(t, N_LIFE + 8, 8); P.headPitch += a * (0.036 * fH + 0.014 * late);
+      P.breath += a * 0.022 * breathWave(t, breathK, N_BREATH);
+      // The legs dangle, one and then the other; the vine gives with the breath.
+      P.legLf += a * (0.15 * noise(t, N_LIFE + 2, 4) - 0.05 * fH); P.legRf += a * (0.15 * noise(t, N_LIFE + 3, 4) - 0.05 * fH);
+      P.legLk += a * 0.24 * noise(t - 0.4, N_LIFE + 2, 4); P.legRk += a * 0.24 * noise(t - 0.4, N_LIFE + 3, 4);
+      P.dip += a * 0.006 * late; P.hangY -= a * 0.006 * late;
+      // The arm with the banana hangs loose: it lags the swing and rides the breath.
+      const al = 1.6 * (s3 - P.swing);
+      P.bEx -= free * 0.012 * late; P.bEy += free * 0.008 * late;
+      P.bHx += free * (0.55 * al - 0.010 * late); P.bHy += free * (0.014 * late + 0.012 * noise(t, N_LIFE + 4, 4)); P.bHz -= free * 0.022 * settleAt(t - 0.6, N_LIFE + 1);
+      P.banRoll += free * 0.9 * al; P.banYaw += free * 0.12 * noise(t, N_LIFE + 5, 4);
+      P.earL += a * 0.05 * noise(t, N_LIFE + 6, 2); P.earR += a * 0.05 * noise(t, N_LIFE + 7, 2);
+    }
     P.swing += 0.02 * pw * o.petX;   // (stroked: toward your hand)
 
     // Breathing: the chest swells and the body lifts a little.

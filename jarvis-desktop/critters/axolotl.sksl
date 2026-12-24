@@ -62,7 +62,9 @@ float gill(float3 e, float2 to, float r) {
     return 0.75 * (length(q) - r * (0.55 + k * (2.2 - 1.9 * k) + 0.07 * sin(k * 34.0)));
 }
 float gills(float3 e) {
-    return min(gill(e, float2(0.17, 0.34), 0.050), min(gill(e, float2(0.36, 0.17), 0.053), gill(e + float3(0.02, 0.07, 0.0), float2(0.31, -0.02), 0.046)));
+    // (uFan.xy: a ripple, the top gill's and - later - the bottom one's; the middle one between them.)
+    float2 r = 0.075 * uFan.xy;
+    return min(gill(e, float2(0.17 - r.x, 0.34 + 0.4 * r.x), 0.050), min(gill(e, float2(0.36, 0.17 + 0.7 * (r.x + r.y)), 0.053), gill(e + float3(0.02, 0.07, 0.0), float2(0.31, -0.02 + r.y), 0.046)));
 }
 float partEars(float3 h) {
     float3 e = h.x < 0.0 ? toEarL(h) : toEarR(h);

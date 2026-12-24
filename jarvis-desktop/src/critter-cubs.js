@@ -32,18 +32,22 @@
   const C = root.CritterPose, X = C.util;
   const { makePose, clamp, ease, rx, ry, rz, mul, apply, add, wave, bump, envAHR, happeningV, playingV, cuteAt,
           cuteBusy, cuteOf, cuteQuiet, focusOf, focusEndOf, petOf, optsOf, mods, noise, fullTurn, overlayAt, invRow, TAU,
-          switchE, extrasOf, pandaWake, pandaHalf, S_CUTE, S_EVENT } = X;
+          switchE, extrasOf, pandaWake, pandaHalf, S_CUTE, S_EVENT,
+          breathWave, lifeOf, settleAt, above, headLook, sitting, tailLife, N_LIFE, N_BREATH } = X;
   const PANDA = C.species.redpanda;
 
   // What a cub's pose has besides the panda's: the whole body turned (turn),
   // tipped forward (tip) and carried (posX, posY, posZ); its feet; its wings,
   // flippers or gills (fanL, fanR: 0 folded .. 1 wide) and the glow of a trick.
-  const OWN = ["turn", "tip", "posX", "posY", "posZ", "footL", "footR", "footOut", "hang", "fanL", "fanR", "glow"];
+  const OWN = ["turn", "tip", "posX", "posY", "posZ", "footL", "footR", "footOut", "hang", "fanL", "fanR", "glow", "live"];
   const KEYS = PANDA.KEYS.concat(OWN);
   const HALF = Object.assign({}, pandaHalf);
   for (const k of ["fanL", "fanR", "footL", "footR", "hang"]) HALF[k] = [0.2, 1];
   // The whole-body turn settles round the short way (critter-pose.js's CUT).
   const SEAT_Y = -0.90;
+  // (`live`: how much of "Alive at rest" there is - it also lifts the tail's wave
+  // up and down the picture, where it shows, as well as round behind; TAIL_UP.)
+  const TAIL_UP = 0.13;
 
   const SLOT = 16;
   /** The kind and seconds of a happening asked for by hand (`trick`, the host's), or null. */
@@ -72,6 +76,14 @@
       } else if (state === "listening") {
         P.tailCurl = 0.35; P.tail5 += 0.35 * m[3];
       }
+    },
+    // Alive at rest: the tail never quite settles, its tip curling and
+    // uncurling, and an ear turns now and then to something you cannot hear.
+    live(P, state, t, a, late) {
+      tailLife(P, t, 1.1 * a);
+      P.tailCurl -= a * (0.14 + 0.12 * noise(t, N_LIFE + 7, 8)); P.tail5 += a * 0.55 * noise(t, N_LIFE + 8, 2);
+      P.earTwL += a * 0.34 * above(noise(t, N_LIFE + 9, 2)); P.earTwR -= a * 0.34 * above(noise(t, N_LIFE + 10, 2));
+      P.headRoll += a * 0.030 * noise(t, N_LIFE + 11, 8);
     },
     act(P, k, x, w, t) {
       if (k === 0) {
@@ -140,6 +152,16 @@
         P.fanR += 2.0 * (P.pawRy - 0.30);   // the panda's lifted paw, as a flipper
       }
     },
+    // Alive at rest: it never stands quite still - it rocks from foot to foot,
+    // a flipper easing out on the high side for balance.
+    live(P, state, t, a, late, b, orbY) {
+      const r = (d) => breathWave(t - d, 118, N_LIFE + 7);
+      P.orbY = orbY + a * 0.006 * late;   // (its egg stays on its feet)
+      P.bodyRoll += a * 0.030 * r(0); P.headRoll -= a * 0.030 * r(0.45);
+      P.footL += a * 0.022 * above(r(0)); P.footR += a * 0.022 * above(-r(0));
+      P.fanL += a * (0.07 * late + 0.16 * above(r(0.3)) + 0.05 * noise(t, N_LIFE + 8, 4)); P.fanR += a * (0.07 * late + 0.16 * above(-r(0.3)) + 0.05 * noise(t, N_LIFE + 9, 4));
+      tailLife(P, t, 0.7 * a);
+    },
     act(P, k, x, w, t) {
       const S = (f) => Math.sin(TAU * f * x);
       if (k === 0) {
@@ -201,6 +223,32 @@
       P.tailSwing += s(0); P.tail2 += s(0.2); P.tail3 += s(0.4); P.tail4 += s(0.6); P.tail5 += s(0.8); P.tailCurl = 0.10 + 0.05 * sw * wave(t, 87, 0);
       if (state === "listening") P.glow += 0.5; else if (state === "thinking") P.glow += 0.35 + 0.25 * sw * wave(t, 424, 0);
     },
+    // Alive at rest: hung in water, nothing about it moves as one piece. The
+    // swell lifts the body; the arms and feet are dragged after it, floating up
+    // as it sinks; it drifts, banks into the drift and turns a little with it;
+    // the gills ripple one behind another (uFan, axolotl.sksl's gills()) and a
+    // wave runs all the way down the tail.
+    afloat: true,
+    live(P, state, t, a, late, b) {
+      const up = (d) => wave(t - d, 171, 0) * (1 + 0.25 * noise(t - d, N_LIFE, 16)), drag = (d) => 0.75 * (up(d + 0.9) - up(d));
+      const x = (d) => settleAt(t - d, N_LIFE + 1), z = settleAt(t, N_LIFE + 2), bz = N_LIFE + 3;
+      P.posY += a * 0.024 * up(0); P.posX += a * 0.040 * x(0); P.posZ += a * 0.050 * z;
+      P.bodyRoll += a * (0.055 * x(0.5) + 0.020 * z); P.turn += a * (0.15 * x(0.8) + 0.12 * noise(t, N_LIFE + 4, 8)); P.tip += a * 0.045 * up(0.8);
+      P.headRoll -= a * 0.050 * x(1.0); P.headYaw -= a * 0.05 * x(0.4); P.headPitch += a * (0.040 * up(0.5) + 0.012 * late); P.breath += a * 0.012 * b;
+      const arm = (d, n) => 0.062 * drag(d) + 0.036 * noise(t, n, 4);
+      P.pawLy += a * (0.075 + arm(0.15, bz + 2)); P.pawRy += a * (0.075 + arm(0.40, bz + 3));
+      P.pawLx -= a * (0.080 + 0.050 * drag(0.35) + 0.030 * noise(t, bz + 4, 4)); P.pawRx += a * (0.080 + 0.050 * drag(0.60) + 0.030 * noise(t, bz + 5, 4));
+      P.pawLz += a * 0.035 * noise(t, bz + 6, 4); P.pawRz += a * 0.035 * noise(t, bz + 7, 4);
+      P.footL += a * (0.034 * drag(0.3) + 0.032 * breathWave(t, 190, bz + 8)); P.footR += a * (0.034 * drag(0.5) - 0.032 * breathWave(t - 0.4, 190, bz + 8)); P.footOut += a * 0.014 * (1 + drag(0.4));
+      P.orbY += a * 0.016 * up(0.7); P.orbX -= a * 0.016 * x(0.6);
+      const g = (d) => breathWave(t - d, 205, bz + 10);
+      P.earL += a * (0.26 * g(0) + 0.30 * drag(0.3)); P.earR += a * (0.26 * g(0.5) + 0.30 * drag(0.45));
+      P.earTwL += a * 0.16 * g(0.9); P.earTwR -= a * 0.16 * g(1.3);
+      P.fanL += a * g(0.3); P.fanR += a * g(1.5);
+      const w = (d) => a * (0.42 * breathWave(t - d, 180, bz + 11) - 0.12 * x(0.6 + d));
+      P.tailSwing += w(0); P.tail2 += w(0.45); P.tail3 += w(0.9); P.tail4 += w(1.35); P.tail5 += w(1.8);
+      P.tailCurl += a * 0.09 * (1 + noise(t, bz + 13, 4));
+    },
     act(P, k, x, w, t) {
       const S = (f, d) => Math.sin(TAU * f * (x - (d || 0)));
       if (k === 0) {
@@ -255,6 +303,14 @@
         P.glow += 0.9 * sw * b * b; P.orbGlow += 0.25 * sw * b2 * b2; P.orbY -= 0.05; P.orbZ -= 0.03;
       }
     },
+    // Alive at rest: its wings breathe - opening on the breath, one a little
+    // after the other, and easing out on the high side - and its tail is slow
+    // and heavy.
+    live(P, state, t, a, late) {
+      const s = settleAt(t - 0.3, N_LIFE);
+      P.fanL += a * (0.06 + 0.11 * late + 0.10 * above(s) + 0.05 * noise(t, N_LIFE + 7, 4)); P.fanR += a * (0.06 + 0.11 * breathWave(t - 0.5, 256, N_BREATH) + 0.10 * above(-s) + 0.05 * noise(t, N_LIFE + 8, 4));
+      tailLife(P, t, 1.2 * a); P.tailCurl -= a * (0.08 + 0.07 * noise(t, N_LIFE + 9, 8));
+    },
     act(P, k, x, w, t) {
       const S = (f) => Math.sin(TAU * f * x);
       if (k === 0) {
@@ -306,6 +362,18 @@
       for (const k of OWN) P[k] = 0;
       const m = mods(o);
       K.rest(P, state, t, m);
+      // Alive at rest (critter-pose.js): what every one of them does, then its own.
+      const a = lifeOf(state, o);
+      P.live = a;
+      if (a > 0) {
+        const b = breathWave(t, 256, N_BREATH), late = breathWave(t - 0.35, 256, N_BREATH), orbY = P.orbY;
+        if (!K.afloat) {
+          sitting(P, state, t, o, a, b, late);
+          const s = settleAt(t, N_LIFE); P.footL += a * 0.012 * above(s); P.footR += a * 0.012 * above(-s);
+        }
+        else P.twist += a * 0.10 * headLook(state, t - 0.45, o);
+        K.live(P, state, t, a, late, b, orbY);
+      }
       // Its own happenings, one a slot, thinned while Atlas is not being used;
       // none in a focus session, while stroked, or over a cute moment.
       const by = trickOf(o, t, K.lens);
@@ -345,13 +413,15 @@
       turn("uBodyR0", "uBodyR1", "uBodyR2"); turn("uHeadR0", "uHeadR1", "uHeadR2");
       for (const k of ["uBodyPos", "uNeck", "uShL", "uShR", "uPawL", "uPawR"]) U[k] = at(U[k]);
       for (const k of ["uOrb", "uTail0", "uTail1", "uTail2", "uTail3", "uTail4", "uTail5"]) U[k] = [...at(U[k]), U[k][3]];
+      const sw = [P.tailSwing, P.tail2, P.tail3, P.tail4, P.tail5];
+      for (let i = 1; i < 6; i++) { const T = U["uTail" + i], y = P.live * TAIL_UP * 0.2 * i * sw[i - 1]; for (let j = 0; j < 3; j++) T[j] += y * U.uBodyR1[j]; }
       U.uFeet = [P.footL, P.footR, P.footOut, P.hang];
-      U.uFan = [clamp(P.fanL, -0.6, 1.4), clamp(P.fanR, -0.6, 1.4), clamp(P.glow, 0, 2), 0];
+      U.uFan = [clamp(P.fanL, -1, 1.4), clamp(P.fanR, -1, 1.4), clamp(P.glow, 0, 2), 0];
       return U;
     }
     /** Where a point of its head is on screen (head units), as overlay()'s x and y. */
     function point(P, h, view) {
-      const B = mul(rz(-P.bodyRoll), rx(-P.lean));
+      const B = mul(ry(-P.twist), mul(rz(-P.bodyRoll), rx(-P.lean)));
       return overlayAt(P, carry(P).at(add([0, SEAT_Y + P.bob, 0], apply(B, X.onHead(P, h[0], h[1], h[2])))), cam, view);
     }
     const overlay = (P, view) => point(P, [0.3, 0.92, 0.0], view);
