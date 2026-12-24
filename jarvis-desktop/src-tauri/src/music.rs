@@ -16,8 +16,9 @@
 //! switch is on, the face is awake and nothing serious is happening
 //! (`face-music.js`, `faces.html`). [`LEASE`] after the last ask it closes the
 //! loopback and forgets everything. It is closed too while Windows' battery
-//! saver is on. While the PC plays nothing, Windows delivers nothing and this
-//! only sleeps.
+//! saver is on, and while the PC plays nothing: an open loopback can keep a PC
+//! from going to sleep, so none is opened until Windows' own level meter moves
+//! ([`playing`]), and one that has gone quiet is closed ([`QUIET`]).
 //!
 //! NOT TESTED: no real loopback was driven by this change. The finding is
 //! (`beat.rs`), with made songs, the launch videos' scores and talk.
@@ -33,9 +34,11 @@ use crate::meeting::{open_pc_sound, Feed};
 /// How long after the last ask it goes on listening.
 const LEASE: Duration = Duration::from_secs(5);
 const TICK: Duration = Duration::from_millis(40);
-/// With no sound for this long, the speakers may have been swapped for
-/// headphones: the loopback is opened again on today's default.
-const REOPEN: Duration = Duration::from_secs(4);
+/// With no sound for this long the loopback is closed. (The speakers may also
+/// have been swapped for headphones: it opens again on today's default.)
+const QUIET: Duration = Duration::from_secs(4);
+/// How often the level meter is looked at while nothing plays.
+const LOOK: Duration = Duration::from_millis(400);
 /// After a loopback that would not open.
 const RETRY: Duration = Duration::from_secs(20);
 
@@ -87,6 +90,8 @@ pub fn follow_music() -> Value {
 
 /// Runs until nobody asks any more.
 fn listen() {
+    #[cfg(windows)]
+    let _com = com::Com::new();
     let feed = Feed::default();
     let mut source = None;
     let mut bands = Bands::new(48_000);
@@ -106,17 +111,19 @@ fn listen() {
             }
         }
         let saver = battery_saver();
-        if source.is_some() && (saver || at.duration_since(heard) > REOPEN) {
+        if source.is_some() && (saver || at.duration_since(heard) > QUIET) {
             source = None;
             try_at = at;
-        }
-        if saver {
             finder.clear();
             put(&finder, at);
+        }
+        if saver {
+            std::thread::sleep(LOOK);
             continue;
         }
         if source.is_none() {
-            if at < try_at {
+            if at < try_at || !playing() {
+                std::thread::sleep(LOOK);
                 continue;
             }
             match open_pc_sound(&feed) {
@@ -137,6 +144,10 @@ fn listen() {
         }
         let sound = feed.take();
         let mut news = false;
+        // (Some programs go on playing exact silence: that is nothing, too.)
+        if sound.iter().any(|s| s.abs() > 1e-5) {
+            heard = at;
+        }
         if sound.is_empty() {
             // Nothing is playing: silence, counted by the clock.
             owed += at.duration_since(last).as_secs_f32() * Bands::FPS;
@@ -147,7 +158,6 @@ fn listen() {
                 }
             }
         } else {
-            heard = at;
             owed = 0.0;
             bands.push(&sound, |hop| news |= finder.push(hop));
         }
@@ -160,6 +170,56 @@ fn listen() {
 
 fn put(finder: &Finder, at: Instant) {
     now().lock().unwrap_or_else(|p| p.into_inner()).beat = finder.beat().map(|b| (b, at));
+}
+
+/// COM for the listening thread, which the level meter needs. (cpal, on the
+/// same thread, takes "already set up" as set up.)
+#[cfg(windows)]
+mod com {
+    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
+
+    pub(super) struct Com(bool);
+
+    impl Com {
+        pub(super) fn new() -> Self {
+            // SAFETY: for this thread alone; undone in `drop`.
+            Self(unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok())
+        }
+    }
+
+    impl Drop for Com {
+        fn drop(&mut self) {
+            if self.0 {
+                // SAFETY: paired with the CoInitializeEx that succeeded above.
+                unsafe { CoUninitialize() };
+            }
+        }
+    }
+}
+
+/// Is this PC playing anything? Windows' own level meter for the default
+/// speakers: a number, with no sound read and nothing opened.
+#[cfg(windows)]
+fn playing() -> bool {
+    use windows::Win32::Media::Audio::Endpoints::IAudioMeterInformation;
+    use windows::Win32::Media::Audio::{
+        eConsole, eRender, IMMDeviceEnumerator, MMDeviceEnumerator,
+    };
+    use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
+    // SAFETY: COM is set up on this thread (listen()), and every object is
+    // owned here and let go at the end.
+    let peak = unsafe {
+        CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL)
+            .and_then(|all| all.GetDefaultAudioEndpoint(eRender, eConsole))
+            .and_then(|speakers| speakers.Activate::<IAudioMeterInformation>(CLSCTX_ALL, None))
+            .and_then(|meter| meter.GetPeakValue())
+    };
+    peak.is_ok_and(|p| p > 1e-5)
+}
+
+#[cfg(not(windows))]
+fn playing() -> bool {
+    false
 }
 
 /// Windows' battery saver: the characters rest with the rest of the PC.

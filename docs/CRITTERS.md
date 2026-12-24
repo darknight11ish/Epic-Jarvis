@@ -1863,7 +1863,8 @@ to on"*. Each device has its own switch, because each hears only itself.
 **What it hears.** Neither app opens a microphone for this, and nothing is recorded, saved or sent.
 
 - **PC** (`music.rs`): the sound on its way to the speakers (Windows' loopback,
-  the reader the meeting recorder has).
+  the reader the meeting recorder has). It is opened only while Windows' own level
+  meter says something plays, because an open one can keep a PC from going to sleep.
 - **Phone** (`MusicEar.kt`): the owner picked *"Phone's own sound"*. Android's
   `Visualizer` hands over 1,024 rough 8-bit samples about fifty times a second.
   Android files that under the microphone permission Atlas has for voice. An
