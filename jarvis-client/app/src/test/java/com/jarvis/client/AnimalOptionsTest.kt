@@ -63,7 +63,7 @@ class AnimalOptionsTest {
         assertEquals(
             mapOf(
                 "still" to false, "nods" to true, "focus_buddy" to true, "acks" to true,
-                "petting" to true, "cute_moments" to true, "sleepy" to true, "seasonal" to false,
+                "petting" to true, "cute_moments" to true, "sleepy" to true, "seasonal" to true,
                 "dozing" to false,
             ),
             AnimalOptions.DEFAULTS,

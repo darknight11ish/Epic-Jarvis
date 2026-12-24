@@ -964,6 +964,16 @@ def _said(o: Option, value) -> str:
     return f"{o.label}: {_label(o, value).lower()}."
 
 
+def _changed_by_hand(*keys) -> None:
+    """The owner has found this setting, so Atlas need not ask whether they like
+    what it does (jarvis_offers.py)."""
+    try:
+        import jarvis_offers
+        jarvis_offers.changed(keys)
+    except Exception:
+        pass
+
+
 def set_option(key, value) -> tuple:
     """ONE option, at once - what POST /api/face-extras and a sentence both call."""
     o = _BY_ID.get(key) if isinstance(key, str) else None
@@ -985,6 +995,7 @@ def set_option(key, value) -> tuple:
     if key in ("place", "item", "by_weather", "by_hour") or key.startswith("follow"):
         with _LOCK:                         # asked for, so it shows at once
             _NOW.update(shown=None, asked=None, no=None, look={})
+    _changed_by_hand(key)
     said = _said(o, value) + _pick_said(v, key, value, followed)
     if key == "follow" and value or key in ("follow_item", "follow_place"):
         said = follow_said(v)
@@ -1038,6 +1049,8 @@ def reset(plain: bool) -> tuple:
     if plain:
         keep.update({k: x for k, x in v.items() if k.startswith("skin_") and x != "own" or k == "movement"})
     _write(values={**(EXTRAS_OFF if plain else {}), **keep}, away_until=0.0)
+    if plain:
+        _changed_by_hand(*EXTRAS_OFF)
     with _LOCK:
         _NOW.update(shown=None, asked=None, no=None, look={})
     _ring()

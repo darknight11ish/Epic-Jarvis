@@ -2118,7 +2118,7 @@ internal fun DrawScope.drawFace(
         // A place has a sky of its own, so the plain one gives way to it.
         if (!floating && scenery?.covers(f.extra) != true) {
             drawSkyBehind(face, f, background)
-            // And the seasonal touches (off by default; SeasonDraw.kt), right
+            // And the seasonal touches (SeasonDraw.kt), right
             // after the sky, before the animal.
             drawSeasonBehind(face, f, background)
         }

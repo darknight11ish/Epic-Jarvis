@@ -1363,10 +1363,11 @@ LIMITS: tuple = (
     # timers always go off. FEWER is never a loosening and MORE lets Atlas
     # start nothing it could not already offer, so neither direction asks.
     Limit("nudges_per_day", "nudges", "per_day",
-          "Suggestions Atlas makes on its own", "int", 3,
+          "Suggestions Atlas makes on its own", "int", 1,
           low=0, high=3, choices=(0, 1, 3), loosening="none", app="both",
-          note="Only what Atlas offers by itself, like tidying memory or a "
-               "reminder idea. Your own reminders and alarms always go off.",
+          note="Everything Atlas offers by itself, counted together: a question "
+               "about a new feature, a tool that fits, a card about its memory. "
+               "Your own reminders and alarms always go off.",
           says=_nudges_says),
 ) + _notify_rows() + _STANDBY_ROWS
 

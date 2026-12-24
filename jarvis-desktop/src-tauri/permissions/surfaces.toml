@@ -1920,6 +1920,28 @@ permissions = [
   "allow-photo-add-reminder",
 ]
 
+# When Atlas speaks up by itself (2026-12-24; jarvis_offers.py, the ready
+# plug-in `offers`): a few seconds after an answer the bar asks the PC once
+# whether it has one thing to bring up. Nothing here accepts an offer: a button
+# on the card types ordinary words into the chat.
+[[set]]
+identifier = "offers-pause"
+description = "Ask the PC once, at the pause after an answer, for one offer or nothing, and whether the bar's own project question may be shown."
+permissions = [
+  "allow-offers-pause",
+  "allow-offers-claim",
+]
+
+# The two switches for it in Settings: immediate either way and no card, since
+# they only decide whether a question is asked.
+[[set]]
+identifier = "offers-switches"
+description = "Read and change what Atlas may bring up by itself: questions about new features, and tools that fit (no card either way)."
+permissions = [
+  "allow-offers-status",
+  "allow-set-offers",
+]
+
 # Reminder offers for a promise in chat (2026-12-13; jarvis_promise.py,
 # the ready plug-in promise-offer): the bar sends the ONE line the owner just
 # typed, the PC reads it with plain code and PROPOSES a reminder; only the

@@ -1337,6 +1337,16 @@ class JarvisApi(
     suspend fun promiseStatus(): ApiResult<JsonObject> = probe(PromiseOffer.PATH)
 
     /**
+     * When Atlas speaks up by itself ([Offers], 2026-12-24). `POST /api/offers`
+     * with `{"pause"}` asks, after an answer, whether there is one thing to
+     * bring up; with `{"claim"}` whether the phone's own project offer may show;
+     * with `{"questions"}` or `{"ideas"}` it is the switch. `GET` reads them.
+     */
+    suspend fun offers(body: String): ApiResult<JsonObject> = postObject(Offers.PATH, body)
+
+    suspend fun offersStatus(): ApiResult<JsonObject> = probe(Offers.PATH)
+
+    /**
      * `GET /api/ui/commands?device=phone`: the screen-layout commands chat has
      * left for THIS phone ([ChatLayout.parseCommands]). A read; a PC without
      * the route answers a failure, which the caller ignores.

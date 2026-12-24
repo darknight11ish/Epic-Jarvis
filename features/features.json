@@ -606,6 +606,22 @@
     "lesson_id": "work-and-attention"
   },
   {
+    "id": "speaks-up",
+    "group": "Talking",
+    "title": "When Atlas speaks up",
+    "what": "A few seconds after an answer, Atlas may bring up one thing by itself: ask whether you like a feature you have been using and whether to adjust it, or point out a tool that fits what you're doing. At most one a day, everything together, typed or in Atlas Live. It remembers your answer and does not ask about the same thing again.",
+    "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
+    "asks": "No card. The switches work at once, and your answer to a question changes only the setting it was about.",
+    "limit": "Never in a private or temporary chat, in the middle of a task, or after a hard moment. It goes only by what you do with Atlas, never by your screen or other apps. Nothing is set up or sent until you say yes.",
+    "surface": "both",
+    "aliases": [
+      "feature questions",
+      "tool suggestions",
+      "atlas asking if i like something"
+    ],
+    "covers": []
+  },
+  {
     "id": "focus",
     "group": "Talking",
     "title": "Focus session",

@@ -3173,34 +3173,29 @@ html[data-state="approval"] .pulse {
 .jarvis-live-actions button[hidden] {
   display: none;
 }
-/* A gentle ability tip (ability-tips-bar.js): one quiet card under the answer,
-   two plain buttons. It never moves the answer and never blocks the box. */
-.ability-tip {
+/* When Atlas speaks up by itself (offers.js): one quiet card under the answer,
+   plain buttons that type words. It never moves the answer or blocks the box. */
+.atlas-offer {
   margin: 10px 0 0;
   padding: 8px 10px;
   border: 1px solid var(--hairline);
   border-radius: 8px;
   background: var(--surface-sunken);
 }
-.ability-tip p {
+.atlas-offer p {
   margin: 0;
-}
-.ability-tip-kicker {
-  font-size: var(--text-2xs);
-  color: var(--text-faint);
-}
-.ability-tip-title {
   font-size: var(--text-sm);
   color: var(--text);
 }
-.ability-tip-text {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-.ability-tip-row {
+.atlas-offer-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  margin: 6px 0 0;
+  margin: 8px 0 0;
+}
+.atlas-offer-row .offer-first {
+  color: var(--text);
+  border-color: var(--hairline-strong);
 }
 /* Live is ON while it is working, not stopping: it takes the same ice
    pressed state as every other mode (owner, 2026-10-27). The red that used

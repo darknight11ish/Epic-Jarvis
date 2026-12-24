@@ -5722,10 +5722,9 @@ Atlas only suggests; nothing is merged, archived or deleted on its own.
   in the request), when the owner's own typed or spoken words clearly match one
   recent chat, one line follows the answer: *(This looks like your "<title>"
   chat from 3 Dec. To carry on there instead, open it from History. Say "stop
-  suggesting old chats" to turn these off.)* Local answers add it through
-  `jarvis_agent.postscript_lines` (a `hint` line, like the Coding preset hint);
-  fast-path answers through `jarvis_quick.answer_turn`. A cloud answer adds
-  none (the relay passes no conversation). "Clearly" is code, no model: at
+  suggesting old chats" to turn these off.)* Since 2026-12-24 it is not added
+  to the answer: it is handed to `jarvis_offers.py` and shown at the next pause,
+  as one of the day's offers ("When Atlas speaks up"). A cloud answer has none. "Clearly" is code, no model: at
   least 3 shared topic words, covering at least half the new message, and 2
   more than the next best chat; words found in over a third of the recent
   chats do not count. Read: the newest 40 ordinary, unarchived chats of the
@@ -5736,7 +5735,7 @@ Atlas only suggests; nothing is merged, archived or deleted on its own.
 - **The weekly tidy.** While `chat_tidy_weekly` is on, at most once a week
   (looked at at most once a day), when 3 or more chats are small (one or two
   questions), untouched for 14 days, not pinned, tagged, archived or in a
-  project, one line follows a reply: say "tidy my chats". That sentence works
+  project, it is offered at a pause the same way: say "tidy my chats". That sentence works
   any time, switch or not, and lists up to 10, oldest first. The owner answers
   in words: "archive small chat 2", "archive small chats 1 and 3", "archive all
   small chats", "keep small chat 2" (never suggested again), "undo the tidy"
@@ -22205,15 +22204,16 @@ and the values in `GET /api/appearance`. Tested by `backend/test_animal.py`.
  "switches": [{"id": "still" | "nods" | "focus_buddy" | "acks" | "petting" | "cute_moments" | "sleepy" | "seasonal",
                "label", "detail", "default": bool, "built": bool, "on": bool}, ...],
  "values": {"still": false, "nods": true, "focus_buddy": true, "acks": true,
-            "petting": true, "cute_moments": true, "sleepy": true, "seasonal": false,
+            "petting": true, "cute_moments": true, "sleepy": true, "seasonal": true,
             "dozing": false},
  "changed": seconds (0 before any change),
  "device": {"title", "note", "sharpness": [{"id", "label"}...], "frame_rates": [{"id", "label"}...]}}
 ```
 
 The defaults are the owner's: nods, focus buddy, acknowledgements, petting,
-cute idle moments and "Doze in quiet hours" (`sleepy`, 2026-12-12) on; Still and
-seasonal touches off. `dozing` is not a switch and cannot be POSTed: the PC
+cute idle moments, "Doze in quiet hours" (`sleepy`, 2026-12-12) and, since
+2026-12-24, seasonal touches on; Still off. A seasonal "off" saved before then
+without the owner having set it reads as the new default. `dozing` is not a switch and cannot be POSTed: the PC
 works it out from its own clock - true while `sleepy` is on and the
 `[notifications]` quiet hours are on now (start equal to end means never; the
 window may wrap midnight; the end minute is not quiet). A watcher on the PC
@@ -25649,7 +25649,7 @@ no-second-copy reason as the numbers below):
 | `memory_people` | whether a model reads what the owner saves, looking for people and things | turning it ON | phone |
 | `voice_bar` | how sure the voice check must be that it is the owner's voice | a SMALLER number (a lower bar means more clips count as the owner's voice) | both |
 | `trusted_actions` | how many times one action may run inside one trusted window (`[grants].max_actions`) | a BIGGER number (a bigger cap lets one window do more before it needs a new card) | both |
-| `nudges_per_day` | how many suggestions Atlas makes on its own in a day - 0, 1 or 3, the default (`[nudges].per_day`, read by `jarvis_backoff.daily_cap()` before any offer; 2026-12-12). The owner's own reminders, alarms and timers are not offers and always go off | neither direction asks - fewer only holds offers back, and more lets Atlas start nothing it could not already offer | both |
+| `nudges_per_day` | how many suggestions Atlas makes on its own in a day - 0, 1 (the default since 2026-12-24) or 3 (`[nudges].per_day`, read by `jarvis_backoff.daily_cap()` before any offer; 2026-12-12). Everything Atlas brings up by itself counts together; see "When Atlas speaks up". The owner's own reminders, alarms and timers are not offers and always go off | neither direction asks - fewer only holds offers back, and more lets Atlas start nothing it could not already offer | both |
 | `standby_hours_on` | whether the owner's hours apply at all (`[power].schedule_enabled`, "Power" in the same section) | **neither** - but it asks in BOTH directions: it changes the RULES that put Jarvis under on their own, which `jarvis_power`'s docstring says waits | both |
 | `standby_hours_unload` | whether those hours unload the graphics cards (`[power].schedule_mode`, a word - `standby` or `quiet`) | **neither** - asks in both directions, same reason | both |
 | `standby_hours_start` | when the hours begin (`[power].quiet_start`) | **neither**, and a time is not a number: asks in both directions | both |
@@ -45927,6 +45927,7 @@ The noticing-gaps handoff's third pick. In `backend/jarvis_promise.py`, a ready 
 - **The reminder itself** is ONE `POST /api/schedule/add` (section 22's neighbours, the same body as "Photo to reminder"), held on a stale link like it.
 - **Never asked about:** a pasted line, a voice turn, a picture or file caption, shared text, and any line in an Incognito or temporary chat. The apps only send a line the owner typed.
 - **Desktop:** the strip above the chat box (`src/promise-offer.js`, `brain/promise.rs`: `promise_offer`, `promise_remind`, `promise_not_now`); the switch is in Brain -> Work -> Coming up (`promise_status`, `set_promise_offers`). **Phone:** the card under the answer (`PromiseOfferCard`, `JarvisRuntime.considerPromise`), the switch at the end of Coming up (`PromiseSwitchPlate.kt`).
+- **It counts as one of the day's offers** (2026-12-24, "When Atlas speaks up"), though a promise made after the day's one is still answered.
 - **Tests:** `backend/test_promise.py`, `jarvis-desktop/tests/promise-offer.mjs`, `PromiseOfferTest.kt`. **Not field-tested**, and the phone half was not compiled where it was written.
 
 ## Add, move and cancel calendar events by chat (2026-12-12)
@@ -46842,3 +46843,30 @@ changes it, at once, with no card. It is one change per request.
 **Study cards (the owner's choice of 2026-12-23):** the questions ticked after a video's quiz can be kept (section 102's `keep`); each card carries `source_label`. Other outside quizzes still answer 400 `outside_keep_refused`.
 
 **Limits:** four hours at most; ends by itself after 30 minutes paused; "Stop everything" ends it.
+
+## 266. When Atlas speaks up (added 2026-12-24)
+
+`backend/jarvis_offers.py`, routes from the drop-in `plugins/ready/offers` (no patch). The one place that decides whether Atlas brings something up by itself: a short question about a feature the owner has been using ("The face moves more freely now. Do you like it?"), or a tool that fits what they just said ("Want me to tell you when that email arrives?"). It replaces the "Gentle tips" of both apps, which matched one bare word, and the lines other modules used to glue to the end of an answer. **Not tried on the owner's own PC or phone.**
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/offers` | - | `{"ok", "per_day": 0, 1 or 3, "questions": bool, "ideas": bool, "resting_until": seconds or null, "damaged": bool}` |
+| `POST /api/offers` | `{"pause": true, "conversation_id", "device": "desktop" or "phone", "live": bool, "on": [ids], "off": [ids], "tips_off": bool}` | `{"ok", "offer": {"id", "kind", "text", "say", "buttons": [{"label", "send"}]} or null, "why"}` |
+| `POST /api/offers` | `{"claim": "project_offer"}` | `{"ok", "may": bool}` - may the app's own "Chat about this in your project?" show; a yes counts it |
+| `POST /api/offers` | `{"questions": bool}` or `{"ideas": bool}` | the status with `said`; at once, no card |
+
+**When the apps ask:** once per finished answer, 6 seconds after it (3 in Atlas Live, after the voice ends), only while the owner is not typing, nothing else is being answered, no card waits and the screen can be seen. Never in an Incognito or temporary chat. `on` and `off` are ids of looks that app shows (`face`, `glass`, `tab_dots`, `job_card`), never a word of the chat; `off` is sent by the phone alone, for a look saved before the extras started on, and leaves out any the owner set themselves.
+
+**A button only types its `send` words** into the chat, so each setting's own rules, cards and refusals apply; saying the same in their own words works too ("yeah keep it", "a bit calmer", "turn that off", "not now", "why did you ask that?"). The module changes no setting and calls no gate.
+
+**How often:** one a day for everything together (`nudges_per_day`), never in Quiet, Standby or quiet hours. A feature is asked about after three different days of use, once more after two weeks if ignored, never again once answered, and one per family (such as the face) every two weeks. "No" to a tool idea is quiet for 1, 7, then 30 days. Three in a row ignored or turned down is quiet for 30 days. Also quiet: for a day after a crisis turn; after words about a loss, an illness or money trouble; when the answer ended on a question; mid back-and-forth; while a video, lesson, quiz or focus session runs; while an approval card waits.
+
+**What it goes by:** what the owner typed or said to Atlas, and which Atlas features they used. Never the screen, other apps or old chats. **Kept:** `offers.json` - feature ids with days, idea ids with times, the switches. Never a word they said.
+
+**Adding a feature to it:** a module lists a row in `CHECK_INS` (the shape is above `FEATURES` in the module). Anything that listens, looks at the screen, sends something out, costs money, messages people, controls a device or needs a phone permission still starts off and is not asked about.
+
+**By asking:** "stop asking about new features", "stop suggesting tools", "fewer suggestions", "no suggestions", "why did you ask that?", "turn on the visual extras" (glass, tab dots and job cards together, on the app they are using).
+
+**Where it does not show:** the main window's own chat and answers from a cloud model, on purpose: the bar and the phone are where the owner talks to Atlas, and a cloud answer passes no conversation to the PC's own brain.
+
+**Desktop:** the card above the chat box (`src/offers.js`, `brain/offers.rs`: `offers_pause`, `offers_claim`) and Settings, How Jarvis talks (`offers_status`, `set_offers`). **Phone:** the card above the box on Home and the same place in Settings (`OffersPlate.kt`, `net/Offers.kt`, `JarvisRuntime.offerAfterAnswer`). **Tests:** `backend/test_offers.py`, `jarvis-desktop/tests/offers.mjs`, `OffersTest.kt`.

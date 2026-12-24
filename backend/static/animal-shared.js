@@ -54,8 +54,8 @@ export const SWITCHES = [
     detail: "Now and then, after the face has rested a while, one of its two short cute moments plays, then it settles back. Never during an approval or an error." },
   { id: "sleepy", label: "Doze in quiet hours", default: true, built: true,
     detail: "While your quiet hours are on and Atlas has nothing to do, the face dozes: the animals fall asleep and the other faces dim to standby. It wakes the moment you talk to it or something needs you. Quiet hours are set under Notifications." },
-  { id: "seasonal", label: "Seasonal touches", default: false, built: true,
-    detail: "Small touches for the time of year, from the date on your device. Off by default." },
+  { id: "seasonal", label: "Seasonal touches", default: true, built: true,
+    detail: "Small touches for the time of year, from the date on your device." },
 ];
 
 /** The words around them, the PC's (jarvis_animal.py). */

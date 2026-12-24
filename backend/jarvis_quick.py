@@ -17410,6 +17410,7 @@ PLUGIN_CATALOGUE = (
     ('product-check', 'check one Amazon product page for sponsored-review and incentive patterns: ONE card before the page is opened, read-only in your own signed-in browser, with no trust score and no per-review verdict.'),
     ('progress', "the activity heatmap and the owner's balance chart (the owner's decision of 2026-09-30, docs/BUILD-QUEUE-2026-09-30.md item 7; docs/GOALS-PROGRESS-..."),
     ('projects', 'Projects, steps 1 and 2.'),
+    ('offers', "when Atlas speaks up by itself: at a pause after an answer it may ask whether you like a new feature, or point out a tool that fits what you just said - one thing a day for everything together (none, one or up to three), never mid-conversation, in a private chat or after bad news. Answer in your own words: \"keep it\", \"a bit calmer\", \"turn that off\", \"yes please\", \"no thanks\". \"No suggestions\", \"stop asking about new features\", \"stop suggesting tools\" and \"why did you suggest that?\" all work, typed or in Atlas Live. No card."),
     ('promise-offer', 'offer a reminder when the owner promises something on a day in chat ("I\'ll send Sam the file Friday"): POST /api/promise reads that one typed line by plain code and proposes; only the owner\'s tap sets the reminder. "Not now" keeps quiet for 1, 7, then 30 days, and a switch turns it off.'),
     ('protected-items', 'a list of folders, files and programs Jarvis may not touch: Blocked (no access) or Read-only (reads allowed, every write/action refused); one card...'),
     ('quiz', '"Quiz me on a text".'),
@@ -24539,6 +24540,10 @@ CHANGE_BY_ASKING = frozenset({
     # 2026-12-15 (jarvis_chat_tidy.py): the two chat-tidy suggestion switches,
     # instant either way with no card; each reads back from the module.
     "chat_continue_suggestions", "chat_tidy_weekly",
+
+    # 2026-12-24 (jarvis_offers.py): the two things Atlas may bring up by
+    # itself, instant either way with no card; each reads back from the module.
+    "feature_questions", "tool_ideas",
 
     "coaching_paused",  # 2026-12-12: no card either way (quieter only); reads back
 
@@ -53756,6 +53761,19 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     under it; jarvis_receipts.watch_begin). Off a try: without jarvis_receipts
     the answer is exactly what it was."""
     _note_meant(body, private)
+    # When Atlas speaks up (jarvis_offers.py, 2026-12-24): a message has come.
+    # Whatever this turn has to offer is handed over below and in
+    # jarvis_agent, and said later, at a pause, one a day for everything.
+    _quiet = _private_body(body) or _temporary_body(body) or bool(private)
+    _own = None
+    try:
+        import jarvis_offers as _OF
+        _own = None if _quiet else newest_own_words(body)
+        _OF.new_turn(conversation_of(body), _own, now=now)
+        if _own:
+            _OF.opinion(_own, now)
+    except Exception:                       # noqa: BLE001 - an offer never breaks a turn
+        _OF = None
     # Habit offers (jarvis_habit_offers.py, 2026-12-14): count the owner's own
     # short follow-up ("shorter please") by its KIND only, never in a private or
     # temporary chat; a counting error never touches the turn.
@@ -53781,37 +53799,15 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
                         else [])
         except Exception:                   # noqa: BLE001 - never breaks a reply
             res.undo = []
-    try:
-        # A new habit offer rides once on the end of the next fast-path reply.
-        if res is not None and getattr(res, "intent", "") != "habit_offers" \
-                and not getattr(res, "private", False) \
-                and not (_private_body(body) or _temporary_body(body)):
-            import jarvis_habit_offers as HO
-            line = HO.announce(now)
-            if line:
-                res.reply = f"{res.reply}\n\n{line}"
-            elif getattr(res, "intent", "") != "first_use":
-                # A first-use question still waiting (jarvis_first_use.py,
-                # 2026-12-19) rides on this reply instead - one extra line at most.
-                import jarvis_first_use as _first_use
-                line = _first_use.announce(now, spoken=_live_body(body),
-                                           conversation=conversation_of(body))
-                if line:
-                    res.reply = f"{res.reply}\n\n{line}"
-    except Exception:                       # noqa: BLE001 - an offer never breaks a reply
-        pass
-    try:
-        # Fewer stray chats (jarvis_chat_tidy.py, 2026-12-15): on a new chat's
-        # first message, one "continue there?" line when it clearly matches a
-        # recent chat; else, while the weekly tidy is on, its weekly line.
-        if res is not None and not getattr(res, "private", False):
-            import jarvis_chat_tidy as CT
-            line = CT.after_quick(body, newest_own_words(body) or "",
-                                  getattr(res, "intent", ""), now)
-            if line:
-                res.reply = f"{res.reply}\n\n{line}"
-    except Exception:                       # noqa: BLE001 - a suggestion never breaks a reply
-        pass
+    # A new habit offer, a first-use question still waiting, "continue your
+    # old chat?" and the weekly tidy used to be glued to this reply; now they
+    # wait for the pause with everything else (2026-12-24).
+    if res is not None and _OF is not None:
+        try:
+            _offer_after_quick(_OF, body, res, _own, now,
+                               quiet=_quiet or bool(getattr(res, "private", False)))
+        except Exception:                   # noqa: BLE001 - an offer never breaks a reply
+            pass
     if res is None or getattr(res, "intent", "") == "modes":
         return res
     try:
@@ -53829,6 +53825,50 @@ def answer_turn(body, *, sched=None, now: Optional[float] = None,
     except Exception:                       # noqa: BLE001 - a rule never breaks a reply
         pass
     return res
+
+
+def _offer_after_quick(OF, body, res, own, now, *, quiet: bool) -> None:
+    """What a fast-path answer leaves for the pause, and that it is over."""
+    conv, intent = conversation_of(body), getattr(res, "intent", "") or ""
+    # What a new reminder says and when, for "you've set this three days now".
+    got = match(own, now, conv) if own and intent == "reminder_set" and not quiet else None
+    if not quiet:
+        hold_offers(OF, conv, now, spoken=_live_body(body),
+                    habit=intent != "habit_offers", first_use=intent != "first_use")
+        import jarvis_chat_tidy as CT
+        hold_chat_offers(OF, conv, lambda want: CT.after_quick(
+            body, own or "", intent, now, want=want, spoken=True))
+    OF.note_turn(conv, live=_live_body(body), private=quiet, answer=getattr(res, "reply", ""),
+                 intent=intent, fields=getattr(got, "f", None),
+                 app_setting=getattr(res, "app_setting", None), now=now)
+
+
+def hold_chat_offers(OF, conv, line) -> None:
+    """The two offers jarvis_chat_tidy may have: `line(want)` words them."""
+    OF.hold(conv, "old_chat", lambda live: line("old"), score=80,
+            buttons=({"label": "Okay", "send": "Not now"},
+                     {"label": "Stop suggesting these", "send": "Stop suggesting old chats"}),
+            why="I suggested it because your message looked like that earlier chat.")
+    OF.hold(conv, "chat_tidy", lambda live: line("tidy"), score=20,
+            buttons=({"label": "Show them", "send": "Tidy my chats"},
+                     {"label": "Not now", "send": "Not now"}),
+            why="I suggested it because the weekly chat tidy is on.")
+
+
+def hold_offers(OF, conv, now=None, *, spoken=False, habit=True, first_use=True) -> None:
+    """Hand jarvis_offers the two offers any answer may leave: a habit that
+    could be a default, and the question about a tool used for the first time."""
+    if habit:
+        import jarvis_habit_offers as HO
+        OF.hold(conv, "habit_offer", lambda live: HO.announce(now), score=60,
+                buttons=({"label": "Make it a default", "send": "Yes to the habit offer"},
+                         {"label": "No thanks", "send": "No to the habit offer"}),
+                why="I suggested it because you've asked for the same thing a few times lately.")
+    if first_use:
+        import jarvis_first_use as FU
+        OF.hold(conv, "first_use_question",
+                lambda live: FU.announce(now, spoken=bool(live or spoken), conversation=conv),
+                score=85, why="I asked because that was the first time I used that tool for you.")
 
 
 def _answer_turn(body, *, sched=None, now: Optional[float] = None,
@@ -53973,6 +54013,25 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
             said = None
         if said is not None:
             res = Result(said, "first_use")
+    # "Yeah keep it", "a bit calmer", "turn that off", "yes, tell me": the
+    # owner's short answer to the one offer jarvis_offers.py made at the last
+    # pause, or "no suggestions" (2026-12-24). A yes to something is an ordinary
+    # sentence, answered right below like any other they type: same setters, same
+    # cards, same refusals.
+    took = None
+    if res is None and text is not None and not private and not temporary:
+        try:
+            import jarvis_offers as _offers
+            took = _offers.answer(text, conversation, now)
+            if took is None:
+                said = _offers.command(text, peer=peer, local=local, now=now)
+                took = None if said is None else {"say": said}
+        except Exception:                   # noqa: BLE001 - never breaks a turn
+            took = None
+        if took and took.get("say"):
+            res = Result(took["say"], "offers")
+        elif took:
+            text = took["run"]
     if res is None and text is not None:
         res = answer(text, sched=sched, now=now,
                      conversation=conversation, seen=seen,
@@ -53982,6 +54041,11 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
                      desktop=desktop,
                      client_surface=client_surface,
                      live=live, project=project)
+        if took and took.get("run"):
+            if res is None:
+                res = Result(_offers.SAID["failed"], "offers")
+            else:
+                took["ok"]()
     if res is None and conversation and not private and text is not None:
         # Model suggestions (2026-12-13): on the 9B, a multi-step task is asked
         # about first - "this looks like a job for the 26B, switch?". Off by

@@ -1,0 +1,244 @@
+# Ordinary things people say to an assistant (test_offers.py). Not one of them
+# may bring up a tool idea or change how often Atlas suggests things.
+what's the capital of France
+how do I boil an egg
+remember that my locker code changed
+do you remember the name of that film
+what's the price of gas in Reno
+how much does a roof cost
+that's a high price to pay
+what is the price of fame
+email etiquette tips
+what's a good subject line for this email
+write an email to my landlord about the leak
+how do I write a professional email
+Sam emailed me yesterday about the trip
+I got an email from the bank, is it real?
+my email signature looks odd
+who invented email
+forward this to Priya
+did you email him
+has it arrived
+is there any milk left
+any news from Mars
+any word on the election
+is there anything from the menu that's vegan
+I'm waiting for the bus
+I'm waiting for you
+I'm waiting for my food
+still waiting for the dentist to call
+I'm waiting on a reply from him
+waiting for Godot summary
+waiting for the kettle to boil
+I'm waiting for the rain to stop
+I'm waiting for the kids to go to bed
+I'm hoping for good news
+hoping it goes well
+I'm waiting until Friday
+wait for me
+wait a second
+I'd buy a house if I had the money
+should I buy a new phone
+buy milk
+I want to buy a bike
+what should I buy for mom's birthday
+if it goes on sale what should I do
+is the iPhone cheaper in Japan
+why are eggs cheaper now
+what does "on sale" mean
+how do stores decide on sales
+I will buy it tomorrow
+buy when others are fearful, who said that
+focus on the second paragraph
+what's the focus of this article
+my camera won't focus
+let's focus on the budget first
+how do I focus a telescope
+the focus group went well
+focus this answer on beginners
+help me focus the introduction
+I need to focus on my health
+I want to focus on one thing at a time this year
+I can't focus the lens
+can't concentrate acid like that, can you
+concentrate orange juice recipe
+what is a concentrate
+distracted driving statistics
+my dog gets distracted easily
+the kids get distracted in class
+I'm not distracted
+watch out for ice today
+what should I watch tonight
+is this watch a good deal
+my watch stopped
+how long is the movie
+watch this space
+what's this video about https://youtu.be/abcdefghijk
+summarize https://youtu.be/abcdefghijk
+https://youtu.be/abcdefghijk
+is https://youtu.be/abcdefghijk any good
+I watched https://youtu.be/abcdefghijk last night
+I can't watch videos at work
+what's a good documentary
+how old is the universe
+translate good morning into Spanish
+how do you say thank you in Japanese
+what's 15 percent of 80
+convert 10 miles to kilometers
+what's the square root of 2
+who won the game last night
+who is the president of Brazil
+when did the Berlin Wall fall
+what's the tallest mountain
+how far is the moon
+why is the sky blue
+do penguins have knees
+tell me a joke
+tell me a story
+sing me a song
+what do you think
+are you there
+hello
+hi Atlas
+good morning
+good night
+thanks
+thank you so much
+that's perfect
+that's wrong
+try again
+no that's not it
+say that again
+shorter please
+in bullet points
+explain it simpler
+go on
+stop
+cancel that
+never mind
+yes
+no
+maybe
+okay
+keep it
+turn it off
+calmer
+less
+more
+I like it
+I love it
+I hate it
+it's annoying
+not now
+later
+skip
+what time is it
+what day is it
+set a timer for ten minutes
+remind me to call mom at 5
+wake me up at 7
+add milk to my shopping list
+what's on my list
+what's the weather
+will it rain tomorrow
+do I need an umbrella
+is it cold outside
+what's on my calendar tomorrow
+move my meeting to three
+turn off the lights
+turn on the kitchen lights
+make it warmer in here
+play some music
+what's this song
+next song
+how do I fix a leaky tap
+my car won't start
+what does this error mean
+write a function that sorts a list
+why does my loop never end
+refactor this for me
+explain recursion
+what is a pull request
+how do I center a div
+write a haiku about winter
+write a poem about my cat
+help me write a toast
+proofread this paragraph
+make this sound friendlier
+what's a synonym for happy
+how do you spell necessary
+plan a week of dinners
+what can I cook with rice and eggs
+how long do I roast a chicken
+is this mushroom safe
+how many calories in an apple
+what's a good stretch for my back
+how much water should I drink
+plan a trip to Lisbon
+how long is the flight to Tokyo
+what's the best time to visit Iceland
+find me a quiet cafe
+what should I pack for Denver
+how do I tie a tie
+what do I wear to an interview
+how do I negotiate a raise
+write my resume summary
+help me prepare for my interview
+what questions should I ask them
+I'm nervous about tomorrow
+I'm tired
+I'm bored
+I'm hungry
+I had a great day
+I got the job
+it's my birthday
+my sister is visiting
+the baby is finally asleep
+we got a puppy
+suggest a book
+suggest a good name for a cat
+suggest three titles for this essay
+any suggestions for dinner
+do you have any suggestions
+give me some suggestions for gifts
+give me more suggestions like the second one
+I have a suggestion
+what do you suggest
+stop suggesting pasta
+why did you suggest pasta
+why did you ask me that question about France
+suggest something else
+what tools do I need to build a deck
+what tools do carpenters use
+stop using that tone
+what are the new features in Python 3.14
+what's new in Android
+stop asking me questions about my mother
+ask me anything
+how do questions on a quiz work
+turn off notifications for the game
+how do I turn off suggestions on YouTube
+turn off autocorrect suggestions on my phone
+too many cooks
+too many tabs open
+make fewer mistakes
+less is more
+more please
+how many days until Christmas
+count to ten
+flip a coin
+pick a number
+roll a die
+what's your name
+who made you
+what can you do
+can you hear me
+speak up
+read that aloud
+take a note
+note that the plumber came today
+where did I put my keys
+what did I say yesterday
+what's the plan for today
+start over
+let's talk about something else
