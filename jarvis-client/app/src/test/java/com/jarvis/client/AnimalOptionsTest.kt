@@ -227,13 +227,20 @@ class AnimalOptionsTest {
     fun `battery saver, glow, hidden and full screen step by asking, and say when nothing changed`() {
         val now = AnimalOptions.PhoneFace(saver = false, glow = 1f, size = "large")
         assertEquals(now.copy(saver = true) to "", AnimalOptions.stepPhone(now, "battery_saver:on"))
+        // Keep it lively and the battery saver are opposites: asking for one ends the other.
+        val saving = now.copy(saver = true)
+        val lively = now.copy(lively = true)
+        assertEquals(lively to "", AnimalOptions.stepPhone(now, "lively:on"))
+        assertEquals(lively to "", AnimalOptions.stepPhone(saving, "lively:on"))
+        assertEquals(saving to "", AnimalOptions.stepPhone(lively, "battery_saver:on"))
+        assertEquals(now to "", AnimalOptions.stepPhone(lively, "lively:off"))
         assertEquals(now.copy(glow = 0.75f) to "", AnimalOptions.stepPhone(now, "glow:less"))
         assertEquals(now.copy(size = "hidden") to "", AnimalOptions.stepPhone(now, "size:hidden"))
         assertEquals(now.copy(size = "full_screen") to "", AnimalOptions.stepPhone(now, "size:full"))
         var dim = now
         repeat(9) { dim = AnimalOptions.stepPhone(dim, "glow:less").first }
         assertEquals("never darker than the slider goes", 0.25f, dim.glow, 0f)
-        for ((at, change) in listOf(now to "battery_saver:off", now to "glow:more", dim to "glow:less")) {
+        for ((at, change) in listOf(now to "battery_saver:off", now to "lively:off", lively to "lively:on", now to "glow:more", dim to "glow:less")) {
             val (same, line) = AnimalOptions.stepPhone(at, change)
             assertEquals(at, same)
             assertTrue(line, "already" in line && "{device}" in line)

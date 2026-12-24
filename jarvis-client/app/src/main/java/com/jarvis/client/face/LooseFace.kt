@@ -1,6 +1,7 @@
 package com.jarvis.client.face
 
 import android.animation.ValueAnimator
+import android.os.SystemClock
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.jarvis.client.JarvisRuntime
@@ -22,7 +23,14 @@ internal class LooseFace(hangs: Boolean) {
     private val mouth = FloatArray(MOUTH)
 
     /** The finger is on it: awake again. */
-    fun touched() = feed.touched()
+    fun touched() {
+        FaceQuality.used(SystemClock.uptimeMillis())
+        feed.touched()
+    }
+
+    /** Frames a second it wants now over other apps ([FaceEase.floatingFps]), worked out by the last [step]. */
+    var fps = FaceEase.FLOATING_REST_FPS
+        private set
 
     /** One step of [dt] seconds. True when there is something new to draw. */
     fun step(dt: Float): Boolean {
@@ -33,9 +41,13 @@ internal class LooseFace(hangs: Boolean) {
         val said = speaker.mouthNow(mouth)
         // Battery saver's calm and the owner's "All speeds", as Home has them.
         val b = FaceQuality.current
+        // Left alone, on a low battery or a warm phone it eases off (FaceEase).
+        val state = JarvisRuntime.face.value
+        val ease = FaceQuality.easeNow(SystemClock.uptimeMillis(), state, talks = said)
+        fps = FaceEase.floatingFps(ease, said || FaceEase.talking(state) || feed.lively(), b.saver)
         return host.advance(
             dtIn = dt.coerceIn(0f, 0.25f),
-            wanted = JarvisRuntime.face.value,
+            wanted = state,
             micIn = JarvisRuntime.voice.micLevel.value,
             voiceIn = if (said) mouth[0] else speaker.level.value,
             bindings = look.bindings.value,

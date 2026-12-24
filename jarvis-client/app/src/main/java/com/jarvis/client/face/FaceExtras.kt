@@ -123,6 +123,9 @@ object ExtrasNow {
     @Volatile var watch: FaceWatch = FaceWatch.OFF
     @Volatile var watchEnding: Boolean = false
 
+    /** How far the live faces are easing off to save battery ([FaceQuality.easeNow]). */
+    @Volatile var ease: Ease = Ease.FULL
+
     /** The tap or "do a trick" being played: the n-th, and when it began ([System.nanoTime]). */
     @Volatile var trickN: Long = 0L
         private set
@@ -161,6 +164,9 @@ object ExtrasNow {
         watchEnding = if (phoneLeftMs != null) phoneLeftMs < 120_000L else pcEnding
     }
 
+    /** Watching a video with the owner, or working through a focus session beside him: not a moment to fall asleep. */
+    fun keepingCompany(): Boolean = watch != FaceWatch.OFF || (AnimalNow.focusOn && AnimalNow.focusBuddy)
+
     /** Whether a tap on an animal does a trick. */
     fun tapTricks(): Boolean = doc?.v?.get("tricks") == true
 
@@ -174,7 +180,7 @@ object ExtrasNow {
     /** Off the screen for now ("go away for an hour"). */
     fun away(nowMs: Long = System.currentTimeMillis()): Boolean = (doc?.awayUntil ?: 0.0) > nowMs / 1000.0
 
-    internal fun resetForTest() { doc = null; heard = null; trickN = 0; trickAt = 0; trickMove = -1; watch = FaceWatch.OFF; watchEnding = false }
+    internal fun resetForTest() { doc = null; ease = Ease.FULL; heard = null; trickN = 0; trickAt = 0; trickMove = -1; watch = FaceWatch.OFF; watchEnding = false }
 }
 
 /** The end of a scarf, a bell, a pompom: a soft spring behind the head (the desktop's wearSway). */
@@ -226,7 +232,7 @@ data class ExtraFrame(
         /** How much of "Alive at rest" is left on Gentle - the desktop's LIFE_GENTLE. */
         const val GENTLE = 0.5f
         /** An older PC has no such option: Full. */
-        fun lifeWant(x: FaceExtras?): Float = if (x?.pick("movement") == "gentle") GENTLE else 1f
+        fun lifeWant(x: FaceExtras?, ease: Ease = Ease.FULL): Float = if (ease != Ease.FULL || x?.pick("movement") == "gentle") GENTLE else 1f
     }
 }
 
@@ -267,6 +273,8 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
     fun resting(state: FaceState, still: Boolean): FaceState {
         val x = now.doc
         if (state != FaceState.IDLE) idleFrom = real
+        // Left alone for long, wherever it is ([Ease.DOZE]).
+        if (state == FaceState.IDLE && fixed == null && now.ease == Ease.DOZE) return FaceState.STANDBY
         if (!hanging(x) || x == null) return state
         if (x.pick("hang_idle") == "small" && state == FaceState.IDLE && !still && real - hangAt > 55) {
             hangAt = real + 20 * ((now.trickN * 0.618) % 1.0)
@@ -285,7 +293,9 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
         val look = fixed ?: lookFor(x, face, today, now.facts)
         val grave = state == FaceState.APPROVAL || state == FaceState.ERROR || serious
         val held = still || calm
-        val moving = !(grave || held || x?.v?.get("place_moves") == false)
+        // Easing off, a place is a painting: the processor paints every picture of it.
+        val ease = if (fixed == null) now.ease else Ease.FULL
+        val moving = !(grave || held || ease != Ease.FULL || x?.v?.get("place_moves") == false)
         if (moving) clock += d
         if (!held) t += d
         if (fresh) {
@@ -297,7 +307,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
             item = look.item; itemR = if (item.isEmpty()) 0f else 1f
             hol = look.hol; holR = if (hol.isEmpty() || grave) 0f else 1f
             orb = if (x?.on("orb") == true) 1f else 0f
-            life = ExtraFrame.lifeWant(x)
+            life = ExtraFrame.lifeWant(x, ease)
         }
         // One fades out before the next fades in.
         fun next(id: String, r: Float, want: String, sec: Float): Pair<String, Float> = when {
@@ -313,7 +323,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
 
         fun to(v: Float, want: Float, sec: Float) = v + max(-d / sec, min(d / sec, want - v))
         orb = to(orb, if (x?.on("orb") == true) 1f else 0f, 0.35f)
-        life = to(life, ExtraFrame.lifeWant(x), 2f)   // (half the way in a second, as every option eases)
+        life = to(life, ExtraFrame.lifeWant(x, ease), 2f)   // (half the way in a second, as every option eases)
         val w = if (x?.v?.get("watch_face") == false) FaceWatch.OFF else now.watch
         lens = to(lens, if (w != FaceWatch.OFF && !grave) 1f else 0f, 0.5f)
         back = to(back, if (w == FaceWatch.PAUSED && !grave && !held) 1f else 0f, 0.6f)

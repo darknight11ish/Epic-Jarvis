@@ -236,6 +236,23 @@ _SAVE_ON = re.compile(r"(?:save|conserve|spare)\s+(?:some\s+|more\s+)?" + _MY_BA
                       + r"|(?:make|let|have)\s+" + _FACE_OUT + r"\s+(?:save|spare|go\s+eas(?:y|ier)\s+on)\s+" + _MY_BATTERY)
 _SAVE_OFF = re.compile(r"(?:stop|quit|no\s+more)\s+sav(?:e|ing)\s+" + _MY_BATTERY + r"\s+(?:with|on|for)\s+" + _FACE_OUT
                        + r"|" + _FACE_OUT + r"\s+(?:doesn't|does\s+not)\s+(?:need|have)\s+to\s+save\s+" + _MY_BATTERY)
+# "Keep it lively even on low battery" / "let the face rest" (the owner's
+# "Balanced", 2026-12-24: the phone's face rests when it is left alone). "It"
+# only with the battery named; otherwise the face has to be.
+_LOW_BATTERY = (r"(?:(?:even\s+)?(?:when|if|while|once)\s+(?:my|the|the\s+phone's)\s+(?:battery(?:'s|\s+is|\s+gets|\s+runs)?|phone(?:'s|\s+is|\s+gets)?)\s+(?:is\s+|gets\s+|runs\s+)?(?:low|getting\s+low|running\s+low|almost\s+(?:dead|empty)|warm|hot)"
+                r"|even\s+(?:on|at|with|in)\s+(?:a\s+)?(?:low\s+battery|battery\s+saver)|(?:no\s+matter|whatever)\s+(?:what\s+)?(?:the|my)\s+battery(?:\s+(?:is|says|does))?|on\s+(?:a\s+)?low\s+battery)")
+_SELF_OUT = r"(?:" + _FACE_OUT + r"|yourself)"
+_ALWAYS = r"(?:all\s+the\s+time|always|the\s+whole\s+time|when\s+i(?:'m|\s+am)\s+(?:away|not\s+(?:here|using\s+(?:it|you)))|when\s+i\s+leave\s+(?:it|you)\s+alone)"
+_KEEP_LIVELY = re.compile(r"(?:always\s+)?keep\s+" + _SELF_OUT + r"\s+(?:fully\s+)?(?:lively|livelier|moving|awake)(?:\s+" + _ALWAYS + r")?(?:\s+" + _LOW_BATTERY + r")?"
+                          + r"|(?:keep\s+(?:it|moving)|stay)\s+(?:fully\s+)?(?:lively\s+|moving\s+|awake\s+)?" + _LOW_BATTERY
+                          + r"|stay\s+lively(?:\s+" + _ALWAYS + r")?"
+                          + r"|(?:don't|do\s+not|never|stop)\s+(?:let(?:ting)?\s+" + _FACE_OUT + r"\s+rest|(?:slow(?:ing)?\s+(?:" + _FACE_OUT + r"\s+)?down|eas(?:e|ing)\s+off|rest(?:ing)?)\s+to\s+save\s+" + _MY_BATTERY + r"|(?:eas(?:e|ing)\s+off|slow(?:ing)?\s+down)\s+" + _LOW_BATTERY + r")"
+                          + r"|" + _FACE_OUT + r"\s+(?:doesn't|does\s+not)\s+(?:need|have)\s+to\s+rest")
+_LET_REST = re.compile(r"(?:let|have)\s+" + _FACE_OUT + r"\s+(?:rest|ease\s+off)(?:\s+(?:again|" + _ALWAYS + r"|" + _LOW_BATTERY + r"|to\s+save\s+" + _MY_BATTERY + r"))?"
+                       + r"|(?:" + _FACE_OUT + r"|you)\s+(?:can|may)\s+(?:rest|ease\s+off)(?:\s+again)?\s+(?:to\s+save\s+" + _MY_BATTERY + r"|" + _ALWAYS + r"|" + _LOW_BATTERY + r")"
+                       + r"|" + _FACE_OUT + r"\s+(?:can|may)\s+(?:rest|ease\s+off)(?:\s+again)?"
+                       + r"|(?:stop\s+keeping|don't\s+keep|do\s+not\s+keep)\s+" + _SELF_OUT + r"\s+(?:so\s+)?lively(?:\s+(?:" + _ALWAYS + r"|" + _LOW_BATTERY + r"))?"
+                       + r"|(?:balance|go\s+back\s+to\s+balancing)\s+" + _MY_BATTERY + r"\s+(?:with|for|on)\s+" + _FACE_OUT)
 _AUTO_OFF = re.compile(r"(?:turn|switch)\s+off\s+(?:the\s+)?(?:face(?:'s)?\s+)?auto(?:matic)?[\s-]?adjust(?:ment)?|(?:turn|switch)\s+(?:the\s+)?auto(?:matic)?[\s-]?adjust(?:ment)?\s+off|(?:stop|quit|don't)\s+(?:adjust(?:ing)?|chang(?:e|ing))\s+(?:your\s+|the\s+face(?:'s)?\s+|the\s+)?(?:own\s+)?(?:sharpness|quality|frame\s?rate|sharpness\s+and\s+frame\s?rate)(?:\s+(?:by\s+yourself|by\s+itself|automatically|on\s+your\s+own))?")
 _AUTO_ON = re.compile(r"(?:pick|choose|adjust|manage)\s+your\s+(?:own\s+)?(?:sharpness|quality|frame\s?rate|sharpness\s+and\s+frame\s?rate)(?:\s+(?:yourself|automatically|for\s+me|on\s+your\s+own))?")
 
@@ -339,6 +356,7 @@ _ASKS = tuple((a, re.compile(p)) for a, p in (
     ("sharpness", r"how\s+(?:sharp|detailed)\s+(?:are\s+you|is\s+" + _NAMED + r")(?:\s+set\s+to)?"),
     ("frame_rate", r"(?:what|which|how\s+many)\s+(?:fps|frames?\s?rate|frames(?:\s+(?:a|per)\s+second)?|refresh\s+rate)\s+(?:are\s+you|is\s+" + _NAMED + r")(?:\s+(?:running|drawing|drawn|set|going|moving))?(?:\s+(?:at|to))?|how\s+smooth(?:ly)?\s+(?:are\s+you|is\s+" + _NAMED + r")(?:\s+(?:running|moving))?"),
     ("speed", r"how\s+(?:fast|slow|slowly|quickly)\s+(?:are\s+you\s+moving|do\s+you\s+move|does\s+" + _NAMED + r"\s+move|is\s+" + _NAMED + r"(?:\s+moving)?)"),
+    ("rest", r"(?:do\s+you|does\s+" + _FACE_OUT + r")\s+(?:rest|ease\s+off|slow\s+down)(?:\s+to\s+save\s+" + _MY_BATTERY + r"|\s+" + _LOW_BATTERY + r")|(?:how|what)\s+(?:do\s+you|does\s+" + _FACE_OUT + r")\s+(?:do\s+to\s+)?save\s+" + _MY_BATTERY + r"|why\s+(?:are\s+you|is\s+" + _FACE_OUT + r")\s+(?:moving\s+(?:less|slower|so\s+little)|resting|barely\s+moving)|(?:are\s+you|is\s+" + _FACE_OUT + r")\s+(?:being\s+)?kept\s+lively"),
     ("saver", r"is\s+(?:the\s+face(?:'s)?|your)\s+battery\s+saver\s+on"),
     ("summary", r"what\s+(?:are|is)\s+(?:all\s+)?(?:your|the)\s+(?:face|look|appearance|animal)(?:\s+studio)?\s+(?:settings|options|setup)(?:\s+(?:set\s+to|right\s+now|now))?|(?:show|tell|read|give)\s+(?:me\s+)?(?:all\s+)?(?:your|the)\s+(?:face|look|appearance|animal)(?:\s+studio)?\s+(?:settings|options|setup)|how\s+(?:is|are)\s+(?:your|the)\s+face(?:\s+settings)?\s+set(?:\s+up)?|how\s+are\s+you\s+set\s+up\s+to\s+look"),
     ("can", r"what\s+(?:else\s+)?can\s+i\s+(?:change|adjust|customi[sz]e|do)\s+(?:about|on|with|in|for)\s+(?!(?<=do\swith\s)you$)(?:(?:the\s+)?face\s+studio|your\s+(?:face|look|looks|appearance)|(?:how\s+you\s+look)|the\s+face|(?:the\s+)?animal|you(?:r\s+face)?)|what(?:'s|\s+is)\s+in\s+the\s+face\s+studio|how\s+(?:can|do)\s+i\s+(?:change|customi[sz]e)\s+(?:your\s+(?:face|look|looks|appearance)|how\s+you\s+look)|what\s+(?:face|look)\s+(?:settings|options)\s+(?:do\s+you\s+have|are\s+there|can\s+i\s+change)"),
@@ -563,6 +581,8 @@ def _device(s: str) -> str:
         return "battery_saver:" + ("on" if on else "off")
     if _SAVE_ON.fullmatch(s) or _SAVE_OFF.fullmatch(s):
         return "battery_saver:on" if _SAVE_ON.fullmatch(s) else "battery_saver:off"
+    if _KEEP_LIVELY.fullmatch(s) or _LET_REST.fullmatch(s):
+        return "lively:on" if _KEEP_LIVELY.fullmatch(s) else "lively:off"
     m = _GLOW.fullmatch(s)
     if m:
         less = m["a"] == "less" or m["c"] == "much" or (m["b"] or "").split(" ")[-1] in ("down", "lower", "reduce", "dim")
@@ -637,7 +657,7 @@ def _bare(words: str) -> str:
 #: Names for a question that the modules' own lists do not have.
 _ASK_ALSO = {"sharpness": "sharpness", "quality": "sharpness", "resolution": "sharpness", "frame rate": "frame_rate", "framerate": "frame_rate",
              "fps": "frame_rate", "size": "size", "speed": "speed", "face size": "size", "face speed": "speed", "face quality": "sharpness",
-             "battery saver": "saver", "auto adjust": "sharpness", "color": "colors", "colors": "colors", "colour": "colors", "colours": "colors",
+             "battery saver": "saver", "rest to save battery": "rest", "resting": "rest", "auto adjust": "sharpness", "color": "colors", "colors": "colors", "colour": "colors", "colours": "colors",
              "skin tone": "skins", "skin": "skins", "skin color": "skins", "face": "face", "animal": "face", "character": "face",
              "stillness": "still", "movements": "movement", "motion": "movement", "roaming": "roam", "freedom to move": "roam",
              "little helpers": "helpers", "helper count": "helpers", "wandering": "roam", "corner": "hang_corner", "clothes": "item"}
@@ -768,6 +788,13 @@ def _device_words(about: str) -> str:
     if about == "saver":
         return (f"My battery saver is {'on' if f['saver'] == '1' else 'off'} on {here}." if "saver" in f else
                 "The face's battery saver is only on the phone. Here, a lower frame rate or sharpness does the same job.")
+    if about == "rest":
+        if "lively" not in f:
+            return "Only the phone's face rests to save battery. Here, a lower frame rate or sharpness does the same job."
+        if f["lively"] == "1":
+            return f"I keep my full movement on {here}, even when the battery is low. Say \"let the face rest\" to save battery."
+        return (f"On {here} I move fully while you use me, gently after 30 seconds alone, at 20% battery or when the phone is warm, "
+                "and I fall asleep after ten minutes. Charging keeps me lively. Say \"keep the face lively\" to stop that.")
     return ""
 
 
@@ -920,6 +947,9 @@ def tell(f: dict) -> str:
             return "How strongly the face glows is only a setting on the phone. Here, say \"make your color a bit darker\" for much the same."
         if what.startswith("size"):
             return ("Only the phone's face can do that. Here, say " + ("\"turn off the floating face\"." if what == "size:hidden" else "\"make yourself as big as you can\"."))
+        if what.startswith("lively"):
+            return ("The PC's face doesn't rest to save battery, so there is nothing to change here. "
+                    "Say it on your phone, or use its Face editor.")
         return "The face's battery saver is only on the phone. Here, say \"run the face at 30\" or \"lower the face quality\" for the same thing."
     if about == "summary":
         return _summary()
@@ -929,7 +959,7 @@ def tell(f: dict) -> str:
         return _registry().face_words()
     if about == "colors":
         return _colors_words(str(f.get("state") or ""))
-    if about in ("sharpness", "frame_rate", "speed", "size", "saver"):
+    if about in ("sharpness", "frame_rate", "speed", "size", "saver", "rest"):
         return _device_words(about)
     if about == "which_size":
         c = str(f.get("change") or "bigger")
@@ -985,7 +1015,10 @@ def tell(f: dict) -> str:
         return _option_words(o) + extra
     row = AN.switch(about)
     if row is not None:
-        return f"\"{row.label}\" is {'on' if AN.values().get(about) else 'off'}."
+        said = f"\"{row.label}\" is {'on' if AN.values().get(about) else 'off'}."
+        if about == "sleepy" and _facts().get("lively") == "0":
+            said += " On this phone I also fall asleep after ten minutes alone, to save battery. Say \"keep the face lively\" to stop that."
+        return said
     return _summary()
 
 
@@ -1097,13 +1130,14 @@ def named(setting: str, value: str) -> Optional[tuple]:
     if o is None and key in ("colors",):
         got = _color(val)
         return ("face_color", {"state": "calm", "family": got[0], "shade": got[1]}) if got else ("face_tell", {"topic": key})
-    if o is None and key in ("sharpness", "frame_rate", "speed", "size", "saver"):
+    if o is None and key in ("sharpness", "frame_rate", "speed", "size", "saver", "rest"):
         AN = _animal()
         table = {"sharpness": {w.lower(): f"sharpness:{i}" for i, w in AN.SHARPNESS} | {"low": "sharpness:low", "medium": "sharpness:medium", "max": "sharpness:max", "ultra": AN.ULTRA, "auto": "auto"},
                  "frame_rate": {**{w: f"frame_rate:{i}" for w, i in _RATE_WORD.items()}, "auto": "auto"},
                  "speed": {"slower": "slower", "faster": "faster", "normal": "speed:normal"},
                  "size": {"bigger": "bigger", "larger": "bigger", "smaller": "smaller", "biggest": "size:max", "smallest": "size:min"},
-                 "saver": {"on": "battery_saver:on", "off": "battery_saver:off"}}[key]
+                 "saver": {"on": "battery_saver:on", "off": "battery_saver:off"},
+                 "rest": {"on": "lively:off", "off": "lively:on"}}[key]
         return ("animal_device", {"change": table[val]}) if val in table else ("face_tell", {"topic": key})
     if o is None and key in ("face", "skins"):
         return _face(f"be the {val}") if key == "face" else FE.hear(f"make your skin {val}") and ("face_extra", {"body": FE.hear(f"make your skin {val}")}) or ("face_tell", {"topic": key})

@@ -1806,6 +1806,7 @@ class MainActivity : FragmentActivity() {
         var phoneSaver by remember { mutableStateOf(false) }
         var phoneHeat by remember { mutableIntStateOf(0) }
         DisposableEffect(Unit) {
+            FaceQuality.battery = { PowerWatch.battery(applicationContext) }
             val stop = PowerWatch.watch(this@MainActivity) { saver, heat ->
                 phoneSaver = saver
                 phoneHeat = heat
@@ -6552,10 +6553,17 @@ class MainActivity : FragmentActivity() {
         super.onStart()
         com.jarvis.client.ui.Haptics.appVisible = true
         JarvisRuntime.setInSight(true)
+        FaceQuality.used(SystemClock.uptimeMillis())
         if (JarvisRuntime.isInitialized) {
             lockSession.returned(SystemClock.elapsedRealtime(), currentSecurity())
             lockTick.intValue += 1
         }
+    }
+
+    /** Any touch or key anywhere in Atlas: the face is not alone ([com.jarvis.client.face.FaceEase]). */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        FaceQuality.used(SystemClock.uptimeMillis())
     }
 
     override fun onStop() {

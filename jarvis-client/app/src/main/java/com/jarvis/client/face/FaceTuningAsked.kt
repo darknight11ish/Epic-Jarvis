@@ -31,11 +31,13 @@ object FaceTuningAsked {
                 if (to.speed != tuning.speed) look.setFaceTuning(tuning.copy(speed = to.speed))
                 if (to.changed) "" else to.line
             }
-            // What only this phone's face has: battery saver, glow, hidden, full screen.
+            // What only this phone's face has: battery saver, keep it lively, glow, hidden, full screen.
             in AnimalOptions.PHONE_CHANGES -> {
-                val was = AnimalOptions.PhoneFace(tuning.batterySaver, look.look.value.glow, size)
+                val was = AnimalOptions.PhoneFace(tuning.batterySaver, look.look.value.glow, size, tuning.lively)
                 val (now, said) = AnimalOptions.stepPhone(was, change)
-                if (now.saver != was.saver) look.setFaceTuning(tuning.copy(batterySaver = now.saver))
+                if (now.saver != was.saver || now.lively != was.lively) {
+                    look.setFaceTuning(tuning.copy(batterySaver = now.saver, lively = now.lively))
+                }
                 if (now.glow != was.glow) look.setLook(look.look.value.copy(glow = now.glow))
                 if (now.size != was.size) look.setFaceSize(FaceSize.byId(now.size))
                 said

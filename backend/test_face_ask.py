@@ -186,7 +186,15 @@ DEVICE = (("make yourself a bit bigger", "bigger"), ("you're too small", "bigger
           ("save battery with the face", "battery_saver:on"), ("save some battery on the floating face", "battery_saver:on"),
           ("the face uses too much battery", "battery_saver:on"), ("the floating face is draining my battery", "battery_saver:on"),
           ("stop the face draining my battery", "battery_saver:on"), ("make the face go easier on my battery", "battery_saver:on"),
-          ("stop saving battery with the face", "battery_saver:off"), ("the face doesn't need to save battery", "battery_saver:off"))
+          ("stop saving battery with the face", "battery_saver:off"), ("the face doesn't need to save battery", "battery_saver:off"),
+          # "Balanced" (2026-12-24): the phone's face rests by itself, and can be kept lively.
+          ("keep it lively even on low battery", "lively:on"), ("keep the face lively", "lively:on"),
+          ("keep the floating face lively even when the battery is low", "lively:on"), ("stay lively even when my battery is low", "lively:on"),
+          ("don't let the face rest", "lively:on"), ("don't slow down to save battery", "lively:on"),
+          ("the axolotl doesn't need to rest", "lively:on"),
+          ("let the face rest", "lively:off"), ("let the face rest again", "lively:off"), ("the face can rest when i'm away", "lively:off"),
+          ("stop keeping the face lively", "lively:off"), ("let the floating face ease off when the battery is low", "lively:off"),
+          ("balance my battery with the face", "lively:off"))
 for text, want in DEVICE:
     for live in (False, True):
         fresh()
@@ -198,7 +206,7 @@ for text in ("save battery", "save my battery", "use less battery", "how much ba
              "save battery with dark mode", "the video uses too much battery", "you're draining my battery"):
     i = Q.match(text)
     check(f"not the face's battery saver: \"{text}\"", i is None or i.name != "animal_device", i)
-for text in ("turn on the face's battery saver", "make the face glow less", "hide the face", "make the face full screen"):
+for text in ("turn on the face's battery saver", "keep the face lively", "make the face glow less", "hide the face", "make the face full screen"):
     fresh(surface="desktop")
     r = say(text)
     check(f"on the PC, \"{text}\" says it is the phone's and what to say instead", not r.face_tuning and "phone" in r.reply and "say" in r.reply.lower(), r.reply)
@@ -379,6 +387,18 @@ for s in AN.SWITCHES:
     fresh()
     r = say(f"is {s.names[0]} on")
     check(f"is {s.names[0]} on: read", r is not None and r.intent == "face_tell", r and (r.intent, r.reply))
+
+# "Balanced" (the owner's pick, 2026-12-24): whether the phone's face rests to save battery.
+for facts, text, words in (("b=0;l=0", "do you rest when my battery is low", ("30 seconds", "20%", "ten minutes", "keep the face lively")),
+                           ("b=0;l=0", "why is the face barely moving", ("this phone", "keep the face lively")),
+                           ("b=0;l=1", "is the face kept lively", ("full movement", "let the face rest")),
+                           ("b=0;l=0", "why are you asleep", ("save battery", "keep the face lively"))):
+    fresh(facts=facts)
+    r = say(text)
+    check(f"\"{text}\" ({facts}): this phone's own answer", r and not r.face_tuning and all(w in r.reply for w in words), r and r.reply)
+fresh(surface="desktop", facts="q=high;f=auto;a=1")
+r = say("does the face rest to save battery")
+check("on the PC: only the phone's face rests, and what to say instead", r and "phone" in r.reply and "frame rate" in r.reply, r and r.reply)
 
 # What each device keeps: read from the app that asked.
 F = "q=medium;f=120;s=0.5;a=0;b=1;z=large"

@@ -21,8 +21,8 @@ import com.jarvis.client.face.LooseFace
  * behind it.
  *
  * A plain View, not Compose: a service has no window for Compose to live in.
- * It draws at most thirty times a second, as seldom as Home's own face when it
- * rests, and not at all while [AvatarOverlayService] has its window hidden: the
+ * It draws thirty times a second, sixty while it talks, fewer once it is left
+ * alone or the battery is low ([com.jarvis.client.face.FaceEase]), and not at all while [AvatarOverlayService] has its window hidden: the
  * screen off, the always-on display, the lock screen, a full-screen app.
  */
 internal class FloatingFaceView(context: Context) : View(context) {
@@ -30,6 +30,7 @@ internal class FloatingFaceView(context: Context) : View(context) {
     private val scope = CanvasDrawScope()
     private var last = 0L
     private var running = false
+    private var asked = FLOATING_FPS
     private val tick = Runnable { step() }
 
     /** The face chosen in both apps, or null for the two that need a window of their own. */
@@ -51,7 +52,12 @@ internal class FloatingFaceView(context: Context) : View(context) {
         last = now
         steps++
         if (loose.step(dt)) invalidate()
-        postDelayed(tick, FRAME_MS)
+        // Sixty a second while it talks, fewer the longer it is left alone.
+        if (loose.fps != asked) {
+            asked = loose.fps
+            slowScreen(this, asked)
+        }
+        postDelayed(tick, 1000L / asked)
     }
 
     private fun run(on: Boolean) {
@@ -93,16 +99,14 @@ internal class FloatingFaceView(context: Context) : View(context) {
         @Volatile internal var steps = 0L
             private set
 
-        private const val FRAME_MS = 1000L / FLOATING_FPS
-
         /**
          * Asks Android for no faster a screen than this needs. Without it a
          * small moving view is taken to want 60 or more, which keeps the whole
          * screen refreshing that fast over a page that is not moving. Only a
          * vote: whatever app is in front still gets the rate it asks for.
          */
-        fun slowScreen(view: View) {
-            if (Build.VERSION.SDK_INT >= 35) runCatching { view.requestedFrameRate = FLOATING_FPS.toFloat() }
+        fun slowScreen(view: View, fps: Int = FLOATING_FPS) {
+            if (Build.VERSION.SDK_INT >= 35) runCatching { view.requestedFrameRate = fps.toFloat() }
         }
 
         fun faceNow(): Face? = LooseFace.now()

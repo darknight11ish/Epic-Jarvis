@@ -225,6 +225,7 @@ class AvatarOverlayService : Service() {
         // Battery Saver, heat and the owner's face settings, for the face out
         // here. MainActivity passes the same on while the app is in front.
         stopPower = PowerWatch.watch(this) { saver, heat -> FaceQuality.power(saver, heat) }
+        FaceQuality.battery = { PowerWatch.battery(applicationContext) }
         ContextCompat.registerReceiver(
             this, screen,
             IntentFilter().apply {
@@ -524,6 +525,8 @@ class AvatarOverlayService : Service() {
         val now = floatingInSight(on, locked)
         if (awake.value == now) return
         awake.value = now
+        // Unlocked: somebody is looking at it again.
+        if (now) FaceQuality.used(SystemClock.uptimeMillis())
         showOrHide()
     }
 
@@ -751,6 +754,7 @@ class AvatarOverlayService : Service() {
                     held = false
                     overClose = false
                     holder = v
+                    faceView?.touched()
                     v.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
                     return true
                 }

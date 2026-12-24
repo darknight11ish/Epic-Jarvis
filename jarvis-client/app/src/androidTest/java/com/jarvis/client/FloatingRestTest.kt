@@ -2,6 +2,7 @@ package com.jarvis.client
 
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import androidx.test.core.app.ActivityScenario
@@ -9,6 +10,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.jarvis.client.data.PipMode
+import com.jarvis.client.face.FaceEase
+import com.jarvis.client.face.FaceQuality
 import com.jarvis.client.net.AnimalOptions
 import com.jarvis.client.service.AvatarOverlayService
 import com.jarvis.client.service.FloatingFaceView
@@ -82,6 +85,7 @@ class FloatingRestTest {
     fun tidy() {
         wake()
         JarvisRuntime.settings.setPipMode(PipMode.DEFAULT)
+        FaceQuality.battery = null
         hang(false)
         main { AvatarOverlayService.stop(context) }
         waitFor("the floating face to close") { !AvatarOverlayService.running.value }
@@ -96,7 +100,20 @@ class FloatingRestTest {
             shell("input keyevent KEYCODE_HOME")
             waitFor("Atlas to leave the screen") { !JarvisRuntime.inSight.value }
             waitFor("the face to be out and moving") { frames(1_000) > 3 }
+            // An emulator says it is on a charger, which keeps the face lively.
+            FaceQuality.battery = { 80 to false }
+            FaceQuality.leftAloneFor(0, SystemClock.uptimeMillis())
             val out = frames(3_000)
+            // "Balanced": left alone it draws half as often, then dozes; a use wakes it.
+            FaceQuality.leftAloneFor(FaceEase.GENTLE_AFTER_MS, SystemClock.uptimeMillis())
+            Thread.sleep(500)
+            val gentle = frames(3_000)
+            FaceQuality.leftAloneFor(FaceEase.DOZE_AFTER_MS, SystemClock.uptimeMillis())
+            Thread.sleep(500)
+            val doze = frames(3_000)
+            FaceQuality.used(SystemClock.uptimeMillis())
+            Thread.sleep(500)
+            val again = frames(3_000)
 
             shell("input keyevent KEYCODE_SLEEP")
             waitFor("the screen to go off") { !lit }
@@ -106,7 +123,10 @@ class FloatingRestTest {
             wake()
             waitFor("the screen to come back") { lit }
             waitFor("the face to move again") { frames(1_000) > 3 }
-            Log.i("JarvisFloatingRest", "3 s out: $out frames; 4 s with the screen off: $off")
+            Log.i("JarvisFloatingRest", "3 s out: $out frames, gentle $gentle, dozing $doze, used again $again; 4 s with the screen off: $off")
+            assertTrue("left alone it should draw about half: $out, then $gentle", gentle < out * 0.7)
+            assertTrue("dozing it should draw about a third: $out, then $doze", doze in 1 until gentle && doze < out * 0.5)
+            assertTrue("used again it should be lively again: $doze, then $again", again > gentle)
             assertTrue("with the screen off it still worked out $off frames in 4 s (out over another app: $out in 3 s)", off == 0L)
         }
     }
