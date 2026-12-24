@@ -305,7 +305,7 @@ if (K) {
     assert.ok(q === "high" || q === "max" || q === "medium" || q === "low", q);
     assert.match(read, /animal resolution \d+ px \(\d+%\)/, read);
     assert.deepEqual(chips, ["auto", "30", "60", "90", "120", "max"]);
-    assert.deepEqual(levels, ["Lower", "Balanced", "High", "Maximum"]);
+    assert.deepEqual(levels, ["Lower", "Balanced", "High", "Maximum", "Ultra"]);
     assert.notEqual(after, "max", "the grid kept Maximum after the animal closed");
   });
 
