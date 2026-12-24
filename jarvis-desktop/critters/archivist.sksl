@@ -22,7 +22,7 @@ const float3 COVER = float3(0.110, 0.013, 0.018);
 float partRobe(float3 b) {
     float u = 1.0 - clamp(b.y * 1.282, 0.0, 1.0);
     float d = (length(float2(b.x, b.z * 1.22)) - 0.150 - 0.150 * u * u - 0.012 * u * sin(9.0 * atan(b.x, b.z))) * 0.80;
-    d = max(d, max(0.012 - b.y, b.y - 0.95));
+    d = carve(max(d, 0.012 - b.y), b.y - 0.95, 0.12);
     d = melt(d, egg(b - float3(0.0, 0.985, 0.0), float3(5.0, 5.13, 7.4 - 0.43 * uFace.w), 0.140), 0.10);
     // The high collar.
     return melt(d, pole(b - float3(0.0, 0.0, 0.015), 1.12, 1.235) - 0.082, 0.05);

@@ -22,7 +22,7 @@ const float3 BEARD = float3(0.016, 0.010, 0.008);
 float partCoat(float3 b) {
     float u = 1.0 - clamp((b.y - 0.25) * 1.818, 0.0, 1.0);
     float d = (length(float2(b.x, b.z * 1.20)) - 0.138 - 0.085 * u * u) * 0.85;
-    return melt(carve(d, max(0.27 - b.y, b.y - 0.95), 0.015), egg(b - float3(0.0, 0.975, 0.0), float3(5.13, 5.13, 7.4 - 0.43 * uFace.w), 0.140), 0.10);
+    return melt(carve(carve(d, 0.27 - b.y, 0.015), b.y - 0.95, 0.12), egg(b - float3(0.0, 0.975, 0.0), float3(5.13, 5.13, 7.4 - 0.43 * uFace.w), 0.140), 0.10);
 }
 // The cloak: over both shoulders, open down the front.
 float partCloak(float3 b) {
