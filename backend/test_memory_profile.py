@@ -451,6 +451,8 @@ def t_a_first_question_keeps_the_rules_first():
     finally:
         AG._record_chain, AG._publish_step = real
     got = sent[0]["messages"] if sent else []
+    # "tonight" also gets the line about today, which is not this test's subject.
+    got = [m for m in got if not str(m.get("content", "")).startswith("Right now on this PC it is ")]
     check("what goes to the model starts with the Jarvis rules, word for word",
           bool(got) and got[0] == {"role": "system", "content": AG.LANE_SYSTEM}, got[:1])
     check("then the recalled block with the pinned list, then the question",

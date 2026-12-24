@@ -66,6 +66,22 @@ class MainActivityLaunchTest {
     }
 
     @Test
+    fun `a headset voice command starts Live only through the owner's switch and its rule`() {
+        for (proof in listOf(null, "x")) {
+            assertEquals(
+                InternalLaunch.Launch.HEADSET_PRESS,
+                InternalLaunch.decide("android.intent.action.VOICE_COMMAND", proof, "x", true),
+            )
+        }
+        val src = source("MainActivity.kt")
+        // Any app can send this intent, so the start is asked for only behind
+        // HeadsetStart's rule, checked at the press and again before starting.
+        assertTrue(src.contains("if (replay == 0 && headsetMayStart()) headsetStartRequested.value = true"))
+        val body = block(src, "LaunchedEffect(headsetStartRequested.value) {", "LaunchedEffect(")
+        assertTrue(body.indexOf("headsetMayStart()") in 0 until body.indexOf("liveStartSoon"))
+    }
+
+    @Test
     fun `the widget Mic intent only opens Home and never the microphone`() {
         val src = source("MainActivity.kt")
         val body = block(
@@ -119,7 +135,8 @@ class MainActivityLaunchTest {
         assertEquals(
             "readLiveIntent is the only place a start is requested from an Intent",
             (liveIntent.lines().count { it.trimStart().startsWith("InternalLaunch.Launch.") }),
-            3,
+            // Open, headset press, start, resume.
+            4,
         )
     }
 }

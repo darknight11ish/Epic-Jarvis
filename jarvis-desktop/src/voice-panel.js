@@ -835,6 +835,7 @@ function paintSettings() {
   const better = [
     ["vt-wakeconfirm", VT.wakeConfirmChoices(phrase), view.wakeConfirm, "wake_confirm"],
     ["vt-voiceid", VT.VOICE_ID_MODEL, view.voiceIdModel, "voice_id_model"],
+    ["vt-wakesens", VT.wakeSensitivityChoices(phrase), view.wakeSensitivity, "wake_sensitivity"],
   ];
   for (const [id, list, chosen, setting] of better) {
     const box = $(`${id}-box`);
@@ -845,6 +846,11 @@ function paintSettings() {
       say($("vt-wakeconfirm-title"), `Second "${phrase}" check`);
       $("vt-wakeconfirm").setAttribute("aria-label",
         `Second ${phrase} check: one detector, or two that must agree`);
+    }
+    if (id === "vt-wakesens") {
+      say($("vt-wakesens-title"), `How easily "${phrase}" wakes`);
+      $("vt-wakesens").setAttribute("aria-label",
+        `How easily ${phrase} wakes: fewer false wakes, normal, or more sensitive`);
     }
     group($(id), list, chosen, setting, (c) => Boolean(VT.blockedWhy(status, setting, c.id)));
     const blocked = list.map((c) => VT.blockedWhy(status, setting, c.id)).find(Boolean);
@@ -1310,6 +1316,7 @@ function paintVoices() {
   $("cv-timings-none").hidden = timings.length > 0;
   paintSpeed();
   paintSpeaker();
+  paintMine();
   paintFace();
   paintAnimals();
 }
@@ -1323,6 +1330,11 @@ function paintSpeed() {
  * as speed, right next to it. */
 function paintSpeaker() {
   paintChoiceRow(CV.speakerView(cv.status), "cv-speaker", setSpeaker, hearVoice);
+}
+
+/** "Voice for my messages": the voice that reads the owner's own messages. */
+function paintMine() {
+  paintChoiceRow(CV.mineView(cv.status), "cv-mine", setMine);
 }
 
 /** The row both speed and the built-in-voice choice use: a title, a
@@ -1778,6 +1790,10 @@ async function setSpeed(speed) {
 
 async function setSpeaker(speaker) {
   await sendChoice("cv-speaker-status", "set_voice_speaker", { speaker }, [paintSpeaker]);
+}
+
+async function setMine(voice) {
+  await sendChoice("cv-mine-status", "set_voice_mine", { voice }, [paintMine]);
 }
 
 async function setFaceVoice(enabled) {

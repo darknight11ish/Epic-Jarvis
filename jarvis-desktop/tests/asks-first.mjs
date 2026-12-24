@@ -365,7 +365,7 @@ await check("Full GitHub mode: the PC's words, ON only when can_enable, OFF alwa
   const sm = githubModeRow(shipped.tools);
   assert.ok(sm, "the real payload's github_mode object is read");
   assert.equal(sm.effect, GITHUB_MODE_EFFECT, "and it carries the contract's sentence");
-  assert.equal(shipped.tools.items.length, 92,
+  assert.equal(shipped.tools.items.length, 93,
     "the mode is not a tool item (87 since 2026-11-30: the three vault tools joined the switchable list)");
   assert.equal(shipped.tools.githubGroup.on, false, "the group row is untouched");
   // The page draws the row, through the SAME command and route the group switch
@@ -386,7 +386,7 @@ await check("Full GitHub mode: the PC's words, ON only when can_enable, OFF alwa
 });
 
 await check("the tool surface: groups, the vault row and the not-a-switch note", async () => {  const pc = readAsksFirst(C.pc_shipped);
-  assert.equal(pc.tools.items.length, 92,
+  assert.equal(pc.tools.items.length, 93,
     "every tool the model can be offered is a switch (87 at 2026-11-30, the three vault tools; 84 at 2026-11-24, cancel_scheduled from the scheduling batch; 83 at 2026-11-20, the eight plan-store tools; 75 at 2026-11-14, 74 at 2026-11-11, 65 at 2026-11-10: 62 at 2026-11-09, 60 at 2026-11-05, which was 48 at 2026-11-04 and 21 before it; the seven GitHub tools, send_text_message, the four pack tools and the approval-policy row joined the list; wave 13's github_create_repo made 61 and project_read, the read half of Jarvis taking over dev work, made 62; wave 16's read-only PR cockpit, carded merge and carded fix-and-push make 63, 64 and 65; wave 16E's two local review gates, the parity pass's pull-request read and six carded writes, and wave 20's android_app builder took it to 75; the plan store's eight typed tools (2026-11-20, PM2) took it to 83; cancel_scheduled took it to 84, and vault_read/vault_write/vault_delete are the 85th to the 87th; quiz_me (2026-12-02) is the 91st)");
   assert.ok(pc.tools.items.every((i) => i.group), "every item carries its group");
   const groups = toolGroupsView(pc.tools);
@@ -398,7 +398,7 @@ await check("the tool surface: groups, the vault row and the not-a-switch note",
   const raw = groups.flatMap((g) => g.items).filter((i) => i.group === "Raw and powerful");
   assert.deepEqual(raw.map((i) => i.id),
     ["shell_exec", "control_computer", "control_phone", "browser_control",
-      "read_web_page", "read_web_pages", "connect_account", "rea_investigate", "android_app"],
+      "read_web_page", "read_web_pages", "web_archive", "connect_account", "rea_investigate", "android_app"],
     "the seven raw tools that were refused until 2026-11-04 are switches now, " +
     "and wave 20's android_app joins them: a Gradle build runs another program");
   const vault = pc.tools.vault;
@@ -414,9 +414,8 @@ await check("the tool surface: groups, the vault row and the not-a-switch note",
   const note = notSwitchableView(pc.tools);
   const no = pc.tools.notSwitchable;
   assert.deepEqual(no.ids,
-    ["run_data_script", "product_check", "approve_web_search_for_conversation",
-      "stop_web_search_approval", "cloud_escalation", "github_mode"],
-    "the six whose own switch decides them");
+    ["run_data_script", "product_check", "github_plan", "approve_web_search_for_conversation", "stop_web_search_approval", "cloud_escalation", "github_mode"],
+    "the seven with no switch of their own");
   for (const id of no.ids) {
     assert.ok(note.includes(no.labels[id] || id.replace(/_/g, " ")), "the note names " + id);
   }
@@ -715,7 +714,7 @@ await check("CONTROL: Settings only; Rust refuses an action off the list; no app
     assert.ok(build.includes(`"${c}"`), c);
   }
   const rs = read("src-tauri/src/asks_first.rs");
-  assert.match(rs, /if action != LOCKDOWN && !SWITCHABLE\.contains\(&action\)/);
+  assert.match(rs, /if action != LOCKDOWN && action != OFFLINE && !SWITCHABLE\.contains\(&action\)/);
   // D4 (2026-11-04): only the ON direction is refused before it is sent now.
   // OFF goes to the PC for any real tool name, because the settings file may
   // have a tool on that this app has no switch row for.

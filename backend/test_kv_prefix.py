@@ -66,6 +66,10 @@ from _where import require_shipped  # noqa: E402
 require_shipped("jarvis_agent.py")
 import _ollama_wire as W  # noqa: E402
 import jarvis_agent as AG  # noqa: E402
+# The basic tools (jarvis_agent.BASIC_TOOLS, on every turn since 2026-12-22)
+# are left out here: this suite is about the picker and the carried list
+# underneath them. test_web_everyday.py covers the basic tools.
+AG.BASIC_TOOLS = ()
 
 FAILED, PASSED = [], []
 
@@ -302,7 +306,8 @@ def t_a_full_list_fallback_is_not_carried():
     finally:
         AG.full_list_fallback_on = saved
     check("[tools] full_list_fallback = true brings the WHOLE allowed list back",
-          tool_names(old) == AG._canonical_tool_order(AG.shown_tool_names(allowed)),
+          tool_names(old) == AG._canonical_tool_order(AG.shown_tool_names(
+              [n for n in allowed if n not in AG.RIDES_WITH_A_PICTURE])),
           len(tool_names(old)))
     check("... and the whole list is not carried",
           carried_after_full == [], carried_after_full)
@@ -449,7 +454,8 @@ def t_the_system_prefix_is_byte_identical_across_turns():
     # sits after the static prefix, so it is not part of what must match.
     def _static(body):
         return [m for m in body["messages"] if m.get("role") == "system"
-                and not str(m.get("content", "")).startswith("The owner's message holds")]
+                and not str(m.get("content", "")).startswith(
+                    ("The owner's message holds", "Right now on this PC it is "))]
     first_system = _static(first)
     second_system = _static(second)
     check("the rules block is the first message of the request",

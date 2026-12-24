@@ -1,0 +1,1 @@
+- **Better web answers: dates, sources and the newest news first.** Search results now come with the site name and date, one website can no longer fill the whole list, news questions use the news search, and Atlas is told to answer first, then name its sources with links and say how sure it is.

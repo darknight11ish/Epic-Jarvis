@@ -493,6 +493,30 @@ fn finish(mut status: Status) -> Status {
     status
 }
 
+/// The PC's offline mode, as last heard: asked now, and remembered for the
+/// start-up look, which can run before the backend is up.
+const OFFLINE_SEEN: &str = "updates.offline_mode_seen";
+
+async fn offline_mode(app: &AppHandle) -> bool {
+    let store = app.store(commands::SETTINGS_STORE).ok();
+    let asked = crate::asks_first::get_asks_first(app.clone())
+        .await
+        .ok()
+        .and_then(|view| view.get("offline")?.get("on")?.as_bool());
+    match asked {
+        Some(on) => {
+            if let Some(store) = &store {
+                store.set(OFFLINE_SEEN, on);
+            }
+            on
+        }
+        None => store
+            .and_then(|s| s.get(OFFLINE_SEEN))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+    }
+}
+
 /// Asks the endpoint whether there is anything newer. Downloads nothing.
 pub async fn look(app: &AppHandle) -> Status {
     let mut status = base(app);
@@ -504,6 +528,12 @@ pub async fn look(app: &AppHandle) -> Status {
         );
         // NO checked_at here on purpose: this build never asked anything, so a
         // time would say a check happened that did not.
+        return finish(status);
+    }
+
+    if offline_mode(app).await {
+        // No checked_at: nothing was asked.
+        status.error = Some("Offline mode is on, so Atlas did not check for updates.".to_string());
         return finish(status);
     }
 
@@ -703,7 +733,8 @@ pub async fn install_update(app: AppHandle) -> Result<String, String> {
         say_in_hud(&app, "failed", &why);
         return Err(why);
     }
-    let backend_commit = crate::backend_update::repo_commit(here.repo.as_deref());
+    let backend_commit =
+        crate::backend_update::backend_commit(here.repo.as_deref(), here.backend.as_deref());
     // Said before anything is downloaded: on Windows this process ends when the
     // installer starts, so there is no second chance to say it.
     crate::logfile::log(&format!("[jarvis] {INSTALL_CLOSES_AND_RESTARTS}"));
@@ -1073,7 +1104,7 @@ fn desktop_refused_step(err: &str) -> Step {
         STEP_DESKTOP,
         format!(
             "Jarvis Desktop was NOT installed: {err}. The backend half above is \
-             done; press Install on its own below to try this half again."
+             done; press Update everything in Settings, under Updates, to try again."
         ),
     )
 }
@@ -1566,6 +1597,8 @@ const BEFORE_INSTALLER: [BeforeInstaller; 2] =
 /// The updater's `on_before_exit` hook: the last code of ours that runs on
 /// Windows, immediately before the crate launches the installer and exits.
 fn before_installer_runs(app: &AppHandle, path: &Path) {
+    // The installer ends this process itself; that is not a crash.
+    crate::crash_notes::end_session();
     for step in BEFORE_INSTALLER {
         match step {
             BeforeInstaller::StopBackend => stop_sidecar_for_installer(app),
@@ -1768,8 +1801,7 @@ pub const STEP_DESKTOP: &str = "desktop";
 /// and so failing every run from the day it was written.
 const DESKTOP_SKIPPED_DETAIL: &str =
     "Not installed. The backend step did not finish, so nothing was put on top of \
-     it. Fix what the log above says, then run this again - and Install on its own \
-     below still works if you only want the desktop half.";
+     it. Fix what the log above says, then press Update everything again.";
 
 /// The words for the other refusal: the backend patched, but its own checks
 /// could not run, so it is not **proven** - and an unproven half is not a pass
@@ -1780,9 +1812,8 @@ const DESKTOP_SKIPPED_DETAIL: &str =
 const DESKTOP_UNPROVEN_DETAIL: &str =
     "Not installed. The backend step patched, but its own checks could not run, so \
      it is not proven - and an unproven backend is not treated as a pass here, so \
-     nothing was put on top of it. Fix what the log above says, then run this \
-     again - and Install on its own below still works if you only want the \
-     desktop half.";
+     nothing was put on top of it. Fix what the log above says, then press \
+     Update everything again.";
 
 /// Whether the desktop half may start: only for a backend half that is `ok`,
 /// which [`update_both`] builds only when the patcher proved itself.
@@ -2010,9 +2041,8 @@ fn claim_backend_half_running() -> BackendHalfRunningGuard {
 /// Never automatic: this is a `#[tauri::command]` reachable from the Settings
 /// button, since 2026-10-26 from `run_approved_update` after an answered
 /// `desktop_update` card, and since 2026-11-04 from the tray's update row - and
-/// only where the backend half can run there, because where it cannot the tray
-/// falls back to the desktop-only [`install_update`] and says the BACKEND was
-/// NOT updated. Never from a page, a timer or a setting that turns it into a
+/// only where the backend half can run there: where it cannot, the tray says so
+/// and installs nothing. Never from a page, a timer or a setting that turns it into a
 /// background job.
 #[tauri::command]
 pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, String> {
@@ -2083,11 +2113,12 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     // the backend half will be installed from, so git can be asked which of the
     // two commits contains the other - the difference between "the backend is
     // newer, which is fine" and "the backend is older, which is the problem".
-    let backend_commit = crate::backend_update::repo_commit(here.repo.as_deref());
+    let commit_now =
+        || crate::backend_update::backend_commit(here.repo.as_deref(), here.backend.as_deref());
     let halves = crate::backend_update::halves_line_in(
         here.repo.as_deref(),
         crate::backend_update::app_commit().as_deref(),
-        backend_commit.as_deref(),
+        commit_now().as_deref(),
     );
     let mut steps: Vec<Step> = Vec::new();
 
@@ -2192,6 +2223,8 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
     // by the NEXT launch. The `Ok` arm below is reached only when the installer
     // was not launched (or off Windows), and it says only what that arm can know.
     announce_step(&app, &step_starting(STEP_DESKTOP, None));
+    // Read again: the backend run has just changed what the backend holds.
+    let backend_commit = commit_now();
     let ready = match prepare_desktop_half(&app, Some(backend_half), backend_commit).await {
         Ok(ready) => ready,
         Err(err) => {
@@ -2226,7 +2259,7 @@ pub async fn update_both(app: AppHandle, mode: String) -> Result<BothOutcome, St
             STEP_DESKTOP,
             format!(
                 "Jarvis Desktop was NOT installed: {err}. The backend half above is done; \
-                 press Install on its own below to try this half again."
+                 press Update everything in Settings, under Updates, to try again."
             ),
         ),
     };

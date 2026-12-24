@@ -4452,4 +4452,16771 @@ half4 main(float2 fragCoord) {
     return half4(critter(p));
 }
 """
+
+    const val CAT = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE CAT - its shapes and its colours. (The owner, 2026-12-22: "Add all 4
+// animals.") One of the four cubs: built from common_head.sksl, this file with
+// cub_frame.sksl and cub_body.sksl put in where it says, and common_tail.sksl.
+// A soft grey tabby with a white blaze, bib and socks, and green eyes.
+
+const float HEAD_S = 1.14;
+const float HEAD_R = 0.80;
+const float WING_R = 0.0;
+const float2 EYE_AT = float2(0.158, 0.395);
+const float EYE_Z = -0.31;
+const float3 EYE_R = float3(0.074, 0.084, 0.055);
+const float3 IRIS = float3(0.14, 0.36, 0.07);
+const float3 EAR_AT = float3(0.255, 0.60, 0.04);
+const float2 MOUTH_AT = float2(0.190, -0.395);
+const float MOUTH_W = 1.0;
+const float MOUTH_SMILE = 0.015;
+const float MOUTH_STEM = 0.055;
+const float3 LIP = float3(0.055, 0.022, 0.022);
+const float3 CAM_TARGET = float3(0.0, -0.08, 0.0);
+const int MARCH_STEPS = 34;
+
+const float3 GREY = float3(0.265, 0.270, 0.325);
+const float3 STRIPE = float3(0.075, 0.080, 0.112);
+const float3 WHITE = float3(0.90, 0.86, 0.80);
+const float3 PINK = float3(0.62, 0.22, 0.22);
+
+const float ARM_R = 0.085;
+
+// ---- the shared frame of the four CUBS (cat, penguin, axolotl, dragon) ----
+//
+// tools/gen_critters.py puts this where an animal's file says
+// "//@include cub_frame.sksl", and cub_body.sksl at the end of it. The cubs
+// share the red panda's skeleton (critter-cubs.js), so what they are asked for
+// here is what redpanda.sksl has, plus uFeet and uFan. Each cub's own file
+// supplies its constants above this line and its shapes and colours below it.
+
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float uBreath;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float3 uEarL0;
+uniform float3 uEarL1;
+uniform float3 uEarL2;
+uniform float3 uEarR0;
+uniform float3 uEarR1;
+uniform float3 uEarR2;
+uniform float3 uFace;      // eye open L, eye open R, brow
+uniform float3 uMouth;     // open, wide, round - all 0 unless it is speaking
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float3 uShL;
+uniform float3 uShR;
+uniform float3 uPawL;
+uniform float3 uPawR;
+uniform float4 uTail0;
+uniform float4 uTail1;
+uniform float4 uTail2;
+uniform float4 uTail3;
+uniform float4 uTail4;
+uniform float4 uTail5;
+
+uniform float4 uFeet;      // how high each foot is lifted (L, R), how far they part, how far they hang
+uniform float4 uFan;       // wings or gills: how far open L, R; the trick's glow; spare
+
+// Part ids. Returned beside the distance so the shading knows what it hit.
+const float ID_BODY = 1.0;
+const float ID_LIMB = 2.0;
+const float ID_HEAD = 3.0;
+const float ID_EYE = 4.0;
+const float ID_NOSE = 5.0;
+const float ID_MOUTH = 6.0;
+const float ID_EAR = 7.0;
+const float ID_TAIL = 8.0;
+
+const float ID_WING = 10.0;
+const float3 INK = float3(0.004, 0.004, 0.006);
+const float CAM_DIST = 3.35;
+const float CAM_PITCH = 0.0;
+const float BOUND_R = 1.55;
+
+float3 toBody(float3 p) {
+    float3 v = p - uBodyPos;
+    return float3(dot(uBodyR0, v), dot(uBodyR1, v), dot(uBodyR2, v));
+}
+float3 toHead(float3 p) {
+    float3 v = p - uNeck;
+    return float3(dot(uHeadR0, v), dot(uHeadR1, v), dot(uHeadR2, v)) / HEAD_S;
+}
+float2 eyeAt() { return EYE_AT + 0.012 * uLook; }
+float3 toEarL(float3 h) {
+    float3 v = h - float3(-EAR_AT.x, EAR_AT.yz);
+    return float3(dot(uEarL0, v), dot(uEarL1, v), dot(uEarL2, v));
+}
+float3 toEarR(float3 h) {
+    float3 v = h - EAR_AT;
+    return float3(dot(uEarR0, v), dot(uEarR1, v), dot(uEarR2, v));
+}
+// One leg: `at` is its middle, `r` its size; a lifted foot tips up with it.
+float legsOf(float3 b, float3 at, float3 r) {
+    float up = b.x < 0.0 ? uFeet.x : uFeet.y;
+    return sdEllipsoid(float3(abs(b.x) - at.x - uFeet.z, b.y - at.y - up + uFeet.w, b.z - at.z + 0.4 * up), r);
+}
+// The rounded end of each arm is its paw.
+float partArms(float3 p) {
+    return min(sdCapsule(p, uShL, uPawL, ARM_R), sdCapsule(p, uShR, uPawR, ARM_R));
+}
+// The tail: five segments, `r0` thick at its root and `r1` at its tip.
+float tailOf(float3 p, float r0, float r1) {
+    float s = (r1 - r0) * 0.25;
+    float d = sdCapsule(p, uTail0.xyz, uTail1.xyz, r0);
+    d = smin(d, sdCapsule(p, uTail1.xyz, uTail2.xyz, r0 + s), 0.05);
+    d = smin(d, sdCapsule(p, uTail2.xyz, uTail3.xyz, r0 + 2.0 * s), 0.05);
+    d = smin(d, sdCapsule(p, uTail3.xyz, uTail4.xyz, r0 + 3.0 * s), 0.05);
+    return smin(d, sdCapsule(p, uTail4.xyz, uTail5.xyz, r1), 0.05);
+}
+// The mouth: the panda's (redpanda.sksl explains it), placed and widened by
+// MOUTH_AT (the lip's height, how far forward) and MOUTH_W (1: the panda's width).
+float4 mouthSize() {
+    float3 m = uMouth;
+    return float4(MOUTH_AT.x, MOUTH_SMILE + 0.008 * m.y, (0.052 + 0.036 * m.y - 0.025 * m.z + 0.024 * m.x) * MOUTH_W,
+                  m.x * (0.10 - 0.040 * m.y + 0.034 * m.z));
+}
+float mouthH() { return 0.0015 + uMouth.x * (0.035 + dot(uMouth.yz, float2(-0.014, 0.012))); }
+float mouthCarve(float3 h) {
+    float3 m = uMouth;
+    float a = (0.034 + dot(m, float3(0.024, 0.030, -0.020))) * MOUTH_W;
+    float hh = mouthH();
+    float bend = (0.36 * MOUTH_SMILE + 0.0029 * m.y) * h.x * h.x / (a * a);
+    return max(sdEllipsoid(h - float3(0.0, MOUTH_AT.x - 0.004 - hh + bend, MOUTH_AT.y - 0.012 * m.z), float3(a, hh, 0.075)), -hh)
+           + max(0.02 - 0.08 * m.x, 0.0);
+}
+
+float partTorso(float3 b) {
+    return sdEllipsoid(b - float3(0.0, 0.31, 0.02), float3(0.36, 0.195, 0.31) * uBreath + float3(0.0, 0.195, 0.0));
+}
+float partLegs(float3 b) { return legsOf(b, float3(0.205, 0.075, -0.22), float3(0.135, 0.105, 0.25)); }
+float partBody(float3 b) { return smin(partTorso(b), partLegs(b), 0.07); }
+float partTail(float3 p) { return tailOf(p, 0.075, 0.060); }
+float partWings(float3 b) { return 10.0; }
+float partHead(float3 h) {
+    float d = sdEllipsoid(h - float3(0.0, 0.34, 0.0), float3(0.45, 0.36, 0.38));
+    d = smin(d, sdEllipsoid(float3(abs(h.x) - 0.25, h.y - 0.21, h.z + 0.08), float3(0.20, 0.15, 0.19)), 0.10);
+    d = smin(d, sdEllipsoid(h - float3(0.0, 0.205, -0.29) + float3(0.0, 0.045, 0.012) * uMouth.xxz,
+                            float3(0.140, 0.105, 0.13) + float3(-0.012, 0.045, 0.0) * uMouth.zxx), 0.07);
+    return smax(d, -mouthCarve(h), 0.012);
+}
+// Pointed: an ellipsoid drawn in toward the tip.
+float earShape(float3 e) {
+    return sdEllipsoid(e - float3(0.0, 0.11, 0.0), float3(max(0.158 - 0.42 * max(e.y, 0.0), 0.045), 0.185, 0.05));
+}
+float partEars(float3 h) { return min(earShape(toEarL(h)), earShape(toEarR(h))); }
+float partNose(float3 h) { return sdEllipsoid(h - float3(0.0, 0.280, -0.408), float3(0.040, 0.026, 0.036)); }
+
+float3 headColour(float3 h) {
+    float ax = abs(h.x);
+    float m = 1.0 - smoothstep(0.13, 0.19, length((h.xy - float2(0.0, 0.17 - 0.03 * uMouth.x)) * float2(0.78, 1.2)));
+    float blaze = (1.0 - smoothstep(0.0, 0.03, ax - 0.055 + 0.17 * (h.y - 0.28))) * smoothstep(0.62, 0.5, h.y);
+    // The tabby's marks: bars over the brow, and two lines out along each cheek.
+    float st = smoothstep(0.25, 0.75, sin(ax * 46.0 + 1.2)) * smoothstep(0.55, 0.62, h.y) * (1.0 - smoothstep(0.17, 0.21, ax));
+    st = max(st, smoothstep(0.35, 0.8, sin(h.y * 48.0 - ax * 16.0)) * smoothstep(0.26, 0.33, ax));
+    return mix(mix(GREY, STRIPE, 0.85 * st), WHITE, clamp(max(m, blaze), 0.0, 1.0) * (1.0 - smoothstep(-0.12, 0.0, h.z)));
+}
+// Where along the tail a point sits, 0 at the base and 1 at the tip - for
+// the rings.
+float tailParam(float3 p) {
+    float best = 100000.0;
+    float par = 0.0;
+    float3 a = uTail0.xyz;
+    float3 b = uTail1.xyz;
+    for (int i = 0; i < 5; i++) {
+        if (i == 1) { a = uTail1.xyz; b = uTail2.xyz; }
+        if (i == 2) { a = uTail2.xyz; b = uTail3.xyz; }
+        if (i == 3) { a = uTail3.xyz; b = uTail4.xyz; }
+        if (i == 4) { a = uTail4.xyz; b = uTail5.xyz; }
+        float3 ba = b - a;
+        float k = clamp(dot(p - a, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+        float d = length(p - a - ba * k);
+        if (d < best) { best = d; par = (float(i) + k) / 5.0; }
+    }
+    return par;
+}
+
+float4 partColour(float id, float3 pos, float3 h, float3 b) {
+    if (id == ID_NOSE) return float4(0.55, 0.16, 0.16, 0.4);
+    if (id == ID_EAR) {
+        float3 e = h.x < 0.0 ? toEarL(h) : toEarR(h);
+        float r = length((e.xy - float2(0.0, 0.09)) / float2(0.10, 0.17));
+        return float4(mix(PINK, GREY, max(smoothstep(0.55, 0.8, r), smoothstep(-0.02, 0.0, e.z))), 0.0);
+    }
+    if (id == ID_LIMB) {
+        float pw = min(min(length(pos - uPawL), length(pos - uPawR)), length(float3(abs(b.x) - 0.205, b.y - 0.06, b.z + 0.40)));
+        return float4(mix(WHITE, GREY * 0.9, smoothstep(0.10, 0.13, pw)), 0.0);
+    }
+    if (id == ID_TAIL) {
+        float k = tailParam(pos);
+        float3 c = mix(GREY, STRIPE, smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(k * 34.0)));
+        return float4(mix(c, STRIPE, smoothstep(0.86, 0.95, k)), 0.0);
+    }
+    float bib = (1.0 - smoothstep(0.13, 0.20, abs(b.x))) * (1.0 - smoothstep(-0.2, -0.08, b.z));
+    return float4(mix(mix(GREY, STRIPE, smoothstep(0.3, 0.8, sin(b.y * 34.0))), WHITE, bib), 0.0);
+}
+
+// Hairs that fan out from the nose on the head, and run down the body: how
+// light the hair at a point is, 0..1. common_tail.sksl's fur block uses it.
+float vn(float2 p) {
+    float2 i = floor(p);
+    float2 f = p - i;
+    f = f * f * (3.0 - 2.0 * f);
+    float4 k = fract(sin(float4(0.0, 12.9, 78.2, 91.1) + dot(i, float2(12.9, 78.2))) * 43758.5);
+    return mix(mix(k.x, k.y, f.x), mix(k.z, k.w, f.x), f.y);
+}
+float hairs(float id, float3 pos) {
+    float2 q;
+    if (id == ID_HEAD || id == ID_EAR) {
+        float3 h = toHead(pos);
+        float2 c = h.xy - float2(0.0, 0.27);
+        q = float2(atan(c.x, c.y) * 26.0, (length(c) + 0.5 * h.z) * 10.0);
+    } else {
+        float3 b = toBody(pos);
+        q = float2(atan(b.x, -b.z) * 18.0, b.y * 12.0 + b.z * 5.0);
+    }
+    q.x += 2.0 * vn(q * 0.35);
+    return 0.6 * vn(q) + 0.4 * vn(q * 2.2);
+}
+
+
+// ---- the rest of a CUB's shader, the same for all four ----
+// (Asked of the animal's file: partHead, partEars, partNose, partBody (torso
+// and legs), partTail, partWings, headColour, material's own colours.)
+float partEyes(float3 h) {
+    float open = h.x < 0.0 ? uFace.x : uFace.y;
+    float2 ea = eyeAt();
+    return sdEllipsoid(float3(abs(h.x) - ea.x, h.y - ea.y, h.z - EYE_Z), float3(EYE_R.x, max(0.008, EYE_R.y * open), EYE_R.z));
+}
+float3 fromBody(float3 q) { return uBodyPos + q.x * uBodyR0 + q.y * uBodyR1 + q.z * uBodyR2; }
+float3 fromHead(float3 h) { return uNeck + HEAD_S * (h.x * uHeadR0 + h.y * uHeadR1 + h.z * uHeadR2); }
+// Where along a ray the animal can be (see redpanda.sksl's own).
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = float2(1e9, -1e9);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.31, 0.02)), 0.50 + WING_R);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.075, -0.18)), 0.62);
+    s = addSphere(s, ro, rd, fromHead(float3(0.0, 0.40, -0.02)), HEAD_R);
+    s = addSphere(s, ro, rd, 0.5 * (uShL + uPawL), 0.5 * length(uPawL - uShL) + 0.22);
+    s = addSphere(s, ro, rd, 0.5 * (uShR + uPawR), 0.5 * length(uPawR - uShR) + 0.22);
+    float3 tA = 0.5 * (uTail1.xyz + uTail4.xyz);
+    s = addSphere(s, ro, rd, tA, max(max(length(uTail0.xyz - tA), length(uTail2.xyz - tA)), max(length(uTail3.xyz - tA), length(uTail5.xyz - tA))) + 0.26);
+    s = addSphere(s, ro, rd, uOrb.xyz, uOrb.w + 0.08);
+    return clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float d = partBody(b);
+    // (Each part into a name of its own first. Android 15's shader compiler
+    // got smin(d, partTail(p), k) wrong where partTail is itself one smin():
+    // it lost d, and the dragon was drawn with no body. The desktop's did not.)
+    float part = partArms(p);
+    d = smin(d, part, 0.06);
+    part = partTail(p);
+    d = smin(d, part, 0.05);
+    d = min(d, partWings(b));
+    float3 h = toHead(p);
+    float hd = (length(h - float3(0.0, 0.40, 0.0)) - HEAD_R) * HEAD_S;
+    if (hd < 0.2) {
+        float f = smin(partHead(h), partEars(h), 0.04);
+        hd = min(min(f, partNose(h)), partEyes(h)) * HEAD_S;
+    }
+    d = smin(hd, d, 0.12);
+    return min(d, orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 h = toHead(p);
+    float best = partTorso(b);
+    float id = ID_BODY;
+    float d = min(partLegs(b), partArms(p));
+    if (d < best) { best = d; id = ID_LIMB; }
+    d = partTail(p);
+    if (d < best) { best = d; id = ID_TAIL; }
+    d = partWings(b);
+    if (d < best) { best = d; id = ID_WING; }
+    d = partHead(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_HEAD; }
+    d = partEars(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_EAR; }
+    d = partNose(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_NOSE; }
+    d = partEyes(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_EYE; }
+    if (orbDist(p) < best) { id = ID_ORB; }
+    return id;
+}
+// For the soft shadow: rough, and everywhere inside the real shape.
+float mapLite(float3 p) {
+    float d = partTorso(toBody(p)) + 0.02;
+    float3 h = toHead(p);
+    d = min(d, sdEllipsoid(h - float3(0.0, 0.32, -0.02), float3(0.40, 0.27, 0.32)) * HEAD_S);
+    d = min(d, min(sdCapsule(p, uShL, uPawL, 0.6 * ARM_R), sdCapsule(p, uShR, uPawR, 0.6 * ARM_R)));
+    return min(d, min(sdCapsule(p, uTail0.xyz, uTail2.xyz, 0.03), sdCapsule(p, uTail2.xyz, uTail4.xyz, 0.03)));
+}
+// The colour and finish of each part (common_tail.sksl says what `w` means).
+float4 material(float id, float3 pos, float3 n) {
+    float3 h = toHead(pos);
+    if (id == ID_EYE) {
+        float4 l = eyeLid(INK, headColour(h), h, eyeAt(), EYE_R.y + 0.017, h.x < 0.0 ? uFace.x : uFace.y);
+        return float4(l.rgb, 1.0 - l.w);
+    }
+    if (id == ID_HEAD) {
+        if (h.z < MOUTH_AT.y + 0.10) {
+            float carved = (1.0 - smoothstep(0.002, 0.008, mouthCarve(h))) * smoothstep(0.03, 0.12, uMouth.x);
+            float4 c = mouthPaint(headColour(h), LIP, h.xy, mouthSize(), MOUTH_STEM, uMouth.y, carved, carved * smoothstep(0.4, 0.8, -dot(uHeadR1, n)));
+            return float4(c.rgb * mix(1.0, 0.7, smoothstep(MOUTH_AT.y + 0.005, MOUTH_AT.y + 0.055, h.z) * carved), c.w);
+        }
+        return float4(headColour(h), 0.0);
+    }
+    return partColour(id, pos, h, toBody(pos));
+}
+// The eye's catchlights, and a warm iris low in it that takes the state's light.
+float3 sparkle(float id, float3 pos) {
+    if (id != ID_EYE) return float3(0.0);
+    float3 h = toHead(pos);
+    float2 eyeC = eyeAt();
+    float2 q = float2(h.x - (h.x < 0.0 ? -eyeC.x : eyeC.x), h.y - eyeC.y);
+    float2 sparkAt = EYE_R.xy * float2(-0.32, 0.33) + float2(0.014, 0.010) * uLook;
+    float spark = 1.0 - smoothstep(0.012, 0.021, length(q - sparkAt));
+    float spark2 = 1.0 - smoothstep(0.005, 0.009, length(q - sparkAt - float2(0.036, -0.036)));
+    float lit = smoothstep(0.02, 0.2, min(uFace.x, uFace.y)) * (1.0 - uLid.x);
+    float er = length(q) / EYE_R.y;
+    float ring = 1.0 - smoothstep(0.82, 1.0, er);
+    float3 iris = IRIS * smoothstep(0.42, 0.72, er) * ring * (0.7 - 0.5 * q.y / EYE_R.y);
+    iris += toLinear(uHot) * (0.25 + 0.35 * uOrbGlow) * smoothstep(0.15, 0.95, -q.y / EYE_R.y) * ring;
+    return (iris + float3(1.6) * max(spark, spark2 * 0.8)) * lit * (h.z < EYE_Z + 0.03 ? 1.0 : 0.0);
+}
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+float ground(float3 ro, float3 rd) { return 0.0; }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+    // An animal that brings its own hairs() is drawn with strands of fur: lighter
+    // and darker hairs, each catching the light its own way. (gen_critters.py
+    // leaves this block out for an animal without one, so it costs them nothing.)
+    float hr = hairs(id, pos);
+    float fk = fuzz * smoothstep(0.030, 0.008, uPx);
+    alb *= 1.0 + fk * (hr - 0.5) * 0.75;
+    float3 gr = float3(hairs(id, pos + float3(0.006, 0.0, 0.0)), hairs(id, pos + float3(0.0, 0.006, 0.0)), hr) - hr;
+    n = normalize(n - fk * 0.30 * (gr - n * dot(gr, n)));
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+    col += (keyCol * 0.16 * hr * sh + rim * 0.9) * fk * hr * fres;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val PENGUIN = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE PENGUIN - its shapes and its colours. (The owner, 2026-12-22: "Add all 4
+// animals.") One of the four cubs: built from common_head.sksl, this file with
+// cub_frame.sksl and cub_body.sksl put in where it says, and common_tail.sksl.
+// Navy, with a white heart of a face and belly, an orange beak and feet, and
+// flippers for arms. Its orb is its egg: it rests on its feet.
+
+const float HEAD_S = 1.10;
+const float HEAD_R = 0.72;
+const float WING_R = 0.0;
+const float2 EYE_AT = float2(0.150, 0.390);
+const float EYE_Z = -0.315;
+const float3 EYE_R = float3(0.066, 0.078, 0.055);
+const float3 IRIS = float3(0.26, 0.095, 0.03);
+const float3 EAR_AT = float3(0.25, 0.60, 0.04);
+const float2 MOUTH_AT = float2(0.186, -0.352);
+const float MOUTH_W = 0.85;
+const float MOUTH_SMILE = 0.016;
+const float MOUTH_STEM = 0.0;
+const float3 LIP = float3(0.030, 0.026, 0.050);
+const float3 CAM_TARGET = float3(0.0, -0.10, 0.0);
+const int MARCH_STEPS = 46;
+
+const float3 NAVY = float3(0.034, 0.058, 0.130);
+const float3 WHITE = float3(0.93, 0.90, 0.84);
+const float3 ORANGE = float3(0.86, 0.27, 0.030);
+
+const float ARM_R = 0.074;
+
+// ---- the shared frame of the four CUBS (cat, penguin, axolotl, dragon) ----
+//
+// tools/gen_critters.py puts this where an animal's file says
+// "//@include cub_frame.sksl", and cub_body.sksl at the end of it. The cubs
+// share the red panda's skeleton (critter-cubs.js), so what they are asked for
+// here is what redpanda.sksl has, plus uFeet and uFan. Each cub's own file
+// supplies its constants above this line and its shapes and colours below it.
+
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float uBreath;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float3 uEarL0;
+uniform float3 uEarL1;
+uniform float3 uEarL2;
+uniform float3 uEarR0;
+uniform float3 uEarR1;
+uniform float3 uEarR2;
+uniform float3 uFace;      // eye open L, eye open R, brow
+uniform float3 uMouth;     // open, wide, round - all 0 unless it is speaking
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float3 uShL;
+uniform float3 uShR;
+uniform float3 uPawL;
+uniform float3 uPawR;
+uniform float4 uTail0;
+uniform float4 uTail1;
+uniform float4 uTail2;
+uniform float4 uTail3;
+uniform float4 uTail4;
+uniform float4 uTail5;
+
+uniform float4 uFeet;      // how high each foot is lifted (L, R), how far they part, how far they hang
+uniform float4 uFan;       // wings or gills: how far open L, R; the trick's glow; spare
+
+// Part ids. Returned beside the distance so the shading knows what it hit.
+const float ID_BODY = 1.0;
+const float ID_LIMB = 2.0;
+const float ID_HEAD = 3.0;
+const float ID_EYE = 4.0;
+const float ID_NOSE = 5.0;
+const float ID_MOUTH = 6.0;
+const float ID_EAR = 7.0;
+const float ID_TAIL = 8.0;
+
+const float ID_WING = 10.0;
+const float3 INK = float3(0.004, 0.004, 0.006);
+const float CAM_DIST = 3.35;
+const float CAM_PITCH = 0.0;
+const float BOUND_R = 1.55;
+
+float3 toBody(float3 p) {
+    float3 v = p - uBodyPos;
+    return float3(dot(uBodyR0, v), dot(uBodyR1, v), dot(uBodyR2, v));
+}
+float3 toHead(float3 p) {
+    float3 v = p - uNeck;
+    return float3(dot(uHeadR0, v), dot(uHeadR1, v), dot(uHeadR2, v)) / HEAD_S;
+}
+float2 eyeAt() { return EYE_AT + 0.012 * uLook; }
+float3 toEarL(float3 h) {
+    float3 v = h - float3(-EAR_AT.x, EAR_AT.yz);
+    return float3(dot(uEarL0, v), dot(uEarL1, v), dot(uEarL2, v));
+}
+float3 toEarR(float3 h) {
+    float3 v = h - EAR_AT;
+    return float3(dot(uEarR0, v), dot(uEarR1, v), dot(uEarR2, v));
+}
+// One leg: `at` is its middle, `r` its size; a lifted foot tips up with it.
+float legsOf(float3 b, float3 at, float3 r) {
+    float up = b.x < 0.0 ? uFeet.x : uFeet.y;
+    return sdEllipsoid(float3(abs(b.x) - at.x - uFeet.z, b.y - at.y - up + uFeet.w, b.z - at.z + 0.4 * up), r);
+}
+// The rounded end of each arm is its paw.
+float partArms(float3 p) {
+    return min(sdCapsule(p, uShL, uPawL, ARM_R), sdCapsule(p, uShR, uPawR, ARM_R));
+}
+// The tail: five segments, `r0` thick at its root and `r1` at its tip.
+float tailOf(float3 p, float r0, float r1) {
+    float s = (r1 - r0) * 0.25;
+    float d = sdCapsule(p, uTail0.xyz, uTail1.xyz, r0);
+    d = smin(d, sdCapsule(p, uTail1.xyz, uTail2.xyz, r0 + s), 0.05);
+    d = smin(d, sdCapsule(p, uTail2.xyz, uTail3.xyz, r0 + 2.0 * s), 0.05);
+    d = smin(d, sdCapsule(p, uTail3.xyz, uTail4.xyz, r0 + 3.0 * s), 0.05);
+    return smin(d, sdCapsule(p, uTail4.xyz, uTail5.xyz, r1), 0.05);
+}
+// The mouth: the panda's (redpanda.sksl explains it), placed and widened by
+// MOUTH_AT (the lip's height, how far forward) and MOUTH_W (1: the panda's width).
+float4 mouthSize() {
+    float3 m = uMouth;
+    return float4(MOUTH_AT.x, MOUTH_SMILE + 0.008 * m.y, (0.052 + 0.036 * m.y - 0.025 * m.z + 0.024 * m.x) * MOUTH_W,
+                  m.x * (0.10 - 0.040 * m.y + 0.034 * m.z));
+}
+float mouthH() { return 0.0015 + uMouth.x * (0.035 + dot(uMouth.yz, float2(-0.014, 0.012))); }
+float mouthCarve(float3 h) {
+    float3 m = uMouth;
+    float a = (0.034 + dot(m, float3(0.024, 0.030, -0.020))) * MOUTH_W;
+    float hh = mouthH();
+    float bend = (0.36 * MOUTH_SMILE + 0.0029 * m.y) * h.x * h.x / (a * a);
+    return max(sdEllipsoid(h - float3(0.0, MOUTH_AT.x - 0.004 - hh + bend, MOUTH_AT.y - 0.012 * m.z), float3(a, hh, 0.075)), -hh)
+           + max(0.02 - 0.08 * m.x, 0.0);
+}
+
+float partTorso(float3 b) {
+    return sdEllipsoid(b - float3(0.0, 0.33, 0.02), float3(0.38, 0.21, 0.32) * uBreath + float3(0.0, 0.19, 0.0));
+}
+// Flat webbed feet, turned out a little.
+float partLegs(float3 b) {
+    float up = b.x < 0.0 ? uFeet.x : uFeet.y;
+    float3 q = float3(abs(b.x) - 0.165 - uFeet.z, b.y - 0.005 - up + uFeet.w, b.z + 0.27);
+    q.x += 0.22 * q.z;
+    return sdEllipsoid(q, float3(0.125 - 0.12 * q.z, 0.048, 0.18));
+}
+float partBody(float3 b) { return min(partTorso(b), partLegs(b)); }
+// A stub of a tail; the panda's tail line is not used.
+float partTail(float3 p) { return sdEllipsoid(toBody(p) - float3(0.0, 0.09, 0.33), float3(0.10, 0.05, 0.14)); }
+float partWings(float3 b) { return 10.0; }
+float partHead(float3 h) {
+    float d = sdEllipsoid(h - float3(0.0, 0.36, 0.0), float3(0.41, 0.345, 0.37));
+    d = smin(d, sdEllipsoid(h - float3(0.0, 0.20, -0.10), float3(0.34, 0.15, 0.25)), 0.12);
+    return smax(d, -mouthCarve(h), 0.012);
+}
+// No ears: a round, smooth head.
+float partEars(float3 h) { return 10.0; }
+// The beak: a small rounded wedge, dropping a little as it speaks.
+float partNose(float3 h) {
+    float3 q = h - float3(0.0, 0.292, -0.385);
+    return sdEllipsoid(q + float3(0.0, 0.25 * q.z, 0.0), float3(0.066 + 0.35 * clamp(q.z, -0.1, 0.06), 0.034, 0.085));
+}
+
+float3 headColour(float3 h) {
+    float2 q = float2(abs(h.x), h.y);
+    float m = min(length(q - float2(0.150, 0.390)) - 0.160, length((q - float2(0.0, 0.20)) * float2(0.72, 1.0)) - 0.20);
+    float f = 1.0 - smoothstep(-0.14, -0.02, h.z);
+    float3 c = mix(NAVY, WHITE, (1.0 - smoothstep(-0.008, 0.008, m)) * f);
+    return mix(c, float3(0.90, 0.36, 0.26), 0.55 * f * (1.0 - smoothstep(0.02, 0.075, length(q - float2(0.255, 0.255)))));
+}
+float4 partColour(float id, float3 pos, float3 h, float3 b) {
+    if (id == ID_NOSE) return float4(0.90, 0.30, 0.030, 0.35);
+    if (id == ID_LIMB) return partLegs(b) < partArms(pos) ? float4(ORANGE, -0.6) : float4(NAVY, 0.0);
+    if (id == ID_TAIL) return float4(NAVY, 0.0);
+    float belly = (1.0 - smoothstep(0.94, 1.0, length((b.xy - float2(0.0, 0.25)) / float2(0.29, 0.42)))) * (1.0 - smoothstep(-0.05, 0.05, b.z));
+    return float4(mix(NAVY, WHITE, belly), 0.0);
+}
+
+
+// ---- the rest of a CUB's shader, the same for all four ----
+// (Asked of the animal's file: partHead, partEars, partNose, partBody (torso
+// and legs), partTail, partWings, headColour, material's own colours.)
+float partEyes(float3 h) {
+    float open = h.x < 0.0 ? uFace.x : uFace.y;
+    float2 ea = eyeAt();
+    return sdEllipsoid(float3(abs(h.x) - ea.x, h.y - ea.y, h.z - EYE_Z), float3(EYE_R.x, max(0.008, EYE_R.y * open), EYE_R.z));
+}
+float3 fromBody(float3 q) { return uBodyPos + q.x * uBodyR0 + q.y * uBodyR1 + q.z * uBodyR2; }
+float3 fromHead(float3 h) { return uNeck + HEAD_S * (h.x * uHeadR0 + h.y * uHeadR1 + h.z * uHeadR2); }
+// Where along a ray the animal can be (see redpanda.sksl's own).
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = float2(1e9, -1e9);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.31, 0.02)), 0.50 + WING_R);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.075, -0.18)), 0.62);
+    s = addSphere(s, ro, rd, fromHead(float3(0.0, 0.40, -0.02)), HEAD_R);
+    s = addSphere(s, ro, rd, 0.5 * (uShL + uPawL), 0.5 * length(uPawL - uShL) + 0.22);
+    s = addSphere(s, ro, rd, 0.5 * (uShR + uPawR), 0.5 * length(uPawR - uShR) + 0.22);
+    float3 tA = 0.5 * (uTail1.xyz + uTail4.xyz);
+    s = addSphere(s, ro, rd, tA, max(max(length(uTail0.xyz - tA), length(uTail2.xyz - tA)), max(length(uTail3.xyz - tA), length(uTail5.xyz - tA))) + 0.26);
+    s = addSphere(s, ro, rd, uOrb.xyz, uOrb.w + 0.08);
+    return clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float d = partBody(b);
+    // (Each part into a name of its own first. Android 15's shader compiler
+    // got smin(d, partTail(p), k) wrong where partTail is itself one smin():
+    // it lost d, and the dragon was drawn with no body. The desktop's did not.)
+    float part = partArms(p);
+    d = smin(d, part, 0.06);
+    part = partTail(p);
+    d = smin(d, part, 0.05);
+    d = min(d, partWings(b));
+    float3 h = toHead(p);
+    float hd = (length(h - float3(0.0, 0.40, 0.0)) - HEAD_R) * HEAD_S;
+    if (hd < 0.2) {
+        float f = smin(partHead(h), partEars(h), 0.04);
+        hd = min(min(f, partNose(h)), partEyes(h)) * HEAD_S;
+    }
+    d = smin(hd, d, 0.12);
+    return min(d, orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 h = toHead(p);
+    float best = partTorso(b);
+    float id = ID_BODY;
+    float d = min(partLegs(b), partArms(p));
+    if (d < best) { best = d; id = ID_LIMB; }
+    d = partTail(p);
+    if (d < best) { best = d; id = ID_TAIL; }
+    d = partWings(b);
+    if (d < best) { best = d; id = ID_WING; }
+    d = partHead(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_HEAD; }
+    d = partEars(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_EAR; }
+    d = partNose(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_NOSE; }
+    d = partEyes(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_EYE; }
+    if (orbDist(p) < best) { id = ID_ORB; }
+    return id;
+}
+// For the soft shadow: rough, and everywhere inside the real shape.
+float mapLite(float3 p) {
+    float d = partTorso(toBody(p)) + 0.02;
+    float3 h = toHead(p);
+    d = min(d, sdEllipsoid(h - float3(0.0, 0.32, -0.02), float3(0.40, 0.27, 0.32)) * HEAD_S);
+    d = min(d, min(sdCapsule(p, uShL, uPawL, 0.6 * ARM_R), sdCapsule(p, uShR, uPawR, 0.6 * ARM_R)));
+    return min(d, min(sdCapsule(p, uTail0.xyz, uTail2.xyz, 0.03), sdCapsule(p, uTail2.xyz, uTail4.xyz, 0.03)));
+}
+// The colour and finish of each part (common_tail.sksl says what `w` means).
+float4 material(float id, float3 pos, float3 n) {
+    float3 h = toHead(pos);
+    if (id == ID_EYE) {
+        float4 l = eyeLid(INK, headColour(h), h, eyeAt(), EYE_R.y + 0.017, h.x < 0.0 ? uFace.x : uFace.y);
+        return float4(l.rgb, 1.0 - l.w);
+    }
+    if (id == ID_HEAD) {
+        if (h.z < MOUTH_AT.y + 0.10) {
+            float carved = (1.0 - smoothstep(0.002, 0.008, mouthCarve(h))) * smoothstep(0.03, 0.12, uMouth.x);
+            float4 c = mouthPaint(headColour(h), LIP, h.xy, mouthSize(), MOUTH_STEM, uMouth.y, carved, carved * smoothstep(0.4, 0.8, -dot(uHeadR1, n)));
+            return float4(c.rgb * mix(1.0, 0.7, smoothstep(MOUTH_AT.y + 0.005, MOUTH_AT.y + 0.055, h.z) * carved), c.w);
+        }
+        return float4(headColour(h), 0.0);
+    }
+    return partColour(id, pos, h, toBody(pos));
+}
+// The eye's catchlights, and a warm iris low in it that takes the state's light.
+float3 sparkle(float id, float3 pos) {
+    if (id != ID_EYE) return float3(0.0);
+    float3 h = toHead(pos);
+    float2 eyeC = eyeAt();
+    float2 q = float2(h.x - (h.x < 0.0 ? -eyeC.x : eyeC.x), h.y - eyeC.y);
+    float2 sparkAt = EYE_R.xy * float2(-0.32, 0.33) + float2(0.014, 0.010) * uLook;
+    float spark = 1.0 - smoothstep(0.012, 0.021, length(q - sparkAt));
+    float spark2 = 1.0 - smoothstep(0.005, 0.009, length(q - sparkAt - float2(0.036, -0.036)));
+    float lit = smoothstep(0.02, 0.2, min(uFace.x, uFace.y)) * (1.0 - uLid.x);
+    float er = length(q) / EYE_R.y;
+    float ring = 1.0 - smoothstep(0.82, 1.0, er);
+    float3 iris = IRIS * smoothstep(0.42, 0.72, er) * ring * (0.7 - 0.5 * q.y / EYE_R.y);
+    iris += toLinear(uHot) * (0.25 + 0.35 * uOrbGlow) * smoothstep(0.15, 0.95, -q.y / EYE_R.y) * ring;
+    return (iris + float3(1.6) * max(spark, spark2 * 0.8)) * lit * (h.z < EYE_Z + 0.03 ? 1.0 : 0.0);
+}
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+float ground(float3 ro, float3 rd) { return 0.0; }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val AXOLOTL = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE AXOLOTL - its shapes and its colours. (The owner, 2026-12-22: "Add all 4
+// animals.") One of the four cubs: built from common_head.sksl, this file with
+// cub_frame.sksl and cub_body.sksl put in where it says, and common_tail.sksl.
+// It floats: a wide round head with small eyes set far apart and a long gentle
+// smile, three feathery gills each side, a slim body with dangling feet, and
+// a tail with a fin. Smooth skin, so no fur.
+
+const float HEAD_S = 1.10;
+const float HEAD_R = 0.98;
+const float WING_R = 0.0;
+const float2 EYE_AT = float2(0.225, 0.375);
+const float EYE_Z = -0.302;
+const float3 EYE_R = float3(0.058, 0.070, 0.043);
+const float3 IRIS = float3(0.10, 0.03, 0.05);
+const float3 EAR_AT = float3(0.365, 0.40, 0.07);
+const float2 MOUTH_AT = float2(0.205, -0.394);
+const float MOUTH_W = 2.15;
+const float MOUTH_SMILE = 0.034;
+const float MOUTH_STEM = 0.0;
+const float3 LIP = float3(0.150, 0.018, 0.040);
+const float3 CAM_TARGET = float3(0.0, -0.10, 0.0);
+const int MARCH_STEPS = 34;
+
+const float3 SKIN = float3(0.870, 0.400, 0.430);
+const float3 PALE = float3(0.960, 0.690, 0.650);
+const float3 GILL = float3(0.720, 0.050, 0.150);
+
+const float ARM_R = 0.058;
+
+// ---- the shared frame of the four CUBS (cat, penguin, axolotl, dragon) ----
+//
+// tools/gen_critters.py puts this where an animal's file says
+// "//@include cub_frame.sksl", and cub_body.sksl at the end of it. The cubs
+// share the red panda's skeleton (critter-cubs.js), so what they are asked for
+// here is what redpanda.sksl has, plus uFeet and uFan. Each cub's own file
+// supplies its constants above this line and its shapes and colours below it.
+
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float uBreath;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float3 uEarL0;
+uniform float3 uEarL1;
+uniform float3 uEarL2;
+uniform float3 uEarR0;
+uniform float3 uEarR1;
+uniform float3 uEarR2;
+uniform float3 uFace;      // eye open L, eye open R, brow
+uniform float3 uMouth;     // open, wide, round - all 0 unless it is speaking
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float3 uShL;
+uniform float3 uShR;
+uniform float3 uPawL;
+uniform float3 uPawR;
+uniform float4 uTail0;
+uniform float4 uTail1;
+uniform float4 uTail2;
+uniform float4 uTail3;
+uniform float4 uTail4;
+uniform float4 uTail5;
+
+uniform float4 uFeet;      // how high each foot is lifted (L, R), how far they part, how far they hang
+uniform float4 uFan;       // wings or gills: how far open L, R; the trick's glow; spare
+
+// Part ids. Returned beside the distance so the shading knows what it hit.
+const float ID_BODY = 1.0;
+const float ID_LIMB = 2.0;
+const float ID_HEAD = 3.0;
+const float ID_EYE = 4.0;
+const float ID_NOSE = 5.0;
+const float ID_MOUTH = 6.0;
+const float ID_EAR = 7.0;
+const float ID_TAIL = 8.0;
+
+const float ID_WING = 10.0;
+const float3 INK = float3(0.004, 0.004, 0.006);
+const float CAM_DIST = 3.35;
+const float CAM_PITCH = 0.0;
+const float BOUND_R = 1.55;
+
+float3 toBody(float3 p) {
+    float3 v = p - uBodyPos;
+    return float3(dot(uBodyR0, v), dot(uBodyR1, v), dot(uBodyR2, v));
+}
+float3 toHead(float3 p) {
+    float3 v = p - uNeck;
+    return float3(dot(uHeadR0, v), dot(uHeadR1, v), dot(uHeadR2, v)) / HEAD_S;
+}
+float2 eyeAt() { return EYE_AT + 0.012 * uLook; }
+float3 toEarL(float3 h) {
+    float3 v = h - float3(-EAR_AT.x, EAR_AT.yz);
+    return float3(dot(uEarL0, v), dot(uEarL1, v), dot(uEarL2, v));
+}
+float3 toEarR(float3 h) {
+    float3 v = h - EAR_AT;
+    return float3(dot(uEarR0, v), dot(uEarR1, v), dot(uEarR2, v));
+}
+// One leg: `at` is its middle, `r` its size; a lifted foot tips up with it.
+float legsOf(float3 b, float3 at, float3 r) {
+    float up = b.x < 0.0 ? uFeet.x : uFeet.y;
+    return sdEllipsoid(float3(abs(b.x) - at.x - uFeet.z, b.y - at.y - up + uFeet.w, b.z - at.z + 0.4 * up), r);
+}
+// The rounded end of each arm is its paw.
+float partArms(float3 p) {
+    return min(sdCapsule(p, uShL, uPawL, ARM_R), sdCapsule(p, uShR, uPawR, ARM_R));
+}
+// The tail: five segments, `r0` thick at its root and `r1` at its tip.
+float tailOf(float3 p, float r0, float r1) {
+    float s = (r1 - r0) * 0.25;
+    float d = sdCapsule(p, uTail0.xyz, uTail1.xyz, r0);
+    d = smin(d, sdCapsule(p, uTail1.xyz, uTail2.xyz, r0 + s), 0.05);
+    d = smin(d, sdCapsule(p, uTail2.xyz, uTail3.xyz, r0 + 2.0 * s), 0.05);
+    d = smin(d, sdCapsule(p, uTail3.xyz, uTail4.xyz, r0 + 3.0 * s), 0.05);
+    return smin(d, sdCapsule(p, uTail4.xyz, uTail5.xyz, r1), 0.05);
+}
+// The mouth: the panda's (redpanda.sksl explains it), placed and widened by
+// MOUTH_AT (the lip's height, how far forward) and MOUTH_W (1: the panda's width).
+float4 mouthSize() {
+    float3 m = uMouth;
+    return float4(MOUTH_AT.x, MOUTH_SMILE + 0.008 * m.y, (0.052 + 0.036 * m.y - 0.025 * m.z + 0.024 * m.x) * MOUTH_W,
+                  m.x * (0.10 - 0.040 * m.y + 0.034 * m.z));
+}
+float mouthH() { return 0.0015 + uMouth.x * (0.035 + dot(uMouth.yz, float2(-0.014, 0.012))); }
+float mouthCarve(float3 h) {
+    float3 m = uMouth;
+    float a = (0.034 + dot(m, float3(0.024, 0.030, -0.020))) * MOUTH_W;
+    float hh = mouthH();
+    float bend = (0.36 * MOUTH_SMILE + 0.0029 * m.y) * h.x * h.x / (a * a);
+    return max(sdEllipsoid(h - float3(0.0, MOUTH_AT.x - 0.004 - hh + bend, MOUTH_AT.y - 0.012 * m.z), float3(a, hh, 0.075)), -hh)
+           + max(0.02 - 0.08 * m.x, 0.0);
+}
+
+float partTorso(float3 b) {
+    return sdEllipsoid(b - float3(0.0, 0.33, 0.02), float3(0.27, 0.19, 0.24) * uBreath + float3(0.0, 0.17, 0.0));
+}
+float partLegs(float3 b) { return legsOf(b, float3(0.150, 0.09, -0.10), float3(0.080, 0.095, 0.155)); }
+float partBody(float3 b) { return smin(partTorso(b), partLegs(b), 0.08); }
+// The tail, and a fin along it: the same line, tall and thin.
+float partTail(float3 p) {
+    float d = sdCapsule(p, uTail0.xyz, uTail1.xyz, 0.085);
+    d = smin(d, sdCapsule(p, uTail1.xyz, uTail2.xyz, 0.070), 0.05);
+    d = smin(d, sdCapsule(p, uTail2.xyz, uTail4.xyz, 0.045), 0.05);
+    float3 q = p - 0.5 * (uTail2.xyz + uTail4.xyz) - 0.15 * (uTail5.xyz - uTail2.xyz);
+    float3 a = normalize(uTail5.xyz - uTail2.xyz);
+    float3 s = normalize(cross(a, uBodyR2) + 0.02 * uBodyR1);
+    float l = dot(q, a);
+    // (Far from a fin this thin sdEllipsoid reads much too near; the sphere round it does not.)
+    return smin(d, max(0.8 * sdEllipsoid(float3(l, dot(q, s), dot(q, cross(a, s))), float3(0.38, clamp(0.150 - 0.16 * l, 0.07, 0.20), 0.034)), length(q) - 0.40), 0.04);
+}
+float partWings(float3 b) { return 10.0; }
+float partHead(float3 h) {
+    float d = sdEllipsoid(h - float3(0.0, 0.35, 0.0), float3(0.425, 0.330, 0.375));
+    // The broad snout, and the jaw that drops with an open mouth.
+    d = smin(d, sdEllipsoid(h - float3(0.0, 0.215, -0.17) + float3(0.0, 0.040, 0.010) * uMouth.xxz,
+                            float3(0.330, 0.150, 0.225) + float3(-0.020, 0.040, 0.0) * uMouth.zxx), 0.10);
+    return smax(d, -mouthCarve(h), 0.012);
+}
+// One gill: a stalk with a feathery edge, in the gill's own swaying frame.
+float gill(float3 e, float2 to, float r) {
+    float k = clamp(dot(e.xy, to) / dot(to, to), 0.0, 1.0);
+    float3 q = e - float3(to * k, 0.05 * k);
+    q.z *= 1.3;
+    return 0.75 * (length(q) - r * (0.55 + k * (2.2 - 1.9 * k) + 0.07 * sin(k * 34.0)));
+}
+float gills(float3 e) {
+    // (uFan.xy: a ripple, the top gill's and - later - the bottom one's; the middle one between them.)
+    float2 r = 0.075 * uFan.xy;
+    return min(gill(e, float2(0.17 - r.x, 0.34 + 0.4 * r.x), 0.050), min(gill(e, float2(0.36, 0.17 + 0.7 * (r.x + r.y)), 0.053), gill(e + float3(0.02, 0.07, 0.0), float2(0.31, -0.02 + r.y), 0.046)));
+}
+float partEars(float3 h) {
+    float3 e = h.x < 0.0 ? toEarL(h) : toEarR(h);
+    return gills(float3(h.x < 0.0 ? -e.x : e.x, e.yz));
+}
+float partNose(float3 h) { return 10.0; }
+
+float3 headColour(float3 h) {
+    float2 q = float2(abs(h.x), h.y);
+    float f = 1.0 - smoothstep(-0.2, -0.05, h.z);
+    float3 c = mix(SKIN, PALE, 0.8 * f * (1.0 - smoothstep(0.16, 0.36, length((q - float2(0.0, 0.17)) * float2(0.62, 1.25)))));
+    c = mix(c, float3(0.93, 0.17, 0.22), 0.55 * f * (1.0 - smoothstep(0.015, 0.075, length((q - float2(0.285, 0.265)) * float2(0.8, 1.2)))));
+    // Two pinprick nostrils, and a few freckles over the brow.
+    float dots = min(length(q - float2(0.045, 0.300)) - 0.002, min(length(q - float2(0.10, 0.595)), min(length(q - float2(0.165, 0.565)), length(q - float2(0.045, 0.625)))) - 0.005);
+    return mix(c, GILL, 0.55 * f * (1.0 - smoothstep(0.003, 0.010, dots)));
+}
+float4 partColour(float id, float3 pos, float3 h, float3 b) {
+    if (id == ID_EAR) {
+        float3 e = h.x < 0.0 ? toEarL(h) : toEarR(h);
+        float k = length(e.xy);
+        return float4(mix(SKIN, GILL * (1.0 + 0.5 * sin(k * 95.0)) + toLinear(uHot) * 0.30 * uFan.z, smoothstep(0.02, 0.16, k)), -0.7);
+    }
+    if (id == ID_TAIL) {
+        float k = clamp(length(pos - uTail0.xyz) / 0.8, 0.0, 1.0);
+        return float4(mix(SKIN, float3(0.90, 0.20, 0.30), k * k), -0.8);
+    }
+    float belly = (1.0 - smoothstep(0.10, 0.22, abs(b.x))) * (1.0 - smoothstep(-0.2, -0.03, b.z));
+    return float4(mix(SKIN, PALE, id == ID_BODY ? belly : 0.0), -0.8);
+}
+
+
+// ---- the rest of a CUB's shader, the same for all four ----
+// (Asked of the animal's file: partHead, partEars, partNose, partBody (torso
+// and legs), partTail, partWings, headColour, material's own colours.)
+float partEyes(float3 h) {
+    float open = h.x < 0.0 ? uFace.x : uFace.y;
+    float2 ea = eyeAt();
+    return sdEllipsoid(float3(abs(h.x) - ea.x, h.y - ea.y, h.z - EYE_Z), float3(EYE_R.x, max(0.008, EYE_R.y * open), EYE_R.z));
+}
+float3 fromBody(float3 q) { return uBodyPos + q.x * uBodyR0 + q.y * uBodyR1 + q.z * uBodyR2; }
+float3 fromHead(float3 h) { return uNeck + HEAD_S * (h.x * uHeadR0 + h.y * uHeadR1 + h.z * uHeadR2); }
+// Where along a ray the animal can be (see redpanda.sksl's own).
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = float2(1e9, -1e9);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.31, 0.02)), 0.50 + WING_R);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.075, -0.18)), 0.62);
+    s = addSphere(s, ro, rd, fromHead(float3(0.0, 0.40, -0.02)), HEAD_R);
+    s = addSphere(s, ro, rd, 0.5 * (uShL + uPawL), 0.5 * length(uPawL - uShL) + 0.22);
+    s = addSphere(s, ro, rd, 0.5 * (uShR + uPawR), 0.5 * length(uPawR - uShR) + 0.22);
+    float3 tA = 0.5 * (uTail1.xyz + uTail4.xyz);
+    s = addSphere(s, ro, rd, tA, max(max(length(uTail0.xyz - tA), length(uTail2.xyz - tA)), max(length(uTail3.xyz - tA), length(uTail5.xyz - tA))) + 0.26);
+    s = addSphere(s, ro, rd, uOrb.xyz, uOrb.w + 0.08);
+    return clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float d = partBody(b);
+    // (Each part into a name of its own first. Android 15's shader compiler
+    // got smin(d, partTail(p), k) wrong where partTail is itself one smin():
+    // it lost d, and the dragon was drawn with no body. The desktop's did not.)
+    float part = partArms(p);
+    d = smin(d, part, 0.06);
+    part = partTail(p);
+    d = smin(d, part, 0.05);
+    d = min(d, partWings(b));
+    float3 h = toHead(p);
+    float hd = (length(h - float3(0.0, 0.40, 0.0)) - HEAD_R) * HEAD_S;
+    if (hd < 0.2) {
+        float f = smin(partHead(h), partEars(h), 0.04);
+        hd = min(min(f, partNose(h)), partEyes(h)) * HEAD_S;
+    }
+    d = smin(hd, d, 0.12);
+    return min(d, orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 h = toHead(p);
+    float best = partTorso(b);
+    float id = ID_BODY;
+    float d = min(partLegs(b), partArms(p));
+    if (d < best) { best = d; id = ID_LIMB; }
+    d = partTail(p);
+    if (d < best) { best = d; id = ID_TAIL; }
+    d = partWings(b);
+    if (d < best) { best = d; id = ID_WING; }
+    d = partHead(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_HEAD; }
+    d = partEars(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_EAR; }
+    d = partNose(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_NOSE; }
+    d = partEyes(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_EYE; }
+    if (orbDist(p) < best) { id = ID_ORB; }
+    return id;
+}
+// For the soft shadow: rough, and everywhere inside the real shape.
+float mapLite(float3 p) {
+    float d = partTorso(toBody(p)) + 0.02;
+    float3 h = toHead(p);
+    d = min(d, sdEllipsoid(h - float3(0.0, 0.32, -0.02), float3(0.40, 0.27, 0.32)) * HEAD_S);
+    d = min(d, min(sdCapsule(p, uShL, uPawL, 0.6 * ARM_R), sdCapsule(p, uShR, uPawR, 0.6 * ARM_R)));
+    return min(d, min(sdCapsule(p, uTail0.xyz, uTail2.xyz, 0.03), sdCapsule(p, uTail2.xyz, uTail4.xyz, 0.03)));
+}
+// The colour and finish of each part (common_tail.sksl says what `w` means).
+float4 material(float id, float3 pos, float3 n) {
+    float3 h = toHead(pos);
+    if (id == ID_EYE) {
+        float4 l = eyeLid(INK, headColour(h), h, eyeAt(), EYE_R.y + 0.017, h.x < 0.0 ? uFace.x : uFace.y);
+        return float4(l.rgb, 1.0 - l.w);
+    }
+    if (id == ID_HEAD) {
+        if (h.z < MOUTH_AT.y + 0.10) {
+            float carved = (1.0 - smoothstep(0.002, 0.008, mouthCarve(h))) * smoothstep(0.03, 0.12, uMouth.x);
+            float4 c = mouthPaint(headColour(h), LIP, h.xy, mouthSize(), MOUTH_STEM, uMouth.y, carved, carved * smoothstep(0.4, 0.8, -dot(uHeadR1, n)));
+            return float4(c.rgb * mix(1.0, 0.7, smoothstep(MOUTH_AT.y + 0.005, MOUTH_AT.y + 0.055, h.z) * carved), c.w);
+        }
+        return float4(headColour(h), 0.0);
+    }
+    return partColour(id, pos, h, toBody(pos));
+}
+// The eye's catchlights, and a warm iris low in it that takes the state's light.
+float3 sparkle(float id, float3 pos) {
+    if (id != ID_EYE) return float3(0.0);
+    float3 h = toHead(pos);
+    float2 eyeC = eyeAt();
+    float2 q = float2(h.x - (h.x < 0.0 ? -eyeC.x : eyeC.x), h.y - eyeC.y);
+    float2 sparkAt = EYE_R.xy * float2(-0.32, 0.33) + float2(0.014, 0.010) * uLook;
+    float spark = 1.0 - smoothstep(0.012, 0.021, length(q - sparkAt));
+    float spark2 = 1.0 - smoothstep(0.005, 0.009, length(q - sparkAt - float2(0.036, -0.036)));
+    float lit = smoothstep(0.02, 0.2, min(uFace.x, uFace.y)) * (1.0 - uLid.x);
+    float er = length(q) / EYE_R.y;
+    float ring = 1.0 - smoothstep(0.82, 1.0, er);
+    float3 iris = IRIS * smoothstep(0.42, 0.72, er) * ring * (0.7 - 0.5 * q.y / EYE_R.y);
+    iris += toLinear(uHot) * (0.25 + 0.35 * uOrbGlow) * smoothstep(0.15, 0.95, -q.y / EYE_R.y) * ring;
+    return (iris + float3(1.6) * max(spark, spark2 * 0.8)) * lit * (h.z < EYE_Z + 0.03 ? 1.0 : 0.0);
+}
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+float ground(float3 ro, float3 rd) { return 0.0; }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val DRAGON = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE DRAGON - its shapes and its colours. (The owner, 2026-12-22: "Add all 4
+// animals.") One of the four cubs: built from common_head.sksl, this file with
+// cub_frame.sksl and cub_body.sksl put in where it says, and common_tail.sksl.
+// A small teal dragon: cream horns and belly plates, ears like leaves, and
+// amber wings that fold at rest and really beat when it flies.
+
+const float HEAD_S = 1.12;
+const float HEAD_R = 0.94;
+const float WING_R = 0.84;
+const float2 EYE_AT = float2(0.165, 0.390);
+const float EYE_Z = -0.305;
+const float3 EYE_R = float3(0.074, 0.086, 0.055);
+const float3 IRIS = float3(0.42, 0.16, 0.02);
+const float3 EAR_AT = float3(0.355, 0.45, 0.06);
+const float2 MOUTH_AT = float2(0.185, -0.397);
+const float MOUTH_W = 1.15;
+const float MOUTH_SMILE = 0.017;
+const float MOUTH_STEM = 0.055;
+const float3 LIP = float3(0.008, 0.050, 0.050);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const int MARCH_STEPS = 29;
+
+const float3 TEAL = float3(0.045, 0.330, 0.270);
+const float3 DEEP = float3(0.012, 0.130, 0.130);
+const float3 HORN = float3(0.90, 0.74, 0.42);
+const float3 AMBER = float3(0.80, 0.27, 0.08);
+
+const float ARM_R = 0.085;
+
+// ---- the shared frame of the four CUBS (cat, penguin, axolotl, dragon) ----
+//
+// tools/gen_critters.py puts this where an animal's file says
+// "//@include cub_frame.sksl", and cub_body.sksl at the end of it. The cubs
+// share the red panda's skeleton (critter-cubs.js), so what they are asked for
+// here is what redpanda.sksl has, plus uFeet and uFan. Each cub's own file
+// supplies its constants above this line and its shapes and colours below it.
+
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float uBreath;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float3 uEarL0;
+uniform float3 uEarL1;
+uniform float3 uEarL2;
+uniform float3 uEarR0;
+uniform float3 uEarR1;
+uniform float3 uEarR2;
+uniform float3 uFace;      // eye open L, eye open R, brow
+uniform float3 uMouth;     // open, wide, round - all 0 unless it is speaking
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float3 uShL;
+uniform float3 uShR;
+uniform float3 uPawL;
+uniform float3 uPawR;
+uniform float4 uTail0;
+uniform float4 uTail1;
+uniform float4 uTail2;
+uniform float4 uTail3;
+uniform float4 uTail4;
+uniform float4 uTail5;
+
+uniform float4 uFeet;      // how high each foot is lifted (L, R), how far they part, how far they hang
+uniform float4 uFan;       // wings or gills: how far open L, R; the trick's glow; spare
+
+// Part ids. Returned beside the distance so the shading knows what it hit.
+const float ID_BODY = 1.0;
+const float ID_LIMB = 2.0;
+const float ID_HEAD = 3.0;
+const float ID_EYE = 4.0;
+const float ID_NOSE = 5.0;
+const float ID_MOUTH = 6.0;
+const float ID_EAR = 7.0;
+const float ID_TAIL = 8.0;
+
+const float ID_WING = 10.0;
+const float3 INK = float3(0.004, 0.004, 0.006);
+const float CAM_DIST = 3.35;
+const float CAM_PITCH = 0.0;
+const float BOUND_R = 1.55;
+
+float3 toBody(float3 p) {
+    float3 v = p - uBodyPos;
+    return float3(dot(uBodyR0, v), dot(uBodyR1, v), dot(uBodyR2, v));
+}
+float3 toHead(float3 p) {
+    float3 v = p - uNeck;
+    return float3(dot(uHeadR0, v), dot(uHeadR1, v), dot(uHeadR2, v)) / HEAD_S;
+}
+float2 eyeAt() { return EYE_AT + 0.012 * uLook; }
+float3 toEarL(float3 h) {
+    float3 v = h - float3(-EAR_AT.x, EAR_AT.yz);
+    return float3(dot(uEarL0, v), dot(uEarL1, v), dot(uEarL2, v));
+}
+float3 toEarR(float3 h) {
+    float3 v = h - EAR_AT;
+    return float3(dot(uEarR0, v), dot(uEarR1, v), dot(uEarR2, v));
+}
+// One leg: `at` is its middle, `r` its size; a lifted foot tips up with it.
+float legsOf(float3 b, float3 at, float3 r) {
+    float up = b.x < 0.0 ? uFeet.x : uFeet.y;
+    return sdEllipsoid(float3(abs(b.x) - at.x - uFeet.z, b.y - at.y - up + uFeet.w, b.z - at.z + 0.4 * up), r);
+}
+// The rounded end of each arm is its paw.
+float partArms(float3 p) {
+    return min(sdCapsule(p, uShL, uPawL, ARM_R), sdCapsule(p, uShR, uPawR, ARM_R));
+}
+// The tail: five segments, `r0` thick at its root and `r1` at its tip.
+float tailOf(float3 p, float r0, float r1) {
+    float s = (r1 - r0) * 0.25;
+    float d = sdCapsule(p, uTail0.xyz, uTail1.xyz, r0);
+    d = smin(d, sdCapsule(p, uTail1.xyz, uTail2.xyz, r0 + s), 0.05);
+    d = smin(d, sdCapsule(p, uTail2.xyz, uTail3.xyz, r0 + 2.0 * s), 0.05);
+    d = smin(d, sdCapsule(p, uTail3.xyz, uTail4.xyz, r0 + 3.0 * s), 0.05);
+    return smin(d, sdCapsule(p, uTail4.xyz, uTail5.xyz, r1), 0.05);
+}
+// The mouth: the panda's (redpanda.sksl explains it), placed and widened by
+// MOUTH_AT (the lip's height, how far forward) and MOUTH_W (1: the panda's width).
+float4 mouthSize() {
+    float3 m = uMouth;
+    return float4(MOUTH_AT.x, MOUTH_SMILE + 0.008 * m.y, (0.052 + 0.036 * m.y - 0.025 * m.z + 0.024 * m.x) * MOUTH_W,
+                  m.x * (0.10 - 0.040 * m.y + 0.034 * m.z));
+}
+float mouthH() { return 0.0015 + uMouth.x * (0.035 + dot(uMouth.yz, float2(-0.014, 0.012))); }
+float mouthCarve(float3 h) {
+    float3 m = uMouth;
+    float a = (0.034 + dot(m, float3(0.024, 0.030, -0.020))) * MOUTH_W;
+    float hh = mouthH();
+    float bend = (0.36 * MOUTH_SMILE + 0.0029 * m.y) * h.x * h.x / (a * a);
+    return max(sdEllipsoid(h - float3(0.0, MOUTH_AT.x - 0.004 - hh + bend, MOUTH_AT.y - 0.012 * m.z), float3(a, hh, 0.075)), -hh)
+           + max(0.02 - 0.08 * m.x, 0.0);
+}
+
+float partTorso(float3 b) {
+    return sdEllipsoid(b - float3(0.0, 0.31, 0.02), float3(0.36, 0.195, 0.32) * uBreath + float3(0.0, 0.195, 0.0));
+}
+float partLegs(float3 b) { return legsOf(b, float3(0.205, 0.075, -0.22), float3(0.135, 0.108, 0.24)); }
+float partBody(float3 b) { return smin(partTorso(b), partLegs(b), 0.07); }
+// The tail thins to a tip with a small spade.
+float partTail(float3 p) {
+    return smin(tailOf(p, 0.110, 0.034), sdEllipsoid(p - uTail5.xyz, float3(0.085, 0.105, 0.040)), 0.05);
+}
+// A wing: a scalloped leaf from the shoulder blade, swung by uFan.x or .y (0
+// folded back, 1 wide open and up).
+float partWings(float3 b) {
+    float open = b.x < 0.0 ? uFan.x : uFan.y;
+    float3 w = float3(abs(b.x) - 0.16, b.y - 0.42, b.z - 0.25);
+    float a = -0.05 + 0.80 * open;
+    float c = cos(a);
+    float s = sin(a);
+    w = float3(c * w.x + s * w.y, c * w.y - s * w.x, w.z);
+    float l = 0.29 + 0.20 * clamp(abs(open), 0.0, 1.0);
+    w.x -= l;
+    w.y -= 0.10 - 0.9 * w.x * w.x;
+    return 0.7 * sdEllipsoid(w, float3(l, 0.165 - 0.12 * w.x + 0.022 * sin(w.x * 27.0) * step(w.y, 0.0), 0.028));
+}
+float partHead(float3 h) {
+    float d = sdEllipsoid(h - float3(0.0, 0.34, 0.0), float3(0.44, 0.36, 0.38));
+    d = smin(d, sdEllipsoid(float3(abs(h.x) - 0.23, h.y - 0.21, h.z + 0.09), float3(0.20, 0.15, 0.19)), 0.10);
+    d = smin(d, sdEllipsoid(h - float3(0.0, 0.210, -0.29) + float3(0.0, 0.045, 0.012) * uMouth.xxz,
+                            float3(0.175, 0.115, 0.135) + float3(-0.012, 0.045, 0.0) * uMouth.zxx), 0.07);
+    return smax(d, -mouthCarve(h), 0.012);
+}
+float earShape(float3 e) {
+    return sdEllipsoid(e - float3(0.0, 0.14, 0.0), float3(max(0.105 - 0.28 * max(e.y, 0.0), 0.02), 0.20, 0.035));
+}
+float horns(float3 h) {
+    float3 q = float3(abs(h.x), h.yz);
+    return sdCapsule(q, float3(0.135, 0.62, 0.0), float3(0.170, 0.86, 0.09), 0.050 - 0.030 * clamp((q.y - 0.62) / 0.28, 0.0, 1.0));
+}
+float partEars(float3 h) { return min(min(earShape(toEarL(h)), earShape(toEarR(h))), horns(h)); }
+float partNose(float3 h) { return sdEllipsoid(h - float3(0.0, 0.283, -0.412), float3(0.055, 0.028, 0.036)); }
+
+float3 headColour(float3 h) {
+    float2 q = float2(abs(h.x), h.y);
+    float f = 1.0 - smoothstep(-0.2, -0.08, h.z);
+    float3 c = mix(TEAL, HORN, 0.85 * f * (1.0 - smoothstep(0.13, 0.20, length((q - float2(0.0, 0.18 - 0.03 * uMouth.x)) * float2(0.8, 1.2)))));
+    c = mix(c, float3(0.85, 0.24, 0.16), 0.40 * f * (1.0 - smoothstep(0.02, 0.07, length(q - float2(0.28, 0.26)))));
+    float sc = smoothstep(0.35, 0.9, sin(h.x * 58.0) * sin(h.y * 58.0)) * smoothstep(0.52, 0.66, h.y);
+    return mix(c, DEEP, 0.55 * sc);
+}
+float4 partColour(float id, float3 pos, float3 h, float3 b) {
+    if (id == ID_NOSE) return float4(DEEP + toLinear(uHot) * uFan.z, 0.3);
+    if (id == ID_EAR) {
+        if (horns(h) < 0.01) return float4(HORN * (1.0 - 0.3 * smoothstep(0.5, 1.0, sin(h.y * 90.0))), 0.2);
+        float3 e = h.x < 0.0 ? toEarL(h) : toEarR(h);
+        return float4(mix(TEAL, AMBER, smoothstep(0.0, -0.02, e.z) * 0.8), 0.0);
+    }
+    if (id == ID_WING) return float4(AMBER * (1.0 - 0.35 * smoothstep(0.6, 1.0, sin(abs(b.x) * 27.0))), -0.4);
+    if (id == ID_TAIL) return float4(mix(TEAL, AMBER, 1.0 - smoothstep(0.09, 0.12, length(pos - uTail5.xyz))), 0.0);
+    if (id == ID_LIMB) return float4(TEAL * 0.85, 0.0);
+    float belly = (1.0 - smoothstep(0.16, 0.19, abs(b.x))) * (1.0 - smoothstep(-0.2, -0.05, b.z));
+    return float4(mix(TEAL, HORN * (1.0 - 0.45 * smoothstep(0.8, 1.0, sin(b.y * 62.0))), belly), 0.0);
+}
+
+
+// ---- the rest of a CUB's shader, the same for all four ----
+// (Asked of the animal's file: partHead, partEars, partNose, partBody (torso
+// and legs), partTail, partWings, headColour, material's own colours.)
+float partEyes(float3 h) {
+    float open = h.x < 0.0 ? uFace.x : uFace.y;
+    float2 ea = eyeAt();
+    return sdEllipsoid(float3(abs(h.x) - ea.x, h.y - ea.y, h.z - EYE_Z), float3(EYE_R.x, max(0.008, EYE_R.y * open), EYE_R.z));
+}
+float3 fromBody(float3 q) { return uBodyPos + q.x * uBodyR0 + q.y * uBodyR1 + q.z * uBodyR2; }
+float3 fromHead(float3 h) { return uNeck + HEAD_S * (h.x * uHeadR0 + h.y * uHeadR1 + h.z * uHeadR2); }
+// Where along a ray the animal can be (see redpanda.sksl's own).
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = float2(1e9, -1e9);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.31, 0.02)), 0.50 + WING_R);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.075, -0.18)), 0.62);
+    s = addSphere(s, ro, rd, fromHead(float3(0.0, 0.40, -0.02)), HEAD_R);
+    s = addSphere(s, ro, rd, 0.5 * (uShL + uPawL), 0.5 * length(uPawL - uShL) + 0.22);
+    s = addSphere(s, ro, rd, 0.5 * (uShR + uPawR), 0.5 * length(uPawR - uShR) + 0.22);
+    float3 tA = 0.5 * (uTail1.xyz + uTail4.xyz);
+    s = addSphere(s, ro, rd, tA, max(max(length(uTail0.xyz - tA), length(uTail2.xyz - tA)), max(length(uTail3.xyz - tA), length(uTail5.xyz - tA))) + 0.26);
+    s = addSphere(s, ro, rd, uOrb.xyz, uOrb.w + 0.08);
+    return clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float d = partBody(b);
+    // (Each part into a name of its own first. Android 15's shader compiler
+    // got smin(d, partTail(p), k) wrong where partTail is itself one smin():
+    // it lost d, and the dragon was drawn with no body. The desktop's did not.)
+    float part = partArms(p);
+    d = smin(d, part, 0.06);
+    part = partTail(p);
+    d = smin(d, part, 0.05);
+    d = min(d, partWings(b));
+    float3 h = toHead(p);
+    float hd = (length(h - float3(0.0, 0.40, 0.0)) - HEAD_R) * HEAD_S;
+    if (hd < 0.2) {
+        float f = smin(partHead(h), partEars(h), 0.04);
+        hd = min(min(f, partNose(h)), partEyes(h)) * HEAD_S;
+    }
+    d = smin(hd, d, 0.12);
+    return min(d, orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 h = toHead(p);
+    float best = partTorso(b);
+    float id = ID_BODY;
+    float d = min(partLegs(b), partArms(p));
+    if (d < best) { best = d; id = ID_LIMB; }
+    d = partTail(p);
+    if (d < best) { best = d; id = ID_TAIL; }
+    d = partWings(b);
+    if (d < best) { best = d; id = ID_WING; }
+    d = partHead(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_HEAD; }
+    d = partEars(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_EAR; }
+    d = partNose(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_NOSE; }
+    d = partEyes(h) * HEAD_S;
+    if (d < best) { best = d; id = ID_EYE; }
+    if (orbDist(p) < best) { id = ID_ORB; }
+    return id;
+}
+// For the soft shadow: rough, and everywhere inside the real shape.
+float mapLite(float3 p) {
+    float d = partTorso(toBody(p)) + 0.02;
+    float3 h = toHead(p);
+    d = min(d, sdEllipsoid(h - float3(0.0, 0.32, -0.02), float3(0.40, 0.27, 0.32)) * HEAD_S);
+    d = min(d, min(sdCapsule(p, uShL, uPawL, 0.6 * ARM_R), sdCapsule(p, uShR, uPawR, 0.6 * ARM_R)));
+    return min(d, min(sdCapsule(p, uTail0.xyz, uTail2.xyz, 0.03), sdCapsule(p, uTail2.xyz, uTail4.xyz, 0.03)));
+}
+// The colour and finish of each part (common_tail.sksl says what `w` means).
+float4 material(float id, float3 pos, float3 n) {
+    float3 h = toHead(pos);
+    if (id == ID_EYE) {
+        float4 l = eyeLid(INK, headColour(h), h, eyeAt(), EYE_R.y + 0.017, h.x < 0.0 ? uFace.x : uFace.y);
+        return float4(l.rgb, 1.0 - l.w);
+    }
+    if (id == ID_HEAD) {
+        if (h.z < MOUTH_AT.y + 0.10) {
+            float carved = (1.0 - smoothstep(0.002, 0.008, mouthCarve(h))) * smoothstep(0.03, 0.12, uMouth.x);
+            float4 c = mouthPaint(headColour(h), LIP, h.xy, mouthSize(), MOUTH_STEM, uMouth.y, carved, carved * smoothstep(0.4, 0.8, -dot(uHeadR1, n)));
+            return float4(c.rgb * mix(1.0, 0.7, smoothstep(MOUTH_AT.y + 0.005, MOUTH_AT.y + 0.055, h.z) * carved), c.w);
+        }
+        return float4(headColour(h), 0.0);
+    }
+    return partColour(id, pos, h, toBody(pos));
+}
+// The eye's catchlights, and a warm iris low in it that takes the state's light.
+float3 sparkle(float id, float3 pos) {
+    if (id != ID_EYE) return float3(0.0);
+    float3 h = toHead(pos);
+    float2 eyeC = eyeAt();
+    float2 q = float2(h.x - (h.x < 0.0 ? -eyeC.x : eyeC.x), h.y - eyeC.y);
+    float2 sparkAt = EYE_R.xy * float2(-0.32, 0.33) + float2(0.014, 0.010) * uLook;
+    float spark = 1.0 - smoothstep(0.012, 0.021, length(q - sparkAt));
+    float spark2 = 1.0 - smoothstep(0.005, 0.009, length(q - sparkAt - float2(0.036, -0.036)));
+    float lit = smoothstep(0.02, 0.2, min(uFace.x, uFace.y)) * (1.0 - uLid.x);
+    float er = length(q) / EYE_R.y;
+    float ring = 1.0 - smoothstep(0.82, 1.0, er);
+    float3 iris = IRIS * smoothstep(0.42, 0.72, er) * ring * (0.7 - 0.5 * q.y / EYE_R.y);
+    iris += toLinear(uHot) * (0.25 + 0.35 * uOrbGlow) * smoothstep(0.15, 0.95, -q.y / EYE_R.y) * ring;
+    return (iris + float3(1.6) * max(spark, spark2 * 0.8)) * lit * (h.z < EYE_Z + 0.03 ? 1.0 : 0.0);
+}
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+float ground(float3 ro, float3 rd) { return 0.0; }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val STEWARD = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE STEWARD - a composed keeper of the house in a charcoal three-piece
+// suit, one hand behind the back. The orb is a pocket watch, held just above
+// the open palm in a brass ring with twelve marks.
+// uFx: x how far the watch's ring has opened (0 a case, 1 a wide dial),
+// y the ring's turn, z how brightly its marks are lit.
+const int MARCH_STEPS = 36;
+const float ID_SUIT = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_BRASS = 4.0;
+const float ID_LEG = 5.0;
+const float ID_HAND = 6.0;
+const float3 SUIT = float3(0.019, 0.022, 0.032);
+const float3 VEST = float3(0.012, 0.050, 0.044);
+const float3 BRASS = float3(0.360, 0.165, 0.030);
+const float3 SHIRT = float3(0.460, 0.460, 0.470);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+// ---- the seven people: the head's shape, and a face painted once a pixel ----
+// Eyes, brows and mouth are painted in material(), not built into map().
+float noseEars(float d, float3 c) {
+    d = min(d, egg(float3(abs(c.x) - 0.178, c.y + 0.020, c.z - 0.008), float3(50.0, 24.0, 35.0), 0.021));
+    return melt(d, egg(c - float3(0.0, -0.035, -0.200), float3(34.5, 17.9, 27.8), 0.030), 0.035);
+}
+float headShape(float3 c) {
+    float d = egg(c, float3(5.556, 4.717, 5.128), 0.185);
+    d = melt(d, egg(c - float3(0.0, -0.125, -0.050), float3(7.813, 10.0, 8.0), 0.112), 0.07);
+    return noseEars(d, c);
+}
+const float EYE_X = 0.073;
+const float EYE_Y = 0.010;
+// Returns the colour and the lighting code for common_tail.sksl.
+float4 humanFace(float3 c, float3 skin, float3 iris, float3 hair, float3 lip) {
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float front = smoothstep(-0.05, -0.10, c.z);
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float px = max(uPx / max(uZoom, 0.1) * 0.8, 0.0025);
+    float4 o = float4(skin, -0.75);
+    // A little warmth over the cheeks and nose, a little shade round the eyes.
+    float2 q = float2(abs(c.x), c.y);
+    o.rgb *= 1.0 + 0.16 * exp(-220.0 * dot(q - float2(0.095, -0.055), q - float2(0.095, -0.055)));
+    float2 e = float2(q.x - EYE_X, c.y - EYE_Y);
+    o.rgb *= 1.0 - 0.34 * front * exp(-330.0 * dot(e, e * float2(0.8, 1.5)));
+    // The eye: an almond between two arcs, its upper edge the lid.
+    float hw = 0.043;
+    float arch = max(1.0 - sq(e.x / hw), 0.0);
+    float tilt = 0.10 * e.x;
+    float top = 0.0265 * open * arch + tilt - 0.35 * uEyes.w * e.x;
+    float bot = -0.0185 * (0.35 + 0.65 * open) * arch + tilt;
+    top = max(top, bot);
+    float ins = min(min(top - e.y, e.y - bot), (hw - abs(e.x)) * 0.8);
+    float white = smoothstep(-px, px, ins) * front * smoothstep(0.02, 0.14, open);
+    float2 g = float2(c.x - side * EYE_X, e.y - 0.003) - float2(0.013, 0.009) * uLook;
+    float r = length(g);
+    float3 eye = float3(0.62, 0.60, 0.57) * (0.70 + 0.30 * smoothstep(0.0, 0.016, top - e.y));
+    eye = mix(eye, iris * (0.45 + 0.9 * smoothstep(0.022, 0.010, r)), 1.0 - smoothstep(0.0215 - px, 0.0215 + px, r));
+    eye = mix(eye, float3(0.004), 1.0 - smoothstep(0.0105 - px, 0.0105 + px, r));
+    o = mix(o, float4(eye, 0.8), white);
+    // The lid's dark edge, and the fold above it.
+    float w = 0.0026 + 0.4 * px;
+    float lash = (1.0 - smoothstep(w, w + px * 1.5, abs(e.y - top))) * step(abs(e.x), hw + 0.003) * front;
+    o = mix(o, float4(float3(0.010, 0.007, 0.006), -0.9), lash);
+    float fold = (1.0 - smoothstep(0.001, 0.005, abs(e.y - 0.0365 * arch - tilt + 0.004))) * step(abs(e.x), hw) * front;
+    o.rgb *= 1.0 - 0.28 * fold;
+    // The brow: thick at the nose, thin at the temple.
+    float bx = clamp((q.x - 0.030) / 0.092, 0.0, 1.0);
+    float by = 0.058 + 0.018 * uEyes.z + 0.030 * bx * (1.0 - bx) * 1.6 - 0.006 * bx + 0.055 * uEyes.w * (0.5 - bx);
+    float bt = 0.0125 * (1.0 - 0.62 * bx);
+    float bd = length(float2(q.x - 0.030 - 0.092 * bx, c.y - by)) - bt;
+    o = mix(o, float4(hair, 0.0), (1.0 - smoothstep(-px, px, bd)) * front);
+    // The mouth: firm lips; the line between them opens with the voice.
+    float2 m = float2(q.x, c.y + 0.122);
+    float mw = 0.050 * (1.0 + 0.16 * uFace.y);
+    float ma = max(1.0 - sq(m.x / mw), 0.0);
+    float mo = 0.030 * uFace.x * sqrt(ma);
+    float my = m.y - (0.004 + 0.010 * max(uFace.y, 0.0)) * (1.0 - ma) + 0.004 * max(uFace.y, 0.0) + 0.10 * uEyes.w * (1.0 - ma) * 0.30;
+    float up = mo * 0.35 + 0.011 * ma;
+    float dn = -mo - 0.015 * ma;
+    float lips = smoothstep(-px, px, min(up - my, my - dn)) * front * step(m.x, mw);
+    o = mix(o, float4(lip, 0.12), lips * 0.85);
+    float gap = smoothstep(-px, px, min(mo * 0.35 - my, my + mo)) * step(m.x, mw * 0.96) * front * smoothstep(0.02, 0.10, uFace.x);
+    float3 inm = mix(float3(0.030, 0.006, 0.006), float3(0.45, 0.42, 0.38), smoothstep(-0.004, 0.004, my - mo * 0.35 + 0.008) * smoothstep(0.25, 0.6, uFace.x));
+    o = mix(o, float4(inm, -1.6), gap);
+    float ln = (1.0 - smoothstep(0.0022, 0.0022 + px * 1.5, abs(my))) * step(m.x, mw) * front * (1.0 - smoothstep(0.02, 0.12, uFace.x));
+    o.rgb = mix(o.rgb, float3(0.020, 0.007, 0.006), ln * 0.9);
+    return o;
+}
+// The catchlight, on top of the lighting.
+float3 eyeLight(float3 c) {
+    if (c.z > -0.10) return float3(0.0);
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float2 g = float2(c.x - side * EYE_X, c.y - EYE_Y - 0.003) - float2(0.013, 0.009) * uLook;
+    float px = max(uPx * 0.8, 0.002);
+    float k = (1.0 - smoothstep(0.0055 - px, 0.0055 + px, length(g - float2(-0.007, 0.008)))) * smoothstep(0.45, 0.7, open);
+    float ring = (1.0 - smoothstep(0.0, 0.007, abs(length(g) - 0.0155))) * smoothstep(0.3, 0.7, open) * smoothstep(0.0, 0.012, 0.022 * open - g.y);
+    return float3(0.9) * k + toLinear(uHot) * 0.10 * ring * uFace.z;
+}
+
+float partCoat(float3 b) {
+    float y = clamp((b.y - 0.52) * 2.0, 0.0, 1.0) - 1.0;
+    float d = (length(float2(b.x, b.z * 1.28)) - 0.128 - 0.050 * y * y) * 0.85;
+    // The coat's front parts below the button.
+    d = carve(max(d, 0.50 + 0.9 * max(0.055 - abs(b.x), 0.0) * step(b.z, 0.0) - b.y), b.y - 0.95, 0.12);
+    d = melt(d, egg(b - float3(0.0, 0.985, 0.0), float3(5.05, 5.13, 7.8 - 0.45 * uFace.w), 0.132), 0.10);
+    d = melt(d, line(float3(abs(b.x) - 0.10, b.y - 1.120, b.z), float4(0.098, -0.035, 0.0, 92.3)) - 0.062, 0.05);
+    return min(d, pole(b - float3(0.0, 0.0, 0.013), 1.10, 1.205) - 0.078);
+}
+float partArms(float3 b) { return armAt(b, 0.056, 0.047); }
+float partHands(float3 b) { return handAt(b, 1.20); }
+float partLegs(float3 b) {
+    b.x = abs(b.x) - 0.080;
+    return min(pole(b - float3(0.0, 0.0, 0.006), 0.09, 0.56) - 0.064,
+               max(egg(b - float3(0.012, 0.030, -0.045), float3(19.2, 20.0, 8.5), 0.055), -b.y));
+}
+float partHair(float3 c) {
+    // Parted on one side, brushed over and back.
+    float d = egg(c - float3(0.010, 0.030, 0.020), float3(5.0, 4.505, 4.717), 0.205);
+    return carve(d - 0.026 * smoothstep(0.02, 0.16, c.y) * smoothstep(-0.085, -0.050, c.x),
+                0.020 - 0.62 * c.y - 0.72 * c.z - 0.16 * abs(c.x + 0.07), 0.018);
+}
+float partWatch(float3 p) {
+    if (uOrb.w < 0.0) return 9.0;
+    float3 q = p - uOrb.xyz;
+    float R = 0.066 + 0.105 * uFx.x;
+    float r = length(q.xy);
+    // The case; twelve marks round it; and the winder on top.
+    float a = (fract((atan(q.x, q.y) + uFx.y) * 1.9098593 + 0.5) - 0.5) * 0.5235988 * r;
+    float d = min(length(float2(r - R, q.z)) - 0.0075,
+                  length(float3(a, max(abs(r - R + 0.018 * uFx.x) - 0.016 * uFx.x, 0.0), q.z)) - 0.0065);
+    return min(d, length(q - float3(0.0, R + 0.014, 0.0)) - 0.013);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(min(partCoat(b), partArms(b)), min(partHands(b), partLegs(b)));
+    d = min(d, min(headShape(c), partHair(c)));
+    return min(d, min(partWatch(p), orbDist(p)));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partCoat(b), partArms(b));
+    float id = ID_SUIT;
+    float d = partLegs(b);
+    if (d < best) { best = d; id = ID_LEG; }
+    d = partHands(b);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = headShape(c);
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c);
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partWatch(p);
+    if (d < best) { best = d; id = ID_BRASS; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 0.95, 0.0), float3(5.4, 4.55, 8.5), 0.118),
+                   egg(toHead(p) - HC, float3(5.88, 4.76, 5.4), 0.170)), partArms(b));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.24 * uHeadR1, 0.30);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.90, 0.0)), 0.44);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.32, 0.0)), 0.40);
+    s = addSphere(s, ro, rd, uOrb.xyz, 0.22);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.16));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_SKIN) return humanFace(c, uSkin, float3(0.060, 0.105, 0.125), float3(0.110, 0.105, 0.105), uLip);
+    if (id == ID_HAND) return float4(skinHand(b, n), -0.75);
+    if (id == ID_BRASS) return float4(BRASS, 0.9);
+    if (id == ID_HAIR) {
+        float s = sin(c.x * 120.0 + c.y * 160.0 + 3.0 * sin(c.z * 22.0)) * smoothstep(0.016, 0.004, uPx);
+        float temple = smoothstep(0.08, -0.06, c.y);
+        return float4(mix(float3(0.026, 0.025, 0.028), float3(0.230, 0.230, 0.240), 0.15 + 0.75 * temple) * (0.95 + 0.16 * s), 0.18);
+    }
+    if (id == ID_LEG) {
+        if (b.y < 0.075) return float4(float3(0.022, 0.014, 0.012), 0.85);
+        float crease = 1.0 - smoothstep(0.003, 0.007, abs(abs(b.x) - 0.080));
+        return float4(SUIT * (0.92 + 0.35 * crease * step(b.z, 0.0)), 0.0);
+    }
+    float3 a = SUIT;
+    float g = 0.0;
+    float x = abs(b.x);
+    float arm = partArms(b);
+    if (arm < partCoat(b)) {
+        // A white cuff at each wrist.
+        float cuff = wristAt(b);
+        return float4(mix(a, SHIRT, 1.0 - smoothstep(0.080, 0.084, cuff)), 0.0);
+    }
+    // The front: collar and tie, a deep green waistcoat, the coat's lapels.
+    float f = step(b.z, -0.01);
+    float open = 0.004 + 0.215 * (b.y - 0.735);
+    float vest = 0.030 + 0.30 * (b.y - 0.955);
+    float ve = (1.0 - smoothstep(0.0, 0.003, x - open)) * f * step(b.y, 1.135);
+    a = mix(a, VEST, ve);
+    float sh = (1.0 - smoothstep(0.0, 0.003, x - vest)) * f * step(0.86, b.y);
+    a = mix(a, SHIRT, max(sh * ve, step(1.128, b.y) * step(length(b.xz), 0.092)));
+    float tie = (1.0 - smoothstep(0.0, 0.003, x - 0.010 - 0.012 * smoothstep(1.12, 0.96, b.y) - 0.008 * smoothstep(1.095, 1.115, b.y))) * f * step(b.y, 1.128) * step(0.86, b.y);
+    a = mix(a, float3(0.130, 0.012, 0.018), tie);
+    float lap = (1.0 - smoothstep(0.0022, 0.0050, abs(x - open - 0.052 * smoothstep(0.74, 1.00, b.y)))) * f * step(b.y, 1.10) * step(0.76, b.y);
+    a *= 1.0 + 1.1 * lap;
+    float seam = (1.0 - smoothstep(0.002, 0.005, x)) * f * step(b.y, 0.74);
+    a *= 1.0 - 0.6 * seam;
+    // Buttons, and a folded square in the breast pocket.
+    float by = abs(fract((b.y - 0.775) / 0.050) - 0.5) * 0.050;
+    float but = (1.0 - smoothstep(0.006, 0.008, length(float2(b.x, 0.025 - by)))) * step(0.77, b.y) * step(b.y, 0.90) * f;
+    a = mix(a, BRASS, but);
+    g = max(but * 0.8, sh * ve * 0.05);
+    float2 pk = b.xy - float2(0.115, 1.000);
+    a = mix(a, SHIRT, (1.0 - smoothstep(0.0, 0.003, max(abs(pk.x) - 0.022, abs(pk.y - 0.25 * pk.x) - 0.008))) * f);
+    return float4(a, g);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_SKIN) return eyeLight(toHead(pos) - HC);
+    if (id == ID_BRASS) return hot * uFx.z * 0.55;
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.36); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val ARCHIVIST = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE ARCHIVIST - a tall keeper of records in a long indigo robe, silver hair
+// pinned up, round brass spectacles, a bound book in both hands. The orb
+// hangs over the page and lights it.
+// uFx: x how far the book is open, y how high the book is held, z how
+// strongly the lines of light rise off the page, w the knot of hair (0 under a
+// hat; 2 takes the spectacles off, for another pair).
+const int MARCH_STEPS = 36;
+const float ID_ROBE = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_BRASS = 4.0;
+const float ID_BOOK = 5.0;
+const float ID_HAND = 6.0;
+const float3 ROBE = float3(0.026, 0.018, 0.088);
+const float3 BRASS = float3(0.360, 0.165, 0.030);
+const float3 HAIR = float3(0.340, 0.355, 0.400);
+const float3 COVER = float3(0.110, 0.013, 0.018);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+// ---- the seven people: the head's shape, and a face painted once a pixel ----
+// Eyes, brows and mouth are painted in material(), not built into map().
+float noseEars(float d, float3 c) {
+    d = min(d, egg(float3(abs(c.x) - 0.178, c.y + 0.020, c.z - 0.008), float3(50.0, 24.0, 35.0), 0.021));
+    return melt(d, egg(c - float3(0.0, -0.035, -0.200), float3(34.5, 17.9, 27.8), 0.030), 0.035);
+}
+float headShape(float3 c) {
+    float d = egg(c, float3(5.556, 4.717, 5.128), 0.185);
+    d = melt(d, egg(c - float3(0.0, -0.125, -0.050), float3(7.813, 10.0, 8.0), 0.112), 0.07);
+    return noseEars(d, c);
+}
+const float EYE_X = 0.073;
+const float EYE_Y = 0.010;
+// Returns the colour and the lighting code for common_tail.sksl.
+float4 humanFace(float3 c, float3 skin, float3 iris, float3 hair, float3 lip) {
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float front = smoothstep(-0.05, -0.10, c.z);
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float px = max(uPx / max(uZoom, 0.1) * 0.8, 0.0025);
+    float4 o = float4(skin, -0.75);
+    // A little warmth over the cheeks and nose, a little shade round the eyes.
+    float2 q = float2(abs(c.x), c.y);
+    o.rgb *= 1.0 + 0.16 * exp(-220.0 * dot(q - float2(0.095, -0.055), q - float2(0.095, -0.055)));
+    float2 e = float2(q.x - EYE_X, c.y - EYE_Y);
+    o.rgb *= 1.0 - 0.34 * front * exp(-330.0 * dot(e, e * float2(0.8, 1.5)));
+    // The eye: an almond between two arcs, its upper edge the lid.
+    float hw = 0.043;
+    float arch = max(1.0 - sq(e.x / hw), 0.0);
+    float tilt = 0.10 * e.x;
+    float top = 0.0265 * open * arch + tilt - 0.35 * uEyes.w * e.x;
+    float bot = -0.0185 * (0.35 + 0.65 * open) * arch + tilt;
+    top = max(top, bot);
+    float ins = min(min(top - e.y, e.y - bot), (hw - abs(e.x)) * 0.8);
+    float white = smoothstep(-px, px, ins) * front * smoothstep(0.02, 0.14, open);
+    float2 g = float2(c.x - side * EYE_X, e.y - 0.003) - float2(0.013, 0.009) * uLook;
+    float r = length(g);
+    float3 eye = float3(0.62, 0.60, 0.57) * (0.70 + 0.30 * smoothstep(0.0, 0.016, top - e.y));
+    eye = mix(eye, iris * (0.45 + 0.9 * smoothstep(0.022, 0.010, r)), 1.0 - smoothstep(0.0215 - px, 0.0215 + px, r));
+    eye = mix(eye, float3(0.004), 1.0 - smoothstep(0.0105 - px, 0.0105 + px, r));
+    o = mix(o, float4(eye, 0.8), white);
+    // The lid's dark edge, and the fold above it.
+    float w = 0.0026 + 0.4 * px;
+    float lash = (1.0 - smoothstep(w, w + px * 1.5, abs(e.y - top))) * step(abs(e.x), hw + 0.003) * front;
+    o = mix(o, float4(float3(0.010, 0.007, 0.006), -0.9), lash);
+    float fold = (1.0 - smoothstep(0.001, 0.005, abs(e.y - 0.0365 * arch - tilt + 0.004))) * step(abs(e.x), hw) * front;
+    o.rgb *= 1.0 - 0.28 * fold;
+    // The brow: thick at the nose, thin at the temple.
+    float bx = clamp((q.x - 0.030) / 0.092, 0.0, 1.0);
+    float by = 0.058 + 0.018 * uEyes.z + 0.030 * bx * (1.0 - bx) * 1.6 - 0.006 * bx + 0.055 * uEyes.w * (0.5 - bx);
+    float bt = 0.0125 * (1.0 - 0.62 * bx);
+    float bd = length(float2(q.x - 0.030 - 0.092 * bx, c.y - by)) - bt;
+    o = mix(o, float4(hair, 0.0), (1.0 - smoothstep(-px, px, bd)) * front);
+    // The mouth: firm lips; the line between them opens with the voice.
+    float2 m = float2(q.x, c.y + 0.122);
+    float mw = 0.050 * (1.0 + 0.16 * uFace.y);
+    float ma = max(1.0 - sq(m.x / mw), 0.0);
+    float mo = 0.030 * uFace.x * sqrt(ma);
+    float my = m.y - (0.004 + 0.010 * max(uFace.y, 0.0)) * (1.0 - ma) + 0.004 * max(uFace.y, 0.0) + 0.10 * uEyes.w * (1.0 - ma) * 0.30;
+    float up = mo * 0.35 + 0.011 * ma;
+    float dn = -mo - 0.015 * ma;
+    float lips = smoothstep(-px, px, min(up - my, my - dn)) * front * step(m.x, mw);
+    o = mix(o, float4(lip, 0.12), lips * 0.85);
+    float gap = smoothstep(-px, px, min(mo * 0.35 - my, my + mo)) * step(m.x, mw * 0.96) * front * smoothstep(0.02, 0.10, uFace.x);
+    float3 inm = mix(float3(0.030, 0.006, 0.006), float3(0.45, 0.42, 0.38), smoothstep(-0.004, 0.004, my - mo * 0.35 + 0.008) * smoothstep(0.25, 0.6, uFace.x));
+    o = mix(o, float4(inm, -1.6), gap);
+    float ln = (1.0 - smoothstep(0.0022, 0.0022 + px * 1.5, abs(my))) * step(m.x, mw) * front * (1.0 - smoothstep(0.02, 0.12, uFace.x));
+    o.rgb = mix(o.rgb, float3(0.020, 0.007, 0.006), ln * 0.9);
+    return o;
+}
+// The catchlight, on top of the lighting.
+float3 eyeLight(float3 c) {
+    if (c.z > -0.10) return float3(0.0);
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float2 g = float2(c.x - side * EYE_X, c.y - EYE_Y - 0.003) - float2(0.013, 0.009) * uLook;
+    float px = max(uPx * 0.8, 0.002);
+    float k = (1.0 - smoothstep(0.0055 - px, 0.0055 + px, length(g - float2(-0.007, 0.008)))) * smoothstep(0.45, 0.7, open);
+    float ring = (1.0 - smoothstep(0.0, 0.007, abs(length(g) - 0.0155))) * smoothstep(0.3, 0.7, open) * smoothstep(0.0, 0.012, 0.022 * open - g.y);
+    return float3(0.9) * k + toLinear(uHot) * 0.10 * ring * uFace.z;
+}
+
+float partRobe(float3 b) {
+    float u = 1.0 - clamp(b.y * 1.282, 0.0, 1.0);
+    float d = (length(float2(b.x, b.z * 1.22)) - 0.150 - 0.150 * u * u - 0.012 * u * sin(9.0 * atan(b.x, b.z))) * 0.80;
+    d = carve(max(d, 0.012 - b.y), b.y - 0.95, 0.12);
+    d = melt(d, egg(b - float3(0.0, 0.985, 0.0), float3(5.0, 5.13, 7.4 - 0.43 * uFace.w), 0.140), 0.10);
+    // The high collar.
+    return melt(d, pole(b - float3(0.0, 0.0, 0.015), 1.12, 1.235) - 0.082, 0.05);
+}
+// Wide sleeves, wider at the wrist.
+float partArms(float3 b) { return armAt(b, 0.066, 0.074); }
+float partHands(float3 b) { return handAt(b, 1.15); }
+float partHair(float3 c) {
+    float d = carve(egg(c - float3(0.0, 0.022, 0.020), float3(5.10, 4.505, 4.81), 0.205), 0.04 - 0.62 * c.y - 0.78 * c.z, 0.02);
+    float k = min(uFx.w, 1.0);
+    return melt(d, length(c - float3(0.0, 0.125 + 0.10 * k, 0.085)) - 0.033 - 0.049 * k, 0.025);
+}
+float partSpecs(float3 c) {
+    if (uFx.w > 1.5) return 9.0;   // (another pair is worn)
+    float x = abs(c.x);
+    // Two rings, the bridge, and the arms back to the ears.
+    float d = length(float2(length(float2(x - 0.076, c.y - 0.006)) - 0.056, c.z + 0.212 - 0.9 * x * x)) - 0.0062;
+    d = min(d, length(float3(max(x - 0.022, 0.0), c.y - 0.019, c.z + 0.214)) - 0.0055);
+    return min(d, line(float3(x - 0.131, c.y - 0.012, c.z + 0.195), float4(0.055, 0.002, 0.185, 26.8)) - 0.0055);
+}
+// The book's own space: x out along a cover from the spine, y up it, z through it (0 at its inside face).
+float3 bookAt(float3 b) {
+    b -= float3(0.0, 0.850 + 0.10 * uFx.y, -0.345);
+    float a = 0.08 + 1.16 * uFx.x;
+    float x = abs(b.x);
+    float z = 0.94 * b.z - 0.34 * b.y;
+    return float3(x * sin(a) + z * cos(a), 0.94 * b.y + 0.34 * b.z, x * cos(a) - z * sin(a));
+}
+float partBook(float3 b) {
+    b = bookAt(b);
+    return min(box(b - float3(0.090, 0.0, 0.024), float3(0.089, 0.123, 0.002), 0.005),
+               box(b - float3(0.084, 0.0, 0.009), float3(0.076, 0.113, 0.009), 0.004)) + 0.05 * uAway;
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = melt(partRobe(b), partArms(b), 0.03);
+    d = min(d, min(partHands(b), partBook(b)));
+    float h = length(c) - 0.33;
+    if (h < 0.10) h = min(min(headShape(c), partHair(c)), partSpecs(c));
+    return min(min(d, h), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partRobe(b), partArms(b));
+    float id = ID_ROBE;
+    float d = partHands(b);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = partBook(b);
+    if (d < best) { best = d; id = ID_BOOK; }
+    d = headShape(c);
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c);
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partSpecs(c);
+    if (d < best) { best = d; id = ID_BRASS; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = min(egg(b - float3(0.0, 0.98, 0.0), float3(5.26, 5.26, 8.0), 0.125), egg(toHead(p) - HC, float3(5.88, 4.76, 5.4), 0.170));
+    return min(min(d, partArms(b)), length(b - float3(0.0, 0.87, -0.30)) - 0.08);
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.28 * uHeadR1, 0.34);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.88, 0.0)), 0.50);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.32, 0.0)), 0.48);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.16));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_SKIN) {
+        if (c.y < -0.10 && c.z > 0.0) return float4(uSkin, -0.75);
+        return humanFace(c, uSkin, float3(0.110, 0.055, 0.022), HAIR * 0.80, uLip);
+    }
+    if (id == ID_HAND) return float4(skinHand(b, n), -0.75);
+    if (id == ID_BRASS) return float4(BRASS, 0.9);
+    if (id == ID_HAIR) {
+        // Combed back to the knot: strands that run front to back.
+        float s = sin(c.x * 260.0 + 3.0 * sin(c.y * 24.0)) * smoothstep(0.016, 0.004, uPx);
+        float grv = c.y > 0.19 ? 0.0 : 1.0;
+        return float4(HAIR * (0.90 + 0.13 * s * grv), 0.16);
+    }
+    if (id == ID_BOOK) {
+        float3 q = bookAt(b);
+        float page = 1.0 - smoothstep(0.0155, 0.0175, q.z);
+        float edge = max(abs(q.y) - 0.112, abs(q.x - 0.09) - 0.078);
+        float trim = 1.0 - smoothstep(0.0022, 0.0042, abs(edge));
+        float seal = 1.0 - smoothstep(0.0025, 0.0045, abs(length(q.xy - float2(0.09, 0.0)) - 0.036));
+        float3 k = mix(COVER, BRASS, max(trim, seal));
+        return float4(mix(k, float3(0.42, 0.33, 0.21), page), mix(0.35, -0.6, page));
+    }
+    float3 a = ROBE * (0.80 + 0.30 * smoothstep(0.0, 1.0, b.y));
+    // A long stole down the front, edged in brass, and a brass hem.
+    float x = abs(b.x);
+    float f = step(b.z, 0.0) * step(b.y, 1.10);
+    float armd = partArms(b);
+    f *= step(partRobe(b), armd);
+    float inl = (1.0 - smoothstep(0.076, 0.079, x)) * f;
+    a = mix(a, float3(0.090, 0.075, 0.135), inl);
+    float line = (1.0 - smoothstep(0.004, 0.007, abs(x - 0.079))) * f;
+    line = max(line, 1.0 - smoothstep(0.012, 0.015, abs(b.y - 0.055)));
+    line = max(line, 1.0 - smoothstep(0.006, 0.009, abs(b.y - 1.215 - 0.10 * b.z)));
+    a = mix(a, BRASS, line);
+    // The sleeves' cuffs.
+    float cuff = wristAt(b);
+    a = mix(a, BRASS, (1.0 - smoothstep(0.010, 0.014, abs(cuff - 0.085))) * step(armd, partRobe(b)));
+    return float4(a, line * 0.6);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_SKIN) return eyeLight(toHead(pos) - HC);
+    float3 b = toBody(pos);
+    if (id == ID_BRASS) return hot * 0.05;
+    if (id == ID_BOOK) {
+        float3 q = bookAt(b);
+        float seal = 1.0 - smoothstep(0.0, 0.007, abs(length(q.xy - float2(0.09, 0.0)) - 0.024));
+        return hot * (seal * step(0.018, q.z) * 0.55 + 0.30 * step(q.z, 0.016)) * uFx.z;
+    }
+    if (id == ID_ROBE && b.z < 0.0) {
+        // Lines of record, woven into the stole; they light from the top as
+        // the book is read.
+        float x = abs(b.x);
+        float row = abs(fract(b.y * 17.0) - 0.5);
+        float cut = 0.030 + 0.026 * sin(floor(b.y * 17.0) * 2.4);
+        float ln = (1.0 - smoothstep(0.10, 0.17, row)) * (1.0 - smoothstep(cut, cut + 0.004, x)) * step(b.y, 0.78) * step(0.10, b.y);
+        float wave = 0.5 + 0.5 * sin(b.y * 7.0 + uTime * 1.3);
+        return hot * ln * (0.05 + 0.60 * uFx.z * wave) * step(partRobe(b), partArms(b));
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.46); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val NAVIGATOR = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE NAVIGATOR - a bearded traveller in a hooded sea cloak over a long coat
+// and boots. The orb is the star they steer by, turning inside two brass
+// rings above the open hand.
+// uFx: x how far the rings have opened (0 round the orb, 1 round the whole
+// figure), y and z the two rings' turns, w how brightly the cloak's stars show.
+const int MARCH_STEPS = 34;
+const float ID_COAT = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HOOD = 3.0;
+const float ID_BRASS = 4.0;
+const float ID_BOOT = 5.0;
+const float ID_HAND = 6.0;
+const float3 CLOAK = float3(0.008, 0.036, 0.075);
+const float3 COAT = float3(0.060, 0.032, 0.018);
+const float3 LINING = float3(0.380, 0.150, 0.030);
+const float3 BRASS = float3(0.360, 0.165, 0.030);
+const float3 BEARD = float3(0.016, 0.010, 0.008);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+// ---- the seven people: the head's shape, and a face painted once a pixel ----
+// Eyes, brows and mouth are painted in material(), not built into map().
+float noseEars(float d, float3 c) {
+    d = min(d, egg(float3(abs(c.x) - 0.178, c.y + 0.020, c.z - 0.008), float3(50.0, 24.0, 35.0), 0.021));
+    return melt(d, egg(c - float3(0.0, -0.035, -0.200), float3(34.5, 17.9, 27.8), 0.030), 0.035);
+}
+float headShape(float3 c) {
+    float d = egg(c, float3(5.556, 4.717, 5.128), 0.185);
+    d = melt(d, egg(c - float3(0.0, -0.125, -0.050), float3(7.813, 10.0, 8.0), 0.112), 0.07);
+    return noseEars(d, c);
+}
+const float EYE_X = 0.073;
+const float EYE_Y = 0.010;
+// Returns the colour and the lighting code for common_tail.sksl.
+float4 humanFace(float3 c, float3 skin, float3 iris, float3 hair, float3 lip) {
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float front = smoothstep(-0.05, -0.10, c.z);
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float px = max(uPx / max(uZoom, 0.1) * 0.8, 0.0025);
+    float4 o = float4(skin, -0.75);
+    // A little warmth over the cheeks and nose, a little shade round the eyes.
+    float2 q = float2(abs(c.x), c.y);
+    o.rgb *= 1.0 + 0.16 * exp(-220.0 * dot(q - float2(0.095, -0.055), q - float2(0.095, -0.055)));
+    float2 e = float2(q.x - EYE_X, c.y - EYE_Y);
+    o.rgb *= 1.0 - 0.34 * front * exp(-330.0 * dot(e, e * float2(0.8, 1.5)));
+    // The eye: an almond between two arcs, its upper edge the lid.
+    float hw = 0.043;
+    float arch = max(1.0 - sq(e.x / hw), 0.0);
+    float tilt = 0.10 * e.x;
+    float top = 0.0265 * open * arch + tilt - 0.35 * uEyes.w * e.x;
+    float bot = -0.0185 * (0.35 + 0.65 * open) * arch + tilt;
+    top = max(top, bot);
+    float ins = min(min(top - e.y, e.y - bot), (hw - abs(e.x)) * 0.8);
+    float white = smoothstep(-px, px, ins) * front * smoothstep(0.02, 0.14, open);
+    float2 g = float2(c.x - side * EYE_X, e.y - 0.003) - float2(0.013, 0.009) * uLook;
+    float r = length(g);
+    float3 eye = float3(0.62, 0.60, 0.57) * (0.70 + 0.30 * smoothstep(0.0, 0.016, top - e.y));
+    eye = mix(eye, iris * (0.45 + 0.9 * smoothstep(0.022, 0.010, r)), 1.0 - smoothstep(0.0215 - px, 0.0215 + px, r));
+    eye = mix(eye, float3(0.004), 1.0 - smoothstep(0.0105 - px, 0.0105 + px, r));
+    o = mix(o, float4(eye, 0.8), white);
+    // The lid's dark edge, and the fold above it.
+    float w = 0.0026 + 0.4 * px;
+    float lash = (1.0 - smoothstep(w, w + px * 1.5, abs(e.y - top))) * step(abs(e.x), hw + 0.003) * front;
+    o = mix(o, float4(float3(0.010, 0.007, 0.006), -0.9), lash);
+    float fold = (1.0 - smoothstep(0.001, 0.005, abs(e.y - 0.0365 * arch - tilt + 0.004))) * step(abs(e.x), hw) * front;
+    o.rgb *= 1.0 - 0.28 * fold;
+    // The brow: thick at the nose, thin at the temple.
+    float bx = clamp((q.x - 0.030) / 0.092, 0.0, 1.0);
+    float by = 0.058 + 0.018 * uEyes.z + 0.030 * bx * (1.0 - bx) * 1.6 - 0.006 * bx + 0.055 * uEyes.w * (0.5 - bx);
+    float bt = 0.0125 * (1.0 - 0.62 * bx);
+    float bd = length(float2(q.x - 0.030 - 0.092 * bx, c.y - by)) - bt;
+    o = mix(o, float4(hair, 0.0), (1.0 - smoothstep(-px, px, bd)) * front);
+    // The mouth: firm lips; the line between them opens with the voice.
+    float2 m = float2(q.x, c.y + 0.122);
+    float mw = 0.050 * (1.0 + 0.16 * uFace.y);
+    float ma = max(1.0 - sq(m.x / mw), 0.0);
+    float mo = 0.030 * uFace.x * sqrt(ma);
+    float my = m.y - (0.004 + 0.010 * max(uFace.y, 0.0)) * (1.0 - ma) + 0.004 * max(uFace.y, 0.0) + 0.10 * uEyes.w * (1.0 - ma) * 0.30;
+    float up = mo * 0.35 + 0.011 * ma;
+    float dn = -mo - 0.015 * ma;
+    float lips = smoothstep(-px, px, min(up - my, my - dn)) * front * step(m.x, mw);
+    o = mix(o, float4(lip, 0.12), lips * 0.85);
+    float gap = smoothstep(-px, px, min(mo * 0.35 - my, my + mo)) * step(m.x, mw * 0.96) * front * smoothstep(0.02, 0.10, uFace.x);
+    float3 inm = mix(float3(0.030, 0.006, 0.006), float3(0.45, 0.42, 0.38), smoothstep(-0.004, 0.004, my - mo * 0.35 + 0.008) * smoothstep(0.25, 0.6, uFace.x));
+    o = mix(o, float4(inm, -1.6), gap);
+    float ln = (1.0 - smoothstep(0.0022, 0.0022 + px * 1.5, abs(my))) * step(m.x, mw) * front * (1.0 - smoothstep(0.02, 0.12, uFace.x));
+    o.rgb = mix(o.rgb, float3(0.020, 0.007, 0.006), ln * 0.9);
+    return o;
+}
+// The catchlight, on top of the lighting.
+float3 eyeLight(float3 c) {
+    if (c.z > -0.10) return float3(0.0);
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float2 g = float2(c.x - side * EYE_X, c.y - EYE_Y - 0.003) - float2(0.013, 0.009) * uLook;
+    float px = max(uPx * 0.8, 0.002);
+    float k = (1.0 - smoothstep(0.0055 - px, 0.0055 + px, length(g - float2(-0.007, 0.008)))) * smoothstep(0.45, 0.7, open);
+    float ring = (1.0 - smoothstep(0.0, 0.007, abs(length(g) - 0.0155))) * smoothstep(0.3, 0.7, open) * smoothstep(0.0, 0.012, 0.022 * open - g.y);
+    return float3(0.9) * k + toLinear(uHot) * 0.10 * ring * uFace.z;
+}
+
+float partCoat(float3 b) {
+    float u = 1.0 - clamp((b.y - 0.25) * 1.818, 0.0, 1.0);
+    float d = (length(float2(b.x, b.z * 1.20)) - 0.138 - 0.085 * u * u) * 0.85;
+    return melt(carve(carve(d, 0.27 - b.y, 0.015), b.y - 0.95, 0.12), egg(b - float3(0.0, 0.975, 0.0), float3(5.13, 5.13, 7.4 - 0.43 * uFace.w), 0.140), 0.10);
+}
+// The cloak: over both shoulders, open down the front.
+float partCloak(float3 b) {
+    float u = 1.0 - clamp(b.y * 0.893, 0.0, 1.0);
+    float d = abs((length(float2(b.x, (b.z - 0.035) * 1.22)) - 0.205 - 0.130 * u * u - 0.012 * u * sin(11.0 * atan(b.x, b.z))) * 0.72 + 0.012) - 0.012;
+    d = carve(d, max(max(0.11 - b.y, b.y - 1.02), min(0.055 + 0.150 * smoothstep(1.02, 0.60, b.y) - abs(b.x), -b.z)), 0.02);
+    // Its shoulders, and the hood's folds round the neck.
+    return melt(d, max(egg(b - float3(0.0, 1.030, 0.010), float3(4.17, 6.90, 5.95), 0.160), 0.985 - b.y), 0.04);
+}
+float hoodHole(float3 c) { return egg(c - float3(0.0, -0.022, -0.200), float3(6.33, 4.72, 3.85), 0.170); }
+float partHood(float3 c) {
+    float d = melt(egg(c - float3(0.0, 0.012, 0.035), float3(4.425, 3.817, 4.0), 0.240),
+                   length(c - float3(0.0, 0.110, 0.200)) - 0.118, 0.10);
+    d = melt(d, length(float3(c.x * 0.86, (c.y + 0.235) * 1.7, c.z - 0.020)) - 0.185, 0.06);
+    return carve(d * 0.9, -hoodHole(c), 0.025);
+}
+float partArms(float3 b) { return armAt(b, 0.060, 0.052); }
+float partHands(float3 b) { return handAt(b, 1.25); }
+float partBoots(float3 b) {
+    b.x = abs(b.x) - 0.086;
+    float d = melt(pole(b - float3(0.0, 0.0, 0.006), 0.09, 0.36) - 0.066, egg(b - float3(0.012, 0.040, -0.045), float3(16.7, 19.2, 8.33), 0.056), 0.04);
+    return min(d, max(length(b.xz) - 0.078, abs(b.y - 0.250) - 0.024) - 0.006);
+}
+// A ring R wide about the axis (sin a, cos a) lying flat.
+float ringAt(float3 q, float a, float R) {
+    float h = q.z * cos(a) - q.x * sin(a);
+    return length(float2(sqrt(max(dot(q, q) - h * h, 0.0)) - R, h));
+}
+float partRings(float3 p) {
+    // With no star in them, the rings turn round a small brass globe.
+    float g = uOrb.w < 0.0 ? length(p - uOrb.xyz) - 0.036 : 9.0;
+    p -= uOrb.xyz * (1.0 - uFx.x) - float3(0.0, 0.05 * uFx.x, 0.0);
+    float R = 0.095 + 0.69 * uFx.x;
+    return min(g, min(ringAt(p, uFx.y, R), ringAt(p, uFx.z, R + 0.024 + 0.05 * uFx.x)) - 0.0070 - 0.0045 * uFx.x);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(partCoat(b), min(partCloak(b), partArms(b)));
+    d = min(d, min(partHands(b), partBoots(b)));
+    float h = length(c - float3(0.0, -0.02, 0.05)) - 0.36;
+    if (h < 0.10) h = min(headShape(c), partHood(c));
+    return min(min(d, h), min(partRings(p), orbDist(p)));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partCoat(b), partArms(b));
+    float id = ID_COAT;
+    float d = min(partCloak(b), partHood(c));
+    if (d < best) { best = d; id = ID_HOOD; }
+    d = partBoots(b);
+    if (d < best) { best = d; id = ID_BOOT; }
+    d = partHands(b);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = headShape(c);
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partRings(p);
+    if (d < best) { best = d; id = ID_BRASS; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float h = max(egg(c - float3(0.0, 0.012, 0.035), float3(4.5, 3.9, 4.1), 0.230), -hoodHole(c));
+    return min(min(egg(b - float3(0.0, 1.00, 0.0), float3(4.65, 6.25, 6.9), 0.150), h), partArms(b));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.24 * uHeadR1 + 0.05 * uHeadR2, 0.40);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.88, 0.0)), 0.50);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.34, 0.0)), 0.48);
+    s = addSphere(s, ro, rd, uOrb.xyz * (1.0 - uFx.x) + float3(0.0, -0.05 * uFx.x, 0.0), 0.17 + 0.76 * uFx.x);
+    s = addSphere(s, ro, rd, uOrb.xyz, 0.10);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.16));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_SKIN) {
+        float4 o = humanFace(c, uSkin, float3(0.150, 0.190, 0.170), BEARD, uLip);
+        // A close beard: the jaw, the chin and a moustache, clear of the lips.
+        float2 q = float2(abs(c.x), c.y + 0.122);
+        float edge = c.y + 0.052 - 0.55 * max(q.x - 0.070, 0.0) + 0.004 * sin(c.x * 95.0) * sin(c.y * 80.0);
+        float beard = 1.0 - smoothstep(-0.012, 0.012, edge);
+        beard = max(beard * smoothstep(0.034, 0.060, q.x + 1.3 * max(0.0, -q.y - 0.004)), (1.0 - smoothstep(0.004, 0.012, abs(q.y - 0.029 + 0.10 * q.x))) * (1.0 - smoothstep(0.050, 0.066, q.x)));
+        float hr = 1.0 + 0.30 * sin(c.x * 230.0 + 2.0 * sin(c.y * 40.0)) * smoothstep(0.006, 0.002, uPx);
+        return mix(o, float4(BEARD * hr, 0.0), beard * 0.94);
+    }
+    if (id == ID_HAND) return float4(skinHand(b, n), -0.75);
+    if (id == ID_BRASS) return float4(BRASS, 0.9);
+    if (id == ID_BOOT) return float4(float3(0.038, 0.016, 0.009), 0.45);
+    if (id == ID_HOOD) {
+        // Ochre inside, a brass clasp at the throat, a pale line along the edge.
+        float3 a = CLOAK * (0.80 + 0.35 * smoothstep(0.0, 1.1, b.y));
+        if (c.y > -0.22) {
+            float hole = hoodHole(c);
+            a = mix(LINING * 0.55, a, smoothstep(0.006, 0.012, hole));
+            a = mix(a, BRASS * 0.8, 1.0 - smoothstep(0.003, 0.006, abs(hole - 0.022)));
+        } else {
+            float hem = 1.0 - smoothstep(0.006, 0.010, abs(b.y - 0.165));
+            a = mix(a, BRASS * 0.8, hem);
+            float cl = length(float2(b.x, b.y - 1.055)) - 0.030;
+            float f = step(b.z, -0.05);
+            a = mix(a, BRASS, (1.0 - smoothstep(0.0, 0.004, cl)) * f);
+            return float4(a, 0.8 * (1.0 - smoothstep(0.0, 0.004, cl)) * f);
+        }
+        return float4(a, 0.0);
+    }
+    float3 a = COAT;
+    if (partArms(b) > partCoat(b)) {
+        float f = step(b.z, 0.0);
+        a = mix(a, float3(0.035, 0.016, 0.010), (1.0 - smoothstep(0.024, 0.028, abs(b.y - 0.735))));
+        float2 bk = abs(float2(b.x, b.y - 0.735));
+        float buckle = max(bk.x - 0.034, bk.y - 0.032);
+        float br = (1.0 - smoothstep(0.004, 0.007, abs(buckle + 0.004))) * f;
+        a = mix(a, BRASS, br);
+        a *= 1.0 - 0.55 * (1.0 - smoothstep(0.002, 0.005, abs(b.x))) * f * (1.0 - br);
+        return float4(a, br * 0.8);
+    }
+    return float4(a, 0.0);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_SKIN) return eyeLight(toHead(pos) - HC);
+    if (id == ID_BRASS) return hot * (0.08 + 0.55 * uFx.x);
+    if (id == ID_HOOD) {
+        // A chart of stars stitched along the cloak's lower half.
+        float3 b = toBody(pos);
+        if (b.y > 0.95) return float3(0.0);
+        float2 g = float2(atan(b.x, b.z) * 5.5, b.y * 13.0);
+        float2 i = floor(g);
+        float h = fract(sin(dot(i, float2(12.99, 78.23))) * 437.58);
+        float2 o = fract(g) - 0.5 - 0.28 * float2(cos(h * 40.0), sin(h * 40.0));
+        float tw = 0.65 + 0.35 * sin(uTime * 1.3 + h * 30.0);
+        float s = (1.0 - smoothstep(0.03, 0.11, length(o * float2(0.62, 1.0)))) * step(0.55, h);
+        return mix(hot, float3(1.0), 0.4) * s * tw * (0.16 + 0.95 * uFx.w) * smoothstep(0.95, 0.75, b.y);
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.48); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val ORACLE = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE ORACLE - a figure of old standing stones, held together by the light in
+// its chest. Nothing joins the stones: they rest a finger's width apart, and
+// can turn and part.
+// uFx: x the brow stone's turn, y the jaw stone's turn, z how far the stones
+// have parted, w the ring of carved marks: how brightly it is lit.
+const int MARCH_STEPS = 34;
+const float ID_STONE = 1.0;
+const float ID_HEAD = 2.0;
+const float3 GRANITE = float3(0.120, 0.116, 0.114);
+const float3 MOSS = float3(0.030, 0.072, 0.014);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+
+float3 turnY(float3 p, float a) {
+    float c = cos(a);
+    float s = sin(a);
+    return float3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+}
+// The head: a brow stone and a jaw stone with the eyes carved where they meet.
+float partHead(float3 c) {
+    float3 t = turnY(c - float3(0.0, 0.066 + 0.085 * uFx.z, 0.0), uFx.x);
+    float3 q = float3(t.xz / (1.0 - 0.75 * t.y), t.y).xzy;
+    float d = box(q, float3(0.105, 0.075, 0.105), 0.055);
+    // The brow's overhang, sloped by the mood.
+    float x = abs(t.x);
+    float by = t.y + 0.052 - 0.020 * uEyes.z + 0.30 * uEyes.w * x;
+    d = melt(d, box(float3(x, by, t.z + 0.160), float3(0.122, 0.006, 0.012), 0.018), 0.03);
+    d = carve(d, -egg(float3(x - 0.070, by + 0.036, t.z + 0.170), float3(22.7, 38.5, 20.0), 0.030), 0.012);
+    d = melt(d, box(t + float3(0.0, 0.092, 0.160 - 0.18 * t.y), float3(0.007, 0.048, 0.012), 0.014), 0.02);
+    c = turnY(c - float3(0.0, -0.152 - 0.016 * uFace.x - 0.030 * uFx.z, 0.0), uFx.y);
+    q = float3(c.xz / (1.0 + 0.55 * c.y), c.y).xzy;
+    // The mouth: one long cut.
+    float m = max(box(q, float3(0.112, 0.036, 0.112), 0.038),
+                  -max(abs(c.y - 0.012) - 0.006 - 0.010 * uFace.x, max(abs(c.x) - 0.062, c.z + 0.10)));
+    return min(d, m) * 0.92;
+}
+float partBody(float3 b) {
+    float g = uFx.z;
+    float3 s = float3(abs(b.x), b.y, b.z);
+    // The chest stone, broad at the top, with a round hollow for the light.
+    float y = b.y - 0.955 - 0.045 * g;
+    float d = box(float3(b.x / (1.0 + 0.75 * y), y, b.z), float3(0.170, 0.130, 0.100 + 0.004 * uFace.w), 0.055) * 0.85;
+    d = carve(d, 0.105 - length(float3(b.x, y - 0.010, b.z + 0.190)), 0.015);
+    // The waist stone, the legs, and feet like plinths.
+    d = min(d, box(turnY(b - float3(0.0, 0.665, 0.0), 0.12 + 0.9 * g), float3(0.118, 0.038, 0.085), 0.040));
+    s.x -= 0.05 * g;
+    d = min(d, box(s - float3(0.112, 0.395, 0.0), float3(0.050, 0.120, 0.060), 0.040));
+    d = min(d, box(s - float3(0.125, 0.105, -0.020), float3(0.070, 0.065, 0.095), 0.040));
+    // Shoulder boulders.
+    return min(d, box(s - float3(0.335 + 0.035 * g, 1.085 + 0.05 * g, 0.0), float3(0.053, 0.050, 0.063), 0.055));
+}
+float forearm(float3 b) {
+    bool l = b.x < 0.0;
+    float4 a = l ? uForeL : uForeR;
+    b -= l ? uElL : uElR;
+    float t = clamp(dot(b, a.xyz) * a.w, 0.16, 0.97);
+    return length(max(abs(b - a.xyz * t) - float3(0.030, 0.020, 0.030), 0.0)) - 0.050 - 0.015 * t;
+}
+float partArms(float3 b) {
+    // An upper stone, a long forearm stone and a fist, on each side.
+    float3 e = b.x < 0.0 ? uElL : uElR;
+    float u = box(b - 0.62 * e - float3(b.x < 0.0 ? -0.133 : 0.133, 0.399, 0.0), float3(0.028, 0.042, 0.032), 0.038);
+    return min(min(forearm(b) * 0.95, u), handAt(b, 1.95) - 0.0068);
+}
+// No stone is square: the space they are cut in is bent a little.
+float3 worn(float3 p) { return p + 0.0130 * sin(p.yzx * 14.0 + float3(0.7, 2.1, 4.0)) + 0.0045 * sin(p.zxy * 41.0); }
+float map(float3 p) {
+    float3 b = worn(toBody(p));
+    float h = partHead(worn(toHead(p) - HC));
+    return min(min(min(partBody(b), partArms(b)), h) * 0.86, orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = worn(toBody(p));
+    float best = min(partBody(b), partArms(b));
+    float id = ID_STONE;
+    float d = partHead(worn(toHead(p) - HC));
+    if (d < best) { best = d; id = ID_HEAD; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = box(b - float3(0.0, 0.955, 0.0), float3(0.160, 0.120, 0.040), 0.055);
+    d = min(d, egg(toHead(p) - HC, float3(6.06, 4.76, 6.25), 0.165));
+    d = min(d, box(float3(abs(b.x) - 0.335, b.y - 1.085, b.z), float3(0.045, 0.042, 0.055), 0.055));
+    return min(d, forearm(b));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.25 * uHeadR1, 0.40);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.88, 0.0)), 0.66);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.30, 0.0)), 0.44);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.24));
+}
+float grain(float3 p) {
+    return 0.5 * sin(p.x * 31.0 + 2.0 * sin(p.y * 23.0)) * sin(p.y * 37.0 + 2.0 * sin(p.z * 19.0)) +
+           0.5 * sin(p.z * 83.0 + p.x * 61.0) * sin(p.y * 97.0 - p.x * 43.0);
+}
+// The carved ring round the hollow: distance to its line, in the chest's front.
+float carving(float3 b) {
+    float2 q = b.xy - float2(0.0, 0.965 + 0.045 * uFx.z);
+    float r = length(q);
+    float a = atan(q.x, q.y);
+    float cell = fract(a * 1.9098593);
+    float mark = max(abs(r - 0.148) - 0.010, abs(cell - 0.5) * 0.52 * r - 0.0045);
+    return min(abs(r - 0.126) - 0.0035, mark);
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    float3 k = id == ID_HEAD ? c + float3(3.0, 1.0, 2.0) : b;
+    float g = grain(k);
+    float detail = smoothstep(0.020, 0.005, uPx);
+    float3 a = GRANITE * (0.96 + 0.16 * g + 0.16 * detail * sin(k.x * 210.0 + 5.0 * g) * sin(k.y * 190.0) * sin(k.z * 230.0));
+    // Moss where rain would sit, thickest on the shoulders and crown.
+    float m = smoothstep(0.42, 0.80, n.y + 0.28 * g) * smoothstep(0.55, 1.0, b.y);
+    a = mix(a, MOSS * (0.9 + 0.35 * g), 0.88 * m);
+    if (id == ID_STONE && b.z < -0.08 && abs(b.x) < 0.2) a *= 1.0 - 0.55 * (1.0 - smoothstep(-0.001, 0.004, carving(b)));
+    if (id == ID_HEAD) {
+        // The eyes' hollows are dark, so what glows in them is all you see.
+        float3 t = turnY(c - float3(0.0, 0.066 + 0.085 * uFx.z, 0.0), uFx.x);
+        float by = t.y + 0.052 - 0.020 * uEyes.z + 0.30 * uEyes.w * abs(t.x);
+        float2 e = float2(abs(t.x) - 0.070, by + 0.036);
+        a *= 1.0 - 0.85 * (1.0 - smoothstep(0.75, 1.0, length(e / float2(0.044, 0.028)))) * step(t.z, -0.05);
+    }
+    return float4(a, mix(-1.0, -0.2, m));
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 b = toBody(pos);
+    if (id == ID_HEAD) {
+        float3 c = toHead(pos) - HC;
+        float3 t = turnY(c - float3(0.0, 0.066 + 0.085 * uFx.z, 0.0), uFx.x);
+        float by = t.y + 0.052 - 0.020 * uEyes.z + 0.30 * uEyes.w * abs(t.x);
+        float2 e = float2(abs(t.x) - 0.070, by + 0.038);
+        e.x -= (t.x < 0.0 ? -1.0 : 1.0) * 0.013 * uLook.x;
+        e.y -= 0.006 * uLook.y;
+        float open = t.x < 0.0 ? uEyes.x : uEyes.y;
+        float px = max(uPx, 0.003);
+        float d = (length(e / float2(0.021, max(0.0135 * open, 0.002))) - 1.0) * max(0.0135 * open, 0.002);
+        float f = step(t.z, -0.08);
+        float3 o = (mix(hot, float3(1.0), 0.35) * (1.0 - smoothstep(-px, px, d)) + hot * 0.40 * exp(-max(d, 0.0) * 75.0) * open) * f * uFace.z;
+        // Light in the cut of the mouth as it speaks, and between the parted stones.
+        float3 j = c - float3(0.0, -0.152 - 0.016 * uFace.x - 0.030 * uFx.z, 0.0);
+        o += hot * 1.5 * uFace.x * (1.0 - smoothstep(0.004, 0.018, abs(j.y - 0.012))) * (1.0 - smoothstep(0.050, 0.066, abs(j.x))) * step(j.z, -0.09);
+        return o + hot * 0.9 * uFx.z * exp(-abs(c.y + 0.075) * 32.0);
+    }
+    float cut = (b.z < -0.08 && abs(b.x) < 0.2) ? 1.0 - smoothstep(-0.001, 0.004, carving(b)) : 0.0;
+    float a = atan(b.x, b.y - 0.965);
+    float run = 0.55 + 0.45 * sin(a * 2.0 + uTime * 1.3);
+    // With no orb, a low ember stays in the hollow.
+    float em = uOrb.w < 0.0 ? 0.34 * uFace.z * smoothstep(0.105, 0.020, length(b - float3(0.0, 0.965 + 0.045 * uFx.z, -0.120))) : 0.0;
+    return hot * (cut * uFx.w * run + em);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.52); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val PRISM = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE PRISM - a mind of cut crystal: a long faceted head, a ring of blades
+// standing behind it, a tapering body that never touches the ground. The orb
+// hangs in the open between the hands.
+// uFx: x how far the ring has opened, y its turn, z how strongly light runs
+// inside the crystal, w how far the arms' blades stand off.
+const int MARCH_STEPS = 44;
+const float ID_BODY = 1.0;
+const float ID_HEAD = 2.0;
+const float ID_BLADE = 3.0;
+const float3 DEEP = float3(0.020, 0.012, 0.100);
+const float3 PALE = float3(0.150, 0.130, 0.400);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+
+// A six-sided crystal with a point at each end: r its half-width, t and l how
+// far its two points reach.
+float gem(float3 p, float r, float t, float l) {
+    float3 q = abs(p);
+    float h = p.y > 0.0 ? t : l;
+    return (max(q.x * 0.866025 + q.z * 0.5, q.z) * h + q.y * r - r * h) / sqrt(h * h + r * r);
+}
+// A blade along a line from the origin (w: one over its length squared), widest a third of the way along.
+float blade(float3 p, float4 a, float r) {
+    float k = clamp(dot(p, a.xyz) * a.w, 0.0, 1.0);
+    p = abs(p - a.xyz * k);
+    return (max(max(p.x, p.z), max(p.y, 0.60 * (p.x + p.y + p.z))) - r * min(k * 3.4 + 0.10, 1.17 - 1.12 * k)) * 0.72;
+}
+float partHead(float3 c) {
+    float d = max(gem(c + float3(0.0, 0.01, 0.0), 0.178, 0.560, 0.340), abs(c.y - 0.015) - 0.235);
+    // Two long cheek cuts, and the crown cut on a slope.
+    d = max(d, dot(float3(abs(c.x), c.y, c.z), float3(0.700, -0.420, -0.578)) - 0.168);
+    return max(d, 0.800 * c.y - 0.600 * c.z - 0.215);
+}
+float partBody(float3 b) {
+    float d = max(gem(float3(b.x * 0.80, b.y - 0.985, b.z), 0.150 + 0.004 * uFace.w, 0.300, 0.420), b.y - 1.140);
+    d = min(d, gem(b - float3(0.0, 0.600, 0.0), 0.105, 0.190, 0.560));
+    // Hips: three loose shards. And shoulders.
+    b.x = abs(b.x) - 0.03 * uFx.w;
+    d = min(d, blade(b - float3(0.105, 0.740, 0.02), float4(0.060, -0.480, 0.030, 4.258), 0.044));
+    return min(d, blade(b - float3(0.165, 1.030, 0.0), float4(0.205, 0.205, 0.030, 11.77), 0.072));
+}
+float partArms(float3 b) {
+    bool l = b.x < 0.0;
+    float s = l ? -1.0 : 1.0;
+    float4 f = l ? uForeL : uForeR;
+    float4 u = l ? uUpL : uUpR;
+    // Upper arm, forearm, and for a hand three long blades and a short one.
+    float d = min(blade(b - (l ? uElL : uElR) - u.xyz, float4(-u.xyz, u.w), 0.050),
+                  blade(b - (l ? uHandL : uHandR).xyz, float4(-1.316 * f.xyz, 0.5776 * f.w), 0.046));
+    b -= (l ? uHandL : uHandR).xyz;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    float a = 1.05 - 0.4018 * (l ? uHandL.w : uHandR.w);
+    float i = clamp(floor(q.x * 38.5 + 0.5), -1.0, 1.0);
+    d = min(d, blade(q - float3(0.020 * i, -0.012, 0.0), float4(0.014 * i, 0.012 + 0.125 * cos(a) - 0.014 * i * i, 0.125 * sin(a), 56.0), 0.0155));
+    return min(d, blade(q - float3(0.022, -0.020, 0.004), float4(0.060, 0.060, 0.026, 127.0), 0.0135));
+}
+// The ring behind the head: eleven blades, each longer with the voice.
+float partRing(float3 c) {
+    c -= float3(0.0, 0.020, 0.130 + 0.05 * uFx.x);
+    float a = (atan(c.x, c.y) + uFx.y) * 1.7507044;
+    float i = floor(a + 0.5);
+    a = (a - i) * 0.5712;
+    float r = length(c.xy);
+    float v = 0.055 * uFace.x * (0.5 + 0.5 * sin(i * 2.4 + uTime * 5.2));
+    float l = 0.074 + 0.030 * uFx.x + v;
+    return ((abs(r * sin(a)) * 0.8 + abs(c.z) * 1.1) * l + abs(r * cos(a) - 0.262 - 0.115 * uFx.x - 0.5 * v) * 0.030 - 0.030 * l) / sqrt(l * l + 0.0009) * 0.78;
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    return min(min(min(partBody(b), partArms(b)), min(partHead(c), partRing(c))), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partBody(b), partArms(b));
+    float id = ID_BODY;
+    float d = partHead(c);
+    if (d < best) { best = d; id = ID_HEAD; }
+    d = partRing(c);
+    if (d < best) { best = d; id = ID_BLADE; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(gem(b - float3(0.0, 0.985, 0.0), 0.140, 0.200, 0.400), egg(toHead(p) - HC, float3(6.67, 4.76, 6.67), 0.150)), armAt(b, 0.030, 0.030));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.26 * uHeadR1 + 0.1 * uHeadR2, 0.44 + 0.17 * uFx.x);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.95, 0.0)), 0.52);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.40, 0.0)), 0.38);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.16));
+}
+float4 material(float id, float3 pos, float3 n) {
+    // Each facet takes its own tone from the way it faces, so the cut reads
+    // even in shadow; deeper toward the feet.
+    float3 b = toBody(pos);
+    float t = 0.5 + 0.5 * sin(dot(n, float3(4.1, 2.7, 5.3)) + 0.6);
+    float3 a = mix(DEEP, PALE, t * t);
+    a = mix(a, float3(0.020, 0.085, 0.180), 0.45 * smoothstep(0.2, 0.9, 0.5 + 0.5 * sin(dot(n, float3(-3.0, 5.0, 2.0)))));
+    if (id == ID_BLADE) a = mix(a, PALE, 0.4);
+    if (id == ID_HEAD && n.z < -0.80) a *= 0.40;
+    return float4(a * (0.55 + 0.55 * smoothstep(0.0, 1.0, b.y)), 1.0);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 b = toBody(pos);
+    // Light held inside: strongest near the orb, and in thin inner planes
+    // that seem to lie behind the surface.
+    float near = exp(-3.6 * length(pos - uOrb.xyz));
+    float pl = abs(fract(dot(b, float3(3.1, 5.3, 2.3)) + 0.25 * sin(b.y * 9.0)) - 0.5);
+    float vein = smoothstep(0.035, 0.0, pl);
+    float run = 0.4 + 0.6 * sq(0.5 + 0.5 * sin(b.y * 8.0 - uTime * 1.3));
+    float3 o = hot * (0.30 * near + (0.07 + 0.30 * uFx.z * run) * vein);
+    if (id == ID_BLADE) {
+        float3 c = toHead(pos) - HC;
+        return o + hot * (0.10 + 0.35 * uFx.x + 0.65 * uFace.x) * smoothstep(0.36, 0.20, length(c.xy));
+    }
+    if (id == ID_HEAD) {
+        float3 c = toHead(pos) - HC;
+        if (c.z > -0.05) return o;
+        // Two narrow eyes and, below, a fine line that carries the voice.
+        float side = c.x < 0.0 ? -1.0 : 1.0;
+        float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+        float2 e = float2(c.x - side * 0.056, c.y - 0.030) - float2(0.010, 0.008) * uLook;
+        e.y += side * e.x * (0.26 - 1.2 * uEyes.w) - 0.008 * uEyes.z * 0.5;
+        float h = max(0.0135 * open, 0.0016);
+        float d = (length(e / float2(0.033, h)) - 1.0) * h;
+        float px = max(uPx, 0.0025);
+        o += (mix(hot, float3(1.0), 0.45) * 1.25 * (1.0 - smoothstep(-px, px, d)) + hot * 0.45 * exp(-max(d, 0.0) * 70.0) * open) * uFace.z;
+        float w = 0.012 + 0.040 * uFace.x;
+        float l = abs(c.y + 0.110 - 0.010 * uFace.x * sin(c.x * 150.0 + uTime * 7.8)) - 0.0022;
+        o += hot * (0.25 + 1.2 * uFace.x) * (1.0 - smoothstep(0.0, px + 0.002, l)) * (1.0 - smoothstep(w, w + 0.012, abs(c.x))) * uFace.z;
+    }
+    return o;
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.34); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val KNIGHT = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE KNIGHT - full plate, a plumed helm, a sword at the hip and both hands on
+// a tall shield planted in front of them. The orb is the shield's boss.
+// The slot in the helm opens, narrows and slopes: it is the Knight's
+// expression. uFx: x how far the shield is lifted, y the shield's tilt,
+// w the plume (0 under a hat).
+const int MARCH_STEPS = 32;
+const float ID_STEEL = 1.0;
+const float ID_HELM = 2.0;
+const float ID_INNER = 3.0;
+const float ID_CLOTH = 4.0;
+const float ID_SHIELD = 5.0;
+const float ID_LEG = 6.0;
+const float ID_PLUME = 7.0;
+const float ID_SWORD = 8.0;
+const float3 STEEL = float3(0.105, 0.122, 0.150);
+const float3 BRASS = float3(0.360, 0.165, 0.030);
+const float3 CLOTH = float3(0.010, 0.055, 0.036);
+const float3 PLUME = float3(0.200, 0.012, 0.016);
+const float3 DARK = float3(0.020, 0.024, 0.032);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+
+float slotAt(float3 c) { return c.y - 0.022 + 0.32 * (uEyes.w - 0.10) * abs(c.x); }
+float partHelm(float3 c) {
+    float d = melt(egg(c, float3(5.81, 4.44, 5.0), 0.195), egg(c - float3(0.0, -0.120, -0.050), float3(8.33, 8.33, 6.67), 0.130), 0.05);
+    // The ridge along the top, swept back.
+    d = melt(d, sdEllipsoid(c - float3(0.0, 0.130, 0.055), float3(0.016, 0.150, 0.215)), 0.02);
+    // The slot.
+    return carve(d, -max(max(abs(slotAt(c)) - 0.006 - 0.015 * (uEyes.x + uEyes.y), abs(c.x) - 0.150), c.z + 0.06), 0.012);
+}
+// The plume: up out of the ridge and falling behind.
+float partPlume(float3 c) {
+    float d = melt(line(c - float3(0.0, 0.250, 0.020), float4(0.0, 0.100, 0.100, 50.0)) - 0.040,
+                   line(c - float3(0.0, 0.340, 0.130), float4(0.060, -0.210, 0.200, 11.4)) - 0.058, 0.09);
+    return (d + 0.004 * sin(c.y * 70.0 - c.z * 90.0)) * 0.85 + 0.2 * (1.0 - uFx.w);
+}
+// A sheathed sword at the left hip: scabbard, guard and grip.
+float partSword(float3 b) {
+    b -= float3(-0.250, 0.690, 0.030);
+    float y = 0.94 * b.y - 0.34 * b.z;
+    b = float3(b.x - 0.16 * y, y, 0.34 * b.y + 0.94 * b.z);
+    float d = min(box(b + float3(0.0, 0.290, 0.0), float3(0.004, 0.268, 0.016), 0.012), box(b, float3(0.008, 0.003, 0.068), 0.010));
+    return min(d, pole(b, 0.0, 0.115) - 0.014 - 0.012 * smoothstep(0.112, 0.120, b.y));
+}
+// How far in from the shield's edge, straight on: a kite, full across the
+// shoulders, drawing in to a point.
+float kite(float2 q) {
+    return max((abs(q.x) - 0.212 + 0.180 * sq(clamp((0.02 - q.y) * 2.439, 0.0, 1.0))) * 0.88, abs(q.y) - 0.370);
+}
+float partShield(float3 b) {
+    b -= float3(0.0, 0.420 + 0.40 * uFx.x, -0.330 - 0.05 * uFx.x);
+    float z = b.z + uFx.y * b.y - 0.9 * b.x * b.x;
+    float f = kite(b.xy);
+    return min(max(f, abs(z) - 0.014) - 0.010, max(abs(f + 0.012) - 0.010, abs(z + 0.012) - 0.018) - 0.004);
+}
+float partBody(float3 b) {
+    float d = egg(b - float3(0.0, 0.985, 0.0), float3(4.88, 4.65, 6.67 - 0.35 * uFace.w), 0.160);
+    d = melt(d, egg(b - float3(0.0, 0.730, 0.0), float3(6.67, 6.67, 8.70), 0.130), 0.06);
+    // Shoulder plates, and the collar.
+    d = melt(d, egg(float3(abs(b.x) - 0.265, b.y - 1.115, b.z), float3(8.0, 10.9, 7.7), 0.110), 0.015);
+    return min(d, max(length(b.xz) - 0.003 - 0.10 * b.y, abs(b.y - 1.185) - 0.045) * 0.8);
+}
+float partLegs(float3 b) {
+    b.x = abs(b.x) - 0.110;
+    return melt(pole(b - float3(0.0, 0.0, 0.008), 0.10, 0.62) - 0.078, egg(b - float3(0.020, 0.045, -0.050), float3(14.7, 19.2, 8.0), 0.060), 0.04);
+}
+// The cloak, hanging behind.
+float partCloak(float3 b) {
+    float u = 1.0 - clamp(b.y * 0.909, 0.0, 1.0);
+    return max((length(float2(b.x, (b.z - 0.115) * 2.6)) - 0.245 - 0.135 * u * u - 0.010 * u * sin(b.x * 42.0)) * 0.42, max(b.y - 1.13, 0.045 - b.y));
+}
+float partArms(float3 b) {
+    // Gauntlets: steel hands, with a flared cuff at each wrist.
+    float d = min(armAt(b, 0.062, 0.056), handAt(b, 1.30) - 0.0032);
+    bool l = b.x < 0.0;
+    float4 f = l ? uForeL : uForeR;
+    b -= (l ? uHandL : uHandR).xyz;
+    f.xyz *= sqrt(f.w);
+    float t = -dot(b, f.xyz);
+    return min(d, max(length(b + f.xyz * t) - 0.046 - 0.25 * max(t - 0.050, 0.0), abs(t - 0.095) - 0.045));
+}
+float partInner(float3 c) { return egg(c, float3(6.67, 5.0, 5.95), 0.165); }
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(partBody(b), min(partLegs(b), partCloak(b)));
+    d = min(d, min(partArms(b), min(partShield(b), partSword(b))));
+    float h = length(c - float3(0.0, 0.06, 0.08)) - 0.42;
+    if (h < 0.10) h = min(min(partHelm(c), partPlume(c)), partInner(c));
+    return min(min(d, h), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partBody(b), partArms(b));
+    float id = ID_STEEL;
+    float d = partLegs(b);
+    if (d < best) { best = d; id = ID_LEG; }
+    d = partCloak(b);
+    if (d < best) { best = d; id = ID_CLOTH; }
+    d = partShield(b);
+    if (d < best) { best = d; id = ID_SHIELD; }
+    d = partSword(b);
+    if (d < best) { best = d; id = ID_SWORD; }
+    d = partHelm(c);
+    if (d < best) { best = d; id = ID_HELM; }
+    d = partPlume(c);
+    if (d < best) { best = d; id = ID_PLUME; }
+    d = partInner(c);
+    if (d < best) { best = d; id = ID_INNER; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = min(egg(b - float3(0.0, 0.95, 0.0), float3(5.13, 4.0, 7.4), 0.140), egg(toHead(p) - HC, float3(6.06, 4.65, 5.26), 0.180));
+    return min(min(d, length(float3(abs(b.x) - 0.265, b.y - 1.115, b.z)) - 0.10), armAt(b, 0.062, 0.056));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.30 * uHeadR1 + 0.08 * uHeadR2, 0.46);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.90, 0.0)), 0.52);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.36, 0.0)), 0.58);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.18));
+}
+float grille(float3 c) {
+    // Three breaths cut in each cheek.
+    float x = abs(c.x) - 0.062;
+    float y = c.y + 0.098 - 0.35 * x;
+    float k = abs(y - 0.026 * clamp(floor(y / 0.026 + 0.5), -1.0, 1.0));
+    return max(max(k - 0.0050, abs(x) - 0.026), c.z + 0.05);
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    if (id == ID_INNER) return float4(DARK * 0.5, 0.2);
+    if (id == ID_PLUME) return float4(PLUME * (0.9 + 0.3 * sin(pos.y * 90.0 + pos.x * 160.0) * smoothstep(0.016, 0.004, uPx)), 0.0);
+    if (id == ID_SWORD) {
+        float hilt = smoothstep(0.660, 0.668, b.y);
+        return float4(mix(float3(0.055, 0.022, 0.012), BRASS, hilt), mix(0.25, 0.8, hilt));
+    }
+    if (id == ID_CLOTH) return float4(CLOTH * (0.75 + 0.35 * smoothstep(0.0, 1.1, b.y)), 0.0);
+    if (id == ID_HELM) {
+        float3 c = toHead(pos) - HC;
+        float trim = 1.0 - smoothstep(0.018, 0.022, abs(abs(slotAt(c)) - 0.052 - 0.015 * (uEyes.x + uEyes.y) + 0.018));
+        trim = max(trim * step(c.z, -0.04), smoothstep(0.014, 0.010, abs(c.x)) * step(0.085, c.y));
+        float3 a = mix(STEEL * 1.15, BRASS, trim);
+        return float4(mix(DARK, a, smoothstep(-0.001, 0.003, grille(c))), 0.75);
+    }
+    if (id == ID_SHIELD) {
+        float3 q = b - float3(0.0, 0.420 + 0.40 * uFx.x, 0.0);
+        float f = kite(q.xy);
+        float rim = smoothstep(-0.026, -0.021, f);
+        // Green enamel, a brass rib down the middle and a ring round the boss.
+        float2 o = q.xy - float2(0.0, 0.10);
+        float ring = 1.0 - smoothstep(0.010, 0.014, abs(length(o) - 0.105));
+        float rib = (1.0 - smoothstep(0.008, 0.012, abs(q.x))) * step(0.10, length(o));
+        float bar = (1.0 - smoothstep(0.008, 0.012, abs(o.y))) * step(0.10, length(o));
+        float3 a = mix(CLOTH * 0.95, STEEL * 0.8, smoothstep(-0.062, -0.058, f));
+        float br = max(rim, max(ring, max(rib, bar)));
+        return float4(mix(a, BRASS, br), mix(0.55, 0.8, br));
+    }
+    float3 a = STEEL;
+    if (id == ID_LEG) {
+        a = STEEL * 0.72;
+        a = mix(a, BRASS, 1.0 - smoothstep(0.010, 0.014, abs(b.y - 0.33)));
+        return float4(a, 0.5);
+    }
+    // Brass edging on the shoulder plates and belt, a green tabard down the front.
+    float3 s = float3(abs(b.x) - 0.265, b.y - 1.115, b.z);
+    float edge = 1.0 - smoothstep(0.009, 0.013, abs(s.y + 0.045)); 
+    a = mix(a, BRASS, edge * smoothstep(-0.08, -0.05, s.x) * step(b.y, 1.12));
+    float tab = step(partBody(b), partArms(b)) * (1.0 - smoothstep(0.085, 0.089, abs(b.x))) * step(b.z, -0.02) * step(b.y, 1.09);
+    a = mix(a, CLOTH, tab);
+    a = mix(a, BRASS, (1.0 - smoothstep(0.020, 0.024, abs(b.y - 0.76))) * step(abs(b.x), 0.2));
+    return float4(a, mix(0.65, 0.05, tab));
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_INNER && c.z < -0.05) {
+        // Two steady lights in the dark behind the slot.
+        float side = c.x < 0.0 ? -1.0 : 1.0;
+        float2 e = float2(c.x - side * 0.062, c.y - 0.022) - float2(0.016, 0.008) * uLook;
+        float d = length(e * float2(0.78, 1.25)) - 0.0165;
+        float px = max(uPx, 0.003);
+        float open = smoothstep(0.05, 0.4, c.x < 0.0 ? uEyes.x : uEyes.y);
+        return ((mix(hot, float3(1.0), 0.35) * (1.0 - smoothstep(-px, px, d)) + hot * 0.55 * exp(-max(d, 0.0) * 60.0)) * open + hot * 0.05) * uFace.z;
+    }
+    if (id == ID_HELM) return hot * 1.1 * uFace.x * (1.0 - smoothstep(-0.003, 0.002, grille(c)));
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.52); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val BREAKWATER = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE BREAKWATER - a storm guardian: someone who stands where the weather
+// lands. Slate plate edged in copper, conductor blades on the shoulders, copper
+// coils round the gauntlets, and the storm's own light running through them.
+// The orb sits between the hands, where the arc would be.
+// uFx: x the charge in the gauntlets, y the arc from hand to hand (0 none), z the light on the blades.
+const int MARCH_STEPS = 32;
+const float ID_PLATE = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_COPPER = 4.0;
+const float ID_CLOTH = 5.0;
+const float ID_ARC = 6.0;
+const float3 SLATE = float3(0.036, 0.050, 0.070);
+const float3 COPPER = float3(0.430, 0.150, 0.055);
+const float3 CLOTH = float3(0.014, 0.017, 0.024);
+const float3 CROP = float3(0.012, 0.009, 0.008);
+// A head nearer a real one's size than the others': the face is worked out large and drawn at this.
+const float HS = 0.84;
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+// ---- the seven people: the head's shape, and a face painted once a pixel ----
+// Eyes, brows and mouth are painted in material(), not built into map().
+float noseEars(float d, float3 c) {
+    d = min(d, egg(float3(abs(c.x) - 0.178, c.y + 0.020, c.z - 0.008), float3(50.0, 24.0, 35.0), 0.021));
+    return melt(d, egg(c - float3(0.0, -0.035, -0.200), float3(34.5, 17.9, 27.8), 0.030), 0.035);
+}
+float headShape(float3 c) {
+    float d = egg(c, float3(5.556, 4.717, 5.128), 0.185);
+    d = melt(d, egg(c - float3(0.0, -0.125, -0.050), float3(7.813, 10.0, 8.0), 0.112), 0.07);
+    return noseEars(d, c);
+}
+const float EYE_X = 0.073;
+const float EYE_Y = 0.010;
+// Returns the colour and the lighting code for common_tail.sksl.
+float4 humanFace(float3 c, float3 skin, float3 iris, float3 hair, float3 lip) {
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float front = smoothstep(-0.05, -0.10, c.z);
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float px = max(uPx / max(uZoom, 0.1) * 0.8, 0.0025);
+    float4 o = float4(skin, -0.75);
+    // A little warmth over the cheeks and nose, a little shade round the eyes.
+    float2 q = float2(abs(c.x), c.y);
+    o.rgb *= 1.0 + 0.16 * exp(-220.0 * dot(q - float2(0.095, -0.055), q - float2(0.095, -0.055)));
+    float2 e = float2(q.x - EYE_X, c.y - EYE_Y);
+    o.rgb *= 1.0 - 0.34 * front * exp(-330.0 * dot(e, e * float2(0.8, 1.5)));
+    // The eye: an almond between two arcs, its upper edge the lid.
+    float hw = 0.043;
+    float arch = max(1.0 - sq(e.x / hw), 0.0);
+    float tilt = 0.10 * e.x;
+    float top = 0.0265 * open * arch + tilt - 0.35 * uEyes.w * e.x;
+    float bot = -0.0185 * (0.35 + 0.65 * open) * arch + tilt;
+    top = max(top, bot);
+    float ins = min(min(top - e.y, e.y - bot), (hw - abs(e.x)) * 0.8);
+    float white = smoothstep(-px, px, ins) * front * smoothstep(0.02, 0.14, open);
+    float2 g = float2(c.x - side * EYE_X, e.y - 0.003) - float2(0.013, 0.009) * uLook;
+    float r = length(g);
+    float3 eye = float3(0.62, 0.60, 0.57) * (0.70 + 0.30 * smoothstep(0.0, 0.016, top - e.y));
+    eye = mix(eye, iris * (0.45 + 0.9 * smoothstep(0.022, 0.010, r)), 1.0 - smoothstep(0.0215 - px, 0.0215 + px, r));
+    eye = mix(eye, float3(0.004), 1.0 - smoothstep(0.0105 - px, 0.0105 + px, r));
+    o = mix(o, float4(eye, 0.8), white);
+    // The lid's dark edge, and the fold above it.
+    float w = 0.0026 + 0.4 * px;
+    float lash = (1.0 - smoothstep(w, w + px * 1.5, abs(e.y - top))) * step(abs(e.x), hw + 0.003) * front;
+    o = mix(o, float4(float3(0.010, 0.007, 0.006), -0.9), lash);
+    float fold = (1.0 - smoothstep(0.001, 0.005, abs(e.y - 0.0365 * arch - tilt + 0.004))) * step(abs(e.x), hw) * front;
+    o.rgb *= 1.0 - 0.28 * fold;
+    // The brow: thick at the nose, thin at the temple.
+    float bx = clamp((q.x - 0.030) / 0.092, 0.0, 1.0);
+    float by = 0.058 + 0.018 * uEyes.z + 0.030 * bx * (1.0 - bx) * 1.6 - 0.006 * bx + 0.055 * uEyes.w * (0.5 - bx);
+    float bt = 0.0125 * (1.0 - 0.62 * bx);
+    float bd = length(float2(q.x - 0.030 - 0.092 * bx, c.y - by)) - bt;
+    o = mix(o, float4(hair, 0.0), (1.0 - smoothstep(-px, px, bd)) * front);
+    // The mouth: firm lips; the line between them opens with the voice.
+    float2 m = float2(q.x, c.y + 0.122);
+    float mw = 0.050 * (1.0 + 0.16 * uFace.y);
+    float ma = max(1.0 - sq(m.x / mw), 0.0);
+    float mo = 0.030 * uFace.x * sqrt(ma);
+    float my = m.y - (0.004 + 0.010 * max(uFace.y, 0.0)) * (1.0 - ma) + 0.004 * max(uFace.y, 0.0) + 0.10 * uEyes.w * (1.0 - ma) * 0.30;
+    float up = mo * 0.35 + 0.011 * ma;
+    float dn = -mo - 0.015 * ma;
+    float lips = smoothstep(-px, px, min(up - my, my - dn)) * front * step(m.x, mw);
+    o = mix(o, float4(lip, 0.12), lips * 0.85);
+    float gap = smoothstep(-px, px, min(mo * 0.35 - my, my + mo)) * step(m.x, mw * 0.96) * front * smoothstep(0.02, 0.10, uFace.x);
+    float3 inm = mix(float3(0.030, 0.006, 0.006), float3(0.45, 0.42, 0.38), smoothstep(-0.004, 0.004, my - mo * 0.35 + 0.008) * smoothstep(0.25, 0.6, uFace.x));
+    o = mix(o, float4(inm, -1.6), gap);
+    float ln = (1.0 - smoothstep(0.0022, 0.0022 + px * 1.5, abs(my))) * step(m.x, mw) * front * (1.0 - smoothstep(0.02, 0.12, uFace.x));
+    o.rgb = mix(o.rgb, float3(0.020, 0.007, 0.006), ln * 0.9);
+    return o;
+}
+// The catchlight, on top of the lighting.
+float3 eyeLight(float3 c) {
+    if (c.z > -0.10) return float3(0.0);
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float2 g = float2(c.x - side * EYE_X, c.y - EYE_Y - 0.003) - float2(0.013, 0.009) * uLook;
+    float px = max(uPx * 0.8, 0.002);
+    float k = (1.0 - smoothstep(0.0055 - px, 0.0055 + px, length(g - float2(-0.007, 0.008)))) * smoothstep(0.45, 0.7, open);
+    float ring = (1.0 - smoothstep(0.0, 0.007, abs(length(g) - 0.0155))) * smoothstep(0.3, 0.7, open) * smoothstep(0.0, 0.012, 0.022 * open - g.y);
+    return float3(0.9) * k + toLinear(uHot) * 0.10 * ring * uFace.z;
+}
+
+float partHead(float3 c) {
+    // A square jaw, and the neck, wide as the jaw.
+    float d = melt(egg(c, float3(5.556, 4.717, 5.128), 0.185), box(c - float3(0.0, -0.138, -0.050), float3(0.067, 0.030, 0.060), 0.055), 0.07);
+    d = noseEars(d, c);
+    return melt(d, pole(c - float3(0.0, 0.0, 0.037), -0.36, -0.16) - 0.112, 0.03);
+}
+float partHair(float3 c) {
+    // Cropped close, squared a little at the top.
+    float d = melt(egg(c - float3(0.0, 0.024, 0.018), float3(5.263, 4.673, 4.95), 0.19),
+                   box(c - float3(0.0, 0.175, 0.0), float3(0.090, 0.002, 0.102), 0.048), 0.06);
+    return max(d, 0.004 - 0.62 * c.y - 0.46 * c.z);
+}
+float partPlate(float3 b) {
+    float x = abs(b.x);
+    // The breastplate, with a keel down the middle and a cut under the ribs.
+    float d = melt(egg(b - float3(0.0, 1.060, 0.0), float3(3.817, 5.0, 6.329 - 0.2403 * uFace.w), 0.158),
+                   line(b - float3(0.0, 1.170, -0.105), float4(0.0, -0.205, -0.03, 23.3)) - 0.034, 0.05);
+    d = max(d, 0.905 + 0.30 * x - b.y);
+    // Shoulders: three plates, one over another.
+    float3 q = float3(x - 0.318, b.y - 1.165, b.z);
+    float a = 0.42 * q.x + q.y;
+    d = min(d, max(egg(q, float3(8.929, 10.2, 8.929), 0.098) + 0.0035 + 0.0035 * clamp(3.0 * sin(a * 90.0), -1.0, 1.0), -0.060 - a));
+    // Hip plates, shins, knees and boots.
+    d = min(d, box(float3(x - 0.2572 + 0.16 * b.y, b.y - 0.660, b.z + 0.040), float3(0.036, 0.062, 0.062), 0.030));
+    d = min(d, max(egg(float3(x - 0.106, b.y - 0.310, b.z - 0.004), float3(11.63, 4.348, 10.64), 0.086), 0.125 - b.y));
+    d = min(d, egg(float3(x - 0.104, b.y - 0.455, b.z + 0.050), float3(17.86, 16.67, 21.74), 0.046));
+    return min(d, egg(float3(x - 0.116, b.y - 0.052, b.z + 0.050), float3(14.29, 15.15, 7.042), 0.066));
+}
+// The nearer forearm: a gauntlet with four turns of copper round it.
+float partGaunt(float3 b) {
+    bool l = b.x < 0.0;
+    float4 f = l ? uForeL : uForeR;
+    b -= l ? uElL : uElR;
+    float t = clamp(dot(b, f.xyz) * f.w, 0.158, 0.974);
+    return length(b - f.xyz * t) - 0.058 - 0.014 * smoothstep(0.816, 0.974, t) - 0.011 * smoothstep(0.55, 0.95, sin(t * 31.92)) * step(abs(t - 0.592), 0.329);
+}
+float coilAt(float3 b, float3 e, float3 h) {
+    float3 ax = h - e;
+    float k = clamp(dot(b - e, ax) / dot(ax, ax), 0.0, 1.0);
+    return smoothstep(0.50, 0.62, sin(k * 42.0)) * step(0.20, k) * step(k, 0.70) * step(length(b - e - ax * k), 0.080);
+}
+float partCopper(float3 b) {
+    float x = abs(b.x);
+    // The collar, the belt, and two swept blades on each shoulder: the storm's way in.
+    float d = length(float2(length(float2(0.92 * b.x, b.z - 0.010)) - 0.128, 1.3 * (b.y - 1.238 + 0.18 * b.z))) - 0.024;
+    d = min(d, 0.78 * max(abs(length(float2(b.x, 1.24 * b.z)) - 0.206) - 0.014, abs(b.y - 0.775) - 0.024) - 0.006);
+    float2 t = float2(x - 0.352, b.y - 1.300);
+    float y = 0.921 * t.y + 0.389 * t.x;
+    d = min(d, egg(float3(0.921 * t.x - 0.389 * t.y, y, b.z - 0.060 - 0.62 * y), float3(71.43, 7.812, 20.0), 0.014));
+    t = float2(x - 0.418, b.y - 1.235);
+    y = 0.764 * t.y + 0.644 * t.x;
+    return min(d, egg(float3(0.764 * t.x - 0.644 * t.y, y, b.z - 0.050 - 0.62 * y), float3(83.33, 11.36, 25.0), 0.012));
+}
+float partCloth(float3 b) {
+    float d = melt(egg(b - float3(0.0, 0.860, 0.0), float3(5.102, 6.25, 8.197), 0.122), egg(b - float3(0.0, 0.720, 0.0), float3(5.814, 11.11, 9.259), 0.09), 0.05);
+    d = melt(d, line(float3(abs(b.x) - 0.088, b.y - 0.690, b.z), float4(0.016, -0.29, 0.0, 11.85)) - 0.082, 0.03);
+    // The nearer upper arm, and the gloves.
+    bool l = b.x < 0.0;
+    return min(d, min(line(b - (l ? uElL : uElR), l ? uUpL : uUpR) - 0.066, handAt(b, 1.34) - 0.0027));
+}
+// The arc: a thread of light that never lies still.
+float partArc(float3 b) {
+    if (uFx.y < 0.03) return 9.0;
+    b -= uHandL.xyz;
+    float k = clamp(dot(b, uMid.xyz) / dot(uMid.xyz, uMid.xyz), 0.0, 1.0);
+    float w = 0.050 * sin(3.14159 * k);
+    float2 o = w * float2(sin(k * 17.0 + uTime * 23.4) + 0.6 * sin(k * 39.0 - uTime * 31.2), 0.7 * sin(k * 23.0 - uTime * 27.3));
+    return (length(b - uMid.xyz * k - float3(0.0, o)) - 0.0070 * uFx.y) * 0.5;
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = (toHead(p) - HC) / HS;
+    float d = min(min(partPlate(b), partGaunt(b)), min(partCopper(b), partCloth(b)));
+    return min(min(d, min(partHead(c), partHair(c)) * HS), min(partArc(b), orbDist(p)));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = (toHead(p) - HC) / HS;
+    float best = min(partPlate(b), partGaunt(b));
+    float id = ID_PLATE;
+    float d = partCopper(b);
+    if (d < best) { best = d; id = ID_COPPER; }
+    d = partCloth(b);
+    if (d < best) { best = d; id = ID_CLOTH; }
+    d = partHead(c) * HS;
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c) * HS;
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partArc(b);
+    if (d < best) { best = d; id = ID_ARC; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 1.04, 0.0), float3(4.0, 5.0, 6.897), 0.145), egg(toHead(p) - HC, float3(6.667, 5.556, 6.25), 0.15)), armAt(b, 0.080, 0.056));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.22 * uHeadR1, 0.29);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 1.12, 0.0)), 0.54);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.72, 0.0)), 0.44);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.28, 0.0)), 0.38);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.17));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = (toHead(pos) - HC) / HS;
+    if (id == ID_ARC) return float4(float3(0.02), -0.9);
+    if (id == ID_COPPER) return float4(COPPER * (0.85 + 0.15 * sin(b.y * 60.0 + b.x * 20.0)), 0.90);
+    if (id == ID_HAIR) return float4(CROP * (0.8 + 0.5 * sin(c.x * 170.0) * sin(c.y * 150.0) * sin(c.z * 170.0)), 0.0);
+    if (id == ID_CLOTH) {
+        float rib = 0.75 + 0.25 * sin(b.y * 150.0);
+        return float4(CLOTH * rib * 1.4, 0.10);
+    }
+    if (id == ID_SKIN) {
+        if (c.y < -0.235) return float4(uSkin * 0.92, -0.75);
+        float4 o = humanFace(c, uSkin, float3(0.120, 0.055, 0.020), CROP, uLip);
+        // A day's growth along the jaw, clear of the mouth.
+        float j = smoothstep(-0.070, -0.115, c.y - 0.35 * max(abs(c.x) - 0.085, 0.0)) * smoothstep(0.034, 0.052, length(float2(c.x * 0.75, c.y + 0.124)));
+        o.rgb = mix(o.rgb, CROP * 1.6, 0.42 * j * smoothstep(0.05, 0.00, c.z));
+        return o;
+    }
+    // Plate: brushed slate, copper along the edges and down the coils.
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float3 a = SLATE * (0.94 + 0.08 * sin(b.y * 23.0 + b.x * 31.0) + 0.10 * felt(pos * 0.5));
+    float cu = max(coilAt(b, uElL, uHandL.xyz), coilAt(b, uElR, uHandR.xyz));
+    if (s.x < 0.255 && b.y > 0.86) {
+        float v = abs(b.y - 1.055 - 0.62 * s.x) - 0.0065;                   // a copper lead from each shoulder to the keel
+        v = max(v, 0.052 - s.x);
+        v = min(v, abs(b.y - 0.922 - 0.30 * s.x) - 0.0080);                 // and its lower edge
+        cu = max(cu, (1.0 - smoothstep(0.0, 0.003, v)) * step(b.z, 0.02));
+    }
+    float e = 0.42 * (s.x - 0.318) + b.y - 1.165;
+    if (s.x > 0.225 && b.y > 1.02) cu = max(cu, 1.0 - smoothstep(0.0, 0.004, abs(e + 0.050) - 0.007));
+    if (b.y < 0.46 && b.y > 0.12) cu = max(cu, 1.0 - smoothstep(0.0, 0.003, abs(b.y - 0.150) - 0.010));
+    return float4(mix(a, COPPER, cu), 0.62 + 0.25 * cu);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 b = toBody(pos);
+    if (id == ID_ARC) return mix(hot, float3(1.0), 0.65) * 2.4;
+    if (id == ID_SKIN) return eyeLight((toHead(pos) - HC) / HS);
+    if (id == ID_COPPER) {
+        float t = min(length(float3(abs(b.x), b.y, b.z) - float3(0.410, 1.435, 0.100)), length(float3(abs(b.x), b.y, b.z) - float3(0.480, 1.310, 0.075)));
+        return mix(hot, float3(1.0), 0.35) * uFx.z * exp(-t * 17.0) * 1.2;
+    }
+    if (id == ID_PLATE || id == ID_CLOTH) {
+        // Thin forks of light creep along the gauntlets.
+        float3 e = b.x < 0.0 ? uElL : uElR;
+        float3 h = b.x < 0.0 ? uHandL.xyz : uHandR.xyz;
+        float3 ax = h - e;
+        float k = dot(b - e, ax) / dot(ax, ax);
+        float r = length(b - e - ax * k);
+        if (k < 0.05 || k > 1.35 || r > 0.115) return float3(0.0);
+        float an = atan(dot(b - e, cross(normalize(ax), float3(0.0, 0.0, 1.0))), dot(b - e, float3(0.0, 0.0, 1.0)));
+        float v = sin(an * 3.0 + 9.0 * k + 2.2 * sin(k * 21.0 + uTime * 5.2) + uTime * 2.6) + 0.55 * sin(k * 47.0 - uTime * 11.7 + an * 2.0);
+        float l = 1.0 - smoothstep(0.02, 0.16, abs(v));
+        float fl = 0.55 + 0.45 * sin(uTime * 13.0 + k * 8.0);
+        return mix(hot, float3(1.0), 0.45) * l * uFx.x * fl;
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.48); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val KEYSTONE = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE KEYSTONE - a veteran who holds things up. Older and stern: iron-grey hair
+// swept back, a close beard, a long charcoal coat worn at the edges. Weight
+// does as it is told near these hands: broken stone hangs round them, and the
+// plumb bob at the chest does not always hang down. The orb floats among the stones.
+// uFx: x the stones' turn, y how far out they stand, z the plumb bob's rise (0 hangs, 1 stands up), w the hair's height (0 under a hat).
+const int MARCH_STEPS = 27;
+const float ID_COAT = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_STONE = 4.0;
+const float ID_BRASS = 5.0;
+const float ID_LEG = 6.0;
+const float ID_HAND = 7.0;
+const float3 CHAR = float3(0.030, 0.031, 0.036);
+const float3 LINING = float3(0.150, 0.050, 0.022);
+const float3 IRON = float3(0.150, 0.150, 0.155);
+const float3 ROCK = float3(0.150, 0.135, 0.120);
+const float3 BRASS = float3(0.330, 0.200, 0.065);
+const float HS = 0.84;
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+// ---- the seven people: the head's shape, and a face painted once a pixel ----
+// Eyes, brows and mouth are painted in material(), not built into map().
+float noseEars(float d, float3 c) {
+    d = min(d, egg(float3(abs(c.x) - 0.178, c.y + 0.020, c.z - 0.008), float3(50.0, 24.0, 35.0), 0.021));
+    return melt(d, egg(c - float3(0.0, -0.035, -0.200), float3(34.5, 17.9, 27.8), 0.030), 0.035);
+}
+float headShape(float3 c) {
+    float d = egg(c, float3(5.556, 4.717, 5.128), 0.185);
+    d = melt(d, egg(c - float3(0.0, -0.125, -0.050), float3(7.813, 10.0, 8.0), 0.112), 0.07);
+    return noseEars(d, c);
+}
+const float EYE_X = 0.073;
+const float EYE_Y = 0.010;
+// Returns the colour and the lighting code for common_tail.sksl.
+float4 humanFace(float3 c, float3 skin, float3 iris, float3 hair, float3 lip) {
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float front = smoothstep(-0.05, -0.10, c.z);
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float px = max(uPx / max(uZoom, 0.1) * 0.8, 0.0025);
+    float4 o = float4(skin, -0.75);
+    // A little warmth over the cheeks and nose, a little shade round the eyes.
+    float2 q = float2(abs(c.x), c.y);
+    o.rgb *= 1.0 + 0.16 * exp(-220.0 * dot(q - float2(0.095, -0.055), q - float2(0.095, -0.055)));
+    float2 e = float2(q.x - EYE_X, c.y - EYE_Y);
+    o.rgb *= 1.0 - 0.34 * front * exp(-330.0 * dot(e, e * float2(0.8, 1.5)));
+    // The eye: an almond between two arcs, its upper edge the lid.
+    float hw = 0.043;
+    float arch = max(1.0 - sq(e.x / hw), 0.0);
+    float tilt = 0.10 * e.x;
+    float top = 0.0265 * open * arch + tilt - 0.35 * uEyes.w * e.x;
+    float bot = -0.0185 * (0.35 + 0.65 * open) * arch + tilt;
+    top = max(top, bot);
+    float ins = min(min(top - e.y, e.y - bot), (hw - abs(e.x)) * 0.8);
+    float white = smoothstep(-px, px, ins) * front * smoothstep(0.02, 0.14, open);
+    float2 g = float2(c.x - side * EYE_X, e.y - 0.003) - float2(0.013, 0.009) * uLook;
+    float r = length(g);
+    float3 eye = float3(0.62, 0.60, 0.57) * (0.70 + 0.30 * smoothstep(0.0, 0.016, top - e.y));
+    eye = mix(eye, iris * (0.45 + 0.9 * smoothstep(0.022, 0.010, r)), 1.0 - smoothstep(0.0215 - px, 0.0215 + px, r));
+    eye = mix(eye, float3(0.004), 1.0 - smoothstep(0.0105 - px, 0.0105 + px, r));
+    o = mix(o, float4(eye, 0.8), white);
+    // The lid's dark edge, and the fold above it.
+    float w = 0.0026 + 0.4 * px;
+    float lash = (1.0 - smoothstep(w, w + px * 1.5, abs(e.y - top))) * step(abs(e.x), hw + 0.003) * front;
+    o = mix(o, float4(float3(0.010, 0.007, 0.006), -0.9), lash);
+    float fold = (1.0 - smoothstep(0.001, 0.005, abs(e.y - 0.0365 * arch - tilt + 0.004))) * step(abs(e.x), hw) * front;
+    o.rgb *= 1.0 - 0.28 * fold;
+    // The brow: thick at the nose, thin at the temple.
+    float bx = clamp((q.x - 0.030) / 0.092, 0.0, 1.0);
+    float by = 0.058 + 0.018 * uEyes.z + 0.030 * bx * (1.0 - bx) * 1.6 - 0.006 * bx + 0.055 * uEyes.w * (0.5 - bx);
+    float bt = 0.0125 * (1.0 - 0.62 * bx);
+    float bd = length(float2(q.x - 0.030 - 0.092 * bx, c.y - by)) - bt;
+    o = mix(o, float4(hair, 0.0), (1.0 - smoothstep(-px, px, bd)) * front);
+    // The mouth: firm lips; the line between them opens with the voice.
+    float2 m = float2(q.x, c.y + 0.122);
+    float mw = 0.050 * (1.0 + 0.16 * uFace.y);
+    float ma = max(1.0 - sq(m.x / mw), 0.0);
+    float mo = 0.030 * uFace.x * sqrt(ma);
+    float my = m.y - (0.004 + 0.010 * max(uFace.y, 0.0)) * (1.0 - ma) + 0.004 * max(uFace.y, 0.0) + 0.10 * uEyes.w * (1.0 - ma) * 0.30;
+    float up = mo * 0.35 + 0.011 * ma;
+    float dn = -mo - 0.015 * ma;
+    float lips = smoothstep(-px, px, min(up - my, my - dn)) * front * step(m.x, mw);
+    o = mix(o, float4(lip, 0.12), lips * 0.85);
+    float gap = smoothstep(-px, px, min(mo * 0.35 - my, my + mo)) * step(m.x, mw * 0.96) * front * smoothstep(0.02, 0.10, uFace.x);
+    float3 inm = mix(float3(0.030, 0.006, 0.006), float3(0.45, 0.42, 0.38), smoothstep(-0.004, 0.004, my - mo * 0.35 + 0.008) * smoothstep(0.25, 0.6, uFace.x));
+    o = mix(o, float4(inm, -1.6), gap);
+    float ln = (1.0 - smoothstep(0.0022, 0.0022 + px * 1.5, abs(my))) * step(m.x, mw) * front * (1.0 - smoothstep(0.02, 0.12, uFace.x));
+    o.rgb = mix(o.rgb, float3(0.020, 0.007, 0.006), ln * 0.9);
+    return o;
+}
+// The catchlight, on top of the lighting.
+float3 eyeLight(float3 c) {
+    if (c.z > -0.10) return float3(0.0);
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float2 g = float2(c.x - side * EYE_X, c.y - EYE_Y - 0.003) - float2(0.013, 0.009) * uLook;
+    float px = max(uPx * 0.8, 0.002);
+    float k = (1.0 - smoothstep(0.0055 - px, 0.0055 + px, length(g - float2(-0.007, 0.008)))) * smoothstep(0.45, 0.7, open);
+    float ring = (1.0 - smoothstep(0.0, 0.007, abs(length(g) - 0.0155))) * smoothstep(0.3, 0.7, open) * smoothstep(0.0, 0.012, 0.022 * open - g.y);
+    return float3(0.9) * k + toLinear(uHot) * 0.10 * ring * uFace.z;
+}
+
+float partHead(float3 c) {
+    float d = melt(egg(c, float3(5.556, 4.717, 5.128), 0.185), box(c - float3(0.0, -0.135, -0.045), float3(0.056, 0.030, 0.054), 0.060), 0.07);
+    d = noseEars(d, c);
+    return melt(d, pole(c - float3(0.0, 0.0, 0.037), -0.36, -0.16) - 0.104, 0.03);
+}
+float partHair(float3 c) {
+    // Swept straight back from high temples; the beard follows the jaw.
+    float x = abs(c.x);
+    float d = egg(c - float3(0.0, 0.040 + 0.016 * uFx.w, 0.040), float3(5.208, 4.90 - 0.40 * uFx.w, 4.854), 0.192) + 0.0045 * sin(c.x * 120.0 + 14.0 * c.z);
+    d = carve(d, 0.092 - 0.80 * c.y - 0.42 * c.z + 0.30 * clamp(x - 0.045, 0.0, 0.055) - 0.95 * max(x - 0.105, 0.0), 0.014);
+    float b = melt(egg(c - float3(0.0, -0.140, -0.052), float3(7.143, 8.929, 6.849), 0.112) + 0.004 * sin(c.x * 95.0) * sin(c.y * 70.0),
+                   egg(float3(x - 0.166, c.y + 0.030, c.z + 0.032), float3(38.46, 10.87, 25.0), 0.026), 0.03);
+    b = max(b, max(c.y + 0.064 - 1.15 * max(x - 0.082, 0.0), 0.034 - length(float2(c.x * 0.66, c.y * 1.35 + 0.1674))));
+    return min(d, b);
+}
+float partCoat(float3 b) {
+    float x = abs(b.x);
+    float d = melt(egg(b - float3(0.0, 1.050, 0.0), float3(3.876, 5.128, 6.329 - 0.2403 * uFace.w), 0.158), egg(float3(x - 0.215, b.y - 1.130, b.z), float3(9.091, 12.5, 9.524), 0.08), 0.05);
+    d = melt(d, egg(b - float3(0.0, 0.850, 0.0), float3(5.208, 6.25, 7.143), 0.14), 0.07);
+    // The skirts: long, open in front, a little ragged at the hem.
+    float u = clamp(1.2286 - b.y * 1.4286, 0.0, 1.0);
+    float a = atan(b.x, -b.z);
+    float k = abs(length(float2(b.x, 1.12 * b.z)) - 0.186 - (0.110 + 0.012 * sin(a * 7.0 + 1.0)) * u) - 0.013;
+    k = carve(k, max(max(b.y - 0.880, 0.165 + 0.010 * sin(a * 23.0) - b.y), 0.012 + 0.150 * u - max(x, b.z + 0.02)), 0.02);
+    d = melt(d, k * 0.80, 0.016);
+    // A collar that stands, open at the throat.
+    k = abs(length(float2(0.95 * b.x, b.z - 0.016)) + 0.1408 - 0.22 * b.y) - 0.013;
+    return min(d, carve(k, max(abs(b.y - 1.245) - 0.062, 0.050 - max(x, b.z + 0.060)), 0.015) * 0.85);
+}
+float partArms(float3 b) {
+    // The nearer arm, with a turned-back cuff.
+    bool l = b.x < 0.0;
+    float4 f = l ? uForeL : uForeR;
+    b -= l ? uElL : uElR;
+    float t = clamp(dot(b, f.xyz) * f.w, 0.0, 1.0);
+    return melt(line(b, l ? uUpL : uUpR) - 0.074, length(b - f.xyz * t) - 0.062 - 0.018 * smoothstep(0.76, 0.79, t), 0.05);
+}
+float partLegs(float3 b) {
+    b.x = abs(b.x) - 0.106;
+    return min(pole(b, 0.100, 0.720) - 0.079, max(egg(b - float3(0.012, 0.054, -0.050), float3(14.29, 15.15, 7.042), 0.066), -b.y));
+}
+// Five stones round the nearer hand, no two alike, turning slowly.
+float partStones(float3 b) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    b -= (l ? uHandL : uHandR).xyz;
+    float d = length(b) - 0.27;
+    if (d > 0.08) return d;
+    b.y -= 0.02 - 0.30 * b.z;
+    float a = (atan(b.x, b.z) + (l ? -uFx.x : uFx.x)) * 0.7957747;
+    float i = floor(a + 0.5);
+    a = (a - i) * 1.2566371;
+    i -= 5.0 * floor(i / 5.0);
+    float h = fract(sin(i * 12.7 + (l ? 1.0 : 4.0)) * 43.7);
+    float g = fract(h * 17.3);
+    d = length(b.xz);
+    float3 q = float3(d * sin(a), b.y - (h - 0.5) * 0.150 - 0.012 * sin(uTime * 1.3 + i * 2.0), d * cos(a) - 0.105 - 0.070 * uFx.y);
+    q.xy = float2(0.80 * q.x + 0.60 * q.y, 0.80 * q.y - 0.60 * q.x);
+    return max(box(q, float3(0.012 + 0.017 * g, 0.009 + 0.015 * h, 0.011 + 0.010 * g), 0.006), dot(q, float3(0.57, 0.62, 0.54)) - 0.0182 - 0.0119 * g) * 0.62;
+}
+float partBrass(float3 b) {
+    // The buckle, and the plumb bob on its cord.
+    float y = abs(b.y - 0.800);
+    float d = max(box(float3(b.x, y, b.z + 0.158), float3(0.034, 0.028, 0.006), 0.006), 0.018 - max(abs(b.x) - 0.004, y));
+    float a = 3.02 * uFx.z;
+    b -= float3(0.0, 1.150, -0.158);
+    b.yz = float2(cos(a) * b.y + sin(a) * b.z, cos(a) * b.z - sin(a) * b.y);
+    return min(d, min(max(length(b.xz) - 0.020 * clamp((b.y + 0.170) * 22.0, 0.0, 1.0), abs(b.y + 0.140) - 0.032) * 0.8, pole(b, -0.110, 0.0) - 0.0035));
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = (toHead(p) - HC) / HS;
+    float d = min(melt(partCoat(b), partArms(b), 0.02), min(partLegs(b), min(partBrass(b), handAt(b, 1.30))));
+    return min(min(d, min(partHead(c), partHair(c)) * HS), min(partStones(b), orbDist(p)));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = (toHead(p) - HC) / HS;
+    float best = min(partCoat(b), partArms(b));
+    float id = ID_COAT;
+    float d = partLegs(b);
+    if (d < best) { best = d; id = ID_LEG; }
+    d = partBrass(b);
+    if (d < best) { best = d; id = ID_BRASS; }
+    d = handAt(b, 1.30);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = partHead(c) * HS;
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c) * HS;
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partStones(b);
+    if (d < best) { best = d; id = ID_STONE; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 1.03, 0.0), float3(4.082, 5.263, 6.897), 0.145), egg(toHead(p) - HC, float3(6.667, 5.405, 6.25), 0.15)), armAt(b, 0.074, 0.062));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.22 * uHeadR1, 0.29);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 1.02, 0.0)), 0.44);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.40, 0.0)), 0.46);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.28));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = (toHead(pos) - HC) / HS;
+    if (id == ID_HAND) return float4(skinHand(b, n), -0.72);
+    if (id == ID_BRASS) return float4(b.y > 1.17 || (b.y > 1.045 && b.z < -0.150 && uFx.z < 0.05 && length(b.xz - float2(0.0, -0.158)) < 0.006) ? float3(0.10, 0.06, 0.03) : BRASS, 0.85);
+    if (id == ID_LEG) return float4(b.y < 0.330 ? float3(0.040, 0.022, 0.014) : float3(0.022, 0.021, 0.022), b.y < 0.330 ? 0.35 : 0.0);
+    if (id == ID_STONE) return float4(ROCK * (0.75 + 0.45 * sin(b.x * 170.0) * sin(b.y * 150.0 + 1.0) * sin(b.z * 190.0)), 0.05);
+    if (id == ID_HAIR) {
+        // Darker at the root, silver at the temples and chin.
+        float st = 0.5 + 0.5 * sin(c.x * 210.0 + 26.0 * c.z + 8.0 * c.y);
+        float sil = max(smoothstep(0.110, 0.170, abs(c.x)) * step(-0.05, c.y), smoothstep(-0.150, -0.215, c.y));
+        return float4(mix(IRON * (0.42 + 0.40 * st), IRON * (1.9 + 0.6 * st), 0.70 * sil), 0.12);
+    }
+    if (id == ID_SKIN) {
+        if (c.y < -0.235) return float4(uSkin * 0.92, -0.75);
+        float4 o = humanFace(c, uSkin, float3(0.070, 0.090, 0.090), IRON * 0.55, uLip);
+        // Years: lines over the brow, by the eyes, and beside the mouth.
+        float x = abs(c.x);
+        float ln = abs(c.y - 0.112 - 0.010 * cos(x * 30.0)) + 0.6 * max(x - 0.075, 0.0);
+        ln = min(ln, abs(c.y - 0.136 - 0.008 * cos(x * 34.0)) + 0.6 * max(x - 0.060, 0.0));
+        ln = min(ln, length(float2(max(abs(c.y - 0.080) - 0.012, 0.0), x - 0.012)));
+        ln = min(ln, length(float2(max(abs(c.y + 0.070) - 0.026, 0.0), x - 0.050 + 0.42 * (c.y + 0.070))));
+        o.rgb *= 1.0 - 0.30 * (1.0 - smoothstep(0.0012, 0.0055, ln)) * smoothstep(-0.05, -0.10, c.z);
+        return o;
+    }
+    // The coat: heavy wool, two rows of buttons, wide lapels, burnt orange inside.
+    float3 a = CHAR * (0.90 + 0.14 * sin(pos.x * 400.0) * sin(pos.y * 420.0) * smoothstep(0.008, 0.003, uPx));
+    float on0 = step(partCoat(b), partArms(b));
+    float f = step(b.z, 0.0) * on0;
+    float x = abs(b.x);
+    float g = 0.0;
+    if (b.y > 0.86 && b.y < 1.215) {
+        float lap = 0.030 + 0.62 * (b.y - 0.985);                            // the lapels' outer edge
+        float inn = 0.36 * (b.y - 1.045);                                    // the shirt between them
+        float on = step(0.985, b.y);
+        a = mix(a, float3(0.085, 0.082, 0.080), f * on * step(x, inn));
+        a = mix(a, CHAR * 1.9, f * on * (1.0 - step(x, inn)) * step(x, min(lap, 0.135)));
+        a *= 1.0 - 0.55 * f * on * (1.0 - smoothstep(0.0015, 0.0045, abs(x - min(lap, 0.135))));
+        float2 bt = float2(x - 0.066, (fract((b.y - 0.845) / 0.066) - 0.5) * 0.066);
+        g = f * step(b.y, 0.990) * (1.0 - smoothstep(0.0095, 0.0115, length(bt)));
+    }
+    a = mix(a, BRASS, g);
+    // Seen from within, the skirts and the collar show their lining.
+    float in0 = step(length(b.xz * float2(1.0, 1.12)), 0.180 + 0.110 * clamp((0.860 - b.y) / 0.700, 0.0, 1.0)) * step(b.y, 0.74);
+    in0 = max(in0, step(1.200, b.y) * step(length(b.xz * float2(0.95, 1.0) - float2(0.0, 0.016)), 0.132 + 0.22 * (b.y - 1.240)));
+    a = mix(a, LINING, in0 * on0);
+    // Worn pale at the hem.
+    a += 0.020 * smoothstep(0.26, 0.17, b.y) * (0.5 + 0.5 * sin(atan(b.x, b.z) * 31.0));
+    return float4(a, 0.8 * g);
+}
+float3 sparkle(float id, float3 pos) {
+    if (id == ID_SKIN) return eyeLight((toHead(pos) - HC) / HS);
+    if (id != ID_STONE) return float3(0.0);
+    // Light in the breaks of the stone, brighter the farther out they stand.
+    float3 b = toBody(pos);
+    float v = abs(sin(b.x * 70.0 + 3.0 * sin(b.y * 60.0)) + 0.7 * sin(b.z * 80.0 + b.y * 40.0));
+    return toLinear(uHot) * (0.12 + 0.75 * uFx.y) * (1.0 - smoothstep(0.03, 0.22, v));
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.50); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val DIVER = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE DIVER - an old deep-sea suit: a riveted copper helmet with a round
+// window, a canvas suit, a lead belt and boots of lead. Two lights look out of
+// the dark behind the glass. The orb is the flame of the lantern they carry.
+// uFx: x the lantern's swing, y the bubbles, z the lamp's own glow.
+const int MARCH_STEPS = 32;
+const float ID_SUIT = 1.0;
+const float ID_BRASS = 2.0;
+const float ID_GLASS = 3.0;
+const float ID_LEAD = 4.0;
+const float ID_LAMP = 5.0;
+const float ID_BUBBLE = 6.0;
+const float3 CANVAS = float3(0.230, 0.130, 0.045);
+const float3 COPPER = float3(0.360, 0.130, 0.040);
+const float3 BRASS = float3(0.400, 0.200, 0.040);
+const float3 LEAD = float3(0.040, 0.046, 0.056);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+
+float partHelmet(float3 c) {
+    float r = length(float2(c.x, c.y - 0.004));
+    float d = egg(c, float3(4.31, 4.237, 4.31), 0.232);
+    // The windows' frames: one in front, one each side; the front one is cut through.
+    d = min(d, max(abs(length(float2(c.z - 0.01, c.y - 0.02)) - 0.070) - 0.014, abs(abs(c.x) - 0.226) - 0.026) - 0.006);
+    d = min(d, max(abs(r - 0.142) - 0.020, abs(c.z + 0.205) - 0.042) - 0.007);
+    d = carve(d, -max(r - 0.128, c.z + 0.05), 0.008);
+    // The hose's fitting at the back, and two bars across the glass.
+    d = min(d, length(float3(c.x, c.y - 0.06, c.z - clamp(c.z, 0.20, 0.275))) - 0.040);
+    return min(d, max(max(abs(abs(c.y - 0.006) - 0.084) - 0.0065, r - 0.140), abs(c.z + 0.226) - 0.006) * 0.9);
+}
+float partGlass(float3 c) { return egg(c, float3(5.0, 4.878, 5.128), 0.195); }
+float partCollar(float3 b) {
+    // The breastplate the helmet bolts to.
+    return melt(egg(b - float3(0.0, 1.075, 0.0), float3(3.922, 8.333, 5.263), 0.12), max(length(b.xz) - 0.190, abs(b.y - 1.185) - 0.022) - 0.008, 0.02);
+}
+float partSuit(float3 b) {
+    float x = abs(b.x);
+    float d = melt(egg(b - float3(0.0, 0.900, 0.0), float3(4.255, 3.922, 5.405 - 0.2922 * uFace.w), 0.185),
+                   line(float3(x - 0.100, b.y - 0.640, b.z), float4(0.03, -0.45, 0.0, 4.916)) - 0.100, 0.16);
+    // Folds.
+    return d + 0.007 * sin(b.y * 62.0 + 9.0 * x) * smoothstep(0.85, 0.55, b.y);
+}
+float partArms(float3 b) { return armAt(b, 0.078, 0.070) + 0.003 * sin(b.y * 80.0); }
+float partHands(float3 b) { return handAt(b, 1.45) - 0.0058; }
+float partLead(float3 b) {
+    float3 s = float3(abs(b.x) - 0.130, b.y, b.z);
+    float d = min(max(egg(s - float3(0.010, 0.050, -0.040), float3(10.2, 10.87, 6.061), 0.092), -b.y), pole(s - float3(0.0, 0.0, 0.007), 0.10, 0.17) - 0.092);
+    // The belt and its weights.
+    float r = length(float2(b.x, 1.22 * b.z));
+    float a = atan(b.x, -b.z) * 1.2732395;
+    a = (a - floor(a + 0.5)) * 0.7853982;
+    b.y -= 0.735;
+    float w = max(abs(r - 0.238) - 0.012, abs(b.y) - 0.030) - 0.004;
+    return min(d, 0.80 * min(w, box(float3(r * sin(a), b.y, r * cos(a) - 0.252), float3(0.038, 0.040, 0.014), 0.012)));
+}
+float partHose(float3 b) {
+    float d = melt(line(b - float3(0.150, 1.300, 0.330), float4(-0.15, 0.2, -0.065, 14.99)), line(b - float3(0.150, 1.300, 0.330), float4(0.15, -0.35, -0.15, 5.97)), 0.05);
+    return melt(d, line(b - float3(0.225, 0.740, 0.060), float4(0.075, 0.21, 0.12, 15.59)), 0.05) - 0.026 + 0.0035 * sin(b.y * 190.0);
+}
+// The lantern hangs under the right hand, its flame at the orb's place.
+float partLamp(float3 b) {
+    b -= uHandR.xyz + float3(uFx.x * 0.12, -0.165, 0.0);
+    float r = length(b.xz);
+    float y = abs(b.y);
+    float d = max(r - 0.062, abs(y - 0.078) - 0.012) - 0.006;
+    float a = atan(b.x, b.z) * 0.9549297;
+    a = (a - floor(a + 0.5)) * 1.0471976;
+    d = min(d, max(length(float2(r * sin(a), r * cos(a) - 0.060)) - 0.0065, y - 0.08));
+    d = min(d, max(r - 0.055 + 0.7 * max(b.y - 0.090, 0.0), abs(b.y - 0.108) - 0.022));
+    return min(d, length(float2(length(float2(b.x, b.y - 0.142)) - 0.024, b.z)) - 0.006);
+}
+float partBubbles(float3 p) {
+    // Bubbles from the helmet's valve, climbing in turn, a third of the way apart.
+    p -= uNeck + float3(0.21, 0.36, 0.0);
+    float u = 3.0 * uFx.y;
+    float i = clamp(floor(p.y * 7.5 - fract(u) + 0.5), 0.0, 2.0);
+    float k = (i + fract(u)) / 3.0;
+    i -= floor(u);
+    i -= 3.0 * floor(i / 3.0);
+    return length(p - float3(0.045 * sin(k * 9.0 + i * 2.0) + 0.05 * k, 0.40 * k, 0.03 * i)) - (0.012 + 0.012 * k) * smoothstep(0.0, 0.1, k) * smoothstep(1.0, 0.9, k);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(partSuit(b), min(partArms(b), partHands(b)));
+    d = min(d, min(partCollar(b), min(partLead(b), partHose(b))));
+    return min(min(min(d, min(partHelmet(c), partGlass(c))), min(partLamp(b), partBubbles(p))), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partSuit(b), partArms(b));
+    float id = ID_SUIT;
+    float d = min(partLead(b), min(partHands(b), partHose(b)));
+    if (d < best) { best = d; id = ID_LEAD; }
+    d = min(partHelmet(c), partCollar(b));
+    if (d < best) { best = d; id = ID_BRASS; }
+    d = partGlass(c);
+    if (d < best) { best = d; id = ID_GLASS; }
+    d = partLamp(b);
+    if (d < best) { best = d; id = ID_LAMP; }
+    d = partBubbles(p);
+    if (d < best) { best = d; id = ID_BUBBLE; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 0.92, 0.0), float3(4.444, 3.846, 5.882), 0.17), egg(toHead(p) - HC, float3(4.505, 4.425, 4.651), 0.215)), armAt(b, 0.078, 0.070));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.26 * uHeadR1 + 0.06 * uHeadR2, 0.38);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.88, 0.0)), 0.56);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.34, 0.0)), 0.50);
+    s = addSphere(s, ro, rd, uNeck + float3(0.24, 0.56, 0.03), 0.28);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.15));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_GLASS) return float4(float3(0.004, 0.012, 0.018), 1.0);
+    if (id == ID_BUBBLE) return float4(float3(0.10, 0.20, 0.25), 1.0);
+    if (id == ID_LEAD) return float4(LEAD, 0.35);
+    if (id == ID_LAMP) return float4(BRASS * 0.7, 0.8);
+    if (id == ID_BRASS) {
+        // Copper gone green in the joins; bright brass round the glass; rivets.
+        float ring = 1.0 - smoothstep(0.022, 0.026, abs(length(c.xy - float2(0.0, 0.004)) - 0.142));
+        ring *= step(c.z, -0.12);
+        float a = atan(b.x, b.z);
+        float2 v = float2((fract(a * 2.2281692) - 0.5) / 2.2281692 * 0.21, b.y - 1.120 + 0.10 * abs(b.z) * 0.0);
+        float riv = 1.0 - smoothstep(0.012, 0.015, length(v));
+        riv *= step(c.y, -0.18);
+        float grn = smoothstep(0.25, 0.9, 0.5 + 0.5 * sin(c.x * 17.0 + 2.0 * sin(c.y * 13.0)) * sin(c.y * 21.0 + c.z * 15.0)) * smoothstep(0.10, -0.22, c.y);
+        float3 k = mix(COPPER, float3(0.050, 0.150, 0.110), 0.55 * grn);
+        return float4(mix(k, BRASS * 1.15, max(ring, riv)), 0.80);
+    }
+    float3 k = CANVAS * (0.92 + 0.10 * sin(pos.x * 420.0) * sin(pos.y * 420.0) * smoothstep(0.008, 0.003, uPx));
+    float seam = 1.0 - smoothstep(0.003, 0.007, abs(b.x));
+    k *= 1.0 - 0.35 * seam * step(partSuit(b), partArms(b));
+    float cuff = wristAt(b);
+    k = mix(k, float3(0.120, 0.022, 0.016), (1.0 - smoothstep(0.086, 0.090, cuff)));
+    // Patched knees.
+    float2 kn = float2(abs(b.x) - 0.118, b.y - 0.400);
+    float pat = max(abs(kn.x) - 0.050, abs(kn.y) - 0.058);
+    k = mix(k, CANVAS * 0.62, (1.0 - smoothstep(0.0, 0.004, pat)) * step(b.z, 0.0));
+    return float4(k, 0.0);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_LAMP) {
+        float3 q = toBody(pos) - uHandR.xyz - float3(uFx.x * 0.12, -0.165, 0.0);
+        return hot * uFx.z * 0.5 * exp(-length(q) * 9.0);
+    }
+    if (id != ID_GLASS) return float3(0.0);
+    float3 c = toHead(pos) - HC;
+    if (c.z > -0.08) return float3(0.0);
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float2 e = float2(c.x - side * 0.050, c.y - 0.012) - float2(0.018, 0.014) * uLook;
+    e.y += uEyes.w * 0.5 * side * e.x;
+    float2 r = float2(0.021, max(0.030 * open, 0.0035));
+    float d = (length(e / r) - 1.0) * min(r.x, r.y);
+    float px = max(uPx, 0.003);
+    float3 o = (mix(hot, float3(1.0), 0.35) * (1.0 - smoothstep(-px, px, d)) + hot * 0.35 * exp(-max(d, 0.0) * 55.0) * (0.3 + 0.7 * open)) * uFace.z;
+    // A voice shows as a ripple of light under the eyes.
+    float w = abs(c.y + 0.058 - 0.016 * uFace.x * sin(c.x * 95.0 + uTime * 9.1)) - 0.0030;
+    o += hot * uFace.x * (1.0 - smoothstep(0.0, px + 0.003, w)) * (1.0 - smoothstep(0.045, 0.060, abs(c.x)));
+    // The glass, with a window's shine.
+    float g = c.x * 0.8 - c.y + 0.02;
+    return o + float3(0.07, 0.10, 0.12) * (smoothstep(-0.085, -0.075, g) - smoothstep(-0.050, -0.040, g));
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.48); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val WHIZ = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE WHIZ - the one who already built it. A cloud of curls, thick square
+// glasses, a buttoned shirt with pens in the pocket, trousers a little short,
+// and a home-made scanner. The orb rides on the scanner's aerial.
+// uFx: x how far the aerial is out, y 1 when its own glasses are off, z the screen's glow, w the curls (0 under a hat).
+const int MARCH_STEPS = 34;
+const float ID_SHIRT = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_FRAME = 4.0;
+const float ID_LEG = 5.0;
+const float ID_KIT = 6.0;
+const float3 SHIRT = float3(0.560, 0.540, 0.440);
+const float3 VEST = float3(0.480, 0.105, 0.016);
+const float3 CURL = float3(0.022, 0.012, 0.010);
+const float3 SLACKS = float3(0.030, 0.060, 0.120);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+// The cartoon faces: big plain eyes, a bar of a brow and a rubber mouth,
+// painted once a pixel in material(). x0, y0: where an eye is; r: its half-size.
+float4 toonEyes(float4 o, float2 q, float x0, float y0, float2 r, float pupil, float front) {
+    float side = q.x < 0.0 ? -1.0 : 1.0;
+    float open = side < 0.0 ? uEyes.x : uEyes.y;
+    float px = max(uPx * 0.8, 0.0025);
+    float2 e = float2(q.x - side * x0, q.y - y0);
+    float d = (length(e / r) - 1.0) * min(r.x, r.y);
+    // The lid comes down flat, sloped by the mood.
+    float lid = e.y - r.y * (2.0 * open - 1.0) - uEyes.w * 0.9 * side * e.x * -1.0;
+    float shut = max(d, lid);
+    float2 g = e - float2(0.36 * r.x, 0.30 * r.y) * uLook;
+    float3 w = float3(0.68) * (0.78 + 0.22 * smoothstep(-1.0, 0.6, e.y / r.y));
+    w = mix(w, float3(0.006), 1.0 - smoothstep(-px, px, length(g) - pupil));
+    w = mix(w, float3(0.9), 1.0 - smoothstep(-px, px, length(g - float2(-0.34, 0.38) * pupil) - 0.30 * pupil));
+    float line = (1.0 - smoothstep(0.004, 0.004 + 1.5 * px, abs(d))) + (1.0 - smoothstep(0.006, 0.006 + 1.5 * px, abs(lid))) * step(d, 0.0);
+    // Shut, it is one curved line: no ring, no lid.
+    float gone = smoothstep(0.16, 0.05, open);
+    float nap = abs(e.y + 0.45 * r.y - 0.55 * r.y * sq(e.x / r.x)) - 0.0050;
+    line = mix(line, (1.0 - smoothstep(0.0, 1.5 * px, nap)) * step(abs(e.x), 0.92 * r.x), gone);
+    // Under the lid, the skin again, a little darker.
+    o = mix(o, float4(o.rgb * mix(0.86, 1.0, gone), o.w), (1.0 - smoothstep(-px, px, d)) * front);
+    o = mix(o, float4(w, 0.5), (1.0 - smoothstep(-px, px, shut)) * front * (1.0 - gone));
+    return mix(o, float4(float3(0.008), -0.8), clamp(line, 0.0, 1.0) * front);
+}
+float4 toonBrow(float4 o, float2 q, float x0, float y0, float w, float t, float3 ink, float front) {
+    float side = q.x < 0.0 ? -1.0 : 1.0;
+    float x = side * q.x - x0;
+    float y = q.y - y0 - 0.024 * uEyes.z + 1.1 * uEyes.w * x + 2.2 * x * x;
+    float d = length(float2(max(abs(x) - w, 0.0), y)) - t * (1.0 - 0.35 * x / w);
+    float px = max(uPx * 0.8, 0.0025);
+    return mix(o, float4(ink, 0.0), (1.0 - smoothstep(-px, px, d)) * front);
+}
+// A smile w wide and `up` deep, opening with the voice (or by `grin`).
+float4 toonMouth(float4 o, float2 q, float y0, float w, float up, float grin, float front) {
+    float px = max(uPx * 0.8, 0.0025);
+    float u = clamp(abs(q.x) / w, 0.0, 1.0);
+    float bend = up - 1.6 * w * max(uEyes.w, 0.0);
+    float y = q.y - y0 + bend * (1.0 - u * u);
+    float op = (0.11 * uFace.x + grin) * (1.0 - u * u) * w * 5.0;
+    float in0 = min(-y, y + op) ;
+    float body = smoothstep(-px, px, in0) * step(abs(q.x), w) * smoothstep(0.004, 0.012, op) * front;
+    float3 c = mix(float3(0.090, 0.008, 0.012), float3(0.420, 0.070, 0.080), smoothstep(0.45, 0.75, -y / max(op, 0.001)));
+    c = mix(c, float3(0.74, 0.72, 0.68), 1.0 - smoothstep(0.020, 0.024, -y));
+    o = mix(o, float4(c, -1.4), body);
+    float line = min(abs(y), op > 0.008 ? abs(y + op) : 1.0);
+    float e = length(float2(max(abs(q.x) - w, 0.0), line)) - 0.0042;
+    return mix(o, float4(float3(0.012, 0.004, 0.004), -0.8), (1.0 - smoothstep(-px, px, e)) * front);
+}
+
+float partHead(float3 c) {
+    float d = melt(egg(c, float3(5.319, 4.878, 5.405), 0.185), egg(c - float3(0.0, -0.110, -0.040), float3(8.0, 10.53, 8.333), 0.095), 0.07);
+    d = melt(d, egg(float3(abs(c.x) - 0.190, c.y + 0.020, c.z - 0.010), float3(38.46, 22.73, 33.33), 0.026), 0.01);
+    return melt(d, length(c - float3(0.0, -0.045, -0.185)) - 0.029, 0.02);
+}
+float partHair(float3 c) {
+    float d = egg(c - float3(0.0, 0.075 + 0.045 * uFx.w, 0.050), float3(4.88 - 1.03 * uFx.w, 5.71 - 1.165 * uFx.w, 5.13 - 0.78 * uFx.w), 0.175 + 0.045 * uFx.w);
+    d += 0.017 * uFx.w * sin(c.x * 44.0) * sin(c.y * 44.0 + 1.0) * sin(c.z * 44.0);
+    return carve(d * 0.85, 0.075 - 0.80 * c.y - 0.45 * c.z, 0.03);
+}
+float partFrames(float3 c) {
+    c.x = abs(c.x);
+    float2 q = max(abs(float2(c.x - 0.088, c.y - 0.006)) - float2(0.040, 0.034), 0.0);
+    // Two thick squares, the bridge, and the arms back to the ears.
+    float d = max(abs(length(q) - 0.034) - 0.0095, abs(c.z + 0.206 - 0.8 * c.x * c.x) - 0.012) - 0.004;
+    d = min(d, length(float3(max(c.x - 0.020, 0.0), c.y - 0.017, c.z + 0.209)) - 0.010);
+    return 0.045 * uFx.y + min(d, line(c - float3(0.160, 0.016, -0.180), float4(0.036, -0.002, 0.18, 29.67)) - 0.009);
+}
+float partShirt(float3 b) {
+    float d = melt(egg(b - float3(0.0, 0.960, 0.0), float3(5.618, 5.0, 8.0 - 0.512 * uFace.w), 0.125), egg(b - float3(0.0, 0.720, 0.0), float3(6.667, 5.882, 8.696), 0.115), 0.08);
+    d = melt(d, pole(b - float3(0.0, 0.0, 0.003), 1.08, 1.20) - 0.066, 0.03);
+    // The collar's two points.
+    return min(d, line(float3(abs(b.x) - 0.012, b.y - 1.150, b.z + 0.090), float4(0.048, -0.045, -0.028, 195.6)) - 0.016);
+}
+float partArms(float3 b) { return armAt(b, 0.052, 0.036); }
+float partHands(float3 b) { return handAt(b, 1.20); }
+float partLegs(float3 b) {
+    float3 s = float3(abs(b.x) - 0.074, b.y, b.z);
+    float d = melt(line(s - float3(0.0, 0.600, 0.0), float4(0.012, -0.37, 0.004, 7.296)) - 0.066, egg(b - float3(0.0, 0.640, 0.0), float3(6.579, 12.5, 8.547), 0.08), 0.04);
+    s.x -= 0.013;
+    d = min(d, pole(s - float3(0.0, 0.0, 0.006), 0.09, 0.23) - 0.040);
+    return min(d, max(egg(s - float3(0.009, 0.042, -0.048), float3(15.62, 16.67, 7.576), 0.06), -b.y));
+}
+// The scanner's own space: between the hands, tipped back to be read.
+float3 kitAt(float3 b) {
+    b -= 0.5 * (uHandL.xyz + uHandR.xyz) + float3(0.0, 0.020, -0.030);
+    return float3(b.x, 0.90 * b.y + 0.43 * b.z, 0.90 * b.z - 0.43 * b.y);
+}
+// The scanner: a box with a screen, held in both hands; its aerial up on one side.
+float partKit(float3 b) {
+    b = kitAt(b);
+    float d = box(b, float3(0.094, 0.052, 0.012), 0.018);
+    float t = 0.120 + 0.110 * uFx.x;
+    float3 q = b - float3(0.085, 0.0, 0.0);
+    d = min(d, min(pole(q, 0.060, t) - 0.0065, length(q - float3(0.0, t, 0.0)) - (uOrb.w < 0.0 ? 0.018 : 0.0)));
+    return min(d, max(length(b.xy - float2(0.070, -0.010)) - 0.024, abs(b.z + 0.034) - 0.010));
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(min(partShirt(b), partArms(b)), min(min(partHands(b), partLegs(b)), partKit(b)));
+    return min(min(d, min(min(partHead(c), partHair(c)), partFrames(c))), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partShirt(b), partArms(b));
+    float id = ID_SHIRT;
+    float d = partLegs(b);
+    if (d < best) { best = d; id = ID_LEG; }
+    d = partKit(b);
+    if (d < best) { best = d; id = ID_KIT; }
+    d = min(partHead(c), partHands(b));
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c);
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partFrames(c);
+    if (d < best) { best = d; id = ID_FRAME; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 0.94, 0.0), float3(6.061, 5.0, 8.696), 0.115), egg(toHead(p) - HC, float3(5.618, 5.128, 5.814), 0.172)), partArms(b));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.30 * uHeadR1 + 0.03 * uHeadR2, 0.38);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.90, 0.0)), 0.50);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.34, 0.0)), 0.42);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.16));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_HAIR) return float4(CURL * (1.0 + 0.5 * sin(c.x * 88.0) * sin(c.y * 88.0) * sin(c.z * 88.0)), 0.0);
+    if (id == ID_FRAME) return float4(float3(0.010, 0.120, 0.150), 0.8);
+    if (id == ID_LEG) {
+        if (b.y < 0.115) return float4(mix(float3(0.62), float3(0.420, 0.040, 0.030), smoothstep(0.022, 0.026, b.y) * smoothstep(-0.150, -0.130, b.z)), 0.2);
+        if (b.y < 0.175) return float4(mix(float3(0.62), VEST, step(0.5, fract(b.y * 32.0))), 0.0);
+        return float4(SLACKS, 0.0);
+    }
+    if (id == ID_KIT) {
+        float3 q = kitAt(b);
+        float s = max(abs(q.x + 0.030) - 0.052, abs(q.y) - 0.040);
+        float back = step(0.022, abs(q.z));
+        return float4(mix(float3(0.200, 0.220, 0.235), float3(0.004, 0.012, 0.012), (1.0 - smoothstep(0.0, 0.003, s)) * back), 0.5);
+    }
+    if (id == ID_SKIN) {
+        float front = smoothstep(-0.05, -0.10, c.z) * step(-0.24, c.y);
+        if (c.y < -0.24) return float4(b.y > 1.05 ? uSkin : skinHand(b, n), -0.7);
+        float4 o = float4(uSkin, -0.7);
+        if (front <= 0.0) return o;
+        // The glasses make the eyes look huge.
+        o = toonEyes(o, c.xy, 0.086, 0.008, float2(0.050, 0.052), 0.022, front);
+        o = toonBrow(o, c.xy, 0.090, 0.098, 0.034, 0.010, CURL, front);
+        // Freckles.
+        float2 f = float2(abs(c.x) - 0.080, c.y + 0.078);
+        o.rgb *= 1.0 - 0.35 * front * (1.0 - smoothstep(0.004, 0.007, min(length(f), min(length(f - float2(0.022, 0.009)), length(f - float2(0.018, -0.014))))));
+        return toonMouth(o, c.xy, -0.108, 0.046, 0.014, 0.0, front);
+    }
+    if (partArms(b) < partShirt(b)) {
+        // Short sleeves, then bare arms, and a big watch.
+        float el = min(length(b - uElL), length(b - uElR));
+        float sl = smoothstep(0.055, 0.060, el) * step(min(length(b - float3(-0.175, 1.05, 0.0)), length(b - float3(0.175, 1.05, 0.0))), 0.215);
+        float3 a = mix(uSkin, SHIRT, sl);
+        float w = 1.0 - smoothstep(0.012, 0.015, abs(length(b - uHandL.xyz) - 0.070));
+        return float4(mix(a, float3(0.02), w), -0.6 * (1.0 - sl) + 0.8 * w);
+    }
+    // The shirt: a knitted vest over it, buttons, a tie-less collar, pens.
+    float f = step(b.z, 0.0);
+    float v = 0.020 + 0.52 * (b.y - 0.915);
+    float vest = step(b.y, 1.085) * max(step(v, abs(b.x)), 1.0 - f);
+    float zig = abs(fract(b.x * 14.0) - 0.5) * 0.030;
+    float band = 1.0 - smoothstep(0.010, 0.013, abs(b.y - 0.800 - zig));
+    float3 a = mix(SHIRT, mix(VEST, float3(0.62, 0.50, 0.25), band), vest);
+    float by = (fract(b.y * 17.0) - 0.5) / 17.0;
+    a = mix(a, float3(0.16), (1.0 - smoothstep(0.006, 0.008, length(float2(b.x, by)))) * f * (1.0 - vest));
+    float2 pk = b.xy - float2(0.090, 0.950);
+    float pen = max(min(abs(pk.x + 0.010), min(abs(pk.x - 0.004), abs(pk.x - 0.018))) - 0.0042, abs(pk.y - 0.034) - 0.024);
+    float3 ink = pk.x < -0.003 ? float3(0.02, 0.10, 0.50) : pk.x < 0.011 ? float3(0.55, 0.02, 0.02) : float3(0.02, 0.35, 0.08);
+    a = mix(a, VEST * 0.6, (1.0 - smoothstep(0.0, 0.003, max(abs(pk.x - 0.004) - 0.026, abs(pk.y + 0.014) - 0.024))) * f);
+    a = mix(a, ink, (1.0 - smoothstep(0.0, 0.002, pen)) * f);
+    return float4(a, 0.0);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_FRAME) return float3(0.0);
+    if (id == ID_KIT) {
+        float3 b = toBody(pos);
+        float3 q = kitAt(b);
+        if (max(abs(q.x + 0.030) - 0.050, abs(q.y) - 0.038) > 0.0 || abs(q.z) < 0.022) return float3(0.0);
+        // A trace runs across the screen.
+        float y = 0.020 * sin(q.x * 90.0 + uTime * 5.2) * (0.35 + 0.65 * sin(q.x * 34.0 - uTime * 2.6));
+        float g = max(1.0 - smoothstep(0.0, 0.004, abs(fract(q.x * 60.0) - 0.5) / 60.0 - 0.0075 + 0.0075), 0.0);
+        return hot * uFx.z * (0.10 + 0.9 * (1.0 - smoothstep(0.0025, 0.0065, abs(q.y - y))) + 0.05 * g);
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.36); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val MOON_HERALD = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE MOON HERALD - out of a story nobody wrote down. The full moon for a
+// face, a tall silver crescent standing behind it, and a robe that is the
+// night. Its face can go through its phases. The orb is a small star it leads.
+// uFx: x the phase (0 full, 1 all the way round), y the crescent's turn, z the robe's stars, w the crescent's size.
+const int MARCH_STEPS = 36;
+const float ID_ROBE = 1.0;
+const float ID_MOON = 2.0;
+const float ID_SILVER = 3.0;
+const float ID_HAND = 4.0;
+const float3 NIGHT = float3(0.012, 0.014, 0.070);
+const float3 MOON = float3(0.560, 0.530, 0.440);
+const float3 SILVER = float3(0.360, 0.390, 0.440);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+// The cartoon faces: big plain eyes, a bar of a brow and a rubber mouth,
+// painted once a pixel in material(). x0, y0: where an eye is; r: its half-size.
+float4 toonEyes(float4 o, float2 q, float x0, float y0, float2 r, float pupil, float front) {
+    float side = q.x < 0.0 ? -1.0 : 1.0;
+    float open = side < 0.0 ? uEyes.x : uEyes.y;
+    float px = max(uPx * 0.8, 0.0025);
+    float2 e = float2(q.x - side * x0, q.y - y0);
+    float d = (length(e / r) - 1.0) * min(r.x, r.y);
+    // The lid comes down flat, sloped by the mood.
+    float lid = e.y - r.y * (2.0 * open - 1.0) - uEyes.w * 0.9 * side * e.x * -1.0;
+    float shut = max(d, lid);
+    float2 g = e - float2(0.36 * r.x, 0.30 * r.y) * uLook;
+    float3 w = float3(0.68) * (0.78 + 0.22 * smoothstep(-1.0, 0.6, e.y / r.y));
+    w = mix(w, float3(0.006), 1.0 - smoothstep(-px, px, length(g) - pupil));
+    w = mix(w, float3(0.9), 1.0 - smoothstep(-px, px, length(g - float2(-0.34, 0.38) * pupil) - 0.30 * pupil));
+    float line = (1.0 - smoothstep(0.004, 0.004 + 1.5 * px, abs(d))) + (1.0 - smoothstep(0.006, 0.006 + 1.5 * px, abs(lid))) * step(d, 0.0);
+    // Shut, it is one curved line: no ring, no lid.
+    float gone = smoothstep(0.16, 0.05, open);
+    float nap = abs(e.y + 0.45 * r.y - 0.55 * r.y * sq(e.x / r.x)) - 0.0050;
+    line = mix(line, (1.0 - smoothstep(0.0, 1.5 * px, nap)) * step(abs(e.x), 0.92 * r.x), gone);
+    // Under the lid, the skin again, a little darker.
+    o = mix(o, float4(o.rgb * mix(0.86, 1.0, gone), o.w), (1.0 - smoothstep(-px, px, d)) * front);
+    o = mix(o, float4(w, 0.5), (1.0 - smoothstep(-px, px, shut)) * front * (1.0 - gone));
+    return mix(o, float4(float3(0.008), -0.8), clamp(line, 0.0, 1.0) * front);
+}
+float4 toonBrow(float4 o, float2 q, float x0, float y0, float w, float t, float3 ink, float front) {
+    float side = q.x < 0.0 ? -1.0 : 1.0;
+    float x = side * q.x - x0;
+    float y = q.y - y0 - 0.024 * uEyes.z + 1.1 * uEyes.w * x + 2.2 * x * x;
+    float d = length(float2(max(abs(x) - w, 0.0), y)) - t * (1.0 - 0.35 * x / w);
+    float px = max(uPx * 0.8, 0.0025);
+    return mix(o, float4(ink, 0.0), (1.0 - smoothstep(-px, px, d)) * front);
+}
+// A smile w wide and `up` deep, opening with the voice (or by `grin`).
+float4 toonMouth(float4 o, float2 q, float y0, float w, float up, float grin, float front) {
+    float px = max(uPx * 0.8, 0.0025);
+    float u = clamp(abs(q.x) / w, 0.0, 1.0);
+    float bend = up - 1.6 * w * max(uEyes.w, 0.0);
+    float y = q.y - y0 + bend * (1.0 - u * u);
+    float op = (0.11 * uFace.x + grin) * (1.0 - u * u) * w * 5.0;
+    float in0 = min(-y, y + op) ;
+    float body = smoothstep(-px, px, in0) * step(abs(q.x), w) * smoothstep(0.004, 0.012, op) * front;
+    float3 c = mix(float3(0.090, 0.008, 0.012), float3(0.420, 0.070, 0.080), smoothstep(0.45, 0.75, -y / max(op, 0.001)));
+    c = mix(c, float3(0.74, 0.72, 0.68), 1.0 - smoothstep(0.020, 0.024, -y));
+    o = mix(o, float4(c, -1.4), body);
+    float line = min(abs(y), op > 0.008 ? abs(y + op) : 1.0);
+    float e = length(float2(max(abs(q.x) - w, 0.0), line)) - 0.0042;
+    return mix(o, float4(float3(0.012, 0.004, 0.004), -0.8), (1.0 - smoothstep(-px, px, e)) * front);
+}
+
+float partMoon(float3 c) {
+    float d = length(c - float3(0.0, 0.010, 0.0)) - 0.212;
+    // A few craters, a nose, a brow line.
+    d = carve(d, 0.034 - length(c - float3(0.115, 0.135, -0.115)), 0.02);
+    d = carve(d, 0.026 - length(c - float3(-0.150, -0.075, -0.130)), 0.015);
+    d = carve(d, 0.018 - length(c - float3(-0.075, 0.178, -0.095)), 0.012);
+    return melt(d, egg(c - float3(0.0, -0.012, -0.205), float3(50.0, 21.74, 38.46), 0.02), 0.035);
+}
+// The crescent behind: a disc with a disc taken out, points up.
+float partCrescent(float3 c) {
+    c -= float3(0.0, 0.050, 0.130);
+    float2 q = float2(cos(uFx.y) * c.x + sin(uFx.y) * c.y, cos(uFx.y) * c.y - sin(uFx.y) * c.x);
+    return carve(max(length(q) - 0.335 * uFx.w, 0.300 * uFx.w - length(q - float2(0.0, 0.105 * uFx.w))), abs(c.z) - 0.026, 0.012) * 0.92;
+}
+float partRobe(float3 b) {
+    float u = 1.0 - clamp(b.y * 1.0526, 0.0, 1.0);
+    float a = atan(b.x, b.z);
+    float d = (length(float2(b.x, 1.15 * b.z)) - 0.112 - 0.205 * u * u - 0.016 * u * sin(7.0 * a + 5.0 - 5.0 * u)) * 0.78;
+    // It ends in a ragged edge, like cloud, and does not touch the ground.
+    d = carve(d, max(0.060 + 0.030 * sin(5.0 * a + uTime * 1.3) - b.y, b.y - 1.02), 0.03);
+    d = melt(d, egg(b - float3(0.0, 1.010, 0.0), float3(5.556, 6.667, 8.0 - 0.512 * uFace.w), 0.125), 0.08);
+    // The mantle: a short cape with a stand-up edge.
+    return min(d, max(abs(length(float2(0.92 * b.x, 1.05 * b.z)) - 0.090 - 0.62 * max(1.215 - b.y, 0.0)) - 0.010, abs(b.y - 1.1075) - 0.1075) * 0.75);
+}
+float partArms(float3 b) {
+    // Long sleeves that open wide at the hand.
+    bool l = b.x < 0.0;
+    return melt(armAt(b, 0.054, 0.066), pole(b - (l ? uHandL : uHandR).xyz + 0.360 * (l ? uForeL : uForeR).xyz, -0.130, 0.0) - 0.040, 0.07);
+}
+float partHands(float3 b) { return handAt(b, 1.10); }
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(melt(partRobe(b), partArms(b), 0.02), partHands(b));
+    return min(min(d, min(partMoon(c), partCrescent(c))), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partRobe(b), partArms(b));
+    float id = ID_ROBE;
+    float d = partHands(b);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = partMoon(c);
+    if (d < best) { best = d; id = ID_MOON; }
+    d = partCrescent(c);
+    if (d < best) { best = d; id = ID_SILVER; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 1.010, 0.0), float3(5.882, 7.143, 8.696), 0.115), length(toHead(p) - HC) - 0.195), armAt(b, 0.054, 0.066));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.29 * uHeadR1 + 0.06 * uHeadR2, 0.38);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.90, 0.0)), 0.50);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.34, 0.0)), 0.44);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.15));
+}
+// How lit the moon's face is here: the shadow sweeps across with the phase.
+float phaseAt(float3 c) {
+    float a = 6.2831853 * uFx.x;
+    float3 l = float3(-sin(a), 0.0, -cos(a));
+    return mix(1.0, smoothstep(-0.05, 0.10, dot(normalize(c), l)), smoothstep(0.0, 0.03, min(uFx.x, 1.0 - uFx.x)));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_SILVER) return float4(SILVER, 0.95);
+    if (id == ID_HAND) return float4(MOON, -0.7);
+    if (id == ID_MOON) {
+        float sea = smoothstep(0.1, 0.7, 0.5 + 0.5 * sin(c.x * 15.0 + 2.0 * sin(c.y * 11.0)) * sin(c.y * 17.0 + 2.0 * c.x));
+        float4 o = float4(MOON * (1.0 - 0.20 * sea * smoothstep(0.04, 0.12, length(c.xy + float2(0.0, 0.02)))), -0.8);
+        float front = smoothstep(-0.06, -0.11, c.z);
+        // Calm eyes under heavy lids, and a small mouth.
+        float side = c.x < 0.0 ? -1.0 : 1.0;
+        float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+        float2 e = float2(side * c.x - 0.076, c.y - 0.012);
+        float arch = max(1.0 - sq(e.x / 0.047), 0.0);
+        float top = 0.028 * (1.5 * open - 0.5) * arch - 0.35 * uEyes.w * e.x;
+        float bot = -0.020 * arch;
+        top = max(top, bot);
+        float px = max(uPx * 0.8, 0.0025);
+        float in0 = min(top - e.y, e.y - bot);
+        float3 dark = float3(0.010, 0.016, 0.060);
+        o = mix(o, float4(dark, 0.9), smoothstep(-px, px, in0) * front * step(abs(e.x), 0.047));
+        float line = min(abs(e.y - top), abs(e.y - bot) + 0.0015);
+        o = mix(o, float4(dark, -0.8), (1.0 - smoothstep(0.003, 0.003 + 1.5 * px, line)) * step(abs(e.x), 0.050) * front);
+        // Lashes of light: two short strokes at the outer corner.
+        float br = length(float2(max(abs(e.x) - 0.036, 0.0), e.y - 0.058 - 0.016 * uEyes.z + 2.6 * e.x * e.x + 0.6 * uEyes.w * e.x)) - 0.0045;
+        o = mix(o, float4(MOON * 0.42, -0.8), (1.0 - smoothstep(-px, px, br)) * front);
+        o = toonMouth(o, c.xy, -0.098, 0.034, 0.008, 0.0, front);
+        o.rgb *= mix(float3(0.045, 0.055, 0.110), float3(1.0), phaseAt(c));
+        return o;
+    }
+    // Night-blue above, paling to dawn at the hem; a silver line on each edge.
+    float3 a = mix(float3(0.130, 0.090, 0.230), NIGHT, smoothstep(0.05, 0.62, b.y));
+    float arm = partArms(b);
+    if (partRobe(b) < arm) {
+        float m = 1.0 - smoothstep(0.007, 0.010, abs(b.y - 1.012));
+        m = max(m, 1.0 - smoothstep(0.006, 0.009, abs(b.y - 1.208)));
+        a = mix(a, SILVER, m);
+        return float4(a, 0.7 * m);
+    }
+    float cuff = wristAt(b);
+    float m = 1.0 - smoothstep(0.006, 0.009, abs(cuff - 0.055));
+    return float4(mix(a, SILVER, m), 0.7 * m);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_MOON) {
+        // Moonlight of its own, and a light in each eye.
+        float side = c.x < 0.0 ? -1.0 : 1.0;
+        float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+        float2 e = float2(c.x - side * 0.076, c.y - 0.008) - float2(0.016, 0.007) * uLook;
+        float px = max(uPx, 0.0025);
+        float k = (1.0 - smoothstep(0.012 - px, 0.012 + px, length(e))) * smoothstep(0.35, 0.65, open) * step(c.z, -0.10);
+        return float3(0.10, 0.10, 0.09) * phaseAt(c) * smoothstep(0.0, 0.4, uFace.z) + mix(hot, float3(1.0), 0.3) * 1.2 * k * uFace.z;
+    }
+    if (id == ID_SILVER) return hot * 0.10 * uFace.z;
+    if (id == ID_ROBE) {
+        float3 b = toBody(pos);
+        float2 g = float2(atan(b.x, b.z) * 5.0, b.y * 12.0);
+        float2 i = floor(g);
+        float h = fract(sin(dot(i, float2(12.99, 78.23))) * 437.58);
+        float2 o = fract(g) - 0.5 - 0.30 * float2(cos(h * 40.0), sin(h * 40.0));
+        float tw = 0.55 + 0.45 * sin(uTime * 1.3 + h * 30.0);
+        float s = (1.0 - smoothstep(0.02, 0.05 + 0.07 * h, length(o * float2(0.75, 1.0)))) * step(0.35, h);
+        return mix(hot, float3(1.0), 0.55) * s * tw * (0.30 + 0.90 * uFx.z);
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.40); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val RAINMAKER = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE RAINMAKER - a small raincloud in a yellow raincoat. The cloud is the
+// face; the mood is the weather. It carries a rolled umbrella, and opens it.
+// The orb is a bit of sun it keeps by.
+// uFx: x how far the umbrella is open, y how hard it rains, z how dark the
+// cloud is, w the cloud's top curls (0 under a hat).
+const int MARCH_STEPS = 33;
+const float ID_COAT = 1.0;
+const float ID_CLOUD = 2.0;
+const float ID_BOOT = 3.0;
+const float ID_BROLLY = 4.0;
+const float ID_WOOD = 5.0;
+const float ID_DROP = 6.0;
+const float3 YELLOW = float3(0.620, 0.330, 0.012);
+const float3 CLOUD = float3(0.560, 0.600, 0.680);
+const float3 BOOT = float3(0.012, 0.130, 0.120);
+const float3 BROLLY = float3(0.330, 0.024, 0.060);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+// The cartoon faces: big plain eyes, a bar of a brow and a rubber mouth,
+// painted once a pixel in material(). x0, y0: where an eye is; r: its half-size.
+float4 toonEyes(float4 o, float2 q, float x0, float y0, float2 r, float pupil, float front) {
+    float side = q.x < 0.0 ? -1.0 : 1.0;
+    float open = side < 0.0 ? uEyes.x : uEyes.y;
+    float px = max(uPx * 0.8, 0.0025);
+    float2 e = float2(q.x - side * x0, q.y - y0);
+    float d = (length(e / r) - 1.0) * min(r.x, r.y);
+    // The lid comes down flat, sloped by the mood.
+    float lid = e.y - r.y * (2.0 * open - 1.0) - uEyes.w * 0.9 * side * e.x * -1.0;
+    float shut = max(d, lid);
+    float2 g = e - float2(0.36 * r.x, 0.30 * r.y) * uLook;
+    float3 w = float3(0.68) * (0.78 + 0.22 * smoothstep(-1.0, 0.6, e.y / r.y));
+    w = mix(w, float3(0.006), 1.0 - smoothstep(-px, px, length(g) - pupil));
+    w = mix(w, float3(0.9), 1.0 - smoothstep(-px, px, length(g - float2(-0.34, 0.38) * pupil) - 0.30 * pupil));
+    float line = (1.0 - smoothstep(0.004, 0.004 + 1.5 * px, abs(d))) + (1.0 - smoothstep(0.006, 0.006 + 1.5 * px, abs(lid))) * step(d, 0.0);
+    // Shut, it is one curved line: no ring, no lid.
+    float gone = smoothstep(0.16, 0.05, open);
+    float nap = abs(e.y + 0.45 * r.y - 0.55 * r.y * sq(e.x / r.x)) - 0.0050;
+    line = mix(line, (1.0 - smoothstep(0.0, 1.5 * px, nap)) * step(abs(e.x), 0.92 * r.x), gone);
+    // Under the lid, the skin again, a little darker.
+    o = mix(o, float4(o.rgb * mix(0.86, 1.0, gone), o.w), (1.0 - smoothstep(-px, px, d)) * front);
+    o = mix(o, float4(w, 0.5), (1.0 - smoothstep(-px, px, shut)) * front * (1.0 - gone));
+    return mix(o, float4(float3(0.008), -0.8), clamp(line, 0.0, 1.0) * front);
+}
+float4 toonBrow(float4 o, float2 q, float x0, float y0, float w, float t, float3 ink, float front) {
+    float side = q.x < 0.0 ? -1.0 : 1.0;
+    float x = side * q.x - x0;
+    float y = q.y - y0 - 0.024 * uEyes.z + 1.1 * uEyes.w * x + 2.2 * x * x;
+    float d = length(float2(max(abs(x) - w, 0.0), y)) - t * (1.0 - 0.35 * x / w);
+    float px = max(uPx * 0.8, 0.0025);
+    return mix(o, float4(ink, 0.0), (1.0 - smoothstep(-px, px, d)) * front);
+}
+// A smile w wide and `up` deep, opening with the voice (or by `grin`).
+float4 toonMouth(float4 o, float2 q, float y0, float w, float up, float grin, float front) {
+    float px = max(uPx * 0.8, 0.0025);
+    float u = clamp(abs(q.x) / w, 0.0, 1.0);
+    float bend = up - 1.6 * w * max(uEyes.w, 0.0);
+    float y = q.y - y0 + bend * (1.0 - u * u);
+    float op = (0.11 * uFace.x + grin) * (1.0 - u * u) * w * 5.0;
+    float in0 = min(-y, y + op) ;
+    float body = smoothstep(-px, px, in0) * step(abs(q.x), w) * smoothstep(0.004, 0.012, op) * front;
+    float3 c = mix(float3(0.090, 0.008, 0.012), float3(0.420, 0.070, 0.080), smoothstep(0.45, 0.75, -y / max(op, 0.001)));
+    c = mix(c, float3(0.74, 0.72, 0.68), 1.0 - smoothstep(0.020, 0.024, -y));
+    o = mix(o, float4(c, -1.4), body);
+    float line = min(abs(y), op > 0.008 ? abs(y + op) : 1.0);
+    float e = length(float2(max(abs(q.x) - w, 0.0), line)) - 0.0042;
+    return mix(o, float4(float3(0.012, 0.004, 0.004), -0.8), (1.0 - smoothstep(-px, px, e)) * front);
+}
+
+float partCloud(float3 c) {
+    c.y += 0.008 * sin(uTime * 1.3);
+    float t = 0.35 + 0.65 * uFx.w;
+    float d = egg(c - float3(0.0, -0.030, 0.0), float3(4.444, 6.061, 5.714), 0.165);
+    d = melt(d, length(c - float3(-0.215, -0.045, 0.020)) - 0.108, 0.05);
+    d = melt(d, length(c - float3(0.225, -0.060, 0.020)) - 0.100, 0.05);
+    d = melt(d, length(c - float3(-0.095, 0.110 * t, 0.010)) - 0.128, 0.045);
+    d = melt(d, length(c - float3(0.085, 0.140 * t, 0.015)) - 0.140, 0.045);
+    d = melt(d, length(c - float3(0.0, 0.040, 0.120)) - 0.150, 0.06);
+    // Flat-bottomed, as clouds are.
+    return carve(d, -0.150 - c.y, 0.05);
+}
+float partCoat(float3 b) {
+    float u = 1.0 - clamp(b.y * 1.25 - 0.375, 0.0, 1.0);
+    float d = (length(float2(b.x, 1.14 * b.z)) - 0.115 - (0.150 * u + 0.045) * u) * 0.86;
+    d = carve(d, max(0.30 - b.y, b.y - 1.04), 0.03);
+    d = melt(d, egg(b - float3(0.0, 0.990, 0.0), float3(6.061, 6.667, 8.0 - 0.512 * uFace.w), 0.125), 0.07);
+    // The hood, down, and a wide collar the cloud sits in.
+    d = melt(d, length(float2(length(float2(b.x, b.z - 0.030)) - 0.115, b.y - 1.150 - 0.25 * b.z)) - 0.040, 0.02);
+    return melt(d, egg(b - float3(0.0, 1.060, 0.155), float3(8.696, 7.692, 15.38), 0.065), 0.03);
+}
+float partArms(float3 b) { return armAt(b, 0.056, 0.062); }
+float partHands(float3 b) { return handAt(b, 1.15) - 0.0040; }
+float partBoots(float3 b) {
+    b.x = abs(b.x) - 0.086;
+    float d = melt(pole(b - float3(0.0, 0.0, 0.002), 0.10, 0.36) - 0.064, egg(b - float3(0.012, 0.050, -0.045), float3(13.89, 16.13, 7.812), 0.062), 0.04);
+    return min(d, max(length(b.xz) - 0.076, abs(b.y - 0.265) - 0.016) - 0.005);
+}
+// The umbrella: its stick through the right hand, tip down when it is shut
+// and up over the cloud when it is open.
+float3 brollyAt(float3 b) {
+    b -= uHandR.xyz;
+    float a = 0.30 * uFx.x - 0.10;
+    return float3(cos(a) * b.x + sin(a) * b.y, cos(a) * b.y - sin(a) * b.x, b.z + 0.02 - 0.02 * uFx.x);
+}
+float stickAt(float3 q) {
+    float u = uFx.x;
+    float d = length(float3(q.x, q.y - clamp(q.y, min(-0.600 + 1.412 * u, 0.02 - 0.17 * u), max(-0.600 + 1.412 * u, 0.02 - 0.17 * u)), q.z)) - 0.0095;
+    // The crook.
+    float2 k = q.xy - float2(-0.034, 0.050 - 0.200 * u);
+    return min(d, max(length(float2(length(k) - 0.034, q.z)) - 0.0125, (u < 0.5 ? -k.y : k.y) - 0.01));
+}
+float canopyAt(float3 q) {
+    // Shut: a furled cone along the stick. Open: a wide ribbed dome.
+    float r = length(q.xz);
+    float a = 4.0 * atan(q.x, q.z);
+    if (uFx.x < 0.15) return max((r - 0.012 - 0.034 * smoothstep(-0.560, -0.160, q.y) * smoothstep(-0.075, -0.130, q.y) - 0.004 * sin(2.0 * a + q.y * 20.0)) * 0.7, abs(q.y + 0.320) - 0.250);
+    float R = 0.480 * smoothstep(0.15, 1.0, uFx.x);
+    return max(abs(q.y - 0.782 + 0.62 * r * r / max(R, 0.05) + 0.026 * abs(sin(a)) * smoothstep(0.1, 0.45, r)) - 0.007, r - R) * 0.62;
+}
+float partRain(float3 p) {
+    // Two rows of drops under the cloud, each falling in its own time.
+    p -= uNeck + float3(0.0, 0.070, 0.0);
+    float i = clamp(floor(p.x * 11.364 + 0.5), -3.0, 3.0);
+    float s = p.z < 0.0 ? -1.0 : 1.0;
+    float k = fract(uTime * 0.6207043 + fract(sin(i * 12.7 + s * 3.1) * 43.7));
+    p -= float3(i * 0.088, -0.02 - 0.55 * k, s * 0.150 + 0.02 * sin(i * 2.0));
+    return (pole(p, 0.0, 0.026) - 0.0105 * uFx.y * smoothstep(1.0, 0.85, k) * smoothstep(0.0, 0.05, k)) * 0.75 + 0.05 * step(uFx.y, 0.03);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 q = brollyAt(b);
+    float d = min(min(partCoat(b), partArms(b)), min(partHands(b), partBoots(b)));
+    d = min(min(d, partCloud(toHead(p) - HC)), min(stickAt(q), canopyAt(q)));
+    return min(min(d, partRain(p)), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float best = min(partCoat(b), partArms(b));
+    float id = ID_COAT;
+    float d = partBoots(b);
+    if (d < best) { best = d; id = ID_BOOT; }
+    d = min(partCloud(toHead(p) - HC), partHands(b));
+    if (d < best) { best = d; id = ID_CLOUD; }
+    d = stickAt(brollyAt(b));
+    if (d < best) { best = d; id = ID_WOOD; }
+    d = canopyAt(brollyAt(b));
+    if (d < best) { best = d; id = ID_BROLLY; }
+    d = partRain(p);
+    if (d < best) { best = d; id = ID_DROP; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = min(min(egg(b - float3(0.0, 0.88, 0.0), float3(7.407, 3.571, 9.091), 0.11), egg(toHead(p) - HC, float3(4.0, 5.556, 6.667), 0.15)), partArms(b));
+    // The open umbrella's shade: a plain disc.
+    b = brollyAt(b) - float3(0.0, 0.70, 0.0);
+    return uFx.x > 0.15 ? min(d, egg(b, float3(2.08, 12.0, 2.08), 0.083)) : d;
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.26 * uHeadR1 + 0.03 * uHeadR2, 0.40);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.84, 0.0)), 0.52);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.30, 0.0)), 0.44);
+    if (uFx.x > 0.1) s = addSphere(s, ro, rd, fromBody(float3(0.0, 1.50, 0.0)), 0.62);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.16));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_WOOD) return float4(float3(0.180, 0.070, 0.022), 0.4);
+    if (id == ID_BOOT) return float4(BOOT, 0.65);
+    if (id == ID_DROP) return float4(float3(0.10, 0.26, 0.42), 1.0);
+    if (id == ID_BROLLY) {
+        float3 q = brollyAt(b);
+        float a = atan(q.x, q.z);
+        return float4(mix(BROLLY, float3(0.60, 0.50, 0.38), step(0.0, sin(a * 4.0)) * step(0.15, uFx.x)), 0.10);
+    }
+    if (id == ID_CLOUD) {
+        float3 k = mix(CLOUD, float3(0.110, 0.125, 0.170), uFx.z);
+        k *= 0.86 + 0.20 * smoothstep(-0.16, 0.12, c.y);
+        float4 o = float4(k, 0.0);
+        if (partHands(b) < 0.004) return o;
+        float front = smoothstep(-0.02, -0.07, c.z);
+        // Cheeks.
+        float2 ch = float2(abs(c.x) - 0.128, c.y + 0.072);
+        o.rgb = mix(o.rgb, float3(0.60, 0.22, 0.24), 0.35 * exp(-900.0 * dot(ch, ch * float2(0.7, 1.4))) * front);
+        o = toonEyes(o, c.xy, 0.066, -0.010, float2(0.032, 0.042), 0.024, front);
+        o = toonBrow(o, c.xy, 0.068, 0.056, 0.022, 0.008, k * 0.30, front);
+        return toonMouth(o, c.xy, -0.082, 0.032, 0.012, 0.0, front);
+    }
+    // The coat: a flap down the front, three toggles, a pocket each side.
+    float3 a = YELLOW;
+    float f = step(b.z, 0.0) * step(partCoat(b), partArms(b));
+    a *= 1.0 - 0.45 * (1.0 - smoothstep(0.002, 0.005, abs(b.x - 0.028))) * f * step(b.y, 1.10);
+    float t = 9.0;
+    for (int i = 0; i < 3; i++) {
+        float2 q = b.xy - float2(0.004, 0.960 - 0.140 * float(i));
+        t = min(t, length(float2(max(abs(q.x) - 0.020, 0.0), q.y)) - 0.0085);
+    }
+    a = mix(a, float3(0.120, 0.045, 0.016), (1.0 - smoothstep(0.0, 0.003, t)) * f);
+    float2 pk = float2(abs(b.x) - 0.115, b.y - 0.600);
+    float pl = abs(max(abs(pk.x) - 0.042, abs(pk.y) - 0.045));
+    a *= 1.0 - 0.40 * (1.0 - smoothstep(0.002, 0.005, pl)) * f;
+    a *= 1.0 - 0.25 * (1.0 - smoothstep(0.003, 0.006, abs(b.y - 0.335)));
+    return float4(a, 0.55);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_DROP) return hot * 0.35;
+    if (id == ID_CLOUD) {
+        // The weather inside: a glow low in the cloud, in the mood's colour.
+        float3 c = toHead(pos) - HC;
+        return hot * (0.05 + 0.16 * uFace.x) * smoothstep(0.02, -0.15, c.y) * uFace.z;
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.40); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val HEADLINER = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE HEADLINER - all volume. A tall violet crest of hair, dark glasses, a
+// black jacket with studs, torn jeans, and a guitar built like a comet. The
+// orb hangs from a chain at the neck.
+// uFx: x 1 when its own shades are off, y the guitar's tilt, z how loud its strings glow, w the crest (0 under a hat).
+const int MARCH_STEPS = 30;
+const float ID_JACKET = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_SHADES = 4.0;
+const float ID_LEG = 5.0;
+const float ID_GUITAR = 6.0;
+const float ID_HAND = 7.0;
+const float3 LEATHER = float3(0.022, 0.020, 0.026);
+const float3 VIOLET = float3(0.300, 0.030, 0.400);
+const float3 STUD = float3(0.420, 0.440, 0.480);
+const float3 GTR = float3(0.030, 0.330, 0.360);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+// ---- the seven people: the head's shape, and a face painted once a pixel ----
+// Eyes, brows and mouth are painted in material(), not built into map().
+float noseEars(float d, float3 c) {
+    d = min(d, egg(float3(abs(c.x) - 0.178, c.y + 0.020, c.z - 0.008), float3(50.0, 24.0, 35.0), 0.021));
+    return melt(d, egg(c - float3(0.0, -0.035, -0.200), float3(34.5, 17.9, 27.8), 0.030), 0.035);
+}
+float headShape(float3 c) {
+    float d = egg(c, float3(5.556, 4.717, 5.128), 0.185);
+    d = melt(d, egg(c - float3(0.0, -0.125, -0.050), float3(7.813, 10.0, 8.0), 0.112), 0.07);
+    return noseEars(d, c);
+}
+const float EYE_X = 0.073;
+const float EYE_Y = 0.010;
+// Returns the colour and the lighting code for common_tail.sksl.
+float4 humanFace(float3 c, float3 skin, float3 iris, float3 hair, float3 lip) {
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float front = smoothstep(-0.05, -0.10, c.z);
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float px = max(uPx / max(uZoom, 0.1) * 0.8, 0.0025);
+    float4 o = float4(skin, -0.75);
+    // A little warmth over the cheeks and nose, a little shade round the eyes.
+    float2 q = float2(abs(c.x), c.y);
+    o.rgb *= 1.0 + 0.16 * exp(-220.0 * dot(q - float2(0.095, -0.055), q - float2(0.095, -0.055)));
+    float2 e = float2(q.x - EYE_X, c.y - EYE_Y);
+    o.rgb *= 1.0 - 0.34 * front * exp(-330.0 * dot(e, e * float2(0.8, 1.5)));
+    // The eye: an almond between two arcs, its upper edge the lid.
+    float hw = 0.043;
+    float arch = max(1.0 - sq(e.x / hw), 0.0);
+    float tilt = 0.10 * e.x;
+    float top = 0.0265 * open * arch + tilt - 0.35 * uEyes.w * e.x;
+    float bot = -0.0185 * (0.35 + 0.65 * open) * arch + tilt;
+    top = max(top, bot);
+    float ins = min(min(top - e.y, e.y - bot), (hw - abs(e.x)) * 0.8);
+    float white = smoothstep(-px, px, ins) * front * smoothstep(0.02, 0.14, open);
+    float2 g = float2(c.x - side * EYE_X, e.y - 0.003) - float2(0.013, 0.009) * uLook;
+    float r = length(g);
+    float3 eye = float3(0.62, 0.60, 0.57) * (0.70 + 0.30 * smoothstep(0.0, 0.016, top - e.y));
+    eye = mix(eye, iris * (0.45 + 0.9 * smoothstep(0.022, 0.010, r)), 1.0 - smoothstep(0.0215 - px, 0.0215 + px, r));
+    eye = mix(eye, float3(0.004), 1.0 - smoothstep(0.0105 - px, 0.0105 + px, r));
+    o = mix(o, float4(eye, 0.8), white);
+    // The lid's dark edge, and the fold above it.
+    float w = 0.0026 + 0.4 * px;
+    float lash = (1.0 - smoothstep(w, w + px * 1.5, abs(e.y - top))) * step(abs(e.x), hw + 0.003) * front;
+    o = mix(o, float4(float3(0.010, 0.007, 0.006), -0.9), lash);
+    float fold = (1.0 - smoothstep(0.001, 0.005, abs(e.y - 0.0365 * arch - tilt + 0.004))) * step(abs(e.x), hw) * front;
+    o.rgb *= 1.0 - 0.28 * fold;
+    // The brow: thick at the nose, thin at the temple.
+    float bx = clamp((q.x - 0.030) / 0.092, 0.0, 1.0);
+    float by = 0.058 + 0.018 * uEyes.z + 0.030 * bx * (1.0 - bx) * 1.6 - 0.006 * bx + 0.055 * uEyes.w * (0.5 - bx);
+    float bt = 0.0125 * (1.0 - 0.62 * bx);
+    float bd = length(float2(q.x - 0.030 - 0.092 * bx, c.y - by)) - bt;
+    o = mix(o, float4(hair, 0.0), (1.0 - smoothstep(-px, px, bd)) * front);
+    // The mouth: firm lips; the line between them opens with the voice.
+    float2 m = float2(q.x, c.y + 0.122);
+    float mw = 0.050 * (1.0 + 0.16 * uFace.y);
+    float ma = max(1.0 - sq(m.x / mw), 0.0);
+    float mo = 0.030 * uFace.x * sqrt(ma);
+    float my = m.y - (0.004 + 0.010 * max(uFace.y, 0.0)) * (1.0 - ma) + 0.004 * max(uFace.y, 0.0) + 0.10 * uEyes.w * (1.0 - ma) * 0.30;
+    float up = mo * 0.35 + 0.011 * ma;
+    float dn = -mo - 0.015 * ma;
+    float lips = smoothstep(-px, px, min(up - my, my - dn)) * front * step(m.x, mw);
+    o = mix(o, float4(lip, 0.12), lips * 0.85);
+    float gap = smoothstep(-px, px, min(mo * 0.35 - my, my + mo)) * step(m.x, mw * 0.96) * front * smoothstep(0.02, 0.10, uFace.x);
+    float3 inm = mix(float3(0.030, 0.006, 0.006), float3(0.45, 0.42, 0.38), smoothstep(-0.004, 0.004, my - mo * 0.35 + 0.008) * smoothstep(0.25, 0.6, uFace.x));
+    o = mix(o, float4(inm, -1.6), gap);
+    float ln = (1.0 - smoothstep(0.0022, 0.0022 + px * 1.5, abs(my))) * step(m.x, mw) * front * (1.0 - smoothstep(0.02, 0.12, uFace.x));
+    o.rgb = mix(o.rgb, float3(0.020, 0.007, 0.006), ln * 0.9);
+    return o;
+}
+// The catchlight, on top of the lighting.
+float3 eyeLight(float3 c) {
+    if (c.z > -0.10) return float3(0.0);
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float2 g = float2(c.x - side * EYE_X, c.y - EYE_Y - 0.003) - float2(0.013, 0.009) * uLook;
+    float px = max(uPx * 0.8, 0.002);
+    float k = (1.0 - smoothstep(0.0055 - px, 0.0055 + px, length(g - float2(-0.007, 0.008)))) * smoothstep(0.45, 0.7, open);
+    float ring = (1.0 - smoothstep(0.0, 0.007, abs(length(g) - 0.0155))) * smoothstep(0.3, 0.7, open) * smoothstep(0.0, 0.012, 0.022 * open - g.y);
+    return float3(0.9) * k + toLinear(uHot) * 0.10 * ring * uFace.z;
+}
+
+float partHair(float3 c) {
+    // Shaved sides, and a crest from the brow to the nape.
+    float d = carve(egg(c - float3(0.0, 0.012, 0.014), float3(5.376, 4.63, 4.926), 0.186), 0.030 - 0.60 * c.y - 0.75 * c.z, 0.015);
+    c.z -= 0.02;
+    float a = atan(c.z, c.y);
+    float r = length(c.yz);
+    float h = 0.205 + (0.120 + 0.028 * sin(a * 13.0)) * uFx.w * smoothstep(-0.85, -0.35, a) * smoothstep(2.0, 0.9, a);
+    float m = max(abs(c.x) - 0.034 * smoothstep(h + 0.02, 0.12, r) - 0.012, r - h);
+    return melt(d, max(m, 0.12 * abs(a - 0.55) - 0.186) * 0.62, 0.015);
+}
+float partShades(float3 c) {
+    c.x = abs(c.x);
+    float2 q = max(abs(float2(c.x - 0.076, c.y - 0.004 + 0.08 * c.x)) - float2(0.038, 0.016), 0.0);
+    // Two dark lenses, the bridge, and the arms back to the ears.
+    float d = max(length(q) - 0.022, abs(c.z + 0.204 - c.x * c.x) - 0.008) - 0.004;
+    d = min(d, length(float3(max(c.x - 0.030, 0.0), c.y - 0.011, c.z + 0.210)) - 0.008);
+    return 0.045 * uFx.x + min(d, line(c - float3(0.134, 0.004, -0.182), float4(0.052, 0.006, 0.182, 27.88)) - 0.009);
+}
+float partJacket(float3 b) {
+    float d = melt(egg(b - float3(0.0, 0.980, 0.0), float3(5.263, 5.263, 7.812 - 0.4883 * uFace.w), 0.128), egg(b - float3(0.0, 0.760, 0.0), float3(6.757, 6.667, 9.091), 0.11), 0.06);
+    d = melt(d, pole(b - float3(0.0, 0.0, 0.010), 1.08, 1.20) - 0.070, 0.02);
+    // A turned-up collar, open in front.
+    return min(d, max(max(abs(length(float2(b.x, b.z - 0.010)) + 0.002 - 0.10 * b.y) - 0.010, abs(b.y - 1.165) - 0.050), -b.z - 0.055 - 0.9 * abs(b.x)) * 0.8);
+}
+float partArms(float3 b) { return armAt(b, 0.056, 0.046); }
+float partHands(float3 b) { return handAt(b, 1.20); }
+float partLegs(float3 b) {
+    float3 s = float3(abs(b.x) - 0.108, b.y, b.z);
+    float d = melt(line(s - float3(0.0, 0.230, 0.004), float4(-0.036, 0.41, -0.004, 5.903)) - 0.060, egg(b - float3(0.0, 0.640, 0.0), float3(7.042, 14.29, 9.259), 0.07), 0.04);
+    // Heavy boots with thick soles.
+    d = min(d, melt(pole(s - float3(0.002, 0.0, 0.006), 0.10, 0.24) - 0.068, egg(s - float3(0.012, 0.070, -0.050), float3(15.15, 17.24, 7.812), 0.058), 0.03));
+    return min(d, box(s - float3(0.011, 0.022, -0.035), float3(0.050, 0.002, 0.118), 0.020));
+}
+// The guitar's own space: x along the neck, y up across the body, z out.
+float3 gtrAt(float3 b) {
+    b -= float3(-0.030, 0.760, -0.190);
+    float a = 0.42 + uFx.y;
+    return float3(cos(a) * b.x + sin(a) * b.y, cos(a) * b.y - sin(a) * b.x, b.z + 0.10 * b.x);
+}
+float partGuitar(float3 b) {
+    float3 q = gtrAt(b);
+    // A comet: a round head, two swept tails, a cut for the hand.
+    float2 k = q.xy + float2(0.010, 0.0);
+    float f = melt(length(k) - 0.098, seg2(k, float2(-0.03, 0.03), float2(-0.225, 0.120)) - 0.044, 0.05);
+    f = melt(f, seg2(k, float2(-0.03, -0.03), float2(-0.185, -0.110)) - 0.038, 0.05);
+    // Its thickness; the neck; and the head.
+    float d = length(max(float2(f, abs(q.z) - 0.020), 0.0)) - 0.010;
+    d = min(d, box(q - float3(0.230, 0.0, -0.016), float3(0.194, 0.013, 0.005), 0.006));
+    return min(d, box(q - float3(0.465, 0.012, -0.012), float3(0.042, 0.026, 0.002), 0.008));
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(min(partJacket(b), partArms(b)), min(min(partHands(b), partLegs(b)), partGuitar(b)));
+    return min(min(d, min(min(headShape(c), partHair(c)), partShades(c))), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partJacket(b), partArms(b));
+    float id = ID_JACKET;
+    float d = partLegs(b);
+    if (d < best) { best = d; id = ID_LEG; }
+    d = partGuitar(b);
+    if (d < best) { best = d; id = ID_GUITAR; }
+    d = partHands(b);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = headShape(c);
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c);
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partShades(c);
+    if (d < best) { best = d; id = ID_SHADES; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = min(min(egg(b - float3(0.0, 0.94, 0.0), float3(5.714, 4.762, 8.696), 0.115), egg(toHead(p) - HC, float3(5.882, 4.878, 5.556), 0.17)), partArms(b));
+    // The guitar's shade.
+    return min(d, egg(gtrAt(b) + float3(0.06, 0.0, 0.0), float3(6.25, 9.091, 33.33), 0.03));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.29 * uHeadR1 + 0.05 * uHeadR2, 0.40);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.90, 0.0)), 0.60);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.34, 0.0)), 0.44);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.15));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_SHADES) return float4(float3(0.004, 0.004, 0.006), 1.0);
+    if (id == ID_HAND) return float4(skinHand(b, n), -0.7);
+    if (id == ID_SKIN) return humanFace(c, uSkin, float3(0.05, 0.03, 0.02), float3(0.020, 0.012, 0.016), uLip);
+    if (id == ID_HAIR) {
+        float r = length(float2(c.y, c.z - 0.02));
+        float crest = smoothstep(0.052, 0.040, abs(c.x)) * smoothstep(0.19, 0.215, r);
+        float s = 1.0 + 0.30 * sin(atan(c.z - 0.02, c.y) * 70.0);
+        return float4(mix(float3(0.022, 0.012, 0.022), mix(VIOLET, float3(0.560, 0.060, 0.260), smoothstep(0.24, 0.34, r)) * s, crest), 0.15);
+    }
+    if (id == ID_GUITAR) {
+        float3 q = gtrAt(b);
+        if (q.x > 0.100) {
+            float fr = 1.0 - smoothstep(0.0015, 0.0035, abs(fract(q.x * 26.0) - 0.5) / 26.0);
+            return float4(mix(float3(0.090, 0.034, 0.014), STUD, fr * step(q.x, 0.42)), 0.45);
+        }
+        float3 a = mix(GTR, float3(0.62, 0.30, 0.02), smoothstep(-0.060, -0.200, q.x));
+        float gd = length(q.xy - float2(0.020, -0.030)) - 0.062;
+        a = mix(a, float3(0.60), (1.0 - smoothstep(0.0, 0.003, gd)) * step(q.z, -0.02));
+        float pu = max(abs(abs(q.x - 0.020) - 0.028) - 0.009, abs(q.y) - 0.032);
+        return float4(mix(a, float3(0.010), (1.0 - smoothstep(0.0, 0.003, pu)) * step(q.z, -0.02)), 0.9);
+    }
+    if (id == ID_LEG) {
+        if (b.y < 0.045) return float4(float3(0.16), 0.1);
+        if (b.y < 0.300) return float4(LEATHER * 1.3, 0.6);
+        float3 a = float3(0.030, 0.055, 0.110);
+        // One torn knee, a studded belt.
+        float2 k = float2(b.x + 0.096, b.y - 0.420);
+        float tear = abs(k.y + 0.010 * sin(k.x * 160.0)) - 0.020 + 2.0 * k.x * k.x * 3.0;
+        a = mix(a, uSkin, (1.0 - smoothstep(-0.003, 0.003, tear)) * step(b.z, 0.0));
+        a = mix(a, float3(0.012), 1.0 - smoothstep(0.020, 0.023, abs(b.y - 0.668)));
+        return float4(a, 0.0);
+    }
+    float arm = partArms(b);
+    float3 a = LEATHER;
+    float g = 0.75;
+    if (partJacket(b) < arm) {
+        // Open down the front over a red shirt; studs along the lapels.
+        float f = step(b.z, 0.0);
+        float o = 0.030 + 0.14 * max(b.y - 0.80, 0.0);
+        float in0 = (1.0 - smoothstep(0.0, 0.003, abs(b.x) - o)) * f * step(b.y, 1.15);
+        a = mix(a, float3(0.330, 0.012, 0.030), in0);
+        a = mix(a, uSkin, in0 * step(1.075 + 0.8 * abs(b.x), b.y));
+        float2 s = float2(abs(b.x) - o - 0.026, (fract(b.y * 21.0) - 0.5) / 21.0);
+        float st = (1.0 - smoothstep(0.0065, 0.0085, length(s))) * f * step(b.y, 1.10) * step(0.74, b.y);
+        a = mix(a, STUD, st);
+        a = mix(a, STUD, (1.0 - smoothstep(0.002, 0.004, abs(abs(b.x) - o))) * f * step(b.y, 1.10));
+        // The strap.
+        float sp = abs(b.y - 0.985 - 0.85 * b.x) - 0.020;
+        a = mix(a, float3(0.62, 0.30, 0.02) * 0.7, (1.0 - smoothstep(0.0, 0.004, sp)) * step(-0.17, b.x));
+        g = mix(g, 0.05, in0);
+    } else {
+        // Spikes of bright metal round the cuffs.
+        float cf = abs(wristAt(b) - 0.068);
+        a = mix(a, STUD, 1.0 - smoothstep(0.009, 0.012, cf));
+    }
+    return float4(a, g);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_SHADES) {
+        // The eyes show as a line of light in the lens, and a shine across it.
+        float3 c = toHead(pos) - HC;
+        if (c.z > -0.12) return float3(0.0);
+        float side = c.x < 0.0 ? -1.0 : 1.0;
+        float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+        float2 e = float2(c.x - side * 0.076, c.y + 0.004) - float2(0.014, 0.009) * uLook;
+        e.y += 0.7 * uEyes.w * side * e.x;
+        float l = length(float2(max(abs(e.x) - 0.022, 0.0), e.y)) - 0.0035 - 0.0060 * open;
+        float px = max(uPx, 0.0025);
+        float g = side * 0.0 + c.x * 0.9 - c.y;
+        return (mix(hot, float3(1.0), 0.25) * (1.0 - smoothstep(-px, px, l)) + hot * 0.3 * exp(-max(l, 0.0) * 90.0)) * uFace.z * (0.25 + 0.75 * open) + float3(0.10) * (1.0 - smoothstep(0.004, 0.010, abs(fract(g * 5.0) - 0.62) / 5.0));
+    }
+    if (id == ID_SKIN) return float3(0.0);
+    if (id == ID_GUITAR) {
+        // Strings, bright while they ring.
+        float3 q = gtrAt(toBody(pos));
+        float y = q.y + 0.002 * sin(q.x * 60.0 + uTime * 26.0) * uFx.z;
+        float s = abs(fract(y * 150.0) - 0.5) / 150.0;
+        float on = step(abs(q.y), 0.0135) * step(-0.060, q.x) * step(q.x, 0.45) * step(q.z, -0.02);
+        return (float3(0.10) + hot * uFx.z) * (1.0 - smoothstep(0.0005, 0.0018, s)) * on;
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.40); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val OLYMPIAN = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE OLYMPIAN - a god of the old Greek kind, as a statue that woke: white
+// marble mended with gold, a wreath of gold leaves, a draped cloth pinned at
+// one shoulder, and a tall bronze fire-bowl. Their own god, not one from the
+// myths: the keeper of the flame. The orb is the fire's heart.
+// uFx: x the flame's height, y how brightly the gold runs, z the lift of the staff, w 0 when its own wreath is off.
+const int MARCH_STEPS = 29;
+const float ID_CLOTH = 1.0;
+const float ID_STONE = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_GOLD = 4.0;
+const float ID_FIRE = 5.0;
+const float3 MARBLE = float3(0.480, 0.455, 0.420);
+const float3 GOLD = float3(0.500, 0.250, 0.040);
+const float3 LINEN = float3(0.400, 0.395, 0.400);
+const float3 WINE = float3(0.150, 0.014, 0.045);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+// ---- the seven people: the head's shape, and a face painted once a pixel ----
+// Eyes, brows and mouth are painted in material(), not built into map().
+float noseEars(float d, float3 c) {
+    d = min(d, egg(float3(abs(c.x) - 0.178, c.y + 0.020, c.z - 0.008), float3(50.0, 24.0, 35.0), 0.021));
+    return melt(d, egg(c - float3(0.0, -0.035, -0.200), float3(34.5, 17.9, 27.8), 0.030), 0.035);
+}
+float headShape(float3 c) {
+    float d = egg(c, float3(5.556, 4.717, 5.128), 0.185);
+    d = melt(d, egg(c - float3(0.0, -0.125, -0.050), float3(7.813, 10.0, 8.0), 0.112), 0.07);
+    return noseEars(d, c);
+}
+const float EYE_X = 0.073;
+const float EYE_Y = 0.010;
+// Returns the colour and the lighting code for common_tail.sksl.
+float4 humanFace(float3 c, float3 skin, float3 iris, float3 hair, float3 lip) {
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float front = smoothstep(-0.05, -0.10, c.z);
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float px = max(uPx / max(uZoom, 0.1) * 0.8, 0.0025);
+    float4 o = float4(skin, -0.75);
+    // A little warmth over the cheeks and nose, a little shade round the eyes.
+    float2 q = float2(abs(c.x), c.y);
+    o.rgb *= 1.0 + 0.16 * exp(-220.0 * dot(q - float2(0.095, -0.055), q - float2(0.095, -0.055)));
+    float2 e = float2(q.x - EYE_X, c.y - EYE_Y);
+    o.rgb *= 1.0 - 0.34 * front * exp(-330.0 * dot(e, e * float2(0.8, 1.5)));
+    // The eye: an almond between two arcs, its upper edge the lid.
+    float hw = 0.043;
+    float arch = max(1.0 - sq(e.x / hw), 0.0);
+    float tilt = 0.10 * e.x;
+    float top = 0.0265 * open * arch + tilt - 0.35 * uEyes.w * e.x;
+    float bot = -0.0185 * (0.35 + 0.65 * open) * arch + tilt;
+    top = max(top, bot);
+    float ins = min(min(top - e.y, e.y - bot), (hw - abs(e.x)) * 0.8);
+    float white = smoothstep(-px, px, ins) * front * smoothstep(0.02, 0.14, open);
+    float2 g = float2(c.x - side * EYE_X, e.y - 0.003) - float2(0.013, 0.009) * uLook;
+    float r = length(g);
+    float3 eye = float3(0.62, 0.60, 0.57) * (0.70 + 0.30 * smoothstep(0.0, 0.016, top - e.y));
+    eye = mix(eye, iris * (0.45 + 0.9 * smoothstep(0.022, 0.010, r)), 1.0 - smoothstep(0.0215 - px, 0.0215 + px, r));
+    eye = mix(eye, float3(0.004), 1.0 - smoothstep(0.0105 - px, 0.0105 + px, r));
+    o = mix(o, float4(eye, 0.8), white);
+    // The lid's dark edge, and the fold above it.
+    float w = 0.0026 + 0.4 * px;
+    float lash = (1.0 - smoothstep(w, w + px * 1.5, abs(e.y - top))) * step(abs(e.x), hw + 0.003) * front;
+    o = mix(o, float4(float3(0.010, 0.007, 0.006), -0.9), lash);
+    float fold = (1.0 - smoothstep(0.001, 0.005, abs(e.y - 0.0365 * arch - tilt + 0.004))) * step(abs(e.x), hw) * front;
+    o.rgb *= 1.0 - 0.28 * fold;
+    // The brow: thick at the nose, thin at the temple.
+    float bx = clamp((q.x - 0.030) / 0.092, 0.0, 1.0);
+    float by = 0.058 + 0.018 * uEyes.z + 0.030 * bx * (1.0 - bx) * 1.6 - 0.006 * bx + 0.055 * uEyes.w * (0.5 - bx);
+    float bt = 0.0125 * (1.0 - 0.62 * bx);
+    float bd = length(float2(q.x - 0.030 - 0.092 * bx, c.y - by)) - bt;
+    o = mix(o, float4(hair, 0.0), (1.0 - smoothstep(-px, px, bd)) * front);
+    // The mouth: firm lips; the line between them opens with the voice.
+    float2 m = float2(q.x, c.y + 0.122);
+    float mw = 0.050 * (1.0 + 0.16 * uFace.y);
+    float ma = max(1.0 - sq(m.x / mw), 0.0);
+    float mo = 0.030 * uFace.x * sqrt(ma);
+    float my = m.y - (0.004 + 0.010 * max(uFace.y, 0.0)) * (1.0 - ma) + 0.004 * max(uFace.y, 0.0) + 0.10 * uEyes.w * (1.0 - ma) * 0.30;
+    float up = mo * 0.35 + 0.011 * ma;
+    float dn = -mo - 0.015 * ma;
+    float lips = smoothstep(-px, px, min(up - my, my - dn)) * front * step(m.x, mw);
+    o = mix(o, float4(lip, 0.12), lips * 0.85);
+    float gap = smoothstep(-px, px, min(mo * 0.35 - my, my + mo)) * step(m.x, mw * 0.96) * front * smoothstep(0.02, 0.10, uFace.x);
+    float3 inm = mix(float3(0.030, 0.006, 0.006), float3(0.45, 0.42, 0.38), smoothstep(-0.004, 0.004, my - mo * 0.35 + 0.008) * smoothstep(0.25, 0.6, uFace.x));
+    o = mix(o, float4(inm, -1.6), gap);
+    float ln = (1.0 - smoothstep(0.0022, 0.0022 + px * 1.5, abs(my))) * step(m.x, mw) * front * (1.0 - smoothstep(0.02, 0.12, uFace.x));
+    o.rgb = mix(o.rgb, float3(0.020, 0.007, 0.006), ln * 0.9);
+    return o;
+}
+// The catchlight, on top of the lighting.
+float3 eyeLight(float3 c) {
+    if (c.z > -0.10) return float3(0.0);
+    float side = c.x < 0.0 ? -1.0 : 1.0;
+    float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+    float2 g = float2(c.x - side * EYE_X, c.y - EYE_Y - 0.003) - float2(0.013, 0.009) * uLook;
+    float px = max(uPx * 0.8, 0.002);
+    float k = (1.0 - smoothstep(0.0055 - px, 0.0055 + px, length(g - float2(-0.007, 0.008)))) * smoothstep(0.45, 0.7, open);
+    float ring = (1.0 - smoothstep(0.0, 0.007, abs(length(g) - 0.0155))) * smoothstep(0.3, 0.7, open) * smoothstep(0.0, 0.012, 0.022 * open - g.y);
+    return float3(0.9) * k + toLinear(uHot) * 0.10 * ring * uFace.z;
+}
+
+float partHair(float3 c) {
+    // Heavy curls, and a full short beard, clear of the lips.
+    float cr = 0.013 * sin(c.x * 52.0 + 1.0) * sin(c.y * 52.0) * sin(c.z * 52.0 + 2.0);
+    float d = carve(egg(c - float3(0.0, 0.032, 0.022), float3(4.854, 4.464, 4.63), 0.206) + cr, 0.040 - 0.66 * c.y - 0.72 * c.z, 0.025);
+    float b = carve(egg(c - float3(0.0, -0.160, -0.075), float3(7.463, 8.197, 7.576), 0.122) + cr, c.y + 0.052 - 1.2 * max(abs(c.x) - 0.070, 0.0), 0.02);
+    return min(d, max(b, 0.046 - length(float2(c.x * 0.72, c.y * 1.25 + 0.1525))));
+}
+float partWreath(float3 c) {
+    // Gold leaves lying along the brow, meeting in front.
+    c -= float3(0.0, 0.098, 0.006);
+    float y = c.y + 0.30 * c.z;
+    float a = abs(atan(c.x, -c.z));
+    float k = floor(a * 5.4);
+    float s = (a - (k + 0.5) / 5.4) * 0.200;
+    float r = length(c.xz) - 0.209;
+    float t = fract(k * 0.5) < 0.25 ? 1.0 : -1.0;
+    float d = min(egg(float3(s, y - t * (0.018 + 0.30 * s), r - 0.006), float3(38.46, 76.92, 142.9), 0.007), length(float2(r, y)) - 0.006);
+    return max(d, a - 2.35) + 0.05 * (1.0 - uFx.w);
+}
+float partBody(float3 b) {
+    // The chest and one bare shoulder, cut like a statue's.
+    float x = abs(b.x);
+    float d = egg(b - float3(0.0, 0.990, 0.0), float3(4.545, 5.0, 7.143 - 0.4082 * uFace.w), 0.14);
+    d = melt(d, egg(float3(x - 0.090, b.y - 1.020, b.z + 0.098), float3(10.2, 12.82, 19.23), 0.052), 0.03);
+    d = melt(d, egg(b - float3(0.0, 0.780, 0.0), float3(6.452, 5.882, 8.696), 0.115), 0.08);
+    d = melt(d, pole(b - float3(0.0, 0.0, 0.011), 1.08, 1.22) - 0.082, 0.05);
+    // Feet and shins.
+    b.x = x - 0.098;
+    return min(d, melt(pole(b - float3(0.0, 0.0, 0.010), 0.085, 0.340) - 0.050, egg(b - float3(0.008, 0.040, -0.045), float3(20.0, 23.81, 8.929), 0.042), 0.04));
+}
+float partArms(float3 b) { return min(armAt(b, 0.066, 0.052), handAt(b, 1.28)); }
+// body: partBody(b), which the drape lies on.
+float partCloth(float3 b, float body) {
+    // The skirt, in long folds.
+    float u = 1.0 - clamp((b.y - 0.16) * 1.613, 0.0, 1.0);
+    float d = (length(float2(b.x, 1.18 * b.z)) - 0.165 - 0.075 * u * u - (0.0048 + 0.0072 * u) * sin(13.0 * atan(b.x, b.z) + 2.0 * b.y)) * 0.80;
+    d = carve(d, max(0.165 - b.y, b.y - 0.80), 0.02);
+    // The drape: over one shoulder, across the chest.
+    float y = b.y - 0.960;
+    d = melt(d, carve(body - 0.022 - 0.007 * sin((y + 0.95 * b.x) * 70.0), max((y - 0.80 * b.x - 0.030) * 0.78, max(-y - 0.20, b.x - 0.24)), 0.012), 0.02);
+    // Its end thrown back over the shoulder, falling behind.
+    return min(d, max(max(abs(b.z - 0.250 + 0.10 * b.y) - 0.018 - 0.006 * sin(b.x * 90.0), abs(b.x - 0.120) - 0.085), abs(b.y - 0.710) - 0.410) * 0.8);
+}
+// Where the staff stands: in the curl of the right hand's fingers.
+float3 staffAt(float3 b) {
+    float3 o = uHandR.xyz + 0.04864 * uHandR2 + 0.0384 * uHandR1;
+    return float3(b.x - o.x, b.y - uFx.z, b.z - o.z);
+}
+// The fire-bowl on its staff, in the right hand.
+float partStaff(float3 q) {
+    float r = length(q.xz);
+    float y = q.y - 1.385;
+    float d = min(pole(q, 0.020, 1.300) - 0.0135, max(abs(length(float2(r, y)) - 0.095) - 0.008, y));
+    d = min(d, length(float2(r - 0.096, y)) - 0.011);
+    return min(d, min(length(float2(r, (q.y - 1.200) * 0.75)) - 0.027, length(float2(r, (q.y - 0.030) * 0.8)) - 0.024));
+}
+float partFire(float3 q) {
+    q.y -= 1.390;
+    float h = 0.100 + 0.090 * uFx.x;
+    float k = clamp(q.y / h, 0.0, 1.0);
+    q.xz += k * float2(0.020, 0.016) * sin(uTime * float2(3.9, 5.2) + q.y * float2(24.0, 19.0));
+    return (length(float3(q.x, q.y - h * clamp(q.y / h, 0.05, 0.92), q.z)) - 0.058 * (1.0 - k) * (0.55 + 1.3 * k) - 0.006) * 0.7;
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = partBody(b);
+    d = min(min(d, partCloth(b, d)), partArms(b));
+    d = min(d, min(min(headShape(c), partHair(c)), partWreath(c)));
+    b = staffAt(b);
+    return min(min(d, min(partStaff(b), partFire(b)) + 0.10 * uAway), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = partBody(b);
+    float best = partCloth(b, d);
+    float id = ID_CLOTH;
+    d = min(d, min(partArms(b), headShape(c)));
+    if (d < best) { best = d; id = ID_STONE; }
+    d = partHair(c);
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = min(partStaff(staffAt(b)) + 0.10 * uAway, partWreath(c));
+    if (d < best) { best = d; id = ID_GOLD; }
+    d = partFire(staffAt(b)) + 0.10 * uAway;
+    if (d < best) { best = d; id = ID_FIRE; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 0.94, 0.0), float3(4.878, 4.167, 8.0), 0.125), egg(toHead(p) - HC, float3(5.882, 4.878, 5.405), 0.17)), armAt(b, 0.066, 0.052));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.24 * uHeadR1, 0.34);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.86, 0.0)), 0.62);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.32, 0.0)), 0.50);
+    s = addSphere(s, ro, rd, fromBody(float3(uHandR.x, 1.44 + uFx.z, uHandR.z)), 0.24);
+    s = addSphere(s, ro, rd, fromBody(float3(uHandR.x, uHandR.y + 0.14, uHandR.z)), 0.24);
+    s = addSphere(s, ro, rd, fromBody(float3(uHandR.x, uHandR.y - 0.30, uHandR.z)), 0.30);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.16));
+}
+// Where the marble was broken and mended: thin wandering lines.
+float veins(float3 p) {
+    float a = abs(p.x * 0.9 + p.y * 0.55 - 0.020 + 0.050 * sin(p.y * 13.0 + p.z * 5.0) + 0.018 * sin(p.y * 37.0));
+    float b = abs(p.y * 0.85 - p.x * 0.75 + 0.120 + 0.045 * sin(p.x * 17.0 + 1.0) + 0.016 * sin(p.x * 43.0));
+    return min(a, b);
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_FIRE) return float4(float3(0.02), -1.0);
+    if (id == ID_GOLD) return float4(b.y > 1.0 && c.y > -0.05 && abs(c.x) < 0.26 ? GOLD * 1.1 : float3(0.260, 0.110, 0.030), 0.92);
+    if (id == ID_CLOTH) {
+        // Undyed linen with a wine-red edge and a gold key pattern at the hem.
+        float3 a = LINEN;
+        float hem = b.y - 0.205;
+        if (partBody(b) > 0.045 || b.y < 0.7) {
+            a = mix(a, WINE, 1.0 - smoothstep(0.028, 0.030, abs(hem)));
+            float t = fract(atan(b.x, b.z) * 9.5);
+            float key = min(abs(hem + 0.012), min(max(abs(t - 0.2) - 0.045, abs(hem) - 0.013), max(abs(hem - 0.012), abs(t - 0.42) - 0.25)));
+            a = mix(a, GOLD * 1.3, (1.0 - smoothstep(0.0025, 0.0045, key)) * step(abs(hem), 0.022));
+        }
+        if (b.z > 0.12) a = WINE;
+        float pin = length(b - float3(0.170, 1.125, -0.075)) - 0.036;
+        return float4(mix(a, GOLD, 1.0 - smoothstep(0.0, 0.004, pin)), 0.8 * (1.0 - smoothstep(0.0, 0.004, pin)));
+    }
+    float3 m = MARBLE * (0.94 + 0.08 * sin(pos.x * 9.0 + 4.0 * sin(pos.y * 7.0 + pos.z * 6.0)));
+    if (id == ID_HAIR) return float4(m * (0.72 + 0.25 * sin(c.x * 104.0 + 2.0) * sin(c.y * 104.0) * sin(c.z * 104.0 + 4.0)), 0.20);
+    bool face = c.y > -0.24 && length(c) < 0.26;
+    float v = 1.0 - smoothstep(0.0032, 0.0058, veins(face ? c * 1.4 + float3(0.10, 0.17, 0.0) : b - float3(0.05, 0.90, 0.0)));
+    if (face) v *= smoothstep(0.058, 0.070, abs(c.x));
+    float4 o = float4(m, 0.22);
+    if (face) {
+        o = humanFace(c, m, float3(0.200, 0.110, 0.020), m * 0.60, m * 0.80);
+        o.w = max(o.w, 0.16);
+    } else if (b.y < 0.26) {
+        // Sandals.
+        float st = abs(fract(b.y * 13.0 + 1.5 * abs(b.x)) - 0.5);
+        o = mix(o, float4(float3(0.110, 0.045, 0.018), 0.3), max(step(b.y, 0.020), 1.0 - smoothstep(0.12, 0.16, st)));
+        v = 0.0;
+    }
+    return mix(o, float4(GOLD * 1.15, 0.95), v);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_FIRE) {
+        // The flame: white at the root, gold, then the mood's colour at the tips.
+        float h = 0.100 + 0.090 * uFx.x;
+        float k = clamp((b.y - 1.390 - uFx.z) / (h + 0.03), 0.0, 1.0);
+        float3 f = mix(float3(2.2, 1.5, 0.7), float3(1.8, 0.55, 0.08), smoothstep(0.0, 0.5, k));
+        return mix(f, hot * 1.7, smoothstep(0.30, 0.95, k));
+    }
+    if (id == ID_STONE) {
+        bool face = c.y > -0.24 && length(c) < 0.26;
+        float v = 1.0 - smoothstep(0.0032, 0.0058, veins(face ? c * 1.4 + float3(0.10, 0.17, 0.0) : b - float3(0.05, 0.90, 0.0)));
+        if (face) v *= smoothstep(0.058, 0.070, abs(c.x));
+        float run = 0.5 + 0.5 * sin(b.y * 11.0 - uTime * 1.3);
+        float3 o = (face ? eyeLight(c) : float3(0.0));
+        if (b.y < 0.26) v = 0.0;
+        return o + hot * v * uFx.y * run;
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.46); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
+
+    const val VANGUARD = """// SHARED START of every animal face's shader ("critters").
+//
+// `tools/gen_critters.py` builds each animal's shader as
+//     common_head.sksl + <animal>.sksl + common_tail.sksl
+// and copies the result into both apps: the desktop's GLSL
+// (`jarvis-desktop/src/critters-gen.js`, where a few #defines turn AGSL's type
+// names into GLSL's) and the phone's AGSL (`jarvis-client/.../face/
+// CritterShaders.kt`, used as-is by android.graphics.RuntimeShader). Edit
+// these files, then re-run the generator; `tools/gen_critters.py --check`
+// (run by CI) fails if a copy is stale.
+//
+// This part holds what every animal shares: the uniforms the host sets for
+// all of them, and the small shape and colour helpers. The animal's own file
+// supplies its body (map, mapLite, partAt) and its colouring (material,
+// sparkle), where the camera looks (CAM_TARGET, CAM_DIST, BOUND_R) and where
+// along a ray it can be (animalSpan: a sphere round each part). The
+// shared end (common_tail.sksl) does the rest: the march, the soft outline,
+// the lighting, the orb and its glow.
+//
+// There is no mesh and no model file. Every body part is a simple rounded
+// shape - an ellipsoid, a capsule - merged with a smooth minimum, so parts
+// melt into each other with a soft fillet instead of a seam. That is the
+// "made of felt" look, and why an animal can bend freely: a pose is just new
+// numbers for where each shape sits.
+//
+// PROGRAM SIZE - the rule that shapes all of this. Android compiles AGSL in
+// Skia's strict mode, which refuses (and the app crashes on) any shader whose
+// flattened size is over 100,000: every operation counts 1, a call counts the
+// whole size of the function called, and a loop counts its body once per
+// step. The march calls map() once per step, so map()'s size times the
+// number of steps is most of the total. The first red panda was about four
+// times over and crashed on Android while the desktop, and a newer Skia on a
+// PC, accepted it. `tools/shader_size.py` measures it (CI runs --check), so
+// keep map() small, give the shadows the cheap mapLite(), and ask which part
+// was hit only once, in partAt().
+//
+// Written in the common subset of GLSL ES 3.0 and AGSL (Android 13): no
+// arrays, no structs, no `out` parameters, loops with constant bounds, and
+// every literal a float. The pose arrives as uniforms, worked out once a
+// frame by each animal's pose code (critter-pose.js and friends on the
+// desktop, CritterPose.kt and friends on the phone); nothing here decides
+// WHAT the animal is doing, only how it looks doing it.
+//
+// Coordinates: x to the viewer's right, y up, the animal faces -z.
+// Rotations arrive as the three rows of each INVERSE matrix (world to
+// local), so turning a point into a body part's own frame is three dots.
+
+// Set by the host for every animal.
+uniform float4 uOrb;       // centre, radius
+uniform float uOrbGlow;
+uniform float3 uHot;       // the state's bright colour: the orb, and its light
+uniform float3 uCool;      // the state's structural colour: the rim light
+uniform float uYaw;
+uniform float uPit;
+uniform float uTime;
+uniform float uZoom;      // 1 = framed; the desktop's wheel zoom
+uniform float uPx;        // one pixel, in the same units as critter()'s `p`
+uniform float uNoShadow;  // 1: skip the soft shadow (a small face, or Lower); 0 or unset: draw it
+uniform float2 uLid;      // PREVIEW: a painted eyelid over each eye - how far down it is (0 none, 1 shut), and its slope (+1: the inner end up, a concerned look; -1: the outer end up)
+
+const float PI = 3.14159265;
+// The part id every animal gives its orb. Its own ids are its business.
+const float ID_ORB = 9.0;
+
+float3 toLinear(float3 c) { return pow(clamp(c, 0.0, 1.0), float3(2.2)); }
+
+// 2D & 3D Signed Distance Functions by Inigo Quilez
+// https://iquilezles.org/articles/distfunctions2d/
+// https://iquilezles.org/articles/distfunctions/
+// The ellipsoid bound, the capsule, the smooth minimum and the 2D ellipse
+// below follow his published formulas (THIRD-PARTY-NOTICES.txt).
+
+// Inigo Quilez's distance bounds. An ellipsoid has no exact distance
+// formula; this one is close enough near the surface, which is all the
+// march needs.
+float sdEllipsoid(float3 p, float3 r) {
+    float k0 = length(p / r);
+    float k1 = length(p / (r * r));
+    return k0 * (k0 - 1.0) / max(k1, 0.0001);
+}
+
+// A capsule: every point within r of the segment ab. The tail and arms are
+// made of these. (A tapered capsule would look a little better, but costs
+// three times as much, and size is the budget that matters on the phone -
+// see "program size" above.)
+float sdCapsule(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float k = clamp(dot(pa, ba) / max(dot(ba, ba), 0.00001), 0.0, 1.0);
+    return length(pa - ba * k) - r;
+}
+
+// Polynomial smooth minimum: joins two shapes with a fillet of size k.
+// (Inigo Quilez's quadratic form - the same curve as the usual
+// clamp-and-mix one, to the last bit that matters, in fewer operations,
+// which counts: the march calls it a dozen times a step. See "program size".
+// Written with one division, not two - h / k squared times k is h squared
+// over k - which is two operations less a call, and about 950 less on the
+// red panda: its pictures came out the same to within a level of 255.)
+float smin(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float smax(float a, float b, float k) { return -smin(-a, -b, k); }
+
+// Where a ray runs inside a sphere: (where it goes in, where it comes out),
+// or (1e9, -1e9) - "nowhere", which the callers' min and max take as empty -
+// when it misses. Each animal's animalSpan() (common_tail.sksl asks it) joins
+// these to say where along a ray the animal can be, so the march only looks
+// there.
+float2 sphereSpan(float3 ro, float3 rd, float3 c, float r) {
+    float3 oc = ro - c;
+    float b = dot(oc, rd);
+    float disc = b * b - (dot(oc, oc) - r * r);
+    if (disc <= 0.0) return float2(1e9, -1e9);
+    float sq = sqrt(disc);
+    return float2(-b - sq, -b + sq);
+}
+
+// The stretch of a ray that is in either of two spans: from the first way in
+// to the last way out (the gap between, if any, is marched too - it is cheap
+// compared with a second march).
+float2 joinSpan(float2 a, float2 b) { return float2(min(a.x, b.x), max(a.y, b.y)); }
+// One more part's sphere added to the span so far (start from float2(1e9, -1e9), which is empty).
+float2 addSphere(float2 s, float3 ro, float3 rd, float3 c, float r) { return joinSpan(s, sphereSpan(ro, rd, c, r)); }
+// The span the march really uses. It STARTS where the outer sphere (the one
+// round the camera's target, which is what used to be the only bound) lets
+// the ray in - the same first step as ever, so a ray that meets the animal
+// takes exactly the steps it always took and draws the same pixel - and ENDS
+// where the ray leaves the animal's parts, or the outer sphere, whichever
+// comes first. A ray that meets no part has an empty span and is not marched
+// at all.
+float2 clipSpan(float3 ro, float3 rd, float2 parts, float3 c, float r) {
+    float2 o = sphereSpan(ro, rd, c, r);
+    return float2(o.x, min(parts.y, o.y));
+}
+
+// THE PAINTED EYELID. An animal's eyes can only squash up and down, which
+// reads as a wink or a blink and cannot be sloped. This lays a lid of the
+// surrounding fur over the top of the eye, with a thin darker crease along its
+// edge, sloped by uLid.y. It is worked out in the surface shading (once a
+// pixel, on the eyes only), not in map(), so the march does not pay for it.
+// `h` is the point in the head's own frame, `ea` the eye's middle there, `r`
+// the eye's height when open at its widest; returns the colour and, in w, how covered it is.
+// The lid gives way to an eye that is shutting: a shut eye is its own thin
+// dark line (a blink, or asleep), and a lid laid over that would rub it out
+// and leave the animal with no eyes - so the lid fades out as the eye squashes
+// under 0.3 (`open`, the same number partEyes squashes it by).
+float4 eyeLid(float3 ink, float3 fur, float3 h, float2 ea, float r, float open) {
+    float side = h.x < 0.0 ? -1.0 : 1.0;
+    float lid = uLid.x * smoothstep(0.03, 0.3, open);
+    float2 q = float2(side * h.x - ea.x, h.y - ea.y);
+    float d = q.y - r * (1.0 - 2.0 * lid) + lid * uLid.y * 0.8 * q.x;
+    float cov = smoothstep(-0.004, 0.004, d);
+    float crease = (1.0 - smoothstep(0.0, 0.007, abs(d))) * smoothstep(0.02, 0.1, lid);
+    return float4(mix(ink, fur, cov) * (1.0 - 0.4 * crease), cov);
+}
+
+// The orb: held, not grown, so never blended into the body.
+float orbDist(float3 p) { return length(p - uOrb.xyz) - uOrb.w; }
+
+// Distance from point p to the segment ab, in 2D.
+float seg2(float2 p, float2 a, float2 b) {
+    float2 ba = b - a;
+    float k = clamp(dot(p - a, ba) / dot(ba, ba), 0.0, 1.0);
+    return length(p - a - ba * k);
+}
+
+// THE PAINTED MOUTH of the panda and the otter: one drawing for every
+// opening, so shutting and opening is one mouth changing shape, never two
+// pictures swapping. Shut, it is the little line under the nose - a stem
+// down from the nose, and a small smile curving out and up to the corners.
+// Opening, the smile stays put as the upper lip and a lower lip curves down
+// away from it; the same dark line runs round the whole opening, so a slight
+// opening reads as the line thickening and parting, and the inside fills in
+// between. `q` is the point in the head's own x, y; g.x is where the stem
+// meets the lip in the middle, g.y how much higher the corners sit (the
+// smile's depth), g.z the half-width to the corners, g.w how far the lower
+// lip has dropped in the middle. `carved` is how much the point is on the jaw's carved hollow (the
+// hollow's own walls get the inside colours too), and `roof` how much it is
+// on the hollow's roof - its walls that face down. The drawing is laid on
+// straight from the front, so the whole roof lies under the upper lip's
+// line, and seen from below it showed as a dark smudge across the roof: the
+// roof takes no line. Returns the colour and
+// the lighting code for common_tail.sksl: 0 fur, down to -2 for the inside
+// of a mouth, which takes no rim light (it used to catch it and read blue).
+// Distance to an ellipse in 2D (half-axes ab), exact to a hair however
+// flat it is - a few Newton steps toward the nearest point on it (Inigo
+// Quilez's method). Only used once per pixel, for the painted mouth.
+float sdEllipse2(float2 p, float2 ab) {
+    p = abs(p);
+    float2 q = ab * (p - ab);
+    float w = q.x < q.y ? 1.5707963 : 0.0;
+    for (int i = 0; i < 4; i++) {
+        float2 u = ab * float2(cos(w), sin(w));
+        float2 v = ab * float2(-sin(w), cos(w));
+        w += dot(p - u, v) / (dot(p - u, u) + dot(v, v));
+    }
+    float d = length(p - ab * float2(cos(w), sin(w)));
+    return dot(p / ab, p / ab) > 1.0 ? d : -d;
+}
+const float3 MOUTH_IN = float3(0.105, 0.012, 0.012);
+const float3 TONGUE = float3(0.320, 0.080, 0.085);
+const float3 TEETH = float3(0.780, 0.680, 0.560);
+float4 mouthPaint(float3 fur, float3 ink, float2 q, float4 g, float stem, float wide, float carved, float roof) {
+    // Two half-ellipses hanging from the corners' height, cy: the upper
+    // lip is the small one (the shut smile, g.y deep), the lower lip the same
+    // one stretched g.w further down. The opening is the crescent between
+    // them - nothing at all while they coincide, which is the shut mouth.
+    float ax = abs(q.x);
+    float cy = g.x + g.y;
+    float s = sqrt(max(1.0 - ax * ax / (g.z * g.z), 0.0));
+    float2 e = float2(ax, q.y - cy);
+    // How far inside the opening, from its nearest edge (negative outside).
+    // Above the corners' height it is the way down to a corner, or to the
+    // upper lip.
+    float f = q.y > cy ? -min(length(float2(ax - g.z, e.y)), e.y + g.y * s + 8.0 * max(ax - g.z, 0.0))
+                       : min(sdEllipse2(e, g.zy), -sdEllipse2(e, float2(g.z, g.y + g.w)));
+    // The dark line: 0.013 wide (in the head's own units) where a pixel is
+    // smaller than that, and never under about a pixel where it is not
+    // (a small picture, or the phone's lower-resolution one). A fixed width
+    // fell between pixel centres at small sizes, and a shut mouth broke up
+    // into pieces or vanished. px is a pixel in the head's units, near
+    // enough for both animals (their heads sit about as far from the camera).
+    float px = 0.85 * uPx / max(uZoom, 0.1);
+    float lw = max(0.0065, 0.75 * px);
+    float lr = max(0.0025, 0.35 * px);
+    float line = (1.0 - smoothstep(lw - lr, lw + lr, min(abs(f), seg2(q, float2(0.0, g.x), float2(0.0, g.x + stem))))) * (1.0 - roof);
+    float inside = max(smoothstep(0.0, 0.004, f), carved);
+    // Inside: dark red, darker deeper in; the tongue low down in the
+    // middle; a row of teeth under the upper lip when the mouth goes wide.
+    // t runs 0 at the lower lip to 1 at the upper.
+    float t = clamp((q.y - cy + (g.y + g.w) * s) / max(g.w * s, 0.0001), 0.0, 1.0);
+    float u = ax / g.z;
+    float3 c = MOUTH_IN * mix(1.0, 0.45, smoothstep(0.004, 0.03, f));
+    c = mix(c, TONGUE, (1.0 - smoothstep(0.22, 0.5, t)) * (1.0 - smoothstep(0.35, 0.8, u)) * smoothstep(0.02, 0.06, g.w));
+    c = mix(c, TEETH, smoothstep(0.74, 0.86, t) * smoothstep(0.1, 0.6, wide) * smoothstep(0.02, 0.05, g.w));
+    return float4(mix(mix(fur, c, inside), ink, line), -2.0 * inside);
+}
+
+// Cheap fixed-pattern variation, standing in for felt or feathers: small
+// lumps in the colour, never moving, never flickering.
+float felt(float3 p) {
+    return sin(p.x * 41.0 + sin(p.y * 37.0)) * sin(p.y * 43.0 + sin(p.z * 31.0)) * sin(p.z * 39.0 + p.x * 7.0);
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// ---- the animal's own part (<animal>.sksl) follows ----
+
+// THE VANGUARD - from a few hundred years on. A slim suit of petrol-dark
+// shell over copper joints, a smooth helm with one bent line of light for a
+// face, a long split coat that hangs in the air, and a ring that keeps
+// station round the waist. The orb is the ring's core, carried at one side.
+// uFx: x how far the ring has opened, y the ring's turn, z the light in the
+// seams, w the scan line's height (-1 none).
+const int MARCH_STEPS = 38;
+const float ID_SHELL = 1.0;
+const float ID_JOINT = 2.0;
+const float ID_GLASS = 3.0;
+const float ID_RING = 4.0;
+const float ID_COAT = 5.0;
+const float3 SHELL = float3(0.460, 0.480, 0.500);
+const float3 PETROL = float3(0.010, 0.070, 0.090);
+const float3 COPPER = float3(0.420, 0.150, 0.050);
+
+// ---- the shared frame of the COUNCIL (the fifteen characters of 2026-12-23) ----
+//
+// One adult-sized standing body, which tools/gen_critters.py puts where a
+// character's file says "//@include council_frame.sksl". The people add
+// council_human.sksl, the cartoons council_toon.sksl.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+//
+// SIZE. These are bigger figures than the animals and share the same limit, so
+// everything that is the same for every point is worked out once a frame by the
+// pose code (critter-council.js) and arrives ready: each hand's three axes, the
+// bend of its fingers and thumb, and each arm as two lines from its elbow. And
+// a point is only ever measured against ONE hand and ONE arm, the nearer: the
+// two are the same code, so the second would cost as much again.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float4 uFx;        // the character's own moving part (each file says what)
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// An arm: its elbow, and the lines from there to the shoulder and to just
+// short of the hand (w: one over the length squared).
+uniform float3 uElL;
+uniform float4 uUpL;
+uniform float4 uForeL;
+uniform float3 uElR;
+uniform float4 uUpR;
+uniform float4 uForeR;
+// A hand: the middle of its palm (w: how far the fingers spread), its axes -
+// across, along the fingers, out of the palm - over the hand's own size, where
+// a finger's two joints point, and the thumb's two joints.
+uniform float4 uHandL;
+uniform float3 uHandL0;
+uniform float3 uHandL1;
+uniform float3 uHandL2;
+uniform float4 uCurlL;
+uniform float4 uThumbL;
+uniform float4 uTipL;
+uniform float4 uHandR;
+uniform float3 uHandR0;
+uniform float3 uHandR1;
+uniform float3 uHandR2;
+uniform float4 uCurlR;
+uniform float4 uThumbR;
+uniform float4 uTipR;
+// Where each foot is, beside where the body would carry it (x, y, z), and how far its toes are up.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;        // how far the thing in the hands is put away, for an instrument
+uniform float4 uMid;       // the plane half way between the hands: left of it (dot < w) is the left hand's
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    p -= uBodyPos;
+    p = float3(dot(uBodyR0, p), dot(uBodyR1, p), dot(uBodyR2, p));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, clamp(0.5 + 10.0 * p.x, 0.0, 1.0));
+    f.y += f.w * max(0.045 - p.z, 0.0);
+    return p - f.xyz * clamp(1.1 - 1.8 * p.y, 0.0, 1.0);
+}
+float3 toHead(float3 p) {
+    p -= uNeck;
+    return float3(dot(uHeadR0, p), dot(uHeadR1, p), dot(uHeadR2, p));
+}
+float3 fromBody(float3 b) { return uBodyPos + b.x * uBodyR0 + b.y * uBodyR1 + b.z * uBodyR2; }
+float sq(float x) { return x * x; }
+// smin() and smax(), the same shape worked out in two thirds of the size.
+float melt(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return min(a, b) - h * h * 0.25 / k;
+}
+float carve(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0);
+    return max(a, b) + h * h * 0.25 / k;
+}
+
+// Cheaper shapes than common_head.sksl's, each exact enough from the side it
+// is seen from. egg(): an ellipsoid, given ONE OVER its half-sizes and the
+// smallest half-size. box(): a rounded box, given its half-sizes less r. line():
+// how far from a line that starts at the origin (w: one over its length
+// squared). pole(): how far from an upright line.
+float egg(float3 p, float3 k, float m) { return (length(p * k) - 1.0) * m; }
+float box(float3 p, float3 b, float r) { return length(max(abs(p) - b, 0.0)) - r; }
+float line(float3 p, float4 a) { return length(p - a.xyz * clamp(dot(p, a.xyz) * a.w, 0.0, 1.0)); }
+float pole(float3 p, float lo, float hi) { return length(float3(p.x, p.y - clamp(p.y, lo, hi), p.z)); }
+
+// The nearer arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float r0, float r1) {
+    bool l = b.x < 0.0;
+    float3 v = b - (l ? uElL : uElR);
+    return melt(line(v, l ? uUpL : uUpR) - r0, line(v, l ? uForeL : uForeR) - r1, 0.05);
+}
+// The nearer hand: a palm, four fingers of two joints each and a thumb; s its
+// size (the axes come divided by it). The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest.
+float handAt(float3 b, float s) {
+    bool l = dot(b, uMid.xyz) < uMid.w;
+    float4 h = l ? uHandL : uHandR;
+    b -= h.xyz;
+    float d = length(b) - 0.15 * s;
+    if (d > 0.05) return d;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    d = box(q, float3(0.026, 0.034, 0.002), 0.0150);
+    float i = clamp(floor(q.x * 48.8), -2.0, 1.0) + 0.5;
+    float2 k = float2(q.y - 0.0345 + 0.0045 * i * i, q.z);
+    float x = q.x / (1.0 + h.w * max(k.x, 0.0)) - i * 0.0205;
+    float4 c = l ? uCurlL : uCurlR;
+    float2 m = k - c.xy;
+    d = melt(d, min(length(float3(x, k - c.xy * clamp(dot(k, c.xy) * 947.0, 0.0, 1.0))),
+                    length(float3(x, m - c.zw * clamp(dot(m, c.zw) * 1110.0, 0.0, 1.0)))) - 0.0103, 0.007);
+    // The thumb, folding across a fist.
+    q -= float3(0.0290, -0.0310, 0.0040);
+    c = l ? uThumbL : uThumbR;
+    d = melt(d, min(line(q, c) - 0.0132, line(q - c.xyz, l ? uTipL : uTipR) - 0.0112), 0.010);
+    return d * s;
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = dot(b, uMid.xyz) < uMid.w ? uHandL2 : uHandR2;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(normalize(f), float3(dot(uBodyR0, n), dot(uBodyR1, n), dot(uBodyR2, n)))));
+}
+// How far the nearer wrist is: cuffs are painted by it.
+float wristAt(float3 b) { return length(b - (dot(b, uMid.xyz) < uMid.w ? uHandL.xyz : uHandR.xyz)); }
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The hands and forearms, wherever they reach.
+float2 handSpan(float2 s, float3 ro, float3 rd, float r) {
+    return addSphere(addSphere(s, ro, rd, fromBody(uHandL.xyz), r), ro, rd, fromBody(uHandR.xyz), r);
+}
+// Where to march: from the first part the ray meets (the animals start at the
+// outer sphere; starting closer saves steps, and steps are what is short here).
+float2 partSpan(float3 ro, float3 rd, float2 s) {
+    float2 o = clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+    return float2(max(o.x, s.x), o.y);
+}
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}
+
+float partFace(float3 c) { return egg(c - float3(0.0, 0.004, -0.180), float3(6.667, 8.475, 11.76), 0.085); }
+float partHelm(float3 c) {
+    float d = melt(egg(c - float3(0.0, 0.010, 0.010), float3(6.329, 4.651, 5.263), 0.158), egg(c - float3(0.0, -0.110, -0.035), float3(9.524, 9.524, 7.692), 0.105), 0.05);
+    // A fin swept back over each ear; and the face is set a finger deep.
+    d = melt(d, line(float3(abs(c.x) - 0.150, c.y, c.z + 0.010), float4(0.022, 0.12, 0.16, 24.7)) - 0.017, 0.02);
+    return carve(d, -partFace(c), 0.008);
+}
+float partGlass(float3 c) { return egg(c - float3(0.0, 0.0, 0.005), float3(7.246, 5.405, 5.682), 0.138); }
+float partShell(float3 b) {
+    float x = abs(b.x);
+    // The chest, cut under the ribs, and the hips.
+    float d = max(egg(b - float3(0.0, 1.010, -0.005), float3(5.495, 6.061, 7.812 - 0.4883 * uFace.w), 0.128), 0.885 + 0.35 * x - b.y);
+    d = min(d, egg(b - float3(0.0, 0.700, 0.0), float3(7.246, 12.5, 9.259), 0.08));
+    // Shoulders that stand a little off the body; shins and feet.
+    d = min(d, max(egg(float3(x - 0.245, b.y - 1.105, b.z), float3(11.36, 13.51, 10.87), 0.074), 1.12625 - 0.25 * x - b.y));
+    d = min(d, max(pole(float3(x - 0.091, b.y, b.z), 0.130, 0.400) - 0.062, 0.150 - b.y));
+    d = min(d, max(egg(float3(x - 0.098, b.y - 0.050, b.z + 0.040), float3(19.23, 17.24, 8.0), 0.052), 0.020 - b.y));
+    // The nearer forearm.
+    bool l = b.x < 0.0;
+    float4 f = l ? uForeL : uForeR;
+    b -= l ? uElL : uElR;
+    return min(d, length(b - f.xyz * clamp(dot(b, f.xyz) * f.w, 0.21, 0.921)) - 0.052);
+}
+float partJoints(float3 b) {
+    // Waist, neck, thighs and ankles.
+    float d = min(pole(b, 0.74, 0.96) - 0.096, pole(b - float3(0.0, 0.0, 0.011), 1.10, 1.26) - 0.058);
+    float x = abs(b.x);
+    d = min(d, line(float3(x - 0.078, b.y - 0.680, b.z), float4(0.01, -0.28, -0.002, 12.74)) - 0.058);
+    d = min(d, pole(float3(x - 0.094, b.y, b.z - 0.006), 0.06, 0.17) - 0.034);
+    return min(min(d, armAt(b, 0.038, 0.036)), handAt(b, 1.15));
+}
+float partCoat(float3 b) {
+    // Two long panels behind, hanging in no wind.
+    float u = 1.0 - clamp((b.y - 0.16) * 1.3889, 0.0, 1.0);
+    float x = abs(b.x);
+    float z = b.z - 0.105 - 0.085 * u * u - 0.012 * sin(b.y * 9.0 + uTime * 1.3) * u + 0.55 * x * x;
+    float w = 0.105 + 0.075 * u;
+    return carve(max(abs(z) - 0.008, abs(x - 0.024 - w) - w), max(b.y - 0.900, 0.16 + 0.55 * x - b.y), 0.012) * 0.8;
+}
+float partRing(float3 b) {
+    // Three arcs with a gap between, tilted, not touching anything.
+    b.y += 0.16 * b.x - 0.790;
+    float R = 0.330 + 0.110 * uFx.x;
+    float k = abs(fract((atan(b.x, b.z) + uFx.y) * 0.4774648) - 0.5) * 2.0943951;
+    return max(box(float3(length(b.xz) - R, b.y, 0.0), float3(0.006, 0.018 + 0.012 * uFx.x, 0.0), 0.009), (k - 0.88) * R) * 0.9;
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(min(partShell(b), partJoints(b)), min(partCoat(b), partRing(b)));
+    return min(min(d, min(partHelm(c), partGlass(c))), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partShell(b), partHelm(c));
+    float id = ID_SHELL;
+    float d = partJoints(b);
+    if (d < best) { best = d; id = ID_JOINT; }
+    d = partCoat(b);
+    if (d < best) { best = d; id = ID_COAT; }
+    d = partRing(b);
+    if (d < best) { best = d; id = ID_RING; }
+    d = partGlass(c);
+    if (d < best) { best = d; id = ID_GLASS; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 0.98, 0.0), float3(5.882, 5.882, 8.696), 0.115), egg(toHead(p) - HC, float3(6.757, 4.878, 5.714), 0.148)), min(armAt(b, 0.046, 0.046), partRing(b)));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.25 * uHeadR1 + 0.03 * uHeadR2, 0.32);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.88, 0.0)), 0.52 + 0.08 * uFx.x);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.36, 0.0)), 0.44);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.15));
+}
+// The seams that carry light: down the breast, round the shoulder, the shin.
+float seams(float3 b) {
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float d = abs(s.x - 0.058 - 0.55 * max(b.y - 1.020, 0.0));
+    d = b.y > 0.88 && b.y < 1.12 && s.x < 0.16 && b.z < 0.0 ? d : 9.0;
+    if (s.x > 0.18 && b.y > 1.0) d = min(d, abs(b.y - 1.100 - 0.12 * (s.x - 0.245)));
+    if (b.y < 0.42 && b.z < 0.0) d = min(d, max(abs(s.x - 0.091), max(0.170 - b.y, b.y - 0.390)));
+    if (b.y > 0.62 && b.y < 0.78) d = min(d, abs(b.y - 0.735));
+    return d;
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_GLASS) return float4(float3(0.003, 0.010, 0.014), 1.2);
+    if (id == ID_RING) return float4(float3(0.050, 0.060, 0.070), 0.8);
+    if (id == ID_COAT) return float4(mix(PETROL, COPPER, 1.0 - smoothstep(0.004, 0.007, abs(abs(b.x) - 0.034))), 0.35);
+    if (id == ID_JOINT) {
+        float r = 0.5 + 0.5 * sin(pos.y * 210.0);
+        return float4(mix(PETROL * 0.7, COPPER * 0.9, 0.0) * (0.75 + 0.45 * r), 0.45);
+    }
+    float3 a = SHELL;
+    // Petrol panels let into the pale shell, and a copper edge round the face.
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float pan = max(smoothstep(0.003, 0.0, s.x - 0.058 - 0.55 * max(b.y - 1.020, 0.0)) * step(0.86, b.y) * step(b.y, 1.2) * step(b.z, 0.0), step(b.y, 0.79) * step(0.60, b.y));
+    a = mix(a, PETROL, pan * step(c.y, -0.24));
+    if (c.y > -0.24) {
+        a = mix(a, PETROL, smoothstep(0.030, 0.026, abs(c.x)) * step(0.10, c.y));
+        float f = partFace(c);
+        a = mix(a, COPPER, 1.0 - smoothstep(0.003, 0.006, f));
+    }
+    return float4(a, 0.70);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 b = toBody(pos);
+    float px = max(uPx, 0.0025);
+    // A scan passes down the whole figure.
+    float3 o = uFx.w < 0.0 ? float3(0.0) : hot * 0.9 * exp(-sq((b.y - uFx.w) * 26.0));
+    if (id == ID_GLASS) {
+        float3 c = toHead(pos) - HC;
+        if (c.z > -0.06) return o;
+        // The line: it opens to a chevron, dips for worry, flattens to sleep,
+        // and shakes with the voice.
+        float open = 0.5 * (uEyes.x + uEyes.y);
+        float x = c.x - 0.020 * uLook.x;
+        float bend = 0.52 * open * (1.0 + 0.5 * uEyes.z) - 2.6 * uEyes.w;
+        float y = c.y - 0.020 - 0.022 * uLook.y - bend * (abs(x) - 0.040) * -0.62;
+        y += 0.020 * uFace.x * sin(c.x * 110.0 + uTime * 11.7);
+        float d = length(float2(max(abs(x) - 0.078, 0.0), y)) - 0.0042 - 0.0050 * open;
+        o += (mix(hot, float3(1.0), 0.35) * 1.25 * (1.0 - smoothstep(-px, px, d)) + hot * 0.40 * exp(-max(d, 0.0) * 48.0)) * uFace.z;
+        // Two faint marks below: it is a face, not a lamp.
+        float k = length(float2(max(abs(c.x) - 0.012 - 0.020 * uFace.x, 0.0), c.y + 0.088)) - 0.0022;
+        return o + hot * 0.6 * uFace.z * (1.0 - smoothstep(-px, px, k));
+    }
+    if (id == ID_RING) {
+        float3 q = b - float3(0.0, 0.790, 0.0);
+        q.y += 0.16 * q.x;
+        float a = atan(q.x, q.z) + uFx.y;
+        float tick = step(0.5, fract(a * 11.0)) * step(abs(q.y), 0.010);
+        return o + hot * (0.20 + 0.9 * uFx.z) * (tick * 0.8 + 0.5 * (1.0 - smoothstep(0.0, 0.004, abs(abs(q.y) - 0.018))));
+    }
+    if (id == ID_SHELL && toHead(pos).y < 0.0) {
+        float s = seams(b);
+        return o + hot * (0.15 + 0.85 * uFx.z) * ((1.0 - smoothstep(0.0022, 0.0022 + px, s)) + 0.20 * exp(-s * 90.0));
+    }
+    return o;
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.34); }
+
+// ---- SHARED END of every animal face's shader (see common_head.sksl) ----
+//
+// Needs from the animal's part: map(), mapLite(), partAt(), material(),
+// sparkle(), stuckRay(), ground(), animalSpan(), and the constants CAM_TARGET,
+// CAM_DIST, CAM_PITCH, BOUND_R and MARCH_STEPS.
+
+// The surface's direction at p, from how map() changes a hair away along
+// each axis. d0 is map() at p itself, which the march has already measured
+// (a hit's last step, or the closest pass): three more lookups of the
+// animal rather than the four a normal costs without it - one lookup is the
+// size of a march step, and steps are what the size limit is short of.
+float3 normalAt(float3 p, float d0) {
+    float e = 0.0015;
+    return normalize(float3(map(p + float3(e, 0.0, 0.0)), map(p + float3(0.0, e, 0.0)),
+                            map(p + float3(0.0, 0.0, e))) - d0);
+}
+
+// Soft shadow toward the key light: how close the march back to the light
+// came to being blocked.
+float softShadow(float3 ro, float3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+
+// The whole picture for one ray. `p` is the point on screen, -1..1 across
+// the square the animal is framed in, y up. Returns premultiplied colour and
+// coverage; 0 alpha where there is no animal (and no orb glow) at all.
+float4 critter(float2 p) {
+    float3 hot = toLinear(uHot);
+    float3 cool = toLinear(uCool);
+
+    // Camera: a gentle perspective, orbiting the origin by yaw and pitch
+    // exactly as the other ray-traced face (Nucleus) does.
+    float3 dir = normalize(float3(p / max(uZoom, 0.1), 3.1));
+    // CAM_PITCH is the animal's own resting angle: 0 looks straight at it;
+    // the otter, lying on the water, is looked down on.
+    float cp = cos(uPit + CAM_PITCH);
+    float sp = sin(uPit + CAM_PITCH);
+    float cy = cos(uYaw);
+    float sy = sin(uYaw);
+    float ry1 = dir.y * cp - dir.z * sp;
+    float rz1 = dir.y * sp + dir.z * cp;
+    float3 rd = float3(dir.x * cy + rz1 * sy, ry1, -dir.x * sy + rz1 * cy);
+    float dist = CAM_DIST;
+    float3 target = CAM_TARGET;
+    float3 ro = target + float3(-dist * cp * sy, dist * sp, -dist * cp * cy);
+
+    // The orb's glow reaches past its edge, and past the animal's silhouette,
+    // so it is worked out for every ray: the ray's closest pass by the orb.
+    float3 oc = uOrb.xyz - ro;
+    float tOrb = dot(oc, rd);
+    float orbMiss = length(oc - rd * tOrb);
+    float halo = uOrbGlow * 0.030 * uOrb.w / max(orbMiss * orbMiss, 0.0004) *
+                 (1.0 - smoothstep(0.0, 0.55, orbMiss));
+
+    // Skip rays that miss the animal's bounding volume altogether, and march
+    // the rest only from where they go in to where they come out. The
+    // animal's own animalSpan() says where that is (from where it is in this
+    // very pose); the sphere round the camera's target is the outer limit
+    // nothing is drawn past.
+    float2 span = animalSpan(ro, rd);
+    float hitT = -1.0;
+    float id = 0.0;
+    // A soft outline. A ray either hits or misses, so without this the edge
+    // is a staircase - most visible on the phone, which draws the animal at
+    // lower resolution and enlarges it. While marching, remember where the
+    // ray passed closest to the surface, measured in pixels; a ray that
+    // misses by less than a pixel is shaded at that point anyway and drawn
+    // partly see-through, by how close it came.
+    float fp = max(uPx, 0.00001) / (3.1 * max(uZoom, 0.1));  // a pixel's width, per unit of distance
+    // (Kept as distance over t while marching - pixels times fp, the same
+    // thing one multiply cheaper per step. t is never 0: the camera is
+    // always outside the bounding volume.)
+    float bestR = 1000.0;
+    float bestT = 0.0;
+    float d0 = 0.0;
+    if (span.x < span.y) {
+        float t = max(0.0, span.x);
+        float tMax = span.y;
+        // MARCH_STEPS steps, set by each animal. The size limit
+        // (common_head.sksl) is what sets it: the march is by far the largest
+        // part of the program, one map() per step, so an animal with a
+        // cheaper map() can afford more. Rays need about 9 steps on average;
+        // it is the ones skimming along a surface - the outline, and every
+        // view from well above or below - that need the rest. One that runs
+        // out of steps close to a surface is taken as a hit where it stopped
+        // rather than as a see-through gap; it may be a few pixels short of
+        // that surface, or passing close by one it would have missed.
+        // Too few steps showed as both: see-through specks inside the animal
+        // and opaque ones just outside its outline (docs/CRITTERS.md has the
+        // measurements).
+        bool escaped = false;
+        float h = 1.0;
+        for (int i = 0; i < MARCH_STEPS; i++) {
+            h = map(ro + rd * t);
+            if (h < 0.0008 * t) { hitT = t; break; }
+            float r = h / t;
+            if (r < bestR) { bestR = r; bestT = t; }
+            t += h * 0.95;
+            if (t > tMax) { escaped = true; break; }
+        }
+        // (Shaded at the last point measured, where map() gave h.) "Close
+        // enough" is 0.05, or four pixels when a pixel is that big (a small
+        // picture): a ray a few pixels short of the surface on a small
+        // picture is the surface, and was showing as a see-through speck.
+        d0 = h;
+        if (hitT < 0.0 && !escaped && h < max(0.05, 4.0 * t * fp)) hitT = t - h * 0.95;
+        // One that ran out further away still: the animal decides what is
+        // behind it (the otter's pool; nothing, -1, for the others) -
+        // otherwise its outline shows see-through specks where the pool
+        // should be. It hands back where, and map() there.
+        if (hitT < 0.0 && !escaped) {
+            float2 st = stuckRay(ro, rd);
+            hitT = st.x;
+            d0 = st.y;
+        }
+    }
+    float cover = 1.0;
+    // The edge's coverage: a half where the pixel's centre sits right on the
+    // outline, down to none three quarters of a pixel out. Measured against
+    // the true coverage (8 x 8 samples a pixel), this is closer than the
+    // wider feather it replaces (which grew the outline by a third of a
+    // pixel all round) and than no feathering at all, both at small sizes and
+    // in the phone's lower-resolution picture once enlarged.
+    if (hitT < 0.0 && bestR < 0.75 * fp) {
+        hitT = bestT;
+        d0 = bestR * bestT;
+        cover = 0.5 - bestR / (1.5 * fp);
+    }
+
+    float3 haloCol = pow(aces(hot * halo), float3(1.0 / 2.2));
+    float haloA = max(haloCol.r, max(haloCol.g, haloCol.b));
+    if (hitT < 0.0) {
+        // Nothing hit: the orb's glow - and the face's own soft shadow on the
+        // ground below it, if it has one (ground(): the robot's; 0 for the
+        // animals, who sit, perch, hang or float on something of their own).
+        return float4(haloCol, max(haloA, ground(ro, rd)));
+    }
+
+    float3 pos = ro + rd * hitT;
+    id = partAt(pos);
+    float3 n = normalAt(pos, d0);
+    // A hit is anywhere within a hair of the surface (closer the nearer the
+    // camera), and where a ray skims along a surface, where along it the
+    // march stopped varies from pixel to pixel in rows. Colours painted by
+    // position (the mouth's teeth and line on the roof of an open mouth,
+    // seen from below) then came out in dotted stripes - even with ten times
+    // the march steps. One step back along the surface's direction, by the
+    // distance map() gave there, puts the point on the surface itself.
+    pos -= n * d0;
+    float3 v = -rd;
+
+    if (id == ID_ORB) {
+        // Glassy, lit from inside: bright at the centre where you look
+        // through the most of it, deeper toward the rim, a slow swirl.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float swirl = 0.5 + 0.5 * sin(dot(n, float3(5.0, 7.0, 3.0)) + uTime * 1.3);
+        float3 c = hot * (0.9 + 1.6 * uOrbGlow) * (0.55 + 0.45 * facing) * (0.85 + 0.25 * swirl);
+        c += float3(1.0) * pow(facing, 6.0) * (0.3 + 0.9 * uOrbGlow);
+        float3 r = reflect(rd, n);
+        c += float3(1.0) * pow(max(dot(r, normalize(float3(-0.5, 0.8, -0.6))), 0.0), 40.0) * 0.8;
+        float3 outc = pow(aces(c + hot * halo * 0.3), float3(1.0 / 2.2));
+        return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+    }
+
+    // The animal's own colours. material() hands back the albedo and, in w,
+    // how the surface takes light: 0 is fur or feathers (felt texture, soft
+    // sheen, no shine), above 0 is glossy (eyes, nose, beak, water) by that
+    // much, -1 is matte with no fur (bark), and -2 is the inside of a mouth:
+    // matte and out of the rim light, which would light it cold blue. In
+    // between blends smoothly, so a mouth's painted edge does not pop.
+    float4 mat = material(id, pos, n);
+    float3 alb = mat.rgb;
+    float gloss = max(mat.w, 0.0);
+    float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
+    float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
+    alb *= 1.0 + 0.06 * fuzz * felt(pos);
+
+    // --- light ---
+    float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
+    float3 keyCol = float3(1.00, 0.93, 0.84) * 2.6;
+    float3 skyCol = float3(0.50, 0.58, 0.78) * 0.55;
+    float3 groundCol = float3(0.40, 0.22, 0.13) * 0.30;
+
+    float nl = dot(n, L);
+    // Wrapped diffuse: light bleeds past the terminator, the way it does on
+    // felt and fur, instead of cutting to black.
+    float wrap = clamp((nl + 0.45) / 1.45, 0.0, 1.0);
+    // Skipped when the host says so (uNoShadow): under about 200 device
+    // pixels, or at the Lower level, the shadow is a few pixels of shading
+    // and about a sixth of the cost. A uniform, so every pixel takes the
+    // same branch.
+    float sh = uNoShadow > 0.5 ? 1.0 : softShadow(pos + n * 0.01, L);
+    // (No ambient occlusion: measured, it came out exactly 1 - no effect - on
+    // 83-97% of each animal, darkened only a thin crease under the panda's
+    // chin by a few levels, and cost three more lookups of the animal. The
+    // size it freed went to the march, which shows far more.)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+
+    // The orb is a real light: whatever colour Jarvis is showing lands on
+    // the animal's paws, chest and chin.
+    float3 ol = uOrb.xyz - pos;
+    float od = length(ol);
+    float orbLight = uOrbGlow * 0.55 / (1.0 + od * od * 14.0);
+    // All the light arriving at the point, before the surface's own colour:
+    // the key light, the sky above and the warm ground below, a warm glow
+    // along the shadow's edge (light scattering through fur), and the orb.
+    float3 lit = keyCol * wrap * wrap * mix(0.35, 1.0, sh) + skyCol * (0.6 + 0.4 * n.y) +
+                 groundCol * (0.5 - 0.5 * n.y) + float3(1.0, 0.35, 0.15) * 0.22 * fuzz * (1.0 - abs(nl)) * sh +
+                 hot * orbLight * clamp(dot(n, ol / od) * 0.8 + 0.2, 0.0, 1.0) * 3.0;
+    // Inside a mouth it arrives without its colour, only its brightness: in
+    // there the key light is mostly shadowed, so the blue sky and the orb
+    // were most of what reached the teeth, and turned them grey-blue (and a
+    // red orb would have turned them pink). Everywhere else rimK is 1 and
+    // this is the light as it is.
+    float3 col = alb * mix(float3(dot(lit, float3(0.2126, 0.7152, 0.0722))), lit, rimK);
+
+    // Rim light in the state's colour, the soft halo round the silhouette.
+    // It adds light whatever the fur's own colour, so an owner's own colour
+    // choice could flood the animal: a white rim made the panda's near-black
+    // legs over three times brighter, a pure blue one turned it blue. So it
+    // is held to the strength of the brightest default: no channel over 0.30
+    // and no more than 0.17 luminance (linear light). Every default state
+    // colour is under both (at most 0.284 and 0.161), so they are untouched.
+    float3 rim = cool * min(1.0, 0.30 / max(max(cool.r, max(cool.g, cool.b)), 0.0001));
+    rim *= min(1.0, 0.17 / max(dot(rim, float3(0.2126, 0.7152, 0.0722)), 0.0001));
+    col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
+    // Fur sheen.
+    col += keyCol * fres * fres * 0.10 * fuzz * sh;
+
+    // Gloss: the eyes and nose catch the key light and the orb.
+    if (gloss > 0.0) {
+        float3 r = reflect(rd, n);
+        float spec = pow(max(dot(r, L), 0.0), 60.0) * 3.0;
+        spec += pow(max(dot(r, ol / od), 0.0), 90.0) * 2.0 * uOrbGlow;
+        col += gloss * (keyCol * 0.4 * spec + hot * spec * 0.25 * uOrbGlow);
+        col += gloss * rim * fres * 0.4;
+    }
+    // Anything the animal paints on top of the lighting (the cartoon
+    // catchlight in an eye).
+    col += sparkle(id, pos);
+
+    // The glow round the orb - but not through the animal: where the orb is
+    // behind the surface this ray hit (the owl's orb circling behind its
+    // head), the head hides it.
+    col += hot * halo * 0.25 * (1.0 - smoothstep(0.0, 0.15, tOrb - hitT));
+    float3 outc = pow(aces(col), float3(1.0 / 2.2));
+    // Premultiplied: a partly covered edge pixel lets the orb's glow (or,
+    // with none, the background) show through by the uncovered share.
+    return float4(outc * cover + haloCol * (1.0 - cover), cover + haloA * (1.0 - cover));
+}
+
+uniform float2 uCenter;
+uniform float uR;
+half4 main(float2 fragCoord) {
+    // fragCoord counts y DOWN the screen; critter() wants it up.
+    float2 p = (fragCoord - uCenter) / uR;
+    p.y = -p.y;
+    return half4(critter(p));
+}
+"""
 }

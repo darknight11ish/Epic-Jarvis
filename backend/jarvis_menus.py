@@ -187,7 +187,7 @@ MENUS: tuple = (
        why="Never hideable: it is the phone's map of where every feature and setting lives, so hiding it would strand the way to find the rest.",
        names=("all features and abilities", "all features", "abilities and commands",
               "the feature directory")),
-    # "Jarvis Calendar" (2026-10-29, the owner's ask: a full calendar of
+    # "Atlas Calendar" (2026-10-29, the owner's ask: a full calendar of
     # Jarvis's own, ON by default and "disableable in Settings"). PHONE ONLY for
     # this slice, like the row above: the phone's Settings row
     # (SettingsScreen.kt, item "calendar"; CalendarSettingsPlate.kt) holds the
@@ -198,11 +198,12 @@ MENUS: tuple = (
     # with no way to switch it on, which the phone's own MenuVisibilityTest
     # writes down in the same words - so it is always drawn, like Security and
     # Limits, with `kind="row"` and no fold (a row is not a card body).
-    _m("settings.calendar", "Jarvis Calendar",
+    _m("settings.calendar", "Atlas Calendar",
        "Your own events, kept on your PC: the month view, the day list and the home-screen widget.",
        (PHONE,), kind="row", collapse=False, hide=False,
        why="Never hideable: it is the feature's own ON/OFF switch, and hiding the row that turns the feature back on would leave a switched-off calendar with no way to switch it on.",
-       names=("jarvis calendar", "the jarvis calendar")),
+       names=("atlas calendar", "the atlas calendar",
+              "jarvis calendar", "the jarvis calendar")),
     _m("settings.devices", "Devices", "Every paired device with its own key.",
        hide=False, kind="card", names=("devices", "paired devices"),
        why="Removing a lost phone must stay reachable."),
@@ -280,6 +281,15 @@ MENUS: tuple = (
        "How long a chat can sit idle before the next message starts a new one.",
        names=("a new conversation starts after", "new conversation timing",
               "the idle timeout")),
+    # "How full is this chat" (2026-12-13, jarvis_chat_fullness.py): its
+    # switch is drawn INSIDE the "A new conversation starts after" card on
+    # both apps, so - like settings.animal-options inside Appearance - it is
+    # not hideable on its own; hiding that card hides both.
+    _m("settings.chat-fullness", "How full is this chat",
+       "The line under the chat that says how full it is.", BOTH,
+       hide=False, collapse=False,
+       why="It is drawn inside A new conversation starts after; that menu is how it is hidden.",
+       names=("the chat fullness settings", "the how full is this chat settings")),
     # The phone draws this card inside its Morning briefing plate
     # (jarvis-client BriefingPlate.kt, `menus.shows("settings.briefing-settings")`
     # around the "When it arrives" block), so the feature is on both apps and
@@ -308,6 +318,12 @@ MENUS: tuple = (
        "The two learning switches: what Jarvis learns by itself.",
        names=("learning", "the learning switches", "background learning",
               "automatic learning", "learn automatically")),
+    # "Search everywhere" (2026-12-13, jarvis_search_everywhere.py): which of
+    # the owner's own places one "search everywhere for ..." looks in. An
+    # ordinary card, hideable like the rest.
+    _m("settings.search-everywhere", "Search everywhere",
+       "Which places one search looks in: old chats, facts, files, notes.",
+       names=("search everywhere menu", "show search everywhere")),
     # "Jarvis's voice" (the parity audit of 2026-10-10). ONE id for ONE
     # feature: it was `(DESKTOP,)` here while the phone had the SAME feature
     # under a second id, `entry.voices` ("Jarvis's voice row", further down),
@@ -347,6 +363,22 @@ MENUS: tuple = (
     _m("settings.prompt-coach", "Prompt coach",
        "Checks a prompt before you send it.",
        names=("prompt coach menu", "show the prompt coach")),
+    # "Hands off, you take over" (2026-12-19, jarvis_hands_off.py): your own
+    # mouse or key pauses a job Atlas is doing. The PC's card only.
+    _m("settings.hands-off", "Hands off, you take over",
+       "Your own mouse or key pauses a job Atlas is doing in another program.",
+       (DESKTOP,), names=("hands off menu", "show the hands off settings")),
+
+    # "Routines" (2026-12-13, jarvis_routines.py): the routines the owner saved
+    # by chat or Atlas Live, and the switch that runs them. An ordinary card.
+    _m("settings.routines", "Routines",
+       "Names that run a few of your own sentences, one after another.",
+       names=("routines menu", "show routines settings")),
+    # "Show me where to click" (2026-12-13, jarvis_show_where.py): the switch
+    # for outlining a button in another program. The PC's card only.
+    _m("settings.show-where", "Show me where to click",
+       "Outlines a button in another program so you can press it yourself.",
+       (DESKTOP,), names=("show me where to click menu", "show the show me where to click settings")),
     _m("settings.web-search", "Web search", "Which search provider Jarvis uses.",
        names=("web search", "search settings", "the search provider")),
     _m("settings.account-secrets", "Accounts", "Keys and account details kept on this PC.",
@@ -403,6 +435,11 @@ MENUS: tuple = (
     _m("settings.screen-look", "Look at this and Watch with me",
        "The screen feature's lists and picture mode.",
        names=("look at this", "watch with me", "screen settings")),
+    # "Docker" (jarvis_docker.py): the containers Jarvis itself uses on this
+    # PC - today SearXNG - start and stop, and "Start web search by itself".
+    _m("settings.docker", "Docker",
+       "The containers Jarvis uses on this PC, and starting or stopping one.",
+       names=("docker", "docker settings", "the containers", "containers")),
     _m("settings.browser-engine", "Browser without a window",
        "Which browser Jarvis uses for plain reading.",
        names=("browser without a window", "headless browser", "browser settings")),
@@ -829,6 +866,9 @@ MENUS: tuple = (
     _m("brain.work.quiz.youtube", "Quiz from a YouTube link",
        "The YouTube link box inside the quiz.", area="brain", view="work", group="study",
        parent="brain.work.quiz", kind="row", names=("youtube link", "quiz youtube link")),
+    _m("brain.work.quiz.watch", "Watch a video together",
+       "Follow a YouTube video with Atlas while it plays.", area="brain", view="work", group="study",
+       parent="brain.work.quiz", kind="row", names=("watch a video together", "watch together")),
     _m("brain.work.decks", "My study decks", "Questions kept to study again.",
        area="brain", view="work", group="study", names=("decks", "review decks", "study decks")),
     _m("brain.work.retirement", "Retirement what-if", "A simple what-if from numbers you typed.",

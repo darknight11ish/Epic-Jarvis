@@ -41,6 +41,7 @@ import {
   TEST_LABEL,
   TEST_NOTE,
   testWords,
+  TOWN_SAVE,
 } from "./web-search.js";
 
 const TAURI = globalThis.__TAURI__;
@@ -65,12 +66,20 @@ const ws = {
   address: $("ws-address"),
   addressNote: $("ws-address-note"),
   addressSave: $("ws-address-save"),
+  townBlock: $("ws-town-block"),
+  townLabel: $("ws-town-label"),
+  town: $("ws-town"),
+  townNote: $("ws-town-note"),
+  townSave: $("ws-town-save"),
   keyEntry: $("ws-key-entry"),
   keys: $("ws-keys"),
   enabled: $("ws-enabled"),
   enabledLabel: $("ws-enabled-label"),
   enabledDetail: $("ws-enabled-detail"),
   enabledStatus: $("ws-enabled-status"),
+  archive: $("ws-archive"),
+  archiveLabel: $("ws-archive-label"),
+  archiveDetail: $("ws-archive-detail"),
   ask: $("ws-ask"),
   askLabel: $("ws-ask-label"),
   askDetail: $("ws-ask-detail"),
@@ -222,6 +231,12 @@ function paint() {
   say(ws.addressNote, ADDRESS_NOTE);
   ws.addressSave.textContent = ADDRESS_SAVE;
   ws.addressSave.dataset.live = "true";
+  ws.townBlock.hidden = view.town === null;
+  ws.townLabel.textContent = view.townLabel;
+  if (document.activeElement !== ws.town) ws.town.value = view.town || "";
+  say(ws.townNote, view.townDetail);
+  ws.townSave.textContent = TOWN_SAVE;
+  ws.townSave.dataset.live = "true";
   say(ws.keyEntry, view.keyEntry);
   paintKeys();
   ws.enabled.checked = view.enabled;
@@ -237,6 +252,11 @@ function paint() {
         : "",
     view.enabled ? null : "bad",
   );
+  ws.archive.closest("label").hidden = view.archive === null;
+  ws.archive.checked = view.archive === true;
+  ws.archive.dataset.live = "true";
+  ws.archiveLabel.textContent = view.archiveLabel;
+  ws.archiveDetail.textContent = view.archiveDetail;
   ws.ask.checked = view.askEveryTime;
   ws.ask.dataset.live = "true";
   ws.askLabel.textContent = view.askLabel;
@@ -335,6 +355,7 @@ async function runTest() {
 
 if (ws.section) {
   ws.addressSave.addEventListener("click", () => change({ searxngUrl: ws.address.value }));
+  ws.townSave.addEventListener("click", () => change({ town: ws.town.value }));
   ws.ask.addEventListener("change", () => {
     const on = ws.ask.checked;
     // Shown as it really is until the PC says otherwise: turning it off
@@ -349,6 +370,7 @@ if (ws.section) {
     if (view) ws.enabled.checked = view.enabled;
     change({ enabled: on });
   });
+  ws.archive.addEventListener("change", () => change({ archive: ws.archive.checked }));
   ws.test.addEventListener("click", runTest);
 }
 onLink(() => syncButtons());

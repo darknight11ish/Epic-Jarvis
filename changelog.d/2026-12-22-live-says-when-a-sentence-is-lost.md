@@ -1,0 +1,1 @@
+- **Atlas Live on the phone now tells you when a sentence did not reach your PC.** If the link drops just as you speak, it says "That did not reach your PC. Please say it again." instead of losing the words silently.

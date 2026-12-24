@@ -136,12 +136,64 @@ check("it shows in the list", "Reading" in X.handle("what modes do I have"))
 for bad in ("save this as focus mode", "save this as power mode"):
     check(f"'{bad}' is refused (a name another feature owns)", "plain name" in X.handle(bad))
 check("a built-in cannot be overwritten", "one of mine" in X.handle("save this as study mode"))
-check("forget removes one of the owner's", X.handle("forget my reading mode") == "Forgot Reading mode."
+check("forget removes one of the owner's", X.handle("forget my reading mode").startswith("Removed Reading mode")
       and "reading" not in X.all_modes())
-check("forget keeps a built-in", "one of mine" in X.handle("forget my study mode"))
+check("removing a built-in only hides it, and it comes back",
+      X.handle("forget my study mode").startswith("Hid Study mode") and "study" not in X.all_modes()
+      and X.handle("bring back study mode") == "Study mode is back." and "study" in X.all_modes())
 for i in range(X.MAX_CUSTOM):
     X.save_current(f"mode {chr(97 + i)}x")
 check("the owner's own are capped", "already have" in X.save_current("one more"))
+reset()
+
+# --- 6b. the four new built-ins, and building and editing a mode (2026-12-23) -
+reset()
+check("the four new modes are there",
+      {"coding", "writing", "research", "meeting"} <= set(X.all_modes()))
+check("focus stays the focus timer", "focus" not in X.all_modes() and P("start focus mode") is None)
+said = X.handle("start coding mode"); wrong = X.handle("stop study mode")
+check("stopping a mode that is not on leaves the other one on",
+      "Study mode is not on" in wrong and X._load()["active"]["name"] == "coding")
+X.handle("stop coding mode")
+check("naming the one that is on stops it", X._load()["active"] is None)
+before = (A.current(), A.current_words(), M.dials())
+said = X.handle("make a mode called trips with short answers, bullets and no jokes "
+                "and never ask before sending email")
+check("a described mode holds only what was understood",
+      X.all_modes()["trips"]["values"] == {"brevity": "concise", "style": "bullets", "humor": 0})
+check("what was left out is said", "never ask before sending email" in said and "never what I may do" in said)
+check("making a mode changes nothing yet", (A.current(), A.current_words(), M.dials()) == before)
+check("a description with nothing usable makes nothing",
+      "Tell me how" in X.handle("make a mode called odd with access to my bank") and "odd" not in X.all_modes())
+check("a name another feature owns is not ours", P("make a dark mode") is None)
+X.handle("add plain words to trips mode")
+check("a mode can be changed", X.all_modes()["trips"]["values"]["words"] == "simple"
+      and X.all_modes()["trips"]["values"]["brevity"] == "concise")
+X.handle("change writing mode to casual tone")
+check("a built-in can be changed", X.all_modes()["writing"]["values"]["formality"] == "casual")
+X.handle("reset writing mode")
+check("... and reset", "formality" not in X.all_modes()["writing"]["values"])
+X.handle("rename trips mode to outings")
+check("rename", "outings" in X.all_modes() and "trips" not in X.all_modes())
+X.handle("copy study mode as gentle")
+check("copy", X.all_modes()["gentle"]["values"] == X.all_modes()["study"]["values"])
+X.handle("start gentle mode")
+X.handle("remove gentle mode")
+check("removing the mode that is on puts settings back first",
+      X._load()["active"] is None and (A.current(), A.current_words(), M.dials()) == before)
+X.handle("bring back gentle mode")
+check("a removed mode comes back", "gentle" in X.all_modes())
+X.handle("remove gentle mode")
+real = X._clock
+X._clock = lambda: real() + 31 * 24 * 3600
+check("... but not after 30 days", "gentle" not in X._load()["removed"])
+X._clock = real
+reset()
+
+X.handle("remove study mode")
+said = X.handle("make a study mode with short answers")
+check("a hidden built-in's name is not quietly taken", "is hidden" in said
+      and "study" not in X._load()["custom"])
 reset()
 
 # --- 7. the quick path ------------------------------------------------------
@@ -152,6 +204,10 @@ names = {t: getattr(Q.match(t, 1_000_000.0), "name", None) for t in (
 check("the quick path takes the mode sentences", names["start study mode"] == "modes"
       and names["study mode"] == "modes" and names["undo that mode"] == "modes"
       and names["what modes do I have"] == "modes")
+X.create("trips", "short answers")
+check("renaming a mode is not taken for renaming a note",
+      getattr(Q.match("rename trips mode to outings", 1_000_000.0), "name", None) == "modes")
+reset()
 check("the layout undo keeps its own meaning", names["undo that layout change"] == "ui_layout")
 check("'focus mode' and 'dark mode' are not taken", all(
     getattr(Q.match(t, 1_000_000.0), "name", None) != "modes" for t in ("start focus mode", "turn on dark mode")))

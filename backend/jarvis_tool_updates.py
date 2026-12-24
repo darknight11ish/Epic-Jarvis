@@ -287,6 +287,7 @@ GITHUB_PROJECTS: tuple = (
     "GiggleWang/MobileAgent-Android",
     "GitHub30/winocr",
     "gitleaks/gitleaks",
+    "google/fonts",
     "google-ai-edge/LiteRT-LM",
     "h4ckf0r0day/obscura",
     "HKUDS/LightRAG",
@@ -371,6 +372,7 @@ PHONE_LIBRARIES: tuple = (
     "androidx.fragment:fragment",
     "androidx.glance:glance",
     "androidx.glance:glance-appwidget",
+    "androidx.health.connect:connect-client",  # APPLE-WATCH-BRIDGE
     "androidx.lifecycle:lifecycle-runtime-compose",
     "androidx.lifecycle:lifecycle-runtime-ktx",
     "androidx.startup:startup-runtime",
@@ -543,15 +545,28 @@ class GithubRateLimited(Exception):
     by _github_group and turned into one WARN line, never a crash."""
 
 
+#: With no internet, several hundred lookups would each fail, wait and retry:
+#: "Checking now" for many minutes. After this many in a row that never reached
+#: a server, the rest of the run gives up at once. Any answer resets it, and so
+#: does the start of the next check.
+NO_NETWORK_AFTER = 5
+_NET_FAILS = [0]
+
+
 def _get_json(url: str, *, user_agent: str, accept: str = "application/json",
               attempts: int = 2) -> dict:
+    if _NET_FAILS[0] >= NO_NETWORK_AFTER:
+        raise urllib.error.URLError("no network")
     req = urllib.request.Request(url, headers={"User-Agent": user_agent, "Accept": accept})
     last: Optional[BaseException] = None
     for attempt in range(attempts):
         try:
             with urllib.request.urlopen(req, timeout=_TIMEOUT) as r:
-                return json.loads(r.read().decode("utf-8"))
+                body = json.loads(r.read().decode("utf-8"))
+            _NET_FAILS[0] = 0
+            return body
         except urllib.error.HTTPError as exc:
+            _NET_FAILS[0] = 0
             if exc.code == 404:
                 raise
             last = exc
@@ -559,6 +574,8 @@ def _get_json(url: str, *, user_agent: str, accept: str = "application/json",
             last = exc
         if attempt + 1 < attempts:
             time.sleep(1.5 * (attempt + 1))
+    if not isinstance(last, urllib.error.HTTPError):
+        _NET_FAILS[0] += 1
     raise last  # type: ignore[misc]
 
 
@@ -1109,6 +1126,7 @@ def run_check(*, backend_dir: Optional[Path] = None, pypi_fetch: Optional[Callab
     each OUTDATED Python package (see `_pypi_advisory_ids`); like every other
     fetch it is injectable, so tests pass a fake and open no socket."""
     clock = clock or time.time
+    _NET_FAILS[0] = 0
     backend_dir = backend_dir or _backend_dir()
     installed_version = installed_version or _installed_version
     groups = [
@@ -1279,6 +1297,13 @@ def request_check(body=None, *, gate: Optional[Callable] = None,
     # feature was switched off while this button still reached PyPI,
     # crates.io and GitHub. The same refusal, in the same words, whether or
     # not this has ever run before.
+    try:
+        import jarvis_offline
+        if jarvis_offline.on():
+            return 409, {"ok": False, "offline": True,
+                         "error": "offline mode is on, so Atlas did not check online"}
+    except ImportError:
+        pass
     t = tier_of(ACTION)
     if t != "ask":
         return 503, {"ok": False, "error": (
@@ -1402,6 +1427,18 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             code, out = 503, {"available": False, "error": type(exc).__name__}
         return self._send(code, out)
 
+    try:
+        import jarvis_download_retry
+        print(jarvis_download_retry.arm())
+        import jarvis_offline
+        print(jarvis_offline.install())
+    except Exception:                                        # noqa: BLE001
+        pass
+    try:
+        import jarvis_ollama_update
+        jarvis_ollama_update.start_watching()
+    except Exception:                                        # noqa: BLE001
+        pass
     do_GET._jarvis_tool_updates = True
     do_POST._jarvis_tool_updates = True
     handler_cls.do_GET = do_GET
@@ -1419,7 +1456,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
 #     * an Ollama model   -> card action `download_model` (the same card the
 #       model installer raises), then a re-pull of the same name
 #   WHAT IS NOT UPDATED, ON PURPOSE, AND SAID SO: Rust crates (they need the
-#   desktop app rebuilt), Ollama itself (restarting it is the owner's call),
+#   desktop app rebuilt), Ollama itself (jarvis_ollama_update.py, its own card),
 #   skills (a skill is copied from a folder the owner picked; there is no
 #   upstream to compare with) and connectors (MCP servers are installed once
 #   by hand; jarvis_mcp refuses npx/uvx). Those stay "check and tell me".
@@ -1431,9 +1468,9 @@ APPLY_ROUTE = "/api/tool_updates/apply"
 PIP_TIMEOUT = 900.0
 SEVEN_DAYS_WORDS = ("released less than seven days ago (or the date is unknown), so it is "
                     "waiting out your seven-day rule")
-NOT_UPDATED_WORDS = ("Rust building blocks need the desktop app rebuilt, Ollama itself is "
-                     "yours to restart, and skills and connectors have no upstream Atlas "
-                     "can compare with - those are only ever checked and reported.")
+NOT_UPDATED_WORDS = ("Rust building blocks need the desktop app rebuilt, Ollama itself has "
+                     "its own update (say \"update Ollama\"), and skills and connectors have no "
+                     "upstream Atlas can compare with - those are only ever checked and reported.")
 
 _NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 _VER_RE = re.compile(r"^[0-9][0-9A-Za-z.!+_-]{0,39}$")

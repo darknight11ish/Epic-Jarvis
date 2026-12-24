@@ -122,6 +122,32 @@ class LimitsTest {
     }
 
     @Test
+    fun `a choice the PC names shows its name, and anything else its number`() {
+        val named = JarvisJson.parseToJsonElement(
+            """
+            {"ok":true,"available":true,"limits":[
+              {"key":"live_speed","title":"Live speed","kind":"int","value":2,
+               "words":"Balanced","choices":[1,2,3],"labels":["Fastest","Balanced","Best answers"],
+               "low":0,"high":3,"unit":"","note":"","loosen_up":false,"pc_only":false},
+              {"key":"bad_names","title":"Odd","kind":"int","value":1,"words":"1",
+               "choices":[1,2],"labels":["Only one"],"low":1,"high":2,"unit":"steps",
+               "note":"","loosen_up":false,"pc_only":false}
+            ]}
+            """.trimIndent(),
+        ) as JsonObject
+        val speed = Limits.offered(named).first { it.key == "live_speed" }
+        assertEquals(listOf("Fastest", "Balanced", "Best answers"), speed.labels)
+        assertEquals("Fastest", Limits.choiceName(speed, 1))
+        assertEquals("Live speed: Balanced, in use", Limits.choiceWords(speed, 2))
+        // A list of names that does not match the choices is not trusted.
+        val odd = Limits.offered(named).first { it.key == "bad_names" }
+        assertTrue(odd.labels.isEmpty())
+        assertEquals("2 steps", Limits.choiceName(odd, 2))
+        // A PC that sends no names: the chips read as they always did.
+        assertEquals("168 hours", Limits.choiceName(row("undo_window"), 168))
+    }
+
+    @Test
     fun `a row's own value and range are read as the PC sent them`() {
         val undo = row("undo_window")
         assertEquals("int", undo.kind)
@@ -465,7 +491,9 @@ class LimitsTest {
         // 40, not 39, since 2026-12-14: Atlas Live's own section (the owner's
         // "2b") sits right after Hands-free, so every row below it moved down
         // by one.
-        assertTrue("the index map has no limits row", map.contains("\"limits\" to 40"))
+        // 41, not 40, since 2026-12-15: "Search everywhere" (its own Settings row, at 9) sits above it too.
+        // 42, not 41: "Run routines by name" (its own Settings row, at 10) sits above it too.
+        assertTrue("the index map has no limits row", map.contains("\"limits\" to 43"))
     }
 
     // ------------------------------------------- a time of day, and the PC's
@@ -512,6 +540,28 @@ class LimitsTest {
             Limits.body("notif_quiet_start", Limits.timeJson("22:00")))
         assertTrue("never a bare number",
             !Limits.body("notif_quiet_start", Limits.timeJson("22:00")).contains("1320"))
+    }
+
+    @Test
+    fun `a line of words stays the words the PC sent, and is posted as typed`() {
+        // 2026-12-13: the owner's own phrases that start Atlas Live.
+        val rows = Limits.read(JarvisJson.parseToJsonElement(
+            """{"limits":[{"key":"live_start_words","title":"Your own words that start Atlas Live",
+              "kind":"words","value":"let's chat; we need to talk","words":"let's chat; we need to talk",
+              "app":"both"},{"key":"not_words","kind":"words","value":3}]}""").jsonObject)
+        assertEquals("a words row without a string is left out", listOf("live_start_words"),
+            rows.map { it.key })
+        val w = rows.single()
+        assertTrue(w.isWords)
+        assertFalse(w.isTime)
+        assertEquals("let's chat; we need to talk", w.text)
+        assertNull("no step up", w.up)
+        assertNull("and none down", w.down)
+        assertEquals("""{"key":"live_start_words","value":"let's chat"}""",
+            Limits.body("live_start_words", Limits.wordsJson("  let's chat ")))
+        val plate = source(PLATE)
+        assertTrue("a words row opens its own dialog", plate.contains("WordsRowDialog("))
+        assertTrue("and nothing is sent before Save", plate.contains("Limits.SAVE_WORDS"))
     }
 
     @Test

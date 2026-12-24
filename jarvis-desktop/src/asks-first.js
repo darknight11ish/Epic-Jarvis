@@ -143,7 +143,7 @@ export const TOOLS_SWITCHABLE = Object.freeze([
   // android_app is the Android builder's entry point (DEF-068, 2026-11-14): a
   // Gradle build runs another program, so it is Tier C and off by default.
   "shell_exec", "control_computer", "control_phone", "browser_control",
-  "read_web_page", "read_web_pages", "connect_account", "rea_investigate", "android_app", "send_message",
+  "read_web_page", "read_web_pages", "web_archive", "connect_account", "rea_investigate", "android_app", "send_message",
   // The everyday helpers that used to be "not this slice" (9)
   "calculator", "memory_search", "file_read", "web_search", "my_files",
   "propose_plan", "change_setting", "feature_guide",
@@ -186,15 +186,10 @@ export const TOOLS_SWITCHABLE = Object.freeze([
 ]);
 export const TOOLS_LABEL = "Let the AI use this";
 export const TOOLS_DETAIL =
-  "Whether the AI model is offered each ability at all - a separate thing from whether it " +
-  "asks you first, above. Since 2026-11-04 EVERY ability the AI can be offered has a " +
-  "switch here, the raw and everyday ones included; a few are not switches because their " +
-  "own switch decides them, and the page names those. Turning one on shows ONE approval " +
-  "card that names that one ability: approve it on the PC with Windows Hello, or on your " +
-  "phone with its own fingerprint or PIN. Turning it off is instant, from either app. " +
-  'One master switch, "Offer GitHub tools to the AI model", turns all twenty tools of ' +
-  "that group - the GitHub tools and both local review gates - on or off together; its " +
-  "own card says so, and every tool.";
+  "Which abilities the AI can use at all. This is separate from asking first, " +
+  "above. Turning one on needs an approval card (Windows Hello, or your phone's " +
+  "fingerprint). Turning it off is instant. \"Offer GitHub tools to the AI model\" turns " +
+  "all twenty of them on or off together.";
 export const TOOLS_PC_ONLY =
   "Offering a tool to the AI model can only be turned on from the PC (Settings, What asks " +
   "first). It takes one approval card - approve it on the PC with Windows Hello, or on " +
@@ -252,12 +247,9 @@ export const TOOLS_NOT_SWITCHABLE_LABEL = "Not a switch on this page";
 export const LOCKDOWN_ACTION = "lockdown";
 export const LOCKDOWN_LABEL = "Lockdown";
 export const LOCKDOWN_DETAIL =
-  "One tap makes every way out of this PC ask you first, or stop: web search and research, " +
-  "sending or saving email, reading your calendar, email and Home Assistant, your smart " +
-  "home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot " +
-  "conversations, the online weather behind the animal and checking for tool updates. " +
-  "Turning it on is instant, from either app. Turning it off is " +
-  "on the PC only, with an approval card and Windows Hello.";
+  "One tap stops anything leaving your PC without asking: web, email, calendar, " +
+  "smart home, news, cloud AI, chatbots, online weather and the rest. Turning it off needs an approval " +
+  "card and Windows Hello on the PC.";
 export const LOCKDOWN_ON_SAYS =
   "Lockdown is on: everything that would leave this PC asks you first, and anything that " +
   "runs by itself (\"tell me when\", news, the briefing's calendar and email, chatbot " +
@@ -459,6 +451,7 @@ export function readAsksFirst(answer) {
     lights: readLights(a.lights),
     tools: readTools(a.tools),
     lockdown: readLockdown(a.lockdown),
+    offline: readOffline(a.offline),
     browser: readBrowser(a.browser),
     appNotes: readAppNotes(a.app_notes),
   };
@@ -584,6 +577,36 @@ export function lockdownView(k, live) {
   if (!live && !k.waiting) lines.push(STALE);
   return { show: true, on: true, lines, button: { label: LOCKDOWN_OFF_LABEL, ask: false,
     disabled: k.waiting || !live } };
+}
+
+/** Offline mode (2026-12-22, jarvis_offline.py): the route's action name. */
+export const OFFLINE_ACTION = "offline";
+
+/** `view.offline` - offline mode's state; null from a PC without it. */
+export function readOffline(o) {
+  if (!o || typeof o !== "object" || typeof o.on !== "boolean") return null;
+  const t = (v) => (typeof v === "string" ? v : "");
+  return { on: o.on, waiting: o.waiting === true, label: t(o.label) || "Offline mode",
+    detail: t(o.detail), says: t(o.says), why: t(o.why), last: t(o.last) };
+}
+
+/**
+ * Offline mode's box: {show, on, lines, button}. On is never held; off (it
+ * raises a card) is held on a stale link and while that card waits.
+ */
+export function offlineView(o, live) {
+  if (!o) return { show: false, on: false, lines: [], button: null };
+  const lines = [o.says];
+  if (o.why) lines.push(o.why);
+  if (o.waiting) lines.push("Waiting for your yes on the approval card.");
+  else if (o.last) lines.push(o.last);
+  if (!o.on) {
+    return { show: true, on: false, lines,
+      button: { label: "Turn on offline mode", ask: true, disabled: false } };
+  }
+  if (!live && !o.waiting) lines.push(STALE);
+  return { show: true, on: true, lines,
+    button: { label: "Turn off offline mode", ask: false, disabled: o.waiting || !live } };
 }
 
 /** A row's first line: "Read your calendar - Does it without asking". */

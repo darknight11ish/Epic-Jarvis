@@ -80,12 +80,9 @@ object AsksFirst {
     const val LOCKDOWN_ACTION = "lockdown"
     const val LOCKDOWN_LABEL = "Lockdown"
     const val LOCKDOWN_DETAIL =
-        "One tap makes every way out of this PC ask you first, or stop: web search and research, " +
-            "sending or saving email, reading your calendar, email and Home Assistant, your smart " +
-            "home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot " +
-            "conversations, the online weather behind the animal and checking for tool updates. " +
-            "Turning it on is instant, from either app. Turning it off is " +
-            "on the PC only, with an approval card and Windows Hello."
+        "One tap stops anything leaving your PC without asking: web, email, calendar, " +
+        "smart home, news, cloud AI, chatbots, online weather and the rest. Turning it off needs an approval " +
+        "card and Windows Hello on the PC."
     const val LOCKDOWN_ON_SAYS =
         "Lockdown is on: everything that would leave this PC asks you first, and anything that " +
             "runs by itself (\"tell me when\", news, the briefing's calendar and email, chatbot " +
@@ -445,6 +442,31 @@ object AsksFirst {
         else -> TOOLS_VAULT_OFF
     }
 
+    /** Offline mode (2026-12-22, `jarvis_offline.py`); null from an older PC. */
+    data class Offline(
+        val on: Boolean,
+        val waiting: Boolean,
+        val label: String,
+        val detail: String,
+        val says: String,
+        val last: String,
+    )
+
+    fun offline(o: JsonObject): Offline? {
+        val on = o.flag("on") ?: return null
+        return Offline(
+            on = on,
+            waiting = o.flag("waiting") == true,
+            label = o.text("label") ?: "Offline mode",
+            detail = o.text("detail") ?: "",
+            says = o.text("says") ?: if (on) "Offline mode is on." else "Offline mode is off.",
+            last = o.text("last") ?: "",
+        )
+    }
+
+    /** On at once; off raises one approval card on the PC. */
+    fun offlineBody(on: Boolean): String = "{\"action\":\"offline\",\"ask\":$on}"
+
     /** Lockdown's state, as the PC says it; null from a PC without it. */
     data class Lockdown(
         val on: Boolean,
@@ -464,6 +486,7 @@ object AsksFirst {
         val last: Last?,
         val lights: Lights?,
         val lockdown: Lockdown? = null,
+        val offline: Offline? = null,
         val tools: Tools? = null,
         val browser: Browser? = null,
         val appNotes: AppNotes? = null,
@@ -491,6 +514,7 @@ object AsksFirst {
             last = l?.let { Last(it.text("outcome") ?: "", it.text("action") ?: "", it.text("message") ?: "") },
             lights = (body["lights"] as? JsonObject)?.let(::lights),
             lockdown = (body["lockdown"] as? JsonObject)?.let(::lockdown),
+            offline = (body["offline"] as? JsonObject)?.let(::offline),
             tools = (body["tools"] as? JsonObject)?.let(::tools),
             browser = (body["browser"] as? JsonObject)?.let(::browser),
             appNotes = (body["app_notes"] as? JsonObject)?.let(::appNotes),
@@ -585,6 +609,22 @@ object AsksFirst {
      * else (an older PC).
      */
     fun lockdownFrom(o: JsonObject?): Boolean? = o?.flag("on")
+
+    /** What Home says about trusted mode: the PC's own words. [open] is false
+     *  for the summary of a window that has ended. */
+    data class Trusted(val text: String, val open: Boolean)
+
+    /**
+     * The `trusted` event's data, or `trusted` in `/api/asks_first`
+     * (jarvis_trusted.py, 2026-12-23). Null when there is nothing to say:
+     * an older PC, or no window since it started.
+     */
+    fun trustedFrom(o: JsonObject?): Trusted? {
+        if (o == null) return null
+        val open = o.flag("on") == true
+        val text = o.text(if (open) "line" else "ended")
+        return if (text.isNullOrBlank()) null else Trusted(text, open)
+    }
 
     private fun tools(o: JsonObject): Tools? {
         val label = o.text("label") ?: return null

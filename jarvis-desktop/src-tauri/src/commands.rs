@@ -62,6 +62,26 @@ const JARVIS_SURFACE: &str = "desktop";
 /// Adds the surface header to a header map. Separated from [`jarvis_headers`]
 /// so a test can prove the header is really inserted without an `AppHandle`
 /// (the rest of that function needs the app's saved address and token).
+/// This computer's own face settings (face-tuning.js `faceFacts`), sent with a
+/// chat question only, so "how sharp is the face?" has a true answer. The PC
+/// reads it with a fixed vocabulary (jarvis_surface.py `from_face_value`).
+const JARVIS_FACE_HEADER: &str = "X-Jarvis-Face";
+
+/// The header value, or nothing for a line that is not the page's own shape:
+/// short, and only lower-case letters, digits and `=;._`.
+fn face_facts_header(line: &str) -> Option<reqwest::header::HeaderValue> {
+    let ok = !line.is_empty()
+        && line.len() <= 120
+        && line.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'=' | b';' | b'.' | b'_')
+        });
+    if ok {
+        reqwest::header::HeaderValue::from_str(line).ok()
+    } else {
+        None
+    }
+}
+
 fn insert_surface_header(headers: &mut reqwest::header::HeaderMap) {
     headers.insert(
         JARVIS_SURFACE_HEADER,
@@ -1424,8 +1444,41 @@ fn now_ms() -> u128 {
 pub fn notify(app: &AppHandle, title: &str, body: &str) {
     use tauri_plugin_notification::NotificationExt;
 
+    let body = short_toast(body);
     if let Err(err) = app.notification().builder().title(title).body(body).show() {
         eprintln!("[jarvis] notification failed: {err}");
+    }
+}
+
+/// The longest body a Windows toast is given. The full words stay where the
+/// notice came from, in the app.
+const TOAST_BODY_MAX: usize = 200;
+
+/// `body` cut to a short toast, at a word where there is one. Every sender goes
+/// through [`notify`], so this covers them all.
+fn short_toast(body: &str) -> String {
+    if body.chars().count() <= TOAST_BODY_MAX {
+        return body.to_string();
+    }
+    let cut: String = body.chars().take(TOAST_BODY_MAX - 1).collect();
+    let cut = match cut.rfind(char::is_whitespace) {
+        Some(at) if at > cut.len() / 2 => &cut[..at],
+        _ => cut.as_str(),
+    };
+    format!("{}\u{2026}", cut.trim_end())
+}
+
+#[cfg(test)]
+mod short_toast_tests {
+    use super::{short_toast, TOAST_BODY_MAX};
+
+    #[test]
+    fn a_long_body_is_cut_and_a_short_one_is_not() {
+        assert_eq!(short_toast("Done."), "Done.");
+        let long = "pull request waiting; ".repeat(50);
+        let short = short_toast(&long);
+        assert!(short.chars().count() <= TOAST_BODY_MAX);
+        assert!(short.ends_with('\u{2026}'));
     }
 }
 
@@ -2203,7 +2256,7 @@ pub fn jarvis_headers(app: &AppHandle) -> Result<reqwest::header::HeaderMap, Str
 /// `has_file` beside it - the HUD's own shape (section 163.1). Absent for
 /// every ordinary turn, which then sends exactly what it always did.
 ///
-/// Eleven arguments, four over clippy's line: each is a field main.js already
+/// Thirteen arguments, six over clippy's line: each is a field main.js already
 /// names at the top level of the call (the tests read them there), and
 /// folding some into a struct would change that call's shape for nothing.
 /// Adds the one chat-mode flag the turn needs: `private`, else `temporary`,
@@ -2224,6 +2277,41 @@ pub(crate) fn add_chat_mode_flags(
     }
     if cloud_yes {
         body.insert("cloud_yes".into(), serde_json::json!(true));
+    }
+}
+
+/// The most of a failed local answer the quiet offer's tap sends back for the
+/// PC's own re-check (2026-12-12). Long enough for any answer the check could
+/// call cut off or looping; short enough that a runaway buffer cannot bloat
+/// the request.
+pub(crate) const LOCAL_ANSWER_MAX_CHARS: usize = 16_000;
+
+/// The quiet offer's tap (2026-12-12; docs/JARVIS-API.md, "`offer_if_failed`
+/// in `X-Jarvis-Route`"): the local answer that FAILED its quick check, sent
+/// back as `local_answer` ONLY beside `cloud_yes`, so the PC re-checks it
+/// before an easy question may leave. The PC reads it for that check and
+/// sends it nowhere; without it, `cloud_yes` keeps an easy question local.
+/// Trimmed to [`LOCAL_ANSWER_MAX_CHARS`] characters (never mid-character).
+pub(crate) fn add_chat_local_answer(
+    body: &mut serde_json::Map<String, serde_json::Value>,
+    cloud_yes: bool,
+    local_answer: Option<&str>,
+) {
+    if !cloud_yes {
+        return;
+    }
+    if let Some(answer) = local_answer {
+        let kept: String = answer.chars().take(LOCAL_ANSWER_MAX_CHARS).collect();
+        body.insert("local_answer".into(), serde_json::json!(kept));
+    }
+}
+
+/// "Think harder and try again" (2026-12-12): `think: true` asks the PC to
+/// think about THIS one question first (`jarvis_thinking.asked_for_this_turn`,
+/// the field the phone's "Think" key already sends). Never sent as `false`.
+pub(crate) fn add_chat_think(body: &mut serde_json::Map<String, serde_json::Value>, think: bool) {
+    if think {
+        body.insert("think".into(), serde_json::json!(true));
     }
 }
 
@@ -2398,13 +2486,19 @@ pub async fn stream_chat(
     temporary: Option<bool>,
     private: Option<bool>,
     cloud_yes: Option<bool>,
+    local_answer: Option<String>,
+    think: Option<bool>,
     project: Option<String>,
     attachment: Option<ChatAttachment>,
+    face_facts: Option<String>,
     on_event: Channel<String>,
 ) -> Result<(), String> {
     let cancel = app.state::<ChatState>().begin();
     let base = jarvis_base(&app);
-    let headers = jarvis_headers(&app)?;
+    let mut headers = jarvis_headers(&app)?;
+    if let Some(value) = face_facts.as_deref().and_then(face_facts_header) {
+        headers.insert(JARVIS_FACE_HEADER, value);
+    }
     let temporary = temporary == Some(true);
     let private = private == Some(true);
     let cloud_yes = cloud_yes == Some(true);
@@ -2454,6 +2548,8 @@ pub async fn stream_chat(
     if let Some(body) = payload.as_object_mut() {
         body.extend(chat_extras(conversation_id.as_deref(), device.as_deref()));
         add_chat_mode_flags(body, temporary, private, cloud_yes);
+        add_chat_local_answer(body, cloud_yes, local_answer.as_deref());
+        add_chat_think(body, think == Some(true));
         add_chat_project(body, project.as_deref(), private);
         // This build's own facts, for "is there an update?" and "update
         // Jarvis" answered in chat (2026-10-26). The value comes from Rust,
@@ -2580,6 +2676,8 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
         "open_app_kind",
         "open_app_note",
         "open_place",
+        // `"crisis"`: the page shows the calm look for that answer.
+        "wellbeing",
     ] {
         if let Some(value) = route.get(key).and_then(|v| v.as_str()) {
             out.insert(
@@ -2587,6 +2685,24 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
                 serde_json::Value::String(value.to_string()),
             );
         }
+    }
+    // "Turn off the floating face" (`app_setting`) and "hide the finance
+    // menu" (`menu_visibility`): settings THIS computer keeps, applied by the
+    // page (app-settings-route.js, menus). Both are small objects, and both
+    // used to be dropped here, so the answer said it was doing it and nothing
+    // changed (field test of 2026-12-23). Only short plain words get through;
+    // the page checks each against its own fixed list again.
+    for (field, keys) in [
+        ("app_setting", ["key", "value"]),
+        ("menu_visibility", ["action", "target"]),
+    ] {
+        if let Some(object) = route.get(field).and_then(|v| plain_words(v, &keys)) {
+            out.insert(field.to_string(), object);
+        }
+    }
+    // Whether the cloud card must show the exact words before anything is sent.
+    if let Some(b) = route.get("show_words").and_then(|v| v.as_bool()) {
+        out.insert("show_words".to_string(), serde_json::json!(b));
     }
     // `file_under`: a tag's id, sent by the PC as a whole number (the frozen
     // contract) - passed on as the digits alone, and a string of digits is
@@ -2708,6 +2824,21 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
         }
     }
     (!out.is_empty()).then(|| serde_json::Value::Object(out).to_string())
+}
+
+/// `{key: word, ...}` for exactly `keys`, each a short plain word (letters,
+/// digits, `_`, `-`, `.`, `:`), or nothing at all.
+fn plain_words(value: &serde_json::Value, keys: &[&str]) -> Option<serde_json::Value> {
+    let mut out = serde_json::Map::new();
+    for key in keys {
+        let word = value.get(key)?.as_str()?;
+        let plain = |c: char| c.is_ascii_alphanumeric() || "_-.:".contains(c);
+        if word.is_empty() || word.len() > 64 || !word.chars().all(plain) {
+            return None;
+        }
+        out.insert((*key).to_string(), serde_json::json!(word));
+    }
+    Some(serde_json::Value::Object(out))
 }
 
 /// `X-Jarvis-Route`'s `note_job` in the PC's own shape: `note_` and 8 to 64
@@ -3787,9 +3918,19 @@ pub async fn resume_task(app: AppHandle) -> Result<serde_json::Value, String> {
     post_task_control(&app, "/api/task/resume", serde_json::json!({})).await
 }
 
+/// `agent`: stop only this mini agent, by its number (2026-12-24). Without it,
+/// the running task, as always.
 #[tauri::command]
-pub async fn stop_task(app: AppHandle) -> Result<serde_json::Value, String> {
-    post_task_control(&app, "/api/task/stop", serde_json::json!({})).await
+pub async fn stop_task(app: AppHandle, agent: Option<u32>) -> Result<serde_json::Value, String> {
+    post_task_control(&app, "/api/task/stop", stop_body(agent)).await
+}
+
+/// The body of a Stop: empty for the whole task, `{"agent": n}` for one mini agent.
+fn stop_body(agent: Option<u32>) -> serde_json::Value {
+    match agent {
+        Some(n) => serde_json::json!({ "agent": n }),
+        None => serde_json::json!({}),
+    }
 }
 
 /// "Stop everything" (the owner's decision of 2026-09-25; the hotkey,
@@ -4231,14 +4372,18 @@ pub(crate) fn run_with_deadline(
 /// The [`System`] handle is reused across calls because `sysinfo` derives CPU
 /// percentages from the delta between two refreshes; a fresh one every tick
 /// would report zero forever.
+///
+/// `last_gpus` is a recent graphics card reading to send again instead of
+/// starting `nvidia-smi`; `None` takes a fresh one.
 pub fn sample_telemetry(
     system: &mut sysinfo::System,
     route_lane: Option<String>,
+    last_gpus: Option<Vec<GpuSample>>,
 ) -> DesktopTelemetry {
     system.refresh_cpu_usage();
     system.refresh_memory();
 
-    let gpus = sample_gpus();
+    let gpus = last_gpus.unwrap_or_else(sample_gpus);
     let first = gpus.first().cloned().unwrap_or_default();
 
     DesktopTelemetry {
@@ -4418,9 +4563,16 @@ pub async fn set_floating(
         app.state::<windows::FloatingState>()
             .update(|prefs| prefs.click_through = click_through);
     }
+    // It may be out to hang about (hangout.rs) with this switch off: a new
+    // size or click-through alone must not send it away.
+    let was = app.state::<windows::FloatingState>().snapshot().enabled;
+    let hanging = !enabled && !was && crate::hangout::hidden_from_captures();
+    if !hanging {
+        crate::hangout::by_hand(enabled);
+    }
     if enabled {
         windows::show_floating(&app)?;
-    } else if windows::floating_is_open(&app) {
+    } else if !hanging && windows::floating_is_open(&app) {
         // Already off is not an error: the checkbox and the tray's toggle
         // can both reach this, and the second one to run must not fail
         // just because the first already did the work.
@@ -6968,6 +7120,13 @@ mod big_model_tests {
 mod capture_tests {
     use super::{server_sentence, validate_bind_address, validate_external_url};
 
+    /// Stopping one mini agent can never turn into stopping the whole task.
+    #[test]
+    fn a_stop_names_the_mini_agent_only_when_one_was_pressed() {
+        assert_eq!(super::stop_body(Some(2)), serde_json::json!({"agent": 2}));
+        assert_eq!(super::stop_body(None), serde_json::json!({}));
+    }
+
     /// The capture routes' refusal wording reaches the person, not raw JSON.
     #[test]
     fn a_task_route_error_is_read_out_of_its_json() {
@@ -7113,7 +7272,7 @@ pub fn toggle_hud(app: AppHandle) -> Result<bool, String> {
 /// Grows or shrinks the quickbar so the streaming answer card fits underneath
 /// the input. The frontend calls this whenever the card's height changes.
 #[tauri::command]
-pub fn resize_quickbar(app: AppHandle, height: f64) -> Result<(), String> {
+pub fn resize_quickbar(app: AppHandle, height: f64) -> Result<Option<f64>, String> {
     windows::resize_quickbar(&app, height).map_err(|e| e.to_string())
 }
 
@@ -8245,6 +8404,34 @@ mod turn_tests {
         }
     }
 
+    /// The settings this computer keeps reach the page (2026-12-24): they were
+    /// dropped, so "turn off the floating face" changed nothing.
+    #[test]
+    fn the_route_line_carries_this_computers_own_settings() {
+        let line = super::route_line_from_header(
+            r#"{"lane":"x","app_setting":{"key":"floating_face","value":"off"},
+                "menu_visibility":{"action":"hide","target":"finance"},
+                "wellbeing":"crisis","show_words":true}"#,
+        )
+        .unwrap();
+        let got: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(got["app_setting"]["key"], "floating_face");
+        assert_eq!(got["app_setting"]["value"], "off");
+        assert_eq!(got["menu_visibility"]["target"], "finance");
+        assert_eq!(got["wellbeing"], "crisis");
+        assert_eq!(got["show_words"], true);
+        for odd in [
+            r#""floating_face""#,
+            r#"{"key":"floating_face"}"#,
+            r#"{"key":"floating_face","value":true}"#,
+            r#"{"key":"a b","value":"off"}"#,
+        ] {
+            let header = format!(r#"{{"lane":"x","app_setting":{odd}}}"#);
+            let line = super::route_line_from_header(&header).unwrap();
+            assert!(!line.contains("app_setting"), "{odd}: {line}");
+        }
+    }
+
     /// "Forget a time frame" (2026-09-28): `open_brain` reaches the page, as a
     /// string only - main.js opens the Brain there. Nothing else rides on it.
     #[test]
@@ -8388,6 +8575,21 @@ mod turn_tests {
         }
     }
 
+    /// "How sharp is the face?" needs this computer's own settings; anything
+    /// that is not that short line is left out rather than sent.
+    #[test]
+    fn only_the_face_settings_line_becomes_a_header() {
+        let line = "q=high;f=120;s=0.75;a=0;z=medium";
+        assert_eq!(
+            super::face_facts_header(line).unwrap().to_str().unwrap(),
+            line
+        );
+        for bad in ["", "Q=High", "q=high\r\nx: y", "q=high f=1"] {
+            assert!(super::face_facts_header(bad).is_none(), "{bad:?}");
+        }
+        assert!(super::face_facts_header(&"a".repeat(121)).is_none());
+    }
+
     /// Temporary chat and "Used in this answer" (2026-09-25): the two marks
     /// pass on as booleans, and the facts an answer used as ids alone -
     /// "mem:<id>" as a number, each once, in order - never "fact:<n>",
@@ -8524,6 +8726,40 @@ mod turn_tests {
         let mut ordinary = serde_json::Map::new();
         super::add_chat_mode_flags(&mut ordinary, false, false, false);
         assert!(ordinary.is_empty(), "{ordinary:?}");
+    }
+
+    /// The quiet offer's tap (2026-12-12): the failed local answer rides ONLY
+    /// beside the cloud yes, trimmed by characters, never mid-character.
+    #[test]
+    fn local_answer_rides_only_beside_the_cloud_yes() {
+        let mut without = serde_json::Map::new();
+        super::add_chat_local_answer(&mut without, false, Some("I don't know."));
+        assert!(without.is_empty(), "no cloud yes: nothing sent {without:?}");
+
+        let mut with = serde_json::Map::new();
+        super::add_chat_local_answer(&mut with, true, Some("I don't know."));
+        assert_eq!(with["local_answer"], serde_json::json!("I don't know."));
+
+        let mut absent = serde_json::Map::new();
+        super::add_chat_local_answer(&mut absent, true, None);
+        assert!(absent.is_empty(), "an ordinary tap sends nothing extra");
+
+        let long = "é".repeat(super::LOCAL_ANSWER_MAX_CHARS + 5);
+        let mut trimmed = serde_json::Map::new();
+        super::add_chat_local_answer(&mut trimmed, true, Some(&long));
+        let kept = trimmed["local_answer"].as_str().unwrap_or_default();
+        assert_eq!(kept.chars().count(), super::LOCAL_ANSWER_MAX_CHARS);
+    }
+
+    /// "Think harder and try again": `think` rides only when true.
+    #[test]
+    fn think_rides_only_when_asked() {
+        let mut yes = serde_json::Map::new();
+        super::add_chat_think(&mut yes, true);
+        assert_eq!(yes["think"], serde_json::json!(true));
+        let mut no = serde_json::Map::new();
+        super::add_chat_think(&mut no, false);
+        assert!(no.is_empty(), "{no:?}");
     }
 
     /// The app may know the PC treated the turn as private: the header's

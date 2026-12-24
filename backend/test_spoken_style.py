@@ -56,6 +56,13 @@ AG._manner_now = lambda *a, **k: None
 # suite, test_answer_style.py; this one pins the request word for word, so the
 # note is left out here.
 AG.answer_style_message = lambda: None
+# "Match my style" (jarvis_agent.style_match_message, 2026-12-12) adds a one-line
+# per-turn note before a short or casual newest message; test_match_style.py
+# owns it, and this suite pins the request word for word, so it is left out.
+AG.style_match_message = lambda *a, **k: None
+# "Read the moment" (jarvis_agent.moment_message, 2026-12-12) adds a one-line
+# note for the time of day or a spoken turn; test_read_moment.py owns it.
+AG.moment_message = lambda *a, **k: None
 # The Personalize Jarvis line (jarvis_agent.with_setup_state_note, Wave B
 # 2026-11-03) is ONE system line added to every local turn while the quiz is
 # unfinished - correct to send, but not inside a test that pins the request
@@ -74,6 +81,13 @@ def check(name, cond, detail=""):
 NOTE = {"role": "system", "content": getattr(AG, "SPOKEN_NOTE", "(no SPOKEN_NOTE)")}
 BLOCK = {"role": "system", "content": AG.LANE_SYSTEM}
 URL = "http://127.0.0.1:11434"
+
+
+def without_date_note(msgs):
+    """The messages less the "Right now on this PC" line a date question gets
+    (test_field_fixes_messages covers that line itself)."""
+    return [m for m in msgs
+            if not str(m.get("content", "")).startswith("Right now on this PC it is ")]
 
 
 def turn(request_messages, *, rounds=None, lane_choice=None):
@@ -108,6 +122,8 @@ def turn(request_messages, *, rounds=None, lane_choice=None):
         AG._get_json, AG.TOOLS["calculator"].execute = real_get, real_calc
     check("the caller's messages are not changed by the turn",
           json.dumps(passed_in) == before, json.dumps(passed_in)[:300])
+    for body in sent:
+        body["messages"] = without_date_note(body["messages"])
     return sent, urls, passed_in
 
 

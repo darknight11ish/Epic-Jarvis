@@ -190,6 +190,7 @@ CATALOGUE = [
     "github_mode",
     "github_open_issue",
     "github_open_pr",
+    "github_plan",
     "github_pr_detail",
     "github_pr_read",
     "github_pr_review",
@@ -215,6 +216,11 @@ CATALOGUE = [
     "pack_list",
     "pack_remove",
     "phone_apps",
+    # picture_look (2026-12-15): offered only on a turn that has a picture
+    # (jarvis_agent._with_picture_look), never through `[tools].enabled`, so it
+    # is in neither FULL_ENABLED nor OFFERED_FRESH; a private turn offers no
+    # tools at all, so it is not in PRIVATE_CHAT_ALLOWED either.
+    "picture_look",
     "plugin_list",
     "plugin_switch",
     "product_check",
@@ -254,6 +260,7 @@ CATALOGUE = [
     "vault_delete",
     "vault_read",
     "vault_write",
+    "web_archive",
     "web_search",
     "work_item_add",
     "work_item_link_dependency",

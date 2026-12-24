@@ -223,7 +223,8 @@ for words in ("from now on use metric units", "from now on always cite your web 
     check(f"{words!r} stays a standing rule", got is not None and got.name == "standing_rules", got)
 check("no rule was kept for the setting-shaped preferences", R.rules() == [], R.rules())
 check("the model note asks for one short line when a rule changed the answer",
-      "Using metric, as you asked." in R.NOTE_HEAD and "never more than one" in R.NOTE_HEAD)
+      "one short line that says so" in R.NOTE_HEAD and "never more than one" in R.NOTE_HEAD
+      and "Using metric" not in R.NOTE_HEAD)
 reset()
 
 print(f"\n{len(PASSED)} passed, 0 skipped, {len(FAILS)} failed")

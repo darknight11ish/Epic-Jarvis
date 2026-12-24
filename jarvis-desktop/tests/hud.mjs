@@ -3551,6 +3551,8 @@ await check("the HUD holds the mic's command, its reads, chat and mark - and ans
       // Two yes/no answers (App lock, "Hide memory lists"): its face never
       // nods at a saved fact while either is on (face-moments.js).
       "allow-get-lock-flags",
+      // The beat of what this PC plays, for the face (face-music.mjs): a speed and a time.
+      "allow-follow-music",
       // The owner-secret hand-off card (2026-10-26): fill or cancel ONE card
       // with the token added in Rust; the page holds none.
       "allow-hud-secret-handoff-fill",
@@ -7506,6 +7508,25 @@ await check("#737: a week rule's own days are shown and saved unchanged (never M
   assert.deepEqual(body, { id: "s012345678e", do: "edit",
     repeat: { every: "week", at: "09:30", days: [0, 2, 4, 5, 6] } },
   "the save rewrote the owner's days");
+  await page.close();
+  assert.deepEqual(problems, []);
+});
+
+await check("a yearly rule keeps its own choice: a words-only save never turns it daily", async () => {
+  const yearly = { id: "s012345678f", kind: "reminder", text: "Renew car tabs", state: "active",
+    repeats: true, rule: { every: "year", month: 8, day: 1, at: "09:00" },
+    repeat: "every year on 1 August at 09:00", when: "on 1 August at 09:00" };
+  const { page, problems, scheduleWrites } = await phase2Page(
+    { ...PHASE2_SCHEDULE, jobs: [...PHASE2_SCHEDULE.jobs, yearly] });
+  await rowOf(page, "s012345678f").locator('[data-rem-control="edit"]').click();
+  assert.equal(await page.inputValue('[data-rem-editing="s012345678f"] [data-rem-field="repeat"]'),
+    "keep", "a yearly rule was shown as one of the three daily/weekly choices");
+  await page.fill('[data-rem-editing="s012345678f"] [data-rem-field="text"]', "Renew the car tabs");
+  await page.click('[data-rem-editing="s012345678f"] button[type="submit"]');
+  await page.waitForTimeout(300);
+  const bodies = scheduleWrites.filter((w) => w.wrote === "/api/schedule/act").map((w) => w.body);
+  assert.ok(bodies.length >= 1 && bodies.every((b) => !("repeat" in b)),
+    "a words-only save sent a repeat: " + JSON.stringify(bodies));
   await page.close();
   assert.deepEqual(problems, []);
 });

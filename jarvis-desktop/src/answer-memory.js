@@ -45,6 +45,7 @@ import {
   readSources,
   readUsed,
   REMEMBER_OFF,
+  replacedLine,
   rowActions,
   SOURCES_LINE,
   SOURCES_LINE_TITLE,
@@ -59,6 +60,10 @@ import {
   TEMPORARY_UNAVAILABLE,
   GAME_TEMPORARY,
   temporaryOutcome,
+  UNDO_CORRECTION,
+  UNDO_DONE,
+  UNDO_LABEL,
+  UNDO_TITLE,
   USED_LINE_TITLE,
   USED_TITLE,
   usedIds,
@@ -398,6 +403,7 @@ export function createAnswerMemory({ box, lineButton, list, note, invoke, isStal
       item.append(el("span", "answer-used-text",
         f.leftOut ? TOPIC_WORDS.used_left_out : f.text || "(no words)"));
     }
+    if (f.replaced) item.append(el("span", "answer-used-was", replacedLine(f)));
     const marks = el("span", "answer-used-marks");
     if (f.pinned) {
       const m = el("span", "answer-used-mark", PINNED_MARK);
@@ -412,6 +418,11 @@ export function createAnswerMemory({ box, lineButton, list, note, invoke, isStal
     if (marks.childNodes.length) item.append(marks);
     const acts = rowActions(f);
     const buttons = el("span", "answer-used-actions");
+    if (acts.undo) {
+      buttons.append(actionButton(UNDO_LABEL, UNDO_TITLE,
+        (b) => isStale() ? undefined : sendWrite(b, "brain_memory_feedback",
+          { id: Number(f.id), kind: UNDO_CORRECTION }, UNDO_DONE)));
+    }
     if (acts.feedback) {
       buttons.append(actionButton(FEEDBACK_WRONG_LABEL, FEEDBACK_WRONG_TITLE,
         (b) => write(b, "brain_memory_feedback", f, FEEDBACK_WRONG_QUESTION, FEEDBACK_WRONG_DONE,

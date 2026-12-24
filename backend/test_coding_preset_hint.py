@@ -3,9 +3,10 @@
     python3 -B test_coding_preset_hint.py
 
 THE OWNER'S WORDS (2026-12-02): Atlas "should recommend a switch to that preset
-when I bring up GitHub work". `jarvis_agent.postscript_lines` now adds ONE plain
-line after an answer when the newest message is about GitHub work and the
-Coding preset is not in use.
+when I bring up GitHub work". One plain line when the newest message is about
+GitHub work and the Coding preset is not in use. Since 2026-12-24 it is said at
+the pause after the answer, as one of jarvis_offers.py's one-a-day offers,
+never glued to the answer itself.
 
 WHAT THIS SUITE PINS
   1. A GitHub message on another preset gets the one-line offer, once per
@@ -68,10 +69,8 @@ def use_preset(preset_id):
 
 
 def hint(words, cid, **kw):
-    AG._CODING_HINTED.pop(cid, None) if kw.pop("fresh", False) else None
-    watch = types.SimpleNamespace(newest_own_words=words, conversation_id=cid, cards=None)
-    kinds = AG.postscript_lines("Here you go.", (), watch=watch, **kw)
-    return [line for kind, line in kinds if kind == "hint"]
+    line = AG._coding_preset_hint_line(words, cid, **kw)
+    return [line] if line else []
 
 
 def t_a_github_message_on_another_preset_gets_the_offer_once():
@@ -93,7 +92,10 @@ def t_it_stays_quiet_when_it_should():
     check("no conversation id: no offer", hint("open an issue on github", "") == [])
     kinds = AG.postscript_lines("Here you go.", (), watch=types.SimpleNamespace(
         newest_own_words="github help", conversation_id="c-e", cards=None), crisis=True)
-    check("a crisis turn never gets it", not [1 for k, _ in kinds if k == "hint"])
+    check("a crisis turn never gets it", not [1 for _k, line in kinds if "Coding preset" in line])
+    kinds = AG.postscript_lines("Here you go.", (), watch=types.SimpleNamespace(
+        newest_own_words="github help", conversation_id="c-e2", cards=None))
+    check("it is never glued to the answer", not [1 for _k, line in kinds if "Coding preset" in line])
     use_preset(None)
     check("no preset chosen yet: the offer is made", len(hint("check the CI status on github", "c-f")) == 1)
 

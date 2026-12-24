@@ -1,0 +1,164 @@
+// THE VANGUARD - from a few hundred years on. A slim suit of petrol-dark
+// shell over copper joints, a smooth helm with one bent line of light for a
+// face, a long split coat that hangs in the air, and a ring that keeps
+// station round the waist. The orb is the ring's core, carried at one side.
+// uFx: x how far the ring has opened, y the ring's turn, z the light in the
+// seams, w the scan line's height (-1 none).
+const int MARCH_STEPS = 38;
+const float ID_SHELL = 1.0;
+const float ID_JOINT = 2.0;
+const float ID_GLASS = 3.0;
+const float ID_RING = 4.0;
+const float ID_COAT = 5.0;
+const float3 SHELL = float3(0.460, 0.480, 0.500);
+const float3 PETROL = float3(0.010, 0.070, 0.090);
+const float3 COPPER = float3(0.420, 0.150, 0.050);
+
+//@include council_frame.sksl
+
+float partFace(float3 c) { return egg(c - float3(0.0, 0.004, -0.180), float3(6.667, 8.475, 11.76), 0.085); }
+float partHelm(float3 c) {
+    float d = melt(egg(c - float3(0.0, 0.010, 0.010), float3(6.329, 4.651, 5.263), 0.158), egg(c - float3(0.0, -0.110, -0.035), float3(9.524, 9.524, 7.692), 0.105), 0.05);
+    // A fin swept back over each ear; and the face is set a finger deep.
+    d = melt(d, line(float3(abs(c.x) - 0.150, c.y, c.z + 0.010), float4(0.022, 0.12, 0.16, 24.7)) - 0.017, 0.02);
+    return carve(d, -partFace(c), 0.008);
+}
+float partGlass(float3 c) { return egg(c - float3(0.0, 0.0, 0.005), float3(7.246, 5.405, 5.682), 0.138); }
+float partShell(float3 b) {
+    float x = abs(b.x);
+    // The chest, cut under the ribs, and the hips.
+    float d = max(egg(b - float3(0.0, 1.010, -0.005), float3(5.495, 6.061, 7.812 - 0.4883 * uFace.w), 0.128), 0.885 + 0.35 * x - b.y);
+    d = min(d, egg(b - float3(0.0, 0.700, 0.0), float3(7.246, 12.5, 9.259), 0.08));
+    // Shoulders that stand a little off the body; shins and feet.
+    d = min(d, max(egg(float3(x - 0.245, b.y - 1.105, b.z), float3(11.36, 13.51, 10.87), 0.074), 1.12625 - 0.25 * x - b.y));
+    d = min(d, max(pole(float3(x - 0.091, b.y, b.z), 0.130, 0.400) - 0.062, 0.150 - b.y));
+    d = min(d, max(egg(float3(x - 0.098, b.y - 0.050, b.z + 0.040), float3(19.23, 17.24, 8.0), 0.052), 0.020 - b.y));
+    // The nearer forearm.
+    bool l = b.x < 0.0;
+    float4 f = l ? uForeL : uForeR;
+    b -= l ? uElL : uElR;
+    return min(d, length(b - f.xyz * clamp(dot(b, f.xyz) * f.w, 0.21, 0.921)) - 0.052);
+}
+float partJoints(float3 b) {
+    // Waist, neck, thighs and ankles.
+    float d = min(pole(b, 0.74, 0.96) - 0.096, pole(b - float3(0.0, 0.0, 0.011), 1.10, 1.26) - 0.058);
+    float x = abs(b.x);
+    d = min(d, line(float3(x - 0.078, b.y - 0.680, b.z), float4(0.01, -0.28, -0.002, 12.74)) - 0.058);
+    d = min(d, pole(float3(x - 0.094, b.y, b.z - 0.006), 0.06, 0.17) - 0.034);
+    return min(min(d, armAt(b, 0.038, 0.036)), handAt(b, 1.15));
+}
+float partCoat(float3 b) {
+    // Two long panels behind, hanging in no wind.
+    float u = 1.0 - clamp((b.y - 0.16) * 1.3889, 0.0, 1.0);
+    float x = abs(b.x);
+    float z = b.z - 0.105 - 0.085 * u * u - 0.012 * sin(b.y * 9.0 + uTime * 1.3) * u + 0.55 * x * x;
+    float w = 0.105 + 0.075 * u;
+    return carve(max(abs(z) - 0.008, abs(x - 0.024 - w) - w), max(b.y - 0.900, 0.16 + 0.55 * x - b.y), 0.012) * 0.8;
+}
+float partRing(float3 b) {
+    // Three arcs with a gap between, tilted, not touching anything.
+    b.y += 0.16 * b.x - 0.790;
+    float R = 0.330 + 0.110 * uFx.x;
+    float k = abs(fract((atan(b.x, b.z) + uFx.y) * 0.4774648) - 0.5) * 2.0943951;
+    return max(box(float3(length(b.xz) - R, b.y, 0.0), float3(0.006, 0.018 + 0.012 * uFx.x, 0.0), 0.009), (k - 0.88) * R) * 0.9;
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(min(partShell(b), partJoints(b)), min(partCoat(b), partRing(b)));
+    return min(min(d, min(partHelm(c), partGlass(c))), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partShell(b), partHelm(c));
+    float id = ID_SHELL;
+    float d = partJoints(b);
+    if (d < best) { best = d; id = ID_JOINT; }
+    d = partCoat(b);
+    if (d < best) { best = d; id = ID_COAT; }
+    d = partRing(b);
+    if (d < best) { best = d; id = ID_RING; }
+    d = partGlass(c);
+    if (d < best) { best = d; id = ID_GLASS; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 0.98, 0.0), float3(5.882, 5.882, 8.696), 0.115), egg(toHead(p) - HC, float3(6.757, 4.878, 5.714), 0.148)), min(armAt(b, 0.046, 0.046), partRing(b)));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.25 * uHeadR1 + 0.03 * uHeadR2, 0.32);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.88, 0.0)), 0.52 + 0.08 * uFx.x);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.36, 0.0)), 0.44);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.15));
+}
+// The seams that carry light: down the breast, round the shoulder, the shin.
+float seams(float3 b) {
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float d = abs(s.x - 0.058 - 0.55 * max(b.y - 1.020, 0.0));
+    d = b.y > 0.88 && b.y < 1.12 && s.x < 0.16 && b.z < 0.0 ? d : 9.0;
+    if (s.x > 0.18 && b.y > 1.0) d = min(d, abs(b.y - 1.100 - 0.12 * (s.x - 0.245)));
+    if (b.y < 0.42 && b.z < 0.0) d = min(d, max(abs(s.x - 0.091), max(0.170 - b.y, b.y - 0.390)));
+    if (b.y > 0.62 && b.y < 0.78) d = min(d, abs(b.y - 0.735));
+    return d;
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_GLASS) return float4(float3(0.003, 0.010, 0.014), 1.2);
+    if (id == ID_RING) return float4(float3(0.050, 0.060, 0.070), 0.8);
+    if (id == ID_COAT) return float4(mix(PETROL, COPPER, 1.0 - smoothstep(0.004, 0.007, abs(abs(b.x) - 0.034))), 0.35);
+    if (id == ID_JOINT) {
+        float r = 0.5 + 0.5 * sin(pos.y * 210.0);
+        return float4(mix(PETROL * 0.7, COPPER * 0.9, 0.0) * (0.75 + 0.45 * r), 0.45);
+    }
+    float3 a = SHELL;
+    // Petrol panels let into the pale shell, and a copper edge round the face.
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float pan = max(smoothstep(0.003, 0.0, s.x - 0.058 - 0.55 * max(b.y - 1.020, 0.0)) * step(0.86, b.y) * step(b.y, 1.2) * step(b.z, 0.0), step(b.y, 0.79) * step(0.60, b.y));
+    a = mix(a, PETROL, pan * step(c.y, -0.24));
+    if (c.y > -0.24) {
+        a = mix(a, PETROL, smoothstep(0.030, 0.026, abs(c.x)) * step(0.10, c.y));
+        float f = partFace(c);
+        a = mix(a, COPPER, 1.0 - smoothstep(0.003, 0.006, f));
+    }
+    return float4(a, 0.70);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 b = toBody(pos);
+    float px = max(uPx, 0.0025);
+    // A scan passes down the whole figure.
+    float3 o = uFx.w < 0.0 ? float3(0.0) : hot * 0.9 * exp(-sq((b.y - uFx.w) * 26.0));
+    if (id == ID_GLASS) {
+        float3 c = toHead(pos) - HC;
+        if (c.z > -0.06) return o;
+        // The line: it opens to a chevron, dips for worry, flattens to sleep,
+        // and shakes with the voice.
+        float open = 0.5 * (uEyes.x + uEyes.y);
+        float x = c.x - 0.020 * uLook.x;
+        float bend = 0.52 * open * (1.0 + 0.5 * uEyes.z) - 2.6 * uEyes.w;
+        float y = c.y - 0.020 - 0.022 * uLook.y - bend * (abs(x) - 0.040) * -0.62;
+        y += 0.020 * uFace.x * sin(c.x * 110.0 + uTime * 11.7);
+        float d = length(float2(max(abs(x) - 0.078, 0.0), y)) - 0.0042 - 0.0050 * open;
+        o += (mix(hot, float3(1.0), 0.35) * 1.25 * (1.0 - smoothstep(-px, px, d)) + hot * 0.40 * exp(-max(d, 0.0) * 48.0)) * uFace.z;
+        // Two faint marks below: it is a face, not a lamp.
+        float k = length(float2(max(abs(c.x) - 0.012 - 0.020 * uFace.x, 0.0), c.y + 0.088)) - 0.0022;
+        return o + hot * 0.6 * uFace.z * (1.0 - smoothstep(-px, px, k));
+    }
+    if (id == ID_RING) {
+        float3 q = b - float3(0.0, 0.790, 0.0);
+        q.y += 0.16 * q.x;
+        float a = atan(q.x, q.z) + uFx.y;
+        float tick = step(0.5, fract(a * 11.0)) * step(abs(q.y), 0.010);
+        return o + hot * (0.20 + 0.9 * uFx.z) * (tick * 0.8 + 0.5 * (1.0 - smoothstep(0.0, 0.004, abs(abs(q.y) - 0.018))));
+    }
+    if (id == ID_SHELL && toHead(pos).y < 0.0) {
+        float s = seams(b);
+        return o + hot * (0.15 + 0.85 * uFx.z) * ((1.0 - smoothstep(0.0022, 0.0022 + px, s)) + 0.20 * exp(-s * 90.0));
+    }
+    return o;
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.34); }

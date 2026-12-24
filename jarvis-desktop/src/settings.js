@@ -27,6 +27,7 @@
  * the storage look stronger than it is.
  */
 
+import { revealAdvanced } from "./settings-more.js";
 import {
   announce,
   applyTheme,
@@ -62,6 +63,12 @@ import {
 } from "./live-rules.js";
 import { mountCardLink } from "./card-link.js";
 import { CARD_KEY, cardOn, mountNeedsYouCard, saveCardSetting } from "./needs-you-card.js";
+import { saveThumbs, thumbsOn } from "./answer-thumbs.js";
+import { saveSteps, stepsOn } from "./answer-steps.js";
+import { FONT_KEY, FONTS, currentFont, setFont } from "./font-choice.js";
+import { saveUsage, usageOn } from "./answer-usage.js";
+import { boardOn, saveBoard } from "./task-board.js";
+import { jobOn, saveJob } from "./job-card.js";
 import { menuManager, showForVisit } from "./menu-visibility-settings.js";
 import {
   describeHeard,
@@ -119,7 +126,15 @@ import {
   SETTINGS_PLACE_EVENT,
 } from "./settings-place.js";
 import { withBudget } from "./invoke-budget.js";
-import { GLASS_INFO, GLASS_MODES, HIGH_CONTRAST_NOTE, readGlass, saveGlass } from "./glass-look.js";
+import { readSwitchStyle, saveSwitchStyle, isStill, STILL_NOTE, SWITCH_INFO, SWITCH_MODES } from "./switch-style.js";
+import {
+  AREA_LABELS, MOTION_AREAS, MOTION_INFO, MOTION_STYLES, SYSTEM_NOTE,
+  readMotion, saveMotionArea, saveMotionStyle, systemAsksStill,
+} from "./motion.js";
+import {
+  GLASS_INFO, GLASS_LEVEL_LABELS, GLASS_LEVELS, GLASS_MODES, HIGH_CONTRAST_NOTE, readGlass,
+  readGlassLevel, saveGlass, saveGlassLevel,
+} from "./glass-look.js";
 // The pilot's ONE generated binding call (2026-11-16). It is a module of its
 // own because the page is plain JavaScript: nothing reads the generated JSDoc
 // types unless a type-checked file calls them, and this file is far too big to
@@ -987,19 +1002,56 @@ if (textSize) {
   }
 }
 
+/* Font (font-choice.js): three buttons, like Text size. */
+const textFont = $("text-font");
+
+function paintTextFont() {
+  if (!textFont) return;
+  for (const b of textFont.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.font === currentFont()));
+  }
+}
+
+if (textFont) {
+  for (const f of FONTS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.font = f.id;
+    b.textContent = f.label;
+    b.addEventListener("click", () => {
+      setFont(f.id);
+      paintTextFont();
+      announce(`Font: ${f.label}.`);
+    });
+    textFont.append(b);
+  }
+}
+// A change asked for in the chat window arrives as a storage event.
+window.addEventListener("storage", (event) => {
+  if (event.key === FONT_KEY) paintTextFont();
+});
+paintTextFont();
+
 // This window is user-resizable, so nothing needs to re-measure after a step
 // - only the buttons need to show the new size.
 followZoom(() => paintTextSize());
 paintTextSize();
 
-/* The glass look (glass-look.js, 2026-12-19): Off, Full or Lite, this
+/* The glass look (glass-look.js, 2026-12-19): Off or On, this
    computer's own. The page itself already follows other windows' changes
    (the module script in settings.html); these buttons only show and save. */
 const glassBox = $("glass-look");
 const glassNote = $("glass-note");
 const GLASS_NOTE = glassNote ? glassNote.textContent.trim().replace(/\s+/g, " ") : "";
 
+const glassLevelBox = $("glass-level");
+
 function paintGlassRow() {
+  const level = readGlassLevel();
+  for (const b of glassLevelBox?.querySelectorAll("button") ?? []) {
+    b.setAttribute("aria-pressed", String(b.dataset.glassLevel === level));
+  }
   if (!glassBox) return;
   const now = readGlass();
   for (const b of glassBox.querySelectorAll("button")) {
@@ -1029,6 +1081,25 @@ if (glassBox) {
       announce(`Glass look ${GLASS_INFO[mode].label}.`);
     });
     glassBox.append(b);
+  }
+}
+
+if (glassLevelBox) {
+  for (const level of GLASS_LEVELS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.glassLevel = level;
+    b.textContent = GLASS_LEVEL_LABELS[level];
+    b.addEventListener("click", () => {
+      if (!saveGlassLevel(level)) {
+        if (glassNote) glassNote.textContent = "This computer would not save that. Nothing changed.";
+        return;
+      }
+      paintGlassRow();
+      announce(`Glass transparency ${GLASS_LEVEL_LABELS[level]}.`);
+    });
+    glassLevelBox.append(b);
   }
 }
 
@@ -1065,9 +1136,258 @@ if (needsYouBox) {
 window.addEventListener("storage", paintNeedsYouRow);
 window.addEventListener("focus", paintNeedsYouRow);
 paintNeedsYouRow();
+
+/* Thumbs under answers (answer-thumbs.js): Off or On, this computer's own. */
+const thumbsBox = $("thumbs-choice");
+function paintThumbsRow() {
+  if (!thumbsBox) return;
+  const on = thumbsOn();
+  for (const b of thumbsBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (thumbsBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveThumbs(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintThumbsRow();
+      announce(`Thumbs under answers ${label}.`);
+    });
+    thumbsBox.append(b);
+  }
+}
+window.addEventListener("storage", paintThumbsRow);
+window.addEventListener("focus", paintThumbsRow);
+paintThumbsRow();
+
+/* Steps under answers (answer-steps.js): Off or On, this computer's own. */
+const stepsBox = $("steps-choice");
+function paintStepsRow() {
+  if (!stepsBox) return;
+  const on = stepsOn();
+  for (const b of stepsBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (stepsBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveSteps(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintStepsRow();
+      announce(`Steps under answers ${label}.`);
+    });
+    stepsBox.append(b);
+  }
+}
+window.addEventListener("storage", paintStepsRow);
+window.addEventListener("focus", paintStepsRow);
+paintStepsRow();
+
+/* Tokens and speed under answers (answer-usage.js): Off or On, this computer's own. */
+const usageBox = $("usage-choice");
+function paintUsageRow() {
+  if (!usageBox) return;
+  const on = usageOn();
+  for (const b of usageBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (usageBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveUsage(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintUsageRow();
+      announce(`Tokens and speed under answers ${label}.`);
+    });
+    usageBox.append(b);
+  }
+}
+window.addEventListener("storage", paintUsageRow);
+window.addEventListener("focus", paintUsageRow);
+paintUsageRow();
+
+/* Job cards under answers (job-card.js): Off or On, this computer's own. */
+const jobCardBox = $("job-card-choice");
+function paintJobCardRow() {
+  if (!jobCardBox) return;
+  const on = jobOn();
+  for (const b of jobCardBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (jobCardBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveJob(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintJobCardRow();
+      announce(`Job cards under answers ${label}.`);
+    });
+    jobCardBox.append(b);
+  }
+}
+window.addEventListener("storage", paintJobCardRow);
+window.addEventListener("focus", paintJobCardRow);
+paintJobCardRow();
+
+/* The task board (task-board.js): Off or On, this computer's own. */
+const boardBox = $("board-choice");
+function paintBoardRow() {
+  if (!boardBox) return;
+  const on = boardOn();
+  for (const b of boardBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.value === "on") === on));
+  }
+}
+if (boardBox) {
+  for (const [value, label] of [["off", "Off"], ["on", "On"]]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.value = value;
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (!saveBoard(value)) {
+        announce("This computer would not save that. Nothing changed.");
+        return;
+      }
+      paintBoardRow();
+      announce(`Task board ${label}.`);
+    });
+    boardBox.append(b);
+  }
+}
+window.addEventListener("storage", paintBoardRow);
+window.addEventListener("focus", paintBoardRow);
+paintBoardRow();
 window.addEventListener("focus", paintGlassRow);
 window.addEventListener("storage", paintGlassRow);
 paintGlassRow();
+
+/* The one Motion setting (motion.js, 2026-12-21), this computer's own. */
+const motionBox = $("motion-style");
+const motionAreas = $("motion-areas");
+const motionNote = $("motion-note");
+
+function paintMotionRows() {
+  if (!motionBox) return;
+  const now = readMotion();
+  for (const b of motionBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.motionStyle === now.style));
+  }
+  if (motionAreas) {
+    motionAreas.hidden = now.style !== "custom";
+    for (const b of motionAreas.querySelectorAll("button")) {
+      b.setAttribute("aria-pressed", String(!now.off.includes(b.dataset.motionArea)));
+    }
+  }
+  if (motionNote) motionNote.textContent = systemAsksStill() ? SYSTEM_NOTE : MOTION_INFO[now.style].line;
+}
+
+function motionButton(label, title, save, said) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "choice";
+  b.textContent = label;
+  if (title) b.title = title;
+  b.addEventListener("click", () => {
+    if (!save()) {
+      if (motionNote) motionNote.textContent = "This computer would not save that. Nothing changed.";
+      return;
+    }
+    paintMotionRows();
+    paintSwitchStyleRow();
+    announce(said());
+  });
+  return b;
+}
+
+if (motionBox) {
+  for (const style of MOTION_STYLES) {
+    const b = motionButton(MOTION_INFO[style].label, MOTION_INFO[style].line,
+      () => saveMotionStyle(style), () => `Motion ${MOTION_INFO[style].label}.`);
+    b.dataset.motionStyle = style;
+    motionBox.append(b);
+  }
+}
+if (motionAreas) {
+  for (const area of MOTION_AREAS) {
+    const b = motionButton(AREA_LABELS[area], "Pressed means this part moves.",
+      () => saveMotionArea(area, readMotion().off.includes(area)),
+      () => `${AREA_LABELS[area]} ${readMotion().off.includes(area) ? "held still" : "move"}.`);
+    b.dataset.motionArea = area;
+    motionAreas.append(b);
+  }
+}
+paintMotionRows();
+
+/* How switches move (switch-style.js, 2026-12-20), this computer's own. */
+const switchBox = $("switch-style");
+const switchNote = $("switch-style-note");
+
+function paintSwitchStyleRow() {
+  if (!switchBox) return;
+  const now = readSwitchStyle();
+  for (const b of switchBox.querySelectorAll("button")) {
+    b.setAttribute("aria-pressed", String(b.dataset.switchStyle === now));
+  }
+  if (switchNote) switchNote.textContent = isStill() ? STILL_NOTE : SWITCH_INFO[now].line;
+}
+
+if (switchBox) {
+  for (const mode of SWITCH_MODES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "choice";
+    b.dataset.switchStyle = mode;
+    b.textContent = SWITCH_INFO[mode].label;
+    b.title = SWITCH_INFO[mode].line;
+    b.addEventListener("click", () => {
+      if (!saveSwitchStyle(mode)) {
+        if (switchNote) switchNote.textContent = "This computer would not save that. Nothing changed.";
+        return;
+      }
+      paintSwitchStyleRow();
+      announce(`Switch animation: ${SWITCH_INFO[mode].label}.`);
+    });
+    switchBox.append(b);
+  }
+}
+window.addEventListener("focus", paintSwitchStyleRow);
+window.addEventListener("storage", paintSwitchStyleRow);
+window.addEventListener("storage", paintMotionRows);
+paintSwitchStyleRow();
 
 /* The face on THIS computer (face-tuning.js). Per computer, never sent to the
    phone. The face frames in the widget and the HUD read the same key. */
@@ -1357,6 +1677,8 @@ function applyPlace(place) {
   }
   const details = target.closest("details");
   if (details && !details.open) details.open = true;
+  // Behind "More settings": open it, or there is nothing to scroll to.
+  revealAdvanced(place);
   // After the page has loaded and laid out: a scroll made earlier is undone
   // by the browser putting the page back where it was.
   const go = () => requestAnimationFrame(() => {
@@ -1497,7 +1819,9 @@ function crashNoteWhen(seconds) {
 }
 
 const CRASH_NOTE_SOURCE_WORDS = { desktop: "This app", backend: "Atlas (the backend)" };
-const CRASH_NOTE_KIND_WORDS = { panic: "panicked", crash: "crashed", hang: "stopped answering" };
+const CRASH_NOTE_KIND_WORDS = {
+  panic: "panicked", crash: "crashed", hang: "stopped answering", bad_shutdown: "had a problem",
+};
 
 /** Feasibility I99: the newest hang/crash notes, newest last (the same order
  * `crash_notes()` serves them in, which is oldest-first - see its own doc

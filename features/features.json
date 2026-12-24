@@ -17,9 +17,9 @@
     "id": "prompt-coach",
     "group": "Talking",
     "title": "Check a prompt before you send it",
-    "what": "Press Coach this beside the box you type in and Jarvis reads what you wrote - not to answer it, but to say what is missing: a score, up to four gaps with the smallest fix for each, questions it would have to ask, and one rewritten version of your request.",
+    "what": "Press Coach this above the box you type in and Atlas reads what you wrote - not to answer it, but to say what is missing: a score, up to four gaps with the smallest fix for each, questions it would have to ask, and one rewritten version of your request.",
     "where": "Settings, Prompt coach, to turn it on. Then the Coach this button appears in the Jarvis bar on the PC and on the phone. Read the advice, then press Send mine, Send the suggestion, or Add this beside one fix to put that one clarification after your own words.",
-    "asks": "No card, either way. Turning it on and turning it off both happen at once, because it reads words the chat is about to send to the same model on your own PC anyway, takes no action, and opens no way out of the PC.",
+    "asks": "Turning the coach on or off needs no card: both happen at once, because it reads words the chat is about to send to the same model on your own PC anyway, takes no action, and opens no way out of the PC. One setting does need your approval to turn on: whether a sent suggestion counts as your own words for learning. It is off unless you say so.",
     "limit": "It never sends anything by itself, and it never REPLACES your words unless you pick the rewritten one - Add this only adds a clarification after what you wrote. A low score does not stop you sending what you wrote. It runs on the small model on this PC, so its advice is sometimes wrong and it misses things a bigger model would catch.",
     "surface": "both",
     "covers": [
@@ -283,7 +283,7 @@
     "group": "Talking",
     "title": "The extras around Live",
     "what": "A phone tile, a headset button, and a \"Live ended - Resume\" note.",
-    "where": "Phone: the Quick Settings tile, or a headset button - press stops Jarvis talking, a long press mutes the microphone.",
+    "where": "Phone: the Quick Settings tile, or a headset button - press stops Jarvis talking, a long press mutes the microphone. Holding the headset's voice button opens Live; Settings, Security can let it start Live with no tap (off by default).",
     "asks": "The headset button never approves anything.",
     "limit": "Live pauses itself during a phone or video call, where the phone can tell one is happening.",
     "surface": "both",
@@ -342,6 +342,26 @@
     ],
     "must_mention": [
       "chat history"
+    ],
+    "lesson_id": "records"
+  },
+  {
+    "id": "chat-fullness",
+    "group": "Talking",
+    "title": "How full is this chat",
+    "what": "Atlas re-reads only as many earlier questions and answers as Earlier questions Atlas re-reads says (30 unless you change it). Once a chat is half full, a short line under it says how full it is, and near the end a button starts a new chat that carries a short summary of this one. Ask \"how full is this chat\" any time.",
+    "where": "Ask \"how full is this chat\" in chat or Atlas Live, on the PC or the phone; the line shows under the chat by itself once it is half full. Settings, A new conversation starts after, Show how full the chat is, to hide the line; \"turn off the chat fullness line\" works too.",
+    "asks": "No card. The switch goes on or off at once; starting fresh only asks Atlas for a summary and opens a new chat.",
+    "limit": "It counts what the app sends back to Atlas, not the model's own memory, so it is a guide, not an exact measure. The button does not show in a temporary or private chat, or while an answer is still coming.",
+    "surface": "both",
+    "covers": [
+      "settings.chat-fullness",
+      "records"
+    ],
+    "aliases": [
+      "how full is this chat",
+      "chat fullness",
+      "start fresh with a summary"
     ],
     "lesson_id": "records"
   },
@@ -460,6 +480,29 @@
     "lesson_id": "timers-reminders"
   },
   {
+    "id": "routines",
+    "group": "Talking",
+    "title": "Routines you say once",
+    "what": "Say \"when I say movie night, turn on quiet hours, then set a timer for 2 hours\" in chat or Atlas Live, and Jarvis saves those steps under that name. Saying \"movie night\" later does each step in order, exactly as if you had typed it.",
+    "where": "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".",
+    "asks": "Saving one asks nothing and approves nothing: a step that needs your approval still asks every time it runs. \"Run routines by name\" goes on or off at once, and off keeps every routine.",
+    "limit": "Up to 20 routines of up to 6 steps. Each step must be a sentence Jarvis answers straight away, like a timer or a switch - nothing it would have to think through. A step that deletes, clears or forgets things, a name that already means something, and a routine in a private or temporary chat are refused.",
+    "surface": "both",
+    "covers": [
+      "settings.routines",
+      "timers-reminders"
+    ],
+    "aliases": [
+      "routine",
+      "my routines",
+      "when i say"
+    ],
+    "must_mention": [
+      "routine"
+    ],
+    "lesson_id": "timers-reminders"
+  },
+  {
     "id": "today",
     "group": "Talking",
     "title": "Today",
@@ -561,6 +604,22 @@
       "budget"
     ],
     "lesson_id": "work-and-attention"
+  },
+  {
+    "id": "speaks-up",
+    "group": "Talking",
+    "title": "When Atlas speaks up",
+    "what": "A few seconds after an answer, Atlas may bring up one thing by itself: ask whether you like a feature you have been using and whether to adjust it, or point out a tool that fits what you're doing. At most one a day, everything together, typed or in Atlas Live. It remembers your answer and does not ask about the same thing again.",
+    "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
+    "asks": "No card. The switches work at once, and your answer to a question changes only the setting it was about.",
+    "limit": "Never in a private or temporary chat, in the middle of a task, or after a hard moment. It goes only by what you do with Atlas, never by your screen or other apps. Nothing is set up or sent until you say yes.",
+    "surface": "both",
+    "aliases": [
+      "feature questions",
+      "tool suggestions",
+      "atlas asking if i like something"
+    ],
+    "covers": []
   },
   {
     "id": "focus",
@@ -930,6 +989,25 @@
     "lesson_id": "records"
   },
   {
+    "id": "search-everywhere",
+    "group": "Memory",
+    "title": "Search everywhere at once",
+    "what": "Say \"search everywhere for\" and a word, in chat or Atlas Live, and Jarvis looks through your old chats, your saved facts, the folders you added and your notes together, and lists what it found in one answer.",
+    "where": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+    "asks": "No card, either way. Each place goes in or out at once, because a switch only narrows or restores what a search of your own things on this PC reads.",
+    "limit": "Old chats, files and notes are listed by name only, and saved facts as they are saved - open History or the file to see more. The answer stays on your screen: it is never read aloud, never learned from and never sent anywhere. A locked app, a temporary chat, memory turned off and the file-reading rule each leave a place out, and the answer says which.",
+    "surface": "both",
+    "covers": [
+      "settings.search-everywhere",
+      "documents-and-search"
+    ],
+    "must_mention": [
+      "search",
+      "everywhere"
+    ],
+    "lesson_id": "documents-and-search"
+  },
+  {
     "id": "chat-tags",
     "group": "Memory",
     "title": "Chat tags",
@@ -1082,6 +1160,30 @@
     ]
   },
   {
+    "id": "show-where",
+    "group": "Screen and pictures",
+    "title": "Show me where to click",
+    "what": "Say \"show me where to click to save\" or \"highlight the print button\", and Jarvis draws an outline round that button in the program you were just using, so you can press it yourself. It never clicks for you.",
+    "where": "Type or say it in chat or Atlas Live on the PC. \"Hide the outline\" takes it away; it also goes by itself after a few seconds. Settings, Show me where to click, to switch it off.",
+    "asks": "No card: it only reads one window when you ask, and it never clicks. The switch goes on or off at once.",
+    "limit": "PC only, and asked from the PC: the outline is drawn on the PC's own screen. It follows the same rules as Look at this - it does not look at password boxes, private browser windows, Never look at programs or sites, password managers or terminals. A program that does not tell Windows the names of its buttons cannot be pointed at, and a button inside a closed menu cannot be seen until the menu is open.",
+    "surface": "desktop",
+    "surface_reason": "The outline is drawn on the PC's own screen round a button in a PC program, so it is asked from the PC; the phone can still turn the switch on or off by asking (the row's own limit).",
+    "covers": [
+      "settings.show-where",
+      "screens-and-pictures"
+    ],
+    "aliases": [
+      "show me where",
+      "highlight the button",
+      "where do i click"
+    ],
+    "must_mention": [
+      "show me where to click"
+    ],
+    "lesson_id": "screens-and-pictures"
+  },
+  {
     "id": "picture-mode",
     "group": "Screen and pictures",
     "title": "Picture mode",
@@ -1148,6 +1250,22 @@
     ],
     "aliases": [
       "quizzes me on a text"
+    ]
+  },
+  {
+    "id": "watch-together",
+    "group": "Screen and pictures",
+    "title": "Watch a video together",
+    "what": "Give Atlas a YouTube link and it follows the captions as the video plays on your PC or phone, through pauses and skips. Talk about it while it plays, save a moment, and turn it into a quiz, study notes or a lesson. The face reacts to big moments, and each of the fifteen characters does it its own way.",
+    "where": "PC: Brain, Work, Quiz me on a text. Phone: Brain, Your learning, Quiz me on a text. Or just ask, typed or in Live: share the video to Atlas (or send its link) and say \"watch this with me\", then \"quiz me on the last five minutes\", \"make study cards from this video\", \"keep questions 1 and 3\", \"make your video reactions smaller\", \"stop reacting to videos\", \"stop looking at my screen\", \"stop watching\".",
+    "asks": "One card for each video, because its captions are read from YouTube. \"Look at the screen now and then\" is off until you turn it on, with a card of its own. Saving study notes asks too.",
+    "limit": "It breaks YouTube's terms and may be blocked. Only the caption text is read, never the video or its sound, and it is dropped when you stop. A video with no captions cannot be followed. On the phone, following by itself needs Android's Notification access; without it you type the time.",
+    "surface": "both",
+    "covers": [
+      "brain.work.quiz.watch"
+    ],
+    "gate": [
+      "youtube_captions_read"
     ]
   },
   {
@@ -1835,7 +1953,7 @@
     "group": "Money and health",
     "title": "Habit check-ins",
     "what": "A repeating thing you want to do - walk, stretch, practise - with a nudge at the time you picked and one tap that records it happened that day.",
-    "where": "In chat, on the PC or the phone: say \"start tracking a habit of stretching\", \"I did stretching\", \"show my habits\" or \"stop tracking stretching\" and it answers at once, with no model. The same routes are GET/POST /api/habits and POST /api/habits/<id>/tick, .../untick and .../stop in backend/jarvis_habits.py, installed by the drop-in folder plugins/ready/habits. Both apps also have a Habits card with the same buttons (a row of the last days, Done today, Undo and Stop tracking, and a field for a new habit): PC: Brain, Work, Habits. Phone: Brain, Money and time, Habits. It is a chat phrase and a card only: the model is never given a habit tool.",
+    "where": "Ask in chat, for example \"start tracking a habit of stretching\", \"I did stretching\" or \"show my habits\". Or use the Habits card. PC: Brain, Work, Habits. Phone: Brain, Money and time, Habits.",
     "asks": "No card for logging: a new habit and a tick are the cardless plain_repeat class, and stopping is immediate.",
     "limit": "No score, streak, percentage or chart of judgement anywhere in it - the record is one row per habit per day, and stopping keeps every row.",
     "surface": "both",
@@ -1853,7 +1971,7 @@
     "group": "Money and health",
     "title": "Mood log",
     "what": "Your own log of how the day felt: one 1-5 tap and optional words, kept on this PC, with a history you can look at.",
-    "where": "In chat, on the PC or the phone: say \"log my mood as 4\", \"show my mood\" or \"clear today's mood\" and it answers at once, with no model (chat takes the 1-5 number only; the optional words stay on the app's own field). The same routes are GET/POST /api/mood in backend/jarvis_mood.py, installed by the drop-in folder plugins/ready/mood. Both apps also have a Mood card - tap 1 to 5 for today, add a few words, clear today, and see the last days as plain rows with no average or chart of judgement: PC: Brain, Work, Mood. Phone: Brain, Money and time, Mood. It is a chat phrase and a card only: the model is never given a mood tool.",
+    "where": "Ask in chat, for example \"log my mood as 4\" or \"show my mood\". Or use the Mood card, where you can add a few words. PC: Brain, Work, Mood. Phone: Brain, Money and time, Mood.",
     "asks": "No card for logging: a mood entry is personal logging, like ticking a to-do.",
     "limit": "One row per day, and a second entry that day replaces the first. It is excluded from learning entirely - mood data never becomes a fact, by construction rather than by a card - and it is never the crisis path.",
     "surface": "both",
@@ -1871,7 +1989,7 @@
     "group": "Money and health",
     "title": "Trackers",
     "what": "Your own running record of any number - gas money, hours of sleep, cups of coffee - with an optional note on each entry, and a plain total for any day, week, month or year.",
-    "where": "In chat, on the PC or the phone, typed, said or in Atlas Live: say \"keep track of how much I spend on gas\", \"log 40 dollars of gas because road trip\", \"I slept 7 hours\", \"how much did I spend on gas this month\", \"show my gas tracker\", \"remove the last gas entry\" or \"rename my gas tracker to car fuel\" and it answers at once, with no model. Both apps also have a Trackers card - start a tracker, log a number with a note, remove one entry, rename, or delete a tracker after a yes in a box that checks with you: PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers. The routes are GET/POST /api/trackers in backend/jarvis_trackers.py, installed by the drop-in folder plugins/ready/trackers. It is a chat phrase and a card only: the model is never given a tracker tool.",
+    "where": "Ask in chat, for example \"keep track of how much I spend on gas\", \"log 40 dollars of gas\" or \"show my gas tracker\". Or use the Trackers card. PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers.",
     "asks": "No card: an entry is personal logging, like ticking a to-do. Deleting a whole tracker asks \"are you sure\" in the app first, and chat never deletes a tracker that still has entries.",
     "limit": "A total is the plain sum of what you logged - no score, goal, streak or comment. Hours and minutes convert; other units do not. Kept with your lists on the PC, backed up and locked with them, and never learned from.",
     "surface": "both",
@@ -1889,9 +2007,9 @@
     "group": "Money and health",
     "title": "Workout coach",
     "what": "A workout coach built around your own style: you describe how you train in your own words, and it keeps that, your settings and a log of what you did on this PC. You can log by voice mid-workout or by chat afterward, and see your bests and history for each exercise.",
-    "where": "In chat, on the PC or the phone: say \"my workout style is ...\", \"show my workout style\", \"I train 4 days a week\", \"rest 90 seconds between sets\", \"progress by feel\" or \"clear my workout style\" and it answers at once, with no model. To keep a log, say \"log 3 sets of 8 squats at 185\", \"I did 20 push ups\", \"log 5 rounds on the bag, felt hard\", \"show today's workout\" or \"undo my last workout entry\". For progress, say \"show my workout progress\", \"what's my best bench press\" or \"how am I doing on squats\". Both apps also have a Workout coach card where you write how you train in your own words and pick the settings the coach reads: weights in lb or kg, days a week, rest between sets, how to move forward (add weight, add reps, by feel, or off) and anything to stay away from. The same card has a Log a workout part: what you did, sets, reps, weight, minutes, rounds and how it felt, with the last week's entries and a Delete on each, and a Progress part with each exercise's bests and history from the last 90 days. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach. The routes are GET/POST /api/workout/profile, GET/POST /api/workout/log and GET /api/workout/progress in backend/jarvis_workout.py, installed by the drop-in folder plugins/ready/workout.",
+    "where": "Ask in chat, for example \"I train 4 days a week\", \"log 3 sets of 8 squats at 185\" or \"show my workout progress\". Or use the Workout coach card. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach.",
     "asks": "No card: your style, settings and log are your own words and choices, like a note.",
-    "limit": "Steps one to three of seven: your style, your settings, your log and your bests. A best is only a number you logged; nothing is estimated or compared with anyone. It gives no medical advice, never pushes you harder, and your words are never learned as facts.",
+    "limit": "Keeps only your style, settings, log and bests. No medical advice, never pushes you harder, and your words are never learned as facts.",
     "surface": "both",
     "covers": ["brain.work.workout"],
     "aliases": [
@@ -1905,10 +2023,10 @@
     "id": "product-check",
     "group": "Money and health",
     "title": "Check a product's reviews",
-    "what": "A read-only product check: give Jarvis one Amazon product link and it reads that page in your own signed-in browser, then reports what the reviews themselves show - Verified Purchase and Vine badges, incentive wording, near-duplicate text, review-date bursts, the rating shape, generic prose and reviews that do not match the product - with counts, examples and every review set aside and why.",
+    "what": "Give it one Amazon product link. It reads the page in your own signed-in browser and reports warning signs in the reviews, such as paid wording or copied text, with examples.",
     "where": "Ask in chat - \"check this product for sponsored reviews: <Amazon link>\", \"product check this: <Amazon link>\", \"is the product check on?\". It is off by default; say \"turn on the product check\" and ONE approval card turns it on - nothing is read until you approve that card, and turning it off is instant. The PC also answers POST /api/product/check with the same report.",
-    "asks": "Turning it on raises ONE approval card (on either app); nothing is written or read until you approve it, and turning it off is instant. Then ONE card naming the product page, on the PC only: \"Read this product page in your own browser session? Read-only; nothing is bought or added to a cart.\" A cart, checkout, order, account, payment or sign-in address is refused before any card, and a non-Amazon address is refused too.",
-    "limit": "Off by default. Amazon only, and it reads the sample Amazon chose to show - never all of the reviews, so the report's caveat comes first. It never buys, orders, adds to a cart, signs in, types or clicks, solves a CAPTCHA, follows a link or stores the page; it says plainly what it could not check. There is no trust score and no fake/real verdict for any review - the report is evidence, counts and reasons.",
+    "asks": "Turning it on raises one card; turning it off is instant. Each check then asks on the PC: \"Read this product page in your own browser session?\" Cart, checkout, account, sign-in and non-Amazon links are refused.",
+    "limit": "Off by default. Amazon only, and only the reviews Amazon shows. It never buys, clicks or signs in, and there is no trust score or fake/real verdict.",
     "surface": "desktop",
     "surface_reason": "The visible browser window it reads in, and the sign-in that window keeps, are on the PC, so the card can only be approved there; the phone has no tool, no switch and no report screen for the product check yet (docs/ARCHITECTURE.md section 8).",
     "aliases": [
@@ -2017,9 +2135,9 @@
   {
     "id": "jarvis-calendar",
     "group": "Home",
-    "title": "Jarvis Calendar",
+    "title": "Atlas Calendar",
     "what": "Your own calendar, kept by Jarvis on this PC: the events you add are shown beside Google Calendar and iCal, never sent to either, and never synced out.",
-    "where": "Settings, Jarvis Calendar - the one switch. The calendar itself is the Calendar card in the HUD (month, week and day views), and the phone's Calendar screen. Adding, changing or deleting an event is that card, not Settings.",
+    "where": "Settings, Atlas Calendar - the one switch. The calendar itself is the Calendar card in the HUD (month, week and day views), and the phone's Calendar screen. Adding, changing or deleting an event is that card, not Settings.",
     "asks": "Adding, changing or deleting ONE of your own events raises no card: it writes one row on your own PC and has no bulk form. Turning the whole calendar off is instant and keeps every event.",
     "limit": "Local only: no Google sync, no invitations, no sharing, and no reminder ringing yet (the reminder time is stored for later). Editing a repeating event changes the whole series, not one occurrence.",
     "surface": "both",
@@ -2449,8 +2567,8 @@
     "group": "Phone",
     "title": "Record a phone call and file it as a note",
     "what": "Say \"record call\" and your phone records the call through its microphone with the call on speaker; this PC transcribes it, labels who spoke, and writes a new Obsidian note named for the date and time.",
-    "where": "Off by default; there is no in-app switch. Add [call_recording] enabled = true with a text editor to the settings file (jarvis-framework.toml), then say \"record call\" on the phone.",
-    "asks": "Off until you turn it on in the settings file. Starting a recording raises one approval card (record_call, tier ask) unless you set that line to auto yourself, and the note itself is written through the notes editor's own card.",
+    "where": "Off by default. Say \"turn on call recording\" in chat or Atlas Live, on the PC or the phone (it asks on one approval card), then say \"record call\" on the phone. Two more switches work the same way: \"turn off keeping call audio\" keeps only the words, and \"turn on I get consent myself\" stops the reminder to tell the other person. There is no Settings screen for them yet.",
+    "asks": "Turning call recording, keeping the sound or \"I get consent myself\" on raises one approval card each; turning any of them off is at once. Starting a recording raises one approval card (record_call, tier ask) unless you set that line to auto yourself, and the note itself is written through the notes editor's own card.",
     "limit": "The phone cannot capture the call's own audio stream - Android reserves it for the system dialer - so it records through the microphone with the call on speaker, and the other person is heard through the speaker, so the words are less clear than a system recorder's would be. English only, no cloud: the transcription and the speaker labels are made on this PC. A line is the reader's own ten-second window, so two people talking inside one window get one label; with no speaker model or no trained voice, every line says Speaker.",
     "surface": "both",
     "aliases": [
@@ -2508,7 +2626,7 @@
     "id": "faces",
     "group": "The PC itself",
     "title": "Choose Jarvis's face",
-    "what": "Twenty faces - five of them animals or a robot - drawn live.",
+    "what": "Faces drawn live - eight of them animals, one a robot.",
     "where": "Settings, Appearance, then Open Faces on the PC. On the phone, Appearance. The HUD's face page also shows in a browser on the PC. Or just ask - \"change your face to Spiral\", \"use the Orbit face\".",
     "asks": "The first time you pick an animal face in the Faces window, one line asks whether to use its own voice; asking for a face in chat changes the face on both apps at once and leaves the voice alone, and the answer says so. A face never changes the voice by itself, and an approval never gets a wave or anything cute.",
     "limit": "Animal voices are Jarvis's own voices, blends and pitch - never a real person's.",
@@ -2538,6 +2656,24 @@
     "must_mention": [
       "animal options",
       "sharpness"
+    ],
+    "lesson_id": "faces"
+  },
+  {
+    "id": "face-studio",
+    "group": "The PC itself",
+    "title": "Face studio",
+    "what": "Pick one of 44 faces and dress it up: what it wears, the place behind it, a character's orb and skin tone, a look for each of 12 holidays, following the time of day and your weather (a scarf when it is cold), hanging out on your screen, how much it moves (Full or Gentle), small reactions to what you talk about, walking about the app, the characters moving to your music, the little helpers and the small touches.",
+    "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"be the knight\", \"lose the orb\", \"what can I change on the knight?\", \"stop following the weather\", \"turn off all the extras\", \"stop dancing to my music\", \"move a bit less\", \"show me how you react to a joke\", \"stop reacting to our chats\", \"be green when you're listening\".",
+    "asks": "Nothing here raises a card: it is only how the face looks, so it changes at once on both apps. \"Ask before changing\" makes Atlas ask before it picks something new by itself.",
+    "limit": "The animals, the robot and the characters wear things and have places. Only the fifteen characters hold an orb, and only the seven who are people have a skin tone. Nothing cute happens during an approval, an error or a serious moment. The reactions follow Atlas's own answer, on your PC, and nothing about them is saved; they miss some moments rather than guess, and read English only. On the phone, showing over other apps needs Android's own permission, and the face can be seen in a screen recording.",
+    "surface": "both",
+    "covers": [
+      "faces"
+    ],
+    "must_mention": [
+      "face studio",
+      "holidays"
     ],
     "lesson_id": "faces"
   },
@@ -2631,9 +2767,9 @@
     "id": "models",
     "group": "The PC itself",
     "title": "Models",
-    "what": "The models Jarvis can use - switch the everyday one, install another by name, roll back, and on the PC check Hugging Face for newer ones that fit your graphics cards.",
-    "where": "Brain, Model, Models. The \"Check for new models\" button is at the bottom of that list, with the candidates it finds, their benchmark, and the preset changes it suggests. On the phone, Brain, Models, and the Preset suggestions plate below Measured results, which asks for the preset changes, takes your opinion and measures a model you name. The Model tab also holds Compute and Skills.",
-    "asks": "A model already installed that you pick in either app's own model list switches at once, with no card - the model it replaced is one line above it. Installing or downloading still raises one approval card, and nothing downloads until you approve it. A check raises no card and downloads nothing; benchmarking measures this PC and changes nothing; the preset advice is applied only through the PC's own preset control (a local preset picked there switches at once).",
+    "what": "The models Jarvis can use - switch the everyday one, install another by name, roll back, see how much disk each takes and remove one, and on the PC check Hugging Face for newer ones that fit your graphics cards.",
+    "where": "Brain, Model, Models. The \"Check for new models\" button is at the bottom of that list, with the candidates it finds, their benchmark, and the preset changes it suggests. On the phone, Brain, Models, and the Preset suggestions plate below Measured results, which asks for the preset changes, takes your opinion and measures a model you name. Disk space, with Remove, is under the list in both apps. The Model tab also holds Compute and Skills.",
+    "asks": "A model already installed that you pick in either app's own model list switches at once, with no card - the model it replaced is one line above it. Installing or downloading still raises one approval card, and nothing downloads until you approve it. Removing a model asks \"are you sure?\" and then raises one card; it can only be got back by downloading it again. A check raises no card and downloads nothing; benchmarking measures this PC and changes nothing; the preset advice is applied only through the PC's own preset control (a local preset picked there switches at once).",
     "limit": "On the PC the check shows a short list the PC chose from what fits your graphics cards - not a searchable catalogue, and nothing in it is called better until it has been measured on this PC. The phone still has no list at all: you type the model's name by hand, the same as at a terminal.",
     "surface": "both",
     "covers": [
@@ -2644,6 +2780,7 @@
       "brain.model.measured",
       "model_resources",
       "model_measured",
+      "model_disk",
       "brain.tab.faculties",
       "model-page"
     ],
@@ -2652,7 +2789,8 @@
       "everyday"
     ],
     "gate": [
-      "switch_model"
+      "switch_model",
+      "remove_model"
     ],
     "lesson_id": "model-page"
   },
@@ -2845,7 +2983,7 @@
     "id": "cloud-escalation",
     "group": "The PC itself",
     "title": "Cloud (an API service you choose)",
-    "what": "Send a hard question to the one cloud API service you chose after your yes, or let the standing switch send one without asking each time. The Cloud preset chooses the service; it does not switch the answer by itself.",
+    "what": "Send a hard question to the one cloud API service you chose after your yes, or let the standing switch offer it on its own (you still see the words and tap). The Cloud preset chooses the service; it does not switch the answer by itself.",
     "where": "HUD, the Presets button in the left column, then the Cloud row: pick a provider whose key is saved, and the standing \"Escalate to the cloud when the work is too complex\" switch is in that same row. The per-question Try the cloud model button is under an offered answer in either app. On the phone the Cloud state is readable, but choosing and switching are the PC's.",
     "asks": "Applying the Cloud row raises ONE change_own_config card; so does turning the standing switch on. Turning it off is instant. Every privacy gate still runs first, and the monthly money limit still applies.",
     "limit": "One cloud service at a time. Its key lives in Windows Credential Manager (presence only is shown, never the key or a fragment), is never logged or echoed, and goes only to that service's own host. No key, no monthly limit or no usable model means no cloud turn. Email, files, credentials, stored memory, a picture, your screen, a private question or a tainted conversation never go. The newest message's own words are what is sent, not the earlier conversation. A chat answer is from the local model unless a cloud turn was allowed; the UI says so on the card.",
@@ -3193,10 +3331,10 @@
     "id": "restart-the-model-lane",
     "group": "The PC itself",
     "title": "Jarvis starts the local model again by itself when it dies",
-    "what": "When the local model server stops answering, Jarvis itself starts it again - on the PC, in the background, with nobody pressing anything. It runs the SAME one action the button above runs: the owner's own Windows logon task for the lane the chat uses. It looks every 30 seconds, the look is one small question to the lane on this PC (no model call, nothing spent), and when the lane is back both apps say so in plain words: \"Jarvis started the local model again at 08:19, because it was not running.\"",
+    "what": "If the local model stops answering, your PC starts it again by itself and both apps tell you.",
     "where": "Nothing to press: the line appears by itself in the Jarvis bar and the widget on the PC, and on Home's status line on the phone. It carries one button, \"Don't restart it for me\", which turns the automatic restarting off at once - and \"Restart it automatically again\" while it is off.",
-    "asks": "No card, in either direction. It runs the same task the owner's own logon already runs unattended, so a card would only be stricter than the thing it duplicates; turning it back on is the same action the Start button beside it takes in the same second. The owner asked for it in these words on 2026-10-14: \"Also restart the lane automatically when it dies.\"",
-    "limit": "Bounded, and it stops rather than hammering: a minute of being down before the first try, at most 3 tries in one episode, 5 minutes and then 10 between them, and then it gives up - only the standing warning remains, with the Start button still there. It never starts a second copy while one is starting, and never touches a lane that is answering. A lane stopped on purpose cannot be told from one that crashed: if Jarvis starts it again, it says so, and the button is how the owner says \"not that one\".",
+    "asks": "No card to turn it on or off. It only runs the same start task your PC already runs when you log on.",
+    "limit": "Waits a minute, tries at most 3 times, then stops and leaves a warning. If you stopped the model on purpose, press \"Don't restart it for me\".",
     "surface": "both",
     "aliases": [
       "restart the model",
@@ -3385,6 +3523,30 @@
     "lesson_id": "computer-control"
   },
   {
+    "id": "hands-off",
+    "group": "The PC itself",
+    "title": "Hands off, you take over",
+    "what": "While Atlas is clicking and typing in another program for you, touch the mouse or a key and it stops before its next step. Press Esc twice quickly, or say stop, to end the job.",
+    "where": "It starts switched off; switch it on in Settings, Hands off, you take over, or say \"turn on hands off\". The same card chooses what happens after you take over: Atlas waits for you to say continue (the default), or carries on by itself once the mouse and keys have been still for a few seconds.",
+    "asks": "No card: the switch goes on or off at once, because it only adds a way to stop Atlas. Carrying on after a takeover never starts anything new - it is the same job you approved, and each step looks at the window again first.",
+    "limit": "PC only. It listens to the mouse and keyboard only while a job runs, and keeps nothing it hears. A step already running (one click, or typing one box) finishes before it stops. Your Esc also reaches the program in front.",
+    "surface": "desktop",
+    "surface_reason": "It listens to the PC's own mouse and keyboard while Atlas works on the PC's own screen; the phone can still turn the switch on or off by asking.",
+    "covers": [
+      "settings.hands-off",
+      "computer-control"
+    ],
+    "aliases": [
+      "hands off",
+      "you take over",
+      "take over from atlas"
+    ],
+    "must_mention": [
+      "hands off",
+      "esc"
+    ]
+  },
+  {
     "id": "browser-control",
     "group": "The PC itself",
     "title": "Drive one browser tab",
@@ -3516,12 +3678,13 @@
     "group": "The PC itself",
     "title": "Docker containers Jarvis ships",
     "what": "List the Docker containers Jarvis ships (such as its own SearXNG) and start or stop one.",
-    "where": "Routes only, no app page: GET /api/docker/containers and /api/docker/service. The Docker plugin ships the containers.",
-    "asks": "Starting a container is the give-more direction and must ask (tier ask); stopping is the give-less direction and is instant unless your settings make it ask. Listing is free.",
+    "where": "Settings, Docker (in both apps): a list with Start and Stop, and a switch to start web search by itself.",
+    "asks": "Starting a container asks with a card; stopping is instant unless your settings make it ask. Turning on starting web search by itself asks once, and turning it off is instant. Listing is free.",
     "limit": "Only the containers Jarvis itself ships; it never pulls a new image.",
-    "surface": "desktop",
+    "surface": "both",
     "covers": [
-      "docker-containers"
+      "docker-containers",
+      "settings.docker"
     ],
     "aliases": [
       "docker",
@@ -3532,17 +3695,16 @@
       "container",
       "docker"
     ],
-    "surface_reason": "Docker runs on this PC only; the phone has no Docker screen.",
     "lesson_id": "docker-containers"
   },
   {
     "id": "model-knowledge",
     "group": "The PC itself",
     "title": "Ask which model is answering",
-    "what": "Ask which AI model is answering right now and which preset is in force, what else this PC has installed, how fast each one was measured here, and which model suits a job. From the same chat you can start a benchmark - the current model, or one named preset's model - ask what has been measured (speed runs and the five suite scorecards), which model each preset uses, and whether a better model is only an estimate. A named preset or model can be switched to from the same question.",
+    "what": "Ask which model is answering, which preset is on, what else is installed, how fast each was measured here and which suits a job. You can also start a benchmark, ask for measured speeds and suite scorecards, or switch preset.",
     "where": "Just ask in chat - \"what model are you running?\", \"which model should I use for coding?\", \"what have you measured?\", \"what models do the current presets use?\", \"start a benchmark\", \"start the benchmark suites\", \"benchmark the coding model\", \"switch to the Coding preset\".",
     "asks": "Answering asks nothing. Asking Jarvis to apply a preset or switch a model raises one approval card, the same one the model switch already uses; nothing is downloaded or swapped until you approve it. That card is for the chat path - picking a preset in either app's own list switches at once instead.",
-    "limit": "A model's release date is not recorded on this tree, so a question about one gets an honest answer instead of a made-up date. A speed or score is only stated when this PC measured it, with its date; a candidate model is labelled MEASURED ON THIS PC or ESTIMATED FIT (run benchmark to verify) and is never called better for a preset until a benchmark measured it there. A benchmark uses a throwaway model server on a spare port, never a live lane's own server directly; it may pause the lane it needs and puts the active preset back, refuses while an answer is streaming, and only one runs at a time. The phone still has no list of models to browse.",
+    "limit": "It only quotes speeds measured on this PC, and labels anything else ESTIMATED FIT (run benchmark to verify). Only one speed test runs at a time. The phone has no list of models to browse.",
     "surface": "both",
     "aliases": [
       "model knowledge",

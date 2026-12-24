@@ -361,7 +361,7 @@ _AG_UP = _parents(_AG_TREE)
 
 def _guarded_after_postscripts():
     for call in _ast.walk(_AG_TREE):
-        if not (isinstance(call, _ast.Call) and _call_name(call) == "preset_postscript"):
+        if not (isinstance(call, _ast.Call) and _call_name(call) == "_hold_preset_offer"):
             continue
         node, guards, fn = call, [], None
         while node in _AG_UP:
@@ -450,7 +450,9 @@ for model in ("llama3.2:3b", "gemma3:1b-it-qat"):
 for model in ("qwen3.5:9b", "gemma4:26b-a4b-it-qat", "qwen3-coder-30b-a3b-ud-q3-k-xl",
               "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M", "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g", "medgemma:27b", ""):
     check("not small: %r" % model, not AG8.small_model(model))
-NAMES8 = list(AG8.TOOLS)
+# Every tool as a turn with NO picture has them: picture_look is added only
+# when the chat holds a picture (jarvis_agent._with_picture_look, 2026-12-15).
+NAMES8 = [n for n in AG8.TOOLS if n != getattr(AG8, "PICTURE_LOOK_TOOL", None)]
 
 
 def shown8(question, small, conversation=None):
@@ -483,7 +485,9 @@ check("a small model's chat carries at most six tools forward",
       len(little) <= max(AG8.SMALL_MODEL_STICKY, AG8.SMALL_MODEL_DIET_LIMIT), little)
 check("CONTROL: a big model's list is unchanged by any of this",
       shown8("remind me at 5 to call the garage", False)
-      == AG8.tool_diet_selection("remind me at 5 to call the garage", NAMES8)["tools"])
+      == AG8._with_basics(
+          AG8.tool_diet_selection("remind me at 5 to call the garage", NAMES8)["tools"],
+          NAMES8, "remind me at 5 to call the garage"))
 def _small_marked_before_fill():
     for fn in _ast.walk(_AG_TREE):
         if not isinstance(fn, (_ast.FunctionDef, _ast.AsyncFunctionDef)):

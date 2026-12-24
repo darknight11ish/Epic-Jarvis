@@ -1,0 +1,1 @@
+- **A list of what the two apps can't yet both do:** [docs/PARITY-GAPS-2026-12-23.md](docs/PARITY-GAPS-2026-12-23.md) marks each gap as buildable, impossible, or waiting on one of your rules.

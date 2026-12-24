@@ -709,9 +709,31 @@ def t_the_newly_covered_databases_and_named_files_really_go_in():
     check("every covered database is in SOURCE_DBS or in NOT_BACKED_UP",
           not ({n for n in B.SOURCE_DBS} & {n for n in B.NOT_BACKED_UP}),
           "a database is in both lists")
-    check("the databases this program names, split 24 + 13, are all accounted for",
-          len(B.SOURCE_DBS) == 24 and len(B.NOT_BACKED_UP) == 13,
+    # 25 + 13 since 2026-12-23: tracker.db moved from the exclusions to the
+    # databases carried, because the data removal tool writes it now.
+    check("the databases this program names, split 25 + 13, are all accounted for",
+          len(B.SOURCE_DBS) == 25 and len(B.NOT_BACKED_UP) == 13,
           f"{len(B.SOURCE_DBS)} backed up, {len(B.NOT_BACKED_UP)} excluded")
+
+
+def t_the_data_removal_tracker_travels_and_goes_back_to_its_own_folder():
+    conf, _backups = fresh_conf()
+    (conf / "privacy").mkdir()
+    live = conf / "privacy" / "tracker.db"
+    conn = sqlite3.connect(live)
+    conn.execute("CREATE TABLE requests (id INTEGER, status TEXT)")
+    conn.execute("INSERT INTO requests VALUES (1, 'sent')")
+    conn.commit()
+    conn.close()
+    zip_bytes, manifest = B.build_archive()
+    check("the tracker is in the archive, under its own folder",
+          "db/privacy/tracker.db" in zf_names(zip_bytes)
+          and manifest["databases"].get("tracker.db") == {"requests": 1}, manifest["databases"])
+    live.unlink()
+    B._apply_restore(zip_bytes)
+    check("...and a restore puts it back in privacy/, not beside memory.db",
+          _rows_in(live, "SELECT status FROM requests") == [("sent",)]
+          and not (conf / "tracker.db").exists())
 
 
 def t_the_guardian_store_is_an_explicit_exclusion_never_a_silent_one():
@@ -2269,6 +2291,59 @@ def t_restore_removes_stale_wal_and_shm_beside_a_restored_database():
         os.replace = real_replace
     check("a restore that fails gives the old -wal back too (no data lost)",
           (conf / "memory.db-wal").exists() and (conf / "memory.db-wal").read_bytes() == b"old wal")
+
+
+def t_a_power_cut_in_a_restore_never_mixes_old_rows_into_the_new_database():
+    """2026-12-22: the new database used to arrive while the OLD -wal was still
+    beside it. SQLite replays any -wal it finds, so a power cut there wrote the
+    old rows over the restored ones and still passed integrity_check."""
+    conf, backups = fresh_conf()
+    _plant(conf)
+    zip_bytes, _m = B.build_archive()
+    _change(conf)
+    (conf / "memory.db-wal").write_bytes(b"old wal")
+    real_replace, seen = os.replace, []
+
+    def watching(src, dst, *a, **k):
+        if Path(dst) == conf / "memory.db":
+            seen.append((conf / "memory.db-wal").exists())
+        return real_replace(src, dst, *a, **k)
+    os.replace = watching
+    try:
+        B._apply_restore(zip_bytes)
+    finally:
+        os.replace = real_replace
+    check("the old -wal is gone BEFORE the restored database takes its place",
+          seen == [False], seen)
+
+
+def t_a_backup_with_something_missing_never_costs_an_older_whole_one():
+    """2026-12-22: "Delete older backups" deleted every older file even when the
+    fresh backup had just said memory.db could not be read."""
+    conf, backups = fresh_conf()
+    make_memory_db(conf, rows=("a fact",))
+    with _FakeCredentials():
+        whole = B.backup_now(str(backups))["name"]
+        good = (conf / "memory.db").read_bytes()
+        (conf / "memory.db").write_bytes(b"this is not a sqlite database" * 8)
+        for _ in range(B.KEEP + 1):
+            B.backup_now(str(backups))
+        check("backups with memory.db left out never push out the whole one",
+              (backups / whole).exists(), os.listdir(backups))
+        n = len(os.listdir(backups))
+        B._save_settings({"folder": str(backups)})
+        B.request_delete_older({}, here=True, gate=approve, tier_of=tier_ask, spawn=sync_spawn)
+        got = B.take_delete_older_result()
+        check("Delete older backups: nothing is deleted when the fresh one is not whole",
+              got["deleted"] == 0 and (backups / whole).exists()
+              and len(os.listdir(backups)) == n + 1, got)
+        check("... the owner is told so, with what is missing and the new code",
+              "NOT deleted" in got["message"] and "memory.db" in got["message"]
+              and got["fresh_backup"].get("recovery_code"), got)
+        (conf / "memory.db").write_bytes(good)
+        B.backup_now(str(backups))
+        check("the next whole backup tidies up again", len(os.listdir(backups)) == B.KEEP,
+              os.listdir(backups))
 
 
 def t_a_full_disk_leaves_nothing_half_written():

@@ -304,13 +304,27 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+MEDQA QUIZ QUESTIONS (not generated - keep when regenerating)
+---------------------------------------------------------------------------
+backend/jarvis_model_quiz.py holds 50 multiple-choice questions, the first 50
+of the test split of MedQA-USMLE-4-options, used to score a local model.
+  Source: https://huggingface.co/datasets/GBaker/MedQA-USMLE-4-options
+  (revision 0fb93dd23a7339b6dcd27e241cb9b5eca62d4d18), from "What Disease
+  does this Patient Have? A Large-scale Open Domain Question Answering
+  Dataset from Medical Exams", Di Jin et al., 2020.
+  Licence: Creative Commons Attribution 4.0 International -
+  https://creativecommons.org/licenses/by/4.0/
+  Changes: only the question, the four options and the right letter are kept.
+
 "HEY JARVIS" - MODEL FILES AND LIBRARIES (not generated - keep when regenerating)
 ---------------------------------------------------------------------------
 openWakeWord pre-trained models, release v0.5.1 -
 https://github.com/dscripka/openWakeWord (David Scripka)
   melspectrogram.onnx, embedding_model.onnx, hey_jarvis_v0.1.onnx
-  Shipped inside the Android app (jarvis-client/app/src/main/assets/wakeword/)
-  and downloaded onto the PC by the owner (backend/README.md). Unmodified.
+  The first two ship inside the Android app
+  (jarvis-client/app/src/main/assets/wakeword/); the third is kept for tests
+  only (jarvis-client/app/src/test/resources/wakeword/). All three are
+  downloaded onto the PC by the owner (backend/README.md). Unmodified.
   Licence: Creative Commons Attribution-NonCommercial-ShareAlike 4.0
   International - https://creativecommons.org/licenses/by-nc-sa/4.0/
   NON-COMMERCIAL: this is the dependency rule 5 refers to. Jarvis stays a
@@ -1113,6 +1127,106 @@ WeSpeaker ResNet221 (VoxCeleb, large-margin fine-tuned), as exported for
 
 FONTS (not generated - keep when regenerating)
 ---------------------------------------------------------------------------
+Atkinson Hyperlegible (Copyright 2020 Braille Institute of America, Inc.),
+SIL Open Font License 1.1, unmodified, as published at
+https://github.com/google/fonts (ofl/atkinsonhyperlegible). The "Easy to
+read" choice of the Font setting; inside both apps (jarvis-desktop/src/fonts/
+and jarvis-client/app/src/main/res/font/, renamed only). Its licence file,
+jarvis-desktop/src/fonts/OFL-AtkinsonHyperlegible.txt, is in full:
+
+Copyright 2020 Braille Institute of America, Inc.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
 Chakra Petch (The Chakra Petch Project Authors), IBM Plex Sans and IBM Plex
 Mono (IBM Corp.), SIL Open Font License 1.1. Shipped inside the desktop
 program (jarvis-desktop/src/fonts/), unmodified apart from Google Fonts'
@@ -1554,9 +1668,9 @@ system and one approval place rather than a second tool beside it.
 
 gary23w/f-ck_data_brokers - https://github.com/gary23w/f-ck_data_brokers
 License: MIT, the same MIT terms as every other MIT entry in this file (the full
-text is in section 5; the project's own LICENSE carries its author's copyright
-line, which the copy read for this work did not include, so no copyright line is
-invented here). Adapted into backend/jarvis_privacy_removal.py and shipped as
+text is in section 5). The project's LICENSE reads:
+Copyright (c) 2026 The fuck_data_brokers contributors
+Adapted into backend/jarvis_privacy_removal.py and shipped as
 data: the law-by-place table (the paragraphs a letter quotes and the regulator
 each one answers to), the reply/excuse table (nine kinds, what each means and
 the letter back), and the broker registry itself - kept whole, byte for byte,

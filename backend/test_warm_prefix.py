@@ -65,6 +65,10 @@ require_shipped("jarvis_agent.py")
 import _ollama_wire as W  # noqa: E402
 import _stack  # noqa: E402
 import jarvis_agent as AG  # noqa: E402
+# The basic tools (jarvis_agent.BASIC_TOOLS, on every turn since 2026-12-22)
+# are left out here: this suite is about the picker and the carried list
+# underneath them. test_web_everyday.py covers the basic tools.
+AG.BASIC_TOOLS = ()
 import jarvis_power_switch as S  # noqa: E402
 
 PATCH = "warm-prefix.patch"
@@ -271,6 +275,10 @@ def t_a_real_question_starts_the_same_way():
         real = json.loads(real_turn(fake, "what is on my calendar tomorrow", enabled=EVERY))
         _out, sent = warm(fake, enabled=EVERY)
         w = json.loads(sent)
+        # A date question gets one line about today just before it; the warm-up
+        # has no date in its word, and everything before that line still matches.
+        real["messages"] = [m for m in real["messages"] if not str(
+            m.get("content", "")).startswith("Right now on this PC it is ")]
         check("a real first question: every message before the question is the same",
               real["messages"][:-1] == w["messages"][:-1] and len(w["messages"]) >= 2,
               (real["messages"][:-1], w["messages"][:-1]))
@@ -370,7 +378,11 @@ def t_it_records_nothing_and_learns_nothing():
         last = AG._last_turn()
         check("what is remembered of the last turn holds no words",
               set(last) == {"url", "model", "tools", "temporary", "combined"}
-              and "hi" not in json.dumps(sorted(map(str, last.values()))), last)
+              # tool NAMES are not words from a conversation (and "web_archive"
+              # contains "hi"), so they are checked as names, not searched.
+              and set(last["tools"]) <= set(AG.TOOLS)
+              and "hi" not in json.dumps(sorted(str(v) for k, v in last.items()
+                                                if k != "tools")), last)
     finally:
         fake.close()
 

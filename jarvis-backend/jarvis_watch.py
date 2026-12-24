@@ -543,6 +543,12 @@ def check(name: Optional[str] = None, *, fetcher: Optional[Callable] = None,
     now = time.time() if now is None else now
     want = [t for t in topics() if name is None or t["name"] == name]
     out = {"checked": 0, "new": 0, "updated": 0, "errors": {}}
+    try:
+        import jarvis_offline
+        if jarvis_offline.on():
+            return dict(out, paused="offline mode")     # looks again once it is off
+    except ImportError:
+        pass
     for t in want:
         q = t["query"]
         if t["min_stars"]:
@@ -780,6 +786,14 @@ def register_job() -> bool:
 
     try:
         jarvis_jobs.register("watch_repos", repo_handler)
+    except Exception:
+        pass
+    # OVERNIGHT RESEARCH'S BODY (2026-12-15), the same one start-up call, so a
+    # job queued last night still has its body after a restart. Registering
+    # starts nothing; each job was created by the owner's yes on its own card.
+    try:
+        import jarvis_overnight
+        jarvis_overnight.register_job()
     except Exception:
         pass
     # The repeating half: the scheduler's own kind for this watcher, so the

@@ -14,8 +14,16 @@
  * PC never sends one to the PC app, and a route that did would change nothing.
  */
 
-import { saveGlass } from "./glass-look.js";
+import { nextGlassLevel, readGlassLevel, saveGlass, saveGlassLevel } from "./glass-look.js";
+import { saveMotionArea, saveMotionStyle } from "./motion.js";
+import { setFont } from "./font-choice.js";
+import { saveSwitchStyle } from "./switch-style.js";
 import { CARD_KEY, saveCardSetting } from "./needs-you-card.js";
+import { saveThumbs } from "./answer-thumbs.js";
+import { saveSteps } from "./answer-steps.js";
+import { saveUsage } from "./answer-usage.js";
+import { BOARD_KEY, saveBoard } from "./task-board.js";
+import { saveJob } from "./job-card.js";
 
 /** The PC app's own keys, and what each may be set to. */
 export const PC_KEYS = Object.freeze({
@@ -27,11 +35,51 @@ export const PC_KEYS = Object.freeze({
   heard_sound: ["on", "off"],
   open_bar_button: ["on", "off"],
   theme: ["reactor", "daylight", "contrast"],
+  // The one Motion setting (2026-12-21) and its Custom areas: motion.js.
+  motion: ["still", "calm", "standard", "lively", "liquid", "scifi", "custom"],
+  motion_faces: ["on", "off"],
+  motion_switches: ["on", "off"],
+  motion_pages: ["on", "off"],
+  motion_cards: ["on", "off"],
+  // How switches move (2026-12-20): this computer's own, in switch-style.js.
+  toggle_style: ["importance", "charge", "drop", "plain"],
   // The glass look (2026-12-19): this computer's own, in glass-look.js.
-  glass: ["off", "full", "lite"],
+  // low/medium/high/more/less set how see-through it is, and turn it on.
+  glass: ["off", "on", "low", "medium", "high", "more", "less"],
   // The floating "Atlas needs you" card (2026-12-19): needs-you-card.js.
   needs_you_card: ["on", "off"],
+  // "A new conversation starts after ..." (2026-12-20, the settings review):
+  // chat-history.js's five ids, the same as the phone's.
+  idle_new: ["30m", "10m", "1h", "4h", "never"],
+  // Text size (2026-12-22): a percent of normal, or one step from here.
+  text_size: ["90", "100", "120", "130", "150", "bigger", "smaller"],
+  // Font (2026-12-22): this computer's own, in font-choice.js.
+  text_font: ["atlas", "system", "easy"],
+  // Thumbs under answers (2026-12-19): answer-thumbs.js.
+  answer_thumbs: ["on", "off"],
+  answer_steps: ["on", "off"],
+  answer_usage: ["on", "off"],
+  task_board: ["on", "off"],
+  job_card: ["on", "off"],
+  // The glass look and job cards together (2026-12-24).
+  visual_extras: ["on", "off"],
 });
+
+/** Settings' own Text size buttons, smallest first (settings.js TEXT_SIZES). */
+export const TEXT_SIZES = Object.freeze([0.9, 1, 1.15, 1.3, 1.5]);
+
+/**
+ * The text size after `value`, given the size `now`, or null when nothing
+ * would change. `now` may be a Ctrl+= size that is not one of the buttons.
+ */
+export function nextTextSize(value, now) {
+  const at = Number(now) || 1;
+  if (value === "bigger") return TEXT_SIZES.find((z) => z > at) ?? null;
+  if (value === "smaller") return [...TEXT_SIZES].reverse().find((z) => z < at) ?? null;
+  const want = Number(value) / 100;
+  const near = TEXT_SIZES.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a));
+  return near === at ? null : near;
+}
 
 /** The theme names the PC uses (the phone's ids) to this app's own ids. */
 export const THEME_IDS = Object.freeze({
@@ -94,8 +142,13 @@ export function failedLine(error) {
  * Applies one parsed change. `deps`:
  *   invoke(command, args) - a Tauri call that REJECTS on failure;
  *   saveHeard(on), saveOpenBarShown(on) - return whether they saved.
- *   saveGlass(mode) - optional, glass-look.js's own by default; returns
- *     whether it saved.
+ *   textSize(), setTextSize(factor) - this computer's Text size.
+ *   saveGlass(mode), saveGlassLevel(level), readGlassLevel() - optional,
+ *     glass-look.js's own by default; the saves return whether they saved.
+ *   saveSwitchStyle(mode) - optional, switch-style.js's own by default.
+ *   saveMotionStyle(style), saveMotionArea(area, on) - optional, motion.js.
+ *   saveHeard(on), saveOpenBarShown(on) - return whether they saved;
+ *   saveIdleNew(id) - chat-history.js saveIdleNewChoice, answers what it saved.
  * Resolves to "" when it worked, or to the line to announce when it did not.
  */
 export async function applyAppSetting(change, deps) {
@@ -125,6 +178,16 @@ export async function applyAppSetting(change, deps) {
         await deps.invoke("set_floating", { enabled: Boolean(prefs.enabled), size });
         return "";
       }
+      case "text_size": {
+        const next = nextTextSize(change.value, deps.textSize());
+        if (next === null) return "The text is already that size. Nothing changed.";
+        deps.setTextSize(next);
+        return "";
+      }
+      case "text_font": {
+        const save = typeof deps.saveFont === "function" ? deps.saveFont : setFont;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
       case "progress_box":
         await deps.invoke("set_progress_box", { on });
         return "";
@@ -143,6 +206,22 @@ export async function applyAppSetting(change, deps) {
         return deps.saveHeard(on) ? "" : failedLine(new Error("this computer would not save it"));
       case "open_bar_button":
         return deps.saveOpenBarShown(on) ? "" : failedLine(new Error("this computer would not save it"));
+      case "motion": {
+        const save = typeof deps.saveMotionStyle === "function" ? deps.saveMotionStyle : saveMotionStyle;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "motion_faces":
+      case "motion_switches":
+      case "motion_pages":
+      case "motion_cards": {
+        const save = typeof deps.saveMotionArea === "function" ? deps.saveMotionArea : saveMotionArea;
+        return save(change.key.slice("motion_".length), on)
+          ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "toggle_style": {
+        const save = typeof deps.saveSwitchStyle === "function" ? deps.saveSwitchStyle : saveSwitchStyle;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
       case "needs_you_card": {
         const save = typeof deps.saveCardSetting === "function" ? deps.saveCardSetting : saveCardSetting;
         if (!save(change.value)) return failedLine(new Error("this computer would not save it"));
@@ -152,10 +231,51 @@ export async function applyAppSetting(change, deps) {
         }
         return "";
       }
-      case "glass": {
-        const save = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;
+      case "answer_thumbs": {
+        const save = typeof deps.saveThumbs === "function" ? deps.saveThumbs : saveThumbs;
         return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
       }
+      case "task_board": {
+        const save = typeof deps.saveBoard === "function" ? deps.saveBoard : saveBoard;
+        if (!save(change.value)) return failedLine(new Error("this computer would not save it"));
+        // Brain's own window repaints its jobs from this.
+        if (typeof globalThis.dispatchEvent === "function" && typeof StorageEvent === "function") {
+          globalThis.dispatchEvent(new StorageEvent("storage", { key: BOARD_KEY }));
+        }
+        return "";
+      }
+      case "job_card": {
+        const save = typeof deps.saveJob === "function" ? deps.saveJob : saveJob;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "visual_extras": {
+        const glass = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;
+        const job = typeof deps.saveJob === "function" ? deps.saveJob : saveJob;
+        const kept = [glass(change.value), job(change.value)];
+        return kept.every(Boolean) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "answer_steps": {
+        const save = typeof deps.saveSteps === "function" ? deps.saveSteps : saveSteps;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "answer_usage": {
+        const save = typeof deps.saveUsage === "function" ? deps.saveUsage : saveUsage;
+        return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "glass": {
+        const save = typeof deps.saveGlass === "function" ? deps.saveGlass : saveGlass;
+        if (change.value === "on" || change.value === "off") {
+          return save(change.value) ? "" : failedLine(new Error("this computer would not save it"));
+        }
+        const level = typeof deps.saveGlassLevel === "function" ? deps.saveGlassLevel : saveGlassLevel;
+        const readLevel = typeof deps.readGlassLevel === "function" ? deps.readGlassLevel : readGlassLevel;
+        const want = nextGlassLevel(change.value, readLevel());
+        return level(want) && save("on") ? "" : failedLine(new Error("this computer would not save it"));
+      }
+      case "idle_new":
+        // saveIdleNewChoice answers with what was really saved.
+        return deps.saveIdleNew && deps.saveIdleNew(change.value) === change.value
+          ? "" : failedLine(new Error("this computer would not save it"));
       default:
         return "";
     }

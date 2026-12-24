@@ -40,7 +40,9 @@ const TAURI = globalThis.__TAURI__;
 const doc = globalThis.document;
 
 /** The latest reading, kept so the bar can ask `planRunning()` at any time. */
-let latest = { now: [], history: [] };
+let latest = { now: [], history: [], agents: null };
+/** The mini agents Stop was pressed on, until the PC says how each one ended. */
+const stopping = new Set();
 /** One side question at a time: the second waits for the first to answer. */
 let sideBusy = false;
 /** The running titles last read out, so a new beat does not repeat them. */
@@ -146,11 +148,61 @@ export function seeMoreLines(entry) {
   return out;
 }
 
+/** What each mini agent state is called here - the face's sign, in words. */
+export const AGENT_WORDS = {
+  waiting: "Waiting", working: "Working", needs_you: "Needs you", stuck: "Stuck",
+  done: "Finished", failed: "Could not finish", stopped: "Stopped",
+};
+
+/** The mini agents to list: only while a job runs, and only known states. */
+export function agentRows(agents) {
+  if (!agents || agents.active !== true || !Array.isArray(agents.items)) return [];
+  return agents.items
+    .filter((a) => a && Number.isInteger(a.n) && typeof a.name === "string" && AGENT_WORDS[a.state])
+    .map((a) => {
+      const rest = ["done", "failed", "stopped"].includes(a.state);
+      const doing = rest ? "" : String(a.doing || "");
+      // "working on your files" already says working: the state's word is not said twice.
+      const word = AGENT_WORDS[a.state].toLowerCase();
+      return { n: a.n, name: a.name, state: a.state, canStop: !rest,
+        line: `${a.name}: ${doing.startsWith(word) ? doing : doing ? `${word}, ${doing}` : word}` };
+    });
+}
+
 function el(tag, className, text) {
   const node = doc.createElement(tag);
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+/** One mini agent, with a Stop that ends only that one. */
+function agentLine(row) {
+  const line = el("span", `task-agent ${row.state}`);
+  line.append(el("span", "", row.line));
+  if (!row.canStop) stopping.delete(row.n);
+  if (row.canStop && TAURI && TAURI.core) {
+    const stop = el("button", "task-agent-stop", stopping.has(row.n) ? "Stopping…" : "Stop");
+    stop.type = "button";
+    stop.disabled = stopping.has(row.n);
+    stop.setAttribute("aria-label", `Stop ${row.name}`);
+    stop.addEventListener("click", async () => {
+      stopping.add(row.n);
+      stop.disabled = true;
+      stop.textContent = "Stopping…";
+      try {
+        await TAURI.core.invoke("stop_task", { agent: row.n });
+        announce(`${row.name} is stopping. The others carry on.`);
+      } catch (err) {
+        stopping.delete(row.n);
+        stop.disabled = false;
+        stop.textContent = "Stop";
+        announce(`${row.name} was not stopped: ${String((err && err.message) || err)}`);
+      }
+    });
+    line.append(stop);
+  }
+  return line;
 }
 
 function render(panel) {
@@ -179,6 +231,7 @@ function render(panel) {
       const basis = basisWords(item);
       if (basis) li.append(el("span", "task-basis", basis));
       if (item.note) li.append(el("span", item.stuck ? "task-basis stuck" : "task-basis", String(item.note)));
+      if (item.kind === "mini_agents") li.append(...agentRows(latest.agents).map(agentLine));
       return li;
     }),
   );
@@ -274,7 +327,12 @@ const panel = doc ? doc.getElementById("task-panel") : null;
 if (panel && TAURI && TAURI.event && TAURI.event.listen) {
   TAURI.event.listen("task-progress", (event) => {
     const p = event.payload || {};
-    latest = { now: Array.isArray(p.now) ? p.now : [], history: Array.isArray(p.history) ? p.history : [] };
+    latest = { now: Array.isArray(p.now) ? p.now : [], history: Array.isArray(p.history) ? p.history : [],
+      agents: p.agents && typeof p.agents === "object" ? p.agents : null };
+    if (!latest.agents || latest.agents.active !== true) stopping.clear();
+    // A press is not lost under a redraw: the button that has the keyboard keeps it.
+    const held = doc.activeElement && doc.activeElement.classList.contains("task-agent-stop") ? doc.activeElement.getAttribute("aria-label") : "";
     render(panel);
+    if (held) [...panel.querySelectorAll(".task-agent-stop")].find((b) => b.getAttribute("aria-label") === held)?.focus();
   });
 }

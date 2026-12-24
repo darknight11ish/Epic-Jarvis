@@ -675,6 +675,95 @@ def _store_speaker(name: str) -> tuple:
     return 200, ""
 
 
+# --------------------------------------------------------------------------
+#   The voice for the owner's OWN messages ("Read aloud" on a message you sent)
+# --------------------------------------------------------------------------
+#
+# A second choice, apart from Atlas's voice. "same" (the default) is whatever
+# Atlas speaks in now. Otherwise one of the same voices answers use: a built-in
+# Kokoro voice by name, or a custom voice. Cardless, like the voice picker.
+
+MINE_SAME = "same"
+MINE_TITLE = "Voice for my messages"
+MINE_DETAIL = ("Which voice reads your own messages aloud when you tap Read aloud on "
+               "one. \"Same as Atlas\" follows Atlas's voice.")
+MINE_SAME_LABEL = "Same as Atlas"
+
+
+def mine_rows() -> list:
+    """[{"id", "label"}]: "Same as Atlas", the built-in voices the picker
+    offers, then the custom voices that are ready. Never raises."""
+    rows = [{"id": MINE_SAME, "label": MINE_SAME_LABEL}]
+    try:
+        rows += [{"id": r["id"], "label": r["label"]} for r in _speaker_rows(table_kind())]
+    except Exception:
+        pass
+    try:
+        rows += [{"id": r["id"], "label": r["name"]} for r in list_voices() if r.get("ready")]
+    except Exception:
+        pass
+    return rows
+
+
+def mine_view() -> dict:
+    """The choice and its words. A saved voice that is not offered any more
+    reads as "same", with a note saying so."""
+    saved = _read_state()["mine"]
+    rows = mine_rows()
+    ok = any(r["id"] == saved for r in rows)
+    note = "" if ok else ("The voice you chose for your messages is not available now, "
+                          "so they are read in Atlas's voice.")
+    return {"choice": saved if ok else MINE_SAME, "title": MINE_TITLE,
+            "detail": MINE_DETAIL, "note": note, "choices": rows}
+
+
+def mine_voice() -> tuple:
+    """What reads the owner's messages: ("same", None), ("builtin", (sid,
+    speed)) or ("custom", voice id). Anything doubtful is ("same", None)."""
+    try:
+        choice = mine_view()["choice"]
+        if choice == MINE_SAME:
+            return MINE_SAME, None
+        kind = table_kind()
+        if any(r["id"] == choice for r in _speaker_rows(kind)):
+            if choice in K.MIX and blend_verdict(choice) is None:
+                _recheck_saved_blend(kind)
+                return MINE_SAME, None
+            sid = int(K.sid_of(kind, choice))
+            pace = min(2.0, max(0.5, speed() * K.voice_pace(choice)))
+            return "builtin", (sid, pace)
+        return "custom", choice
+    except Exception:
+        return MINE_SAME, None
+
+
+def set_mine(body) -> tuple:
+    """POST /api/read-aloud/mine {"voice": "same" | <a choice's id>}: at once,
+    no card. A blend made for Jarvis is voice-checked first, as for Atlas's."""
+    if not isinstance(body, dict) or set(body) != {"voice"} \
+            or not isinstance(body["voice"], str) \
+            or body["voice"] not in {r["id"] for r in mine_rows()}:
+        return 400, {"ok": False, "error": "choose one of the listed voices"}
+    name = body["voice"]
+    if name in K.MIX:
+        if not _TRY_LOCK.acquire(blocking=False):
+            return 429, {"ok": False, "error": CHECK_BUSY}
+        try:
+            chk = blend_check(name)
+        finally:
+            _TRY_LOCK.release()
+        if not chk.get("ok"):
+            return (503 if chk.get("unchecked") else 400), {"ok": False, "error": chk["why"]}
+    err = _write_state(mine=name)
+    if err:
+        return 500, {"ok": False, "error": err}
+    _audit("voices.mine", {"voice": name})
+    _publish({"what": "mine", "outcome": "set"})
+    label = next((r["label"] for r in mine_rows() if r["id"] == name), name)
+    return 200, {"ok": True, "message": f"Your messages are now read in: {label}.",
+                 "mine": mine_view()}
+
+
 def set_speaker(body) -> tuple:
     """POST /api/voice/voices/speaker {"speaker": "<a name from
     speaker.choices>"}: at once, no card either way (see above)."""
@@ -1120,6 +1209,30 @@ FACE_VOICES = {
     # (Also made and measured: Sarah, Adam, Lewis and Isabella, faster and
     # a step or two higher.)
     "robot": {"name": "Robot", "speaker": "bf_emma", "speed": 1.15, "semitones": 2.0},
+    # The four of 2026-12-22. Each a voice that ships in both packs, picked for
+    # the character; NOT heard or measured yet - the owner can change any of
+    # them in Settings -> Voice, or by asking.
+    "cat": {"name": "Cat", "speaker": "bf_isabella", "speed": 1.0, "semitones": 1.0},
+    "penguin": {"name": "Penguin", "speaker": "bm_lewis", "speed": 1.15, "semitones": 3.0},
+    "axolotl": {"name": "Axolotl", "speaker": "af_heart", "speed": 1.0, "semitones": 3.0},
+    "dragon": {"name": "Dragon", "speaker": "bm_george", "speed": 1.0, "semitones": 2.0},
+    # The fifteen characters of 2026-12-24, the same way: a voice in both packs,
+    # picked to suit, no two alike; NOT heard or measured yet.
+    "steward": {"name": "Steward", "speaker": "bm_george", "speed": 1.0, "semitones": -1.0},
+    "archivist": {"name": "Archivist", "speaker": "bf_emma", "speed": 0.85, "semitones": -1.0},
+    "navigator": {"name": "Navigator", "speaker": "am_michael", "speed": 1.0, "semitones": -1.0},
+    "oracle": {"name": "Oracle", "speaker": "bm_lewis", "speed": 0.85, "semitones": -3.0},
+    "prism": {"name": "Prism", "speaker": "af_nicole", "speed": 1.0, "semitones": 2.5},
+    "knight": {"name": "Knight", "speaker": "bm_george", "speed": 1.0, "semitones": -2.5},
+    "breakwater": {"name": "Breakwater", "speaker": "am_michael", "speed": 0.85, "semitones": -2.5},
+    "keystone": {"name": "Keystone", "speaker": "bm_lewis", "speed": 1.0, "semitones": -1.5},
+    "diver": {"name": "Diver", "speaker": "am_michael", "speed": 1.0, "semitones": -2.0},
+    "whiz": {"name": "Whiz", "speaker": "am_michael", "speed": 1.15, "semitones": 2.5},
+    "moonherald": {"name": "Moon Herald", "speaker": "bf_isabella", "speed": 0.85, "semitones": -1.0},
+    "rainmaker": {"name": "Rainmaker", "speaker": "bf_emma", "speed": 1.0, "semitones": 3.5},
+    "headliner": {"name": "Headliner", "speaker": "af_sarah", "speed": 1.15, "semitones": -1.0},
+    "olympian": {"name": "Olympian", "speaker": "bm_george", "speed": 0.85, "semitones": -1.5},
+    "vanguard": {"name": "Vanguard", "speaker": "af_nicole", "speed": 1.0, "semitones": -1.0},
 }
 #: The pitch the owner may pick for an animal, in semitones ("steps" on
 #: screen): 3 deeper to 4 higher, in half steps.
@@ -1354,8 +1467,8 @@ def face_voice_view() -> dict:
         line = "Off: the built-in voice stays the same whatever the face."
     elif row is None:
         if (_config_dir() / "appearance.json").is_file():
-            line = ("The face showing has no voice of its own. Choose the Red Panda, "
-                    "Pygmy Owl, Sea Otter, Monkey or Robot face to hear one.")
+            line = ("The face showing has no voice of its own. Choose an animal "
+                    "or the Robot to hear one.")
         else:
             line = "No face is saved on this PC yet, so there is no animal voice to use."
     elif answer is None:
@@ -1403,7 +1516,7 @@ def set_face_voice(body) -> tuple:
                  "face_voice": face_voice_view()}
 
 
-_NO_ANIMAL = "choose the Red Panda, the Pygmy Owl, the Sea Otter, the Monkey or the Robot"
+_NO_ANIMAL = "choose one of the animals or the Robot"
 
 
 def answer_face_offer(body) -> tuple:
@@ -1613,7 +1726,8 @@ def _read_state() -> dict:
     no animal answered yet - the safe reading. (A leftover `face_offered`,
     from before each animal kept its own answer, is ignored.)"""
     out = {"active": BUILTIN, "better_voice": False, "speed": None, "speaker": None,
-           "face_voice": None, "face_animals": {}, "face_answers": {}}
+           "face_voice": None, "face_animals": {}, "face_answers": {},
+           "mine": MINE_SAME}
     try:
         raw = json.loads(_state_path().read_text(encoding="utf-8"))
     except Exception:
@@ -1634,6 +1748,9 @@ def _read_state() -> dict:
     if isinstance(fv, bool):
         out["face_voice"] = fv
     out["face_animals"] = _clean_animals(raw.get("face_animals"))
+    mine = raw.get("mine")
+    if isinstance(mine, str) and 0 < len(mine) <= 64:
+        out["mine"] = mine
     fa = raw.get("face_answers")
     if isinstance(fa, dict):
         out["face_answers"] = {f: fa[f] for f in FACE_VOICES
@@ -3079,7 +3196,8 @@ class Spoken:
 
 
 def speak(text: str, speed: Optional[float] = None, *,
-          check: Optional[Callable] = None, start_better: bool = True) -> Optional[Spoken]:
+          check: Optional[Callable] = None, start_better: bool = True,
+          voice: Optional[str] = None) -> Optional[Spoken]:
     """None: the built-in voice is the one chosen - carry on as before.
     Otherwise a Spoken: with audio, use it; without, use the built-in voice
     because of `why`. Never raises for anything expected.
@@ -3089,7 +3207,7 @@ def speak(text: str, speed: Optional[float] = None, *,
     is already running and ready - that clip never STARTS it on the second
     card; ZipVoice makes it instead."""
     st = _read_state()
-    vid = st["active"]
+    vid = voice or st["active"]  # `voice`: a custom voice asked for by name
     if vid == BUILTIN:
         return None
     speed = _speed() if speed is None else float(speed)
@@ -3259,6 +3377,7 @@ def status() -> dict:
         "better_voice": _better_row(st),
         "speed": speed_view(),
         "speaker": speaker_view(),
+        "mine": mine_view(),
         "face_voice": face_voice_view(),
         "pending": pending,
         "last": last,

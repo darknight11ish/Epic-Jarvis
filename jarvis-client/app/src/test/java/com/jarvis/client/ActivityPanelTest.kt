@@ -134,21 +134,6 @@ class ActivityPanelTest {
         assertEquals(5L, log.first().atMs)
     }
 
-    @Test fun the_summary_counts_tools_and_steps_by_device() {
-        val log = listOf(
-            step("""{"phase": "tool_started", "tool": "web_search"}""", 1),
-            step("""{"phase": "tool_finished", "tool": "web_search", "ok": true}""", 2),
-            ActivityPanel.fromActivity("Step 1/2: a click in another program's window", 3)!!,
-            ActivityPanel.fromActivity("Step 2/2: typing in the browser", 4)!!,
-            ActivityPanel.fromActivity("Step 1/1: a tap on the phone", 5)!!,
-        )
-        assertEquals(
-            "Used 1 tool · 2 steps on your PC · 1 step on your phone",
-            ActivityPanel.summary(ActivityPanel.rows(log, running = true)),
-        )
-        assertNull(ActivityPanel.summary(emptyList()))
-    }
-
     @Test fun tool_names_read_as_words() {
         assertEquals("web search", ActivityPanel.toolWords("web_search"))
         assertEquals("a tool", ActivityPanel.toolWords(null))

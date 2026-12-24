@@ -2985,7 +2985,7 @@ as safe on a lock screen as before. An action with no phrase reads `Jarvis
 wants your OK for "<its name in words>"`; without the module at all (an older
 copy), `notice_for` builds that same fallback itself.
 
-The same module holds the card's label ("Needs your OK"), the button order
+The same module holds the card's label ("Needs your yes"), the button order
 (Deny left, Approve right), what Jarvis says aloud about a card during a
 spoken question, and how a card's answer ends in `jarvis_quick.py` ("Nothing
 is set up until you approve the card." - it used to say "until you say yes",
@@ -6152,10 +6152,10 @@ SHA-256. **The two devices must agree on the phrase:** the PC re-reads every
 clip, `jarvis_speech.hear()` requires the transcript to start with the
 configured phrase's name, so a PC still on `wake_phrase = "hey_jarvis"` will
 refuse a clip the phone woke on. A fresh install already sets
-`wake_phrase = "hey_atlas"`; on an existing PC it is that one line. The phone keeps openWakeWord's `hey_jarvis_v0.1.onnx`
-in its assets although no phone code loads it: it is this repository's only real
-copy of those bytes and the two wake-word suites build a fake PC model folder
-from it.
+`wake_phrase = "hey_atlas"`; on an existing PC it is that one line. openWakeWord's `hey_jarvis_v0.1.onnx`
+is no longer in the phone app (2026-12-22): no phone code loads it. It is kept in
+`jarvis-client/app/src/test/resources/wakeword/`, because the two wake-word suites
+build a fake PC model folder from it.
 
 **6. Put the new code on the PC**, from this repository's folder. It copies
 in `jarvis_speech.py` and the new `jarvis_wakeword.py` (backing up older
@@ -17340,7 +17340,7 @@ already be set up for Jarvis (the same device the morning briefing reads).
 - Home Assistant: the morning briefing's own rules (`jarvis_briefing.
   _weather_source`) and weather device (`jarvis_home.weather_entity`), one
   GET of its state through the gate as `home_read`, at tier auto only.
-- Open-Meteo: one fixed address, the rounded position and four value names,
+- Open-Meteo: one fixed address, the rounded position and five value names,
   no proxy, no redirect, 10 s, 64 KB; ON is a `change_own_config` card that
   names the exact numbers, good for that position only.
 - `jarvis_reach.py`: a row, "Weather behind the face".
@@ -18377,7 +18377,7 @@ The words and real answers both apps are tested against:
   cover them when it lands.
 - **Not run on the owner's PC, and Open-Meteo was never actually called**:
   every read in the tests is injected (no network in the container's tests).
-  The address and the four value names follow Open-Meteo's published API
+  The address and the five value names follow Open-Meteo's published API
   (`/v1/forecast`, `current=`, `wind_speed_unit=ms`); if Open-Meteo changes
   it, the status line says it could not read the answer and no weather is
   drawn.
@@ -21468,3 +21468,10 @@ shipping block lifted out of the patch stack and executed against the real
 hand-picked cloud lane still refused and rebound); documented under
 `docs/JARVIS-API.md` section 145.2.
 
+## Docker: boxed checks and web search starting by itself (2026-12-23)
+
+Run `python jarvis_code_box.py prepare` again: it now builds a test image as well
+as the Android one (it downloads a Python image, git and packages from PyPI).
+Web search can start its own SearXNG container after one approval card in
+Settings, Docker. A backend installed before this needs
+`python tools/repair_live_backend_gaps.py` for the new gate row.

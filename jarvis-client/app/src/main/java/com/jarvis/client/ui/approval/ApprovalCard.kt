@@ -557,11 +557,7 @@ fun ApprovalCard(
         // height at 100% and fixes every size above it.
         // One card on every screen (CardWords): the label, then the PC's own
         // title for it - "Jarvis wants to search the web", never a code name.
-        Text(
-            text = CardWords.KICKER,
-            style = MaterialTheme.typography.labelMedium,
-            color = chrome.textMid,
-        )
+        NeedsYesLabel()
         Spacer(Modifier.height(2.dp))
         Text(
             text = item.title,

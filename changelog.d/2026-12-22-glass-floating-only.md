@@ -1,0 +1,1 @@
+- **Glass is now only on floating things, and is just Off or On.** On the PC it dresses the bar and the widget; on the phone, the home screen widgets. Settings, the Brain, the app's screens and approval cards are always solid. If you had Full or Lite, you now have On.

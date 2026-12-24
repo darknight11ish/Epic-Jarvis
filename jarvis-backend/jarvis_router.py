@@ -88,6 +88,9 @@ _PRIVATE_TERMS = [
     r"\bpassword\b", r"\bpassphrase\b", r"\bapi[ _-]?key\b", r"\bsecret\b",
     r"\btoken\b", r"\bcredential\b", r"\bprivate key\b", r"\bseed phrase\b",
     r"\bssn\b", r"\bsocial security\b", r"\bpassport\b",
+    # The same numbers as people say them (2026-12-22): "my social is ...",
+    # and the UK's own. Not a bare "social", which is an everyday word.
+    r"\bmy social (?:is|number)\b", r"\bnational insurance\b", r"\bni number\b",
     # Both spellings. The list otherwise uses American terms (ssn,
     # social security) and only had the British "licence" - so "what's
     # my driver's license number" typed in the owner's own words missed
@@ -102,7 +105,7 @@ _PRIVATE_TERMS = [
     r"\bpostal address\b", r"\b(?:my|our)\s+address\b",
     r"\bphone number\b", r"\bphone\s+no\.?\b",
     r"\biban\b", r"\bsort code\b", r"\brouting number\b", r"\baccount number\b",
-    r"\bcredit card\b", r"\bcvv\b",
+    r"\bcredit cards?\b", r"\bcvv\b",
     # WAS r"\bdiagnos\w*\b", and that was too broad (2026-11-07, the owner's Q7
     # ruling): an engineering question - "diagnose this test failure", "the
     # diagnostic logs" - should be allowed to escalate normally, while the
@@ -210,6 +213,58 @@ _PRIVATE_TERMS = [
     r"\b(?:got|been|being) fired\b", r"\bunemployed\b", r"\bevict\w*\b",
     r"\bbankrupt\w*\b", r"\bin debt\b", r"\blawsuit\b", r"\bbully\w*\b",
     r"\bschool (?:problems?|troubles?)\b", r"\b(?:a|the|my|his|her)\s+lump\b",
+    # 2026-12-22: made-up sentences in these families were all allowed to leave.
+    # Each pattern is narrow and errs toward staying local. A WORD LIST CAN
+    # NEVER BE COMPLETE - the real guards are that a cloud turn carries no
+    # memory, and that the owner sees the exact words before anything is sent.
+    # Low mood said without a mood word.
+    r"\bget(?:ting)? out of bed\b",
+    r"\b(?:no|the) point (?:in|of|to) (?:anything|living|going on|it all|trying)\b",
+    r"\bcan(?:'|\u2019)?t (?:cope|go on)\b",
+    r"\bfeel(?:s|ing)? (?:so |really |very )?(?:empty|numb|worthless|hopeless|alone|"
+    r"sad|miserable|overwhelmed|stressed|scared)\b",
+    # Money. Never a bare "debt": "technical debt" is a programming question.
+    r"\b(?:i|we)\s+(?:only\s+|now\s+|currently\s+|still\s+)?(?:earn|owe)\b",
+    r"\b(?:i|we)\s+(?:make|get|take home)\s+[\u00a3$\u20ac]?\d[\d,.]*k?\s+(?:a|per)\s+"
+    r"(?:week|month|year|hour)\b",
+    r"\bcan(?:not|(?:'|\u2019)t)\s+(?:cover|afford|pay|make)\s+(?:the\s+|my\s+|our\s+)?"
+    r"(?:rent|mortgage|bills?)\b",
+    r"\b(?:my|our)\s+(?:(?!technical\b)[\w'-]+\s+)?(?:debts?|overdraft|mortgage|loans?|"
+    r"rent|wages?|pay ?check|payslip|savings|pension|income)\b",
+    r"\bbailiffs?\b", r"\bdebt collectors?\b", r"\brepossess\w*\b", r"\bforeclos\w*\b",
+    # Codes that open a door. Not "thread safe code" or "exit code".
+    r"\b(?:door|gate|alarm|entry|garage|keypad|lock ?box)\s+(?:code|combination|pin)\b",
+    r"\b(?:my|our|the)\s+safe\s+(?:code|combination)\b",
+    r"\b(?:code|combination|pin)\s+(?:for|to|of|on)\s+(?:my|our|the)\s+(?:[\w'-]+\s+)?"
+    r"(?:door|gate|safe|alarm|house|flat|garage|locker|building|phone|bike lock)\b",
+    r"\b(?:my|our)\s+pin\b", r"\bpin(?: code| number)? is \d{3,}\b",
+    # Private life of a named or unnamed person.
+    r"\bhaving an affair\b", r"\baffair with\b", r"\bcheating on\b",
+    r"\b(?:slept|sleeping) with\b",
+    # Law. "charged with", never "charged twice".
+    r"\barrested\b", r"\bcharged with\b", r"\bconvict(?:ed|ion)\b", r"\bcriminal record\b",
+    r"\b(?:drunk|drink)[- ]driving\b", r"\bdui\b", r"\bin (?:jail|prison)\b", r"\bprobation\b",
+    # Sexuality, faith and politics, as the owner's own.
+    r"\b(?:i|i'm|i\u2019m|im)\b[^.?!\n]{0,20}?\b(?:gay|lesbian|bisexual|transgender|trans|"
+    r"queer|asexual|non-?binary)\b",
+    r"\b(?:coming|come|came) out (?:to|as)\b", r"\bmy sexuality\b",
+    r"\b(?:family|parents) (?:is|are) (?:very |really |so )?religious\b",
+    r"\b(?:my|our)\s+(?:religion|faith|politics|vote|political \w+)\b",
+    r"\bi\s+(?:\w+ly\s+)?(?:vote|voted)\b",
+    # Things known at work, and things not to be passed on.
+    r"\blay(?:ing|s)? off\b", r"\blay-?offs?\b", r"\bonly i know\b",
+    r"\bnobody (?:else )?knows\b", r"\b(?:don(?:'|\u2019)?t|do not) tell (?:anyone|anybody)\b",
+    r"\bconfidential\b",
+    # An empty home.
+    r"\b(?:house|home|flat|apartment)\b[^.?!\n]{0,60}?\b(?:empty|unoccupied)\s*"
+    r"(?=$|[.?!,;]|while\b|from\b|until\b|for\b|next\b|this\b|all\b)",
+    r"\b(?:we|i)(?:(?:'|\u2019)re| are|(?:'|\u2019)m| am| will be|(?:'|\u2019)ll be)\s+"
+    r"(?:away|on holiday|on vacation)\s+(?:from|until|for|next|this|all)\b",
+    # A street address, and a phone number.
+    r"\b\d{1,5}[a-z]?\s+[a-z'-]{2,}\s+(?:lane|street|road|avenue|crescent|terrace)\b",
+    r"\b(?:text|call|ring|phone|sms|whatsapp|message)\b[^.?!\n]{0,40}?"
+    r"(?:\+|\b)\d[\d ().-]{5,}\d\b",
+    r"\b\d{3}-\d{3}-\d{4}\b", r"\+\d{1,3}[ .-]?\d[\d .-]{7,}\d\b", r"\b0\d{4} ?\d{6}\b",
 ] + list(_crisis_terms())
 
 
@@ -347,13 +402,14 @@ def _mask(excerpt: str) -> str:
 # one the cloud card could not catch. These two are checked HERE and not added
 # to `_SECRET_PATTERNS`, because that table is also jarvis_scrub.py's
 # backend.log scrubber, and a bare digit run would scrub every millisecond
-# timestamp in the log. A card number must also pass the Luhn check and start
+# timestamp in the log. The Social Security number may be written with dashes or
+# with spaces (spaces since 2026-12-22). A card number must also pass the Luhn check and start
 # with a card network's first digit (3, 4, 5 or 6), so an order number, a
 # phone number or a timestamp is not one. A false positive keeps a safe
 # question on this PC, which costs quality, never privacy - the same trade the
 # table above makes. Neither finding repeats a digit of the number.
 _CARD_RUN = re.compile(r"(?<![\d.-])[3-6](?:[ -]?\d){12,18}(?![\d.-])")
-_SSN = re.compile(r"(?<![\d-])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\d-])")
+_SSN = re.compile(r"(?<![\d-])(?!000|666|9\d\d)\d{3}([- ])(?!00)\d{2}\1(?!0000)\d{4}(?![\d-])")
 
 
 def _luhn_ok(digits: str) -> bool:
@@ -655,6 +711,16 @@ class Decision:
     #: session" (the owner's pick 2A): the kind is at level "offer" and is one
     #: of `jarvis_cloud_kinds.SESSION_KINDS`. OMITTED when False.
     session_ok: bool = False
+    #: A cloud lane the apps may offer ONLY IF the local answer fails its own
+    #: quick check (2026-12-12, "offer the cloud when the local answer fails,
+    #: even on a short question"). Set on gate "complexity" alone - an easy
+    #: question that cleared every privacy gate - and never on a turn a privacy
+    #: gate kept here. It sends nothing: the app's tap resends the question with
+    #: `cloud_yes` AND the failed local answer, and `choose()` re-checks that
+    #: answer on this PC before anything leaves (`local_answer`). A client's
+    #: `cloud_yes` alone still keeps an easy question here. OMITTED from
+    #: `as_dict()` when empty, so an ordinary route detail is unchanged.
+    offer_if_failed: str = ""
 
     def as_dict(self) -> dict:
         detail = asdict(self)
@@ -666,6 +732,8 @@ class Decision:
             detail.pop("kind", None)
         if not detail.get("session_ok"):
             detail.pop("session_ok", None)
+        if not detail.get("offer_if_failed"):
+            detail.pop("offer_if_failed", None)
         return detail
 
 
@@ -983,7 +1051,18 @@ def cloud_lanes(lanes) -> list:
     into gate "unavailable" - which is what stops the removal of the two old
     names from silently killing escalation everywhere.
     """
-    return [CLOUD_LANE] if CLOUD_LANE in [str(n or "") for n in (lanes or [])] else []
+    names = [str(n or "") for n in (lanes or [])]
+    # Atlas Live's free cloud lane (2026-12-19; jarvis_live_cloud.LIVE_LANE),
+    # offered by jarvis_presets.cloud_lanes() ALONE during a Live turn whose
+    # brain is not "local". It is decided at gate 3c, never by gate 6.
+    if LIVE_LANE in names:
+        return [LIVE_LANE]
+    return [CLOUD_LANE] if CLOUD_LANE in names else []
+
+
+#: Atlas Live's free cloud lane, the same name as jarvis_live_cloud.LIVE_LANE
+#: and jarvis_chatbot_api.LIVE_LANE (test_live_cloud_turn.py proves all three).
+LIVE_LANE = "jarvis-live-free"
 
 
 def standing_escalation() -> bool:
@@ -1125,6 +1204,120 @@ _ASK_REFUSED = re.compile(
     r"should not|shouldn'?t)\b")
 
 
+#: Asks that are matched by shape rather than by one fixed phrase: the cloud
+#: service by name ("ask DeepSeek to ..."), and "send that to the cloud".
+_ASK_PATTERNS = (r"ask deepseek", r"send that to the cloud")
+
+
+def _ask_matches(text: str):
+    """Every place `text` (lower-cased) asks for the cloud, as regex matches."""
+    words = ("why|how|what|whether|who|when|where|which|if|about")
+    for phrase in tuple(ESCALATE_PHRASES) + _ASK_PATTERNS:
+        tail = _ASK_TAIL + _CLAUSE_END
+        if phrase in ("ask the cloud", "ask a cloud ai"):
+            tail = r"(?:\s+(?=(?:" + words + r")\b)|" + tail + ")"
+        elif phrase == "ask deepseek":
+            tail = r"(?:\s+(?=(?:to|" + words + r")\b)|" + tail + ")"
+        pattern = (_CLAUSE_START + _ASK_LEAD + "(?P<phrase>" + re.escape(phrase)
+                   + ")" + tail)
+        for found in re.finditer(pattern, text):
+            before = re.split(r"[.?!\n]", text[:found.start("phrase")])[-1]
+            if _ASK_REFUSED.search(before):
+                continue
+            # "Can you use the cloud?" asks what Atlas can do. Anything more
+            # specific ("... for this?") is a request.
+            if (phrase in ("use the cloud", "use the bigger model", "ask deepseek")
+                    and text[found.end("phrase"):found.end()].strip() == ""
+                    and text[found.end():].lstrip().startswith("?")):
+                continue
+            yield found
+
+
+#: What may be left over beside an ask that still leaves nothing to send.
+_ASK_FILLER = re.compile(
+    r"\b(?:please|thanks|thank you|and|so|then|ok|okay|now|just|also|instead|too|"
+    r"as well|for me|hey atlas|atlas|can you|could you|would you|will you)\b")
+
+
+def ask_without_question(query) -> bool:
+    """An ask for the cloud with nothing to ask it: "send this to the cloud"
+    on its own. Sending those words would send no question, so none is offered
+    and the owner is told to put the question in the message."""
+    text = str(query or "").lower().replace("\u2019", "'")
+    spans = [m.span() for m in _ask_matches(text)]
+    if not spans:
+        return False
+    left = "".join(c for i, c in enumerate(text)
+                   if not any(a <= i < b for a, b in spans))
+    return not re.search(r"[^\W_]", _ASK_FILLER.sub(" ", left))
+
+
+#: An explicit ask that was answered on this PC, waiting for the answering loop
+#: (jarvis_agent.run_local_turn) to say so. {words: (when, gate, why)}. In
+#: memory only, a few entries, two minutes, and read once.
+_HELD_ASKS: dict = {}
+_HELD_LOCK = threading.Lock()
+_HELD_SECONDS = 120.0
+
+
+def _hold_ask(query, gate: str = "", why: str = "") -> None:
+    """Remember (gate given) or forget (no gate) one kept-here ask."""
+    with _HELD_LOCK:
+        now = time.time()
+        for key in [k for k, v in _HELD_ASKS.items() if now - v[0] > _HELD_SECONDS]:
+            _HELD_ASKS.pop(key, None)
+        _HELD_ASKS.pop(str(query or ""), None)
+        if gate:
+            _HELD_ASKS[str(query or "")] = (now, gate, why)
+            while len(_HELD_ASKS) > 16:
+                _HELD_ASKS.pop(next(iter(_HELD_ASKS)), None)
+
+
+def take_held_ask_reply(messages) -> str:
+    """The whole answer for a turn that asked for the cloud and was kept here,
+    or "" for every other turn. Written by code, not by the model, because the
+    model said "I'll send that to DeepSeek" when nothing had been sent."""
+    query = ""
+    for m in reversed(list(messages or [])):
+        if isinstance(m, dict) and m.get("role") == "user" and m.get("content"):
+            query = str(m["content"])
+            break
+    with _HELD_LOCK:
+        held = _HELD_ASKS.pop(query, None)
+    if not held or time.time() - held[0] > _HELD_SECONDS:
+        return ""
+    _, gate, why = held
+    if gate == "offer":
+        return ("Nothing has been sent yet. Tap \u201cTry the cloud model\u201d below "
+                "to see the exact words, then choose \u201cSend it\u201d.")
+    if gate == "needs_question":
+        return ("Nothing has been sent. I need the question in the same message, "
+                "like this: \u201csend this to the cloud: how does a heat pump "
+                "work?\u201d")
+    if gate == "taint":
+        return ("Nothing was sent. This chat has read outside text (such as a web "
+                "page, an email or a file), so nothing from it goes to the cloud. "
+                "Start a new chat and ask there.")
+    plain = {
+        "private": "this looks private, so it stays on this PC",
+        "secret": "this looks like it holds a password or key, so it stays on this PC",
+        "unavailable": "no cloud model is available for this chat",
+        "offline": "offline mode is on, so Atlas cannot ask a cloud model",
+    }.get(gate) or str(why or "it stays on this PC")
+    return (f"Nothing was sent: {plain.rstrip('.')}. Ask again without mentioning "
+            f"the cloud and I will answer here.")
+
+
+def _incognito_turn() -> bool:
+    """Is this an Incognito chat? Only chooses the words of the kept-here
+    reply: the cloud lane is already gone (jarvis_presets.cloud_lanes)."""
+    try:
+        import jarvis_private_chat as _pc
+        return bool(_pc.in_incognito_turn())
+    except Exception:
+        return False
+
+
 def explicit_escalation(query) -> bool:
     """Did the owner ask for the cloud in the message itself?
 
@@ -1142,27 +1335,7 @@ def explicit_escalation(query) -> bool:
     words out that the owner never meant to send.
     """
     text = str(query or "").lower().replace("\u2019", "'")
-    if not text:
-        return False
-    for phrase in ESCALATE_PHRASES:
-        tail = _ASK_TAIL + _CLAUSE_END
-        if phrase in ("ask the cloud", "ask a cloud ai"):
-            tail = (r"(?:\s+(?=(?:why|how|what|whether|who|when|where|which|if|"
-                    r"about)\b)|" + tail + ")")
-        pattern = (_CLAUSE_START + _ASK_LEAD + "(?P<phrase>" + re.escape(phrase)
-                   + ")" + tail)
-        for found in re.finditer(pattern, text):
-            before = re.split(r"[.?!\n]", text[:found.start("phrase")])[-1]
-            if _ASK_REFUSED.search(before):
-                continue
-            # "Can you use the cloud?" asks what Atlas can do. Anything more
-            # specific ("... for this?") is a request.
-            if (phrase in ("use the cloud", "use the bigger model")
-                    and text[found.end("phrase"):found.end()].strip() == ""
-                    and text[found.end():].lstrip().startswith("?")):
-                continue
-            return True
-    return False
+    return any(True for _ in _ask_matches(text))
 
 
 def complexity(query: str) -> float:
@@ -1387,6 +1560,15 @@ def lockdown_on() -> bool:
         return True
 
 
+def _offline_mode() -> bool:
+    """Offline mode (jarvis_offline.py): False without that module."""
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
+
+
 def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
            has_image: bool = False, conversation_tainted: bool = False,
            budget: Optional[Budget] = None, tainted: Optional[bool] = None,
@@ -1526,7 +1708,16 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # module docstring promises cannot happen. Computed from the lane now.
     local_is_local = is_local_lane(local, local_model)
 
+    # Did the message itself ask for the cloud? If it is kept here, say so in
+    # code's own words (`take_held_ask_reply`); any older note is dropped.
+    asked = explicit_escalation(query)
+    _hold_ask(query)
+
     def local_decision(gate: str, why: str) -> Decision:
+        # "live_cloud_tools" is kept here so this PC can run the tools while
+        # the cloud answers, so "Nothing was sent" would be false there.
+        if asked and gate != "live_cloud_tools":
+            _hold_ask(query, gate, why)
         d = Decision(local, why, gate, c,
                      inject_memory=local_is_local,
                      tainted=conversation_tainted)
@@ -1577,7 +1768,10 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         # "unavailable", not "no-lanes": jarvis_hud.py:1717 tests for exactly
         # this string to rewrite the reason when Jarvis is injecting memory
         # itself. A different name left that branch dead.
-        return local_decision("unavailable", "no cloud lane was offered")
+        kept = local_decision("unavailable", "no cloud lane was offered")
+        if asked and _incognito_turn():
+            _hold_ask(query, "incognito", "an Incognito chat never uses the cloud")
+        return kept
     # Gate 0b (2026-09-28, jarvis_asks_first.py's Lockdown): every way out of
     # this PC asks first or stops - and a cloud model is one. No lane, and no
     # offer to ask about one either: Lockdown means "not now", not "ask me".
@@ -1585,6 +1779,10 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         return local_decision(
             "lockdown",
             "Lockdown is on, so nothing goes to a cloud AI model")
+    if _offline_mode():
+        return local_decision(
+            "offline",
+            "offline mode is on, so this stays on this machine")
     if conversation_tainted:
         return local_decision(
             "taint",
@@ -1653,6 +1851,52 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
             "the question is about this PC's own repository, its pull requests, "
             "CI or defects, or the tools it has here, so it is answered on this "
             "machine where those tools are")
+    # "Send this to the cloud" with no question in it (2026-12-22): sending it
+    # would send only those words. No offer; the reply asks for the question.
+    # Below every privacy gate, so a tainted chat is told that first.
+    if asked and ask_without_question(query):
+        return local_decision(
+            "needs_question",
+            "you asked for the cloud without a question, so there is nothing to send")
+    # GATE 3c - ATLAS LIVE'S FREE CLOUD BRAIN (2026-12-19, the owner's picks).
+    # `jarvis_presets.cloud_lanes()` offers Live's own lane, and only it, during
+    # a spoken Live turn whose brain setting is not "local". Every gate above
+    # has already had its chance to keep the turn here; this one replaces the
+    # complexity gate, the budget and the standing switch for that lane,
+    # because the owner chose a cloud brain for ALL of Live and it is free -
+    # and jarvis_live_cloud.route() keeps a question that needs Atlas's tools
+    # here and applies the owner's Live approval setting (a tap each time, one
+    # per Live session, or standing). Anything it cannot read keeps the turn
+    # here.
+    _live_lane = None
+    try:
+        import jarvis_live_cloud as _lc
+        if lanes and lanes[0] == _lc.LIVE_LANE:
+            _live_lane = _lc
+    except Exception:
+        _live_lane = None
+    if lanes and _live_lane is None and lanes[0] == LIVE_LANE:
+        return local_decision("live_local", "the Live cloud settings could not be read")
+    if _live_lane is not None:
+        # "Cloud help: Never" for this kind of question holds in Live too.
+        k = _kind_rule(query, conversation=conversation, coding=False)
+        if k.get("refuse_gate") == "kind_never":
+            return local_decision("kind_never", str(k.get("refuse_why") or ""))
+        r = _live_lane.route(query, owner_said_yes=owner_said_yes is True,
+                             local_failed=bool(local_finish))
+        if r.get("offer"):
+            d = local_decision("offer", str(r.get("why") or ""))
+            d.offer = lanes[0]
+            # "A tap every time" needs a button to tap: without this the apps
+            # show an offer only under an answer that failed its quick check.
+            d.show_words = True
+            return d
+        if not r.get("go"):
+            return local_decision(str(r.get("gate") or "live_local"),
+                                  str(r.get("why") or "it stays on this PC"))
+        return Decision(lanes[0], str(r.get("why") or ""), "escalate", c,
+                        inject_memory=False, tainted=conversation_tainted,
+                        auto=owner_said_yes is not True)
     # GATE 4 - STAGE 1, the deterministic complexity pre-gate (ruling 6.1 keeps
     # it), PAIRED with the 2-strike fallback for coding turns. The fallback can
     # only turn a would-be local answer into "carry on to gate 5", and only for
@@ -1664,7 +1908,6 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
     # owner typed "send this to the cloud: why is the sky blue?" and was
     # answered here, because the question was easy. Complexity decides only
     # what is worth OFFERING; it is not a privacy rule.
-    asked = explicit_escalation(query)
     strikes = local_failure_strikes(conversation)
     fallback = (c < threshold
                 and strikes >= STRIKES_FOR_FALLBACK
@@ -1690,7 +1933,18 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         if _v is not None and not _v.ok:
             answer_failed = _v.words
     if c < threshold and not fallback and not asked and not answer_failed:
-        return local_decision("complexity", f"complexity {c} is under the threshold")
+        d = local_decision("complexity", f"complexity {c} is under the threshold")
+        # The quiet offer (2026-12-12): name a lane the app may offer IF the
+        # local answer then fails its check. Only when the budget has room, so
+        # the app never offers what would be refused, and only on a turn that
+        # really is answered here (a lane swap above would make it moot).
+        try:
+            room = (budget or Budget.load()).allows_cloud()
+        except Exception:
+            room = False
+        if room and lanes and is_local_lane(d.lane, local_model):
+            d.offer_if_failed = lanes[0]
+        return d
 
     # GATE 4b - THE KIND'S OWN SETTING (2026-12-19, the owner's picks 1A and
     # 2A). Each kind of cloud help - a hard question, a second try, a code
@@ -1769,19 +2023,18 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
         d.kind = kind
         d.session_ok = bool(kind_rule.get("session_ok"))
         return d
-    auto = bool(asked or standing or github_standing)
+    # A click is made on the card that shows these exact words, so it is never
+    # "automatic" and never held again - even when the words say "send this to
+    # the cloud" (2026-12-22: the tap was held a second time and nothing could
+    # be sent).
+    auto = not clicked and bool(asked or standing or github_standing)
     # THE WORDS ARE SHOWN FIRST (2026-12-11 ruling: always, even with the
-    # standing switch on). A caller that implements the "what leaves" card
-    # passes `words_shown`: False means the owner has not seen the exact words
-    # yet, so an automatic yes does not send - it becomes the offer, with
-    # `show_words` set so the app opens the card; the tap that follows is the
-    # per-question click above. `None` (every caller before this) is unchanged.
-    # The owner's ruling is "always", so a caller that does not say (None) is
-    # held too, unless `[routing] show_words_first = false` in this PC's config
-    # turns the hold off (the old, send-without-showing behaviour).
-    if words_shown is None:
-        words_shown = not bool(_cfg("routing", "show_words_first", True))
-    if auto and words_shown is False:
+    # standing switch on). Only a caller that says `words_shown=True` has shown
+    # the owner the exact words; anything else is held as an offer with
+    # `show_words` set, so the app opens the card, and the tap that follows is
+    # the per-question click above. No config line turns this off (the old
+    # `[routing] show_words_first` was removed 2026-12-22).
+    if auto and words_shown is not True:
         d = local_decision(
             "offer", f"{lead}: {lane} could answer this, but the exact words are "
                      f"shown to you before anything is sent")
@@ -1805,7 +2058,7 @@ def choose(query: str, local_model: str = "", lanes: Optional[list] = None,
                f"question for this session")
     elif github_standing:
         why = (f"{lead}, budget available, and GitHub mode is on for this PC, so a "
-               f"GitHub question may go to the cloud without asking")
+               f"GitHub question may go to the cloud once you have seen the words")
     else:
         why = (f"{lead}, budget available, and cloud escalation is on for this PC "
                f"in the Presets menu")

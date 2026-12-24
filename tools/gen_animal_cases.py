@@ -23,6 +23,7 @@ hand:
 The desktop's tests/animal-settings.mjs and the phone's AnimalOptionsTest
 read it.
 """
+import datetime as dt
 import json
 import os
 import sys
@@ -41,6 +42,15 @@ import jarvis_animal as AN  # noqa: E402
 
 AN._config_dir = lambda: Path(_TMP)
 
+# One fixed day. The
+# document lists the holidays coming in the next year, so with today's date
+# --check went red by itself the day a new one came into view (2026-12-24).
+import jarvis_face_extras as FX  # noqa: E402
+
+# Noon on the machine's own clock: "Follow the day and weather" goes by the
+# local hour, so a fixed UTC instant wrote a different file in each time zone.
+FX.clock = lambda: dt.datetime(2026, 12, 23, 12, 0).timestamp()
+
 DESKTOP = ROOT / "jarvis-desktop" / "tests" / "fixtures" / "animal-cases.json"
 PHONE = (ROOT / "jarvis-client" / "app" / "src" / "test" / "resources" / "contract"
          / "animal-cases.json")
@@ -58,11 +68,28 @@ TUNINGS = [
 
 def render() -> str:
     view = AN.view()
+    # What both apps do. Ultra is the desktop's alone (its own tests hold it).
+    SHARED = [c for c in AN.DEVICE_CHANGES if c != AN.ULTRA]
     steps = [{"from": t, "change": c, **AN.step_device(t, c)}
-             for t in TUNINGS for c in AN.DEVICE_CHANGES]
+             for t in TUNINGS for c in SHARED]
+    # Size and speed (owner, 2026-12-12): each app's own ladder of sizes.
+    ladders = {"desktop": (AN.DESKTOP_SIZES, AN.DESKTOP_SIZE_DEFAULT),
+               "phone": (AN.PHONE_SIZES, AN.PHONE_SIZE_DEFAULT)}
+    look_steps = []
+    for app, (sizes, default) in ladders.items():
+        starts = [{"size": i, "speed": sp} for i, _ in sizes for sp in (0.25, 0.5, 1.0)]
+        starts.append({"size": "unknown", "speed": 0.75})
+        look_steps += [{"app": app, "from": lk, "change": c, **AN.step_look(lk, c, sizes, default)}
+                       for lk in starts for c in AN.LOOK_CHANGES]
     doc = {"view": view, "missing": AN.MISSING, "defaults": AN.DEFAULTS,
-           "device_changes": list(AN.DEVICE_CHANGES), "device_said": AN.DEVICE_SAID,
-           "steps": steps}
+           "device_changes": SHARED,
+           "device_said": {k: w for k, w in AN.DEVICE_SAID.items() if k != AN.ULTRA},
+           "steps": steps, "look_changes": list(AN.LOOK_CHANGES),
+           "phone_changes": list(AN.PHONE_CHANGES),
+           "speeds": [[sp, w] for sp, w in AN.SPEEDS],
+           "sizes": {app: {"ladder": [[i, w] for i, w in sizes], "default": default}
+                     for app, (sizes, default) in ladders.items()},
+           "look_steps": look_steps}
     return json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 

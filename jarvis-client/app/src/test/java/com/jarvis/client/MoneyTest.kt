@@ -104,6 +104,7 @@ class MoneyTest {
               "reached": false,
               "ready": "",
               "cap": "Answer length: capped with max_tokens (at most 8,000 word-pieces, fewer as the month's limit nears).",
+              "privacy": "DeepSeek's privacy policy (read 2026-12-12) says it stores what you send in China.",
               "price_page": "https://api-docs.deepseek.com/quick_start/pricing",
               "price": {
                 "model": "deepseek-flash",
@@ -167,7 +168,11 @@ class MoneyTest {
         assertTrue(openaiPrice.unverified)
         assertTrue(openaiPrice.line.contains("UNVERIFIED"))
 
+        // The terms line (2026-12-12): shown when the PC read them, empty when not.
+        assertEquals("", first.privacy)
+
         val second = view.services[1]
+        assertTrue(second.privacy.contains("stores what you send in China"))
         assertEquals("${'$'}5", second.limitWords)
         assertEquals("${'$'}4.02", second.leftWords)
         val deepseekPrice = second.price!!

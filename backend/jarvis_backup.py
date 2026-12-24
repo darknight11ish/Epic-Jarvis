@@ -645,7 +645,7 @@ SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corre
               "goals.db", "study.db", "arbiter.db", "jobs.db", "ledger.db", "watch.db",
               "tasks.db", "knowledge.db", "traces.db",
               "receipts.db", "voiceprint.db", "price-radar.db", "health.db",
-              # The Jarvis calendar's own events (2026-10-29). Backups copy a
+              # The Atlas calendar's own events (2026-10-29). Backups copy a
               # LIST of files, not the folder, so a name missing here silently
               # drops every event; the file is kept while the feature is off.
               "calendar.db",
@@ -669,7 +669,11 @@ SOURCE_DBS = ("memory.db", CHAT_HISTORY_DB, "schedule.db", "feedback.db", "corre
               # check scanned backend/ and never the base-only modules. It
               # holds what Atlas recorded about the owner's world, so it is
               # carried. A PC without the file simply has nothing to copy.
-              "knowledge_graph.db")
+              "knowledge_graph.db",
+              # Which companies were asked to delete the owner's data, and what
+              # came back (2026-12-23). Left out until the tool began writing it;
+              # it has since. It lives in privacy/ and travels under db/privacy/.
+              "tracker.db")
 
 
 #: How long a snapshot/table-count connection waits for a lock before giving
@@ -755,6 +759,10 @@ NOT_BACKED_UP = {
     "documents-index.db": "derived word index; rebuilt from the folders on the next search",
     "vault-meaning.db": "derived meaning numbers for the notes; rebuilt from the vault over the next searches",
     "media-index.db": "kept readable speech; excluded so Delete cannot be undone from an older backup",
+    # Screen history (2026-12-12, off by default): the words read off the screen,
+    # kept for at most 30 days. Like the speech index above, a backup would
+    # let a Delete be undone from an older copy, so it is never carried.
+    "screen-history.db": "screen words kept a few days; excluded so Delete cannot be undone from an older backup",
     # The parking lookup's 24-hour cache (2026-10-30, JARVIS-API section 165):
     # public parking prices for an area, re-fetched on the next lookup. It is a
     # local file only (no lane reads it), but its geocode keys DO hold the place
@@ -778,26 +786,6 @@ NOT_BACKED_UP = {
     # be able to see that the name was considered: backing up somebody else's
     # browser key store is exactly what this archive must never do (2026-11-05).
     "key4.db": "not a Jarvis store - Firefox's own key database, named only as a credential target REA refuses",
-    # The personal data removal tool's tracker (2026-11-26, PR 1 of 3):
-    # <settings>/privacy/tracker.db. TWO reasons, and both are written down
-    # because the second one has an owner.
-    #
-    # FIRST, it is a SUBFOLDER: the archive copies `conf / name` as a flat
-    # file, so naming it in SOURCE_DBS today would put a database in the
-    # archive's list that the copy never found - "a backup that says it carries
-    # chats nothing can open" is the failure this module's CHAT_HISTORY_DB key
-    # check already refuses, one database over. `health.db` is the precedent
-    # for the fix: PR 2 gives it a `_medical_db()`-shaped reader and carries it
-    # under `db/privacy/tracker.db`.
-    #
-    # SECOND, and true today: NOTHING WRITES IT YET. PR 1 ships the schema and
-    # the reader; the broker directory and the carded batch sender that fill it
-    # are PR 2. So this exclusion loses nothing while it is in force, and PR 2
-    # - the pull request that starts writing rows the owner would miss - is the
-    # one that must either back it up properly or keep this line with its own
-    # reason. An exclusion with a name attached to it is a decision; a
-    # forgotten database is a bug.
-    "tracker.db": "the data removal tracker is a subfolder store (privacy/tracker.db) and nothing writes it until PR 2, which owns the decision to carry it",
 }
 
 #: Non-SQLite stores under the settings folder that are deliberately NOT
@@ -818,6 +806,8 @@ NOT_BACKED_UP_PATHS = {
     # Like audit.db above it is a security trail rather than memory: a stale one
     # restored beside the chats from an earlier backup would claim deletions the
     # restored history contradicts.
+    "outside-log.jsonl": "the 30-day list of what left this PC (jarvis_outside_log.py): host names and sizes, never content; it ages out by itself and a restored old list would claim connections this install never made",
+    "voice_fixes.enc": "the tap-to-fix word list (jarvis_voice_fixes.py), encrypted with a key in this PC's Credential Manager that a backup does not carry, so a copy could not be opened",
     "purge-audit.jsonl": "a trail of deletions, never content; a stale one would claim deletions the restored history contradicts",
     # The self-awareness change journal (jarvis_quick.py, Wave 8.2, 2026-11-07):
     # a bounded local record (500 rows) of what changed on this PC - keys, old
@@ -848,7 +838,11 @@ NOT_BACKED_UP_PATHS = {
 #: memory_facts.jsonl joined on 2026-12-12: the older fact file the brain map
 #: still reads (jarvis_hud.py FACTS_FILE). The backup check never saw it,
 #: because it scanned backend/ and not the base-only modules.
-SETTINGS_NAMES = ("config.toml", "speed.jsonl", "bench.jsonl", "memory_facts.jsonl")
+#: task-records.jsonl joined on 2026-12-22: how each coding-fix try went
+#: (jarvis_task_limits). No code, titles or file names; it is this PC's own
+#: history, which the "likely or unlikely" words are worked out from.
+SETTINGS_NAMES = ("config.toml", "speed.jsonl", "bench.jsonl", "memory_facts.jsonl",
+                  "task-records.jsonl")
 
 #: The spending limits (2026-12-10). `chatbot/api-money.json` lives in a
 #: SUBFOLDER the settings walk never enters, so it rides under this one exact
@@ -1090,6 +1084,17 @@ def _source_dir() -> Path:
 #: so a restore puts it back inside `medical/` and never beside memory.db.
 MEDICAL_DB = "health.db"
 MEDICAL_ARCHIVE_DB = "medical/health.db"
+
+
+#: The data-removal tracker, the other database with a folder of its own.
+TRACKER_DB = "tracker.db"
+TRACKER_ARCHIVE_DB = "privacy/tracker.db"
+
+
+def _tracker_db() -> Path:
+    """Where jarvis_privacy_removal.py keeps its tracker, under the same folder
+    every other database is read from and restored to."""
+    return _config_dir() / "privacy" / TRACKER_DB
 
 
 def _medical_db() -> Path:
@@ -1822,7 +1827,8 @@ def build_archive() -> tuple:
             medical_key_b64 = None
             chat_key_b64 = None
             for name in SOURCE_DBS:
-                src = _medical_db() if name == MEDICAL_DB else conf / name
+                src = (_medical_db() if name == MEDICAL_DB
+                       else _tracker_db() if name == TRACKER_DB else conf / name)
                 dest = tmp_path / name
                 if name == STUDY_DB:
                     # Sealed words are useless (and a restore of them would
@@ -1883,6 +1889,7 @@ def build_archive() -> tuple:
                 if made:
                     manifest["databases"][name] = _table_counts(dest)
                     arcname = (f"db/{MEDICAL_ARCHIVE_DB}" if name == MEDICAL_DB
+                               else f"db/{TRACKER_ARCHIVE_DB}" if name == TRACKER_DB
                                else f"db/{name}")
                     zf.write(dest, arcname=arcname)
                     if name == STUDY_DB:
@@ -2243,7 +2250,10 @@ def backup_now(folder, *, code: Optional[str] = None) -> dict:
         except OSError:
             pass
         raise
-    _retain(real, keep_name=name)
+    if not manifest.get("excluded_dbs"):
+        # A backup with a database left out never pushes out an older one: that
+        # older file may hold the only copy of what is missing (2026-12-22).
+        _retain(real, keep_name=name)
     return {"name": name, "at": at, "counts": manifest, "recovery_code": made_code,
             "size": dest.stat().st_size}
 
@@ -2765,6 +2775,12 @@ DELETE_LAST_WORDS = {
 }
 
 
+KEPT_OLDER_WORDS = (
+    "Your older backups were NOT deleted. The fresh backup is missing something, so an "
+    "older one may be the only copy of it. Write down the new backup's recovery code now "
+    "- it is shown once.")
+
+
 def delete_older_card(names: list) -> str:
     return "\n".join([
         "Delete your older backups?",
@@ -2819,6 +2835,10 @@ def _delete_older_now(folder: str) -> dict:
     deleted. {"fresh": backup_now's answer, "deleted": n}."""
     fresh = backup_now(folder)
     deleted = 0
+    if (fresh.get("counts") or {}).get("excluded_dbs"):
+        # The fresh one is not whole, so an older file may be the only copy of
+        # what it lacks. Deleting cannot be undone; the owner is told instead.
+        return {"fresh": fresh, "deleted": 0, "kept_older": True}
     for row in list_backups(folder):
         if row["name"] == fresh["name"]:
             continue
@@ -2865,7 +2885,7 @@ def _decide_delete(pid: str, names: list, folder: str, gate: Callable, tier_of: 
     # if a database was left out of it, this "done" sentence says so rather
     # than leaving the owner with a backup they believe is complete.
     warns = manifest_warnings(fresh.get("counts"))
-    message = DELETE_LAST_WORDS["deleted"]
+    message = KEPT_OLDER_WORDS if done.get("kept_older") else DELETE_LAST_WORDS["deleted"]
     if warns:
         message = message + " WARNING: " + "; and ".join(warns) + "."
     _delete_finish(pid, "deleted", deleted=done["deleted"],
@@ -3588,6 +3608,9 @@ def _apply_restore(zip_bytes: bytes) -> dict:
                     # read. `flat=True` would refuse the folder on purpose for
                     # every other database, and is still what runs for them.
                     where = ("databases", _medical_db())
+                elif shown == TRACKER_ARCHIVE_DB:
+                    # Matched exactly too, with its own fixed place.
+                    where = ("databases", _tracker_db())
                 else:
                     where = ("databases", _inside(conf, shown, flat=True))
             elif name.startswith("settings/"):
@@ -3693,6 +3716,15 @@ def _apply_restore(zip_bytes: bytes) -> dict:
             # listed first: cleaned up even if half-written
             staged.append((dest, tmp, is_db, group, shown))
             tmp.write_bytes(data)
+            if is_db or group in ("settings_files", "notes_files"):
+                # On the disk before it takes a real file's name, so a power cut
+                # cannot leave the owner's data as an empty file. A folder that
+                # refuses fsync (some network shares) must not stop a restore.
+                try:
+                    with open(tmp, "rb+") as fh:
+                        os.fsync(fh.fileno())
+                except OSError:
+                    pass
     except BaseException as exc:
         _remove_all([t for _d, t, _i, _g, _s in staged])
         raise RestoreError(f"could not prepare the files ({type(exc).__name__})") from exc
@@ -3752,6 +3784,20 @@ def _apply_restore(zip_bytes: bytes) -> dict:
             if history_refused and is_db and dest.name == CHAT_HISTORY_DB:
                 # Refused just above: the live file (and its key) is untouched.
                 continue
+            if is_db:
+                # The old write log goes BEFORE the new database arrives. SQLite
+                # replays any -wal it finds beside a database, so a power cut
+                # between the two steps, taken the other way round, wrote the old
+                # rows over the restored ones and still passed its own check.
+                sides = [dest.parent / (dest.name + suffix) for suffix in ("-wal", "-shm")]
+                for side in sides:
+                    if side.exists():
+                        moved = dest.parent / f".{side.name}.{tag}.old"
+                        shutil.copyfile(side, moved)
+                        aside.append((side, moved))
+                _fold_in_wal(dest)
+                for side in sides:
+                    side.unlink(missing_ok=True)
             old = None
             if dest.exists():
                 old = dest.parent / f".{dest.name}.{tag}.old"
@@ -3760,14 +3806,6 @@ def _apply_restore(zip_bytes: bytes) -> dict:
             os.replace(tmp, dest)
             if shown:
                 done[group].append(shown)
-            if is_db:
-                for suffix in ("-wal", "-shm"):
-                    side = dest.parent / (dest.name + suffix)
-                    if side.exists():
-                        moved = dest.parent / f".{side.name}.{tag}.old"
-                        shutil.copyfile(side, moved)
-                        aside.append((side, moved))
-                        side.unlink()
     except BaseException as exc:
         problems = _put_back(swapped, aside)
         _remove_all([t for _d, t, _i, _g, _s in staged])
@@ -3856,6 +3894,23 @@ def _apply_restore(zip_bytes: bytes) -> dict:
     elif applied["voice_needs_re_enrolment"]:
         applied["voice_note"] = VOICE_REENROL_NOTE
     return applied
+
+
+def _fold_in_wal(path: Path) -> None:
+    """Best effort: move what is in a database's -wal into the database itself,
+    so the live file is whole on its own once the -wal is taken away. A file
+    that cannot be opened is left for the caller, which keeps a copy of both."""
+    if not path.is_file():
+        return
+    try:
+        import jarvis_sqlite
+        conn = jarvis_sqlite.connect(str(path), timeout=2)
+        try:
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        finally:
+            conn.close()
+    except Exception:                              # noqa: BLE001 - best effort
+        pass
 
 
 def _remove_all(paths) -> None:

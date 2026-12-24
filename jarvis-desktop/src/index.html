@@ -25,11 +25,15 @@
         /* private mode, cleared site data - the default theme is correct */
       }
       /* The glass look (glass-look.js): this computer's own choice, painted
-         before first paint like the theme. Off unless it says "full" or "lite". */
+         before first paint like the theme. On unless it says "off" (2026-12-24). */
       try {
         var glassLook = localStorage.getItem("jarvis.glass");
-        if (glassLook === "full" || glassLook === "lite") {
-          document.documentElement.setAttribute("data-glass", glassLook);
+        if (glassLook !== "off") {
+          document.documentElement.setAttribute("data-glass", "on");
+          var glassLevel = localStorage.getItem("jarvis.glassLevel");
+          if (glassLevel === "low" || glassLevel === "high") {
+            document.documentElement.setAttribute("data-glass-level", glassLevel);
+          }
         }
       } catch (e) {
         /* private mode, cleared site data - solid panels are correct */
@@ -38,7 +42,13 @@
     <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="glass.css" />
+    <link rel="stylesheet" href="switches.css" />
     <script type="module" src="glass-follow.js"></script>
+    <script type="module" src="switches-on.js"></script>
+    <link rel="stylesheet" href="motion.css" />
+    <script type="module" src="motion-on.js"></script>
+    <link rel="stylesheet" href="font-choice.css" />
+    <script type="module" src="font-choice.js"></script>
   </head>
   <body>
     <!--
@@ -526,6 +536,9 @@
            never grow past the window's 720px clamp and hide the Approve and
            Deny buttons below the cut. -->
       <div class="stack" id="stack">
+        <!-- Tap a wrong word after Dictate (tap-words.js). In the stack, so the
+             window grows for it: the bar's own two rows stay 80px tall. -->
+        <div class="heard-words" id="heard-words" role="group" aria-label="Words Atlas heard" hidden></div>
         <!-- The file's own line, directly under the bar: while a file waits,
              its name, size and "Read on your PC." plus the HUD's two warnings;
              after a refusal, the HUD's own sentence saying why nothing was
@@ -639,6 +652,9 @@
             <button id="watch-stop" class="text-button" type="button" hidden>Stop watching</button>
           </div>
         </section>
+        <!-- Watching a video together (watch-along.js): while Atlas follows a
+             video's captions this says so, with Stop. The words are the PC's. -->
+        <section class="watch-strip" id="watch-along-strip" hidden aria-label="Watching a video together"></section>
         <!-- The marker for a chat the PC itself made temporary (a game or
              role-play). The bar no longer offers temporary chat as a mode
              (owner, 2026-10-27), so this strip is only ever the PC's own
@@ -687,6 +703,14 @@
         <div class="lockdown-strip" id="lockdown-strip" role="status" hidden>
           <strong class="lockdown-label">Lockdown is on</strong>
           <span class="lockdown-line">Everything that would leave this PC asks you first, and anything that runs by itself has stopped. To turn it off: Settings, What asks first.</span>
+        </div>
+
+        <!-- Trusted mode (2026-12-23, backend jarvis_trusted.py): the PC's own
+             line while the hour is open, then its summary until dismissed. -->
+        <div class="lockdown-strip" id="trusted-strip" role="status" hidden>
+          <strong class="lockdown-label">Trusted mode</strong>
+          <span class="lockdown-line" id="trusted-line" style="white-space: pre-line"></span>
+          <button type="button" id="trusted-dismiss" hidden>OK</button>
         </div>
 
         <div class="attachments" id="attachments" hidden>
@@ -856,6 +880,23 @@
              whenever there is nothing to say. -->
         <p class="progress-line" id="progress-line" hidden></p>
 
+        <!-- A long task as plain-words steps (task-steps.js), with the old
+             tool log under "Details". In the page's own flow, above the
+             approval card, so it can never cover it. -->
+        <section class="task-steps" id="task-steps" aria-label="Task steps" hidden>
+          <div class="steps-head">
+            <h3 class="steps-title"></h3>
+            <span class="steps-count"></span>
+          </div>
+          <ul class="steps-rows"></ul>
+          <p class="steps-changed" hidden></p>
+          <p class="steps-problem" hidden></p>
+          <details class="steps-details" hidden>
+            <summary>Details</summary>
+            <ul></ul>
+          </details>
+        </section>
+
         <!-- Pause/stop/inject a task already running - docs/AUTONOMY-
              PROPOSALS.md §3d. Mirrors the widget's #task-controls exactly,
              including its honesty rule: Pause/Resume swap only on the
@@ -941,7 +982,7 @@
             <div class="approval-title">
               <!-- One card on every screen (card-words.js): the label, then
                    the PC's own title for it - never the code name. -->
-              <span class="approval-kicker" id="approval-kicker">Needs your OK</span>
+              <span class="needs-yes"><svg class="needs-yes-hand" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9V3.5M7.5 8V2.5M10 8V3M12.5 9V4.5M3 7l2 2M12.5 9c0 3-1.8 5-4.3 5S5 12.2 3 7"/></svg><span id="approval-kicker">Needs your yes</span></span>
               <strong id="approval-action">Atlas is asking for your approval</strong>
             </div>
             <!-- Which of how many. Answering one and having the next appear
@@ -1071,6 +1112,9 @@
         </section>
 
         <!-- ── Answer card ───────────────────────────────────────────────── -->
+        <!-- Messages spoken while Atlas was busy (main.js, the mic while busy). -->
+        <section class="mic-queue" id="mic-queue" hidden aria-label="Waiting to send"></section>
+
         <section class="card" id="card" hidden>
           <header class="card-head">
             <span class="card-status" id="card-status">
@@ -1102,6 +1146,13 @@
                  in Settings), a chat carried on from History, a
                  chat deleted elsewhere (main.js showChatNote). -->
             <p class="chat-note" id="chat-note" hidden></p>
+            <!-- "How full is this chat" (2026-12-13; chat-fullness.js): one
+                 line once the chat is half full, counted from this window's
+                 own history, and near the end a way to start fresh carrying a
+                 short summary. Settings -> A new conversation starts after
+                 has its switch. -->
+            <p class="chat-note chat-fullness" id="chat-fullness" hidden></p>
+            <button class="text-button" type="button" id="fresh-summary" hidden>Start fresh with a summary</button>
             <!-- What Atlas is working on, its time left, what it finished
                  lately with "See more", and side questions asked while a task
                  runs (task-progress.js, fed by the PC's own /api/task list
@@ -1195,6 +1246,23 @@
                       aria-expanded="false" aria-controls="answer-used-list"></button>
               <div class="answer-used-list" id="answer-used-list" hidden></div>
             </div>
+            <!-- The job card (2026-12-19, job-card.js): what the PC is doing
+                 for a long answer, in its own words, then "Done · took 48 s".
+                 Off by default; no buttons - Stop is the bar's own. -->
+            <div class="job-card" id="job-card" role="status" hidden>
+              <p class="job-card-title"></p>
+              <div class="job-card-bar" hidden><span></span></div>
+              <p class="job-card-meta"></p>
+            </div>
+            <!-- Steps under answers (2026-12-19, answer-steps.js): the
+                 tools Atlas used for this answer, by name only. Off by
+                 default; hidden when no tool was used. -->
+            <div class="answer-used answer-steps" id="answer-steps" hidden>
+              <p class="answer-used-title">What Atlas did</p>
+              <ul class="answer-steps-rows"></ul>
+            </div>
+            <!-- Tokens and speed (answer-usage.js): off by default. -->
+            <p class="answer-used" id="answer-usage" hidden></p>
             <!-- "Where this came from" (feasibility I42/I132): the notes,
                  wiki pages, web results and files this answer actually
                  read, by reference, plus the quote check - fetched by
@@ -1213,6 +1281,21 @@
                  net/CloudOffer.kt, word for word. -->
             <!-- "Which one?" (2026-12-03): main.js paintChoices. -->
             <div class="answer-choices" id="answer-choices" hidden></div>
+            <!-- When Atlas speaks up by itself (offers.js, 2026-12-24): one
+                 quiet line a few seconds after an answer, at most one a day.
+                 Its buttons only type words into this chat. -->
+            <section class="atlas-offer" id="atlas-offer" role="status" aria-label="Atlas has a question" hidden>
+              <p id="atlas-offer-line"></p>
+              <div class="atlas-offer-row" id="atlas-offer-row"></div>
+            </section>
+            <!-- "Think harder and try again" (2026-12-12): the local second
+                 try, shown under an answer that failed its quick check, once
+                 per question and before any cloud offer. The same model on
+                 this PC, asked to think first; nothing leaves. Same words as
+                 the phone's net/CloudCheck.kt THINK_AGAIN. -->
+            <div class="answer-cloud-offer" id="answer-think-again" hidden>
+              <button class="text-button" type="button" id="think-again-try">Think harder and try again</button>
+            </div>
             <div class="answer-cloud-offer" id="answer-cloud-offer" hidden>
               <p class="answer-cloud-offer-label">A cloud model could give this one a second look.</p>
               <button class="text-button" type="button" id="cloud-offer-try">Try the cloud model</button>
@@ -1309,7 +1392,6 @@
 
     <script type="module" src="main.js"></script>
     <script type="module" src="focus-presets-bar.js"></script>
-    <script type="module" src="ability-tips-bar.js"></script>
     <script type="module" src="preset-loading-bar.js"></script>
   </body>
 </html>

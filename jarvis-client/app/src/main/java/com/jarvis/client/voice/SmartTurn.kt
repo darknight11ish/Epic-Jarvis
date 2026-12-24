@@ -293,10 +293,20 @@ class TurnEnd(
     var heardSpeech = false
         private set
 
+    /**
+     * How many pushed steps were speech, ever. Live's "start working early"
+     * (2026-12-14) reads it twice - when a draft is sent and when the turn
+     * ends - and the same number both times means nothing was said after the
+     * draft, so the draft IS the turn.
+     */
+    var voicedSteps = 0
+        private set
+
     fun push(level: Float, seconds: Float): Step {
         elapsed += seconds
         val voiced = level >= WakeClip.EndOfSpeech.threshold(floor)
         if (voiced) {
+            voicedSteps++
             heardSpeech = true
             quietFor = 0f
             askedThisPause = false

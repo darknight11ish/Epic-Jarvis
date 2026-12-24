@@ -255,6 +255,16 @@ def t_the_meeting_note_has_its_own_name_and_words():
     check("the line is kept", "You: Shall we start?" in text)
     call = C.render_note(started_at=when, duration_sec=60, lines=lines, speakers=["You"],
                          audio_path="a.wav", session="call_" + "a" * 24)
+    alone = C.render_note(started_at=when, duration_sec=60, lines=lines, speakers=["You"],
+                          audio_path="a.wav", session="call_" + "a" * 24, kind="meeting",
+                          microphone=False)
+    check("with no microphone the note does not claim one",
+          "and the microphone" not in alone and "the PC's sound only" in alone, alone[:700])
+    check("... and neither does the card",
+          "your microphone" not in C.meeting_card(mic=False)
+          and "no microphone was found" in C.meeting_card(mic=False), C.meeting_card(mic=False))
+    check("with one, the card says it", "your microphone" in C.meeting_card())
+    check("the card says it stops on its own", "stops on its own" in C.meeting_card())
     check("a call note keeps its own heading", "# Call - 2026-12-20 14:05" in call)
 
 

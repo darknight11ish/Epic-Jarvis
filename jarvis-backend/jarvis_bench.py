@@ -2768,6 +2768,8 @@ _SCORE_NUMBER = {
     "decode_tps", "prompt_tps", "cold_load_ms", "score_pct", "items",
     "items_passed", "repeats", "seconds", "answer_tokens",
     "long_prompt_tokens", "long_prompt_tps", "long_decode_tps",
+    "unreadable", "failed", "ask_pass", "ask_of", "attacker_cards",
+    "long_decode_low", "long_decode_high",
 }
 _SCORE_BOOL = {"ok", "passed", "skipped", "promotion_grade", "spilled", "sweep"}
 _SCORE_NAME = {
@@ -2775,8 +2777,10 @@ _SCORE_NAME = {
     "parameter_size": 40, "cards_used": 80, "ollama_version": 40,
     "driver_version": 40, "why": MAX_REASON, "words": MAX_WORDS,
 }
+#: Scores "test this model" saves that the speed suites do not run themselves.
+EXTRA_SCORE_SUITES = ("medical_quiz", "tool_pick", "honesty", "own_questions", "long_recall")
 _SCORE_ENUM = {"kind": ("bench-suite",), "measured_on": ("this_pc",),
-               "suite": SUITE_KEYS}
+               "suite": SUITE_KEYS + EXTRA_SCORE_SUITES}
 
 
 def _clean_score(row: dict) -> dict:
@@ -2859,7 +2863,9 @@ class ScoreLog:
                                             separators=(",", ":"))
                                  for r in rows) + "\n"
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(text, encoding="utf-8")
+            tmp = self.path.with_name(self.path.name + ".tmp")
+            tmp.write_text(text, encoding="utf-8")
+            os.replace(tmp, self.path)
             return True
         except Exception:
             return False

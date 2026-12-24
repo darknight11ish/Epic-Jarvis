@@ -64,6 +64,10 @@ list models this PC does not have - PC-only. The
 phone's existing model routes (`/api/models/install`, `/api/models/switch`) are
 untouched.
 
+CHANGED 2026-12-23 (the owner lifted the rule): the check and the
+recommendations read answer a paired phone too, so none of these is PC-only
+any more. Nothing downloads without the install card.
+
 WHERE THE NETWORK COMES FROM - the repo's existing capability, not a new key.
 
 `/api/models/check` calls `jarvis_models.discover()`, the model manager's own
@@ -234,7 +238,9 @@ GET_PATHS = (PATH_RECOMMENDATIONS, PATH_RESOURCES, PATH_MEASURED)
 #: The two reads a paired phone may make (2026-12-12): what is loaded now and
 #: what benchmarks already measured. Neither lists a model this PC does not
 #: already have, so neither is a catalogue; every other route stays PC-only.
-PHONE_READABLE = (PATH_RESOURCES, PATH_MEASURED)
+# Since 2026-12-23 (the owner: the phone may browse the model list) the
+# recommendations read and the Hugging Face check answer a paired phone too.
+PHONE_READABLE = (PATH_RESOURCES, PATH_MEASURED, PATH_RECOMMENDATIONS)
 #: The three POSTs a paired phone may make too (2026-12-12, the owner's ask
 #: for full parity "where it makes sense"): the preset suggestions, the
 #: owner's opinion on them, and a benchmark of a model ALREADY installed.
@@ -244,7 +250,7 @@ PHONE_READABLE = (PATH_RESOURCES, PATH_MEASURED)
 #: preset itself still goes through the carded `/api/work/apply`). The Hugging
 #: Face check and the advisor's recommendations, which DO list models this PC
 #: does not have, stay PC-only under the owner's no-catalogue rule.
-PHONE_POSTS = (PATH_BENCHMARK, PATH_PRESET_RECOMMEND, PATH_OPINION)
+PHONE_POSTS = (PATH_BENCHMARK, PATH_PRESET_RECOMMEND, PATH_OPINION, PATH_CHECK)
 POST_PATHS = (PATH_CHECK, PATH_BENCHMARK, PATH_PRESET_RECOMMEND, PATH_OPINION)
 
 #: The EXISTING carded routes recommendations point AT, never through. Named
@@ -1785,6 +1791,15 @@ def install(handler_cls, *, origin_ok, token_ok, read_body,
     do_POST._jarvis_model_recommendations = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
+    # Model disk space and removal (jarvis_model_disk.py, 2026-12-21) is served
+    # by chaining it here, so no new patch is needed. A PC without that module
+    # keeps every route above.
+    try:
+        import jarvis_model_disk
+        print(jarvis_model_disk.install(handler_cls, origin_ok=origin_ok,
+                                        token_ok=token_ok, read_body=read_body))
+    except Exception as exc:                                # noqa: BLE001
+        print(f"  models     disk view unavailable ({type(exc).__name__})")
     return ("  models     recommendations ready at /api/models/recommendations, "
             "/api/models/resources and /api/models/measured (the last two, "
             "the preset suggestions and a benchmark usable from a paired phone)")

@@ -500,8 +500,11 @@ def t_the_animals_keep_their_voices_by_name_and_never_sky():
           all(r["speaker"] not in ("af_sky", "am_adam") for r in V.FACE_VOICES.values()))
     reset("v019", face_voice=True)
     show_face(V._config_dir(), "seaotter")
-    check("on the old pack the same names are the old numbers (3, 6, 1, 2, 7 as before)",
-          [K.sid_of("v019", r["speaker"]) for r in V.FACE_VOICES.values()] == [1, 2, 3, 6, 7])
+    check("on the old pack the same names are the old numbers (the first five as before)",
+          [K.sid_of("v019", r["speaker"]) for r in V.FACE_VOICES.values()] == [
+              1, 2, 3, 6, 7, 8, 10, 0, 9,
+              # (The fifteen characters, 2026-12-24.)
+              9, 7, 6, 10, 2, 9, 6, 10, 6, 6, 8, 7, 3, 9, 2])
     d = reset("v1", face_voice=True)
     code, out = V.set_face_animal({"face": "redpanda", "speaker": "am_fenrir", "semitones": 1.0,
                                    "pace": "normal"})

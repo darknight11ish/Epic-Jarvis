@@ -114,9 +114,10 @@ def t_hide_it_is_still_an_option():
 def t_home_still_hides_it_when_asked():
     """The row is drawn from the setting, and the swipe still opens it."""
     check("Home shows the row when the setting says so, or when it was swiped open",
-          "val navShown = state.navAlwaysShown || navOpen" in HOME)
+          "val navPinned = state.navAlwaysShown && !shortScreen" in HOME
+          and "val navShown = navPinned || navOpen" in HOME)
     check("... and the swipe/tap toggle is still wired when it is hidden",
-          "onNavToggle = if (state.navAlwaysShown) null else" in HOME)
+          "onNavToggle = if (navPinned) null else" in HOME)
 
 
 def t_the_jvm_test_pins_the_same_two_things():

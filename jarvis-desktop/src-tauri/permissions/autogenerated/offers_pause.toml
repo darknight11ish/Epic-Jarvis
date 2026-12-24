@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-offers-pause"
+description = "Enables the offers_pause command without any pre-configured scope."
+commands.allow = ["offers_pause"]
+
+[[permission]]
+identifier = "deny-offers-pause"
+description = "Denies the offers_pause command without any pre-configured scope."
+commands.deny = ["offers_pause"]

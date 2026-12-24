@@ -25,6 +25,15 @@ WHAT ONE PRESS DOES (POST /api/stop_all)
 It answers what it stopped, in plain sentences, and "Nothing was running"
 when there was nothing.
 
+A SMALLER STOP FOR A SPOKEN "STOP" (2026-12-15)
+
+    stop_work(), or the route with the body {"scope": "work"}, does only 1
+    and 2 above and closes the headless browser (WORK_STOPPERS). It never
+    ends focus, Live or screen watching: a bare "stop" is too short to check
+    the owner's voice, and the TV can say it. jarvis_speech asks it when the
+    stop word is heard and work_running() is true ([voice]
+    stop_word_ends_work, on unless set false).
+
 WHAT IT NEVER DOES
 
     - It never approves, denies or answers an approval card. A card that is
@@ -240,6 +249,17 @@ def stop_all(by: str = "", *, task_control=None) -> dict:
             continue
         if said:
             stopped.append(said)
+    # Approved GitHub plans and trusted mode end too: a stop only ever makes
+    # Atlas do less.
+    try:
+        import jarvis_trusted
+        if jarvis_trusted.end_plans("you pressed Stop everything"):
+            stopped.append("The GitHub plan you approved is ended.")
+        if jarvis_trusted.status().get("on"):
+            jarvis_trusted.stop()
+            stopped.append("Trusted mode is off.")
+    except Exception:                                       # noqa: BLE001
+        pass
     if stopped:
         message = "Stopped everything. " + " ".join(stopped)
     else:
@@ -254,6 +274,124 @@ def stop_all(by: str = "", *, task_control=None) -> dict:
     # Counts only: never a stopper's words (a focus session's could name an app).
     _audit({"by": by, "stopped": len(stopped), "problems": len(problems)})
     return out
+
+
+# ------------------------------------------- a bare spoken "stop" (2026-12-15)
+#
+# The owner asked (2026-12-15) for "Stop" to be heard ALWAYS - without "Hey
+# Atlas" first - and to act "even mid-answer or mid-task". The stop-word model
+# (jarvis_wakeword.spot_stop) already heard a bare "stop", but it only
+# silenced the reply being spoken. stop_work() is what it now also does.
+#
+# NARROWER THAN stop_all(), ON PURPOSE. A bare "stop" needs no voice check (it
+# is too short to check: about half a second, where the check needs two), so
+# the television or someone else in the room can say it. So it ends only
+# Atlas's OWN WORK - the running task, the tools of the answer being written,
+# and the windowless browser such a task drives - and none of the things the
+# owner turned on as a mode: a focus session, Atlas Live and screen watching
+# keep going (they are on _stoppers too, and stop_all() still ends them). The
+# worst a wrong "stop" can do is end a task early; a task's steps already done
+# stay done, as with the Stop button.
+#
+# "Hey Atlas, stop" is unchanged: that sentence passes the voice check and
+# still means Stop everything (jarvis_quick._STOP_EVERYTHING).
+
+#: The registered stoppers a bare "stop" also calls: work a task drives, not a
+#: mode the owner turned on. Everything else registered is left alone.
+WORK_STOPPERS = ("headless_browser",)
+
+#: The sentence a bare "stop" answers when it ended something. The parts that
+#: follow are stop_all()'s own sentences.
+STOPPED_WORK = "Stopped."
+
+
+def _task_running(tc) -> bool:
+    if tc is None:
+        return False
+    try:
+        return bool(tc.running())
+    except Exception:
+        return False
+
+
+def work_running(*, task_control=None) -> bool:
+    """True while there is work a bare "stop" would end: an answer being
+    written, or a task running. Read only; asks nothing to stop."""
+    with _lock:
+        if _turns:
+            return True
+    return _task_running(task_control if task_control is not None else _task_control())
+
+
+def stop_work(by: str = "", *, task_control=None) -> dict:
+    """What a bare spoken "stop" ends: the running task and the answer being
+    written (its tools), plus WORK_STOPPERS. Never a focus session, Live or
+    screen watching. Never raises, never approves, never starts anything.
+
+    The answer has stop_all()'s shape, plus `"scope": "work"`."""
+    global _generation
+    with _lock:
+        _generation += 1
+        turns = _turns
+        stoppers = [(n, f) for n, f in _stoppers.items() if n in WORK_STOPPERS]
+    stopped, problems = _stop_tasks(task_control if task_control is not None
+                                    else _task_control(), by)
+    if turns:
+        stopped.append("The answer being written now uses no more tools, even if you "
+                       "approve a card it raised.")
+    for name, fn in stoppers:
+        try:
+            said = _say(fn())
+        except Exception as exc:
+            problems.append(f"{name} could not be stopped ({type(exc).__name__}).")
+            continue
+        if said:
+            stopped.append(said)
+    message = (STOPPED_WORK + " " + " ".join(stopped)) if stopped else NOTHING
+    if problems:
+        message += " " + " ".join(problems)
+    out = {"ok": True, "scope": "work", "stopped": stopped, "problems": problems,
+           "message": message, "at": time.time()}
+    with _lock:
+        _last.clear()
+        _last.update(out)
+    _audit({"by": by, "scope": "work", "stopped": len(stopped), "problems": len(problems)})
+    return out
+
+
+def _scope(raw) -> str:
+    """"work" when the request body is JSON saying {"scope": "work"}; "spoken"
+    when it also says "spoken": true (the phone heard a bare "stop"); else ""
+    (Stop everything, as it always was - an empty or unreadable body too)."""
+    if isinstance(raw, (bytes, bytearray)):
+        raw = bytes(raw).decode("utf-8", "replace")
+    if not isinstance(raw, str) or "scope" not in raw:
+        return ""
+    try:
+        import json
+        body = json.loads(raw)
+    except Exception:
+        return ""
+    if not isinstance(body, dict) or body.get("scope") != "work":
+        return ""
+    return "spoken" if body.get("spoken") is True else "work"
+
+
+def _spoken_stop_on() -> bool:
+    """[voice] stop_word_ends_work, read where jarvis_speech reads it, so the
+    phone's spoken "stop" obeys the same switch as the PC's own microphone.
+    On when jarvis_speech cannot be asked."""
+    try:
+        import jarvis_speech
+        return bool(jarvis_speech._stop_ends_work_on())
+    except Exception:
+        return True
+
+
+def spoken_stop_off() -> dict:
+    """The answer to a spoken "stop" while the switch is off: nothing stopped."""
+    return {"ok": True, "scope": "work", "off": True, "stopped": [], "problems": [],
+            "message": NOTHING, "at": int(time.time())}
 
 
 def last() -> Optional[dict]:
@@ -289,13 +427,21 @@ def install(handler_cls, *, origin_ok, token_ok, read_body=None) -> str:
                 return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
         except Exception:
             return self._send(401, {"error": "bad or missing X-Jarvis-Token"})
+        scope = ""
         if read_body is not None:
             try:
-                read_body(self)      # the body means nothing; read so the socket is clean
+                # Read so the socket is clean. An empty body is Stop
+                # everything, as before; {"scope": "work"} (since 2026-12-15)
+                # is the phone's bare spoken "stop" - stop_work() above.
+                scope = _scope(read_body(self))
             except Exception:
-                pass
+                scope = ""
         host = str((getattr(self, "client_address", None) or ("",))[0])
         by = "this PC" if host in ("127.0.0.1", "::1") else "another device"
+        if scope == "spoken" and not _spoken_stop_on():
+            return self._send(200, spoken_stop_off())
+        if scope in ("work", "spoken"):
+            return self._send(200, stop_work(by + ", a spoken stop"))
         return self._send(200, stop_all(by))
 
     do_POST._jarvis_stop_all = True

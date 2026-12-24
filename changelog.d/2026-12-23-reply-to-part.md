@@ -1,0 +1,1 @@
+- **Reply to one part.** On the PC, select words in an answer and press "Reply to this part"; on the phone, press "Reply to part" under an answer and pick a paragraph. It is quoted into the box for you to add your question, and counts as pasted text, not your own words.

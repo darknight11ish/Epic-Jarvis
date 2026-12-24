@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -84,7 +83,7 @@ fun SecurityScreen(
         }
         onSectionConsumed()
     }
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         TopBar("Security", onBack, subtitle = "Lock and fingerprint, on this phone only")
 
         LazyColumn(
@@ -125,7 +124,7 @@ fun SecurityScreen(
                     Plate {
                         SwitchRow(
                             title = "Lock Atlas",
-                            detail = "Opening Jarvis needs your fingerprint or phone PIN.",
+                            detail = "Opening Atlas needs your fingerprint or phone PIN.",
                             checked = security.appLock,
                             enabled = !busy,
                             onChange = { onChange(security.copy(appLock = it)) },
@@ -250,6 +249,29 @@ fun SecurityScreen(
                 LookSection(security, busy, onChange)
             }
 
+            // The headphone button (the owner, 2026-12-22): off by default,
+            // and turning it on asks for the fingerprint or PIN.
+            item(key = "headset-live") {
+                Section("Headphone button") {
+                    Plate {
+                        SwitchRow(
+                            title = com.jarvis.client.voice.HeadsetStart.TITLE,
+                            big = true,
+                            detail = com.jarvis.client.voice.HeadsetStart.DETAIL,
+                            checked = security.headsetStartsLive,
+                            enabled = !busy,
+                            onChange = { onChange(security.copy(headsetStartsLive = it)) },
+                        )
+                        Gap(6)
+                        Text(
+                            com.jarvis.client.voice.HeadsetStart.APP_LOCK_NOTE,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textLo,
+                        )
+                    }
+                }
+            }
+
             item(key = "method") {
                 Section("What counts as you") {
                     Plate {
@@ -308,12 +330,12 @@ fun LockedScreen(
 ) {
     val chrome = LocalChrome.current
     Column(
-        modifier.fillMaxSize().glassPage(chrome).padding(24.dp),
+        modifier.fillMaxSize().background(chrome.surface0).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "Jarvis is locked",
+            "Atlas is locked",
             style = MaterialTheme.typography.titleLarge,
             color = chrome.textHi,
             modifier = Modifier.semantics { heading() },

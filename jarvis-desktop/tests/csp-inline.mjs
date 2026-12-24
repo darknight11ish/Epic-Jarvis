@@ -48,6 +48,7 @@ const ALLOWED_INLINE = {
   "live-badge.html": 1,
   "onboarding.html": 2,
   "progress-box.html": 0,
+  "show-where.html": 0,
   "settings.html": 1,
   "watch-badge.html": 1,
   "widget.html": 1,
@@ -108,6 +109,13 @@ const HUD_FILES = ["jarvis_hud.html", "jarvis-backend/jarvis_hud.html"];
  *  the escapers or be listed in `exprs` exactly. Keyed by file + value, never
  *  by line number. */
 const SAFE_HTML_SITES = [
+  {
+    file: "faces.html",
+    rhs: /^LIFE\.was\b/,
+    exprs: [],
+    why: "LIFE.was is JarvisScene.crew()'s SVG (face-scene.js), built only from " +
+      "numbers, flags and a helper kind checked against JarvisScene.KINDS.",
+  },
   {
     file: "faces.html",
     rhs: /^`<span class="sw"/,

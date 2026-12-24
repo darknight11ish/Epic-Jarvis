@@ -823,6 +823,35 @@ def _config_dir() -> "pathlib.Path":
     return Path(os.environ.get("OPENJARVIS_CONFIG_DIR", Path.home() / ".openjarvis"))
 
 
+def _refuse_test_write(path) -> None:
+    """Raise when a test or probe is about to change the owner's real settings.
+
+    Field test of 2026-12-22: the chat lane on the owner's PC was moved with no
+    card. Most suites never set the marker `jarvis_framework` looks for, so a
+    `test_*.py` program counts too. The running server is neither.
+    """
+    import os
+    import sys
+    if not (os.environ.get("JARVIS_SUITE_RUNNING")
+            or os.path.basename(sys.argv[0] if sys.argv else "").startswith("test_")):
+        return
+    try:
+        import jarvis_framework
+    except ImportError:
+        jarvis_framework = None
+    if not hasattr(jarvis_framework, "is_live_config_path"):
+        # A checkout with no jarvis_framework, or a small stand-in one.
+        live = os.path.normcase(os.path.abspath(
+            os.path.join(os.path.expanduser("~"), ".openjarvis")))
+        got = os.path.normcase(os.path.abspath(os.fspath(path)))
+        if got == live or got.startswith(live + os.sep):
+            raise PermissionError(f"a test tried to change {path}, so nothing was written")
+        return
+    if jarvis_framework.is_live_config_path(path):
+        raise jarvis_framework.LiveConfigWriteRefused(
+            f"a test tried to change {path}, so nothing was written")
+
+
 def _choice_path():
     return _config_dir() / CHOICE_FILE
 
@@ -845,6 +874,7 @@ def _write_choice(preset_id: str) -> bool:
     import json
     try:
         _config_dir().mkdir(parents=True, exist_ok=True)
+        _refuse_test_write(_choice_path())
         tmp = _choice_path().with_suffix(".json.tmp")
         tmp.write_text(json.dumps({"preset": preset_id}, indent=2) + "\n",
                        encoding="utf-8")
@@ -1180,6 +1210,7 @@ def _write_cloud_choice(provider: str) -> bool:
     import json
     try:
         _config_dir().mkdir(parents=True, exist_ok=True)
+        _refuse_test_write(_cloud_choice_path())
         tmp = _cloud_choice_path().with_suffix(".json.tmp")
         tmp.write_text(json.dumps({"provider": str(provider)}, indent=2) + "\n",
                        encoding="utf-8")
@@ -1199,11 +1230,23 @@ def cloud_lanes() -> list:
     """
     if _private_turn():
         return []
+    # Atlas Live's free cloud brain (2026-12-19, the owner's picks): during a
+    # spoken Live turn whose brain is not "local", Live's own lane is the ONLY
+    # cloud lane - never the paid provider chosen here - and the router decides
+    # it at its own gate, after every privacy gate. A broken module reads as
+    # "not a Live cloud turn", which is what this function answered before.
+    try:
+        import jarvis_live_cloud as _lc
+        if _lc.live_lane_offered():
+            return [_lc.LIVE_LANE]
+    except Exception:
+        pass
     return [CLOUD_LANE] if cloud_chosen() else []
 
 
 def _private_turn() -> bool:
-    """Is the turn being served right now a PRIVATE chat? Then no cloud lane
+    """Is the turn being served right now a PRIVATE or INCOGNITO chat
+    (`"temporary": true`, since 2026-12-22)? Then no cloud lane
     exists for it and the standing escalation switch reads as off (A1, field
     run 2026-12-11: `private: true` was answered by the cloud because the
     switch was on). `jarvis_private_chat.is_private(body)` records the reading
@@ -1212,7 +1255,7 @@ def _private_turn() -> bool:
     second lock - and never raises."""
     try:
         import jarvis_private_chat as _pc
-        return bool(_pc.in_private_turn())
+        return bool(_pc.in_private_turn() or _pc.in_incognito_turn())
     except Exception:
         return False
 
@@ -1529,6 +1572,7 @@ def cloud_preset_view() -> dict:
                   "tainted, a picture or your screen never goes - those gates run first and "
                   "answer here. The answer is capped, so a thinking model may return its "
                   "working-out instead of an answer."),
+        "why_model": "",
         "model": "",
         "lane": {"key": CLOUD_PRESET_ID, "card": "", "port": 0,
                  "words": "the cloud"},
@@ -1599,10 +1643,9 @@ def _cloud_card_text(API, provider: str) -> str:
 def _escalate_card_text(API=None) -> str:
     """The ONE card turning the standing switch ON raises.
 
-    In the owner's own words, and naming the provider when one is chosen: he
-    is being asked to let Jarvis spend money and send his words without a
-    per-question yes, so the sentence has to say both, and say what still
-    does NOT go.
+    Names the provider when one is chosen. The switch lets the cloud be
+    OFFERED without the owner asking; nothing goes before the exact words are
+    shown and tapped (2026-12-11), so the card says that, and what never goes.
     """
     provider = cloud_chosen()
     who = "the cloud service you chose"
@@ -1612,12 +1655,13 @@ def _escalate_card_text(API=None) -> str:
             who = _API.PRESETS[provider].company
         except Exception:
             who = "the cloud service you chose"
-    return (f"Jarvis may send a hard question to {who} without asking you first. "
+    return (f"Atlas may offer to send a hard question to {who} on its own. You see "
+            f"the exact words and tap Send it before anything goes. "
             f"A file, a picture, your screen, a conversation that read outside text and "
             f"a question using a listed private word still never leave this PC, and "
             f"the monthly money limit still applies. A personal question written in "
-            f"ordinary words can still be sent, because the private check only knows "
-            f"a list of words.")
+            f"ordinary words can still be offered, because the private check only knows "
+            f"a list of words, so read them before you tap.")
 
 
 def apply_cloud(*, provider="", gate_check=None) -> tuple:
@@ -1721,7 +1765,7 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
             # the card's own words, unchanged.
             CLOUD_ACTION, {"text": words, "costs_money": "cloud",
                            "pid": cloud_chosen()},
-            "let hard questions go to the cloud without asking first")
+            "let Atlas offer hard questions to the cloud on its own")
         if not getattr(verdict, "allowed", False):
             return 200, {"ok": False, "on": now, "changed": False, "card": True,
                          "outcome": str(getattr(verdict, "outcome", "refused")),
@@ -1733,10 +1777,10 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
                                "changed"),
                      "escalate": {"on": now, "why": escalate_why()}}
     return 200, {"ok": True, "on": want, "changed": True, "card": want,
-                 "message": ("Jarvis may now send a hard question to the cloud without "
-                             "asking first. Files, pictures, your screen and questions with a listed "
-                             "private word still stay here; a personal question in "
-                             "ordinary words may not."
+                 "message": ("Atlas may now offer a hard question to the cloud on its own. "
+                             "Nothing goes until you see the exact words and tap Send it. "
+                             "Files, pictures, your screen and questions with a listed "
+                             "private word still stay here."
                              if want else
                              "Jarvis asks before every cloud turn again."),
                  "escalate": {"on": want, "why": escalate_why()}}
@@ -1769,6 +1813,7 @@ def _set_active_url(url: str) -> bool:
         from pathlib import Path
         d = _config_dir(); d.mkdir(parents=True, exist_ok=True)
         f = d / "presets-active-lane.json"
+        _refuse_test_write(f)
         tmp = f.with_suffix(".json.tmp")
         tmp.write_text(json.dumps({"base_url": str(url).rstrip("/")}, indent=2) + "\n",
                        encoding="utf-8")
@@ -1892,27 +1937,29 @@ def _lane_listening(url: str, timeout: float = _POOLED_PROBE_TIMEOUT_S) -> bool:
 
 
 def active_chat_url(default: str = "") -> str:
-    """Q4: the chat lane, with a dead POOLED pointer repaired atomically here.
+    """The lane a chat turn uses, decided without writing anything.
 
-    The HUD patch's `active_ollama_url()` calls this for every chat turn. When
-    `presets-active-lane.json` names the on-demand pooled lane (`_pooled_port()`,
-    11450) and a fast TCP probe shows nothing is listening there, it puts the
-    file back - atomically, through the one setter every lane write uses - to the
-    configured lane (`OLLAMA_URL`, normally 11436) and returns it, so a chat turn
-    answers instead of failing "The local model is not running".
+    A dead pooled pointer (port `_pooled_port()`, 11450, nothing listening)
+    answers with the configured lane (`OLLAMA_URL`). The file is left alone, so
+    the turns go back to the pooled lane as soon as it is up again. And when the
+    applied preset is a pooled one, its lane is up, and the file says otherwise,
+    the pooled lane is used.
 
-    What it deliberately does NOT do: never starts/auto-spawns the pooled server
-    (a status/HUD poll calls this; starting the three-card lane would pause the
-    ordinary lanes and cold-load 13.8 GB inside a poll), never pauses or stops a
-    lane, never asks a model anything, never raises.
+    Field test of 2026-12-22: this used to rewrite the file, so whatever called
+    it at a bad moment moved the owner's chat lane with no card and no way back.
+
+    It never starts or pauses a lane, never asks a model anything, never raises.
     """
     fallback = str(default or "").strip().rstrip("/") or _active_url()
     lane = _persisted_lane_url()
     if not lane:
         return fallback                       # no file / not loopback: today's rule
-    if _port_of_url(lane) == _pooled_port() and not _lane_listening(lane):
-        _set_active_url(fallback)
-        return fallback
+    if _port_of_url(lane) == _pooled_port():
+        return lane if _lane_listening(lane) else fallback
+    if _applied_pooled_mode():
+        pooled = f"http://127.0.0.1:{_pooled_port()}"
+        if _lane_listening(pooled):
+            return pooled
     return lane
 
 
@@ -2095,6 +2142,7 @@ def reconcile_after_restart(*, probe=None, set_active_url=None,
     preset = str(choice() or "")
     cleared = False
     try:
+        _refuse_test_write(_choice_path())
         _choice_path().unlink()
         cleared = True
     except FileNotFoundError:
@@ -2898,6 +2946,7 @@ def restore_from_before(before) -> None:
     if lane and not _set_active_url(lane):
         raise RuntimeError("the chat lane could not be put back")
     try:
+        _refuse_test_write(_choice_path())
         _choice_path().unlink()
     except FileNotFoundError:
         pass
@@ -3562,6 +3611,7 @@ def apply_preset(preset_id, *, provider=None, cloud_gate=None, start_lane=None,
         try:
             if previous_preset is None:
                 try:
+                    _refuse_test_write(_choice_path())
                     _choice_path().unlink()
                 except FileNotFoundError:
                     pass
@@ -3861,9 +3911,25 @@ def usual_load_seconds(p) -> Optional[float]:
     return None
 
 
+#: A load that ran longer than this is announced when it ends: by then the chat
+#: has said "still applying" and the owner has moved on.
+TELL_AFTER_SECONDS = 45.0
+
+
+def _tell_loaded(words: str) -> None:
+    """Say a slow preset load has ended, as a reminder, so both apps notify."""
+    try:
+        import jarvis_schedule as S
+        sched = S.get()
+        sched.add_at("reminder", sched.now() + 2.0, words)
+    except Exception:                                           # noqa: BLE001
+        pass            # the load itself is safe either way
+
+
 class _Loading:
     def __init__(self, preset_id, *, timed: bool):
         self.pid, self.timed, self.ok = str(preset_id or ""), timed, False
+        self.failed = False
 
     def __enter__(self):
         import time
@@ -3878,12 +3944,21 @@ class _Loading:
     def result(self, got) -> None:
         code, body = got
         self.ok = code == 200 and bool((body or {}).get("changed"))
+        # 202 is a card still waiting: nothing has failed yet.
+        self.failed = code not in (200, 202) or (body or {}).get("ok") is False
 
     def __exit__(self, *exc):
         import json
         import time
         started = _LOADING.get("started")
+        title = _LOADING.get("title")
         _LOADING.clear()
+        if started and time.time() - started >= TELL_AFTER_SECONDS:
+            if self.ok:
+                _tell_loaded(f'The "{title}" preset is ready.')
+            elif self.failed or exc[0] is not None:
+                _tell_loaded(f'The "{title}" preset did not load. '
+                             'Ask "is the preset loaded" to hear why.')
         if self.ok and self.timed and started:
             took = round(time.time() - started)
             if took >= 5:       # re-picking what is already loaded is not a load
@@ -3939,6 +4014,26 @@ def _warm_after_apply(got) -> None:
         return
 
 
+def _swap_warm_after_apply(got, previous) -> None:
+    """After a preset really loaded, have the model it is most likely to swap
+    to next read into normal memory in the background (jarvis_swap_warm,
+    2026-12-14): the owner's "keep the waiting model in normal memory so swaps
+    take seconds". It never talks to Ollama and never loads a second model, so
+    his rule "Only one model should run at once. Ever" holds. Best effort:
+    never raises, never delays the apply's answer."""
+    try:
+        code, body = got
+        if code not in (200, 202) or not isinstance(body, dict) or body.get("ok") is not True:
+            return
+        current = choice()
+        if not current:
+            return
+        import jarvis_swap_warm
+        jarvis_swap_warm.after_apply(current, previous or "")
+    except Exception:                            # noqa: BLE001 - a speed-up, never a failure
+        return
+
+
 def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
     """`apply_from_body` with the road named; private on purpose.
 
@@ -3964,6 +4059,7 @@ def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
         saved_code, saved = set_window(body.get("preset"), body.get("context"))
         if saved_code != 200:
             return saved_code, saved
+    previous = choice()
     with _Loading(body.get("preset"), timed=owner_ui) as mark:
         if keep_alive is None:
             got = apply_preset(body.get("preset"), provider=provider,
@@ -3973,7 +4069,59 @@ def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
                             owner_ui=owner_ui, keep_alive=keep_alive)
         mark.result(got)
         _warm_after_apply(got)
+        _swap_warm_after_apply(got, previous)
         return got
+
+
+def apply_for_model_pick(preset_id) -> tuple:
+    """Auto-pick's switch (jarvis_model_pick, 2026-12-13): the uncarded road,
+    approved by the ONE card that turned auto-pick on.
+
+    THE FOURTH LITERAL CALLER OF THE UNCARDED ROAD, and why it is allowed. The
+    owner asked Atlas to move between the 9B and the 26B by itself. Turning
+    `[model_pick] auto` on is a Limits loosening that raises ONE `raise_a_limit`
+    card - the same shape as the start-up preset, whose one card approves its
+    load at every start (`apply_startup_preset`). It is NARROW, and both checks
+    are made here again, never trusted from a caller:
+      * auto-pick must be ON in the owner's file right now;
+      * the preset must be one of the two it moves between (Everyday, the 9B,
+        or General, the 26B) AND the chosen preset must already be one of them,
+        so it can never step into Coding, Medical, the cloud or anything else.
+    Everything else is the click's road unchanged: it ends the previous model
+    first (one preset at a time), reads the lane back, and writes the receipt
+    whose Undo puts the old preset back. `(status, body)`, never raises."""
+    try:
+        import jarvis_model_pick as MP
+    except Exception:                            # noqa: BLE001
+        return 503, {"ok": False, "error": "auto-pick is not part of this Atlas"}
+    pid = current_id(preset_id)
+    if not MP.auto_on():
+        return 409, {"ok": False, "error": "auto-pick is off, so nothing was switched"}
+    if pid not in MP.PAIR or choice() not in MP.PAIR:
+        return 409, {"ok": False,
+                     "error": "auto-pick only moves between Everyday and General"}
+    return _apply_body({"preset": pid}, owner_ui=True)
+
+
+def apply_for_scheduled_mode(preset_id, job_id) -> tuple:
+    """A scheduled mode's preset step (jarvis_scheduled_modes, 2026-12-22):
+    the uncarded road, approved by the ONE card that set the mode up.
+
+    The fifth literal caller of that road, and narrow like auto-pick: checked
+    here again, never trusted from the caller - `job_id` must be a mode that is
+    still on the list, approved and not paused, one of its own steps must name
+    this preset, and the cloud is refused. `(status, body)`, never raises."""
+    pid = current_id(preset_id)
+    try:
+        import jarvis_scheduled_modes as SM
+        listed = pid != "cloud" and SM.mode_names_preset(job_id, pid)
+    except Exception:                            # noqa: BLE001
+        listed = False
+    if not listed:
+        return 409, {"ok": False,
+                     "error": "no approved scheduled mode asks for this preset, so "
+                              "nothing was switched"}
+    return _apply_body({"preset": pid}, owner_ui=True)
 
 
 def install(Handler, *, origin_ok, token_ok, read_body):

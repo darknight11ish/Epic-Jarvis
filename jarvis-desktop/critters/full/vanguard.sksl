@@ -1,0 +1,179 @@
+//@include full/council_frame.sksl
+// THE VANGUARD - from a few hundred years on. A slim suit of petrol-dark
+// shell over copper joints, a smooth helm with one bent line of light for a
+// face, a long split coat that hangs in the air, and a ring that keeps
+// station round the waist. The orb is the ring's core, carried at one side.
+// uFx: x how far the ring has opened, y the ring's turn, z the light in the
+// seams, w the scan line's height (-1 none).
+const int MARCH_STEPS = 56;
+const float ID_SHELL = 1.0;
+const float ID_JOINT = 2.0;
+const float ID_GLASS = 3.0;
+const float ID_RING = 4.0;
+const float ID_COAT = 5.0;
+const float3 SHELL = float3(0.460, 0.480, 0.500);
+const float3 PETROL = float3(0.010, 0.070, 0.090);
+const float3 COPPER = float3(0.420, 0.150, 0.050);
+
+float partHelm(float3 c) {
+    float d = sdEllipsoid(c - float3(0.0, 0.010, 0.010), float3(0.158, 0.215, 0.190));
+    d = smin(d, sdEllipsoid(c - float3(0.0, -0.110, -0.035), float3(0.105, 0.105, 0.130)), 0.05);
+    // A fin swept back over each ear.
+    float3 s = float3(abs(c.x), c.y, c.z);
+    d = smin(d, sdCapsule(s, float3(0.150, 0.000, -0.010), float3(0.172, 0.120, 0.150), 0.017), 0.02);
+    // The face is set a finger deep.
+    return smax(d, -sdEllipsoid(c - float3(0.0, 0.004, -0.180), float3(0.150, 0.118, 0.085)), 0.008);
+}
+float partShell(float3 b) {
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float d = sdEllipsoid(b - float3(0.0, 1.010, -0.005), float3(0.182, 0.165, 0.128 + 0.008 * uFace.w));
+    // A cut under the ribs.
+    d = smax(d, 0.885 + 0.35 * s.x - b.y, 0.012);
+    d = min(d, sdEllipsoid(b - float3(0.0, 0.700, 0.0), float3(0.138, 0.080, 0.108)));
+    // Shoulders that stand a little off the body.
+    d = min(d, smax(sdEllipsoid(s - float3(0.245, 1.105, 0.0), float3(0.088, 0.074, 0.092)), 1.065 - 0.25 * (s.x - 0.245) - b.y, 0.01));
+    // Shins and feet.
+    d = min(d, smax(sdCapsule(s, float3(0.088, 0.400, -0.004), float3(0.094, 0.130, 0.006), 0.062), 0.150 - b.y, 0.01));
+    d = min(d, smax(sdEllipsoid(s - float3(0.098, 0.050, -0.040), float3(0.052, 0.058, 0.125)), 0.020 - b.y, 0.01));
+    // Forearms.
+    float l = sdCapsule(b, mix(uElL, uGripL, 0.16), mix(uElL, uGripL, 0.70), 0.052);
+    return min(d, min(l, sdCapsule(b, mix(uElR, uGripR, 0.16), mix(uElR, uGripR, 0.70), 0.052)));
+}
+float partJoints(float3 b) {
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float d = sdCapsule(b, float3(0.0, 0.74, 0.0), float3(0.0, 0.96, 0.0), 0.096);
+    d = min(d, sdCapsule(b, float3(0.0, 1.10, 0.010), float3(0.0, 1.26, 0.012), 0.058));
+    d = min(d, sdCapsule(s, float3(0.078, 0.680, 0.0), float3(0.088, 0.400, -0.002), 0.058));
+    d = min(d, sdCapsule(s, float3(0.094, 0.170, 0.006), float3(0.094, 0.060, 0.006), 0.034));
+    float l = min(sdCapsule(b, float3(-0.215, 1.080, 0.0), uElL, 0.038), sdCapsule(b, uElL, uGripL, 0.036));
+    l = min(l, min(sdCapsule(b, float3(0.215, 1.080, 0.0), uElR, 0.038), sdCapsule(b, uElR, uGripR, 0.036)));
+    return min(d, min(l, handsAt(b, 1.15, 0.0)));
+}
+float partCoat(float3 b) {
+    // Two long panels behind, hanging in no wind.
+    float u = clamp((b.y - 0.16) / 0.72, 0.0, 1.0);
+    float x = abs(b.x);
+    float z = b.z - 0.105 - 0.085 * sq(1.0 - u) - 0.012 * sin(b.y * 9.0 + uTime * 1.3) * (1.0 - u) + 0.55 * x * x;
+    float w = 0.105 + 0.075 * (1.0 - u);
+    float d = max(abs(z) - 0.008, abs(x - 0.024 - w) - w);
+    return smax(d, max(b.y - 0.900, 0.16 + 0.55 * x - b.y), 0.012) * 0.8;
+}
+float partRing(float3 b) {
+    // Three arcs with a gap between, tilted, not touching anything.
+    float3 q = b - float3(0.0, 0.790, 0.0);
+    q.y += 0.16 * q.x;
+    float R = 0.330 + 0.110 * uFx.x;
+    float a = atan(q.x, q.z) + uFx.y;
+    float k = abs(fract(a * 0.4774648) - 0.5) * 6.2831853 / 3.0;
+    float2 w = float2(abs(length(q.xz) - R) - 0.010, abs(q.y) - 0.022 - 0.012 * uFx.x);
+    float d = min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - 0.005;
+    return max(d, (k - 0.88) * R) * 0.9;
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(partShell(b), min(partJoints(b), partCoat(b)));
+    d = min(d, partRing(b));
+    float h = length(c) - 0.32;
+    if (h < 0.10) h = min(partHelm(c), sdEllipsoid(c - float3(0.0, 0.0, 0.005), float3(0.138, 0.185, 0.176)));
+    return min(min(d, h), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partShell(b), partHelm(c));
+    float id = ID_SHELL;
+    float d = partJoints(b);
+    if (d < best) { best = d; id = ID_JOINT; }
+    d = partCoat(b);
+    if (d < best) { best = d; id = ID_COAT; }
+    d = partRing(b);
+    if (d < best) { best = d; id = ID_RING; }
+    d = sdEllipsoid(c - float3(0.0, 0.0, 0.005), float3(0.138, 0.185, 0.176));
+    if (d < best) { best = d; id = ID_GLASS; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = sdEllipsoid(b - float3(0.0, 0.98, 0.0), float3(0.170, 0.170, 0.115));
+    d = min(d, sdEllipsoid(toHead(p) - HC, float3(0.148, 0.205, 0.175)));
+    return min(d, min(partJoints(b), partRing(b)));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = float2(1e9, -1e9);
+    s = addSphere(s, ro, rd, uNeck + 0.25 * uHeadR1 + 0.03 * uHeadR2, 0.32);
+    s = addSphere(s, ro, rd, uBodyPos + 0.88 * uBodyR1, 0.52 + 0.08 * uFx.x);
+    s = addSphere(s, ro, rd, uBodyPos + 0.36 * uBodyR1, 0.44);
+    s = addSphere(s, ro, rd, uBodyPos + uGripL.x * uBodyR0 + uGripL.y * uBodyR1 + uGripL.z * uBodyR2, 0.15);
+    s = addSphere(s, ro, rd, uBodyPos + uGripR.x * uBodyR0 + uGripR.y * uBodyR1 + uGripR.z * uBodyR2, 0.15);
+    return clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+}
+// The seams that carry light: down the breast, round the shoulder, the shin.
+float seams(float3 b) {
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float d = abs(s.x - 0.058 - 0.55 * max(b.y - 1.020, 0.0));
+    d = b.y > 0.88 && b.y < 1.12 && s.x < 0.16 && b.z < 0.0 ? d : 9.0;
+    if (s.x > 0.18 && b.y > 1.0) d = min(d, abs(b.y - 1.100 - 0.12 * (s.x - 0.245)));
+    if (b.y < 0.42 && b.z < 0.0) d = min(d, max(abs(s.x - 0.091), max(0.170 - b.y, b.y - 0.390)));
+    if (b.y > 0.62 && b.y < 0.78) d = min(d, abs(b.y - 0.735));
+    return d;
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_GLASS) return float4(float3(0.003, 0.010, 0.014), 1.2);
+    if (id == ID_RING) return float4(float3(0.050, 0.060, 0.070), 0.8);
+    if (id == ID_COAT) return float4(mix(PETROL, COPPER, 1.0 - smoothstep(0.004, 0.007, abs(abs(b.x) - 0.034))), 0.35);
+    if (id == ID_JOINT) {
+        float r = 0.5 + 0.5 * sin(pos.y * 210.0);
+        return float4(mix(PETROL * 0.7, COPPER * 0.9, 0.0) * (0.75 + 0.45 * r), 0.45);
+    }
+    float3 a = SHELL;
+    // Petrol panels let into the pale shell, and a copper edge round the face.
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float pan = max(smoothstep(0.003, 0.0, s.x - 0.058 - 0.55 * max(b.y - 1.020, 0.0)) * step(0.86, b.y) * step(b.y, 1.2) * step(b.z, 0.0), step(b.y, 0.79) * step(0.60, b.y));
+    a = mix(a, PETROL, pan * step(c.y, -0.24));
+    if (c.y > -0.24) {
+        a = mix(a, PETROL, smoothstep(0.030, 0.026, abs(c.x)) * step(0.10, c.y));
+        float f = sdEllipsoid(c - float3(0.0, 0.004, -0.180), float3(0.150, 0.118, 0.085));
+        a = mix(a, COPPER, 1.0 - smoothstep(0.003, 0.006, f));
+    }
+    return float4(a, 0.70);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 b = toBody(pos);
+    float px = max(uPx, 0.0025);
+    // A scan passes down the whole figure.
+    float3 o = uFx.w < 0.0 ? float3(0.0) : hot * 0.9 * exp(-sq((b.y - uFx.w) * 26.0));
+    if (id == ID_GLASS) {
+        float3 c = toHead(pos) - HC;
+        if (c.z > -0.06) return o;
+        // The line: it opens to a chevron, dips for worry, flattens to sleep,
+        // and shakes with the voice.
+        float open = 0.5 * (uEyes.x + uEyes.y);
+        float x = c.x - 0.020 * uLook.x;
+        float bend = 0.52 * open * (1.0 + 0.5 * uEyes.z) - 2.6 * uEyes.w;
+        float y = c.y - 0.020 - 0.022 * uLook.y - bend * (abs(x) - 0.040) * -0.62;
+        y += 0.020 * uFace.x * sin(c.x * 110.0 + uTime * 11.7);
+        float d = length(float2(max(abs(x) - 0.078, 0.0), y)) - 0.0042 - 0.0050 * open;
+        o += (mix(hot, float3(1.0), 0.35) * 1.25 * (1.0 - smoothstep(-px, px, d)) + hot * 0.40 * exp(-max(d, 0.0) * 48.0)) * uFace.z;
+        // Two faint marks below: it is a face, not a lamp.
+        float k = length(float2(max(abs(c.x) - 0.012 - 0.020 * uFace.x, 0.0), c.y + 0.088)) - 0.0022;
+        return o + hot * 0.6 * uFace.z * (1.0 - smoothstep(-px, px, k));
+    }
+    if (id == ID_RING) {
+        float3 q = b - float3(0.0, 0.790, 0.0);
+        q.y += 0.16 * q.x;
+        float a = atan(q.x, q.z) + uFx.y;
+        float tick = step(0.5, fract(a * 11.0)) * step(abs(q.y), 0.010);
+        return o + hot * (0.20 + 0.9 * uFx.z) * (tick * 0.8 + 0.5 * (1.0 - smoothstep(0.0, 0.004, abs(abs(q.y) - 0.018))));
+    }
+    if (id == ID_SHELL && toHead(pos).y < 0.0) {
+        float s = seams(b);
+        return o + hot * (0.15 + 0.85 * uFx.z) * ((1.0 - smoothstep(0.0022, 0.0022 + px, s)) + 0.20 * exp(-s * 90.0));
+    }
+    return o;
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.34); }

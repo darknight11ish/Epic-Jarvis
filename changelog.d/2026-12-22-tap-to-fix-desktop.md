@@ -1,0 +1,1 @@
+- **Fix a wrong word after Dictate on the PC.** The words Atlas heard appear under the box: tap one to pick or type the right word. Settings, Voice now has **My words**, where you can add names and forget fixes. The same word fixed twice is then fixed by itself, underlined, and one tap puts it back.

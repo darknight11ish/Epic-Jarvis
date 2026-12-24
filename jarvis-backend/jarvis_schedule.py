@@ -150,6 +150,8 @@ import hashlib
 import importlib
 import json
 import os
+import tempfile
+import sys
 import re
 import sqlite3
 import threading
@@ -424,6 +426,7 @@ _JOB_REPEAT_CARDED = frozenset({"briefing_set"})
 #: conservatively rather than allowed to raise a card nobody counted.
 _JOB_CARDLESS = frozenset({
     "alarm_cancel", "alarm_set", "animal_device", "animal_sky", "animal_switch",
+    "face_color", "face_extra",
     "briefing_cancel", "cloud_honesty", "focus_extend", "focus_lock", "focus_nag",
     "focus_pause", "focus_relief", "focus_research", "focus_resume", "focus_snooze",
     "focus_start", "focus_stop", "hud_edit", "live_idle_set", "lockdown_on",
@@ -960,10 +963,27 @@ KINDS: dict = {}
 #: (not listed in Coming up, tells nobody) that deletes what the owner's keep
 #: time says is due, and the one-off `trash_notice` that carries the day-before
 #: heads-up as a count, never a name.
+#: jarvis_screen_history (2026-12-12): registers no kind; imported here only so its
+#: once-a-minute look starts with the PC when the owner has turned it on (off by
+#: default). Not listed in Coming up, tells nobody.
 KIND_MODULES = ("jarvis_standby_schedule", "jarvis_briefing", "jarvis_tellme", "jarvis_focus",
                 "jarvis_next_time", "jarvis_tidy", "jarvis_today", "jarvis_decks",
                 "jarvis_topics", "jarvis_referee", "jarvis_tag_suggest", "jarvis_quotes",
-                "jarvis_watch", "jarvis_trash", "jarvis_ai_jobs")
+                "jarvis_watch", "jarvis_trash", "jarvis_ai_jobs", "jarvis_screen_history",
+                "jarvis_review_modes", "jarvis_scheduled_modes")
+
+
+def _coaching_hushed(kind: str) -> bool:
+    """Whether the owner's coaching dial quiets this firing (jarvis_coaching.py).
+
+    False whenever the module is missing or a read fails: a broken settings
+    file must never silence a nudge the owner set up, and must never take the
+    loop down."""
+    try:
+        import jarvis_coaching
+        return bool(jarvis_coaching.hushes(kind))
+    except Exception:  # noqa: BLE001 - never stops a firing
+        return False
 
 
 def register_kind(name: str, noun: str, lock_screen: str, *, has_text: bool = False,
@@ -1028,7 +1048,28 @@ def _config_dir() -> Path:
 
 def db_path() -> Path:
     env = os.environ.get("JARVIS_SCHEDULE_DB")
-    return Path(env) if env else _config_dir() / "schedule.db"
+    return Path(env) if env else _not_the_owners(_config_dir() / "schedule.db")
+
+
+_TEST_DB_DIR: Optional[str] = None
+
+
+def _not_the_owners(path: Path) -> Path:
+    """`path`, unless a test is about to use the owner's real schedule: then one
+    in a temporary folder. A suite's own settings variables do not move
+    jarvis_framework's folder, so test timers rang on the owner's PC (field
+    test 2026-12-23)."""
+    global _TEST_DB_DIR
+    if not (os.environ.get("JARVIS_SUITE_RUNNING")
+            or os.path.basename(sys.argv[0] if sys.argv else "").startswith("test_")):
+        return path
+    live = os.path.normcase(os.path.abspath(
+        os.path.join(os.path.expanduser("~"), ".openjarvis")))
+    if not os.path.normcase(os.path.abspath(path)).startswith(live + os.sep):
+        return path
+    if _TEST_DB_DIR is None:
+        _TEST_DB_DIR = tempfile.mkdtemp(prefix="jarvis-test-schedule-")
+    return Path(_TEST_DB_DIR) / "schedule.db"
 
 
 _SCHEMA = """
@@ -1326,6 +1367,10 @@ MAX_TIMES_A_DAY = 8
 #: date instead.
 MAX_REPEAT_DAYS = 365
 MAX_REPEAT_WEEKS = 52
+#: "Every N months" (2026-12-12, the owner's "build all of it" for the
+#: life-admin ideas: car service every 6 months, a dentist every 6, a filter
+#: every 3). Two years is the longest; past that a yearly repeat says it better.
+MAX_REPEAT_MONTHS = 24
 #: How far ahead a rule's optional end date may be.
 MAX_RULE_YEARS = 10
 
@@ -1333,7 +1378,8 @@ MAX_RULE_YEARS = 10
 #: know. Said as a list of what DOES work, so it is a refusal the owner can act
 #: on rather than a code.
 _RULE_KINDS = ("a repeat is every day, every weekday, every week on some days, every "
-               "N days, every N weeks, every month, or every N hours")
+               "N days, every N weeks, every month, every N months, every year, or "
+               "every N hours")
 
 
 def _rule_times(rule: dict) -> list:
@@ -1522,6 +1568,39 @@ def check_rule(rule, now: Optional[float] = None, *, window: bool = False) -> di
         if len(times) > 1:
             out["times"] = times
         return _with_ends(out, ends)
+    if every == "months":
+        # EVERY N MONTHS (2026-12-12). Counted from the month of `start`, so
+        # "every 6 months on the 15th, starting March" is March, September,
+        # March... and two rules that read the same start the same month.
+        n = _whole(rule.get("months"), "\"every N months\" needs a whole number of months")
+        if n < 1:
+            raise ValueError("every N months starts at every month")
+        if n > MAX_REPEAT_MONTHS:
+            raise ValueError(f"the longest \"every N months\" is {MAX_REPEAT_MONTHS}; "
+                             f"use every year instead")
+        d = _whole(rule.get("day"), "\"every N months\" needs its day of the month")
+        if d < 1 or d > 31:
+            raise ValueError("a repeat every N months is on a day 1 to 31")
+        at, times = _times_checked(rule)
+        out = {"every": "months", "months": n, "day": d, "at": at,
+               "start": _rule_anchor(rule, clock_now)}
+        if len(times) > 1:
+            out["times"] = times
+        return _with_ends(out, ends)
+    if every == "year":
+        # EVERY YEAR on one date (2026-12-12): a renewal, a birthday, car tabs.
+        # 29 February goes off on the 28th in a year without one.
+        mo = _whole(rule.get("month"), "\"every year\" needs its month, 1 to 12")
+        if mo < 1 or mo > 12:
+            raise ValueError("a yearly repeat is in a month 1 (January) to 12 (December)")
+        d = _whole(rule.get("day"), "\"every year\" needs its day of the month")
+        if d < 1 or d > _days_in_month(2024, mo):
+            raise ValueError(f"{MONTHS[mo - 1]} has no day {d}")
+        at, times = _times_checked(rule)
+        out = {"every": "year", "month": mo, "day": d, "at": at}
+        if len(times) > 1:
+            out["times"] = times
+        return _with_ends(out, ends)
     raise ValueError(_RULE_KINDS)
 
 
@@ -1618,6 +1697,38 @@ def _next_monthly(times: list, after: float, day_of_month: int) -> float:
     raise ValueError("no such day")
 
 
+def _next_n_months(times: list, after: float, start: float, step: int,
+                   day_of_month: int) -> float:
+    """Every `step` months from the month of `start`, on `day_of_month`
+    (clamped to the month's last day), the first one after `after`."""
+    lt = time.localtime(start)
+    base = lt.tm_year * 12 + (lt.tm_mon - 1)
+    now = time.localtime(after)
+    here = now.tm_year * 12 + (now.tm_mon - 1)
+    k = 0 if here <= base else (here - base) // step
+    for _ in range(0, 12 * MAX_RULE_YEARS + 2):
+        idx = base + k * step
+        y, mo = idx // 12, idx % 12 + 1
+        d = min(day_of_month, _days_in_month(y, mo))
+        t = _at_times(y, mo, d, times, after)
+        if t is not None and t >= start:
+            return t
+        k += 1
+    raise ValueError("no such day")
+
+
+def _next_yearly(times: list, after: float, month: int, day_of_month: int) -> float:
+    """Every year on `month`/`day_of_month` (29 February is the 28th in a year
+    without one), the first one after `after`."""
+    y = time.localtime(after).tm_year
+    for yy in range(y, y + MAX_RULE_YEARS + 2):
+        d = min(day_of_month, _days_in_month(yy, month))
+        t = _at_times(yy, month, d, times, after)
+        if t is not None:
+            return t
+    raise ValueError("no such day")
+
+
 def next_run(rule: dict, after: float) -> float:
     """The first time the rule goes off strictly after `after`. A window
     goes off at both ends: whichever comes first."""
@@ -1655,6 +1766,11 @@ def next_run(rule: dict, after: float) -> float:
         return _next_n_weeks(times, after, monday, int(rule["weeks"]), set(rule["days"]))
     if every == "month":
         return _next_monthly(times, after, int(rule["day"]))
+    if every == "months":
+        return _next_n_months(times, after, float(rule["start"]), int(rule["months"]),
+                              int(rule["day"]))
+    if every == "year":
+        return _next_yearly(times, after, int(rule["month"]), int(rule["day"]))
     days = None
     if every == "weekday":
         days = {0, 1, 2, 3, 4}
@@ -1837,6 +1953,17 @@ def rule_words(rule: Optional[dict]) -> str:
         d = rule.get("day")
         said = (f"every month on the {_ordinal_words(int(d))} {_times_words(rule)}"
                 if isinstance(d, int) else f"every month {_times_words(rule)}")
+    elif every == "months":
+        n, d = rule.get("months"), rule.get("day")
+        on = f" on the {_ordinal_words(int(d))}" if isinstance(d, int) else ""
+        said = (f"every month{on} {_times_words(rule)}" if n == 1
+                else f"every {n} months{on} {_times_words(rule)}")
+    elif every == "year":
+        mo, d = rule.get("month"), rule.get("day")
+        if isinstance(mo, int) and 1 <= mo <= 12 and isinstance(d, int):
+            said = f"every year on {d} {MONTHS[mo - 1]} {_times_words(rule)}"
+        else:
+            said = f"every year {_times_words(rule)}"
     elif every == "hours":
         n = rule.get("hours")
         said = "every hour" if n == 1 else f"every {n} hours"
@@ -1852,7 +1979,10 @@ def rule_words(rule: Optional[dict]) -> str:
         return "every minute" if n == 1 else f"every {n} minutes"
     else:
         return ""
-    if every in ("days", "weeks") and isinstance(rule.get("start"), (int, float)):
+    if every == "months" and isinstance(rule.get("start"), (int, float)):
+        # The month is the anchor that matters: "every 6 months, starting March".
+        said += f", starting {MONTHS[time.localtime(float(rule['start'])).tm_mon - 1]}"
+    elif every in ("days", "weeks") and isinstance(rule.get("start"), (int, float)):
         # The owner's "first occurrence": without it "every 3 days" has no
         # visible anchor, and two rules that read the same would start on
         # different days.
@@ -3571,6 +3701,8 @@ class Scheduler:
             # that an entry the apps list must be one they can clear. Every
             # other verb still refuses a fired job - see delete()'s docstring.
             return self.delete(jid)
+        if do == "stop":
+            return self.stop_one(jid)
         if do in ("edit", "move", "reorder"):
             body = {key: value for key, value in (fields or {}).items()
                     if key not in ("id", "do")}
@@ -4081,6 +4213,37 @@ class Scheduler:
         self._changed(jid, kind)
         return 200, {"ok": True, "id": jid, "said": said}
 
+    # ---- stop -------------------------------------------------------------------------
+
+    def stop_one(self, jid: str) -> tuple:
+        """Stop on a "went off" notification: end THIS time only, on every
+        device. A one-off timer, alarm or reminder that went off is deleted; a
+        repeating one keeps its schedule and only leaves "Just went off". A
+        routine (its later parts must still run), a to-do and a "tell me
+        when" are left alone. No card: it only makes Atlas do less."""
+        now = self.now()
+        with self._lock, self._db() as c:
+            row = self._row(c, jid)
+            if row is None:
+                return 404, {"ok": False, "reason": "no_such_job",
+                             "error": "That is not on the list any more."}
+            kind, state = row["kind"], row["state"]
+            left_alone = (kind not in SNOOZABLE or row["fired_at"] is None
+                          or bool(_decode_steps(_row_steps(row))))
+            repeats = bool(row["rule"])
+            if not left_alone and repeats:
+                c.execute("UPDATE jobs SET fired_at = NULL, fired_due = NULL, late = 0, "
+                          "changed = ? WHERE id = ?", (now, jid))
+        if left_alone:
+            return 200, {"ok": True, "id": jid, "said": "Stopped."}
+        if not repeats:
+            if state != "fired":
+                return 200, {"ok": True, "id": jid, "said": "Stopped."}
+            return self.delete(jid)
+        _audit("schedule.act", {"id": jid, "kind": kind, "do": "stop"})
+        self._changed(jid, kind)
+        return 200, {"ok": True, "id": jid, "said": "Stopped. It will still repeat."}
+
     # ---- snooze -----------------------------------------------------------------------
 
     def snooze(self, jid: str, seconds: Optional[float] = None) -> tuple:
@@ -4523,7 +4686,14 @@ class Scheduler:
                     # though it changes the shape of the event. A kind that
                     # tells nobody (the standby schedule) still says `false`
                     # and is still silent in both apps.
-                    data["notify"] = bool(k.notify)
+                    #
+                    # THE COACHING DIAL (2026-12-12, jarvis_coaching.py): a
+                    # habit check-in, a goal check-in or the week in review
+                    # fires as usual but goes out with `notify` false while the
+                    # owner has coaching Off or paused. Only those three kinds
+                    # can ever be hushed (jarvis_coaching.HUSHED_KINDS); an
+                    # alarm, a timer or a reminder is never touched.
+                    data["notify"] = bool(k.notify) and not _coaching_hushed(kind)
                 if k is not None and k.say is not None:
                     # The words THIS firing says (the quote of the day,
                     # 2026-11-05). Additive, like step/parts above: an older
@@ -5306,6 +5476,11 @@ def _load_kind_modules() -> None:
 
 
 def start() -> Scheduler:
+    try:
+        import jarvis_offline
+        jarvis_offline.install()     # offline mode's block, from start-up on
+    except Exception:
+        pass
     return get()
 
 
@@ -6739,6 +6914,25 @@ def timeline_phrase_run(kind: str, fields: dict) -> str:
     fn = getattr(tl, "run_phrase", None) if tl is not None else None
     if not callable(fn):
         return "The timeline is not set up on this PC yet."
+    return fn(kind, fields)
+
+
+def checkin_list_phrase_parse(sentence: str):
+    """(kind, fields) when a whole chat sentence is a check-in list command ("add
+    email from Sam to my check-in list", "check my check-in list now", "check in
+    every 6 hours"), else None. Reached here rather than by name, like the habit
+    and mood phrases, so the fast path that can learn facts never names it."""
+    cl = _optional_module("jarvis_checkin_list")
+    fn = getattr(cl, "parse_phrase", None) if cl is not None else None
+    return fn(sentence) if callable(fn) else None
+
+
+def checkin_list_phrase_run(kind: str, fields: dict) -> str:
+    """Do what a parsed check-in list sentence says and answer in plain words."""
+    cl = _optional_module("jarvis_checkin_list")
+    fn = getattr(cl, "run_phrase", None) if cl is not None else None
+    if not callable(fn):
+        return "The check-in list is not set up on this PC yet."
     return fn(kind, fields)
 
 

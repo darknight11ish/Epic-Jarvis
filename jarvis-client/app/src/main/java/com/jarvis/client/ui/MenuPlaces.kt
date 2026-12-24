@@ -81,6 +81,8 @@ object MenuPlaces {
         "phone-notify" to "settings.phone-notify",
         "screen-look" to "settings.screen-look",
         "browser-engine" to "settings.browser-engine",
+        // Docker (jarvis_docker.py): the containers Jarvis itself uses on the PC.
+        "docker" to "settings.docker",
         // "When the phone does not answer" (2026-10-08): SettingsScreen.kt draws
         // it behind `menus.shows("settings.handoff")` with a MenuFrame of its
         // own, but without this line the new section had no PLACE here, so the
@@ -115,6 +117,15 @@ object MenuPlaces {
         // checks both halves, and Find anything lists every phone menu with a
         // place.
         "learning" to "settings.learning",
+        // "Search everywhere" (2026-12-13): its own row (SettingsScreen.kt,
+        // item "search-everywhere") and hideable menu
+        // (`settings.search-everywhere`, backend/jarvis_menus.py).
+        "search-everywhere" to "settings.search-everywhere",
+
+        // "Routines" (2026-12-13): its own row (SettingsScreen.kt, item
+        // "routines") and hideable menu (`settings.routines`,
+        // backend/jarvis_menus.py).
+        "routines" to "settings.routines",
         // "Personalize Jarvis" (S2, 2026-10-20, renamed 2026-11-03;
         // JARVIS-API section 147): the PC's twenty-five questions in seven
         // sections, its read-only plan and one progress line. Its own Settings
@@ -135,7 +146,7 @@ object MenuPlaces {
         // the screen's rows, and a row here is what makes it findable in
         // FindAnything (which lists every phone menu that has a place).
         "all-features" to "settings.all-features",
-        // "Jarvis Calendar" (2026-10-29): the phone's own calendar row
+        // "Atlas Calendar" (2026-10-29): the phone's own calendar row
         // (SettingsScreen.kt, `item(key = "calendar")`, CalendarSettingsPlate.kt)
         // and the registry's phone-only Section `calendar`, which
         // test_menu_visibility now requires to be a menu as well
@@ -279,6 +290,7 @@ object MenuPlaces {
         // another as if it were a map entry is read as a menu id of its own and
         // fails that check. Naming ids in backticks, as above, is safe.
         "settings.animal-options" to "SettingsScreen: the animal options inside the Appearance item, which SETTINGS_ALIAS already opens for it",
+        "settings.chat-fullness" to "SettingsScreen: the Show how full the chat is switch inside the A new conversation starts after item, which SETTINGS_ALIAS already opens for it",
         "settings.updates" to "ReadinessScreen: the Check for new versions row inside the This app card on Platform checks",
         "settings.about" to "FaqScreen: the About card at the end of Help",
         "brain.history.tags" to "HistoryScreen: the tag chips and the tag editor, which take that screen over",
@@ -290,6 +302,7 @@ object MenuPlaces {
         "settings.second-card.third-card" to "SecondCardPlate: the Third graphics card section",
         "settings.second-card.chat-card" to "SecondCardPlate: the Everyday chat runs on row",
         "brain.work.quiz.youtube" to "QuizPlate: the YouTube link block",
+        "brain.work.quiz.watch" to "QuizPlate: the Watch a video together block (WatchAlongBlock)",
         "settings.focus-presets" to "HardwarePlate: the Focus presets section inside the Hardware plate",
         "settings.media-index" to "SettingsScreen: the Searchable recordings and videos block inside the Folders row (2026-12-12, read-only)",
         // `settings.notifications` (2026-10-29, the settings wrong-app audit's
@@ -316,9 +329,11 @@ object MenuPlaces {
         }
     }
 
-    /** OpenPlace sends the registry's ids; two of them are drawn under another item key. */
+    /** OpenPlace sends the registry's ids; three of them are drawn under another item key. */
     val SETTINGS_ALIAS: Map<String, String> = mapOf(
         "appearance-card" to "appearance",
         "animal-options" to "appearance",
+        // "How full is this chat" (2026-12-13) is drawn inside the idle-new item.
+        "chat-fullness" to "idle-new",
     )
 }

@@ -36,7 +36,7 @@ export const SHOW_TITLE =
   "Asks Windows Hello - your PIN, fingerprint or face - then shows this card.";
 /** "Show" lifts "Hide memory lists" only: under App lock nothing changes, so say what to do. */
 export const STILL_HIDDEN =
-  "Still hidden. If Jarvis is locked, unlock it first, then press Show.";
+  "Still hidden. If Atlas is locked, unlock it first, then press Show.";
 /** Only if a result somehow arrives without it: the disclaimer is shown every time. */
 export const DISCLAIMER = "This is a simplified what-if, not financial advice.";
 /** The desktop's own line for a PC that has no what-if yet (Rust says the same). */

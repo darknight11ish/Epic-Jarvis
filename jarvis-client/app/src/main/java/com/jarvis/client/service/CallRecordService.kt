@@ -136,6 +136,9 @@ class CallRecordService : Service() {
     /** Why the recorder stopped by itself, if it did - said in the notification and on the plate. */
     @Volatile private var stopWords: String? = null
 
+    /** Did the last recording stop because nothing was heard? */
+    @Volatile private var quietStopped = false
+
     private val endings = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
@@ -395,6 +398,8 @@ class CallRecordService : Service() {
     private fun readUntilStopped(rec: AudioRecord) {
         val buffer = ShortArray(READ_SAMPLES)
         var sinceUpload = SystemClock.elapsedRealtime()
+        val quiet = CallRecordRules.Quiet()
+        quietStopped = false
         try {
             while (running && state.phase == CallRecordRules.Phase.RECORDING) {
                 // The microphone can be taken away mid-call (a permission
@@ -420,6 +425,17 @@ class CallRecordService : Service() {
                     for (chunk in chunker.push(pcm, pcm.size)) write(chunk)
                 }
                 state = state.copy(bytes = state.bytes + pcm.size)
+                when (quiet.push(pcm)) {
+                    CallRecordRules.Hush.WARN -> noticeQuiet(this)
+                    CallRecordRules.Hush.STOP -> {
+                        quietStopped = true
+                        stopWords = CallRecordRules.QUIET_STOPPED_TEXT
+                        finish(CallRecordRules.Event.OWNER_STOP)
+                        break
+                    }
+                    CallRecordRules.Hush.CARRY ->
+                        if (quiet.seconds == 0) clearQuiet(this)
+                }
                 // The uploader is nudged about once a second; it drains as
                 // many chunks as the PC will take, in order - and closes NOTHING
                 // (`finish = false`): the call is still on.
@@ -538,6 +554,7 @@ class CallRecordService : Service() {
         if (state.phase != CallRecordRules.Phase.RECORDING) return
         val elapsed = SystemClock.elapsedRealtime() - startedRealtime
         closeRecorder()
+        clearQuiet(this)
         if (elapsed < 1000L) {
             // Under a second, there is nothing a note could be made from (and
             // the PC refuses an empty recording). This is the ONE place audio
@@ -553,16 +570,20 @@ class CallRecordService : Service() {
         scope.launch {
             val sent = drain(attempts = FINISH_ATTEMPTS, finish = true)
             if (sent) {
-                stopWords = CallRecordRules.SENT_TEXT
+                stopWords = why(CallRecordRules.SENT_TEXT)
                 apply(CallRecordRules.Event.SENT)
             } else {
-                stopWords = CallRecordRules.WAITING_TEXT
+                stopWords = why(CallRecordRules.WAITING_TEXT)
                 apply(CallRecordRules.Event.UPLOAD_WAITING)
             }
             publish()
             stopSelf()
         }
     }
+
+    /** [text], saying first that the recording stopped on its own if it did. */
+    private fun why(text: String): String =
+        if (quietStopped) "${CallRecordRules.QUIET_STOPPED_TEXT} $text" else text
 
     /** Say that a finished-but-unsent recording is waiting, on a notification of its own. */
     private fun announceWaiting() {
@@ -925,6 +946,54 @@ class CallRecordService : Service() {
                         .build(),
                 )
             }
+        }
+
+        /** "The conversation may be done": three quiet minutes into a call. */
+        fun noticeQuiet(context: Context) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                return
+            }
+            val manager = ContextCompat.getSystemService(context, NotificationManager::class.java) ?: return
+            runCatching {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        WAITING_CHANNEL_ID,
+                        "Call recordings waiting",
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    ).apply { setShowBadge(true) },
+                )
+                val locked = SecurityRules.notificationsLocked(
+                    JarvisRuntime.settings.security.value,
+                    DeviceSecure.isSecure(context),
+                )
+                val words = CallRecordRules.noticeWords(
+                    locked = locked,
+                    appName = context.getString(R.string.app_name),
+                    title = CallRecordRules.QUIET_TITLE,
+                    text = CallRecordRules.QUIET_TEXT,
+                )
+                manager.notify(
+                    NotificationIds.CALL_RECORD_QUIET,
+                    NotificationCompat.Builder(context, WAITING_CHANNEL_ID)
+                        .setLocalOnly(true)
+                        .setSmallIcon(R.drawable.ic_notification)
+                        .setContentTitle(words[0])
+                        .setContentText(words[1])
+                        .setStyle(NotificationCompat.BigTextStyle().bigText(words[1]))
+                        .setAutoCancel(true)
+                        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                        .setCategory(NotificationCompat.CATEGORY_STATUS)
+                        .build(),
+                )
+            }
+        }
+
+        /** Take that notice down: someone spoke, or the recording ended. */
+        fun clearQuiet(context: Context) {
+            val manager = ContextCompat.getSystemService(context, NotificationManager::class.java) ?: return
+            runCatching { manager.cancel(NotificationIds.CALL_RECORD_QUIET) }
         }
 
         /** Is there anything on this phone the PC has not taken? The plate asks. */

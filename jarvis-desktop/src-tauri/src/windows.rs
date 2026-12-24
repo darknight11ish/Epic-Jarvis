@@ -386,7 +386,7 @@ pub fn center_quickbar(window: &WebviewWindow) -> Result<(), String> {
     let size = monitor.size(); // physical
     let origin = monitor.position(); // physical, virtual-screen space
 
-    let width_px = QUICKBAR_WIDTH * scale;
+    let width_px = QUICKBAR_WIDTH.min(monitor.work_area().size.width as f64 / scale) * scale;
     let x = origin.x as f64 + (size.width as f64 - width_px) / 2.0;
     let y = origin.y as f64 + size.height as f64 * QUICKBAR_VERTICAL_ANCHOR;
 
@@ -619,7 +619,8 @@ pub fn toggle_quickbar(app: &AppHandle) -> Result<bool, String> {
 }
 
 /// Resizes the quickbar to fit its answer card, clamped to sane bounds.
-pub fn resize_quickbar(app: &AppHandle, height: f64) -> Result<(), String> {
+/// Answers with the screen's usable height in logical pixels, when known.
+pub fn resize_quickbar(app: &AppHandle, height: f64) -> Result<Option<f64>, String> {
     let window = app
         .get_webview_window(QUICKBAR_LABEL)
         .ok_or_else(|| format!("window `{QUICKBAR_LABEL}` was not found"))?;
@@ -630,9 +631,48 @@ pub fn resize_quickbar(app: &AppHandle, height: f64) -> Result<(), String> {
         QUICKBAR_BASE_HEIGHT
     };
 
+    // A zoomed or small screen has less room than the bar's usual size: fit
+    // inside its work area, moving the bar up if growing would push it off.
+    let (Ok(Some(monitor)), Ok(position)) = (window.current_monitor(), window.outer_position())
+    else {
+        return window
+            .set_size(LogicalSize::new(QUICKBAR_WIDTH, height))
+            .map(|()| None)
+            .map_err(|e| format!("unable to resize the quickbar: {e}"));
+    };
+    let scale = monitor.scale_factor();
+    let work = monitor.work_area();
+    let (width, height, y) = fit_quickbar(
+        height,
+        f64::from(position.y),
+        (f64::from(work.position.y), f64::from(work.size.height)),
+        f64::from(work.size.width),
+        scale,
+    );
     window
-        .set_size(LogicalSize::new(QUICKBAR_WIDTH, height))
-        .map_err(|e| format!("unable to resize the quickbar: {e}"))
+        .set_size(LogicalSize::new(width, height))
+        .map_err(|e| format!("unable to resize the quickbar: {e}"))?;
+    if y != f64::from(position.y) {
+        let _ = window.set_position(PhysicalPosition::new(f64::from(position.x), y));
+    }
+    Ok(Some(f64::from(work.size.height) / scale))
+}
+
+/// The quickbar's size in logical pixels and its top edge in physical ones,
+/// made to fit a work area given in physical pixels: `work` is its top and
+/// height. Pure.
+fn fit_quickbar(
+    height: f64,
+    y: f64,
+    work: (f64, f64),
+    work_width: f64,
+    scale: f64,
+) -> (f64, f64, f64) {
+    let (top, room) = work;
+    let width = QUICKBAR_WIDTH.min(work_width / scale);
+    let height = height.min(room / scale);
+    let y = y.min(top + room - height * scale).max(top);
+    (width, height, y)
 }
 
 /// Sets the persistent flag that keeps the bar open through focus loss.
@@ -1641,9 +1681,36 @@ pub struct FloatingState {
     /// `None` again if it ever says it cannot — both keep every click on the
     /// window, which is the safe way round.
     hit_mask: Mutex<Option<Vec<bool>>>,
+    /// The last few spots hangout.rs walked it to, and when the owner last
+    /// moved it themselves: a move to any other spot is theirs.
+    walked: Mutex<std::collections::VecDeque<(i32, i32)>>,
+    owner_moved: Mutex<Option<std::time::Instant>>,
 }
 
 impl FloatingState {
+    /// hangout.rs is about to move it here.
+    pub fn walked_to(&self, x: i32, y: i32) {
+        let mut spots = self.walked.lock().unwrap_or_else(|p| p.into_inner());
+        spots.push_back((x, y));
+        while spots.len() > 40 {
+            spots.pop_front();
+        }
+    }
+
+    fn was_walked_to(&self, x: i32, y: i32) -> bool {
+        self.walked
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .contains(&(x, y))
+    }
+
+    pub fn moved_by_owner_within(&self, time: Duration) -> bool {
+        self.owner_moved
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .is_some_and(|at| at.elapsed() < time)
+    }
+
     pub fn snapshot(&self) -> FloatingPrefs {
         self.prefs
             .lock()
@@ -1968,7 +2035,17 @@ pub fn show_floating(app: &AppHandle) -> Result<(), String> {
 fn attach_floating_listeners(app: &AppHandle, window: &WebviewWindow) {
     let handle = app.clone();
     window.on_window_event(move |event| match event {
+        // A walk of its own (hangout.rs) is not a spot to remember.
+        WindowEvent::Moved(position)
+            if handle
+                .state::<FloatingState>()
+                .was_walked_to(position.x, position.y) => {}
         WindowEvent::Moved(position) => {
+            *handle
+                .state::<FloatingState>()
+                .owner_moved
+                .lock()
+                .unwrap_or_else(|p| p.into_inner()) = Some(std::time::Instant::now());
             handle.state::<FloatingState>().update(|prefs| {
                 prefs.x = Some(position.x as f64);
                 prefs.y = Some(position.y as f64);
@@ -1982,6 +2059,7 @@ fn attach_floating_listeners(app: &AppHandle, window: &WebviewWindow) {
             handle
                 .state::<FloatingState>()
                 .update(|prefs| prefs.enabled = false);
+            crate::hangout::by_hand(false);
             // So Settings' own checkbox repaints (bug audit 2026-09-27,
             // finding #5) - this path turns the face off without going
             // through `set_floating` or `toggle_floating` at all.
@@ -2012,6 +2090,7 @@ pub fn toggle_floating(app: &AppHandle) -> Result<bool, String> {
     }
     app.state::<FloatingState>()
         .update(|prefs| prefs.enabled = !visible);
+    crate::hangout::by_hand(!visible);
     // So Settings' own checkbox repaints (bug audit 2026-09-27, finding #5).
     crate::emit_all(app, crate::events::FLOATING_CHANGED, !visible);
     Ok(!visible)
@@ -2200,6 +2279,16 @@ fn parse_hit_mask(grid: &str) -> Option<Vec<bool>> {
 // separate fixes for it were merged and kept both copies of these four tests.
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_quickbar_fits_a_small_zoomed_screen() {
+        // 1366x768 at 200%: 683 wide and 364 tall in logical pixels.
+        let (w, h, y) = super::fit_quickbar(720.0, 175.0, (0.0, 728.0), 1366.0, 2.0);
+        assert_eq!((w, h, y), (683.0, 364.0, 0.0));
+        // Room to spare: nothing changes.
+        let (w, h, y) = super::fit_quickbar(300.0, 250.0, (0.0, 1040.0), 1920.0, 1.0);
+        assert_eq!((w, h, y), (750.0, 300.0, 250.0));
+    }
+
     use super::*;
 
     #[test]

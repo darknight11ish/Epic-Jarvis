@@ -28,10 +28,12 @@ def kind(text, **kw):
 # -- choices ----------------------------------------------------------------
 got = B.buttons_for("Which day works for you?\n- **Tuesday**: the quiet one\n- **Thursday** - busier")
 check("a question then a bold list makes choice buttons, named by the bold words",
-      got == {"kind": "choices", "options": ["Tuesday", "Thursday"], "other": "Something else"}, got)
+      got == {"kind": "choices", "options": ["Tuesday", "Thursday"], "question": "Which day works for you?",
+              "descriptions": ["the quiet one", "busier"], "other": "Type your answer"}, got)
 got = B.buttons_for("I found two flights.\n1. The 7:15\n2. The 9:40\nWhich one should I hold?")
 check("a numbered list then a question makes choice buttons",
-      got == {"kind": "choices", "options": ["The 7:15", "The 9:40"], "other": "Something else"}, got)
+      got == {"kind": "choices", "options": ["The 7:15", "The 9:40"],
+              "question": "Which one should I hold?", "other": "Type your answer"}, got)
 check("a list with no question gets nothing", kind("Here they are:\n- a\n- b") is None)
 check("one item is not a choice", kind("Which one?\n- only this") is None)
 check("seven items is too many", kind("Which?\n- a\n- b\n- c\n- d\n- e\n- f\n- g") is None)
@@ -48,7 +50,8 @@ check("a list in the middle of an answer, followed by more text, gets nothing",
 # -- number -----------------------------------------------------------------
 got = B.buttons_for("How loud should the alarm be, from 0 to 100?")
 check("a range question makes a slider in the middle",
-      got == {"kind": "number", "min": 0, "max": 100, "step": 1, "value": 50}, got)
+      got == {"kind": "number", "min": 0, "max": 100, "step": 1, "value": 50,
+              "question": "How loud should the alarm be, from 0 to 100?"}, got)
 got = B.buttons_for("On a scale of 1 to 5, how was it?")
 check("a scale question makes a slider", got and got["kind"] == "number" and got["max"] == 5, got)
 check("a range too wide for a slider gets nothing",
@@ -167,6 +170,11 @@ for key in B.KEYS:
     row = next((c for c in SR.CHOICE_SETTINGS if c.key == "answer_buttons_" + key), None)
     check(f"the {key} choice has its own chat row, saying the module's own labels",
           row is not None and set(row.options().values()) == set(B.CHOICES[key]), row)
+# A setting changed by asking now shows a card first (the owner's decision,
+# decisions.d/2026-12-15-setting-change-cards.md). This suite checks what
+# happens once that card is approved, so the card answers yes here;
+# test_chat_change_card.py proves the card itself.
+SR.CHAT_CARD_GATE = lambda action, detail, prompt: None
 for sentence, key, value in (
         ("turn off the answer buttons", "show", "off"),
         ("turn the answer buttons back on", "show", "on"),
@@ -276,6 +284,25 @@ check("a stream:false body carries the same buttons", any(_sets_body_buttons(n) 
 check("the module never imports the gate or runs anything",
       not any(w in (HERE / "jarvis_answer_buttons.py").read_text(encoding="utf-8")
               for w in ("jarvis_gate", "subprocess", "urllib", "socket")))
+
+# -- question cards (2026-12-21) -----------------------------------------------
+got = B.buttons_for("Which toppings do you want (pick any)?\n- **Cheese**: melted\n- **Ham**\n- **Olives**: salty")
+check("a 'pick any' question is multi, and only named options have a description",
+      got and got.get("multi") is True and got["descriptions"] == ["melted", "", "salty"], got)
+check("a one-answer question is not multi", "multi" not in B.buttons_for(Q))
+check("a yes or no carries its question for the card heading",
+      B.buttons_for("Should I send it?")["question"] == "Should I send it?")
+check("Skip is plain words", B.SKIP_WORDS == "Skip that question.")
+rows = [{"id": "c1", "title": "Plan", "at": 5, "text": "Which day?\n- **Tue**: quiet\n- **Thu**: busy"},
+        {"id": "c2", "title": "Done", "at": 4, "text": "All done."}]
+got = B.needs_input(rows, prefs=B.DEFAULTS)
+check("Needs input lists only the chats that end on a question",
+      got["count"] == 1 and got["items"][0]["id"] == "c1" and got["items"][0]["buttons"]["kind"] == "choices"
+      and got["items"][0]["question"] == "Which day?", got)
+check("Needs input is empty, in words, when cards are off",
+      B.needs_input(rows, prefs={**B.DEFAULTS, "show": "off"})["count"] == 0)
+code, out = B.handle_get(B.NEEDS_PATH)
+check("GET /api/needs-input answers with a list, never an error", code == 200 and "items" in out, out)
 
 print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
 sys.exit(1 if FAILED else 0)

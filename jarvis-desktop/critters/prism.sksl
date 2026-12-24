@@ -1,0 +1,138 @@
+// THE PRISM - a mind of cut crystal: a long faceted head, a ring of blades
+// standing behind it, a tapering body that never touches the ground. The orb
+// hangs in the open between the hands.
+// uFx: x how far the ring has opened, y its turn, z how strongly light runs
+// inside the crystal, w how far the arms' blades stand off.
+const int MARCH_STEPS = 44;
+const float ID_BODY = 1.0;
+const float ID_HEAD = 2.0;
+const float ID_BLADE = 3.0;
+const float3 DEEP = float3(0.020, 0.012, 0.100);
+const float3 PALE = float3(0.150, 0.130, 0.400);
+
+//@include council_frame.sksl
+
+// A six-sided crystal with a point at each end: r its half-width, t and l how
+// far its two points reach.
+float gem(float3 p, float r, float t, float l) {
+    float3 q = abs(p);
+    float h = p.y > 0.0 ? t : l;
+    return (max(q.x * 0.866025 + q.z * 0.5, q.z) * h + q.y * r - r * h) / sqrt(h * h + r * r);
+}
+// A blade along a line from the origin (w: one over its length squared), widest a third of the way along.
+float blade(float3 p, float4 a, float r) {
+    float k = clamp(dot(p, a.xyz) * a.w, 0.0, 1.0);
+    p = abs(p - a.xyz * k);
+    return (max(max(p.x, p.z), max(p.y, 0.60 * (p.x + p.y + p.z))) - r * min(k * 3.4 + 0.10, 1.17 - 1.12 * k)) * 0.72;
+}
+float partHead(float3 c) {
+    float d = max(gem(c + float3(0.0, 0.01, 0.0), 0.178, 0.560, 0.340), abs(c.y - 0.015) - 0.235);
+    // Two long cheek cuts, and the crown cut on a slope.
+    d = max(d, dot(float3(abs(c.x), c.y, c.z), float3(0.700, -0.420, -0.578)) - 0.168);
+    return max(d, 0.800 * c.y - 0.600 * c.z - 0.215);
+}
+float partBody(float3 b) {
+    float d = max(gem(float3(b.x * 0.80, b.y - 0.985, b.z), 0.150 + 0.004 * uFace.w, 0.300, 0.420), b.y - 1.140);
+    d = min(d, gem(b - float3(0.0, 0.600, 0.0), 0.105, 0.190, 0.560));
+    // Hips: three loose shards. And shoulders.
+    b.x = abs(b.x) - 0.03 * uFx.w;
+    d = min(d, blade(b - float3(0.105, 0.740, 0.02), float4(0.060, -0.480, 0.030, 4.258), 0.044));
+    return min(d, blade(b - float3(0.165, 1.030, 0.0), float4(0.205, 0.205, 0.030, 11.77), 0.072));
+}
+float partArms(float3 b) {
+    bool l = b.x < 0.0;
+    float s = l ? -1.0 : 1.0;
+    float4 f = l ? uForeL : uForeR;
+    float4 u = l ? uUpL : uUpR;
+    // Upper arm, forearm, and for a hand three long blades and a short one.
+    float d = min(blade(b - (l ? uElL : uElR) - u.xyz, float4(-u.xyz, u.w), 0.050),
+                  blade(b - (l ? uHandL : uHandR).xyz, float4(-1.316 * f.xyz, 0.5776 * f.w), 0.046));
+    b -= (l ? uHandL : uHandR).xyz;
+    float3 q = float3(dot(b, l ? uHandL0 : uHandR0), dot(b, l ? uHandL1 : uHandR1), dot(b, l ? uHandL2 : uHandR2));
+    float a = 1.05 - 0.4018 * (l ? uHandL.w : uHandR.w);
+    float i = clamp(floor(q.x * 38.5 + 0.5), -1.0, 1.0);
+    d = min(d, blade(q - float3(0.020 * i, -0.012, 0.0), float4(0.014 * i, 0.012 + 0.125 * cos(a) - 0.014 * i * i, 0.125 * sin(a), 56.0), 0.0155));
+    return min(d, blade(q - float3(0.022, -0.020, 0.004), float4(0.060, 0.060, 0.026, 127.0), 0.0135));
+}
+// The ring behind the head: eleven blades, each longer with the voice.
+float partRing(float3 c) {
+    c -= float3(0.0, 0.020, 0.130 + 0.05 * uFx.x);
+    float a = (atan(c.x, c.y) + uFx.y) * 1.7507044;
+    float i = floor(a + 0.5);
+    a = (a - i) * 0.5712;
+    float r = length(c.xy);
+    float v = 0.055 * uFace.x * (0.5 + 0.5 * sin(i * 2.4 + uTime * 5.2));
+    float l = 0.074 + 0.030 * uFx.x + v;
+    return ((abs(r * sin(a)) * 0.8 + abs(c.z) * 1.1) * l + abs(r * cos(a) - 0.262 - 0.115 * uFx.x - 0.5 * v) * 0.030 - 0.030 * l) / sqrt(l * l + 0.0009) * 0.78;
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    return min(min(min(partBody(b), partArms(b)), min(partHead(c), partRing(c))), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partBody(b), partArms(b));
+    float id = ID_BODY;
+    float d = partHead(c);
+    if (d < best) { best = d; id = ID_HEAD; }
+    d = partRing(c);
+    if (d < best) { best = d; id = ID_BLADE; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(gem(b - float3(0.0, 0.985, 0.0), 0.140, 0.200, 0.400), egg(toHead(p) - HC, float3(6.67, 4.76, 6.67), 0.150)), armAt(b, 0.030, 0.030));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.26 * uHeadR1 + 0.1 * uHeadR2, 0.44 + 0.17 * uFx.x);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.95, 0.0)), 0.52);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.40, 0.0)), 0.38);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.16));
+}
+float4 material(float id, float3 pos, float3 n) {
+    // Each facet takes its own tone from the way it faces, so the cut reads
+    // even in shadow; deeper toward the feet.
+    float3 b = toBody(pos);
+    float t = 0.5 + 0.5 * sin(dot(n, float3(4.1, 2.7, 5.3)) + 0.6);
+    float3 a = mix(DEEP, PALE, t * t);
+    a = mix(a, float3(0.020, 0.085, 0.180), 0.45 * smoothstep(0.2, 0.9, 0.5 + 0.5 * sin(dot(n, float3(-3.0, 5.0, 2.0)))));
+    if (id == ID_BLADE) a = mix(a, PALE, 0.4);
+    if (id == ID_HEAD && n.z < -0.80) a *= 0.40;
+    return float4(a * (0.55 + 0.55 * smoothstep(0.0, 1.0, b.y)), 1.0);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 b = toBody(pos);
+    // Light held inside: strongest near the orb, and in thin inner planes
+    // that seem to lie behind the surface.
+    float near = exp(-3.6 * length(pos - uOrb.xyz));
+    float pl = abs(fract(dot(b, float3(3.1, 5.3, 2.3)) + 0.25 * sin(b.y * 9.0)) - 0.5);
+    float vein = smoothstep(0.035, 0.0, pl);
+    float run = 0.4 + 0.6 * sq(0.5 + 0.5 * sin(b.y * 8.0 - uTime * 1.3));
+    float3 o = hot * (0.30 * near + (0.07 + 0.30 * uFx.z * run) * vein);
+    if (id == ID_BLADE) {
+        float3 c = toHead(pos) - HC;
+        return o + hot * (0.10 + 0.35 * uFx.x + 0.65 * uFace.x) * smoothstep(0.36, 0.20, length(c.xy));
+    }
+    if (id == ID_HEAD) {
+        float3 c = toHead(pos) - HC;
+        if (c.z > -0.05) return o;
+        // Two narrow eyes and, below, a fine line that carries the voice.
+        float side = c.x < 0.0 ? -1.0 : 1.0;
+        float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+        float2 e = float2(c.x - side * 0.056, c.y - 0.030) - float2(0.010, 0.008) * uLook;
+        e.y += side * e.x * (0.26 - 1.2 * uEyes.w) - 0.008 * uEyes.z * 0.5;
+        float h = max(0.0135 * open, 0.0016);
+        float d = (length(e / float2(0.033, h)) - 1.0) * h;
+        float px = max(uPx, 0.0025);
+        o += (mix(hot, float3(1.0), 0.45) * 1.25 * (1.0 - smoothstep(-px, px, d)) + hot * 0.45 * exp(-max(d, 0.0) * 70.0) * open) * uFace.z;
+        float w = 0.012 + 0.040 * uFace.x;
+        float l = abs(c.y + 0.110 - 0.010 * uFace.x * sin(c.x * 150.0 + uTime * 7.8)) - 0.0022;
+        o += hot * (0.25 + 1.2 * uFace.x) * (1.0 - smoothstep(0.0, px + 0.002, l)) * (1.0 - smoothstep(w, w + 0.012, abs(c.x))) * uFace.z;
+    }
+    return o;
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.34); }

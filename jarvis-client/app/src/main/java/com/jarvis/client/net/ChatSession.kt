@@ -116,6 +116,10 @@ class ChatSession(
     /** The last question as it was asked, for "Try again" ([retryLast]). Memory only. */
     @Volatile private var lastAsked: Triple<String, String, String?>? = null
 
+    /** Whether [lastAsked] was said in Jarvis Live, so the cloud offer's tap
+     *  goes out as the same Live question ([tryCloudForLast]). */
+    @Volatile private var lastAskedLive = false
+
     private val _question = MutableStateFlow<String?>(null)
 
     /**
@@ -360,8 +364,10 @@ class ChatSession(
             projectNamesAt = now
         }
         if (_project.value != null || _temporary.value) return
-        _projectOffer.value =
-            ProjectOffer.match(message, projectNames.filter { it.id !in declinedProjects })
+        val pick = ProjectOffer.match(message, projectNames.filter { it.id !in declinedProjects }) ?: return
+        // It counts as the one thing Atlas brings up today, so the PC says yes or no.
+        val may = (api.offers(Offers.claimBody()) as? ApiResult.Ok)?.let { Offers.mayShow(it.value) } ?: true
+        if (may && _project.value == null && !_temporary.value) _projectOffer.value = pick
     }
 
     /** The owner tapped "Chat inside it": the same new chat as choosing the project. */
@@ -395,6 +401,11 @@ class ChatSession(
     }
 
     private val _thinkOnce = MutableStateFlow(false)
+
+    /** Was the answer on screen asked with thinking on? Then the local second
+     *  try ([thinkAgainForLast]) has already been used for it (2026-12-12). */
+    private val _lastThought = MutableStateFlow(false)
+    val lastThought: StateFlow<Boolean> = _lastThought.asStateFlow()
 
     /**
      * "Think about this one": the owner asked Jarvis to think about the NEXT
@@ -479,6 +490,11 @@ class ChatSession(
         _choices.value = emptyList()
     }
 
+    private val _answerUsage = MutableStateFlow<AnswerUsage.Usage?>(null)
+
+    /** This answer's token counts and speed; null until the PC sends them. */
+    val answerUsage: StateFlow<AnswerUsage.Usage?> = _answerUsage.asStateFlow()
+
     private val _answerButtons = MutableStateFlow<AnswerButtons.Buttons?>(null)
 
     /** Buttons for the question the answer on screen ends on
@@ -488,6 +504,7 @@ class ChatSession(
 
     fun dismissAnswerButtons() {
         _answerButtons.value = null
+        _answerUsage.value = null
     }
 
     /** A tap on one of [answerButtons]: its words, sent as typed words. It
@@ -685,6 +702,35 @@ class ChatSession(
         return said.also { _chatNote.value = it }
     }
 
+    /**
+     * "Start fresh with a summary" (2026-12-13, [ChatFullness]): asks for a
+     * short summary of this chat as an ordinary turn with NO provenance tag
+     * (the PC never reads it as the owner's own words), then starts a new
+     * conversation seeded with that answer as one pair. The summary stays on
+     * screen; the old chat stays in History. Nothing happens for an answer
+     * that did not finish and join the chat.
+     *
+     * @return true when the new chat started.
+     */
+    suspend fun startFreshWithSummary(): Boolean {
+        if (_history.value.isEmpty() || _streaming.value) return false
+        val summary = send(ChatFullness.SUMMARY_ASK, provenance = ChatFullness.NO_TAG)
+        val joined = _history.value.lastOrNull()
+        if (summary.isNullOrBlank() || joined == null ||
+            joined.question != ChatFullness.SUMMARY_ASK || joined.answer != summary
+        ) {
+            return false
+        }
+        val seeded = ChatFullness.seeded(summary)
+        if (seeded.isEmpty()) return false
+        newConversation()
+        _history.value = seeded
+        _question.value = ChatFullness.SUMMARY_ASK
+        _reply.value = summary
+        _chatNote.value = ChatFullness.CARRIED
+        return true
+    }
+
     /** "New conversation", pressed by the owner: [newConversation], and Home
      *  says so (read out by TalkBack - the chat audit, 2026-09-28). */
     fun newConversationSaid() {
@@ -780,6 +826,9 @@ class ChatSession(
          * "no", same as [temporary]'s absence means "not temporary".
          */
         cloudYes: Boolean = false,
+        /** The quiet offer's tap: the failed local answer, sent only beside
+         *  [cloudYes] ([ChatHistory.requestBody]'s own doc). */
+        localAnswer: String? = null,
         /**
          * Jarvis Live: this spoken question was said in a Live conversation
          * (`live: true` on it - ChatHistory.messages). An answer that is only
@@ -821,6 +870,7 @@ class ChatSession(
         // tag (a pasted question stays pasted) and the same shared text. A
         // picture is not kept - it is sent once.
         lastAsked = Triple(message, provenance, shared)
+        lastAskedLive = live
         // Set as the old reply is cleared, before anything can fail below:
         // a question that got no answer is still what the owner asked, and
         // the screen should not go on showing the one before it. Shared text
@@ -849,6 +899,7 @@ class ChatSession(
         _cloudCard.value = null
         _choices.value = emptyList()
         _answerButtons.value = null
+        _answerUsage.value = null
         // A temporary question goes only to a PC that says it can hold one -
         // asked again now, since the PC may have changed since it was turned on.
         val asTemporary = _temporary.value
@@ -894,6 +945,7 @@ class ChatSession(
         // failed to send or an answer came back blank.
         val asThought = _thinkOnce.value
         _thinkOnce.value = false
+        _lastThought.value = asThought
         // The project this chat belongs to rides with the question only in the
         // phone's own typed or spoken chat - never in Live, never beside an
         // Incognito chat (a private chat uses nothing from memory).
@@ -903,6 +955,7 @@ class ChatSession(
             interrupted = interrupted, temporary = asTemporary && !asPrivate, private = asPrivate,
             cloudYes = cloudYes, live = live,
             screen = screen, think = asThought, file = attachment, project = asProject?.id,
+            localAnswer = if (cloudYes) localAnswer else null,
         )
         if (c == null) {
             // No address to send to: none saved, or a saved one off the
@@ -983,7 +1036,15 @@ class ChatSession(
             // last half-line of text over the empty reply - so the new question
             // appeared on screen already carrying the old one's error, or the
             // old one's tail.
-            fun failWith(p: PlainErrors.Shown) {
+            // The owner said No to a card in this turn: a failure after that
+            // says so, rather than "took too long" (field test, 2026-12-22).
+            var cardDenied = false
+            fun failWith(failure: PlainErrors.Shown) {
+                val p = if (cardDenied) {
+                    PlainErrors.shown("pc_said", DECLINED_THEN_FAILED, failure.details)
+                } else {
+                    failure
+                }
                 if (call === c) {
                     _problem.value = p.copy(chat = true)
                     _error.value = p.text
@@ -1091,12 +1152,17 @@ class ChatSession(
                         // look." (jarvis_router.choose(), gate "offer"):
                         // read the same way as [crisis] and [usedIds]
                         // above, off the same header.
-                        _cloudOffer.value = CloudOffer.laneFromHeader(routeHeader)
+                        val loudLane = CloudOffer.laneFromHeader(routeHeader)
+                        // The quiet offer (2026-12-12): an easy question the PC
+                        // answered names a lane shown only if the answer fails.
+                        val quietLane = if (loudLane == null) CloudOffer.quietLaneFromHeader(routeHeader) else null
+                        _cloudOffer.value = loudLane ?: quietLane
                         _cloudCard.value = if (_cloudOffer.value == null) null else
                             CloudOffer.Card(
                                 lastAsked?.first.orEmpty(),
-                                CloudOffer.heldFromHeader(routeHeader),
-                                CloudOffer.sessionKindFromHeader(routeHeader),
+                                held = loudLane != null && CloudOffer.heldFromHeader(routeHeader),
+                                sessionKind = if (loudLane != null) CloudOffer.sessionKindFromHeader(routeHeader) else null,
+                                quiet = quietLane != null,
                             )
                         _choices.value = AnswerChoices.fromHeader(routeHeader)
                         // A quick answer that changed something names its
@@ -1195,6 +1261,7 @@ class ChatSession(
                                 // Every word, words or not: a card can be raised
                                 // after the answer has started. Not guarded, like
                                 // `onDelta`: it belongs to this call alone.
+                                if (result.word == "denied") cardDenied = true
                                 onStatus?.invoke(result.word)
                                 false
                             }
@@ -1220,6 +1287,10 @@ class ChatSession(
                             is ChatChunkParser.Result.Buttons -> {
                                 // Drawn once the answer is done; same guard.
                                 if (call === c) _answerButtons.value = result.buttons
+                                false
+                            }
+                            is ChatChunkParser.Result.Usage -> {
+                                if (call === c) _answerUsage.value = result.usage
                                 false
                             }
                             is ChatChunkParser.Result.Undo -> {
@@ -1344,6 +1415,9 @@ class ChatSession(
         if (live && com.jarvis.client.voice.LiveRules.isSideTalk(answer)) {
             // Only while no newer question has started.
             if (call == null) {
+                // Side talk is nobody's question: never offered to the cloud.
+                _cloudOffer.value = null
+                _cloudCard.value = null
                 _reply.value = com.jarvis.client.voice.LiveRules.SEEN.getValue("not_for_me")
             }
             return mine
@@ -1516,6 +1590,7 @@ class ChatSession(
         _cloudCard.value = null
         _choices.value = emptyList()
         _answerButtons.value = null
+        _answerUsage.value = null
         // A project chat is one conversation's: a new one starts ordinary.
         _project.value = null
     }
@@ -1545,6 +1620,14 @@ class ChatSession(
         lastTurnAt = System.currentTimeMillis()
         _chatNote.value = note
         return true
+    }
+
+    /** An incognito branch: the picked messages, in the chat that just started. */
+    fun seed(window: List<ChatHistory.Exchange>, note: String) {
+        _history.value = window
+        _thread.value = window
+        lastTurnAt = System.currentTimeMillis()
+        _chatNote.value = note
     }
 
     /**
@@ -1591,6 +1674,18 @@ class ChatSession(
     }
 
     /**
+     * "Think harder and try again" (2026-12-12): the SAME question, asked again
+     * on this PC with thinking on for that one question ([Thinking.ONE_SHOT]).
+     * Nothing leaves the PC. False when there is nothing to ask again.
+     */
+    suspend fun thinkAgainForLast(): Boolean {
+        val (message, provenance, shared) = lastAsked ?: return false
+        _thinkOnce.value = true
+        send(message, provenance = provenance, shared = shared)
+        return true
+    }
+
+    /**
      * The owner's yes to [CloudOffer]'s "Try the cloud model" - the same
      * shape as [retryLast]: the same words, tag and shared text, as a new
      * [send], this time with `cloudYes = true`. A genuinely new turn, not a
@@ -1601,8 +1696,14 @@ class ChatSession(
      */
     suspend fun tryCloudForLast(): Boolean {
         val (message, provenance, shared) = lastAsked ?: return false
+        // The quiet offer sends the failed local answer back for the PC's own
+        // re-check (2026-12-12); an ordinary offer sends nothing extra.
+        val failed = if (_cloudCard.value?.quiet == true) _reply.value else null
         _cloudCard.value = null
-        send(message, provenance = provenance, shared = shared, cloudYes = true)
+        send(
+            message, provenance = provenance, shared = shared, cloudYes = true, localAnswer = failed,
+            live = lastAskedLive,
+        )
         return true
     }
 
@@ -1761,6 +1862,10 @@ class ChatSession(
 
         /** Longest server sentence shown, in characters. */
         const val ERROR_DETAIL_MAX = 300
+
+        /** Shown when an answer fails after the owner denied its card. */
+        const val DECLINED_THEN_FAILED =
+            "You declined the card, so that step was not run. The answer did not finish."
 
         /**
          * The one useful sentence out of a failed response, or null.

@@ -486,7 +486,7 @@ on a desk, not a busy mascot. What they do, and the limits they keep to:
   swings far round. Each animal has its own timing, so side by side they do
   not blink or glance together.
 - **Weight and sway.** The body settles into a new lean every few seconds
-  and holds it - at most about 1.5 degrees (the otter's water rocks it up
+  and holds it - at most about 1.5 degrees on its own (the otter's water rocks it up
   to about 3). The panda's tail swishes and
   the swing runs out along it to the tip; its ears swing a little behind
   the head when it turns.
@@ -884,6 +884,46 @@ until the next end into a fifth number of the array the face already passes
 (`-1`: no track, listen to the level; `LipSync.NO_PHRASE_END`: a track with
 none left).
 
+#### Alive at rest: the whole body, not only the eyes (the owner, 2026-12-24)
+
+The owner asked for "a lot more fluidity ... more dynamic and living rather
+than just static without it being overwhelming or flashy": the axolotl "hardly
+moves the rest of its body at all". Every animal shared the same small resting
+movement, sized so the eyes read as the only part alive. Each pose now adds a
+layer of its own, `live()` (critter-pose.js and one per animal, critter-council.js
+for the fifteen characters), on top of everything described above:
+
+- **Breath runs through the body.** Chest first, then shoulders, paws and head,
+  each a third of a second behind the part that carries it.
+- **Weight settles.** A slow, uneven shift from side to side (`settleAt`: over in
+  two or three seconds, never still for long, never the same twice), the head
+  staying level over it.
+- **Loose things trail.** Tails, gills, ears, fins, wings and orbs follow the
+  body late and swing a little past.
+- **Each in its own way.** The axolotl hangs in the water with its gills
+  rippling one behind another and a wave running down its tail; the otter rides
+  the swell; the penguin rocks from foot to foot; the robot drifts where it
+  hovers.
+
+With it the lean above is no longer the whole of it: on Full, a body leans up
+to 2 to 5 degrees at its furthest while it settles, slowly (Gentle: 1.5 to 3).
+That passes the 1.5 degrees chosen on 2026-09-28; the owner saw it on a before and after page and asked for both sizes.
+
+**Movement: Full or Gentle.** A choice in the Face studio (`movement` in
+`jarvis_face_extras.OPTIONS`, section "Freedom to move"), Full to begin with.
+It is one number, `life`: 1 on Full, 0.5 on Gentle, eased over like the other
+weights, and it scales this layer alone. Waiting on you, something wrong,
+asleep, dozing, calm motion, a serious moment and "Keep the animal still" have
+none of it on either size, so they draw exactly what they drew before. A focus
+session halves it. It costs no shader work: the shaders are the same, and only
+the numbers they are given move more.
+
+Checked: every pose, in both languages, against one fixture
+(`tools/gen_critters.py`, `life_cases`); no part changes speed suddenly at 240
+frames a second; Gentle is 40 to 65 percent of Full on every animal; the quiet
+states are identical to the old ones on all 24 faces. **Not tried on a real
+phone.**
+
 ##### What a host passes (the input API)
 
 Everything goes in the pose's last argument, `opts` (desktop:
@@ -899,12 +939,16 @@ into the clock it happened at itself.
 |---|---|---|
 | `nods`, `focus_buddy`, `acks`, `petting`, `cute_moments` (phone: `nods`, `focusBuddy`, `acks`, `petting`, `cute`) | weight, default 1 | the owner's switches, by their ids in `jarvis_animal.SWITCHES`. Pass the switch eased (1 on, 0 off). |
 | `variety` | weight, default 0 | the variants of listening and thinking and the arrival reactions. Not an owner option (the owner decided variety for every face): **hosts pass 1**. It is an input only so that a host that passes nothing draws exactly what it drew before. |
+| `life` | weight, default 1 | (2026-12-24) how much of "Alive at rest" there is: 1 on Full, 0.5 on Gentle. The pose itself takes it to 0 for calm, serious, still and the quiet states. |
 | `heard`, `heardN` | moment + count | the latest pause in the owner's talking, and how many there have been (`heardN` -1 or left out: none). Worked out from the microphone level the host already has, with `CritterPose.pauseStep` (below). Listening only. |
 | `phraseEnd`, `phraseN` | moment + count | the latest end of one of Jarvis's phrases, and how many. **Passing `phraseN` (0 or more) switches the talking gestures over** from their own random timing to the phrase ends: with `phraseN` 0 and no phrase ended yet, no gesture. From `pauseStep` on Jarvis's voice level, or from the lip-sync track's phrase ends (Kokoro knows where each sentence and comma is). Start passing it only while none of the animal's own gestures is playing (`gesturing(t)`, below), so none is cut off half way, and only while the "nods" switch is on; stop at the end of the answer. |
 | `phraseDue` (with `phraseN`) | seconds, signed | (2026-09-29) the next phrase end still to come, in seconds from now (negative once past), when the host has read the whole clip: it takes the place of `phraseEnd`, and the gesture LANDS on it instead of starting at it. See "The 2026-09-29 motion pass". Helper: `CritterPose.aheadStep(rec, dt, next)`. |
 | `attention` | weight, default 1 | (2026-09-29) how much the owner is using Jarvis; 0 keeps about one idle happening in four. Eased by the host over 2 s. |
 | `ackNod` | moment | a fact was just saved (`memory_saved`). **The host must not pass it while App lock or "Hide memory lists" is on** (the owner's rule). |
 | `ackGlow` | moment | a long answer is ready (`deep` done). |
+| `watch` (desktop: `[kind, seconds ago, level, seconds since it was let go or -1]`, or null; phone: `watch`, `watchAgo`, `watchLevel`, `watchGone`) | moment | (2026-12-24) the fifteen characters only: the moment of a video they are reacting to. `kind` counts along `CritterPose.WATCH.kinds`, `level` is 1 to 3 (0: keep it small). Keep one record with `watchTell` / `watchEnd` / `watchStep` and hand over `watchNow(record, now)` (phone: `CouncilWatch`, kept by `AnimalNow`). |
+| `watchChat` (phone only) | flag, default off | (2026-12-24) that moment is of a chat, not a video, so an animal answers it too. The desktop hands an animal `watch` only then. |
+| `ackVideo` | bits, default 0 | whether the latest `ackNod` (1) and `ackGlow` (2) were that video's. A character with a reaction of its own leaves those out; the animals play them as before. |
 | `focus` | weight | a focus session is on (the `focus` event), eased. |
 | `focusEnd` | moment | the focus session ended. Pass it when Jarvis is idle again: the stretch plays only in idle. |
 | `pet`, `petX`, `petDir` | weight, -1..1, -1..1 | being stroked (ease in over about 0.3 s, out over about 1 s); where the hand is across the face (-1 the viewer's left, 1 the right) and which way it is stroking. Not while waiting on you, something wrong, asleep or dozing - the pose ignores it then. |
@@ -1687,6 +1731,13 @@ fifth, added by this list:
   (`jarvis_kokoro.NEVER_FOR_ANIMALS`).
 - **Measure:** `python3 tools/shader_size.py`, and render it.
 
+A sixteenth **character** is less: its `.sksl` (small) and `full/` twin, a row
+in `gen_critters.py`'s `COUNCIL`, its table and `stand` in `critter-council.js`
+and `CouncilPose.kt`, a `councilFace({...})`, an `object ... : CouncilFace`,
+its place in `face-scene.js`, its clothes' fit in `wear/fits_council.sksl`, and
+its rows in `jarvis_face_extras.py` (`CHARACTERS`, `OWN`, `HOME`, `PEOPLE`) and
+`jarvis_voices.py`.
+
 ### The animals' voices on Kokoro v1.0 (2026-09-29)
 
 The built-in voice pack can now be Kokoro v1.0 (`docs/JARVIS-API.md` section
@@ -1750,6 +1801,269 @@ by the app's minimum Android version.
 
 If the pose script itself fails to load, the flat sticker still draws the
 animal, still and neutral, rather than an empty square.
+
+## The fifteen characters (2026-12-24)
+
+The owner asked for characters as well as animals: *"All fifteen"*. Seven are
+people (Steward, Archivist, Navigator, Breakwater, Keystone, Whiz, Headliner);
+eight are not (Oracle, Prism, Knight, Diver, Moon Herald, Rainmaker, Olympian,
+Vanguard). All are original. They are critters in every way above - a pose in
+each of the eight states, three moves of their own, a mouth that follows the
+voice, clothes, places, holidays, tricks - with these differences:
+
+- **One skeleton, fifteen characters.** `critter-council.js` (and its Kotlin
+  copy, `CouncilPose.kt`) holds one body with two real arms and hands; each
+  character is a table and a `stand` function on top of it. `council_*.sksl`
+  is the shared half of their drawings.
+- **Two drawings each** (the owner: *"Give the less restrictions"*). The PC
+  draws the full one, with no size limit. The phone draws a smaller one that
+  fits Android's limit (`tools/shader_size.py`, 60,000). `gen_critters.py`
+  makes both. On the PC the small one is the stand-in: while the full one is
+  being built, at Lower, and on the little cards.
+- **The orb is off** until it is switched on ("hold your orb").
+- **Skin tone** for the seven people: ten depths, each warm, neutral or cool,
+  kept for each of them. `SKIN_TONES` in `faces.html`, `SkinTone.kt` on the phone.
+- **They come closer when small** (`councilFrame`, `CouncilPose.frame`): whole
+  from 200 pixels up, the head and shoulders on the smallest.
+- **Quiet clothes.** The serious ones wear a hat or scarf in darker colours,
+  and a wreath where an animal gets a paper hat. The hat itself is one pick away.
+
+**Ultra** is a level above Maximum on the PC, for these fifteen only: 3x3
+samples instead of 2x2, up to 4,096 pixels instead of 2,400, real shadows from
+hands, hair and glasses, and darker creases. It is three to five times the
+work of Maximum (measured by counting the drawing's steps, not on a real
+card). It is only ever picked by its name, in Settings or by asking ("use
+ultra"; on the phone Atlas says it is the PC's): Auto adjust never climbs to
+it, and "make it sharper" stops at Maximum. If the card falls behind, the face drops
+to Maximum by itself and tries again later. An animal at Ultra is drawn at
+Maximum; the same few lines (`ULTRA` in `gen_critters.py`) would give the
+animals the shadows too, if the owner wants that.
+
+**By asking**, typed or in Atlas Live, on the phone and the PC, with no AI
+model needed (`hear` in `jarvis_face_extras.py`): being one of them ("be the
+knight"), the orb ("lose the orb"), skin in small steps ("a bit darker", right
+after one changed), outfits, places, each move by its name ("take a bow",
+"do the knight's salute") and "what can I change on the knight?". The answers
+come from the same tables as the studio, so what does not apply is said ("the
+oracle has no skin to change"). `MOVES` lists every face's moves in the order
+of `tricks` in `critter-*.js`; `test_face_extras.py` holds the two equal. When
+Atlas reads a freer sentence with its AI model, `change_setting` reaches the
+same options (`from_setting`).
+
+**Reacting to a video, each in its own way (2026-12-24).** The owner:
+*"All of them"*, to "each of the fifteen reacts to a video in its own way". The
+PC finds the moments in the captions (`jarvis_watch_along.KINDS`), and each
+character has its own answer to seven of them: a laugh, a cheer, a surprise, a
+tense part (a held breath, nine seconds at most), a sad part, a key point and a
+question. The Steward hides a laugh behind a hand, the Knight raises the shield
+when it gets tense, the Whiz's aerial shoots up in surprise. The animals and
+the other faces keep the small nod and glow.
+
+- **One table.** `WATCH` in `critter-council.js`: a face everyone shares for
+  each kind (`all`) and what only that character does (`ways`), in a few words
+  each. `tools/gen_critters.py` makes the phone's copy (`WatchMoves.kt`);
+  `CouncilWatch.kt` plays it and the pose fixture holds the two equal.
+- **What it keeps.** No mouth (that moves only with Atlas's voice). Nothing
+  under Keep still, in a serious moment, waiting on the owner, at an error,
+  dozing or asleep, or with Small acknowledgements off. While Atlas listens,
+  thinks or talks, only the face answers, a little over half as much. Calm
+  motion: the face only. Gentle, or "Keep the reactions small": the hands stay
+  where they are and the rest is smaller. A focus session, a stroke and a move
+  asked for go first. What a character holds (the book, the sword and shield,
+  the gadget, the guitar) goes with its hands.
+- **It gives way.** A new moment lets the one before go first, in half a
+  second; pausing, skipping, stopping or switching the reactions off lets go at
+  once. The small moves at rest wait until a moment after it is over.
+- **The frame rate** rises to the full rate only while it moves; a held breath
+  is drawn at the resting rate. Battery saver and the 60 or 120 choice cap it
+  as they cap everything.
+- **By asking**, typed or in Atlas Live: "stop reacting to videos", "make your
+  video reactions smaller" (or "bigger"), "how do you react to videos?", and
+  "show me your surprised reaction", which plays one now with no video on.
+
+**Reacting to what you talk about (2026-12-24).** The owner: *"All of them"*, to
+"the face laughs at a joke and softens on a hard day". All 24, the nine animals
+and the fifteen characters, have three small answers: a laugh, a cheer for good
+news, and a softer look (the head to one side, the eyes half soft, one slow
+blink). The other faces do nothing.
+
+- **It goes by Atlas's own answer, not by a guess about you.** When an answer has
+  finished, fixed rules on the PC look at what Atlas itself just wrote: did it
+  tell a joke, share in good news, or say a kind word? Your own words can only
+  hold it back or bear it out (`jarvis_chat_react.py read`). There is no extra run
+  of the AI model, it takes under a thousandth of a second, and nothing about it
+  is saved or written to a log. One word goes to your own devices.
+- **Not sure means nothing.** A sarcastic, mixed or serious message, anything
+  about health, death, danger, money trouble or a quarrel, somebody else's news,
+  a text being written for you, a temporary or private chat, a crisis turn, a
+  cloud answer and an answer that read a page or a mail all leave the face as it
+  is. A laugh or a cheer never comes within four messages of something serious.
+  At most a laugh in 15 seconds, a cheer a minute, a soft look every two.
+- **Tested** on 722 made-up chats (`backend/chat_react_cases.json`), most of them
+  ordinary, sarcastic, mixed, sad or private. The newest 94 were read once by the
+  finished rules, which had not seen them: 1 was wrong, a small laugh at "tell me
+  more" just after a joke. Two earlier sets read that way had 4 wrong of 210, one
+  of them unkind (a laugh soon after "I got mugged"). Those are mended, and none
+  of the 722 is wrong now. It misses about one real joke, good news or hard day in
+  ten. All of it is written by hand, in English: **it has not been tried with real
+  chats or a real model.**
+- **When it plays.** The soft look at once. A laugh or a cheer waits until Atlas
+  has stopped talking, so it never laughs over its own joke; it is dropped when you
+  ask the next thing, an approval or an error comes, or no face was showing
+  (`chatStep` in `critter-council.js`, `CouncilWatch.due`). In Atlas Live too.
+- **What it keeps.** No mouth, no sound, no brighter orb for a hard day. Smaller
+  on Gentle and with "Keep those reactions small", a little over half as much
+  while Atlas listens, thinks or talks, and nothing under Keep still, in a serious
+  moment, or with Small acknowledgements off. The characters use their video
+  laugh and cheer at a lower strength; `soft` is a kind of its own in the same
+  table. The animals' three are `chatLook` in `critter-pose.js`, copied to the phone.
+- **The battery.** Nothing runs between moments. A moment is three to seven
+  seconds, drawn by the face's own loop, at the full rate only while it moves.
+  With no face on the screen nothing is drawn, and one that arrives then is
+  dropped. Battery saver caps it as it caps everything.
+- **By asking**, typed or in Atlas Live: "stop reacting to our chats", "make your
+  chat reactions smaller", "how do you react to our chats?", "show me how you
+  react to good news".
+
+**Never tried yet on a real Pixel or on the owner's PC.** What was checked is
+the test browser, the phone's emulator pictures and the tests: that both apps
+pose alike to the last digit the tests keep, that every drawing builds and fits.
+
+## Following the day and weather (2026-12-24)
+
+"Follow the day and weather" (`FOLLOW` in `jarvis_face_extras.py`) is on unless
+the owner switches it off. The PC decides, so the phone and every window show
+the same thing.
+
+| When | Where it is | What it wears |
+| --- | --- | --- |
+| Morning, 6 to 11 | Spring meadow | |
+| Day, 11 to 5 PM | Its own home | |
+| Evening, 5 to 9 PM | Beach at sunset | |
+| Night, 9 PM to 6 | Moonlit old tree | |
+| Clear sky, by day | Spring meadow | |
+| Rain | Rainy window | Scarf |
+| Pouring | The sea wall | Scarf |
+| Snow | Snowy cabin | Beanie |
+| Fog | Misty bamboo | |
+| 8 C (46 F) or colder | by the hour | Scarf |
+| 0 C (32 F) or colder | by the hour | Beanie |
+| 30 C (86 F) or hotter, by day | Jungle waterfall | |
+| Windy, under 18 C (64 F) | by the hour | Scarf |
+
+- A thing the owner picked stays, unless they hand that part over; their pick is
+  kept and is back when following stops.
+- One change of outfit or place lasts 90 minutes at least, however the weather
+  flickers. The words under the face are shown only while they are still true.
+- It turns no weather on. With the sky's weather off, or unreadable, it goes by
+  the hour alone; so does a phone that cannot reach the PC.
+- A holiday look, an approval, an error, a serious moment and "Keep the animal
+  still" work as they do for any other outfit and place, and so do Full and
+  Gentle: only what is worn and where it is change, never how it moves. The
+  floating face has no place, so there only the outfit follows.
+
+## Moving to music (2026-12-24)
+
+The fifteen characters tap a foot, play along or dance to whatever the device is
+playing. The owner: *"Continue to build it but make it a toggle that is defaulted
+to on"*. Each device has its own switch, because each hears only itself.
+
+**What it hears.** Neither app opens a microphone for this, and nothing is recorded, saved or sent.
+
+- **PC** (`music.rs`): the sound on its way to the speakers (Windows' loopback,
+  the reader the meeting recorder has). It is opened only while Windows' own level
+  meter says something plays, because an open one can keep a PC from going to sleep.
+- **Phone** (`MusicEar.kt`): the owner picked *"Phone's own sound"*. Android's
+  `Visualizer` hands over 1,024 rough 8-bit samples about fifty times a second.
+  Android files that under the microphone permission Atlas has for voice. An
+  update never asks for it: the question comes up only when the owner touches
+  the switch in Face studio, Music, or "Allow" there. Some protected songs read
+  as silent, and then nothing moves.
+
+**What it keeps.** Each slice of sound becomes three numbers (how loud the low,
+middle and high parts are) and is dropped. The beat finder (`beat.rs`,
+`MusicBeat.kt`) keeps eight seconds of one number, how suddenly it got louder, in memory. It
+answers with a speed, the time of a beat and how lively it is, or with nothing:
+talk, film, rain and typing have no steady beat. The two copies are held together by
+`music-beat-cases.json`.
+
+**The moves** are in `critter-music.js`, added to the pose after everything
+else, so a face with no music is drawn exactly as before. `MusicMoves.kt` is the phone's copy, held to
+it by `music-golden.json` (`tools/gen_music_golden.py`). The clock behind them follows
+the beat by going a little quicker or slower and never jumps. Five take up an instrument
+(`critters/wear/band.sksl`), the rest play what they already hold, or their own hands and chest.
+
+**When it rests:** the switch is off; an approval, an error, sleep or a serious
+moment; kept still or reduced motion; a video watched together; battery saver;
+no face on show. Then nothing listens either: the ear shuts five seconds after
+the last face that wanted it. While Atlas is busy, or you are in a focus session, only a foot keeps
+time. Gentle movement takes smaller steps. The rules are `musicMay()` in
+`faces.html` and `MusicFeed.kt`.
+
+**Never tried yet** on a real Pixel, on the owner's PC or with real songs. What was checked: made
+music and talk, the test browser, and that both apps agree.
+
+## Every screen (2026-12-24)
+
+The owner: *"Make sure that the face models in general adapt properly to the
+screen of the PC as well"*. `tests/face-screens.mjs` holds this for a
+character, an animal and a classic face:
+
+- a face is a whole square in a wide, a tall or a tiny window, never stretched;
+- it is drawn on the screen's own pixels at 100, 125, 150 and 200 per cent. An
+  animal or a character has up to 2,400 a side (it was 1,800, soft on a 4K
+  screen filled by one face);
+- dragged to another monitor, it is redrawn for that one's scale and refresh
+  rate. The browser says nothing when only those change, so the page asks
+  (`screenMoved`);
+- the Faces window reads its screen's rate right. It used to divide by the
+  frames it skipped, so a window drawing every second refresh believed in
+  120, then 240, then 958 Hz, and drew the small cards twice a second.
+
+## Battery, over other apps (2026-12-24)
+
+The face over other apps (`service/AvatarOverlayService.kt`,
+`service/FloatingFace.kt`) follows three rules:
+
+- **Nothing while it cannot be seen.** `awake` is the phone awake and unlocked.
+  Otherwise the window is hidden, and the frame timer, the icon's breathing and
+  the walks all stop. Android hides an activity's window when the screen goes
+  off; it does not hide this kind, so the service has to
+  (`androidTest/FloatingRestTest.kt` counts frames on a real Android).
+- **It hears for itself.** Battery Saver, heat and the owner's face settings come
+  straight to the service. Atlas's own screen hears nothing while another app is
+  in front, because Compose stops there.
+- **Only as often as it needs**, and on Android 15 and later it asks the screen
+  for no more than that: see the table below.
+
+### Balanced: how a phone's face rests (`face/FaceEase.kt`)
+
+The owner picked "Balanced" of three plans on 2026-12-24. It holds for the face
+over other apps, Home, Atlas Live and the picture-in-picture window. "Alone" is
+counted from the last touch in Atlas or on the face, the last time Atlas
+listened, thought or talked, or the phone being unlocked.
+
+| | Movement | Floating, a second | Home, a second | The place behind it |
+|---|---|---|---|---|
+| Atlas listens or talks | full | 60 | your frame rate | moves |
+| Just sitting there, or charging | full | 30 | your frame rate at rest | moves |
+| Alone for 30 seconds, 20% battery, or a warm phone | half | 15 | up to 30 | held still |
+| Alone for 10 minutes, or alone under Battery Saver | asleep | 10 | 10 | held still |
+
+A low battery also softens the picture, as a warm phone always has, while Auto
+adjust is on. A trick or a reaction plays in full whatever the table says.
+Watching a video together, a focus session, and waiting for a yes are never
+slept through.
+
+"Keep it lively" (`FaceTuning.lively`; "Rest to save battery" in the Face
+editor; "keep the face lively" and "let the face rest" by asking) turns the
+table off. Under Android's own Battery Saver it then keeps its full movement,
+with the lightest picture, at most 30 a second.
+
+A new visual draws from the face's own loop and reads `FaceQuality`, and stops
+moving by itself unless `ExtrasNow.ease` is `Ease.FULL`. Something short, like a
+reaction, counts in `FaceHost.playing()` instead. An endless animation of its
+own runs at the screen's full rate, which is 120 on a Pixel.
 
 ## The sky behind the animals (sun, moon and weather)
 
@@ -1836,7 +2150,8 @@ by CI's compiler and the emulator only.
 
 ## Seasonal touches (2026-09-28)
 
-The owner's decision: "seasonal touches from the date (off by default)", one
+The owner's decision: "seasonal touches from the date (off by default)" - on by
+default since 2026-12-24, their later word on visual extras, unless they had set it - one
 switch in the animal options ("Seasonal touches", `seasonal`), changeable by
 asking Jarvis ("turn on seasonal touches"). No card: it only changes the
 picture, and nothing leaves the device.
@@ -1907,6 +2222,7 @@ worn, so a new face slots in with no change to the section.
 | Small acknowledgements | the PC, shared | On by default. Built: a nod when a fact is saved (not while App lock or "Hide memory lists" is on), a glow when a long answer is ready. |
 | Petting | the PC, shared | On by default. Built: stroke the Widget's face on the PC (or hold, then stroke, in the Faces window); on the phone, a long press, then stroke. |
 | Cute idle moments | the PC, shared | On by default (owner, later the same day). Two per face, alternating, after resting a while. Built. |
+| Doze in quiet hours | the PC, shared | On by default (owner, 2026-12-12). Built: while the PC's quiet hours (Notifications) are on and Atlas is resting, the face shows standby - the animals sleep, the other faces dim. Never over a focus session; it wakes for anything that needs you. |
 | Seasonal touches | the PC, shared | Off by default. Built (see "Seasonal touches" below). |
 | Sun and moon, your town, the weather and its source | the PC, shared (`/api/sky`) | Unchanged; moved into the section. Open-Meteo still asks with its card. |
 | Sharpness and frame rate (and Auto adjust, speed) | this device only | "on this computer" / "on this phone". |
@@ -1922,7 +2238,8 @@ its names>" works at once. The drawing code reads the switch from this
 computer's copy (`animal-shared.js loadAnimal`, the face frames) or the
 phone's (`AppearanceStore.animal`). The decided rules for every behaviour:
 Still and serious moments switch it off; calm makes it smaller; never
-humming, yawning, mood-guessing, reacting to email or screen content, guilt
+humming, yawning, guessing your mood or saying a word about it (what it may
+answer is under "Reacting to what you talk about"), reacting to email or screen content, guilt
 or streaks, roaming the screen, or anything cute during an approval or an
 error.
 

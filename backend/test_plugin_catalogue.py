@@ -50,6 +50,8 @@ FAILED, PASSED, SKIPPED = [], [], []
 #: put it here too.
 NO_PATCH = {
     "antislop",
+    # The mic button while Atlas is busy (2026-12-21, jarvis_mic_press.py).
+    "mic-press",
     # Hands-free mode (2026-11-04, jarvis_handsfree.py): its four routes come
     # from the module's own install(), called by the drop-in loader, so the
     # folder is the whole of its wiring and no patch is added to
@@ -113,6 +115,9 @@ NO_PATCH = {
     # comes from jarvis_smart_memory.install(), called by the drop-in loader,
     # so the folder is the whole of its wiring and no patch is added.
     "smart-memory",
+    # Atlas's self-review (2026-12-21): GET/POST /api/self_review from
+    # jarvis_review_runner.install(), called by the drop-in loader.
+    "self-review",
     "vault",
     "vault-organizer",
     "voiceprint",
@@ -186,12 +191,29 @@ NO_PATCH = {
     # The owner's trackers (2026-12-15, jarvis_trackers.py): GET/POST
     # /api/trackers from its own install(), no patch, the same shape.
     "trackers",
+    # The coaching dial and pause (2026-12-12, jarvis_coaching.py): GET/POST
+    # /api/coaching from its own install(), no patch, the same shape.
+    "coaching",
+
+    # Check-ins you write yourself (2026-12-12, jarvis_checkin_list.py): GET/POST
+    # /api/checkin-list from its own install(), no patch, the same shape.
+    "checkin-list",
+
     # Promise reminders (2026-12-13, jarvis_promise.py): GET/POST
     # /api/promise from its own install(), no patch, the same shape.
+    # When Atlas speaks up by itself (2026-12-24): jarvis_offers.py wraps the handler itself.
+    "offers",
     "promise-offer",
     # Day counters (2026-12-12, jarvis_day_counters.py): GET/POST /api/counters
     # from its own install(), no patch, the same shape.
     "day-counters",
+    # Recording transcripts carry on after a restart (2026-12-12,
+    # jarvis_transcripts.py step 2): its install() adds no route at all, it only
+    # picks the transcript list back up, so no patch is added.
+    "transcripts",
+    # Watching a video together (2026-12-23, jarvis_watch_along.py): GET/POST
+    # /api/watch-along from its own install(), no patch, the same shape.
+    "watch-along",
 }
 
 

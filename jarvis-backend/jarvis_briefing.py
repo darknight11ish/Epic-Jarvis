@@ -459,7 +459,18 @@ def live_deps() -> Deps:
     """The production suppliers. Tests keep building with `Deps()` and injecting
     their own; only the two live entry points (`_on_fire` and `handle_now`) use
     this, so importing or driving the briefing in a test stays hermetic."""
-    return Deps(pulse_sources=_live_pulse_sources())
+    people, notes = _live_prep_looks()
+    return Deps(pulse_sources=_live_pulse_sources(), prep_people=people, prep_notes=notes)
+
+
+def _live_prep_looks() -> tuple:
+    """The 2-minute prep card's two looks, from saved facts (jarvis_prep_facts,
+    2026-12-12). An older PC without that module keeps the "missing" words."""
+    try:
+        import jarvis_prep_facts as PF
+        return PF.providers()
+    except Exception:
+        return None, None
 
 
 # --------------------------------------------------------------------------
@@ -706,21 +717,21 @@ def weather_now(*, now: Optional[float] = None, deps: Optional[Deps] = None) -> 
     thread, box = _in_thread(_read_weather, now, deps, "\"what's the weather?\"")
     thread.join(deps.deadline)
     if thread.is_alive():
-        return {"text": "Jarvis could not read the weather: your Home Assistant did not answer "
+        return {"text": "Atlas could not read the weather: your Home Assistant did not answer "
                         "in time.", "read": []}
     s = box.get("out") or _section("weather", WEATHER_TITLE, "failed",
                                    f"Not read: something went wrong ({box.get('error', 'unknown')}).")
     if s["state"] != "ok":
-        return {"text": f"Jarvis could not read the weather. {s['summary']}", "read": []}
+        return {"text": f"Atlas could not read the weather. {s['summary']}", "read": []}
     lines = [s["summary"]] + [i + "." for i in s["items"]]
     return {"text": " ".join(lines) + " (From your own Home Assistant.)",
             "read": [WEATHER_TOOL]}
 
 
-WEATHER_NOT_HERE = ("Jarvis has no weather to tell you: it comes only from your own Home "
-                    "Assistant, which is not set up for Jarvis on this PC, and Jarvis looks "
+WEATHER_NOT_HERE = ("Atlas has no weather to tell you: it comes only from your own Home "
+                    "Assistant, which is not set up for Atlas on this PC, and Atlas looks "
                     "nothing up on the internet for it.")
-WEATHER_ASKS_NOW = ("The weather was not read: your settings ask for a yes each time Jarvis "
+WEATHER_ASKS_NOW = ("The weather was not read: your settings ask for a yes each time Atlas "
                     "reads Home Assistant (\"What asks first\"), and a quick answer does not "
                     "raise a card for that.")
 
@@ -1422,6 +1433,22 @@ def _lessons_section(now: float) -> Optional[dict]:
 MAX_GOAL_ITEMS = 3
 
 
+def _overnight_section(now: float) -> Optional[dict]:
+    """"Overnight results" (jarvis_overnight, 2026-12-15): how many answers came back
+    from overnight research since the owner last looked, and the questions, numbered
+    as "read overnight result N" reads them. Never the answers' words. None when
+    nothing new came back or the module is missing."""
+    try:
+        import jarvis_overnight as ON
+        got = ON.briefing_section(now)
+    except Exception:                       # noqa: BLE001 - absent or unreadable: left out
+        return None
+    if not got:
+        return None
+    return _section(got["key"], got["title"], "ok", _clean(got["summary"], 400),
+                    [_clean(x) for x in got["items"]])
+
+
 def _goals_section(now: float, cal_lines: Optional[list] = None,
                    todo_lines: Optional[list] = None) -> Optional[dict]:
     """The owner's own active goals, each with its next step, and a plain
@@ -1486,6 +1513,22 @@ def _learned_week_section(now: float) -> Optional[dict]:
         return None
     return _section("learned_week", LW.TITLE, "ok", _clean(sec.get("summary") or "", 400),
                     [_clean(x) for x in (sec.get("items") or [])])
+
+
+def _ai_news_section(now: float) -> Optional[dict]:
+    """"AI news" (jarvis_ai_news.py, 2026-12-21): the weekly round-up on the
+    owner's chosen day and any new big story, from sources the owner approved.
+    None when it is off (the default), when nothing is due, or when the module
+    is absent - so the briefing is exactly as before."""
+    try:
+        import jarvis_ai_news as AN
+        sec = AN.briefing_section(now)
+    except Exception:                       # noqa: BLE001 - absent or unreadable: left out
+        return None
+    if not isinstance(sec, dict):
+        return None
+    return _section("ai_news", AN.TITLE, "ok", _clean(sec.get("summary") or "", 400),
+                    [_clean(x, 300) for x in (sec.get("items") or [])])
 
 
 def _approvals_section(deps: Deps) -> dict:
@@ -1641,6 +1684,12 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
     learned = _learned_week_section(now)
     if learned is not None:
         sections.append(learned)
+    ai_news = _ai_news_section(now)
+    if ai_news is not None:
+        sections.append(ai_news)
+    overnight = _overnight_section(now)
+    if overnight is not None:
+        sections.append(overnight)
     sections.append(approvals)
     if "email" in got:
         sections.append(got["email"])
@@ -1701,7 +1750,8 @@ def build(*, sched=None, now: Optional[float] = None, deps: Optional[Deps] = Non
                                  for s in sections) else [])
         # A headline is outside text too (I49, 2026-09-27): a feed can say
         # anything, exactly like a calendar title.
-        + ([NEWS_TOOL] if any(s["key"] == "news" and s["items"] for s in sections) else []),
+        + ([NEWS_TOOL] if any(s["key"] in ("news", "ai_news") and s["items"]
+                              for s in sections) else []),
         # The last line, from this PC (both apps show it; an older PC sends
         # none and the apps show their own copy of OUTSIDE_LINE, unchanged,
         # since it describes a PC from before news feeds existed).

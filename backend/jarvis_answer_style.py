@@ -337,6 +337,46 @@ def handle_set(payload) -> tuple[bool, str, str]:
 
 STATE_PATH = "/api/answer-style"
 
+#: The "how sure is Atlas" line (jarvis_confidence.py): its own setting, set
+#: from both apps through this route since 2026-12-23. Chat changes the same one.
+CONFIDENCE_TITLE = "How sure Atlas is"
+CONFIDENCE_DETAIL = ("A short line after an answer, saying how sure Atlas is and "
+                     "why.")
+CONFIDENCE_CHOICES = (
+    ("auto", "When unsure, or when it matters",
+     "Shown when Atlas is unsure, or the question is about health, money or code."),
+    ("unsure", "Only when unsure", "Shown only when Atlas is not sure."),
+    ("matters", "Only when it matters",
+     "Shown on health, money or code answers Atlas is not certain of."),
+    ("asked", "Only when I ask", "Say \"how sure are you?\" to see it."),
+    ("never", "Never", "No line, even when asked."),
+)
+
+
+def confidence_state() -> dict | None:
+    """The line's setting with its choices, or None on a PC without it."""
+    try:
+        import jarvis_confidence
+        mode = jarvis_confidence.settings()["show"]
+    except Exception:                                   # noqa: BLE001
+        return None
+    return {"mode": mode, "title": CONFIDENCE_TITLE, "detail": CONFIDENCE_DETAIL,
+            "choices": [{"id": i, "label": label, "why": why}
+                        for i, label, why in CONFIDENCE_CHOICES]}
+
+
+def handle_set_confidence(value) -> tuple[bool, str]:
+    """(saved, the sentence to say). Cardless: it only shows or hides a line."""
+    wanted = str(value or "").strip().lower()
+    if wanted not in [c[0] for c in CONFIDENCE_CHOICES]:
+        return False, "I do not know that choice for how sure I am."
+    try:
+        import jarvis_confidence
+        out = jarvis_confidence.set_show(wanted)
+    except Exception as exc:                            # noqa: BLE001
+        return False, f"I could not save that: {type(exc).__name__}"
+    return bool(out.get("ok")), str(out.get("say") or "")
+
 
 def state() -> dict:
     """The setting as both apps draw it: the three choices, their labels and
@@ -354,6 +394,7 @@ def state() -> dict:
         "words_detail": WORDS_DETAIL,
         "words_choices": [{"id": w, "label": WORDS_LABEL[w], "why": WORDS_WHY[w]}
                           for w in WORDS],
+        "confidence": confidence_state(),
     }
 
 
@@ -375,11 +416,21 @@ def handle_post(route: str, body: object) -> tuple:
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "bad_body",
                      "message": "the request body must be a JSON object"}
-    unknown = sorted(set(body) - {"style", "words"})
+    unknown = sorted(set(body) - {"style", "words", "confidence"})
     if unknown:
         return 400, {"ok": False, "error": "unknown_setting",
                      "message": f"the answer layout has no setting called "
                                 f"{unknown[0]}"}
+    if "confidence" in body and set(body) == {"confidence"}:
+        ok, message = handle_set_confidence(body.get("confidence"))
+        if not ok:
+            return 400, {"ok": False, "error": "bad_value", "message": message}
+        out = state()
+        out["said"] = message
+        return 200, out
+    if "confidence" in body:
+        return 400, {"ok": False, "error": "bad_body",
+                     "message": "change one thing at a time"}
     if "words" in body and "style" not in body:
         ok, words, message = handle_set_words(body.get("words"))
         if not ok:
@@ -425,7 +476,7 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
             import jarvis_answer_buttons as JAB
         except Exception:                         # noqa: BLE001 - an older backend
             return None
-        return JAB if route == JAB.STATE_PATH else None
+        return JAB if route in (JAB.STATE_PATH, getattr(JAB, "NEEDS_PATH", None)) else None
 
     def _allowed(self) -> bool:
         try:
@@ -476,5 +527,22 @@ def install(handler_cls, *, origin_ok, token_ok, read_body) -> str:
     do_POST._jarvis_answer_style = True
     handler_cls.do_GET = do_GET
     handler_cls.do_POST = do_POST
+    # Tap-to-fix for dictation (jarvis_voice_fixes.py, 2026-12-22): GET/POST
+    # /api/voice/fixes, with the same token and origin checks.
+    try:
+        import jarvis_voice_fixes
+        jarvis_voice_fixes.install(handler_cls, origin_ok=origin_ok, token_ok=token_ok,
+                                   read_body=read_body)
+    except Exception:                             # noqa: BLE001 - never costs the drop-in
+        pass
+    # "What left this PC" (jarvis_outside_log.py, 2026-12-21) rides on this same
+    # drop-in: its socket hook starts here, so it watches from the first
+    # connection this process makes, and it adds one read-only route.
+    try:
+        import jarvis_outside_log
+        jarvis_outside_log.install(handler_cls, origin_ok=origin_ok, token_ok=token_ok,
+                                   read_body=read_body)
+    except Exception:                             # noqa: BLE001 - never costs the drop-in
+        pass
     return ("answer-style   the typed answer layout (GET/POST /api/answer-style) and the "
             "answer-button choices (GET/POST /api/answer-buttons)")

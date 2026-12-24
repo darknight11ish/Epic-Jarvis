@@ -521,24 +521,27 @@ def nudge_line(*, spoken: bool = False, now: Optional[float] = None, log=None) -
 
 def after_answer(conversation_id, own_words: str, *, first_turn: bool, off: bool,
                  live: bool = False, crisis: bool = False, spoken: bool = False,
-                 now: Optional[float] = None, log=None) -> str:
-    """At most ONE line for the end of an answer: "continue there?" on a new
-    chat's first message, else the weekly tidy line. "" on a private, temporary,
-    Live or crisis turn. Called by jarvis_agent.postscript_lines (local answers)
-    and jarvis_quick.answer_turn (fast-path answers). Never raises."""
+                 now: Optional[float] = None, log=None, want: str = "both") -> str:
+    """At most ONE line for after an answer: "continue there?" on a new chat's
+    first message, else the weekly tidy line (`want`: "old", "tidy" or "both").
+    "" on a private, temporary, Live or crisis turn. Since 2026-12-24 it is said
+    at the pause after the answer, not at its end: jarvis_agent and jarvis_quick
+    hand it to jarvis_offers, which allows one offer a day. Never raises."""
     try:
         if off or live or crisis:
             return ""
         line = ""
-        if first_turn and own_words:
+        if first_turn and own_words and want != "tidy":
             line = continue_line(conversation_id, own_words, spoken=spoken, now=now, log=log)
-        return line or nudge_line(spoken=spoken, now=now, log=log)
+        return line if line or want == "old" else nudge_line(spoken=spoken, now=now, log=log)
     except Exception:
         return ""
 
 
-def after_quick(body, own_words: str, intent: str = "", now: Optional[float] = None) -> str:
-    """The same line for a fast-path answer, read from the request body."""
+def after_quick(body, own_words: str, intent: str = "", now: Optional[float] = None, *,
+                want: str = "both", spoken: bool = False) -> str:
+    """The same line for a fast-path answer, read from the request body.
+    `spoken`: the wording with no brackets, whoever asked."""
     try:
         if intent == "chat_tidy" or not isinstance(body, dict):
             return ""
@@ -548,7 +551,7 @@ def after_quick(body, own_words: str, intent: str = "", now: Optional[float] = N
         return after_answer(body.get("conversation_id"), own_words or "",
                             first_turn=len(users) == 1, off=off_record(body),
                             live=last.get("live") is True,
-                            spoken=last.get("provenance") == "voice", now=now)
+                            spoken=spoken or last.get("provenance") == "voice", now=now, want=want)
     except Exception:
         return ""
 

@@ -40,7 +40,9 @@ So this module does three things, and refuses to do a fourth:
      config folder OUTSIDE the live tree and outside every cleanup root, so
      the next scan can never plan to delete its own quarantine, and a move is
      a same-disk rename, never a copy across disks. One `_why-quarantined.json`
-     in each run folder says why every item is there.
+     in each run folder says why every item is there. Moving frees no space, so
+     `set_aside` (2026-12-22, the owner's yes) DELETES those run folders, by the
+     same plan and card, when the owner asks for it by name.
 
 THE RULES THIS FOLLOWS (the 2026-11-03 storage prior-art research,
 `.dsh-scratch/F6-2026-11-03/STORAGE-RESEARCH.md`)
@@ -182,6 +184,9 @@ ALLOWED_FOR = {
     "logs": (LIVE,),
     "old_deploy_snapshots": (LIVE,),
     "temp_files": (TEMP,),
+    # Not a root: check_path() asks _check_set_aside() instead, which allows the
+    # folders this module made in quarantine_base() and nothing else.
+    "set_aside": (),
 }
 
 # ---------------------------------------------------------------------------
@@ -221,6 +226,14 @@ CATEGORY_INFO = {
         "plain": "Scratch files with Jarvis's own prefixes (jarvis-, f6-, "
                  "openjarvis-). Nothing else in %TEMP% is touched.",
     },
+    "set_aside": {
+        "label": "Old logs and update copies set aside by earlier cleanups",
+        "action": "delete",
+        "default": False,
+        "plain": "An earlier cleanup moved these out of the way so you could look "
+                 "at them first. Deleting them is what frees the space, and they "
+                 "cannot be put back afterwards.",
+    },
 }
 ALL_CATEGORIES = tuple(CATEGORY_INFO)
 #: Only Python cache is planned when the caller names no categories (the
@@ -238,6 +251,16 @@ QUARANTINE_ENV = "JARVIS_STORAGE_QUARANTINE"
 #: One small file inside a quarantine run, saying why each item was moved
 #: instead of deleted - the `_why-refused.json` shape jarvis_skills.py uses.
 QUARANTINE_WHY = "_why-quarantined.json"
+#: One run folder's own name, as `_quarantine_dir()` writes it (two dashes). The suffix is a
+#: delete that was interrupted (`_delete_set_aside`).
+DELETING_SUFFIX = ".deleting"
+_SET_ASIDE_DIR = re.compile(
+    r"^jarvis-quarantine--?(?:\d{4}-\d{2}-\d{2}_\d{6}|unknown-date)(?:\.deleting)?$")
+#: How far a run folder is counted. Past this it is refused, never half counted:
+#: the card must state the real size.
+SET_ASIDE_MAX_ENTRIES = 200000
+SET_ASIDE_MAX_SECONDS = 10.0
+SET_ASIDE_MAX_DEPTH = 60
 #: Jarvis's own %TEMP% leftovers must be at least this old on BOTH their
 #: creation time and their modification time: Windows copies preserve the
 #: modified time, so "old mtime" alone would delete a file copied seconds ago.
@@ -534,10 +557,14 @@ def check_path(path, roots=None, *, category=None) -> tuple:
     if ".." in Path(norm).parts:
         return False, "a path with a '..' step in it is never cleared"
     for part in Path(norm).parts:
+        if category == "set_aside":
+            break           # ~/.openjarvis is where they are; judged below instead
         if str(part).lower() in DENY_PARTS:
             return False, "that path is in a place Jarvis never clears ({0})".format(part)
 
     rmap = _roots_map(roots)
+    if category == "set_aside":
+        return _check_set_aside(norm, quarantine_base(rmap))
     userdata = rmap.get(USERDATA) or userdata_dir()
     if _inside(norm, userdata):
         return False, ("Jarvis's saved data folder holds your memory, chat history, "
@@ -557,6 +584,31 @@ def check_path(path, roots=None, *, category=None) -> tuple:
         return False, "a link or junction is in the way, so it is not safe to clear"
     if not os.path.exists(norm):
         return False, "it is not there any more"
+    return True, ""
+
+
+def _check_set_aside(norm: str, base) -> tuple:
+    """check_path() for `set_aside`: a folder an earlier cleanup made, only.
+
+    It sits inside the saved-data folder every other category refuses, so it is
+    held to more: directly inside the quarantine folder, this module's own name
+    for it, and nothing inside but what a cleanup puts there."""
+    parent = os.path.normpath(os.path.dirname(norm))
+    if _code(parent) != _code(os.path.normpath(os.path.abspath(os.fspath(base)))):
+        return False, "that is not in the folder where cleanups set files aside"
+    if not _SET_ASIDE_DIR.match(os.path.basename(norm)):
+        return False, "it is not a folder a cleanup made, so it is left alone"
+    if not os.path.exists(norm):
+        return False, "it is not there any more"
+    if _is_reparse(parent) or _is_reparse(norm) or not os.path.isdir(norm):
+        return False, "a link or junction is in the way, so it is not safe to clear"
+    known = {c for c, i in CATEGORY_INFO.items() if i["action"] == "quarantine"}
+    try:
+        inside = set(os.listdir(norm))
+    except OSError:
+        return False, "it could not be read"
+    if inside - known - {QUARANTINE_WHY}:
+        return False, "it holds something a cleanup did not put there, so it is left alone"
     return True, ""
 
 
@@ -583,6 +635,8 @@ def _shape_ok(category: str, path) -> bool:
         return (not _is_reparse(path)) and bool(_SNAPSHOT_FILE.search(name))
     if category == "temp_files":
         return any(name.startswith(prefix) for prefix in _TEMP_PREFIXES)
+    if category == "set_aside":
+        return is_dir and bool(_SET_ASIDE_DIR.match(name))
     return False
 
 
@@ -670,7 +724,7 @@ def _size(num) -> str:
     return "{0} bytes".format(int(n))
 
 
-def _snapshot_item(path, kind: str) -> dict:
+def _snapshot_item(path, kind: str, category: str = "") -> dict:
     """The bytes, file count, created/modified times of one candidate.
 
     `newest_ns` is the newest modification time inside the item; `created_ns`
@@ -688,8 +742,13 @@ def _snapshot_item(path, kind: str) -> dict:
             ns, created, size = 0, 0, 0
         return {"files": 1, "bytes": size, "newest_ns": ns, "oldest_ns": ns,
                 "created_ns": created}
-    stats = _walk(path, max_depth=6, max_entries=MAX_TEMP_DIR_FILES,
-                  max_seconds=0.5)
+    if category == "set_aside":
+        stats = _walk(path, max_depth=SET_ASIDE_MAX_DEPTH,
+                      max_entries=SET_ASIDE_MAX_ENTRIES,
+                      max_seconds=SET_ASIDE_MAX_SECONDS)
+    else:
+        stats = _walk(path, max_depth=6, max_entries=MAX_TEMP_DIR_FILES,
+                      max_seconds=0.5)
     try:
         st = os.stat(path)
         created = int(getattr(st, "st_ctime_ns", int(st.st_ctime * 1e9)))
@@ -697,14 +756,15 @@ def _snapshot_item(path, kind: str) -> dict:
         created = 0
     return {"files": stats["files"], "bytes": stats["bytes"],
             "newest_ns": stats["newest_ns"], "oldest_ns": stats["oldest_ns"],
-            "created_ns": created, "bounded": stats["bounded"]}
+            "created_ns": created, "bounded": stats["bounded"],
+            "links": stats["skipped_reparse"], "unreadable": stats["unreadable"]}
 
 
 def _item(path, category: str, action: str) -> dict:
     """One candidate, with its exact numbers."""
     norm = os.path.normpath(os.fspath(path))
     kind = "dir" if os.path.isdir(norm) and not _is_reparse(norm) else "file"
-    snap = _snapshot_item(norm, kind)
+    snap = _snapshot_item(norm, kind, category)
     return {
         "path": norm,
         "name": os.path.basename(norm),
@@ -717,6 +777,8 @@ def _item(path, category: str, action: str) -> dict:
         "newest": _iso(int(snap.get("newest_ns") or 0)),
         "created": _iso(int(snap.get("created_ns") or 0)),
         "bounded": bool(snap.get("bounded")),
+        "links": int(snap.get("links") or 0),
+        "unreadable": int(snap.get("unreadable") or 0),
         "check": {"files": int(snap.get("files") or 0),
                   "bytes": int(snap.get("bytes") or 0),
                   "newest_ns": int(snap.get("newest_ns") or 0),
@@ -877,6 +939,15 @@ def candidates(roots=None) -> dict:
         _find_pycache(repo, found["pycache"], unsafe, skip_names=REPO_WALK_SKIP)
     if temp is not None:
         _find_temp_items(temp, found["temp_files"], unsafe)
+    # Only when the caller's roots (or the real PC's) name the saved-data folder:
+    # a test world without one must never reach the real one.
+    if rmap.get(USERDATA) is not None or _env_path(QUARANTINE_ENV) is not None:
+        base = quarantine_base(rmap)
+        try:
+            found["set_aside"].extend(
+                p for p in base.iterdir() if _shape_ok("set_aside", p))
+        except OSError:
+            pass
 
     out: dict = {}
     seen_paths = set()
@@ -1320,6 +1391,12 @@ def plan_cleanup(categories=None, roots=None, *, now=None, store: bool = True) -
                     ok, why = False, "the repository tracks this file, so it is never cleared"
             if ok and cat == "temp_files":
                 ok, why = _old_enough(raw, now, TEMP_MIN_AGE_SECONDS)
+            if ok and cat == "set_aside":
+                if raw.get("links"):
+                    ok, why = False, "it holds a link or junction, so it is not safe to clear"
+                elif raw.get("bounded") or raw.get("unreadable"):
+                    ok, why = False, ("Atlas could not count everything in it, so it will not "
+                                      "delete it; you can delete that folder yourself")
             if ok and info["action"] == "quarantine":
                 if not _same_volume(path, qbase):
                     ok, why = False, ("the quarantine folder is on another disk; moving "
@@ -1360,7 +1437,8 @@ def plan_cleanup(categories=None, roots=None, *, now=None, store: bool = True) -
                         for cat in cats},
         "items": items,
         "refused": refused,
-        "roots": [os.fspath(rmap[rid]) for rid in (LIVE, REPO, TEMP) if rid in rmap],
+        "roots": ([os.fspath(qbase)] if cats == ["set_aside"] else
+                  [os.fspath(rmap[rid]) for rid in (LIVE, REPO, TEMP) if rid in rmap]),
         "quarantine_dir": quarantine,
         "token": token,
         "expires_at": _iso(int((now + PLAN_TTL_SECONDS) * 1e9)),
@@ -1422,6 +1500,37 @@ def _delete_temp_item(path, kind: str) -> None:
     if not _no_reparse_inside(path):
         raise OSError("the folder holds a link or junction")
     shutil.rmtree(path)
+
+
+def _delete_set_aside(path) -> None:
+    """Delete ONE run folder an earlier cleanup made.
+
+    It is renamed first. Windows refuses to rename a folder while a file in it
+    is open, so a folder in use is left whole instead of half deleted; and an
+    interrupted delete leaves a name the next scan still finds."""
+    raw = os.path.normpath(os.fspath(path))
+    if _is_reparse(raw):
+        raise OSError("a link or junction is in the way")
+    for folder, dirs, files in os.walk(raw):
+        for name in dirs + files:
+            if _is_reparse(os.path.join(folder, name)):
+                raise OSError("the folder holds a link or junction")
+    doomed = raw
+    if not raw.endswith(DELETING_SUFFIX):
+        doomed = raw + DELETING_SUFFIX
+        os.rename(raw, doomed)
+
+    def _writable(func, target, _exc):
+        # A read-only file (an update copy can hold some) is not "in use".
+        os.chmod(target, _stat.S_IWRITE | _stat.S_IREAD)
+        func(target)
+
+    try:
+        shutil.rmtree(doomed, onerror=_writable)
+    except OSError as exc:
+        # Not PermissionError: the caller reads that as "nothing was touched".
+        raise OSError("only part of it could be deleted ({0}); ask again to finish".format(
+            type(exc).__name__))
 
 
 def _stop(result: dict, path, why: str, changed: bool = False) -> dict:
@@ -1533,7 +1642,7 @@ def apply_cleanup(categories, confirm_token, *, now=None) -> dict:
             return _stop(result, path, why, changed=True)
         if action == "delete":
             try:
-                fresh = _snapshot_item(path, str(item.get("kind") or "file"))
+                fresh = _snapshot_item(path, str(item.get("kind") or "file"), category)
             except OSError as exc:
                 return _stop(result, path, "it could not be read ({0})".format(type(exc).__name__))
             planned_check = item.get("check") or {}
@@ -1546,6 +1655,8 @@ def apply_cleanup(categories, confirm_token, *, now=None) -> dict:
             try:
                 if category == "pycache" and item.get("kind") == "dir":
                     _delete_pycache_dir(path)
+                elif category == "set_aside":
+                    _delete_set_aside(path)
                 else:
                     _delete_temp_item(path, str(item.get("kind") or "file"))
             except PermissionError:
@@ -1692,8 +1803,10 @@ def card_text(plan: dict) -> str:
             lines.append("  move    {0}  ->  {1}".format(
                 item.get("path"), plan.get("quarantine_dir")))
     lines.append("")
-    lines.append("A deleted file cannot be undone. Moved files are kept in the "
-                 "quarantine folder above so you can put them back.")
+    lines.append("A deleted file cannot be undone." + (
+        " Moved files are kept in the quarantine folder above so you can put "
+        "them back, and they still take up space until you ask to \"empty the "
+        "set-aside files\"." if plan.get("quarantine_dir") else ""))
     lines.append("Nothing of yours - no memory, chat history, approvals, receipts or "
                  "notes - is touched.")
     lines.append("What saying no costs: nothing changes at all, and this PC keeps the "

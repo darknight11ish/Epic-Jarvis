@@ -86,6 +86,12 @@ _CODE = re.compile(
 _PICTURE = re.compile(
     r"\b(?:screenshot|screen ?shot|photo|picture|image|this (?:chart|graph|diagram)|"
     r"look at (?:this|the) (?:screen|page|image|picture))\b", re.I)
+#: A request to MAKE a picture is not one to read (field test of 2026-12-22:
+#: "create a photo of a red fox" offered the Pictures & Screens preset).
+_MAKE_PICTURE = re.compile(
+    r"\b(?:create|make|draw|generate|paint|design|render)\b(?:\s+(?:me|us))?\s+"
+    r"(?:(?:a|an|some|another)\s+)?(?:\w+\s+){0,2}?(?:photo|picture|image)s?\b", re.I)
+
 _MEDICAL = re.compile(
     r"\b(?:symptom|symptoms|diagnosis|prescription|lab result|lab results|blood test|"
     r"medication|dosage|clinical|patient|my doctor|medical)\b", re.I)
@@ -194,7 +200,7 @@ def signals(text, context_tokens: int = 0, active: Optional[dict] = None) -> lis
     out = set()
     if _MEDICAL.search(t):
         out.add("medical")
-    if _PICTURE.search(t):
+    if _PICTURE.search(t) and not _MAKE_PICTURE.search(t):
         out.add("pictures")
     if _CODE.search(t):
         out.add("coding")
@@ -402,6 +408,9 @@ NO_TOOLS = "no_tools"
 #: A tool step went wrong this turn (fix 7): it ran and failed, repeated itself,
 #: or named a tool that does not exist.
 TOOL_TROUBLE = "tool_trouble"
+#: The answer scored "not sure" (jarvis_confidence.py, the owner's ask of
+#: 2026-12-23).
+LOW_ANSWER = "low_answer"
 
 
 def recorded_tool_score(row: dict) -> str:
@@ -480,6 +489,14 @@ def _tools_offer(kind, conversation, now, rows, active_id, installed, can_use_to
         # one. "Better" is never said without a number behind it.
         scored = [t for t in order if recorded_tool_score(by_id.get(t) or {})]
         order = scored + (["general"] if active.get("id") in _SMALL and "general" not in scored else [])
+    elif kind == LOW_ANSWER:
+        # Only a preset with a recorded result on this PC, and never one whose
+        # result is no better than the running one's.
+        def _ratio(row) -> float:
+            m = re.match(r"\s*(\d+)\s*/\s*(\d+)", recorded_tool_score(row or {}))
+            return int(m.group(1)) / int(m.group(2)) if m and int(m.group(2)) else -1.0
+        order = [t for t in order if recorded_tool_score(by_id.get(t) or {})
+                 and (_ratio(active) < 0 or _ratio(by_id.get(t)) > _ratio(active))]
     for target_id in order:
         target = by_id.get(target_id)
         if (target is None or target_id == active.get("id") or target.get("pending")
@@ -499,7 +516,10 @@ def _tools_offer(kind, conversation, now, rows, active_id, installed, can_use_to
             _SHOWN[conversation] = (now, target_id, kind)
         title, atitle = str(target.get("title")), str(active.get("title"))
         score = recorded_tool_score(target)
-        if kind == TOOL_TROUBLE:
+        if kind == LOW_ANSWER:
+            line = (f"I am not sure about that answer. The {title} preset's model has a "
+                    f"recorded tool test on this PC ({score}). Switch?")
+        elif kind == TOOL_TROUBLE:
             if score:
                 line = (f"A tool step went wrong on the {atitle} preset. The {title} preset's "
                         f"model has a recorded tool test on this PC ({score}). Switch?")
@@ -593,7 +613,13 @@ _ASK = re.compile(
     r"|which preset (?:fits|suits|is (?:right|best)) (?:for )?(?:this|that|it)"
     r"|(?:am i|are we) on the right (?:preset|model))",
     re.I)
-_OFF = re.compile(r"(?:stop|quit|don't|do not|no more) (?:suggesting|recommending|offering) (?:presets?|models?)(?: to me)?", re.I)
+# Field test 2026-12-22: "stop suggesting that i switch presets" reached the model,
+# which said it would and saved nothing.
+_OFF = re.compile(
+    r"(?:please )?(?:stop|quit|don't|do not|no more) "
+    r"(?:suggesting|recommending|offering|(?:telling|asking) me to (?:switch|change|swap)(?: to)?) "
+    r"(?:(?:that )?i (?:should )?(?:switch|change|swap)(?: to)? |(?:switching|changing|swapping) )?"
+    r"(?:the |my |a )?(?:another |different )?(?:presets?|models?)(?: to me)?(?: please)?", re.I)
 _ON = re.compile(r"(?:start|resume|keep|begin) (?:suggesting|recommending|offering) (?:presets?|models?)(?: again| to me)?|"
                  r"(?:suggest|recommend) (?:presets?|models?) (?:to me )?again", re.I)
 

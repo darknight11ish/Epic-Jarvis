@@ -49,6 +49,11 @@ class JarvisApp : Application() {
         // draws. Once per process; see GpuProbe.
         GpuProbe.start()
 
+        // Place reminders (2026-12-12): Android forgets proximity alerts when the
+        // app is updated, so the saved ones are handed back at every start.
+        // Nothing is asked and nothing leaves the phone.
+        runCatching { com.jarvis.client.service.PlaceAlerts.registerAll(this) }
+
         val manager = ContextCompat.getSystemService(this, NotificationManager::class.java)
             ?: return
 
@@ -154,6 +159,18 @@ class JarvisApp : Application() {
                 description = getString(R.string.channel_schedule_desc)
                 setShowBadge(true)
                 enableVibration(true)
+            },
+        )
+
+        // "Atlas has a question for you" (2026-12-22): a sound, never a pop-up.
+        manager.createNotificationChannel(
+            NotificationChannel(
+                com.jarvis.client.service.ChoiceNotifier.CHANNEL_ID,
+                getString(R.string.channel_choices_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = getString(R.string.channel_choices_desc)
+                setShowBadge(true)
             },
         )
 

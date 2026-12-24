@@ -1,5 +1,6 @@
 package com.jarvis.client.localai
 
+import com.jarvis.client.offline.PhoneSuggest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -19,12 +20,11 @@ import kotlinx.coroutines.sync.withLock
 object PhoneFallbackWords {
 
     /** First thing in every answer given this way. */
-    const val PREFIX = "(Answered on this phone - your PC isn't answering, so no memory, files or tools.) "
+    const val PREFIX = "(From this phone: no memory, files or tools.) "
 
     /** Said under the box while the link is down and Send is still allowed. */
     const val HELD_LINE =
-        "Your PC isn't connected. You can still ask: the small model on this phone will try " +
-            "(no memory, files or tools)."
+        "PC not connected. Ask anyway: this phone will try."
 
     /** Shown while the phone's model loads and thinks. */
     const val WORKING = "Your PC isn't answering. Trying the model on this phone..."
@@ -32,12 +32,16 @@ object PhoneFallbackWords {
     /** The model on the phone. Short on purpose: every prompt token costs seconds here. */
     const val SYSTEM =
         "You are Atlas, a small assistant running on the owner's phone because their PC is off or " +
-            "out of reach. You have no memory of the owner, no files, no internet and no tools. " +
-            "Answer briefly, in plain words. If asked to do something (set a reminder, send, open, " +
-            "remember, search, change a setting), say you cannot do that until the PC is back, and " +
-            "never claim you did it. A timer, alarm, reminder or note can still be done on this " +
-            "phone if the owner asks plainly, for example \"set a timer for 10 minutes\" or " +
-            "\"take a note: buy milk\" - say so. Nothing you say leaves this phone."
+            "out of reach. This phone CAN set timers, alarms and reminders and keep notes, when " +
+            "the owner asks plainly, for example \"remind me in 20 minutes to stretch\"; never say " +
+            "it cannot. Email, files, messages and searching wait for the PC. You have no memory " +
+            "of the owner, no files, no internet and no tools of your own. Your job: answer short everyday questions, reword text and explain things, " +
+            "briefly and in plain words. If you cannot know or check something (news, prices, " +
+            "dates, health or money facts), say you are not sure. Anything else that needs doing " +
+            "waits for the PC: say so, and never claim you did it. When the owner " +
+            "wants one of these, or something only their PC can do, end with one extra line, " +
+            "exactly TOOL: timer, TOOL: alarm, TOOL: note or TOOL: pc, and the phone asks them to " +
+            "confirm. Your answer may be shown to the owner's own PC to check; it goes nowhere else."
 
     /**
      * [SYSTEM] with the owner's pinned facts added, when the phone keeps a copy
@@ -111,8 +115,16 @@ class PhoneFallback(
     private var ticker: Job? = null
 
     /** The labelled answer, or null when nothing could answer (the failure notice then stays). */
-    suspend fun answer(question: String, system: String = PhoneFallbackWords.SYSTEM): String? =
-        answerPlain(question, system)?.let { PhoneFallbackPolicy.label(it) }
+    suspend fun answer(
+        question: String,
+        system: String = PhoneFallbackWords.SYSTEM,
+        onTool: (PhoneSuggest.Tool) -> Unit = {},
+    ): String? = answerPlain(question, system)?.let { reply ->
+        // The tool line is for the app, never shown (offline/PhoneSuggest.kt).
+        val (words, tool) = PhoneSuggest.split(reply)
+        tool?.let(onTool)
+        words.takeIf { it.isNotBlank() }?.let { PhoneFallbackPolicy.label(it) }
+    }
 
     /**
      * The phone model's own words, unlabelled, or null when nothing could

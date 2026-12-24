@@ -148,6 +148,7 @@ TOOL_NAMES = {
     "web_search": "Web search",
     "read_web_page": "Reading one web page out loud (one card each)",
     "read_web_pages": "Reading up to three web pages (one card for the set)",
+    "web_archive": "Looking up old pages in the web archive (one card each)",
     "protect_from_jarvis": "Protecting a folder, file or program from Jarvis (one card each)",
     "send_email": "Send an email (one card each)",
     "draft_email": "Save an email draft (one card each)",
@@ -159,6 +160,8 @@ TOOL_NAMES = {
     "project_read": "Reading one file of code, config or notes in a folder you listed",
     "my_spending": "Adding up spending from your bank files (shown on screen only)",
     "retirement_whatif": "A retirement what-if from numbers you type (shown on screen only)",
+    "picture_look": "Looking closer at a picture you attached: zooming into one part, "
+                    "finding where something is, or comparing two (read-only)",
     "home_read": "Reading Home Assistant",
     "home_control": "Changing things in Home Assistant",
     "append_logseq_journal": "Adding to your Logseq journal",
@@ -185,6 +188,7 @@ TOOL_NAMES = {
     # Settings, "What asks first" row's own switch - the same shape as the Cloud
     # row above. Listed because test_reach.py requires every tool to have plain
     # words for the "What can Jarvis reach" page.
+    "github_plan": "One card for all the GitHub writes a job needs",
     "github_mode": "Full GitHub mode (its card is the Settings, What asks first row's "
                    "own switch; it can only be turned on from the PC)",
     "change_setting": "Changing one of Jarvis's own settings when you ask (only a "
@@ -1221,9 +1225,8 @@ def _call_recording(ctx: Ctx) -> dict:
         on = False
     if not on:
         return _row("call_recording", name, "off", "", ASK_NA,
-                    "Off. Turning it on is a hand edit of [call_recording] enabled in the "
-                    "settings file on this PC - there is no in-app switch, the same shape "
-                    "GitHub research and shell commands use.")
+                    "Off. Say \"turn on call recording\" in chat to turn it on - it asks on "
+                    "one approval card.")
     tier, words = asks("record_call", ctx)
     if tier == "never":
         return _row("call_recording", name, "blocked",
@@ -1723,6 +1726,19 @@ def _read_web_pages(ctx: Ctx) -> dict:
         not_set_up=_off_line("read_web_pages"), off_line=_off_line("read_web_pages"))
 
 
+def _web_archive(ctx: Ctx) -> dict:
+    """"Look up old pages in the web archive" (jarvis_webarchive.py): ONE card
+    per lookup, then archive.org is told that one address."""
+    return _tool_row(
+        "web_archive", "Look up old pages in the web archive", "web_archive", ctx,
+        configured=True,
+        where="archive.org, with the one address the card shows",
+        on_line=("Tells the Internet Archive the one address the card shows and reads its "
+                 "saved copy back as outside text. Private network addresses and ones "
+                 "carrying a key are never sent. It never follows a link on the page."),
+        not_set_up=_off_line("web_archive"), off_line=_off_line("web_archive"))
+
+
 #: Every way Jarvis can reach something outside itself, in the order both
 #: apps show them. A new way out is ONE entry here.
 KINDS = (
@@ -1730,6 +1746,7 @@ KINDS = (
     ("web_search", _web_search),
     ("read_web_page", _read_web_page),
     ("read_web_pages", _read_web_pages),
+    ("web_archive", _web_archive),
     ("calendar", _calendar),
     ("email_read", _email_read),
     ("email_send", _email_send),

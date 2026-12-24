@@ -1,0 +1,1 @@
+- **Phone: one status line on Home.** Notices, Lockdown, "approvals are off", the update offer and the background-restart offer no longer stack up: the most important one shows, with "N more" for the rest. Approval cards, Stop everything and the watching and Live signs are where they were.

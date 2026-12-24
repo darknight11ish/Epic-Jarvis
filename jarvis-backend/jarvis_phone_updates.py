@@ -137,6 +137,9 @@ def message_for(kind: str, done: Optional[int] = None, total: Optional[int] = No
         return ("Atlas needs a look", "A task stopped with a problem. Open Atlas to see it.")
     if kind == "waiting":
         return ("Atlas is waiting for you", "A task is waiting for you. Open Atlas.")
+    if kind == "checkin":
+        return ("Atlas has a check-in for you",
+                "Something on your check-in list came up. Open Atlas to see it.")
     if kind == "test":
         return ("Atlas test", "This is a test update. If you can read it, progress updates work.")
     return None

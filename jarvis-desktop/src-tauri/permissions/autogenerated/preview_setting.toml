@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-preview-setting"
+description = "Enables the preview_setting command without any pre-configured scope."
+commands.allow = ["preview_setting"]
+
+[[permission]]
+identifier = "deny-preview-setting"
+description = "Denies the preview_setting command without any pre-configured scope."
+commands.deny = ["preview_setting"]

@@ -1,0 +1,208 @@
+//@include full/council_frame.sksl
+// THE KNIGHT - full plate, a plumed helm, a sword at the hip and both hands on
+// a tall shield planted in front of them. The orb is the shield's boss.
+// The slot in the helm opens, narrows and slopes: it is the Knight's
+// expression. uFx: x how far the shield is lifted, y the shield's tilt,
+// w the plume (0 under a hat).
+const int MARCH_STEPS = 56;
+const float ID_STEEL = 1.0;
+const float ID_HELM = 2.0;
+const float ID_INNER = 3.0;
+const float ID_CLOTH = 4.0;
+const float ID_SHIELD = 5.0;
+const float ID_LEG = 6.0;
+const float ID_PLUME = 7.0;
+const float ID_SWORD = 8.0;
+const float3 STEEL = float3(0.105, 0.122, 0.150);
+const float3 BRASS = float3(0.360, 0.165, 0.030);
+const float3 CLOTH = float3(0.010, 0.055, 0.036);
+const float3 PLUME = float3(0.200, 0.012, 0.016);
+const float3 DARK = float3(0.020, 0.024, 0.032);
+
+float partHelm(float3 c) {
+    float d = sdEllipsoid(c, float3(0.172, 0.225, 0.200));
+    d = smin(d, sdEllipsoid(c - float3(0.0, -0.120, -0.050), float3(0.120, 0.120, 0.150)), 0.05);
+    // The ridge along the top, swept back.
+    d = smin(d, sdEllipsoid(c - float3(0.0, 0.130, 0.055), float3(0.016, 0.150, 0.215)), 0.02);
+    // The slot.
+    float open = 0.5 * (uEyes.x + uEyes.y);
+    float y = c.y - 0.022 + 0.32 * (uEyes.w - 0.10) * abs(c.x);
+    float s = max(max(abs(y) - 0.006 - 0.030 * open, abs(c.x) - 0.150), c.z + 0.06);
+    return smax(d, -s, 0.012);
+}
+// The plume: up out of the ridge and falling behind.
+float partPlume(float3 c) {
+    float d = smin(sdCapsule(c, float3(0.0, 0.250, 0.020), float3(0.0, 0.350, 0.120), 0.040),
+                   sdCapsule(c, float3(0.0, 0.340, 0.130), float3(0.060, 0.130, 0.330), 0.058), 0.09);
+    return (d + 0.004 * sin(c.y * 70.0 - c.z * 90.0)) * 0.85 + 0.2 * (1.0 - uFx.w);
+}
+// A sheathed sword at the left hip: scabbard, guard and grip.
+float partSword(float3 b) {
+    float3 q = float3(b.x + 0.250, b.y - 0.690, b.z - 0.030);
+    q = float3(q.x, 0.94 * q.y - 0.34 * q.z, 0.34 * q.y + 0.94 * q.z);
+    q.x += 0.16 * q.y * -1.0;
+    float d = sdRoundBox(q - float3(0.0, -0.290, 0.0), float3(0.016, 0.280, 0.028), 0.012);
+    d = min(d, sdRoundBox(q, float3(0.018, 0.013, 0.078), 0.010));
+    return min(d, min(sdCapsule(q, float3(0.0), float3(0.0, 0.115, 0.0), 0.014), length(q - float3(0.0, 0.135, 0.0)) - 0.026));
+}
+float partShield(float3 b) {
+    float3 q = b - float3(0.0, 0.420 + 0.40 * uFx.x, -0.330 - 0.05 * uFx.x);
+    q.z += uFx.y * q.y - 0.9 * q.x * q.x;
+    // A kite: full across the shoulders, drawing in to a point.
+    float w = 0.212 - 0.180 * sq(clamp((0.02 - q.y) / 0.41, 0.0, 1.0));
+    float2 e = float2(abs(q.x) - w, abs(q.y) - 0.370);
+    float f = max(e.x * 0.88, e.y);
+    float d = max(f, abs(q.z) - 0.014) - 0.010;
+    return min(d, max(abs(f + 0.012) - 0.010, abs(q.z + 0.012) - 0.018) - 0.004);
+}
+float partBody(float3 b) {
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float d = sdEllipsoid(b - float3(0.0, 0.985, 0.0), float3(0.205, 0.215, 0.150 + 0.008 * uFace.w));
+    d = smin(d, sdEllipsoid(b - float3(0.0, 0.730, 0.0), float3(0.150, 0.150, 0.115)), 0.06);
+    // Shoulder plates.
+    d = smin(d, sdEllipsoid(s - float3(0.265, 1.115, 0.0), float3(0.125, 0.092, 0.130)), 0.015);
+    // The collar.
+    return min(d, max(length(b.xz * float2(1.0, 1.1)) - 0.125 + 0.10 * (1.22 - b.y), abs(b.y - 1.185) - 0.045) * 0.8);
+}
+float partLegs(float3 b) {
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float d = sdCapsule(s, float3(0.095, 0.62, 0.0), float3(0.120, 0.10, 0.015), 0.078);
+    return smin(d, sdEllipsoid(s - float3(0.130, 0.045, -0.050), float3(0.068, 0.052, 0.125)), 0.04);
+}
+// The cloak, hanging behind.
+float partCloak(float3 b) {
+    float u = clamp(b.y / 1.10, 0.0, 1.0);
+    float r = 0.245 + 0.135 * sq(1.0 - u) + 0.010 * sin(b.x * 42.0) * (1.0 - u);
+    float d = length(float2(b.x, (b.z - 0.115) * 2.6)) - r;
+    return smax(d * 0.42, max(b.y - 1.13, 0.045 - b.y), 0.04);
+}
+float partArms(float3 b) {
+    float l = armAt(b, float3(-0.265, 1.06, -0.01), uElL, uGripL, 0.062, 0.056);
+    float r = armAt(b, float3(0.265, 1.06, -0.01), uElR, uGripR, 0.062, 0.056);
+    // Gauntlets: steel hands, with a flared cuff at each wrist.
+    float3 a = b - uGripL;
+    float3 k = normalize(uElL - uGripL);
+    float t = dot(a, k);
+    l = min(l, max(length(a - k * t) - 0.046 - 0.25 * max(t - 0.050, 0.0), abs(t - 0.095) - 0.045));
+    a = b - uGripR;
+    k = normalize(uElR - uGripR);
+    t = dot(a, k);
+    r = min(r, max(length(a - k * t) - 0.046 - 0.25 * max(t - 0.050, 0.0), abs(t - 0.095) - 0.045));
+    return min(min(l, r), handsAt(b, 1.30, 0.0025));
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(partBody(b), min(partLegs(b), partCloak(b)));
+    d = min(d, min(partArms(b), min(partShield(b), partSword(b))));
+    float h = length(c - float3(0.0, 0.06, 0.08)) - 0.42;
+    if (h < 0.10) h = min(min(partHelm(c), partPlume(c)), sdEllipsoid(c, float3(0.150, 0.200, 0.168)));
+    return min(min(d, h), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partBody(b), partArms(b));
+    float id = ID_STEEL;
+    float d = partLegs(b);
+    if (d < best) { best = d; id = ID_LEG; }
+    d = partCloak(b);
+    if (d < best) { best = d; id = ID_CLOTH; }
+    d = partShield(b);
+    if (d < best) { best = d; id = ID_SHIELD; }
+    d = partSword(b);
+    if (d < best) { best = d; id = ID_SWORD; }
+    d = partHelm(c);
+    if (d < best) { best = d; id = ID_HELM; }
+    d = partPlume(c);
+    if (d < best) { best = d; id = ID_PLUME; }
+    d = sdEllipsoid(c, float3(0.150, 0.200, 0.168));
+    if (d < best) { best = d; id = ID_INNER; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = sdEllipsoid(b - float3(0.0, 0.95, 0.0), float3(0.195, 0.25, 0.135));
+    d = min(d, sdEllipsoid(toHead(p) - HC, float3(0.165, 0.215, 0.190)));
+    d = min(d, sdEllipsoid(float3(abs(b.x) - 0.265, b.y - 1.115, b.z), float3(0.120, 0.085, 0.125)));
+    return min(d, partArms(b));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = float2(1e9, -1e9);
+    s = addSphere(s, ro, rd, uNeck + 0.30 * uHeadR1 + 0.08 * uHeadR2, 0.46);
+    s = addSphere(s, ro, rd, uBodyPos + 0.90 * uBodyR1, 0.52);
+    s = addSphere(s, ro, rd, uBodyPos + 0.36 * uBodyR1, 0.58);
+    // The hands and forearms, wherever they reach.
+    s = addSphere(s, ro, rd, uBodyPos + uGripL.x * uBodyR0 + uGripL.y * uBodyR1 + uGripL.z * uBodyR2, 0.16);
+    s = addSphere(s, ro, rd, uBodyPos + uGripR.x * uBodyR0 + uGripR.y * uBodyR1 + uGripR.z * uBodyR2, 0.16);
+    return clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+}
+float grille(float3 c) {
+    // Three breaths cut in each cheek.
+    float x = abs(c.x) - 0.062;
+    float y = c.y + 0.098 - 0.35 * x;
+    float k = abs(y - 0.026 * clamp(floor(y / 0.026 + 0.5), -1.0, 1.0));
+    return max(max(k - 0.0050, abs(x) - 0.026), c.z + 0.05);
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    if (id == ID_INNER) return float4(DARK * 0.5, 0.2);
+    if (id == ID_PLUME) return float4(PLUME * (0.9 + 0.3 * sin(pos.y * 90.0 + pos.x * 160.0) * smoothstep(0.016, 0.004, uPx)), 0.0);
+    if (id == ID_SWORD) {
+        float hilt = smoothstep(0.660, 0.668, b.y);
+        return float4(mix(float3(0.055, 0.022, 0.012), BRASS, hilt), mix(0.25, 0.8, hilt));
+    }
+    if (id == ID_CLOTH) return float4(CLOTH * (0.75 + 0.35 * smoothstep(0.0, 1.1, b.y)), 0.0);
+    if (id == ID_HELM) {
+        float3 c = toHead(pos) - HC;
+        float trim = 1.0 - smoothstep(0.018, 0.022, abs(abs(c.y - 0.022 + 0.32 * (uEyes.w - 0.10) * abs(c.x)) - 0.052 - 0.030 * 0.5 * (uEyes.x + uEyes.y) + 0.018));
+        trim = max(trim * step(c.z, -0.04), smoothstep(0.014, 0.010, abs(c.x)) * step(0.085, c.y));
+        float3 a = mix(STEEL * 1.15, BRASS, trim);
+        return float4(mix(DARK, a, smoothstep(-0.001, 0.003, grille(c))), 0.75);
+    }
+    if (id == ID_SHIELD) {
+        float3 q = b - float3(0.0, 0.420 + 0.40 * uFx.x, 0.0);
+        float w = 0.212 - 0.180 * sq(clamp((0.02 - q.y) / 0.41, 0.0, 1.0));
+        float f = max((abs(q.x) - w) * 0.88, abs(q.y) - 0.370);
+        float rim = smoothstep(-0.026, -0.021, f);
+        // Green enamel, a brass rib down the middle and a ring round the boss.
+        float2 o = q.xy - float2(0.0, 0.10);
+        float ring = 1.0 - smoothstep(0.010, 0.014, abs(length(o) - 0.105));
+        float rib = (1.0 - smoothstep(0.008, 0.012, abs(q.x))) * step(0.10, length(o));
+        float bar = (1.0 - smoothstep(0.008, 0.012, abs(o.y))) * step(0.10, length(o));
+        float3 a = mix(CLOTH * 0.95, STEEL * 0.8, smoothstep(-0.062, -0.058, f));
+        float br = max(rim, max(ring, max(rib, bar)));
+        return float4(mix(a, BRASS, br), mix(0.55, 0.8, br));
+    }
+    float3 a = STEEL;
+    if (id == ID_LEG) {
+        a = STEEL * 0.72;
+        a = mix(a, BRASS, 1.0 - smoothstep(0.010, 0.014, abs(b.y - 0.33)));
+        return float4(a, 0.5);
+    }
+    // Brass edging on the shoulder plates and belt, a green tabard down the front.
+    float3 s = float3(abs(b.x) - 0.265, b.y - 1.115, b.z);
+    float edge = 1.0 - smoothstep(0.009, 0.013, abs(s.y + 0.045)); 
+    a = mix(a, BRASS, edge * smoothstep(-0.08, -0.05, s.x) * step(b.y, 1.12));
+    float tab = step(partBody(b), partArms(b)) * (1.0 - smoothstep(0.085, 0.089, abs(b.x))) * step(b.z, -0.02) * step(b.y, 1.09);
+    a = mix(a, CLOTH, tab);
+    a = mix(a, BRASS, (1.0 - smoothstep(0.020, 0.024, abs(b.y - 0.76))) * step(abs(b.x), 0.2));
+    return float4(a, mix(0.65, 0.05, tab));
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_INNER && c.z < -0.05) {
+        // Two steady lights in the dark behind the slot.
+        float side = c.x < 0.0 ? -1.0 : 1.0;
+        float2 e = float2(c.x - side * 0.062, c.y - 0.022) - float2(0.016, 0.008) * uLook;
+        float d = length(e * float2(0.78, 1.25)) - 0.0165;
+        float px = max(uPx, 0.003);
+        float open = smoothstep(0.05, 0.4, c.x < 0.0 ? uEyes.x : uEyes.y);
+        return ((mix(hot, float3(1.0), 0.35) * (1.0 - smoothstep(-px, px, d)) + hot * 0.55 * exp(-max(d, 0.0) * 60.0)) * open + hot * 0.05) * uFace.z;
+    }
+    if (id == ID_HELM) return hot * 1.1 * uFace.x * (1.0 - smoothstep(-0.003, 0.002, grille(c)));
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.52); }

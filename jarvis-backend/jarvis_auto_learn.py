@@ -1436,6 +1436,7 @@ _PROVENANCE_WHY = {
     "clipboard": "from the clipboard",
     "pasted": "from pasted text",
     "picture_caption": "from words sent with a picture",
+    "suggestion": "written by the prompt coach, not by you",
     "voice_unverified": "said aloud, but this PC could not check it was your voice",
     # temporary-chat.patch (2026-09-25): a turn of a temporary chat is noted
     # in the live-turn registry (a hash, never the words, so the
@@ -1446,11 +1447,23 @@ _PROVENANCE_WHY = {
 }
 
 
+def _suggestions_count() -> bool:
+    try:
+        import jarvis_prompt_coach
+        return jarvis_prompt_coach.suggestions_count_as_mine() is True
+    except Exception:
+        return False
+
+
 def check_provenance(entry: Optional[dict]) -> str:
     if entry is None:
         return "from a message this PC did not see arrive (re-sent or older history)"
     prov = entry.get("provenance")
     if prov in ("typed", "voice"):
+        return ""
+    # The owner's choice (2026-12-23): a sent suggestion counts as their words
+    # only if they turned that on. Anything that cannot be read is "no".
+    if prov == "suggestion" and _suggestions_count():
         return ""
     return _PROVENANCE_WHY.get(prov, _PROVENANCE_WHY["unknown"])
 
@@ -2906,7 +2919,10 @@ def _save_fact(pid: int, meta: dict, extract=None) -> Optional[int]:
 
 
 def _provenance_of(entries: list) -> str:
-    return "voice" if any(e.get("provenance") == "voice" for e in entries) else "typed"
+    kinds = {e.get("provenance") for e in entries}
+    if "voice" in kinds:
+        return "voice"
+    return "suggestion" if "suggestion" in kinds else "typed"
 
 
 def _meta(source: str, entries: list, conversation_id: str) -> dict:
@@ -3060,18 +3076,22 @@ def recheck_pending_proposals(*, model=None, ollama=None,
 
 
 def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
-               learning_on: bool = True, extract=None, publish: Callable = _publish) -> dict:
+               learning_on: bool = True, extract=None, publish: Callable = _publish,
+               by_rule: bool = False) -> dict:
     """Called by the learner after one pass, with what propose() just queued
     (`out`) and the owner turns it read (`turns`, [{"role", "content"}]).
     Saves the proposals that pass every check; the rest stay cards, with
     their reason noted. Returns {"saved": [fact ids], "cards": {pid: reason}}.
+    `by_rule`: a fixed rule wrote the proposal, not a model
+    (jarvis_memory_fix.quick). Every check on the fact still runs; only the
+    check of the learning model and the pass's own housekeeping are left out.
     Never raises."""
     result = {"saved": [], "cards": {}}
     # Q6A (owner's 2026-11-10 10:40 PT ruling): repair a bounded batch of facts
     # that were saved while no embedder was available, BEFORE the "nothing to
     # learn" early return below - a pass that learns nothing is exactly when a
     # keyword-only fact used to sit unembedded for ever. Never raises.
-    result["embedded"] = _backfill_embeddings_safely()
+    result["embedded"] = 0 if by_rule else _backfill_embeddings_safely()
     # The memory review's fix 1: cards nobody answered in a month leave the
     # queue (expired, not rejected). Before the early return, for the same
     # reason as the backfill: a pass that learns nothing still tidies.
@@ -3090,7 +3110,7 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
         if not pids:
             return result
         off = check_settings(learning_on)
-        batch = off or check_intake() or check_local_model(ollama, model)
+        batch = off or check_intake() or ("" if by_rule else check_local_model(ollama, model))
         # 2026-11-09: is this batch reason a FAULT (a broken check) or the
         # owner's own "off"? Only a fault becomes one banner and hides its
         # cards; his own off keeps the cards exactly as it always did.
@@ -3199,7 +3219,8 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                 # Every other check below still runs; only the correction
                 # check is skipped, and the older place is ended by
                 # apply_move() once this one is saved.
-                move = None if why else _moved_from(c, row, fact, st)
+                move = None if why else (_moved_from(c, row, fact, st)
+                                         or _corrects(c, row, fact, src, st))
                 if move is not None:
                     moves[pid] = move
                 why = why or ("" if move is not None else check_not_correction(row)) \
@@ -3238,6 +3259,8 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                         # (Gemini Q1, 2026-11-03).
                         if not paraphrase_here:
                             why = grounded
+                        elif (moves.get(pid) or {}).get("fix"):
+                            why = CHANGES_A_FACT    # Atlas's words never replace a fact alone
                         elif reworded_left > 0:
                             reworded = True
                             reworded_left -= 1
@@ -3329,7 +3352,7 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
         # 2026-11-03 (Gemini Q3): the pending cards that only waited for the
         # reworded switch graduate by themselves once it is on, on every pass.
         # Only when it is on: off, there is nothing a recheck could change.
-        if paraphrase_on:
+        if paraphrase_on and not by_rule:
             try:
                 again = recheck_pending_proposals(model=model, ollama=ollama,
                                                   learning_on=learning_on,
@@ -3341,7 +3364,8 @@ def after_pass(out, turns, *, conversation_id=None, model=None, ollama=None,
                     result["saved"].append(fid)
         if result["saved"]:
             publish(result["saved"])
-            _entity_model_pass(result["saved"], ollama, model)
+            if not by_rule:
+                _entity_model_pass(result["saved"], ollama, model)
         # Counters, so a pass that saves nothing is visible as such rather
         # than as "no news" (2026-10-06).
         note_pass(saved=len(result["saved"]), carded=len(result["cards"]))
@@ -3387,6 +3411,30 @@ def _moved_from(c, row: dict, fact: str, store) -> Optional[dict]:
         return None
 
 
+def _corrects(c, row: dict, fact: str, turns: list, store) -> Optional[dict]:
+    """The one saved fact this plain correction replaces at once (the owner's
+    "act, then show me", 2026-12-22; jarvis_memory_fix.py says when), or
+    None: then it is a card, as every correction was. Like _moved_from, the
+    proposal's own "replaces" marks come off so accept_auto can save it, and
+    _card_names puts them back if it ends up a card. Never raises."""
+    try:
+        import jarvis_memory_fix as CO
+        old = CO.correctable(fact, turns, store)
+        if old is None:
+            return None
+        rid = row.get("replaces_id")
+        if rid and int(rid) != int(old["id"]):
+            return None
+        if row.get("replaces") and not rid and CO._slot(row["replaces"]) != CO._slot(old["text"]):
+            return None
+        c.execute("UPDATE proposals SET replaces=NULL, replaces_id=NULL, replaces_text=NULL"
+                  " WHERE id=? AND state='pending'", (int(row["id"]),))
+        c.commit()
+        return {"id": int(old["id"]), "text": old["text"], "fix": True}
+    except Exception:
+        return None
+
+
 def _card_names(c, pid: int, old: dict) -> None:
     """A move that stays a card names the older place it would replace."""
     try:
@@ -3402,6 +3450,14 @@ def _apply_move(store, new_id: int, old: dict) -> str:
     looked up AGAIN, now: two places for one thing in the same pass ("in the
     drawer", then "in the desk") must each replace the one before, not both
     the place that was stored when the pass began."""
+    if old.get("fix"):
+        try:
+            import jarvis_memory_fix as CO
+            done = CO.apply(store, int(new_id), int(old["id"]))
+        except Exception as exc:            # noqa: BLE001
+            note_failure("correction", exc)
+            done = ""
+        return {"moved": "corrected"}.get(done, done)
     try:
         import jarvis_places
         new = store.get(int(new_id))
@@ -3432,8 +3488,20 @@ def after_remember(res, messages, *, conversation_id=None, learning_on: bool = T
     """Called by the learner right after "Remember: ..." was queued word for
     word (jarvis_intake.remember_from_turn's result is `res`). Saves it
     without a card when the newest turn passes every check. The model is not
-    involved, so there is no model to check. Never raises."""
+    involved, so there is no model to check. Never raises.
+
+    Called after every owner turn, so a plain correction that was not a
+    "Remember: ..." ("I live in Leeds now") is also dealt with here, at once
+    (jarvis_memory_fix.quick, 2026-12-22)."""
     result = {"saved": [], "cards": {}}
+    if res is None:
+        try:
+            import jarvis_memory_fix
+            return jarvis_memory_fix.quick(messages, conversation_id=conversation_id,
+                                           learning_on=learning_on, extract=extract,
+                                           publish=publish) or result
+        except Exception:                   # noqa: BLE001 - the learner reads it later
+            return result
     try:
         if not isinstance(res, dict) or not res.get("queued") \
                 or not isinstance(res.get("proposal_id"), int):
@@ -3469,13 +3537,17 @@ def after_remember(res, messages, *, conversation_id=None, learning_on: bool = T
             if row is None or row.get("state") != "pending":
                 return result
             fact = str(row.get("text") or "")
+            fix = None
             if not why:
                 why = (check_source(row.get("source"))
                        or ("" if row.get("source") == "remember" else "not from something you said")
-                       or check_not_correction(row) or check_instruction(fact)
+                       or ("" if (fix := _corrects(c, row, fact, [content], st)) is not None
+                           else check_not_correction(row)) or check_instruction(fact)
                        or sensitive_why(fact, [content], settings().get("auto_sensitive") is True)
                        or _topic_remember(fact, st))
-            if not why:
+            if why and fix is not None:
+                _card_names(c, pid, fix)
+            if not why and fix is None:
                 # The memory and health review of 2026-12-12: "Remember: I
                 # live in Seattle" was saved beside "The owner lives in Leeds"
                 # and both stayed current, because only the learner's pass
@@ -3503,9 +3575,13 @@ def after_remember(res, messages, *, conversation_id=None, learning_on: bool = T
         if fid is None:
             result["cards"][pid] = "could not be saved automatically"
             with closing(st._connect()) as c:
+                if fix is not None:
+                    _card_names(c, pid, fix)
                 _note_card(c, pid, result["cards"][pid], prov, conversation_id=conversation_id)
             return result
         result["saved"].append(fid)
+        if fix is not None:
+            _apply_move(st, fid, fix)
         try:
             import jarvis_intake
             if isinstance(jarvis_intake._remember_last, dict):
@@ -3585,7 +3661,8 @@ def list_auto(limit=LIST_DEFAULT, before=None, *, store=None, now=None,
             m = m if isinstance(m, dict) else {}
         except Exception:
             m = {}
-        prov = m.get("provenance") if m.get("provenance") in ("typed", "voice") else "typed"
+        prov = (m.get("provenance") if m.get("provenance") in ("typed", "voice", "suggestion")
+                else "typed")
         row = {"id": int(fid), "text": text, "saved_at": int(created or 0),
                "provenance": prov, "device": str(m.get("device") or "unknown")}
         # The 2026-11-02 mark: this fact's words are Jarvis's, not the owner's.
@@ -3593,6 +3670,12 @@ def list_auto(limit=LIST_DEFAULT, before=None, *, store=None, now=None,
         if m.get("reworded"):
             row["reworded"] = True
         _said_and_quiet(row, m)
+        # 2026-12-22: a fact that corrected another without a card says what it
+        # replaced, so both apps can show "was: ..." and Undo.
+        if m.get("corrected"):
+            was = store.replaced_by({"id": fid, "meta": meta}, hide)
+            if was:
+                row["replaced"] = was
         if again.get(int(fid)):
             row["said_again"] = {"count": again[int(fid)]["count"],
                                  "last": int(again[int(fid)]["last"])}

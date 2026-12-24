@@ -90,6 +90,7 @@ net, not a disaster-recovery copy.
    (on purpose: restoring would re-allow a phone you removed), and the data
    removal tracker `privacy/tracker.db` (excluded until its writer lands; its
    own comment says that change must decide how to carry it).
+   **Since 2026-12-23 the tracker is in the locked `.jbak`.**
 6. **Erased facts stay in older backups** until those age out (5 kept). This is
    a stated rule, but worth knowing: "Forget" does not reach into a `.jbak`.
 7. **Voice profile needs re-recording after a restore on a new PC.** Safe, but

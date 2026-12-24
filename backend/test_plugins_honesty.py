@@ -4,7 +4,7 @@
 The owner asked "what plug-ins do you have integrated into you?" and the model
 answered that it had no plug-ins, only built-in capabilities. False: the loader
 (backend/jarvis_plugins.py) imports every folder in jarvis_plugins\ beside
-jarvis_hud.py and calls its own install(); plugins/ready/ holds 71 drop-in
+jarvis_hud.py and calls its own install(); plugins/ready/ holds 78 drop-in
 modules (plugins/loader/README.md documents the mechanism, scripts/add-plugin.ps1
 is the door). This suite pins the catalogue to those folders and the answers to
 a fake installed state, so a plug-in cannot silently vanish from the reply.
@@ -51,8 +51,8 @@ def test_catalogue_is_the_real_ready_list():
     # 2026-11-25: `plugins/ready/answer-style/` is the 60th ready folder (it
     # replaces no patch), so the count below moves 59 -> 60. 2026-12-06:
     # `plugins/ready/ui-layout/` is the 61st. 2026-12-09: `google-tasks` is the
-    # 62nd; 2026-12-09 later: `tutor-settings` is the 63rd; 2026-12-11 `lock-settings` is the 64th; 2026-12-12 `workout` is the 65th; 2026-12-12 `quotes` is the 66th; 2026-12-13 `trash` is the 67th; 2026-12-16 `smart-memory` is the 68th; 2026-12-15 `trackers` is the 69th; 2026-12-13 `promise-offer` is the 70th; 2026-12-12 `day-counters` is the 71st (merged 2026-12-20). Measured from the folders, not chosen.
-    check("there are 71 ready plug-in folders", len(READY) == 71, str(len(READY)))
+    # 62nd; 2026-12-09 later: `tutor-settings` is the 63rd; 2026-12-11 `lock-settings` is the 64th; 2026-12-12 `workout` is the 65th; 2026-12-12 `quotes` is the 66th; 2026-12-13 `trash` is the 67th; 2026-12-16 `smart-memory` is the 68th; 2026-12-15 `trackers` is the 69th; 2026-12-13 `promise-offer` is the 70th; 2026-12-12 `coaching` is the 71st and `checkin-list` the 73nd (merged 2026-12-20). Measured from the folders, not chosen.
+    check("there are 78 ready plug-in folders", len(READY) == 78, str(len(READY)))
     check("the fast path's names are plugins/ready's folders",
           sorted(Q._plugin_names()) == READY, str(Q._plugin_names()[:5]) + " vs " + str(READY[:5]))
     check("every catalogue name is a real folder (no invented plug-in)",
@@ -103,7 +103,7 @@ def test_list_and_state_answers_from_a_fake_registry():
               r is not None and "add-plugin.ps1" in r.reply, r.reply[:250] if r else "model")
         r = ask("what plugins are available?")
         check("available state lists catalogue names",
-              r is not None and "android-builder" in r.reply and "71" in r.reply,
+              r is not None and "android-builder" in r.reply and "78" in r.reply,
               r.reply if r else "model")
         r = ask("is docker plugin installed?")
         check("a named installed plug-in says yes", r is not None and "Yes" in r.reply,
@@ -180,10 +180,10 @@ def test_system_prompt_line():
 
 def test_source_truth():
     readme = (ROOT / "plugins" / "README.md").read_text(encoding="utf-8")
-    check("plugins/README.md says 71 drop-in modules", "**71 drop-in modules**" in readme)
+    check("plugins/README.md says 78 drop-in modules", "**78 drop-in modules**" in readme)
     registry = json.loads((ROOT / "plugins" / "registry.json").read_text(encoding="utf-8"))
-    check("the generated registry agrees on 71 ready modules",
-          registry.get("ready_count") == 71, str(registry.get("ready_count")))
+    check("the generated registry agrees on 78 ready modules",
+          registry.get("ready_count") == 78, str(registry.get("ready_count")))
 
 
 def main():

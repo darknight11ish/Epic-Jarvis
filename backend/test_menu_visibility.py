@@ -213,8 +213,17 @@ def t_markup_matches():
     # yet - giving it a menu row would also have to regenerate the shared
     # menu-cases fixtures and add a features.json entry, which is its own
     # change. Until then the card is always drawn, so it must not fail here.
+    # "action-rules" (2026-12-19, "Allow, ask or block") is the same kind: a real
+    # top-level desktop card that is always drawn and has no Show-or-hide row,
+    # and it is a safety screen like "What asks first" (which this suite keeps
+    # un-hideable above), so it is never offered for hiding. On the phone it is
+    # drawn inside the "asks-first" row and follows that row's menu.
     inside = {"start-jarvis", "crash-notes", "notifications", "first-run",
-              "phone-backup", "startup-preset"}
+              "phone-backup", "startup-preset",
+              # 2026-12-12: the coaching dial. The phone draws it inside the
+              # "How Atlas talks" row and the desktop card is always shown;
+              # its own hideable menu id is a later change with the fixtures.
+              "coaching", "action-rules"}
     for s in R.SECTIONS:
         check(f"registry section {s.id} has a menu", M.menu("settings." + s.id) is not None or s.id in inside)
 

@@ -24,6 +24,16 @@
 //! address, and nothing else. Never a word to anywhere: the words are made on
 //! this PC by the backend.
 //!
+//! THE CLOCK. Windows' loopback delivers nothing while the PC plays nothing, so
+//! a source that falls behind the clock is filled with silence
+//! ([`fill_to_clock`]); without that, quiet stretches were cut out of the file
+//! and the note's times were wrong (field test of 2026-12-23).
+//!
+//! IT STOPS ON ITS OWN (the owner's ask, 2026-12-23): after [`QUIET_WARN_SECS`]
+//! of near silence a Windows notification says the conversation may be done,
+//! and after the same again the recording stops. Any sound starts the count
+//! again. It judges loudness only, not words.
+//!
 //! NOT TESTED: no real meeting, no real loopback and no real microphone were
 //! driven by this change; the pure parts below (the downmix, the resampler,
 //! the mixer, the PCM bytes, the freshness rule and the start body) are.
@@ -59,6 +69,27 @@ const TICK: Duration = Duration::from_millis(250);
 /// When one source falls this far behind the other (2 s), the gap is filled
 /// with silence so the two stay in step.
 const MAX_SKEW_SAMPLES: usize = 2 * RATE as usize;
+/// How far a source may trail the clock before the gap is filled: audio
+/// arrives in small bursts, and padding those would add silence inside speech.
+const CLOCK_SLACK_SAMPLES: usize = RATE as usize;
+/// The most silence one tick adds, so a PC woken from sleep does not build
+/// hours of it at once.
+const MAX_FILL_SAMPLES: usize = 60 * RATE as usize;
+/// Near silence this long raises the "may be done" notice ...
+pub(crate) const QUIET_WARN_SECS: usize = 3 * 60;
+/// ... and this long stops the recording.
+pub(crate) const QUIET_STOP_SECS: usize = 6 * 60;
+/// A second is near silence when its loudness (RMS, 0 to 1) is under this:
+/// about -40 dBFS.
+const QUIET_RMS: f32 = 0.01;
+const QUIET_TITLE: &str = "The conversation may be done";
+const QUIET_BODY: &str = "It has been almost silent for 3 minutes. Atlas stops recording in 3 \
+     more unless someone speaks.";
+const QUIET_STOPPED: &str = "Recording stopped on its own after 6 minutes of near silence.";
+const STARTED_TITLE: &str = "Atlas is recording this meeting";
+const STARTED_BODY: &str = "Tell the others. To stop, say \"stop recording the meeting\" or \
+     press Stop in the Atlas bar.";
+const NO_MIC: &str = "No microphone was found on this PC, so only what the PC plays is recorded.";
 
 const STALE_HELD: &str = "The connection to Atlas is catching up, so recording a meeting \
      is held until it does - try again in a moment.";
@@ -72,13 +103,14 @@ const NOT_WINDOWS: &str = "Recording a meeting needs Windows: only Windows lets 
 // --------------------------------------------------------------------------
 
 /// The body of the start request: the PC's one shape, from this PC.
-pub(crate) fn start_body(started_at: &str) -> Value {
+pub(crate) fn start_body(started_at: &str, microphone: bool) -> Value {
     json!({
         "started_at": started_at,
         "sample_rate": RATE,
         "channels": 1,
         "format": "s16le",
         "device": "pc",
+        "microphone": microphone,
     })
 }
 
@@ -188,6 +220,60 @@ pub(crate) fn take_aligned(
     let a: Vec<f32> = pc.drain(..n.min(pc.len())).collect();
     let b: Vec<f32> = mic.drain(..n.min(mic.len())).collect();
     mix(&a, &b)
+}
+
+/// Fills `pending` with silence when this source has fallen behind the clock.
+/// `taken` is what has already gone into the recording, `clock` what there
+/// should be by now.
+pub(crate) fn fill_to_clock(pending: &mut Vec<f32>, taken: usize, clock: usize) {
+    let have = taken + pending.len();
+    let want = clock.saturating_sub(CLOCK_SLACK_SAMPLES);
+    if want > have {
+        pending.resize(pending.len() + (want - have).min(MAX_FILL_SAMPLES), 0.0);
+    }
+}
+
+/// What the run of near silence asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Hush {
+    Carry,
+    Warn,
+    Stop,
+}
+
+/// Counts how long the recording has been near silent, second by second.
+#[derive(Default)]
+pub(crate) struct Quiet {
+    sum: f32,
+    n: usize,
+    secs: usize,
+}
+
+impl Quiet {
+    pub(crate) fn push(&mut self, samples: &[f32]) -> Hush {
+        let mut out = Hush::Carry;
+        for s in samples {
+            self.sum += s * s;
+            self.n += 1;
+            if self.n < RATE as usize {
+                continue;
+            }
+            if (self.sum / self.n as f32).sqrt() < QUIET_RMS {
+                self.secs += 1;
+                if self.secs == QUIET_STOP_SECS {
+                    out = Hush::Stop;
+                } else if self.secs == QUIET_WARN_SECS && out == Hush::Carry {
+                    out = Hush::Warn;
+                }
+            } else {
+                self.secs = 0;
+                out = Hush::Carry;
+            }
+            self.sum = 0.0;
+            self.n = 0;
+        }
+        out
+    }
 }
 
 /// 16-bit little-endian PCM bytes.
@@ -357,14 +443,26 @@ fn wait_for_card(app: &AppHandle, run: &Run, session: &str) -> Result<(), String
 }
 
 fn record(app: &AppHandle, run: &Run) {
-    announce(app, "waiting", "Waiting for the approval card on this PC.");
+    let has_mic = has_microphone();
+    announce(
+        app,
+        "waiting",
+        &if has_mic {
+            "Waiting for the approval card on this PC.".to_string()
+        } else {
+            format!("Waiting for the approval card on this PC. {NO_MIC}")
+        },
+    );
+    if !has_mic {
+        crate::commands::notify(app, "No microphone found", NO_MIC);
+    }
     let started_at = utc_iso(
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs())
             .unwrap_or(0),
     );
-    let begun = match post(app, START_PATH, start_body(&started_at)) {
+    let begun = match post(app, START_PATH, start_body(&started_at, has_mic)) {
         Ok(out) => out,
         Err(why) => {
             announce(app, "refused", &why);
@@ -387,7 +485,7 @@ fn record(app: &AppHandle, run: &Run) {
         "recording",
         "Transcribing this meeting on this PC. Tell the others it is being recorded.",
     );
-    let message = capture_and_send(app, run, &session);
+    let (message, mic_used) = capture_and_send(app, run, &session);
     set_state(run, "finishing");
     announce(
         app,
@@ -398,7 +496,12 @@ fn record(app: &AppHandle, run: &Run) {
     let done = post(
         app,
         FINISH_PATH,
-        json!({ "session": session, "consent_notice": "on", "duration_sec": seconds }),
+        json!({
+            "session": session,
+            "consent_notice": "on",
+            "duration_sec": seconds,
+            "microphone": mic_used,
+        }),
     );
     match done {
         Ok(out) => {
@@ -458,7 +561,7 @@ fn base64_encode(bytes: &[u8]) -> String {
 
 /// One source's samples as they arrive, at the device's own rate, one channel.
 #[derive(Clone, Default)]
-struct Feed(Arc<Mutex<Vec<f32>>>);
+pub(crate) struct Feed(Arc<Mutex<Vec<f32>>>);
 
 impl Feed {
     fn push(&self, data: &[f32], channels: usize) {
@@ -469,13 +572,14 @@ impl Feed {
             .extend_from_slice(&mono);
     }
 
-    fn take(&self) -> Vec<f32> {
+    pub(crate) fn take(&self) -> Vec<f32> {
         std::mem::take(&mut *self.0.lock().unwrap_or_else(|p| p.into_inner()))
     }
 }
 
-/// Records until Stop. `Some(words)` when only one of the two sources opened.
-fn capture_and_send(app: &AppHandle, run: &Run, session: &str) -> Option<String> {
+/// Records until Stop, or until it has been near silent too long. Returns what
+/// to tell the owner, if anything, and whether the microphone was recorded.
+fn capture_and_send(app: &AppHandle, run: &Run, session: &str) -> (Option<String>, bool) {
     let pc_feed = Feed::default();
     let mic_feed = Feed::default();
     let (pc, mic) = open_sources(&pc_feed, &mic_feed);
@@ -489,7 +593,7 @@ fn capture_and_send(app: &AppHandle, run: &Run, session: &str) -> Option<String>
                 "failed",
                 &format!("Nothing could be recorded: {a}; {b}."),
             );
-            return Some("Nothing could be recorded.".to_string());
+            return (Some("Nothing could be recorded.".to_string()), false);
         }
     };
     let (pc_on, mic_on) = (pc.is_ok(), mic.is_ok());
@@ -499,13 +603,33 @@ fn capture_and_send(app: &AppHandle, run: &Run, session: &str) -> Option<String>
     let mut seq = 0u64;
     let mut total = 0usize;
     let mut failed = None;
+    let mut quiet = Quiet::default();
+    let mut went_quiet = false;
+    let began = Instant::now();
+    crate::commands::notify(app, STARTED_TITLE, STARTED_BODY);
     loop {
         let stopping = run.stop.load(Ordering::SeqCst);
         std::thread::sleep(TICK);
         pc_rate.push(&pc_feed.take(), &mut pc_16k);
         mic_rate.push(&mic_feed.take(), &mut mic_16k);
+        let clock = (began.elapsed().as_secs_f64() * f64::from(RATE)) as usize;
+        if pc_on {
+            fill_to_clock(&mut pc_16k, total, clock);
+        }
+        if mic_on {
+            fill_to_clock(&mut mic_16k, total, clock);
+        }
         let mixed = take_aligned(&mut pc_16k, &mut mic_16k, pc_on, mic_on);
         total += mixed.len();
+        match quiet.push(&mixed) {
+            Hush::Warn => crate::commands::notify(app, QUIET_TITLE, QUIET_BODY),
+            Hush::Stop if !stopping => {
+                went_quiet = true;
+                run.stop.store(true, Ordering::SeqCst);
+                crate::commands::notify(app, "Recording stopped", QUIET_STOPPED);
+            }
+            _ => {}
+        }
         pending.extend(mixed);
         run.seconds
             .store((total / RATE as usize) as u64, Ordering::Relaxed);
@@ -520,34 +644,50 @@ fn capture_and_send(app: &AppHandle, run: &Run, session: &str) -> Option<String>
     }
     drop(pc);
     drop(mic);
-    match (failed, note) {
+    let message = match (failed, note) {
         (Some(f), _) => Some(f),
+        (None, n) if went_quiet => Some(match n {
+            Some(n) => format!("{QUIET_STOPPED} {n}"),
+            None => QUIET_STOPPED.to_string(),
+        }),
         (None, n) => n,
-    }
+    };
+    (message, mic_on)
 }
 
 /// An open source: the stream (kept alive by being held) and its rate.
-struct Source {
+pub(crate) struct Source {
     #[cfg(windows)]
     _stream: cpal::Stream,
-    rate: u32,
+    pub(crate) rate: u32,
+}
+
+/// What this PC plays, and nothing else: the default speakers' loopback. The
+/// beat finder (music.rs) opens this one alone, never the microphone.
+#[cfg(windows)]
+pub(crate) fn open_pc_sound(pc: &Feed) -> Result<Source, String> {
+    use cpal::traits::{DeviceTrait, HostTrait};
+    let device = cpal::default_host()
+        .default_output_device()
+        .ok_or_else(|| "no speakers were found".to_string())?;
+    let config = device
+        .default_output_config()
+        .map_err(|e| format!("could not read the speakers' format: {e}"))?;
+    // WASAPI hears what a device PLAYS when an input stream is built on an
+    // output device: this is Windows' own loopback.
+    open_on(&device, config, pc.clone(), "the PC's sound")
+}
+
+#[cfg(not(windows))]
+pub(crate) fn open_pc_sound(_pc: &Feed) -> Result<Source, String> {
+    Err(NOT_WINDOWS.to_string())
 }
 
 #[cfg(windows)]
 fn open_sources(pc: &Feed, mic: &Feed) -> (Result<Source, String>, Result<Source, String>) {
     use cpal::traits::{DeviceTrait, HostTrait};
     let host = cpal::default_host();
-    let loopback = host
-        .default_output_device()
-        .ok_or_else(|| "no speakers were found".to_string())
-        .and_then(|device| {
-            let config = device
-                .default_output_config()
-                .map_err(|e| format!("could not read the speakers' format: {e}"))?;
-            // WASAPI hears what a device PLAYS when an input stream is built
-            // on an output device: this is Windows' own loopback.
-            open_on(&device, config, pc.clone(), "the PC's sound")
-        });
+    let loopback = open_pc_sound(pc);
     let microphone = host
         .default_input_device()
         .ok_or_else(|| "no microphone was found".to_string())
@@ -606,6 +746,17 @@ fn open_on(
     })
 }
 
+#[cfg(windows)]
+fn has_microphone() -> bool {
+    use cpal::traits::HostTrait;
+    cpal::default_host().default_input_device().is_some()
+}
+
+#[cfg(not(windows))]
+fn has_microphone() -> bool {
+    false
+}
+
 #[cfg(not(windows))]
 fn open_sources(_pc: &Feed, _mic: &Feed) -> (Result<Source, String>, Result<Source, String>) {
     (Err(NOT_WINDOWS.to_string()), Err(NOT_WINDOWS.to_string()))
@@ -617,12 +768,13 @@ mod tests {
 
     #[test]
     fn the_start_body_is_the_pcs_one_shape_from_this_pc() {
-        let body = start_body("2026-12-20T14:05:00-08:00");
+        let body = start_body("2026-12-20T14:05:00-08:00", false);
         assert_eq!(body["device"], "pc");
         assert_eq!(body["sample_rate"], 16_000);
         assert_eq!(body["channels"], 1);
         assert_eq!(body["format"], "s16le");
-        assert_eq!(body.as_object().unwrap().len(), 5);
+        assert_eq!(body["microphone"], false);
+        assert_eq!(body.as_object().unwrap().len(), 6);
     }
 
     #[test]
@@ -684,6 +836,45 @@ mod tests {
             MAX_SKEW_SAMPLES + 5,
             "a microphone that stalls is padded with silence"
         );
+    }
+
+    #[test]
+    fn a_silent_loopback_still_takes_up_its_time() {
+        let second = RATE as usize;
+        // 80 seconds on the clock, 25 delivered: the rest is silence.
+        let mut pc = Vec::new();
+        fill_to_clock(&mut pc, 25 * second, 80 * second);
+        assert_eq!(25 * second + pc.len(), 80 * second - CLOCK_SLACK_SAMPLES);
+        // Ordinary lateness adds nothing.
+        let mut pc = vec![0.5; second / 2];
+        fill_to_clock(&mut pc, 10 * second, 11 * second);
+        assert_eq!(pc.len(), second / 2);
+        // A PC woken from sleep fills a minute at a time.
+        let mut pc = Vec::new();
+        fill_to_clock(&mut pc, 0, 3600 * second);
+        assert_eq!(pc.len(), MAX_FILL_SAMPLES);
+    }
+
+    #[test]
+    fn near_silence_warns_at_three_minutes_and_stops_at_six() {
+        let silent = vec![0.001_f32; RATE as usize];
+        let talk = vec![0.2_f32; RATE as usize];
+        let mut q = Quiet::default();
+        let run =
+            |q: &mut Quiet, secs: usize| (0..secs).map(|_| q.push(&silent)).collect::<Vec<_>>();
+        let first = run(&mut q, QUIET_WARN_SECS);
+        assert_eq!(first.iter().filter(|h| **h != Hush::Carry).count(), 1);
+        assert_eq!(first.last(), Some(&Hush::Warn));
+        let rest = run(&mut q, QUIET_STOP_SECS - QUIET_WARN_SECS);
+        assert_eq!(rest.last(), Some(&Hush::Stop));
+        // Anyone speaking starts the count again.
+        let mut q = Quiet::default();
+        run(&mut q, QUIET_STOP_SECS - 1);
+        assert_eq!(q.push(&talk), Hush::Carry);
+        assert!(run(&mut q, QUIET_WARN_SECS - 1)
+            .iter()
+            .all(|h| *h == Hush::Carry));
+        assert_eq!(q.push(&silent), Hush::Warn);
     }
 
     #[test]

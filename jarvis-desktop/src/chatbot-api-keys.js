@@ -199,6 +199,9 @@ export function moneyFor(answer, service) {
     // The PC's own sentence about how it keeps to the limit (the answer
     // length cap, and what hidden reasoning does to it).
     cap: String(row.cap || ""),
+    // What the company's own terms say happens to what you send (2026-12-12),
+    // the PC's own sentence; "" when it has not read them.
+    privacy: String(row.privacy || ""),
     price: price
       ? {
           model: String(price.model || ""),

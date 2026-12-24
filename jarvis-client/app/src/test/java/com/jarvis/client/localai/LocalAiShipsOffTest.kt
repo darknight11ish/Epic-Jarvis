@@ -165,7 +165,9 @@ class LocalAiShipsOffTest {
         )
         // Appended last, because the saved back stack restores screens by name;
         // a screen inserted in the middle would restore as another.
-        assertEquals(Screen.LOCAL_AI, Screen.values().last())
+        // Appended, never inserted. The Face studio (2026-12-22) came after it, so
+        // "the newest is last" is FaceStudioTest's to check now.
+        assertTrue(Screen.LOCAL_AI.ordinal > Screen.REMINDERS.ordinal)
         assertTrue(moduleFile("app/src/main/java/com/jarvis/client/MainActivity.kt").contains("Screen.LOCAL_AI ->"))
         assertTrue(
             moduleFile("app/src/main/java/com/jarvis/client/MainActivity.kt")

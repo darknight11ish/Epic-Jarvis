@@ -22,7 +22,7 @@
  */
 
 import { onQueue } from "./jarvis-link.js";
-import { normaliseLimits, stepped, validTime, valueFor, rowWords, problemWords } from "./limits.js";
+import { normaliseLimits, choiceLabel, stepped, validTime, valueFor, rowWords, problemWords } from "./limits.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -125,10 +125,27 @@ function paint(reading, keep) {
         controls.append(node("span", "sc-gpu-role",
                              "Quiet hours are off, so this hour decides nothing."));
       }
+    } else if (limit.kind === "words") {
+      // A line of words (2026-12-13: the owner's own phrases that start Atlas
+      // Live). A text box and a Save button: nothing is sent while typing, and
+      // the PC alone decides whether the words can be used - its refusal is
+      // shown in its own words, like any other row's.
+      const input = node("input", "sc-gpu-words");
+      input.type = "text";
+      input.value = limit.value;
+      input.maxLength = 600;
+      input.placeholder = "let's chat; we need to talk";
+      input.setAttribute("aria-label", limit.title);
+      const save = button("Save", `${limit.title}: save`, true,
+                          () => send(limit, input.value.trim()));
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") send(limit, input.value.trim());
+      });
+      controls.append(input, save);
     } else if (limit.choices.length) {
       for (const choice of [...limit.choices].sort((a, b) => a - b)) {
         const chosen = choice === limit.value;
-        const label = `${choice}${limit.unit ? " " + limit.unit : ""}`;
+        const label = choiceLabel(limit, choice);
         const b = button(label, `${limit.title}: ${label}`, !chosen, () => send(limit, choice));
         if (chosen) {
           b.disabled = true;

@@ -358,6 +358,7 @@ export const PROVENANCE_WORDS = Object.freeze({
   pasted: "pasted",
   clipboard: "from clipboard",
   picture_caption: "sent with a picture",
+  suggestion: "written by the prompt coach",
   voice_unverified: "said aloud, but not confirmed by this PC",
   unknown: "not known where from",
 });
@@ -544,6 +545,9 @@ export function readHistory(answer) {
     whyNot: text(a.why_not).trim(),
     waiting: a.waiting === true,
     keepDays: num(a.keep_days) ?? 0,
+    // The undo window for deleting a chat (section 18.11): 0, 10 or 60. A PC
+    // older than it does not say, and deletes at once, so 0 then.
+    undoMinutes: [0, 10, 60].includes(num(a.undo_minutes)) ? num(a.undo_minutes) : 0,
     encrypted: a.encrypted === true,
     hidden: a.hidden === true,
     hiddenCount: num(a.hidden_count) ?? 0,
@@ -603,6 +607,11 @@ export function readConversation(answer) {
     // "Fork from here": only the PC's explicit `true` offers the button; an
     // older PC sends neither field, so nothing is offered and nothing said.
     forkable: a.forkable === true,
+    // Branch chats (JARVIS-API section 18.12).
+    branchOf: a.branch_of && typeof a.branch_of === "object" && a.branch_of.id
+      ? { id: String(a.branch_of.id), title: text(a.branch_of.title), fresh: Number(a.branch_of.new) || 0 }
+      : null,
+    mergedBack: Number(a.merged_back) || 0,
     forkWhy: a.forkable === true ? "" : typeof a.forkable === "boolean" ? text(a.fork_why).trim() || FORK_NO : "",
     // Whether the PC keeps this chat put away (2026-10-29). The conversation
     // read carries it too; only the PC's `true` says so, and an older PC sends
@@ -781,8 +790,8 @@ export function notRecordingLine(v) {
  * cannot use `window.confirm`, and a second copy of these words is how the two
  * windows would come to say two things.
  */
-export function deleteQuestion(c, note = "") {
-  return deleteWords(c.title, note);
+export function deleteQuestion(c, note = "", minutes = 0) {
+  return deleteWords(c.title, note, minutes);
 }
 
 /**
@@ -1002,7 +1011,7 @@ function markedText(el, s, matches, current) {
  * what the bar showed, not "**" and "#". While "Find in this chat" has
  * words in it, the words are shown plain, with the matches marked.
  */
-export function renderTranscript(box, conv, { el, onCopy = null, fork = null, mark = null, pin = null }, find = null) {
+export function renderTranscript(box, conv, { el, onCopy = null, onReadMine = null, onReadMinePaint = null, fork = null, mark = null, pick = null, pin = null }, find = null) {
   box.replaceChildren();
   if (conv.tainted) {
     box.append(el("p", "history-taint-note",
@@ -1028,6 +1037,17 @@ export function renderTranscript(box, conv, { el, onCopy = null, fork = null, ma
   conv.turns.forEach((t, index) => {
     const item = el("li", "history-turn");
     item.dataset.role = t.role;
+    // Branch chats: a tick box beside each message while picking.
+    if (pick && (t.role === "user" || t.role === "assistant") && Number.isInteger(t.idx)) {
+      const label = el("label", "history-pick");
+      const tick = el("input");
+      tick.type = "checkbox";
+      tick.checked = pick.picked.has(t.idx);
+      tick.dataset.fkey = `pick:${conv.id}:${t.idx}`;
+      tick.addEventListener("change", () => pick.onToggle(t.idx, tick.checked));
+      label.append(tick, el("span", "", t.role === "user" ? "Pick this question" : "Pick this answer"));
+      item.append(label);
+    }
     // A section break sits ABOVE its turn: a heading landmark with its own
     // Remove (the same tap, both directions).
     if (mark && Number.isInteger(t.idx) && mark.marks.includes(t.idx)) {
@@ -1075,6 +1095,15 @@ export function renderTranscript(box, conv, { el, onCopy = null, fork = null, ma
       copy.title = COPY_TITLE;
       copy.addEventListener("click", () => onCopy(text(t.text), copy));
       head.append(copy);
+    }
+    // "Read aloud" on the owner's own messages (read-mine.js).
+    if (t.role === "user" && typeof onReadMine === "function" && text(t.text).trim()) {
+      const say = el("button", "btn ghost small history-readmine", "Read aloud");
+      say.type = "button";
+      const key = `${conv.id}:${t.idx ?? index}`;
+      say.addEventListener("click", () => onReadMine(text(t.text), say, key));
+      if (typeof onReadMinePaint === "function") onReadMinePaint(say, key);
+      head.append(say);
     }
     // "Fork from here" on the owner's messages and on Jarvis's kept answers.
     if (fork && fork.forkable && (t.role === "user" || t.role === "assistant") && t.idx !== null

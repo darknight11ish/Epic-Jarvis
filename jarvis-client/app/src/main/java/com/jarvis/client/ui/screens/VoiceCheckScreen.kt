@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -174,7 +173,7 @@ fun VoiceCheckScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         TopBar("Voice check", onBack = {
             stopFlag.set(true)
             onBack()
@@ -406,6 +405,20 @@ private fun CheckPlates(
                         strict = strict,
                         busy = busy,
                         note = note?.takeIf { it.first == VoiceStrict.WAKE_CONFIRM }?.second,
+                        onPick = onPick,
+                    )
+                }
+                // How easily "Hey Atlas" wakes (2026-12-12) - only when the PC
+                // reports it. "More sensitive" asks first and is held on a
+                // stale link (StrictVoice.blocker).
+                if (strict.wakeSensitivity.isNotBlank()) {
+                    SettingPlate(
+                        title = StrictVoice.WAKE_SENSITIVITY_TITLE,
+                        setting = VoiceStrict.WAKE_SENSITIVITY,
+                        choices = StrictVoice.WAKE_SENSITIVITY,
+                        strict = strict,
+                        busy = busy,
+                        note = note?.takeIf { it.first == VoiceStrict.WAKE_SENSITIVITY }?.second,
                         onPick = onPick,
                     )
                 }

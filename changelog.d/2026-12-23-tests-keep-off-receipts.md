@@ -1,0 +1,1 @@
+- **Test runs no longer fill your list of changes.** Some test suites wrote their made-up changes into your real history, pushing real entries out. They now write to a temporary folder.

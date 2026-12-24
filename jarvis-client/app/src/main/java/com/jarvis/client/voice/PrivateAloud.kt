@@ -280,14 +280,16 @@ object PrivateAloud {
      * too. `feature_guide` is the PC's own shipped feature list (2026-11-01):
      * its answer is Jarvis's own words and its own switch states, never the
      * owner's data, so Live speaks it rather than saying "It's on your
-     * screen." Exact names, as the `step` event carries them. The desktop's
+     * screen." `follow_video` is a question asked while a YouTube video is
+     * watched together (2026-12-23): public captions the owner chose, behind a
+     * card, like a web page. Exact names, as the `step` event carries them. The desktop's
      * `READ_ALOUD_TOOLS` (private-speech.js) and the shared table
      * (private-aloud-cases.json) are checked against this list by
      * PrivateAloudContractTest, so a name added to one of the three alone
      * fails a test.
      */
     val READ_ALOUD_TOOLS: Set<String> =
-        setOf("home_read", "read_camera", "read_screen", "web_search", "read_web_page", "read_web_pages", "feature_guide")
+        setOf("home_read", "read_camera", "read_screen", "web_search", "read_web_page", "read_web_pages", "web_archive", "feature_guide", "follow_video")
 
     /**
      * What the phone knows about tools at one moment: how many `step`

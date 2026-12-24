@@ -1,0 +1,207 @@
+//@include full/council_frame.sksl
+//@include full/council_human.sksl
+// THE OLYMPIAN - a god of the old Greek kind, as a statue that woke: white
+// marble mended with gold, a wreath of gold leaves, a draped cloth pinned at
+// one shoulder, and a tall bronze fire-bowl. Their own god, not one from the
+// myths: the keeper of the flame. The orb is the fire's heart.
+// uFx: x the flame's height, y how brightly the gold runs, z the lift of the staff, w 0 when its own wreath is off.
+const int MARCH_STEPS = 56;
+const float ID_CLOTH = 1.0;
+const float ID_STONE = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_GOLD = 4.0;
+const float ID_FIRE = 5.0;
+const float3 MARBLE = float3(0.480, 0.455, 0.420);
+const float3 GOLD = float3(0.500, 0.250, 0.040);
+const float3 LINEN = float3(0.400, 0.395, 0.400);
+const float3 WINE = float3(0.150, 0.014, 0.045);
+
+float partHair(float3 c) {
+    // Heavy curls, and a full short beard.
+    float cr = 0.013 * sin(c.x * 52.0 + 1.0) * sin(c.y * 52.0) * sin(c.z * 52.0 + 2.0);
+    float d = sdEllipsoid(c - float3(0.0, 0.032, 0.022), float3(0.206, 0.224, 0.216)) + cr;
+    d = smax(d, 0.040 - 0.66 * c.y - 0.72 * c.z, 0.025);
+    float b = sdEllipsoid(c - float3(0.0, -0.160, -0.075), float3(0.134, 0.122, 0.132)) + cr;
+    b = smax(b, c.y + 0.052 - 0.75 * max(abs(c.x) - 0.070, 0.0) * 1.6, 0.02);
+    // (Clear of the lips.)
+    b = smax(b, 0.046 - length(float2(c.x * 0.72, (c.y + 0.122) * 1.25)), 0.012);
+    return min(d, b);
+}
+float partWreath(float3 c) {
+    // Gold leaves lying along the brow, meeting in front.
+    float3 q = c - float3(0.0, 0.098, 0.006);
+    q.y += 0.30 * q.z;
+    float a = atan(q.x, -q.z);
+    float k = floor(abs(a) * 5.4);
+    float s = (abs(a) * 5.4 - k - 0.5) / 5.4;
+    float r = length(q.xz) - 0.203;
+    float alt = (fract(k * 0.5) < 0.25 ? 1.0 : -1.0);
+    float3 l = float3(s * 0.200, q.y - alt * 0.018 - 0.30 * s * 0.200 * alt, r - 0.012);
+    float d = sdEllipsoid(l, float3(0.026, 0.013, 0.007));
+    d = min(d, length(float2(r - 0.006, q.y)) - 0.006);
+    return max(d * 0.8, abs(a) - 2.35) + 0.05 * (1.0 - uFx.w);
+}
+float partBody(float3 b) {
+    // The chest and one bare shoulder, cut like a statue's.
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float d = sdEllipsoid(b - float3(0.0, 0.990, 0.0), float3(0.220, 0.200, 0.140 + 0.008 * uFace.w));
+    d = smin(d, sdEllipsoid(s - float3(0.090, 1.020, -0.098), float3(0.098, 0.078, 0.052)), 0.03);
+    d = smin(d, sdEllipsoid(b - float3(0.0, 0.780, 0.0), float3(0.155, 0.170, 0.115)), 0.08);
+    d = smin(d, sdCapsule(b, float3(0.0, 1.08, 0.010), float3(0.0, 1.22, 0.012), 0.082), 0.05);
+    // Feet and shins.
+    float l = sdCapsule(s, float3(0.090, 0.340, 0.0), float3(0.100, 0.085, 0.012), 0.050);
+    return min(d, smin(l, sdEllipsoid(s - float3(0.106, 0.040, -0.045), float3(0.050, 0.042, 0.112)), 0.04));
+}
+float partArms(float3 b) {
+    float l = armAt(b, float3(-0.240, 1.080, 0.0), uElL, uGripL, 0.066, 0.052);
+    l = min(l, armAt(b, float3(0.240, 1.080, 0.0), uElR, uGripR, 0.066, 0.052));
+    return min(l, handsAt(b, 1.28, 0.0));
+}
+float partCloth(float3 b) {
+    // The skirt, in long folds.
+    float u = clamp((b.y - 0.16) / 0.62, 0.0, 1.0);
+    float fo = 0.012 * sin(13.0 * atan(b.x, b.z) + 2.0 * b.y) * (1.0 - 0.6 * u);
+    float d = (length(b.xz * float2(1.0, 1.18)) - 0.165 - 0.075 * sq(1.0 - u) - fo) * 0.80;
+    d = smax(d, max(0.165 - b.y, b.y - 0.80), 0.02);
+    // The drape: over one shoulder, across the chest.
+    float3 q = b - float3(0.0, 0.960, 0.0);
+    float t = partBody(b) - 0.022 - 0.007 * sin((q.y + 0.95 * q.x) * 70.0);
+    float band = max(-(q.y + 1.05 * q.x + 0.135), -0.40 - q.x);
+    float up = (q.y - 0.80 * q.x - 0.030) * 0.78;
+    d = smin(d, smax(t, max(up, max(-(q.y + 0.20), q.x - 0.24)), 0.012), 0.02) ;
+    // Its end thrown back over the shoulder, falling behind.
+    float k = max(abs(b.z - 0.150 - 0.10 * (1.0 - b.y)) - 0.018 - 0.006 * sin(b.x * 90.0), abs(b.x - 0.120) - 0.085);
+    return min(d + 0.0 * band, smax(k, max(b.y - 1.120, 0.300 - b.y), 0.02) * 0.8);
+}
+// Where the staff stands: in the curl of the right hand's fingers.
+float3 staffAt() { return float3(uGripR.x + 0.038 * uPalmR.x + 0.030 * uFingR.x, 0.0, uGripR.z + 0.038 * uPalmR.z + 0.030 * uFingR.z); }
+// The fire-bowl on its staff, in the right hand.
+float partStaff(float3 b) {
+    float3 q = b - staffAt() - float3(0.0, uFx.z, 0.0);
+    float d = sdCapsule(q, float3(0.0, 0.020, 0.0), float3(0.0, 1.300, 0.0), 0.0135);
+    float r = length(q.xz);
+    float y = q.y - 1.385;
+    d = min(d, max(abs(length(float2(r, y)) - 0.095) - 0.008, y) * 0.95);
+    d = min(d, length(float2(r - 0.096, y)) - 0.011);
+    d = min(d, sdEllipsoid(q - float3(0.0, 1.200, 0.0), float3(0.027, 0.036, 0.027)));
+    return min(d, sdEllipsoid(q - float3(0.0, 0.030, 0.0), float3(0.024, 0.030, 0.024)));
+}
+float partFire(float3 b) {
+    float3 q = b - staffAt() - float3(0.0, 1.390 + uFx.z, 0.0);
+    float h = 0.100 + 0.090 * uFx.x;
+    float k = clamp(q.y / h, 0.0, 1.0);
+    q.x += 0.020 * k * sin(uTime * 3.9 + q.y * 24.0);
+    q.z += 0.016 * k * sin(uTime * 5.2 + q.y * 19.0);
+    float d = length(float3(q.x, q.y - h * clamp(q.y / h, 0.05, 0.92), q.z)) - 0.058 * (1.0 - k) * (0.55 + 1.3 * k) - 0.006;
+    return d * 0.7;
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(partCloth(b), min(partBody(b), partArms(b)));
+    float h = length(c) - 0.33;
+    if (h < 0.10) h = min(min(headShape(c), partHair(c)), partWreath(c));
+    if (uAway < 0.98) h = min(h, min(partStaff(b), partFire(b)) + 0.10 * uAway);
+    d = min(d, h);
+    return min(d, orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = partCloth(b);
+    float id = ID_CLOTH;
+    float d = min(partBody(b), min(partArms(b), headShape(c)));
+    if (d < best) { best = d; id = ID_STONE; }
+    d = partHair(c);
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = min(partStaff(b) + 0.10 * uAway, partWreath(c));
+    if (d < best) { best = d; id = ID_GOLD; }
+    d = partFire(b) + 0.10 * uAway;
+    if (d < best) { best = d; id = ID_FIRE; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = sdEllipsoid(b - float3(0.0, 0.94, 0.0), float3(0.205, 0.240, 0.125));
+    d = min(d, sdEllipsoid(toHead(p) - HC, float3(0.170, 0.205, 0.185)));
+    return min(d, partArms(b));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = float2(1e9, -1e9);
+    s = addSphere(s, ro, rd, uNeck + 0.24 * uHeadR1, 0.34);
+    s = addSphere(s, ro, rd, uBodyPos + 0.86 * uBodyR1, 0.62);
+    s = addSphere(s, ro, rd, uBodyPos + 0.32 * uBodyR1, 0.50);
+    s = addSphere(s, ro, rd, uBodyPos + uGripR.x * uBodyR0 + (1.44 + uFx.z) * uBodyR1 + uGripR.z * uBodyR2, 0.24);
+    s = addSphere(s, ro, rd, uBodyPos + uGripR.x * uBodyR0 + (uGripR.y + 0.14) * uBodyR1 + uGripR.z * uBodyR2, 0.24);
+    s = addSphere(s, ro, rd, uBodyPos + uGripR.x * uBodyR0 + (uGripR.y - 0.30) * uBodyR1 + uGripR.z * uBodyR2, 0.30);
+    // The hands and forearms, wherever they reach.
+    s = addSphere(s, ro, rd, uBodyPos + uGripL.x * uBodyR0 + uGripL.y * uBodyR1 + uGripL.z * uBodyR2, 0.16);
+    s = addSphere(s, ro, rd, uBodyPos + uGripR.x * uBodyR0 + uGripR.y * uBodyR1 + uGripR.z * uBodyR2, 0.16);
+    return clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+}
+// Where the marble was broken and mended: thin wandering lines.
+float veins(float3 p) {
+    float a = abs(p.x * 0.9 + p.y * 0.55 - 0.020 + 0.050 * sin(p.y * 13.0 + p.z * 5.0) + 0.018 * sin(p.y * 37.0));
+    float b = abs(p.y * 0.85 - p.x * 0.75 + 0.120 + 0.045 * sin(p.x * 17.0 + 1.0) + 0.016 * sin(p.x * 43.0));
+    return min(a, b);
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_FIRE) return float4(float3(0.02), -1.0);
+    if (id == ID_GOLD) return float4(b.y > 1.0 && c.y > -0.05 && abs(c.x) < 0.26 ? GOLD * 1.1 : float3(0.260, 0.110, 0.030), 0.92);
+    if (id == ID_CLOTH) {
+        // Undyed linen with a wine-red edge and a gold key pattern at the hem.
+        float3 a = LINEN;
+        float hem = b.y - 0.205;
+        if (partBody(b) > 0.045 || b.y < 0.7) {
+            a = mix(a, WINE, 1.0 - smoothstep(0.028, 0.030, abs(hem)));
+            float t = fract(atan(b.x, b.z) * 9.5);
+            float key = min(abs(hem + 0.012), min(max(abs(t - 0.2) - 0.045, abs(hem) - 0.013), max(abs(hem - 0.012), abs(t - 0.42) - 0.25)));
+            a = mix(a, GOLD * 1.3, (1.0 - smoothstep(0.0025, 0.0045, key)) * step(abs(hem), 0.022));
+        }
+        if (b.z > 0.12) a = WINE;
+        float pin = length(b - float3(0.170, 1.125, -0.075)) - 0.036;
+        return float4(mix(a, GOLD, 1.0 - smoothstep(0.0, 0.004, pin)), 0.8 * (1.0 - smoothstep(0.0, 0.004, pin)));
+    }
+    float3 m = MARBLE * (0.94 + 0.08 * sin(pos.x * 9.0 + 4.0 * sin(pos.y * 7.0 + pos.z * 6.0)));
+    if (id == ID_HAIR) return float4(m * (0.72 + 0.25 * sin(c.x * 104.0 + 2.0) * sin(c.y * 104.0) * sin(c.z * 104.0 + 4.0)), 0.20);
+    bool face = c.y > -0.24 && length(c) < 0.26;
+    float v = 1.0 - smoothstep(0.0032, 0.0058, veins(face ? c * 1.4 + float3(0.10, 0.17, 0.0) : b - float3(0.05, 0.90, 0.0)));
+    if (face) v *= smoothstep(0.058, 0.070, abs(c.x));
+    float4 o = float4(m, 0.22);
+    if (face) {
+        o = humanFace(c, m, float3(0.200, 0.110, 0.020), m * 0.60, m * 0.80);
+        o.w = max(o.w, 0.16);
+    } else if (b.y < 0.26) {
+        // Sandals.
+        float st = abs(fract(b.y * 13.0 + 1.5 * abs(b.x)) - 0.5);
+        o = mix(o, float4(float3(0.110, 0.045, 0.018), 0.3), max(step(b.y, 0.020), 1.0 - smoothstep(0.12, 0.16, st)));
+        v = 0.0;
+    }
+    return mix(o, float4(GOLD * 1.15, 0.95), v);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_FIRE) {
+        // The flame: white at the root, gold, then the mood's colour at the tips.
+        float h = 0.100 + 0.090 * uFx.x;
+        float k = clamp((b.y - 1.390 - uFx.z) / (h + 0.03), 0.0, 1.0);
+        float3 f = mix(float3(2.2, 1.5, 0.7), float3(1.8, 0.55, 0.08), smoothstep(0.0, 0.5, k));
+        return mix(f, hot * 1.7, smoothstep(0.30, 0.95, k));
+    }
+    if (id == ID_STONE) {
+        bool face = c.y > -0.24 && length(c) < 0.26;
+        float v = 1.0 - smoothstep(0.0032, 0.0058, veins(face ? c * 1.4 + float3(0.10, 0.17, 0.0) : b - float3(0.05, 0.90, 0.0)));
+        if (face) v *= smoothstep(0.058, 0.070, abs(c.x));
+        float run = 0.5 + 0.5 * sin(b.y * 11.0 - uTime * 1.3);
+        float3 o = (face ? eyeLight(c) : float3(0.0));
+        if (b.y < 0.26) v = 0.0;
+        return o + hot * v * uFx.y * run;
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.46); }

@@ -1,0 +1,1 @@
+- **Tidier logs and clearer crash notes.** Repeated lines are said once, an app hanging up no longer prints a page of errors, a crash note says when Atlas was last running and what Windows recorded, and "what went wrong today?" answers from those notes.

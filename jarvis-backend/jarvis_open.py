@@ -711,7 +711,7 @@ def _section_for(words: str) -> Optional[str]:
     simply has no section to name, and the words are treated as an app.
 
     A section marked `openable=False` is skipped: it is the feature's own
-    switch, not a place to open (the Jarvis Calendar row - its words are the
+    switch, not a place to open (the Atlas Calendar row - its words are the
     feature's, and docs/JARVIS-API.md section 21.13 says "open my calendar" still
     opens it), so those words go on to be an app's name, which is what they
     were before that row existed. `getattr` keeps a registry without the field
@@ -885,7 +885,7 @@ def _panel_name(opened: Opened) -> str:
 #: sentence, its own shape, exactly like OpenPlace.ON_PC's for a setting that
 #: lives only on the PC.
 ON_PC = ("Opening programs and Windows panels happens on your PC, not on this "
-         "phone. Ask Jarvis on your PC.")
+         "phone. Ask Atlas on your PC.")
 
 #: Added to `ON_PC` for a program named from the phone (2026-12-08): the phone
 #: has a way of its own, so the answer says so instead of ending at "ask the PC".

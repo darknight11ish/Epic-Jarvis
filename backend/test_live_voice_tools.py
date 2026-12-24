@@ -181,7 +181,9 @@ VOICE_THEN_TAP = (
 
 
 def live_offer(sentence):
-    names = list(AG.TOOLS)
+    # Every tool but picture_look, which rides only on a turn that has a
+    # picture (jarvis_agent._with_picture_look) - none of these sentences does.
+    names = [n for n in AG.TOOLS if n not in AG.RIDES_WITH_A_PICTURE]
     offer = AG._new_offer(names, limit=L.live_tool_limit())
     AG._fill_offer(offer, names, sentence)
     return list(offer["shown"])
@@ -208,7 +210,9 @@ def t_the_live_offer_stays_short_for_a_spoken_request():
     # The fixes added hint words, not tools: no spoken row may be shown more
     # than a short list, or the small Live model is handed the whole catalogue.
     worst = max(len(live_offer(s)) for s, _t, _q in SPOKEN)
-    check("no spoken request is shown more than 12 tools", worst <= 12, worst)
+    # Plus the basic tools every turn carries since 2026-12-22.
+    most = 12 + len(AG.BASIC_TOOLS)
+    check(f"no spoken request is shown more than {most} tools", worst <= most, worst)
 
 
 def t_ordinary_sentences_are_not_offered_the_repository_maker():

@@ -372,11 +372,16 @@ fn main() {
             "brain_message_pin",
             "brain_history_tag_suggest",
             "brain_history_fork",
+            "brain_branch",
+            "brain_merge_back",
+            "brain_unmerge_back",
             // "Continue this chat" (the chat audit, 2026-09-28): the Brain
             // tells the Jarvis bar which chat to carry on (the id only), and
             // the bar reads that one chat - never a support, chatbot or
             // comparison record.
             "brain_continue_chat",
+            // "What left this PC" (2026-12-21): the list of outside connections, a read.
+            "get_outside_log",
             // "Erase the words" names the chat it would also delete: a read.
             "brain_fact_chat",
             "chat_continue_open",
@@ -614,6 +619,12 @@ fn main() {
             // to the PC once, only if it was on.
             "get_animal",
             "set_animal",
+            "get_face_extras",
+            "set_face_extra",
+            // "Move to your music" (music.rs): the beat of what this PC plays,
+            // asked for by a window with a face that can dance. A speed and a
+            // time, never sound; asking is what keeps it listening.
+            "follow_music",
             "migrate_animal_still",
             // Settings' "What asks first" (backend/asks-first.patch): every
             // action and whether it asks, in the PC's words; "Ask me first"
@@ -647,6 +658,36 @@ fn main() {
             // only.
             "get_prompt_coach",
             "set_prompt_coach",
+            // Settings' "Search everywhere" (2026-12-13; backend
+            // jarvis_search_everywhere.py): the four places (a read) and ONE
+            // on or off - at once both ways, no card, never held on a stale
+            // link. Settings window only.
+            "get_search_everywhere",
+            "set_search_everywhere",
+            // The Settings search box's "Change" row (setting_preview.rs).
+            "preview_setting",
+            "apply_setting",
+            // Settings' "Hands off, you take over" (2026-12-19; backend
+            // jarvis_hands_off.py): the switch and the after-takeover choice -
+            // at once, no card, never held on a stale link. Settings only.
+            "get_hands_off",
+            "set_hands_off",
+            // Settings' "Routines" (2026-12-13; backend jarvis_routines.py):
+            // the saved routines and the switch (a read), and the switch or
+            // ONE delete - at once, no card, never held on a stale link.
+            // Settings window only.
+            "get_routines",
+            "set_routines",
+            // "How full is this chat" (2026-12-13; backend
+            // jarvis_chat_fullness.py): the switch, read by the quickbar and
+            // Settings, changed in Settings only - at once, no card.
+            "get_chat_fullness",
+            "set_chat_fullness",
+            // Settings' "Show me where to click" (2026-12-13; backend
+            // jarvis_show_where.py): the switch (a read) and the switch - at
+            // once, no card, never held on a stale link. Settings window only.
+            "get_show_where",
+            "set_show_where",
             // Settings' "Anti-Slop filter" (2026-10-28; JARVIS-API section
             // 159, backend/jarvis_antislop.py): the whole state (a read) and
             // ONE change - the master switch, one scope, the During/After
@@ -663,6 +704,8 @@ fn main() {
             // ONE cardless write from Settings. A typed question is never read
             // automatically, so this is about VOICE answers only; the private
             // rule keeps a private answer on screen whatever it says.
+            "get_mic_press",
+            "set_mic_press",
             "get_read_aloud",
             "set_read_aloud",
             // The typed answer's layout (2026-11-25; jarvis_answer_style.py,
@@ -673,11 +716,30 @@ fn main() {
             // bulleted), opens no way out of the PC and takes no action.
             "get_answer_style",
             "set_answer_style",
+            // Atlas Live's cloud and speak-up options (2026-12-19;
+            // jarvis_live_cloud.py, GET/POST /api/live/cloud): ONE read and ONE
+            // write of one setting for Settings. Toward more cloud the PC raises
+            // its ONE change_own_config card and writes nothing before the yes;
+            // held on a stale link.
+            "get_live_cloud",
+            "set_live_cloud",
             // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py,
             // GET/POST /api/memory/smart). ONE cardless read and ONE cardless
             // write of one yes/no value for Settings; no switch removes a fact.
             "get_smart_memory",
             "set_smart_memory",
+            // The coaching dial and pause (2026-12-12; jarvis_coaching.py,
+            // GET/POST /api/coaching): off, gentle or firm for habit and goal
+            // nudges, and a pause for all of them. ONE cardless read and ONE
+            // cardless write for Settings. It never touches an alarm, timer or
+            // reminder, opens no way out of the PC and takes no action.
+            "get_coaching",
+            "set_coaching",
+            // Atlas's self-review (2026-12-21; jarvis_review_runner.py,
+            // GET/POST /api/self_review). ONE cardless read and ONE cardless
+            // action for Settings; the review only suggests.
+            "get_self_review",
+            "self_review_do",
             // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py,
             // GET/POST /api/tutor-settings): piece size, hints before the answer
             // and depth. ONE cardless read and ONE cardless write for Settings;
@@ -691,6 +753,8 @@ fn main() {
             // Settings; a button only ever types words, so nothing is approved.
             "get_answer_buttons",
             "set_answer_buttons",
+            // "Needs input" (2026-12-21): the chats Atlas is waiting on, one read.
+            "get_needs_input",
             // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock):
             // ONE read and ONE request for Settings. The request only asks; the PC
             // raises an approval card and nothing locks without a person's yes.
@@ -706,6 +770,11 @@ fn main() {
             // keep time raise an approval card on the PC; nothing goes without a yes.
             "get_trash",
             "trash_change",
+            // Check-ins you write yourself (2026-12-12; jarvis_checkin_list.py,
+            // GET/POST /api/checkin-list): ONE read and ONE change for Settings.
+            // Turning the list ON only asks; the PC raises one approval card.
+            "get_checkin_list",
+            "change_checkin_list",
             // The auto Wi-Fi reconnect (2026-11-08; JARVIS-API section 204,
             // backend/jarvis_wifi.py). Settings only: the switch, the PC's own
             // sentence and its last result. PC-only by the backend's own rule;
@@ -895,6 +964,7 @@ fn main() {
             "set_better_voice",
             "set_voice_speed",
             "set_voice_speaker",
+            "set_voice_mine",
             "set_voice_face",
             "set_voice_animal",
             "reset_voice_animal",
@@ -1130,6 +1200,12 @@ fn main() {
             "brain_youtube_start",
             "brain_youtube_get",
             "brain_youtube_cancel",
+            // Watch a video together (docs/WATCH-TOGETHER-DESIGN.md,
+            // JARVIS-API.md section 265): the reading, and ONE thing at a time
+            // from a closed list. The link goes out once and is kept nowhere;
+            // Stop is never held. The Brain and the bar's strip.
+            "watch_along_get",
+            "watch_along_do",
             // Retirement what-if (docs/FINANCE-DESIGN.md part B, JARVIS-API.md
             // section 103): read the form, play out the typed numbers. No card,
             // nothing saved; the run held on a stale link; nothing asked or sent
@@ -1170,6 +1246,13 @@ fn main() {
             // card, held on a stale link. The Jarvis bar and the Brain.
             "photo_scan",
             "photo_add_reminder",
+            // When Atlas speaks up by itself (2026-12-24): the bar asks once
+            // at the pause after an answer, and Settings has the two switches.
+            // No card: a button on that card only types words into the chat.
+            "offers_pause",
+            "offers_claim",
+            "offers_status",
+            "set_offers",
             // Reminder offers for a promise in chat (2026-12-13): the bar
             // asks whether one typed line holds a promise (a read), the
             // owner's tap adds ONE reminder (held on a stale link) or says
@@ -1384,7 +1467,7 @@ fn main() {
             "todo_carryover",
             "big_coder",
             "history_settings",
-            // The Jarvis Calendar's switch (calendar_settings.rs; 2026-10-30;
+            // The Atlas Calendar's switch (calendar_settings.rs; 2026-10-30;
             // JARVIS-API section 168): read the switch and set it, one field
             // per request, no card either way. Settings only, and it never
             // returns an event.
@@ -1415,6 +1498,8 @@ fn main() {
             // block, fetch the clip. Quickbar only; none records anything.
             "judge_barge_in",
             "get_voice_flow",
+            "voice_fixes",
+            "voice_fix",
             "get_voice_moment",
             // The HUD's mic button. Shows the quickbar with push-to-talk
             // ready; records nothing. The one command the HUD holds.
@@ -1436,6 +1521,9 @@ fn main() {
             // and fixed sentences - never a picture of the paused browser
             // window, which this PC's windows have no route to.
             "handoff_mode",
+            // Settings -> Docker (docker.rs): the containers Jarvis itself uses,
+            // start/stop, and "Start web search by itself". Settings only.
+            "docker_containers",
             // What a captcha does about the browser window it is blocking
             // (handoff.rs `handoff_front`; the owner's decision of 2026-10-09:
             // "1 by default with the option for 2 in the settings of Jarvis").

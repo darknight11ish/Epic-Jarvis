@@ -47,6 +47,8 @@ import com.jarvis.client.face.CritterPose.gaze
 import com.jarvis.client.face.CritterPose.listenNod
 import com.jarvis.client.face.CritterPose.petOf
 import com.jarvis.client.face.CritterPose.phraseBeat
+import com.jarvis.client.face.CritterPose.lifeOf
+import com.jarvis.client.face.CritterPose.settleAt
 import com.jarvis.client.face.CritterPose.variant
 import kotlin.math.PI
 import kotlin.math.cos
@@ -178,8 +180,10 @@ object MonkeyPose {
     private const val N_YAW = 32
     private const val N_ROLL = 33
     private const val N_BREATH = 34
+    // What moves while it rests (CritterPose, "Alive at rest").
+    private const val N_LIFE = 88
     /** How long each cute moment lasts: sniffing its banana, twirling it. */
-    private val CUTE_LEN = floatArrayOf(5.5f, 4.4f)
+    internal val CUTE_LEN = floatArrayOf(5.5f, 4.4f)
 
     /** Whether one of its idle happenings is playing at clock [t] - the desktop's busy(state, t). */
     fun busy(state: FaceState, t: Float, since: Float? = null, opts: Opts? = null): Boolean =
@@ -230,7 +234,7 @@ object MonkeyPose {
     fun stateTargets(state: FaceState, t: Float, amp: Float, look: Look, since: Float = 1e9f, o0: Opts = Opts()): FloatArray {
         val o = o0.norm(t)
         // Idle: a focus session, and a cute moment while it plays, take the happenings away.
-        val cu = if (state == FaceState.IDLE) cuteAt(t, since, S_CUTE, CUTE_LEN) else NONE
+        val cu = if (state == FaceState.IDLE) cuteAt(t, since, S_CUTE, CUTE_LEN, o) else NONE
         val cw = if (cu[0] >= 0f) cuteOf(o) else 0f
         val fw = if (state == FaceState.IDLE) focusOf(o) else 0f
         val fp = fw * (1f - 0.6f * o.calm)   // the focus pose itself: smaller under calm (the happenings still go by fw)
@@ -516,7 +520,10 @@ object MonkeyPose {
         p[ORB_GLOW] += 0.4f * gl; p[ORB_R] *= 1f + 0.2f * gl
 
         // The swing, and what trails it (follow-through); the head stays more level.
-        val swSway = o.sway * (1f - 0.6f * fw)   // (a focus session: it hangs steadier)
+        // Alive at rest: a wider, slower-dying swing, everything that hangs trailing it
+        // further, and the free arm, the legs and the vine each giving a little.
+        val a = lifeOf(state, o)
+        val swSway = o.sway * (1f - 0.6f * fw) * (1f + 1.7f * a)   // (a focus session: it hangs steadier)
         p[SWING] = swingAt(state, t, hap, swSway)
         val s1 = swingAt(state, t - TAIL_LAG, hap, swSway)
         val s2 = swingAt(state, t - 2f * TAIL_LAG, hap, swSway)
@@ -528,8 +535,25 @@ object MonkeyPose {
         p[TAIL_2] += tw; p[TAIL_3] += 1.6f * tw; p[TAIL_4] += 2.0f * tw
         p[TAIL_CURL] += sw * 0.12f * wave(t, 59f, 0.3f)
         val legLag = 1.5f * (s2 - p[SWING])
-        p[LEG_LO] -= legLag; p[LEG_RO] += legLag
-        p[HEAD_ROLL] -= 0.4f * p[SWING]
+        p[LEG_LO] -= legLag * (1f + 0.8f * a); p[LEG_RO] += legLag * (1f + 0.8f * a)
+        p[HEAD_ROLL] -= (0.4f + 0.3f * a) * p[SWING]
+        if (a > 0f) {
+            val late = breathWave(t - 0.35f, breathK, N_BREATH)
+            val f = settleAt(t, N_LIFE + 1)
+            val fH = settleAt(t - 0.45f, N_LIFE + 1)
+            val free = a * (1f - scratch) * (1f - peel) * (1f - sniff) * (1f - twirl) * (if (state == FaceState.THINKING) 0.3f else 1f)
+            p[LEAN] += a * 0.045f * f; p[HEAD_ROLL] += a * 0.05f * noise(t, N_LIFE + 8, 8f); p[HEAD_PITCH] += a * (0.036f * fH + 0.014f * late)
+            // The legs dangle, one and then the other; the vine gives with the breath.
+            p[LEG_LF] += a * (0.15f * noise(t, N_LIFE + 2, 4f) - 0.05f * fH); p[LEG_RF] += a * (0.15f * noise(t, N_LIFE + 3, 4f) - 0.05f * fH)
+            p[LEG_LK] += a * 0.24f * noise(t - 0.4f, N_LIFE + 2, 4f); p[LEG_RK] += a * 0.24f * noise(t - 0.4f, N_LIFE + 3, 4f)
+            p[DIP] += a * 0.006f * late; p[HANG_Y] -= a * 0.006f * late
+            // The arm with the banana hangs loose: it lags the swing and rides the breath.
+            val al = 1.6f * (s3 - p[SWING])
+            p[B_EX] -= free * 0.012f * late; p[B_EY] += free * 0.008f * late
+            p[B_HX] += free * (0.55f * al - 0.010f * late); p[B_HY] += free * (0.014f * late + 0.012f * noise(t, N_LIFE + 4, 4f)); p[B_HZ] -= free * 0.022f * settleAt(t - 0.6f, N_LIFE + 1)
+            p[BAN_ROLL] += free * 0.9f * al; p[BAN_YAW] += free * 0.12f * noise(t, N_LIFE + 5, 4f)
+            p[EAR_L] += a * 0.05f * noise(t, N_LIFE + 6, 2f); p[EAR_R] += a * 0.05f * noise(t, N_LIFE + 7, 2f)
+        }
         p[SWING] += 0.02f * pw * o.petX   // (stroked: toward your hand)
 
         val b = breathWave(t, breathK, N_BREATH) * (1f + 0.6f * deepBreath)
@@ -697,6 +721,7 @@ object MonkeyPose {
     ).also { h ->
         // (banRoll is an angle: twirled right round, it settles the short way.)
         h.cut[BAN_ROLL] = PI.toFloat()
+        h.chat = intArrayOf(HEAD_PITCH, HEAD_ROLL, BOB, EYE_L, EYE_R, BROW, EAR_L, EAR_R, ORB_GLOW, -1, -1)
     }
 
     /** How much this pose is speaking, 0..1 - what [uniforms] scales the mouth by. */

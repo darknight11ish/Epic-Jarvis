@@ -1,0 +1,195 @@
+// THE HEADLINER - all volume. A tall violet crest of hair, dark glasses, a
+// black jacket with studs, torn jeans, and a guitar built like a comet. The
+// orb hangs from a chain at the neck.
+// uFx: x 1 when its own shades are off, y the guitar's tilt, z how loud its strings glow, w the crest (0 under a hat).
+const int MARCH_STEPS = 30;
+const float ID_JACKET = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_SHADES = 4.0;
+const float ID_LEG = 5.0;
+const float ID_GUITAR = 6.0;
+const float ID_HAND = 7.0;
+const float3 LEATHER = float3(0.022, 0.020, 0.026);
+const float3 VIOLET = float3(0.300, 0.030, 0.400);
+const float3 STUD = float3(0.420, 0.440, 0.480);
+const float3 GTR = float3(0.030, 0.330, 0.360);
+
+//@include council_frame.sksl
+//@include council_human.sksl
+
+float partHair(float3 c) {
+    // Shaved sides, and a crest from the brow to the nape.
+    float d = carve(egg(c - float3(0.0, 0.012, 0.014), float3(5.376, 4.63, 4.926), 0.186), 0.030 - 0.60 * c.y - 0.75 * c.z, 0.015);
+    c.z -= 0.02;
+    float a = atan(c.z, c.y);
+    float r = length(c.yz);
+    float h = 0.205 + (0.120 + 0.028 * sin(a * 13.0)) * uFx.w * smoothstep(-0.85, -0.35, a) * smoothstep(2.0, 0.9, a);
+    float m = max(abs(c.x) - 0.034 * smoothstep(h + 0.02, 0.12, r) - 0.012, r - h);
+    return melt(d, max(m, 0.12 * abs(a - 0.55) - 0.186) * 0.62, 0.015);
+}
+float partShades(float3 c) {
+    c.x = abs(c.x);
+    float2 q = max(abs(float2(c.x - 0.076, c.y - 0.004 + 0.08 * c.x)) - float2(0.038, 0.016), 0.0);
+    // Two dark lenses, the bridge, and the arms back to the ears.
+    float d = max(length(q) - 0.022, abs(c.z + 0.204 - c.x * c.x) - 0.008) - 0.004;
+    d = min(d, length(float3(max(c.x - 0.030, 0.0), c.y - 0.011, c.z + 0.210)) - 0.008);
+    return 0.045 * uFx.x + min(d, line(c - float3(0.134, 0.004, -0.182), float4(0.052, 0.006, 0.182, 27.88)) - 0.009);
+}
+float partJacket(float3 b) {
+    float d = melt(egg(b - float3(0.0, 0.980, 0.0), float3(5.263, 5.263, 7.812 - 0.4883 * uFace.w), 0.128), egg(b - float3(0.0, 0.760, 0.0), float3(6.757, 6.667, 9.091), 0.11), 0.06);
+    d = melt(d, pole(b - float3(0.0, 0.0, 0.010), 1.08, 1.20) - 0.070, 0.02);
+    // A turned-up collar, open in front.
+    return min(d, max(max(abs(length(float2(b.x, b.z - 0.010)) + 0.002 - 0.10 * b.y) - 0.010, abs(b.y - 1.165) - 0.050), -b.z - 0.055 - 0.9 * abs(b.x)) * 0.8);
+}
+float partArms(float3 b) { return armAt(b, 0.056, 0.046); }
+float partHands(float3 b) { return handAt(b, 1.20); }
+float partLegs(float3 b) {
+    float3 s = float3(abs(b.x) - 0.108, b.y, b.z);
+    float d = melt(line(s - float3(0.0, 0.230, 0.004), float4(-0.036, 0.41, -0.004, 5.903)) - 0.060, egg(b - float3(0.0, 0.640, 0.0), float3(7.042, 14.29, 9.259), 0.07), 0.04);
+    // Heavy boots with thick soles.
+    d = min(d, melt(pole(s - float3(0.002, 0.0, 0.006), 0.10, 0.24) - 0.068, egg(s - float3(0.012, 0.070, -0.050), float3(15.15, 17.24, 7.812), 0.058), 0.03));
+    return min(d, box(s - float3(0.011, 0.022, -0.035), float3(0.050, 0.002, 0.118), 0.020));
+}
+// The guitar's own space: x along the neck, y up across the body, z out.
+float3 gtrAt(float3 b) {
+    b -= float3(-0.030, 0.760, -0.190);
+    float a = 0.42 + uFx.y;
+    return float3(cos(a) * b.x + sin(a) * b.y, cos(a) * b.y - sin(a) * b.x, b.z + 0.10 * b.x);
+}
+float partGuitar(float3 b) {
+    float3 q = gtrAt(b);
+    // A comet: a round head, two swept tails, a cut for the hand.
+    float2 k = q.xy + float2(0.010, 0.0);
+    float f = melt(length(k) - 0.098, seg2(k, float2(-0.03, 0.03), float2(-0.225, 0.120)) - 0.044, 0.05);
+    f = melt(f, seg2(k, float2(-0.03, -0.03), float2(-0.185, -0.110)) - 0.038, 0.05);
+    // Its thickness; the neck; and the head.
+    float d = length(max(float2(f, abs(q.z) - 0.020), 0.0)) - 0.010;
+    d = min(d, box(q - float3(0.230, 0.0, -0.016), float3(0.194, 0.013, 0.005), 0.006));
+    return min(d, box(q - float3(0.465, 0.012, -0.012), float3(0.042, 0.026, 0.002), 0.008));
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(min(partJacket(b), partArms(b)), min(min(partHands(b), partLegs(b)), partGuitar(b)));
+    return min(min(d, min(min(headShape(c), partHair(c)), partShades(c))), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partJacket(b), partArms(b));
+    float id = ID_JACKET;
+    float d = partLegs(b);
+    if (d < best) { best = d; id = ID_LEG; }
+    d = partGuitar(b);
+    if (d < best) { best = d; id = ID_GUITAR; }
+    d = partHands(b);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = headShape(c);
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c);
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partShades(c);
+    if (d < best) { best = d; id = ID_SHADES; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = min(min(egg(b - float3(0.0, 0.94, 0.0), float3(5.714, 4.762, 8.696), 0.115), egg(toHead(p) - HC, float3(5.882, 4.878, 5.556), 0.17)), partArms(b));
+    // The guitar's shade.
+    return min(d, egg(gtrAt(b) + float3(0.06, 0.0, 0.0), float3(6.25, 9.091, 33.33), 0.03));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.29 * uHeadR1 + 0.05 * uHeadR2, 0.40);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.90, 0.0)), 0.60);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.34, 0.0)), 0.44);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.15));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_SHADES) return float4(float3(0.004, 0.004, 0.006), 1.0);
+    if (id == ID_HAND) return float4(skinHand(b, n), -0.7);
+    if (id == ID_SKIN) return humanFace(c, uSkin, float3(0.05, 0.03, 0.02), float3(0.020, 0.012, 0.016), uLip);
+    if (id == ID_HAIR) {
+        float r = length(float2(c.y, c.z - 0.02));
+        float crest = smoothstep(0.052, 0.040, abs(c.x)) * smoothstep(0.19, 0.215, r);
+        float s = 1.0 + 0.30 * sin(atan(c.z - 0.02, c.y) * 70.0);
+        return float4(mix(float3(0.022, 0.012, 0.022), mix(VIOLET, float3(0.560, 0.060, 0.260), smoothstep(0.24, 0.34, r)) * s, crest), 0.15);
+    }
+    if (id == ID_GUITAR) {
+        float3 q = gtrAt(b);
+        if (q.x > 0.100) {
+            float fr = 1.0 - smoothstep(0.0015, 0.0035, abs(fract(q.x * 26.0) - 0.5) / 26.0);
+            return float4(mix(float3(0.090, 0.034, 0.014), STUD, fr * step(q.x, 0.42)), 0.45);
+        }
+        float3 a = mix(GTR, float3(0.62, 0.30, 0.02), smoothstep(-0.060, -0.200, q.x));
+        float gd = length(q.xy - float2(0.020, -0.030)) - 0.062;
+        a = mix(a, float3(0.60), (1.0 - smoothstep(0.0, 0.003, gd)) * step(q.z, -0.02));
+        float pu = max(abs(abs(q.x - 0.020) - 0.028) - 0.009, abs(q.y) - 0.032);
+        return float4(mix(a, float3(0.010), (1.0 - smoothstep(0.0, 0.003, pu)) * step(q.z, -0.02)), 0.9);
+    }
+    if (id == ID_LEG) {
+        if (b.y < 0.045) return float4(float3(0.16), 0.1);
+        if (b.y < 0.300) return float4(LEATHER * 1.3, 0.6);
+        float3 a = float3(0.030, 0.055, 0.110);
+        // One torn knee, a studded belt.
+        float2 k = float2(b.x + 0.096, b.y - 0.420);
+        float tear = abs(k.y + 0.010 * sin(k.x * 160.0)) - 0.020 + 2.0 * k.x * k.x * 3.0;
+        a = mix(a, uSkin, (1.0 - smoothstep(-0.003, 0.003, tear)) * step(b.z, 0.0));
+        a = mix(a, float3(0.012), 1.0 - smoothstep(0.020, 0.023, abs(b.y - 0.668)));
+        return float4(a, 0.0);
+    }
+    float arm = partArms(b);
+    float3 a = LEATHER;
+    float g = 0.75;
+    if (partJacket(b) < arm) {
+        // Open down the front over a red shirt; studs along the lapels.
+        float f = step(b.z, 0.0);
+        float o = 0.030 + 0.14 * max(b.y - 0.80, 0.0);
+        float in0 = (1.0 - smoothstep(0.0, 0.003, abs(b.x) - o)) * f * step(b.y, 1.15);
+        a = mix(a, float3(0.330, 0.012, 0.030), in0);
+        a = mix(a, uSkin, in0 * step(1.075 + 0.8 * abs(b.x), b.y));
+        float2 s = float2(abs(b.x) - o - 0.026, (fract(b.y * 21.0) - 0.5) / 21.0);
+        float st = (1.0 - smoothstep(0.0065, 0.0085, length(s))) * f * step(b.y, 1.10) * step(0.74, b.y);
+        a = mix(a, STUD, st);
+        a = mix(a, STUD, (1.0 - smoothstep(0.002, 0.004, abs(abs(b.x) - o))) * f * step(b.y, 1.10));
+        // The strap.
+        float sp = abs(b.y - 0.985 - 0.85 * b.x) - 0.020;
+        a = mix(a, float3(0.62, 0.30, 0.02) * 0.7, (1.0 - smoothstep(0.0, 0.004, sp)) * step(-0.17, b.x));
+        g = mix(g, 0.05, in0);
+    } else {
+        // Spikes of bright metal round the cuffs.
+        float cf = abs(wristAt(b) - 0.068);
+        a = mix(a, STUD, 1.0 - smoothstep(0.009, 0.012, cf));
+    }
+    return float4(a, g);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_SHADES) {
+        // The eyes show as a line of light in the lens, and a shine across it.
+        float3 c = toHead(pos) - HC;
+        if (c.z > -0.12) return float3(0.0);
+        float side = c.x < 0.0 ? -1.0 : 1.0;
+        float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+        float2 e = float2(c.x - side * 0.076, c.y + 0.004) - float2(0.014, 0.009) * uLook;
+        e.y += 0.7 * uEyes.w * side * e.x;
+        float l = length(float2(max(abs(e.x) - 0.022, 0.0), e.y)) - 0.0035 - 0.0060 * open;
+        float px = max(uPx, 0.0025);
+        float g = side * 0.0 + c.x * 0.9 - c.y;
+        return (mix(hot, float3(1.0), 0.25) * (1.0 - smoothstep(-px, px, l)) + hot * 0.3 * exp(-max(l, 0.0) * 90.0)) * uFace.z * (0.25 + 0.75 * open) + float3(0.10) * (1.0 - smoothstep(0.004, 0.010, abs(fract(g * 5.0) - 0.62) / 5.0));
+    }
+    if (id == ID_SKIN) return float3(0.0);
+    if (id == ID_GUITAR) {
+        // Strings, bright while they ring.
+        float3 q = gtrAt(toBody(pos));
+        float y = q.y + 0.002 * sin(q.x * 60.0 + uTime * 26.0) * uFx.z;
+        float s = abs(fract(y * 150.0) - 0.5) / 150.0;
+        float on = step(abs(q.y), 0.0135) * step(-0.060, q.x) * step(q.x, 0.45) * step(q.z, -0.02);
+        return (float3(0.10) + hot * uFx.z) * (1.0 - smoothstep(0.0005, 0.0018, s)) * on;
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.40); }

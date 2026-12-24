@@ -60,6 +60,14 @@ data class Security(
      */
     val screenRead: Boolean = false,
     /**
+     * "Start Atlas Live from my headphone button" (the owner, 2026-12-22): OFF
+     * by default. On, a headset's voice-command press starts Live with no tap,
+     * under [com.jarvis.client.voice.HeadsetStart]'s conditions. Another app
+     * can send the same signal, so turning it on loosens and asks for the
+     * fingerprint or PIN ([SecurityRules.loosens]); off is instant.
+     */
+    val headsetStartsLive: Boolean = false,
+    /**
      * The apps the owner never wants looked at, on top of the built-in ones
      * ([ScreenNever]: Jarvis itself, password managers, bank-looking apps).
      * Adding is stricter, so instant; taking one off loosens, so it asks for
@@ -242,6 +250,11 @@ object SecurityRules {
         // name and cannot be taken back, so each still asks for the fingerprint.
         "github_inspect",
         "browse_model_catalog",
+        // Reads too, the owner's choice of 2026-12-23.
+        "github_search_run",
+        "github_search_run_authenticated",
+        "research_authenticated",
+        "check_tool_updates",
         // the local reads
         "calendar_read",
         "email_read",
@@ -254,11 +267,26 @@ object SecurityRules {
     )
 
     /**
+     * The owner's choice of 2026-12-23: these always need the fingerprint or
+     * PIN, although the gate's row calls them local or easy to undo. The same
+     * list as `jarvis_owner_check.ALWAYS_CHECKED_ACTIONS` on the PC.
+     */
+    val ALWAYS_CHECKED_ACTIONS: Set<String> = setOf(
+        "pr_worker_enable",
+        "payments_enable",
+        "connect_mail",
+        "modify_own_code",
+        "screen_history_on",
+        "learning_sensitive_enable",
+    )
+
+    /**
      * Today's rule, unchanged: anything that leaves the machine, cannot be
      * undone, or was not classified by the server (which arrives as both),
      * plus anything outside text tried to rush.
      */
     fun riskyByToday(item: PendingItem): Boolean {
+        if (item.action in ALWAYS_CHECKED_ACTIONS) return true
         if (!item.risk.classified) return true
         if (item.risk.reach == "outbound") return true
         if (item.risk.reversible == "no") return true
@@ -278,6 +306,7 @@ object SecurityRules {
     val CARD_ONLY_ACTIONS: Set<String> = setOf(
         "read_web_page",
         "read_web_pages",
+        "web_archive",
         "send_file_to_phone",
         "draft_email",
         "tidy_inbox",
@@ -640,6 +669,7 @@ object SecurityRules {
             (!from.swipeDecides && to.swipeDecides) ||
             (from.liveEnd == LiveEnd.APP_LOCK && to.liveEnd == LiveEnd.SCREEN_LOCK) ||
             (!from.screenRead && to.screenRead) ||
+            (!from.headsetStartsLive && to.headsetStartsLive) ||
             (!from.allowCapture && to.allowCapture) ||
             ScreenNever.removes(from.neverApps, to.neverApps)
 
@@ -774,6 +804,7 @@ object SecurityRules {
         KEY_SWIPE to s.swipeDecides.toString(),
         KEY_LIVE_END to s.liveEnd.wire,
         KEY_SCREEN_READ to s.screenRead.toString(),
+        KEY_HEADSET_LIVE to s.headsetStartsLive.toString(),
         KEY_NEVER_APPS to ScreenNever.toStored(s.neverApps),
         KEY_ALLOW_CAPTURE to s.allowCapture.toString(),
     )
@@ -795,6 +826,8 @@ object SecurityRules {
         liveEnd = LiveEnd.fromWire(get(KEY_LIVE_END)),
         // Missing or unreadable reads as OFF: the stricter reading.
         screenRead = get(KEY_SCREEN_READ) == "true",
+        // Missing or unreadable reads as OFF: the press only opens the screen.
+        headsetStartsLive = get(KEY_HEADSET_LIVE) == "true",
         neverApps = ScreenNever.fromStored(get(KEY_NEVER_APPS)),
         // Missing or unreadable reads as OFF: screenshots stay blocked.
         allowCapture = get(KEY_ALLOW_CAPTURE) == "true",
@@ -808,6 +841,7 @@ object SecurityRules {
     const val KEY_SWIPE = "security_swipe_decides"
     const val KEY_LIVE_END = "security_live_end"
     const val KEY_SCREEN_READ = "security_screen_read"
+    const val KEY_HEADSET_LIVE = "headset_starts_live"
     const val KEY_NEVER_APPS = "security_never_apps"
     const val KEY_ALLOW_CAPTURE = "security_allow_capture"
 

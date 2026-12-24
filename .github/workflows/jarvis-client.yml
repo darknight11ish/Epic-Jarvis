@@ -742,6 +742,21 @@ jobs:
             suite_ok=1
             run_suite || suite_ok=0
           fi
+          # A download server refusing us is not a test result. Gradle fetches
+          # the device-test tooling only when connectedDebugAndroidTest starts,
+          # and on 2026-12-22 Maven Central answered one of those files with 429
+          # ("too many requests"): the build failed in 5 seconds, no test ran,
+          # and no phone build was published. Only that case is retried - twice,
+          # with a wait - and a failing TEST is still never retried.
+          for wait in 60 180; do
+            if [ "$suite_ok" = 0 ] && ! emulator_gone \
+              && grep -qE "Could not (GET|HEAD) .*status code (429|5[0-9]{2})" smoke.log; then
+              echo "::warning::A download was refused (429 or a server error) before the tests could run. Trying again in ${wait}s."
+              sleep "$wait"
+              suite_ok=1
+              run_suite || suite_ok=0
+            fi
+          done
           if [ "$suite_ok" = 0 ]; then
             kill "$LOGCAT" 2>/dev/null || true
             # Ordered noisiest-first, so the thing worth reading is LAST.
@@ -1201,6 +1216,17 @@ jobs:
           fi
           echo "Manifest names this exact APK: $version ($version_code), $size_bytes bytes."
 
+          # Every change note with the time it reached main, so a phone that
+          # skipped several builds lists all it is missing (ReleaseNotes.kt).
+          # A failure here must not stop the app being published.
+          notes_file=client-changes.json
+          extra=()
+          if python3 tools/gen_client_changes.py --out "jarvis-client/artifacts/$notes_file"; then
+            extra=("jarvis-client/artifacts/$notes_file")
+          else
+            echo "::warning::Could not write $notes_file; the phone will show the release page's short list."
+          fi
+
           # The signing certificate's SHA-256 in the same lowercase 64-hex,
           # no-colons form the app itself pins (UpdateCheck.SIGNER_SHA256) and
           # its About card shows. The step before this one already proved the
@@ -1243,7 +1269,12 @@ jobs:
           else
             range="$GITHUB_SHA"
           fi
-          changes=$(git log --no-merges --pretty=format:'- %s' "$range" 2>/dev/null | head -c 4000 || true)
+          # The plain-words notes under changelog.d/ first; commit subjects only
+          # when this build added none.
+          changes=$(python3 tools/gen_client_changes.py --rev "$range" --markdown 2>/dev/null | head -c 4000 || true)
+          if [ -z "$changes" ]; then
+            changes=$(git log --no-merges --pretty=format:'- %s' "$range" 2>/dev/null | head -c 4000 || true)
+          fi
           if [ -z "$changes" ]; then
             changes="(No commit subjects to list for this build.)"
           fi
@@ -1277,7 +1308,7 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             # The APK and its manifest go up together, so the release never
             # offers a build whose checksum has not been published yet.
-            gh release upload "$TAG" "jarvis-client/artifacts/$apk" "jarvis-client/artifacts/$manifest" --clobber
+            gh release upload "$TAG" "jarvis-client/artifacts/$apk" "jarvis-client/artifacts/$manifest" "${extra[@]}" --clobber
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" \
               -f sha="$GITHUB_SHA" -F force=true >/dev/null
             # The rolling release's targetCommitish must name this build too
@@ -1290,14 +1321,14 @@ jobs:
               -f target_commitish="$GITHUB_SHA" >/dev/null
             gh release edit "$TAG" --prerelease --title "$title" --notes "$notes"
             gh release view "$TAG" --json assets --jq '.assets[].name' | while IFS= read -r old; do
-              # Keep the new APK and its manifest; everything else on the
+              # Keep the new APK, its manifest and the notes; everything else on the
               # rolling release is the previous build and goes.
-              if [ "$old" != "$apk" ] && [ "$old" != "$manifest" ]; then
+              if [ "$old" != "$apk" ] && [ "$old" != "$manifest" ] && [ "$old" != "$notes_file" ]; then
                 gh release delete-asset "$TAG" "$old" --yes
               fi
             done
           else
-            gh release create "$TAG" "jarvis-client/artifacts/$apk" "jarvis-client/artifacts/$manifest" \
+            gh release create "$TAG" "jarvis-client/artifacts/$apk" "jarvis-client/artifacts/$manifest" "${extra[@]}" \
               --prerelease \
               --target "$GITHUB_SHA" \
               --title "$title" \

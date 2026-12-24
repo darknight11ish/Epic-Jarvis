@@ -202,9 +202,21 @@ SAFETY AND WHAT THIS MODULE WILL NOT DO
     something else asked. Nothing is recorded while the feature is off.
   * OFF BY DEFAULT. `[call_recording] enabled = false` in the shipped
     `jarvis-framework.toml`; a settings file with no `[call_recording]` table
-    is off too. Turning it on is a hand edit of that one line and is recorded
-    as the owner's choice (the same pattern `github_search` and `shell_exec`
-    use: "off by default; there is no in-app switch").
+    is off too. Since 2026-12-12 it can also be turned on by asking ("turn on
+    call recording", in chat or Atlas Live, on either app), which raises ONE
+    `change_own_config` card; turning it off is at once. Once that switch has
+    been used, its own file (`call-recording-choices.json`) decides, and the
+    settings file's line is only the starting point.
+  * YOUR TWO CHOICES (2026-12-12, the owner's ask). "Keep the call audio" (on
+    by default, as before): off means only the words are kept - the sound is
+    held on this PC just long enough to be turned into words, then deleted.
+    "I get everyone's consent myself" (off by default): Washington requires
+    everyone on a call to agree, even to a transcript, and the owner said Atlas
+    should assume they asked whenever THEY start a recording. Saying yes to its
+    one card (once) drops the "tell the other person" reminder from the card,
+    the reply and the note. It never starts a recording, and the phone's own
+    notification still shows while it records. Both are switched exactly like
+    the main switch: on is one card, off is at once.
   * The gate action is `record_call`, shipped at tier `ask` in
     `[autonomy.tiers]`. That is the conservative choice and it is documented:
     the owner-initiated note actions (`append_obsidian_daily`,
@@ -388,8 +400,89 @@ MEETING_STOP_PHRASES = ("stop recording the meeting", "stop the meeting recordin
 #: sentence - which is how tools/check_zero_jargon.py reads one.
 SWITCH_NAME = "call_recording"
 
-OFF_WORDS = ("Recording calls is off on this PC. Turn it on in the settings file (the "
-             + SWITCH_NAME + " switch), then ask again.")
+OFF_WORDS = ("Recording calls is off on this PC. Say \"turn on call recording\" (it asks "
+             "on one approval card), or set the " + SWITCH_NAME + " switch in the settings "
+             "file, then ask again.")
+
+#: The owner's three switches (2026-12-12), kept in ONE small file beside the
+#: other settings: `enabled` (the feature itself), `keep_audio` (keep the sound
+#: after the words are saved) and `consent_handled` ("I get everyone's consent
+#: myself"). A key that is absent means "never changed by asking": `enabled`
+#: then falls back to the settings file's line, the other two to the defaults.
+CHOICES_FILE = "call-recording-choices.json"
+CHOICE_DEFAULTS = {"keep_audio": True, "consent_handled": False}
+CHOICE_KEYS = ("enabled", "keep_audio", "consent_handled")
+#: Every ON is one normal approval card under this action; every OFF is at once.
+CHOICE_ACTION = "change_own_config"
+
+#: What each switch is called in a sentence.
+CHOICE_LABELS = {
+    "enabled": "call recording",
+    "keep_audio": "keeping the sound of recorded calls",
+    "consent_handled": "\"I get everyone's consent myself\"",
+}
+
+CHOICE_CARDS = {
+    "enabled": "\n".join([
+        "Turn on call recording?",
+        "",
+        "Saying \"record call\" would then let your phone record a call through its "
+        "microphone, with the call on speaker. This PC turns it into words and writes a "
+        "new note. Each recording still asks on its own card before it starts.",
+        "",
+        "Washington requires everyone on a call to agree to it being recorded or "
+        "transcribed.",
+        "",
+        "If you say no: nothing changes.",
+    ]),
+    "keep_audio": "\n".join([
+        "Keep the sound of recorded calls on this PC?",
+        "",
+        "The audio of each call would stay in this PC's settings folder until you "
+        "delete it. With this off, only the words are kept: the sound is deleted as "
+        "soon as the transcript is saved.",
+        "",
+        "If you say no: only the words are kept.",
+    ]),
+    "consent_handled": "\n".join([
+        "Confirm you get everyone's consent yourself?",
+        "",
+        "Washington requires everyone on a call to agree to being recorded or "
+        "transcribed, even when no audio is kept. Saying yes confirms that whenever "
+        "you start a recording or transcript yourself, you have asked everyone on "
+        "the call. Atlas then stops reminding you to tell them.",
+        "",
+        "Atlas still never starts one by itself, and your phone still shows that it "
+        "is recording.",
+        "",
+        "If you say no: Atlas keeps reminding you each time.",
+    ]),
+}
+
+CHOICE_ON_WORDS = {
+    "enabled": "Call recording is on. Say \"record call\" on your phone to start one.",
+    "keep_audio": "Done - the sound of recorded calls is kept until you delete it.",
+    "consent_handled": ("Done - Atlas takes it that you ask everyone on the call yourself, "
+                        "and stops reminding you."),
+}
+CHOICE_OFF_WORDS = {
+    "enabled": "Call recording is off. Nothing new can be recorded until you turn it on.",
+    "keep_audio": ("Done - from the next call on, only the words are kept. The sound is "
+                   "deleted as soon as the transcript is saved."),
+    "consent_handled": "Done - Atlas will remind you to tell the other person each time.",
+}
+CHOICE_LAST_WORDS = {
+    "denied": "The card was turned down, so nothing changed.",
+    "timed_out": "Nobody answered the card in time, so nothing changed.",
+    "refused": "Your PC's settings do not let this be approved, so nothing changed.",
+    "withdrawn": "You turned it off while the card waited, so approving it changed nothing.",
+    "failed": "It was approved, but the setting could not be saved, so nothing changed.",
+}
+
+#: What replaces "tell the other person" once the owner has said they ask.
+CONSENT_HANDLED_LINE = "You said you get everyone's consent yourself"
+CONSENT_REMIND_LINE = "tell the other person"
+
 ARM_REPLY = ("Recording a call: your phone records it through its microphone with the call "
              "on speaker - Android does not let an app record the call's own audio, so the "
              "other person is heard through the speaker. When the call ends this PC "
@@ -403,8 +496,9 @@ STOP_REPLY = ("Stopped. Your phone stops recording; this PC still transcribes wh
 UNKNOWN_ACTION = "I only know how to start or stop a call or meeting recording."
 
 MEETING_ARM_REPLY = ("Recording this meeting: Atlas on this PC records what the PC plays - "
-                     "the other people on Zoom, Teams or Meet - and your microphone. A red "
-                     "\"Transcribing\" sign stays in the window while it runs. When you say "
+                     "the other people on Zoom, Teams or Meet - and your microphone if it has one. A red "
+                     "\"Transcribing\" sign shows in the Atlas bar while it runs. It stops on its own "
+                     "after 6 minutes of near silence. When you say "
                      "\"stop recording the meeting\", this PC turns it into words, labels who "
                      "spoke and writes a new Obsidian note named for the date and time. Nothing "
                      "leaves this PC. Tell the others the meeting is being recorded.")
@@ -434,6 +528,9 @@ MEETING_CARD = "\n".join([
     "A red \"Transcribing\" sign shows in Atlas's window for as long as it records, "
     "and \"stop recording the meeting\" or its Stop button ends it.",
     "",
+    "If it is almost silent for 3 minutes you get a notification, and after 3 more it "
+    "stops on its own.",
+    "",
     "Nothing is sent anywhere. Tell the others the meeting is being recorded.",
     "",
     "If you say no: no audio is kept.",
@@ -459,6 +556,47 @@ START_CARD = "\n".join([
     # written until it is approved, and that is what the words say.
     "If you say no: no audio is kept.",
 ])
+
+_CARD_KEEP = ("The audio is kept in this PC's settings folder, transcribed here, and written "
+              "into a NEW Obsidian note named for the date and time.")
+_CARD_WORDS_ONLY = ("Only the words are kept: the audio is held in this PC's settings folder "
+                    "just long enough to be transcribed, then deleted. The words go into a "
+                    "NEW Obsidian note named for the date and time.")
+_CARD_REMIND = "Nothing is sent anywhere. Tell the other person the call is being recorded."
+_CARD_HANDLED = ("Nothing is sent anywhere. " + CONSENT_HANDLED_LINE + ", so Atlas does not "
+                 "remind you.")
+
+
+def start_card(*, keep: bool = True, handled: bool = False) -> str:
+    """The start card for THIS recording's choices. With both defaults it is
+    START_CARD, word for word."""
+    text = START_CARD
+    if not keep:
+        text = text.replace(_CARD_KEEP, _CARD_WORDS_ONLY)
+    if handled:
+        text = text.replace(_CARD_REMIND, _CARD_HANDLED)
+    return text
+
+
+def meeting_card(*, keep: bool = True, handled: bool = False, mic: bool = True) -> str:
+    """The meeting card for THIS recording's choices. With both defaults it is
+    MEETING_CARD, word for word. `mic=False`: the PC app found no
+    microphone, and the card says so."""
+    text = MEETING_CARD
+    if not mic:
+        text = text.replace("together with your microphone.",
+                            "only: no microphone was found on this PC, so your own voice "
+                            "is not recorded.")
+    if not keep:
+        text = text.replace("The audio is kept in this PC's settings folder, transcribed "
+                            "here, and written into",
+                            "The audio is held only until the words are saved, then deleted. "
+                            "It is transcribed here and written into")
+    if handled:
+        text = text.replace("Tell the others the meeting is being recorded.",
+                            "You said you get everyone's consent yourself.")
+    return text
+
 
 REFUSED_WORDS = {
     "denied": "You said no, so nothing is being recorded.",
@@ -590,7 +728,12 @@ def settings() -> dict:
 
 
 def enabled() -> bool:
-    """True only when `[call_recording] enabled = true` is really there."""
+    """True when the owner turned it on by asking, or - when they never used
+    that switch - when `[call_recording] enabled = true` is really there.
+    A switch turned OFF by asking wins over the settings file's line."""
+    chosen = read_choices()
+    if "enabled" in chosen:
+        return chosen["enabled"] is True
     return settings()["enabled"] is True
 
 
@@ -760,6 +903,215 @@ def summary_section(summary: Optional[dict]) -> list:
     out += ["", "Made by the model on this PC from the words below; check it against "
                 "them.", "", "## Transcript", ""]
     return out
+
+
+# --------------------------------------------------------------------------
+#   The owner's three switches (2026-12-12): on is one card, off is at once
+# --------------------------------------------------------------------------
+
+_CHOICES_LOCK = threading.Lock()
+_CHOICE_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}, "latest": {}}
+
+
+def choices_path() -> Path:
+    return _config_dir() / CHOICES_FILE
+
+
+def read_choices() -> dict:
+    """The switches the owner has changed by asking, and nothing else. A
+    damaged or unreadable file is read as "never changed", so it can never
+    teach this module that recording is on."""
+    try:
+        doc = json.loads(choices_path().read_text(encoding="utf-8"))
+    except Exception:                                       # noqa: BLE001
+        return {}
+    if not isinstance(doc, dict):
+        return {}
+    return {k: doc[k] for k in CHOICE_KEYS if isinstance(doc.get(k), bool)}
+
+
+def keep_audio() -> bool:
+    """Keep the sound after the words are saved? On unless the owner said no."""
+    return read_choices().get("keep_audio", CHOICE_DEFAULTS["keep_audio"]) is True
+
+
+def consent_handled() -> bool:
+    """Has the owner confirmed they get everyone's consent themselves?"""
+    return read_choices().get("consent_handled",
+                              CHOICE_DEFAULTS["consent_handled"]) is True
+
+
+def choice_state(key: str) -> bool:
+    """The switch as it stands now, read the same way the routes read it."""
+    if key == "enabled":
+        return enabled()
+    if key == "keep_audio":
+        return keep_audio()
+    if key == "consent_handled":
+        return consent_handled()
+    raise KeyError(key)
+
+
+def write_choice(key: str, on: bool) -> dict:
+    """Save one switch atomically, then read it back."""
+    if key not in CHOICE_KEYS:
+        raise KeyError(key)
+    with _CHOICES_LOCK:
+        cur = read_choices()
+        cur[key] = bool(on)
+        path = choices_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(cur, sort_keys=True), encoding="utf-8")
+        os.replace(tmp, path)
+    return {"ok": read_choices().get(key) is bool(on), "on": read_choices().get(key)}
+
+
+def choices_status() -> dict:
+    with _CHOICES_LOCK:
+        waiting = dict(_CHOICE_STATE["pending"])
+        last = dict(_CHOICE_STATE["last"]) or None
+    return {"enabled": enabled(), "keep_audio": keep_audio(),
+            "consent_handled": consent_handled(),
+            "waiting": waiting.get("key") or "", "last": last}
+
+
+def _choice_finish(pid: str, key: str, outcome: str, why: str = "") -> None:
+    with _CHOICES_LOCK:
+        if _CHOICE_STATE["pending"].get("id") == pid:
+            _CHOICE_STATE["pending"].clear()
+        _CHOICE_STATE["withdrawn"].discard(pid)
+        if _CHOICE_STATE["latest"].get("id") not in (None, pid):
+            return
+        _CHOICE_STATE["last"].clear()
+        _CHOICE_STATE["last"].update(key=key, outcome=outcome, why=why, at=time.time(),
+                                     message=(CHOICE_ON_WORDS[key] if outcome == "enabled"
+                                              else CHOICE_LAST_WORDS.get(outcome, "")))
+    _audit("choice_card", {"key": key, "outcome": outcome})
+
+
+def _choice_decide(pid: str, key: str, apply: Callable, gate: Callable,
+                   tier_of: Callable[[str], str]) -> None:
+    card = CHOICE_CARDS[key]
+    detail = {"text": card, "what": "turn on " + CHOICE_LABELS[key],
+              "setting": "call_recording " + key, "to": True,
+              "leaves_this_pc": False}
+    try:
+        verdict = gate(CHOICE_ACTION, detail, card)
+    except Exception as exc:                                # noqa: BLE001
+        return _choice_finish(pid, key, "refused",
+                              f"the approval gate failed ({type(exc).__name__})")
+    vtier = getattr(verdict, "tier", "unknown")
+    allowed = getattr(verdict, "allowed", False) is True
+    outcome = getattr(verdict, "outcome", None)
+    if outcome is None:
+        outcome = "approved" if (allowed and vtier == "ask") else "refused"
+    if vtier != "ask" or tier_of(CHOICE_ACTION) != "ask":
+        return _choice_finish(pid, key, "refused",
+                              f"the gate answered at tier {vtier!r}, not a person saying yes")
+    if not (allowed and outcome == "approved"):
+        if outcome in ("denied", "timed_out"):
+            return _choice_finish(pid, key, outcome)
+        return _choice_finish(pid, key, "refused",
+                              str(getattr(verdict, "reason", "refused"))[:200])
+    with _CHOICES_LOCK:
+        withdrawn = pid in _CHOICE_STATE["withdrawn"]
+    if withdrawn:
+        return _choice_finish(pid, key, "withdrawn")
+    try:
+        out = apply(key, True) or {}
+    except Exception as exc:                                # noqa: BLE001
+        return _choice_finish(pid, key, "failed", type(exc).__name__)
+    if out.get("ok") is False or out.get("on") is not True:
+        return _choice_finish(pid, key, "failed")
+    _choice_finish(pid, key, "enabled")
+
+
+def _choice_spawn(fn: Callable[[], None]) -> None:
+    threading.Thread(target=fn, name="jarvis-call-notes-choice", daemon=True).start()
+
+
+def _choice_gate(action: str, detail: dict, prompt: str):
+    import jarvis_gate
+    return jarvis_gate.check(action, detail, prompt=prompt)
+
+
+def request_choice(key, on, *, gate: Optional[Callable] = None,
+                   tier_of: Optional[Callable[[str], str]] = None,
+                   spawn: Optional[Callable] = None,
+                   apply: Optional[Callable] = None) -> tuple:
+    """Change one of the three switches. Returns (http code, body).
+
+    OFF is at once and never asks: each switch's OFF is the narrower direction
+    (no recording, no kept sound, the reminder back). ON raises ONE
+    `change_own_config` card and changes nothing until a person says yes. This
+    is the ONE door the chat sentence, Atlas Live and the settings tool reach.
+    """
+    gate = gate or _choice_gate
+    tier_of = tier_of or _tier
+    spawn = spawn or _choice_spawn
+    apply = apply or write_choice
+    if key not in CHOICE_KEYS or not isinstance(on, bool):
+        return 400, {"ok": False, "error": "Say which call recording setting to change "
+                                           "(turning it on, keeping the sound, or getting "
+                                           "consent yourself) and whether it is on or off."}
+    if not on:
+        with _CHOICES_LOCK:
+            pending = _CHOICE_STATE["pending"]
+            if pending and pending.get("key") == key:
+                _CHOICE_STATE["withdrawn"].add(pending["id"])
+                pending.clear()
+        try:
+            out = apply(key, False) or {}
+        except Exception as exc:                            # noqa: BLE001
+            return 500, {"ok": False, "error": f"could not save the setting "
+                                               f"({type(exc).__name__}), so nothing changed"}
+        if out.get("ok") is False:
+            return 500, {"ok": False, "error": "the setting could not be saved, so "
+                                               "nothing changed"}
+        _audit("choice_off", {"key": key})
+        return 200, {"ok": True, "key": key, "on": False, "waiting": False,
+                     "message": CHOICE_OFF_WORDS[key], "choices": choices_status()}
+    if choice_state(key):
+        return 200, {"ok": True, "key": key, "on": True, "waiting": False,
+                     "message": f"{CHOICE_LABELS[key][0].upper()}{CHOICE_LABELS[key][1:]} "
+                                f"is already on.",
+                     "choices": choices_status()}
+    tier = tier_of(CHOICE_ACTION)
+    if tier != "ask":
+        return 503, {"ok": False, "error": (
+            f"{CHOICE_ACTION} is tier {tier!r} in the settings file; this needs a person "
+            f"to say yes, so it must be 'ask'")}
+    with _CHOICES_LOCK:
+        pending = _CHOICE_STATE["pending"]
+        if pending:
+            same = pending.get("key") == key
+            return 202, {"ok": True, "key": key, "on": False, "waiting": True,
+                         "message": ("A card to turn this on is already waiting for your "
+                                     "approval." if same else
+                                     "Another call-recording card is waiting for your "
+                                     "approval - answer that one first.")}
+        import uuid as _uuid
+        pid = _uuid.uuid4().hex
+        pending.update(id=pid, key=key, since=time.time())
+        _CHOICE_STATE["latest"]["id"] = pid
+    try:
+        spawn(lambda: _choice_decide(pid, key, apply, gate, tier_of))
+    except Exception:                                       # noqa: BLE001
+        with _CHOICES_LOCK:
+            _CHOICE_STATE["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card, so nothing "
+                                           "changed"}
+    return 202, {"ok": True, "key": key, "on": False, "waiting": True,
+                 "message": "Waiting for your approval on a card, on your PC or phone."}
+
+
+def _reset_choices_for_tests() -> None:
+    with _CHOICES_LOCK:
+        _CHOICE_STATE["pending"].clear()
+        _CHOICE_STATE["withdrawn"].clear()
+        _CHOICE_STATE["last"].clear()
+        _CHOICE_STATE["latest"].clear()
 
 
 def _tier(action: str) -> str:
@@ -1437,12 +1789,22 @@ def render_note(*, started_at: _dt.datetime, duration_sec: float, lines: list,
                 title: str = "", speaker_method: str = "", speaker_why: str = "",
                 gaps: Optional[list] = None, english_only: bool = True,
                 more_lines: int = 0, kind: str = "call",
-                summary: Optional[dict] = None) -> str:
-    """The whole new note: YAML frontmatter, the consent reminder, the lines."""
+                summary: Optional[dict] = None, keep_audio: bool = True,
+                consent_handled: bool = False, microphone: bool = True) -> str:
+    """The whole new note: YAML frontmatter, the consent line, the lines.
+
+    `keep_audio=False` names no audio file (it is deleted once the words are
+    saved); `consent_handled=True` says the owner asks everyone themselves, in
+    place of the "tell the other person" reminder."""
     when = started_at.strftime("%Y-%m-%d %H:%M")
     meeting = kind == "meeting"
-    source = ("meeting on this PC, the PC's sound and the microphone" if meeting
+    heard = "the PC's sound and the microphone" if microphone else "the PC's sound only"
+    source = (f"meeting on this PC, {heard}" if meeting
               else "phone call, speaker recording")
+    consent = ("Recorded locally; " + CONSENT_HANDLED_LINE.lower() if consent_handled
+               else "Recorded locally; " + ("tell the others" if meeting else CONSENT_REMIND_LINE))
+    if not keep_audio:
+        audio_path = "not kept (only the words were saved)"
     head = [
         "---",
         f"date: {started_at:%Y-%m-%d}",
@@ -1453,7 +1815,7 @@ def render_note(*, started_at: _dt.datetime, duration_sec: float, lines: list,
         f"speakers: {json.dumps(list(speakers))}",
         f"audio: {json.dumps(str(audio_path))}",
         f"session: {json.dumps(str(session))}",
-        f"consent: {json.dumps('Recorded locally; tell the others' if meeting else 'Recorded locally; tell the other person')}",
+        f"consent: {json.dumps(consent)}",
     ]
     if title:
         head.append(f"title: {json.dumps(str(title))}")
@@ -1464,13 +1826,15 @@ def render_note(*, started_at: _dt.datetime, duration_sec: float, lines: list,
     head.append(f"english_only: {'true' if english_only else 'false'}")
     head.append("---")
     if meeting:
+        what = ("what the PC played and the microphone, together" if microphone else
+                "only what the PC played (no microphone was recorded)")
         body = [f"# Meeting - {when}", "",
-                "> Recorded locally; tell the others.", "",
-                "Source: a meeting recorded by Atlas on this PC - what the PC played "
-                "and the microphone, together. Transcribed on this PC.", ""]
+                f"> {consent}.", "",
+                f"Source: a meeting recorded by Atlas on this PC - {what}. "
+                "Transcribed on this PC.", ""]
     else:
         body = [f"# Call - {when}", "",
-                "> Recorded locally; tell the other person.", "",
+                f"> {consent}.", "",
                 "Source: phone call, speaker recording (Android cannot record the call's "
                 "own audio, so the phone records it through its microphone with the call "
                 "on speaker). Transcribed on this PC.", ""]
@@ -1482,7 +1846,7 @@ def render_note(*, started_at: _dt.datetime, duration_sec: float, lines: list,
         body.append(f"[{_clock(started_at, line['start'])}] {line['speaker']}: {line['text']}")
     if more_lines:
         body += ["", f"({more_lines} more lines were transcribed and are in the copy beside "
-                     f"the audio.)"]
+                     f"the audio{'' if keep_audio else ' folder'}.)"]
     for gap in (gaps or []):
         body.append(f"[{_clock(started_at, gap.get('start', 0.0))}] "
                     f"(not transcribed: {gap.get('reason') or 'not available'})")
@@ -1564,6 +1928,32 @@ def _note_names_in_use() -> list:
 #   finish's worker: transcribe, label, write the note, settle the receipt
 # --------------------------------------------------------------------------
 
+def drop_session_audio(session) -> dict:
+    """Delete one session's sound (audio.pcm, audio.wav and any part file),
+    keeping its receipt and transcript. {"ok": bool, "removed": [...], "why": str}.
+    Used only when the owner chose to keep only the words, and only AFTER the
+    transcript has been written."""
+    folder = session_dir(session)
+    if folder is None:
+        return {"ok": False, "removed": [], "why": "the recording folder is not on this PC"}
+    removed, why = [], ""
+    for item in sorted(folder.iterdir()) if folder.is_dir() else []:
+        name = item.name
+        if name in ("audio.pcm", "audio.wav") or (name.startswith("part-")
+                                                  and name.endswith(".wav")):
+            try:
+                item.unlink()
+                removed.append(name)
+            except OSError as exc:                          # noqa: BLE001
+                why = type(exc).__name__
+    left = [n for n in ("audio.pcm", "audio.wav") if (folder / n).exists()]
+    if left and not why:
+        why = "still there: " + ", ".join(left)
+    if removed:
+        _audit("audio_dropped", {"session": session, "removed": removed})
+    return {"ok": not left, "removed": removed, "why": why}
+
+
 def run_transcription(session: str, *, reader: Optional[Callable] = None,
                       embedder=_UNSET, profile=_UNSET,
                       create: Optional[Callable] = None,
@@ -1605,6 +1995,11 @@ def run_transcription(session: str, *, reader: Optional[Callable] = None,
                 if handle is not None:
                     handle.close()
         started = _parse_iso(doc.get("started_at")) or _dt.datetime.now().astimezone()
+        keep = doc.get("keep_audio") is not False
+        handled = doc.get("consent_handled") is True
+        # Only the words are dropped-in-place when there ARE words: with none,
+        # deleting the sound would leave nothing at all, so it is kept and said.
+        drop_audio = (not keep) and bool(labelled["lines"])
         summary = None
         if labelled["lines"] and summary_on():
             summary = summarize(labelled["lines"], model=summarizer)
@@ -1617,7 +2012,9 @@ def run_transcription(session: str, *, reader: Optional[Callable] = None,
                            speaker_why=labelled["why"] or read.get("why", ""),
                            gaps=read.get("gaps") or [],
                            more_lines=max(0, len(labelled["lines"]) - MAX_NOTE_LINES),
-                           kind=str(doc.get("kind") or "call"), summary=summary)
+                           kind=str(doc.get("kind") or "call"), summary=summary,
+                           keep_audio=not drop_audio, consent_handled=handled,
+                           microphone=doc.get("microphone") is not False)
         copy = write_transcript_copy(session, text)
         out.update(ok=True, lines=len(labelled["lines"]), speakers=labelled["speakers"],
                    transcript=copy, method=labelled["method"], why=labelled["why"])
@@ -1649,7 +2046,22 @@ def run_transcription(session: str, *, reader: Optional[Callable] = None,
                 message = ("The note could not be created ("
                            + str(body.get("error") or "the editor refused it")
                            + f"), so the transcript is saved at {copy}.")
+        audio_kept = True
+        if drop_audio:
+            gone = drop_session_audio(session)
+            audio_kept = not gone["ok"]
+            if gone["ok"]:
+                message += " Only the words were kept; the sound was deleted."
+            else:
+                message += (" The sound could not be deleted (" + gone["why"] + "), so it "
+                            "is still in this PC's settings folder - the delete route "
+                            "removes it.")
+        elif not keep:
+            message += (" The sound was kept, because no words were recognised and "
+                        "deleting it would leave nothing.")
         settled = _update(session, status="done", note=note, note_job=note_job,
+                          audio_kept=audio_kept,
+                          audio=(str(audio) if audio_kept else ""),
                           transcript=copy, lines=len(labelled["lines"]),
                           speakers=labelled["speakers"],
                           speaker_method=labelled["method"],
@@ -1665,6 +2077,9 @@ def run_transcription(session: str, *, reader: Optional[Callable] = None,
     except Exception as exc:                                # noqa: BLE001
         message = (f"The recording is safe at {audio}, but it could not be transcribed "
                    f"({type(exc).__name__}). Nothing was lost.")
+        if doc.get("keep_audio") is False:
+            message += (" The sound was kept even though you chose to keep only the "
+                        "words, because no words could be made from it yet.")
         _update(session, status="failed", message=message)
         _audit("transcribe_failed", {"session": session, "why": type(exc).__name__})
         out.update(ok=False, error=message)
@@ -1688,13 +2103,22 @@ def _start_thread(thread) -> None:
 def _decide(session: str, gate: Callable, kind: str = "call") -> None:
     """Ask the one card, then (and only then) let the session record."""
     meeting = kind == "meeting"
-    detail = {"what": ("record a meeting on this PC (the PC's sound and the microphone) and "
+    doc = read_receipt(session) or {}
+    mic = doc.get("microphone") is not False
+    heard = "the PC's sound and the microphone" if mic else "the PC's sound only"
+    detail = {"what": (f"record a meeting on this PC ({heard}) and "
                        "file it as an Obsidian note") if meeting else
                       "record a phone call and file it as an Obsidian note",
               "leaves_this_pc": False, "setting": "call_recording_enabled",
               "audio": "kept in this PC's settings folder",
               "words": "transcribed on this PC, in a new note"}
-    verdict = gate(ACTION, detail, MEETING_CARD if meeting else START_CARD)
+    keep = doc.get("keep_audio") is not False
+    handled = doc.get("consent_handled") is True
+    if not keep:
+        detail["audio"] = "held only until the words are saved, then deleted"
+    card = (meeting_card(keep=keep, handled=handled, mic=mic) if meeting
+            else start_card(keep=keep, handled=handled))
+    verdict = gate(ACTION, detail, card)
     if getattr(verdict, "allowed", False):
         _update(session, status="recording",
                 outcome=str(getattr(verdict, "outcome", "") or ""))
@@ -1755,8 +2179,10 @@ def start(body, *, gate: Optional[Callable] = None, spawn=None,
            "started_at": started.astimezone().isoformat(timespec="seconds"),
            "sample_rate": rate, "channels": channels, "format": fmt, "device": device,
            "kind": kind,
+           "microphone": body.get("microphone") is not False,
            "bytes": 0, "chunks": 0, "consent_notice": "", "title": "",
            "audio": str(folder / "audio.wav"),
+           "keep_audio": keep_audio(), "consent_handled": consent_handled(),
            "engine": "the PC's own speech-to-text"}
     written = write_receipt(session, doc)
     if not written.get("ok"):
@@ -1776,15 +2202,17 @@ def start(body, *, gate: Optional[Callable] = None, spawn=None,
     worker.join(max(0.0, float(wait_s)))
     doc = read_receipt(session) or doc
     state = str(doc.get("status") or "waiting")
+    flags = {"keep_audio": doc.get("keep_audio") is not False,
+             "consent_handled": doc.get("consent_handled") is True}
     if state == "recording":
         return 200, {"ok": True, "session": session, "state": "recording",
-                     "sample_rate": rate, "channels": channels, "format": fmt}
+                     "sample_rate": rate, "channels": channels, "format": fmt, **flags}
     if state == "refused":
         return 403, {"ok": False, "session": session, "state": "refused",
                      "error": str(doc.get("message") or REFUSED_WORDS["refused"])}
     return 202, {"ok": True, "session": session, "state": "waiting",
                  "message": "An approval card is waiting on this PC. No audio is written "
-                            "until it is approved."}
+                            "until it is approved.", **flags}
 
 
 def chunk(body) -> tuple:
@@ -1948,6 +2376,9 @@ def finish(body, *, spawn=None, reader: Optional[Callable] = None,
     except (TypeError, ValueError):
         return _bad("duration_sec must be a number of seconds")
     title = str(body.get("title") or "").strip()[:200]
+    if body.get("microphone") is False:
+        # What was really recorded: it can fail to open after the card.
+        doc = _update(session, microphone=False) or doc
     doc = _update(session, status="transcribing", consent_notice="on", title=title,
                   duration_sec=float(built.get("seconds") or 0.0),
                   reported_duration_sec=reported,
@@ -2122,7 +2553,8 @@ def listing(query: str = "") -> tuple:
             return 404, {"ok": False, "error": BAD_SESSION}
         return 200, {"ok": True, "recording": _public_receipt(doc)}
     rows = [_public_receipt(doc) for doc in list_receipts(limit=20)]
-    return 200, {"ok": True, "enabled": enabled(), "recordings": rows,
+    return 200, {"ok": True, "enabled": enabled(), "keep_audio": keep_audio(),
+                 "consent_handled": consent_handled(), "recordings": rows,
                  "where": str(recordings_root()),
                  "message": ("No call has been recorded on this PC yet."
                              if not rows else "")}
@@ -2194,7 +2626,15 @@ def arm_reply(*, card: bool = False) -> str:
     The card sentence is added only when this PC's tier really makes the start
     ask, so the reply never promises a card that will not appear.
     """
-    return ARM_REPLY + (ARM_REPLY_CARD if card else "")
+    words = ARM_REPLY
+    if consent_handled():
+        words = words.replace(" Tell the other person the call is being recorded.",
+                              " " + CONSENT_HANDLED_LINE + ", so there is no reminder.")
+    if not keep_audio():
+        words = words.replace("When the call ends this PC transcribes it",
+                              "When the call ends this PC transcribes it, keeps only the "
+                              "words")
+    return words + (ARM_REPLY_CARD if card else "")
 
 
 def quick_answer(action: str, surface: str = "hud") -> tuple:

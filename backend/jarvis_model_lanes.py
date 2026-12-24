@@ -1908,6 +1908,21 @@ def _setting_path() -> Path:
     return _config_dir() / SETTING_NAME
 
 
+#: While a program on this PC is being replaced (the Ollama update), the
+#: restarter waits. A monotonic time; a crash forgets it with the process.
+_HOLD_UNTIL = 0.0
+
+
+def hold(seconds: float) -> None:
+    global _HOLD_UNTIL
+    _HOLD_UNTIL = time.monotonic() + max(0.0, float(seconds))
+
+
+def release() -> None:
+    global _HOLD_UNTIL
+    _HOLD_UNTIL = 0.0
+
+
 def automatic() -> bool:
     """Does Jarvis start the lane again by itself when it finds it down?
 
@@ -2118,7 +2133,7 @@ def auto_tick(now: Optional[float] = None, *,
         return {"ok": True, "action": "off", "lane": "", "note": ""}
 
     state = _auto_snapshot()
-    enabled = automatic()
+    enabled = automatic() and time.monotonic() >= _HOLD_UNTIL
     with _STATE_LOCK:
         watching = _WATCHING
     up = bool(check(lane.port))

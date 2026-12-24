@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -86,6 +85,8 @@ fun VoicesScreen(
     setBetter: suspend (on: Boolean) -> CustomVoices.Answer?,
     setSpeed: suspend (id: String) -> CustomVoices.Answer?,
     setSpeaker: suspend (id: String) -> CustomVoices.Answer?,
+    /** "Voice for my messages"; "same" is Atlas's own. */
+    setMine: suspend (id: String) -> CustomVoices.Answer? = { null },
     setFace: suspend (on: Boolean) -> CustomVoices.Answer?,
     /** The one-time "Use it" / "Keep my voice" answer for [face]: true is "Use it". */
     answerFaceOffer: suspend (face: String, use: Boolean) -> CustomVoices.Answer? = { _, _ -> null },
@@ -168,7 +169,7 @@ fun VoicesScreen(
         onClearPicked()
     }
 
-    Column(modifier.fillMaxSize().glassPage(chrome).navigationBarsPadding()) {
+    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding()) {
         TopBar("Jarvis's voice", onBack = {
             stopFlag.set(true)
             onBack()
@@ -230,6 +231,9 @@ fun VoicesScreen(
                             onSet = { id -> act { setSpeaker(id) } },
                             onHear = hearVoice,
                         )
+                    }
+                    s.mine?.let { m ->
+                        MineVoicePlate(m, busy, linkBlocker, onSet = { id -> act { setMine(id) } })
                     }
                     s.faceVoice?.let { fv ->
                         // The one-time question, right above the switch it turns on.
@@ -391,6 +395,8 @@ fun VoicesScreen(
                     }
 
                     BetterVoicePlate(s, busy, linkBlocker, onSet = { on -> act { setBetter(on) } })
+
+                    com.jarvis.client.ui.parts.MyWordsPlate()
 
                     Plate {
                         Text("How Atlas speaks", style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
@@ -582,6 +588,39 @@ private fun SpeedPlate(
  * says so ("You chose X ... Y speaks"), so the selection is never the pack
  * default he did not pick (owner's report, 2026-11-02).
  */
+@Composable
+private fun MineVoicePlate(
+    mine: CustomVoices.Speaker,
+    busy: Boolean,
+    linkBlocker: String?,
+    onSet: (String) -> Unit,
+) {
+    val chrome = LocalChrome.current
+    Plate {
+        Text(mine.title, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
+        if (mine.detail.isNotBlank()) {
+            Gap(4)
+            Text(mine.detail, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+        }
+        Gap(8)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (c in mine.choices) {
+                OptionChip(
+                    c.label,
+                    modifier = Modifier.fillMaxWidth(),
+                    isSelected = c.id == mine.choice,
+                    enabled = !busy && linkBlocker == null,
+                    onClick = { if (c.id != mine.choice) onSet(c.id) },
+                )
+            }
+        }
+        if (mine.note.isNotBlank()) {
+            Gap(6)
+            Text(mine.note, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+        }
+    }
+}
+
 @Composable
 private fun SpeakerPlate(
     sk: CustomVoices.Speaker,

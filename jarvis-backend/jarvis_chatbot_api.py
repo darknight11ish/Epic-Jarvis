@@ -265,6 +265,15 @@ class Preset:
     #: sends the lane's cap PLUS REASONING_ROOM to that service, which is
     #: exactly the worst case `reply_cap()` already priced for it.
     thinking_inside: bool = False
+    #: What the company's OWN published terms say happens to what you send
+    #: (2026-12-12): stored where, used for training or not, and how to opt
+    #: out - in plain words, with the date it was read. "" when this project
+    #: has not read them, so nothing is claimed that was not checked.
+    privacy: str = ""
+    #: True when every request asks the service to use ONLY providers that
+    #: keep nothing (OpenRouter's per-request `provider.zdr`). It can only
+    #: narrow where a message goes, never widen it.
+    zero_retention: bool = False
 
     @property
     def host(self) -> str:
@@ -304,7 +313,10 @@ PRESETS: dict = {p.id: p for p in (
            #: Measured on this PC, twice: thinking is on by default and is
            #: billed INSIDE max_tokens (docs/FIELD-TEST-CLOUD-ESCALATION-2026-10-14.md
            #: and the 2026-11-03 re-test). See the field's own comment.
-           thinking_inside=True),
+           thinking_inside=True,
+           privacy=("DeepSeek's privacy policy (read 2026-12-12) says it stores what you send "
+                    "in China, may use it to train its models, and keeps it while you have an "
+                    "account. You can ask it to stop training on your data by email.")),
     Preset("mistral_api", "mistral", "Mistral (API)", "Mistral AI",
            "https://api.mistral.ai/v1", "mistral-small-latest",
            "https://console.mistral.ai/api-keys",
@@ -312,7 +324,10 @@ PRESETS: dict = {p.id: p for p in (
            price_page="https://mistral.ai/pricing",
            cap_field="max_tokens",
            cap_source=("mistralai/client-python src/mistralai/client/models/"
-                       "chatcompletionrequest.py (checked 2026-09-28)")),
+                       "chatcompletionrequest.py (checked 2026-09-28)"),
+           privacy=("Mistral's help pages (read 2026-12-12) say your account's admin panel has a "
+                    "switch that stops what you send through the API being used to train its "
+                    "models. Atlas cannot set it for you.")),
     Preset("xai_api", "xai", "Grok (xAI API)", "xAI",
            "https://api.x.ai/v1", "grok-4.6",
            "https://console.x.ai",
@@ -332,7 +347,11 @@ PRESETS: dict = {p.id: p for p in (
            price_page="https://openrouter.ai/models",
            cap_field="max_completion_tokens",
            cap_source=("OpenRouterTeam/typescript-sdk src/models/chatrequest.ts "
-                       "(checked 2026-09-28)")),
+                       "(checked 2026-09-28)"),
+           privacy=("Atlas asks OpenRouter to use only providers that keep nothing (its "
+                    "zero-data-retention setting, read 2026-12-12), so some models may not be "
+                    "available through it."),
+           zero_retention=True),
     Preset("groq_api", "groq", "Groq (API)", "Groq",
            "https://api.groq.com/openai/v1", "openai/gpt-oss-20b",
            "https://console.groq.com/keys",
@@ -1463,7 +1482,8 @@ def _card_money(pid: str) -> str:
 
 
 def _in_private_turn() -> bool:
-    """Is the current turn a private chat? Unreadable reads as private."""
+    """Is the current turn a private or Incognito chat, whose words must not
+    go to an AI service? Unreadable reads as private."""
     try:
         import jarvis_private_chat as pc
     except ImportError:
@@ -1471,7 +1491,7 @@ def _in_private_turn() -> bool:
     except Exception:
         return True
     try:
-        return bool(pc.in_private_turn())
+        return bool(pc.in_private_turn() or pc.in_incognito_turn())
     except Exception:
         return True
 
@@ -1657,7 +1677,7 @@ class ApiChatbot(CB.Adapter):
         if self.preset.cap_field and self._cap > 0:
             # The hard stop: the service itself will not write past this.
             payload[self.preset.cap_field] = int(self._cap)
-        if self.preset.id == ZDR_PRESET:
+        if self.preset.zero_retention or self.preset.id == ZDR_PRESET:
             # ZERO DATA RETENTION, on every OpenRouter request (2026-12-19, the
             # owner's code route "OpenRouter, keeping nothing"). OpenRouter's
             # own docs (openrouter.ai/docs/features/zdr): with `zdr: true` the
@@ -2433,6 +2453,11 @@ def status_words(status: int, p: Preset, model: str) -> str:
     if status == 402:
         return f"{name} says the account has no credit left (error 402). Nothing more was sent."
     if status == 404:
+        if p.zero_retention:
+            return (f"{name} has no provider for the model \"{model}\" that keeps nothing, or "
+                    f"does not know it (error 404). Atlas only uses providers that keep "
+                    f"nothing here. Pick another model with the {MODEL_KEY(p.id)} line under "
+                    f"[chatbot] in jarvis-framework.toml, then restart Atlas.")
         return (f"{name} does not know the model \"{model}\" (error 404). Change it with the "
                 f"{MODEL_KEY(p.id)} line under [chatbot] in jarvis-framework.toml, then "
                 f"restart Jarvis.")
@@ -2480,6 +2505,8 @@ def _card_note(p: Preset) -> str:
               f"Jarvis cannot yet ask {p.company} to keep answers short (that setting could "
               f"not be checked), so it stops earlier instead. ")
            + f"What you send is kept under {p.company}'s own API terms.")
+    if p.privacy:
+        out += " " + p.privacy
     if p.note:
         out += " " + p.note
     return out
@@ -2577,6 +2604,10 @@ CLOUD_LANES = {
 #: model, the owner's 2026-10-06 choice.
 DEFAULT_LANE = ("deepseek_api", "deepseek-flash")
 
+#: Atlas Live's free cloud lane (jarvis_live_cloud.LIVE_LANE, 2026-12-19). Not
+#: in CLOUD_LANES on purpose: it names no fixed service, `lane_service()`
+#: resolves it to the next ready free service, and it is never DeepSeek.
+LIVE_LANE = "jarvis-live-free"
 #: The one service whose every request asks for zero data retention
 #: (`provider.zdr`, ApiChatbot._request; 2026-12-19).
 ZDR_PRESET = "openrouter_api"
@@ -2677,6 +2708,17 @@ def lane_service(lane: str) -> tuple:
 
     Reads only that one small choice file; opens no socket and touches no key."""
     name = str(lane or "")
+    # Atlas Live's free cloud brain (2026-12-19): its lane is resolved by
+    # jarvis_live_cloud to the next ready FREE service and model, and never to
+    # the provider chosen in Presets or an owner model line - the owner chose a
+    # free brain for Live and said he will not pay per hour of talk.
+    if name == LIVE_LANE:
+        try:
+            import jarvis_live_cloud as _lc
+            pid, model = _lc.live_lane_service()
+        except Exception:
+            return "", ""
+        return (pid, model) if pid in PRESETS and model else ("", "")
     if name not in CLOUD_LANES:
         return "", ""
     pid, model = CLOUD_LANES[name]
@@ -2713,7 +2755,9 @@ def cloud_lane(lane: str, *, chars: int = LANE_ASSUMED_CHARS, messages: int = 1)
     chars, messages = max(0, int(chars)), max(1, int(messages))
     why = ready_for(pid)
     cap = 0
-    if not why:
+    if not why and str(lane or "") != LIVE_LANE:
+        # Live's free lane spends nothing (a free tier, or OpenRouter's free
+        # models), so it has no price to check; every other lane is paid for.
         why, cap = money_check(pid, model, next_chars=chars, next_messages=messages)
     if why:
         return None

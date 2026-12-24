@@ -325,10 +325,16 @@ def t_a_phone_fingerprint_approves_an_always_checked_card():
                 row["action"] = action
                 res = approve(dev, row, None)
                 check(f"{mode}/{action}: unsigned from the phone is refused",
-                      why(res) == (403, "no_signature"), res)
+                      why(res) == (403, "pc_only" if action == "github_trusted_mode"
+                                   else "no_signature"), res)
                 c = challenge(dev, row)
                 sig = {"device": dev, "nonce": c["nonce"], "sig": sign(priv, row, c["nonce"])}
                 res = approve(dev, row, sig)
+                if action == "github_trusted_mode":
+                    # Opens from the PC only (2026-12-23), even with a signature.
+                    check(f"{mode}/{action}: the phone cannot turn it on",
+                          why(res) == (403, "pc_only"), res)
+                    continue
                 check(f"{mode}/{action}: the phone's signature approves it", res is None, res)
                 OC.take_stamp("p1", action)
     finally:

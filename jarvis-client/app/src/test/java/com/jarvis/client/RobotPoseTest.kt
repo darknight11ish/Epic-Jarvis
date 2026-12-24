@@ -164,10 +164,11 @@ class RobotPoseTest {
             for (f in 0 until 900 * 5) hi = max(hi, abs(u(s, 1000f + f / 5f).getValue("uBodyPos")[2]))
             assertTrue("$s: it zipped", hi < 0.06f)
         }
-        // And not in its first ten seconds at rest.
+        // And not in its first ten seconds at rest (a zip comes 0.3 nearer; the
+        // slow drift of a hover at rest, critter-robot.js, is well under 0.06).
         for (f in 0 until 4000) {
             val t = 1000f + f / 10f
-            assertTrue("a zip in the first 10 s", abs(u(FaceState.IDLE, t, since = (t % 10f)).getValue("uBodyPos")[2]) < 0.02f)
+            assertTrue("a zip in the first 10 s", abs(u(FaceState.IDLE, t, since = (t % 10f)).getValue("uBodyPos")[2]) < 0.06f)
         }
     }
 

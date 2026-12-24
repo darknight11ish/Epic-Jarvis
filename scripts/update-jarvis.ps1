@@ -710,6 +710,9 @@ function Get-DesktopRelease($Endpoint) {
 #   'local-ahead'   the release's commit IS in this folder's history and this
 #                   folder has moved past it: a genuinely newer local build,
 #                   which the release would downgrade
+#   'published-ahead' the same, but everything past the release is already on
+#                   origin/main and the folder is CLEAN: nothing of the owner's
+#                   own is in it, so the signed release is installed
 #   'unknown'       no .git (an unzipped download), no git on PATH, or two
 #                   unrelated histories: the question cannot be answered
 #
@@ -782,7 +785,18 @@ function Get-LocalVsRelease($Repo, $Commit) {
             return 'same'
         }
         $null = & git -C $Repo merge-base --is-ancestor $relSha $headSha 2>&1
-        if ($LASTEXITCODE -eq 0) { return 'local-ahead' }
+        if ($LASTEXITCODE -eq 0) {
+            # Past the release. That is only "your own newer build" if the
+            # folder holds something GitHub's main does not. This script has
+            # just run `git pull`, so merges since the last release put every
+            # ordinary folder here, and building then replaced the signed
+            # release with an unsigned 0.2.0 that did not install (2026-12-23).
+            if (-not $dirty) {
+                $null = & git -C $Repo merge-base --is-ancestor $headSha refs/remotes/origin/main 2>&1
+                if ($LASTEXITCODE -eq 0) { return 'published-ahead' }
+            }
+            return 'local-ahead'
+        }
         $null = & git -C $Repo merge-base --is-ancestor $headSha $relSha 2>&1
         if ($LASTEXITCODE -eq 0) {
             # Behind the release. A CLEAN folder installs it (the update path,
@@ -858,12 +872,19 @@ function Invoke-SilentInstaller($Exe) {
     Info "installing it now - no clicks, usually under a minute"
     $p = $null
     try {
-        $p = Start-Process -FilePath $Exe -ArgumentList '/S' -Wait -PassThru -ErrorAction Stop
+        # Not -Wait: that also waits for every program the installer starts,
+        # so this script could sit here for good (seen 2026-12-23).
+        $p = Start-Process -FilePath $Exe -ArgumentList '/S' -PassThru -ErrorAction Stop
+        if ($p) { $null = $p.Handle }  # without this, 5.1 loses the exit code
     } catch {
         Bad "the installer could not be started: $($_.Exception.Message)"
         return $false
     }
     if (-not $p) { Bad 'the installer did not run'; return $false }
+    if (-not $p.WaitForExit(300000)) {
+        Bad "the installer had not finished after 5 minutes, so the app may not have been replaced"
+        return $false
+    }
     if ($p.ExitCode -ne 0) {
         Bad "the installer exited with code $($p.ExitCode), so the app may not have been replaced"
         return $false
@@ -1411,6 +1432,9 @@ if ($SkipDesktop) {
                         Info "installing the release would replace those changes. Building this folder instead,"
                         Info "so they are kept"
                         $release = $null
+                    } elseif ($where -eq 'published-ahead') {
+                        Info "this folder has newer published code than version $($release.Version), and"
+                        Info "nothing of your own - installing the signed release"
                     } elseif ($where -eq 'local-ahead') {
                         Info "this folder has moved past $($release.Commit) (your own build of newer"
                         Info "code), so installing that release over it would go backwards - building instead"

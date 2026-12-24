@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.ApiResult
+import com.jarvis.client.net.AutoLearn
 import com.jarvis.client.net.Entities
 import com.jarvis.client.net.MemoryAsOf
 import com.jarvis.client.net.MemoryDates
@@ -344,7 +346,12 @@ internal fun PeopleAndThingsSection(
                         // over every name, not over the filtered list (a list
                         // row opens against what the list is showing, as it
                         // always did).
-                        EntityFacts(open, if (openedFromPicture) all.orEmpty() else shown, perFact)
+                        // Keyed on the fact ids: a reworded or forgotten fact
+                        // changes them, and the facts are then read afresh.
+                        key(open.id, open.factIds) {
+                            EntityFacts(open, if (openedFromPicture) all.orEmpty() else shown, perFact,
+                                onChanged = { reads += 1 })
+                        }
                     }
                 }
                 else -> {
@@ -505,6 +512,8 @@ private fun EntityFacts(
      * where the existing paged [MemoryUsed] read is used exactly as before. */
     asOfRows: Entities.AsOfRows? = null,
     asOfDate: String? = null,
+    /** A fact was reworded or forgotten: read the names again. */
+    onChanged: () -> Unit = {},
 ) {
     val chrome = LocalChrome.current
     val scope = rememberCoroutineScope()
@@ -519,6 +528,18 @@ private fun EntityFacts(
     var failed by remember(entity.id) { mutableStateOf<String?>(null) }
     var attempt by remember(entity.id) { mutableIntStateOf(0) }
     var dossier by remember(entity.id) { mutableStateOf<PeopleDossier.Read?>(null) }
+    var rewording by remember(entity.id) { mutableStateOf<Entities.Row?>(null) }
+    var forgetting by remember(entity.id) { mutableStateOf<Entities.Row?>(null) }
+    var newWords by remember(entity.id) { mutableStateOf("") }
+    var said by remember(entity.id) { mutableStateOf<String?>(null) }
+
+    fun change(what: suspend () -> Pair<Boolean, String>) {
+        scope.launch {
+            val (ok, sentence) = what()
+            said = sentence
+            if (ok) onChanged()
+        }
+    }
 
     // LM-4: one person's read-only dossier, read only for a PERSON and only
     // while this plate is on screen (the whole plate is replaced by
@@ -639,7 +660,51 @@ private fun EntityFacts(
                 if (row.pinned) Pill(Entities.PINNED)
                 if (row.forgotten) Pill(Entities.FORGOTTEN)
             }
+            // A past date is history: nothing on it is changed.
+            if (asOfRows == null && !row.erased && !row.forgotten) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Quiet("Reword", onClick = { newWords = row.text; rewording = row })
+                    Quiet("Forget", color = chrome.badInk, onClick = { forgetting = row })
+                }
+            }
         }
+    }
+    said?.let {
+        Gap(6)
+        Text(it, style = MaterialTheme.typography.bodySmall, color = chrome.textMid,
+            modifier = Modifier.liveStatus())
+    }
+    rewording?.let { row ->
+        AlertDialog(
+            onDismissRequest = { rewording = null },
+            title = { Text("Reword this fact") },
+            text = { TextInput(newWords, { newWords = it }, placeholder = "The fact") },
+            confirmButton = {
+                TextButton(
+                    enabled = newWords.isNotBlank() && newWords.trim() != row.text,
+                    onClick = {
+                        val words = newWords.trim()
+                        rewording = null
+                        change { JarvisRuntime.rewordFact(row.id, words) }
+                    },
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { rewording = null }) { Text("Cancel") } },
+        )
+    }
+    forgetting?.let { row ->
+        AlertDialog(
+            onDismissRequest = { forgetting = null },
+            title = { Text("Forget this?") },
+            text = { Text(row.text + "\n\n" + AutoLearn.FORGET_CONFIRM) },
+            confirmButton = {
+                TextButton(onClick = {
+                    forgetting = null
+                    change { JarvisRuntime.forgetAutoFact(row.id) }
+                }) { Text("Forget") }
+            },
+            dismissButton = { TextButton(onClick = { forgetting = null }) { Text("Cancel") } },
+        )
     }
     val retiredRows = asOfRows?.retired.orEmpty()
     if (retiredRows.isNotEmpty()) {

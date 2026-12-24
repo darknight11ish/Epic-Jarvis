@@ -20,7 +20,7 @@
           wave, bump, envAHR, happening, happeningV, noise, breathWave, NONE4, playingV, beat, shift, looks, restingGaze, optsOf, mods, blinkAt,
           overlayAt, ease, toward, eyesOpen, eyesClose, gaze, NONE, ZERO2, AWAKE, focusOf, petOf, cuteOf,
           switchE, listenNod, phraseBeat, ackNodOf, ackGlowOf, focusEndOf, variant, arrivalOf, cuteAt,
-          cuteQuiet, cuteBusy, lidSet, lidNod, lidWake, HELLO_S, GOODBYE_S } = C.util;
+          cuteQuiet, cuteBusy, lidSet, lidNod, lidWake, HELLO_S, GOODBYE_S, lifeOf, settleAt, above } = C.util;
 
   const KEYS = [
     "headYaw", "headPitch", "headRoll", "neckDrop", "bob", "breath", "fluff",
@@ -55,6 +55,8 @@
   // ...and the owl's own seeds for the slow wander (critter-pose.js noise()): its talking
   // sway, its breathing, and the tilt and the turn to the orb while it thinks.
   const N_YAW = 16, N_ROLL = 17, N_BREATH = 18, N_TILT = 20, N_FOLLOW = 21;
+  // ...and for what moves while it rests (critter-pose.js "Alive at rest").
+  const N_LIFE = 72;
   // How long each cute moment lasts: turning its head right round, a hop.
   const CUTE_LEN = [8.2, 3.0];
   // Its idle happenings, and how often each comes up: the head tilts and the
@@ -108,7 +110,7 @@
     const m = mods(o);
     // Idle: a focus session, and a cute moment while it plays, take the
     // happenings away.
-    const cu = state === "idle" ? cuteAt(t, since, S_CUTE, CUTE_LEN) : NONE;
+    const cu = state === "idle" ? cuteAt(t, since, S_CUTE, CUTE_LEN, o) : NONE;
     const cw = cu[0] >= 0 ? cuteOf(o) : 0;
     const fw = state === "idle" ? focusOf(o) : 0;
     const fp = fw * (1 - 0.6 * o.calm);   // the focus pose itself: smaller under calm (the happenings still go by fw)
@@ -381,6 +383,24 @@
     const b = breathWave(t, breathK, N_BREATH) * (1 + 0.6 * deepBreath);
     P.breath = 1 + 0.016 * breathDepth * b;
     P.bob = 0.006 * breathDepth * b + hop;
+    // Alive at rest (critter-pose.js): it balances on its branch - the body
+    // settles over one foot and then the other and its feathers swell with each
+    // breath, while its head stays where it is, as an owl's does; the wing on
+    // the high side eases out a little to steady it.
+    const a = lifeOf(state, o);
+    if (a > 0) {
+      // (Thinking, its head follows the orb: little of this on top - 2026-09-29.)
+      const th = state === "thinking" ? 0.25 : 1;
+      const s = settleAt(t, N_LIFE), f = settleAt(t, N_LIFE + 1), late = breathWave(t - 0.35, breathK, N_BREATH);
+      P.bodyRoll += a * 0.052 * s * th; P.headRoll += a * (0.070 * noise(t, N_LIFE + 5, 8) - 0.052 * s) * th;
+      P.lean += a * 0.036 * f; P.headPitch += a * 0.036 * f;
+      P.breath += a * 0.014 * b; P.bob += a * 0.007 * b; P.fluff += a * (0.022 * late + 0.010 * noise(t, N_LIFE + 2, 8));
+      P.neckDrop -= a * (0.010 * late + 0.018 * noise(t, N_LIFE + 3, 4));
+      P.headYaw += a * th * 0.11 * noise(t, N_LIFE + 4, 4);
+      P.wingL += a * (0.07 + 0.05 * late + 0.17 * above(settleAt(t - 0.3, N_LIFE)));
+      P.wingR += a * (0.07 + 0.05 * late + 0.17 * above(-settleAt(t - 0.3, N_LIFE)));
+      P.orbY += a * 0.02 * settleAt(t - 0.6, N_LIFE + 1); P.orbA += a * 0.05 * settleAt(t - 0.6, N_LIFE);
+    }
 
     const w = state === "standby" ? 0 : clamp(look.w || 0, 0, 1);
     if (w > 0) {
@@ -583,5 +603,5 @@
     return b[0] >= 0 && b[1] >= 0 && b[1] < C.util.GESTURE_S;
   }
 
-  C.species.pygmyowl = { KEYS, stateTargets, pose, uniforms, mouth: mouthOf, overlay, busy, gesturing, HELLO_S, GOODBYE_S };
+  C.species.pygmyowl = { KEYS, stateTargets, pose, uniforms, mouth: mouthOf, overlay, busy, gesturing, tricks: ["Look right round", "Little hop"], trickLens: CUTE_LEN, HELLO_S, GOODBYE_S };
 })(typeof globalThis !== "undefined" ? globalThis : this);

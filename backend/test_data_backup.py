@@ -1526,6 +1526,81 @@ def t_retention_can_only_touch_this_tools_own_files():
           str(names))
 
 
+def t_a_locked_database_is_copied_still_locked_and_checked():
+    """Atlas can lock memory.db with SQLCipher. To plain sqlite3 that file is
+    "not a database", so until 2026-12-23 every weekly run after a lock was
+    INCOMPLETE and held no memory at all."""
+    sys.path.insert(0, str(HERE))
+    sys.path.append(str(HERE / "rebuilt"))
+    import jarvis_sealed_db as sealed
+    for name in ("memory.db", *sealed.PRIVATE_FILES):
+        check(f"{name}: this tool asks for the same key as the backend",
+              jdb.lock_key_target(name) == sealed.target_for(name))
+    if jdb._cipher is None:
+        skip("a locked database is copied", "sqlcipher3 is not installed here")
+        return
+    keys: dict = {}
+
+    class Store:
+        def __init__(self, target):
+            self.target = target
+
+        def read(self):
+            return keys.get(self.target)
+
+        def write(self, value):
+            keys[self.target] = value
+
+    base = Path(tempfile.mkdtemp(dir=ROOT_TMP))
+    src, dest = base / "live", base / "snaps"
+    src.mkdir()
+    dest.mkdir()
+    conn = sqlite3.connect(str(src / "memory.db"))
+    conn.execute("CREATE TABLE facts (body TEXT)")
+    conn.executemany("INSERT INTO facts VALUES (?)", [("CANARY-WORD",)] * 6)
+    conn.commit()
+    conn.close()
+    done = sealed.seal(src / "memory.db", store_factory=lambda *_a, **_k: Store(sealed.KEY_TARGET))
+    check("the fixture is really locked", done.get("ok") and jdb.is_locked_db(src / "memory.db"),
+          done)
+    for plain in src.glob("memory.db.plain.*"):
+        plain.unlink()
+    was, jdb.KEY_STORE = jdb.KEY_STORE, Store
+    try:
+        made = jdb.take_snapshot(src, dest)
+        copy = Path(made["path"]) / "memory.db"
+        check("the snapshot is complete", made["ok"], made["problems"])
+        check("the copy is still locked, so no fact is readable in it",
+              jdb.is_locked_db(copy) and b"CANARY-WORD" not in copy.read_bytes())
+        check("verify and restore open it with the key and count its rows",
+              jdb.verify_snapshot(made["path"])["counts"].get("memory.db") == 6
+              and jdb.restore_snapshot(made["path"], base / "back", source=src)["counts"]
+              .get("memory.db") == 6)
+        keys.clear()
+        made = jdb.take_snapshot(src, dest)
+        check("with no key it is INCOMPLETE and says why, and still carries the locked file",
+              not made["ok"] and "locked" in " ".join(made["problems"])
+              and jdb.is_locked_db(Path(made["path"]) / "memory.db"), made["problems"])
+    finally:
+        jdb.KEY_STORE = was
+
+
+def t_a_database_in_its_own_folder_is_snapshotted_whole():
+    base = Path(tempfile.mkdtemp(dir=ROOT_TMP))
+    src, dest = base / "live", base / "snaps"
+    (src / "medical").mkdir(parents=True)
+    dest.mkdir()
+    conn = make_wal_db(src / "medical" / "health.db", rows=4)
+    try:
+        made = jdb.take_snapshot(src, dest)
+        folder = Path(made["path"]) / "medical"
+        check("medical/health.db is a checked database, its log folded in",
+              made["ok"] and made["manifest"]["databases"]["medical/health.db"]["rows"] == 4
+              and sorted(p.name for p in folder.iterdir()) == ["health.db"], made["problems"])
+    finally:
+        conn.close()
+
+
 def main() -> int:
     global ROOT_TMP
     ROOT_TMP = tempfile.mkdtemp(prefix="jarvis-databak-")
@@ -1569,7 +1644,9 @@ def main() -> int:
                    t_a_run_that_dies_still_writes_last_run_in_both_folders,
                    t_an_abandoned_partial_is_cleared_and_never_blocks_the_next_run,
                    t_a_sealing_failure_never_leaves_the_snapshot_readable,
-                   t_retention_can_only_touch_this_tools_own_files):
+                   t_retention_can_only_touch_this_tools_own_files,
+                   t_a_locked_database_is_copied_still_locked_and_checked,
+                   t_a_database_in_its_own_folder_is_snapshotted_whole):
             try:
                 fn()
             except Exception:

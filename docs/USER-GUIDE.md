@@ -85,6 +85,40 @@ Some abilities are **off until you turn them on**, each with its own card:
 app control, browser control, background learning by topic, the vault
 organizer, and the features that use a second graphics card.
 
+**Jobs on a website, start to finish** (added 2026-12-20). Atlas can find a
+booking page and fill it in, like "book a haircut at the Evergreen Beauty
+School in Everett for next Wednesday". Six switches make that work, all in
+**Settings → Limits** on both apps, all off to start, and each can also be
+changed by asking:
+
+- **Fill in a form after a web search** ("turn on forms after a web search"):
+  Atlas may search for the place and then fill in its form in the same
+  request. Only after a web search or a web page, never after reading your
+  mail, files or notes, and only on a website your words or the search named.
+- **Logins for websites** ("turn on website logins"): say "save a login for
+  example.com" and type it on the card on your PC. Atlas types it only on
+  that website, never sees it, and asks once before it first uses it. If a
+  website needs a login you have not saved, the same card appears and Atlas
+  waits. "What website logins have you saved" and "forget my login for
+  example.com" work from either app.
+- **Turn on the tools a request needs** ("turn on automatic tools"):
+  low-risk tools turn on for one request by themselves; anything that touches
+  your privacy asks you first, and a yes keeps it on.
+- **Let me watch website jobs** ("turn on the live view"): while Atlas works,
+  the HUD and the phone's Home screen show where it is and which step. Press
+  **Watch** to see a picture of the page after every step, or ignore it.
+- **Run website jobs in the background** ("turn on background mode"): the
+  browser starts minimized so it does not take over your screen.
+- **Pay with a card the website saved** ("turn on paying with a saved
+  card"): off, Atlas stops at a payment page and leaves it open for you. On,
+  it shows you a card with the total and pays only after your yes, with a
+  card the website already has. Atlas never sees or types a card number.
+
+Before the form is sent, you always get the **Submit card**: a picture of the
+page and every word Atlas typed. It sends only on your yes and can never be
+set to "always allow". Browser control itself still needs to be on, with a
+browser for it (Settings → Browser control).
+
 ---
 
 ## 3. Asking by chat
@@ -319,7 +353,9 @@ names were kept so your data and updates do not move.)*
 
 These are being built now and **do not work yet**:
 
-- **Booking and buying things for you.** Waiting on how payments should work.
+- **Paying with a card Atlas types in.** Atlas pays only with a card a
+  website already saved (see "Jobs on a website" in section 2), never by
+  typing a card number.
 - **Sending texts and messages for you.** Waiting on a test on a real phone.
 - **More settings by asking:** each app's look settings, overnight memory
   tidying and call recording.

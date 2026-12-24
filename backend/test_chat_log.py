@@ -113,7 +113,7 @@ def t_round_trip_and_no_plain_text_on_disk():
         st = w.log.status()
         check("status: on, recording, encrypted, nothing waiting",
               st == {"enabled": True, "recording": True, "why_not": "", "waiting": False,
-                     "keep_days": 0, "encrypted": True}, st)
+                     "keep_days": 0, "undo_minutes": 10, "encrypted": True}, st)
     finally:
         w.done()
 

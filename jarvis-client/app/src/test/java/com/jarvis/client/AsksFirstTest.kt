@@ -173,7 +173,8 @@ class AsksFirstTest {
         // vault_read, vault_write, vault_delete) are the 85th to the 87th.
         // quiz_me (2026-12-02, "quiz me" in chat and Atlas Live) is the 91st; send_message (2026-12-10) is the 92nd.
         // The phone still shows them read-only.
-        assertEquals("92 one-tool switches", 92, rawIds.size)
+        // web_archive (2026-12-21) is the 93rd.
+        assertEquals("93 one-tool switches", 93, rawIds.size)
         for (id in listOf("shell_exec", "control_computer", "browser_control",
                 "read_web_page", "connect_account", "rea_investigate", "android_app",
                 "calculator", "propose_plan", "web_search",
@@ -213,7 +214,7 @@ class AsksFirstTest {
         assertTrue("its own words explain what it does", vault.what.contains("tidy-up"))
         assertTrue("its state is in words", AsksFirst.vaultState(vault).isNotEmpty())
         val no = requireNotNull(t.notSwitchable) { "the not-a-switch list is missing" }
-        assertEquals("6 tools have no switch of their own", 6, no.labels.size)
+        assertEquals("7 tools have no switch of their own", 7, no.labels.size)
         assertTrue("... and full GitHub mode is one of them, with its own label",
             no.labels.any { it.first == AsksFirst.GITHUB_MODE }
                 && no.labels.first { it.first == AsksFirst.GITHUB_MODE }.second

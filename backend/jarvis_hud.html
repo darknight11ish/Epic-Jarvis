@@ -116,6 +116,39 @@
   } catch (e) {
     /* private mode, cleared site data - the layout's own size is correct */
   }
+  /* "Make the face smaller" asked in the Jarvis bar (owner, 2026-12-12): the
+     bar writes the same key, and this HUD follows it without a reload. */
+  window.addEventListener("storage", function (e) {
+    if (e.key === "jarvis.face.size" && ["small", "medium", "large"].indexOf(e.newValue) >= 0) {
+      document.documentElement.setAttribute("data-face-size", e.newValue);
+    }
+  });
+  /* Atlas's one Motion setting (motion.js), read here with this page's own few
+     lines, as faces.html does. Standard marks nothing. Windows' own request
+     for less motion still wins, in the media rules further down. */
+  function jarvisPaintMotion() {
+    var styles = ["still", "calm", "lively", "liquid", "scifi", "custom"];
+    var areas = ["faces", "switches", "pages", "cards"];
+    var root = document.documentElement;
+    var picked = null;
+    try {
+      picked = JSON.parse(localStorage.getItem("jarvis.motion") || "null");
+    } catch (e) {
+      /* private mode, cleared or damaged data - Standard is correct */
+    }
+    var style = picked && styles.indexOf(picked.style) >= 0 ? picked.style : "";
+    var off = style === "custom" && Array.isArray(picked.off)
+      ? areas.filter(function (a) { return picked.off.indexOf(a) >= 0; }) : [];
+    if (style) root.setAttribute("data-motion", style);
+    else root.removeAttribute("data-motion");
+    if (off.length) root.setAttribute("data-motion-off", off.join(" "));
+    else root.removeAttribute("data-motion-off");
+  }
+  jarvisPaintMotion();
+  window.addEventListener("focus", jarvisPaintMotion);
+  window.addEventListener("storage", function (e) {
+    if (e.key === null || e.key === "jarvis.motion") jarvisPaintMotion();
+  });
   /* The HUD's shell and density, before first paint (H3, 2026-10-22; Q5).
      ONE truth is the saved layout document in the desktop settings store
      (H1/H2/H3). The async store read may land after this frame, so the shell
@@ -146,6 +179,7 @@
   }());
 </script>
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="face-life.css">
 
 <style>
 /* ------------------------------------------------------------------ *
@@ -260,6 +294,14 @@ button{font:inherit; color:inherit; background:none; border:none; cursor:pointer
 }
 .rail.left{border-right:1px solid var(--line);}
 .rail.right{border-left:1px solid var(--line);}
+/* A short window (a laptop, a zoomed display, a resized window) has less
+   height than the left column needs. Its parts used to shrink and draw over
+   each other; now each keeps its height and the column scrolls. */
+/* Only while it IS a column: at 720px wide and under it turns into a top bar. */
+@media (min-width:721px) and (max-height:780px){
+  .rail.left{overflow-y:auto; overflow-x:hidden;}
+  .rail.left > *{flex-shrink:0;}
+}
 #stage{position:relative; min-width:0; min-height:0; display:flex; flex-direction:column;}
 
 /* ---------- shared HUD atoms -------------------------------------- */
@@ -290,7 +332,7 @@ button{font:inherit; color:inherit; background:none; border:none; cursor:pointer
   font-family:var(--f-hud); font-size:12.5px; font-weight:600; letter-spacing:.12em;
   text-transform:uppercase; color:var(--dim);
   border:1px solid transparent; border-left:2px solid transparent; text-align:left;
-  transition:background .15s, color .15s, border-color .15s;
+  transition:background calc(.15s * var(--pace, 1)), color calc(.15s * var(--pace, 1)), border-color calc(.15s * var(--pace, 1));
 }
 .mode:hover{color:var(--text); background:rgb(var(--accent-rgb) / .05);}
 .mode[aria-selected="true"]{
@@ -310,7 +352,7 @@ button{font:inherit; color:inherit; background:none; border:none; cursor:pointer
   border-radius:3px; background:var(--plate-2);
   font-family:var(--f-hud); font-size:12px; font-weight:600;
   letter-spacing:.12em; text-transform:uppercase; color:var(--dim);
-  text-align:left; transition:background .15s, color .15s, border-color .15s;
+  text-align:left; transition:background calc(.15s * var(--pace, 1)), color calc(.15s * var(--pace, 1)), border-color calc(.15s * var(--pace, 1));
 }
 .rail-menu-mode:hover{color:var(--text); border-color:var(--line-hot);}
 .rail-menu-mode:focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
@@ -324,7 +366,7 @@ html[data-hud-shell="split-stage"] .rail-menu-mode{display:none;}
   display:flex; align-items:center; justify-content:space-between; gap:8px;
   padding:7px 9px; border:1px solid var(--line); border-radius:3px;
   background:var(--plate-2); font-family:var(--f-mono); font-size:12px;
-  color:var(--dim); transition:border-color .15s, color .15s;
+  color:var(--dim); transition:border-color calc(.15s * var(--pace, 1)), color calc(.15s * var(--pace, 1));
 }
 .lane:hover{border-color:var(--line-hot); color:var(--text);}
 .lane[aria-pressed="true"]{
@@ -342,7 +384,7 @@ html[data-hud-shell="split-stage"] .rail-menu-mode{display:none;}
   display:flex; align-items:center; justify-content:space-between; gap:8px;
   padding:7px 9px; border:1px solid var(--line); border-radius:3px;
   background:var(--plate-2); font-family:var(--f-mono); font-size:12px;
-  color:var(--dim); text-align:left; transition:border-color .15s, color .15s;
+  color:var(--dim); text-align:left; transition:border-color calc(.15s * var(--pace, 1)), color calc(.15s * var(--pace, 1));
   /* 2026-10-25 (HUD sweep, 1440x900 Cockpit): a flex item's automatic minimum
      size is its content's, so a 60-character model tag used to make the whole
      button 272px wide in a 220px rail and push it over the conversation pane.
@@ -381,7 +423,7 @@ html[data-hud-shell="split-stage"] .rail-menu-mode{display:none;}
   width:100%; margin-top:6px; padding:7px 9px; border-radius:3px;
   border:1px solid var(--line); background:var(--plate-2);
   font-family:var(--f-mono); font-size:12px; color:var(--dim);
-  transition:border-color .15s, color .15s;
+  transition:border-color calc(.15s * var(--pace, 1)), color calc(.15s * var(--pace, 1));
 }
 .preset-cloud:hover{border-color:var(--line-hot); color:var(--text);}
 .preset-cloud[aria-pressed="true"]{
@@ -500,6 +542,11 @@ html[data-face-size="large"]{--face-scale:1.5;}
 #reactor{width:calc(232px * var(--face-scale, 1)); height:calc(232px * var(--face-scale, 1));
          display:block; border:0; background:transparent;
          border-radius:50%; pointer-events:none;}
+/* An animal has feet, helpers beside them and a place behind: a softer frame. */
+#reactor.reactor-animal{border-radius:22%;}
+/* The face page has no colour scheme of its own; without this the browser
+   paints a white sheet behind it on a dark page. */
+#reactor{color-scheme:normal;}
 .reactor-state{
   position:absolute; bottom:-2px; left:50%; transform:translateX(-50%);
   font-family:var(--f-mono); font-size:12px; letter-spacing:.28em;
@@ -540,12 +587,12 @@ html[data-face-size="large"]{--face-scale:1.5;}
   box-shadow:
     inset 0 0 42px rgb(var(--accent-rgb) / .28),
     0 0 30px rgb(var(--accent-rgb) / .16);
-  animation:reactor-orb-breathe 4.2s ease-in-out infinite;
+  animation:reactor-orb-breathe calc(4.2s * var(--loop-pace, 1)) ease-in-out infinite;
 }
 .reactor-wrap.reactor-builtin .reactor-orb::before{
   content:""; position:absolute; inset:9%; border-radius:50%;
   border:1px dashed rgb(var(--accent-rgb) / .26);
-  animation:reactor-orb-spin 24s linear infinite;
+  animation:reactor-orb-spin calc(24s * var(--loop-pace, 1)) linear infinite;
 }
 .reactor-wrap.reactor-builtin .reactor-orb::after{
   content:""; position:absolute; inset:26%; border-radius:50%;
@@ -559,9 +606,9 @@ html[data-face-size="large"]{--face-scale:1.5;}
 @keyframes reactor-orb-spin{to{transform:rotate(360deg);}}
 /* The face's own four states, so the orb is not a dead picture: the pulse
    speeds up while Jarvis is working and goes quiet while it sleeps. */
-.reactor-wrap.reactor-builtin[data-reactor-state="listening"] .reactor-orb{animation-duration:3.4s;}
-.reactor-wrap.reactor-builtin[data-reactor-state="thinking"] .reactor-orb{animation-duration:2.4s;}
-.reactor-wrap.reactor-builtin[data-reactor-state="speaking"] .reactor-orb{animation-duration:1.6s;}
+.reactor-wrap.reactor-builtin[data-reactor-state="listening"] .reactor-orb{animation-duration:calc(3.4s * var(--loop-pace, 1));}
+.reactor-wrap.reactor-builtin[data-reactor-state="thinking"] .reactor-orb{animation-duration:calc(2.4s * var(--loop-pace, 1));}
+.reactor-wrap.reactor-builtin[data-reactor-state="speaking"] .reactor-orb{animation-duration:calc(1.6s * var(--loop-pace, 1));}
 .reactor-wrap.reactor-builtin[data-reactor-state="standby"] .reactor-orb{opacity:.5; animation:none;}
 /* Studio draws the core as a small header chip with its label BESIDE it
    (split-stage's .reactor-state is the one that is in the flow, not
@@ -625,6 +672,10 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 .msg.jarvis .speak-answer:focus-visible{outline:2px solid var(--ice); outline-offset:2px;
   color:var(--ice); border-color:var(--line-hot);}
 .msg.jarvis .speak-answer svg{width:14px; height:14px;}
+:is(.msg.user .speak-mine, .msg.user .edit-mine, .msg .reply-part){display:inline-block; margin:6px 6px 0 0; padding:2px 8px; font:inherit; font-size:12px;
+  background:none; color:var(--muted, var(--text)); border:1px solid var(--line-hot); border-radius:6px; cursor:pointer;}
+:is(.msg.user .speak-mine, .msg.user .edit-mine, .msg .reply-part):hover{color:var(--text);}
+:is(.msg.user .speak-mine, .msg.user .edit-mine, .msg .reply-part):focus-visible{outline:2px solid var(--ice); outline-offset:2px;}
 .msg.system .body{
   background:none; border:1px dashed var(--line); color:var(--dim); font-size:13px;
 }
@@ -636,7 +687,7 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
 }
 .msg .body .cursor{
   display:inline-block; width:7px; height:1em; vertical-align:-2px;
-  background:var(--ice); animation:blink 1s steps(2) infinite;
+  background:var(--ice); animation:blink calc(1s * var(--loop-pace, 1)) steps(2) infinite;
 }
 @keyframes blink{50%{opacity:0;}}
 
@@ -656,14 +707,14 @@ html[data-hud-shell="split-stage"] .reactor-wrap.reactor-builtin .reactor-state{
   flex-shrink:0; width:44px; height:44px; border-radius:3px;
   border:1px solid var(--line); background:var(--plate-2);
   display:flex; align-items:center; justify-content:center;
-  transition:border-color .15s, color .15s, background .15s; color:var(--dim);
+  transition:border-color calc(.15s * var(--pace, 1)), color calc(.15s * var(--pace, 1)), background calc(.15s * var(--pace, 1)); color:var(--dim);
 }
 .act:hover{border-color:var(--line-hot); color:var(--text);}
 .act.primary{border-color:rgb(var(--accent-rgb) / .3); color:var(--ice);}
 .act.primary:hover{background:rgb(var(--accent-rgb) / .1);}
 .act[aria-pressed="true"]{
   border-color:var(--crit); color:var(--crit); background:rgb(var(--bad-rgb) / .12);
-  animation:hot 1.4s ease-in-out infinite;
+  animation:hot calc(1.4s * var(--loop-pace, 1)) ease-in-out infinite;
 }
 @keyframes hot{50%{box-shadow:0 0 0 4px rgb(var(--bad-rgb) / .1);}}
 .act svg{width:19px; height:19px;}
@@ -1041,7 +1092,7 @@ html[data-galaxy-hidden] .galaxy-back{display:inline-flex;}
 
 .meter{height:3px; background:var(--line); border-radius:2px; overflow:hidden; margin-top:7px;}
 .meter i{display:block; height:100%; background:linear-gradient(90deg,var(--ice-deep),var(--ice)); width:0%;
-  transition:width .4s ease;}
+  transition:width calc(.4s * var(--pace, 1)) ease;}
 
 #tools-used{display:flex; flex-wrap:wrap; gap:5px; margin-top:8px;}
 #tools-used:empty::after{
@@ -1211,7 +1262,7 @@ body[data-hud-edit="on"] #work-now{display:none !important;}
   #shell{grid-template-columns:188px minmax(0,1fr);}
   .rail.right{
     position:fixed; right:0; top:0; bottom:0; width:248px; z-index:20;
-    transform:translateX(100%); transition:transform .22s ease;
+    transform:translateX(100%); transition:transform calc(.22s * var(--pace, 1)) ease;
     border-left:1px solid var(--line-hot); box-shadow:-18px 0 44px rgb(var(--shade-rgb) / .55);
   }
   .rail.right.open{transform:none;}
@@ -1251,6 +1302,9 @@ body[data-hud-edit="on"] #work-now{display:none !important;}
    touched: the stream and its reconnect, the approval reads, speech, and the
    face iframe's own lifecycle all keep running. `animation-play-state` only
    pauses animations, so state changes still paint normally. */
+html.jarvis-asleep *,
+html.jarvis-asleep *::before,
+html.jarvis-asleep *::after,
 html.hud-window-hidden *,
 html.hud-window-hidden *::before,
 html.hud-window-hidden *::after{
@@ -1268,8 +1322,9 @@ html.hud-window-hidden *::after{
 .appr .who{ font-weight:650; letter-spacing:.01em; margin:0 0 6px; }
 .appr .tier{
   font:600 12px/1 "IBM Plex Mono",monospace; text-transform:uppercase;
-  letter-spacing:.12em; padding:3px 7px; border-radius:5px;
-  background:rgb(var(--warn-rgb) / .18); color:var(--warn);
+  letter-spacing:.12em; padding:4px 9px; border-radius:999px;
+  display:inline-flex; align-items:center; gap:5px;
+  background:var(--warn); color:var(--void);
 }
 .appr .det{
   font:12px/1.5 "IBM Plex Mono",monospace; color:var(--text-muted);
@@ -1356,9 +1411,25 @@ html.hud-window-hidden *::after{
 :is(#secret-handoff,#connect-account) .sh-go{ background:var(--ok-fill); border-color:var(--ok-edge); color:var(--ok-text); }
 :is(#secret-handoff,#connect-account) .sh-hint{ font-size:12px; line-height:1.45; color:var(--text-muted); }
 :is(#secret-handoff,#connect-account) .sh-status{ margin-top:8px; font-size:12.5px; color:var(--text-muted); }
+/* Watching a website job (2026-12-20): one quiet line, and a picture on Watch. */
+#web-job{ margin:8px 0; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
+#web-job .wj-head{ display:flex; align-items:center; gap:8px; justify-content:space-between; }
+#web-job .wj-words{ font-size:12.5px; color:var(--text); }
+#web-job button{ font-size:12px; }
+#web-job img{ display:block; max-width:100%; margin-top:8px; border-radius:6px; }
+#web-job .wj-note{ margin-top:6px; font-size:12px; color:var(--text-muted); }
 
 /* ---- initiative & memory cards --------------------------------------- */
-#initiative{ display:flex; flex-direction:column; gap:10px; margin:0 0 14px; }
+/* Notices never push the chat box off the screen: the whole stack has a
+   height limit and scrolls inside itself (the owner's ask of 2026-12-23). */
+#initiative{ display:flex; flex-direction:column; gap:10px; margin:0 0 14px;
+  max-height:28vh; overflow-y:auto; flex-shrink:0; }
+#initiative > .init{ flex-shrink:0; }
+.init:not(.hud-pill) .who{ min-width:0; overflow:hidden; overflow-wrap:anywhere; display:-webkit-box;
+  -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.init details{ font-size:12px; color:var(--text-muted); }
+.init summary{ cursor:pointer; }
+.init details ul{ max-height:16vh; overflow-y:auto; overflow-wrap:anywhere; }
 .init{ border:1px solid rgb(var(--info-rgb) / .45); border-left:3px solid var(--info);
   background:linear-gradient(180deg, rgb(var(--info-rgb) / .08), rgb(var(--info-rgb) / .02));
   border-radius:10px; padding:12px 14px; }
@@ -1420,7 +1491,7 @@ html.hud-window-hidden *::after{
 .ambient-view{
   display:none; padding:5px 10px; border:1px solid var(--line); border-radius:3px;
   font-family:var(--f-mono); font-size:12px; letter-spacing:.08em; color:var(--dim);
-  text-transform:uppercase; transition:color .15s, border-color .15s;
+  text-transform:uppercase; transition:color calc(.15s * var(--pace, 1)), border-color calc(.15s * var(--pace, 1));
 }
 .ambient-view:hover{color:var(--text); border-color:var(--line-hot);}
 .ambient-view[aria-pressed="true"]{border-color:var(--ice); color:var(--ice);}
@@ -1506,7 +1577,7 @@ html[data-hud-shell="single-stage-bento"] .history-bar{
   display:none; align-items:center; gap:8px; width:100%; padding:9px 11px;
   border:1px solid var(--line); border-radius:4px; background:var(--plate-2);
   font-family:var(--f-hud); font-size:12px; letter-spacing:.1em; text-transform:uppercase;
-  color:var(--dim); transition:border-color .15s, color .15s;
+  color:var(--dim); transition:border-color calc(.15s * var(--pace, 1)), color calc(.15s * var(--pace, 1));
 }
 .quickbar-pill[data-ready]{display:flex;}
 .quickbar-pill:hover{border-color:var(--gold); color:var(--gold);}
@@ -1544,7 +1615,7 @@ html[data-hud-shell="single-stage-bento"] .history-bar{
   padding:6px 9px; border:1px solid var(--line); border-radius:3px;
   background:transparent; color:var(--dim); cursor:pointer; white-space:nowrap;
   font-family:var(--f-mono); font-size:12px; letter-spacing:.05em;
-  transition:color .15s, border-color .15s, background .15s;
+  transition:color calc(.15s * var(--pace, 1)), border-color calc(.15s * var(--pace, 1)), background calc(.15s * var(--pace, 1));
 }
 .rail-toolbar-btn:hover{color:var(--text); border-color:var(--line-hot);}
 /* A11Y-2026-10-27 (finding 5): the visible ring, not colour alone - see the
@@ -1624,7 +1695,7 @@ html[data-hud-shell="three-column"] .bento-brain .readout{
   flex-direction:column; align-items:flex-start; gap:3px; padding:9px 10px;
   border:1px solid var(--line); border-radius:6px;
   background:linear-gradient(160deg, rgb(var(--accent-rgb) / .07), rgb(var(--accent-rgb) / .01));
-  transition:border-color .15s, background .15s;
+  transition:border-color calc(.15s * var(--pace, 1)), background calc(.15s * var(--pace, 1));
 }
 html[data-hud-shell="three-column"] .bento-brain .readout.bento-tile-link{cursor:pointer;}
 html[data-hud-shell="three-column"] .bento-brain .readout.bento-tile-link:hover,
@@ -1723,7 +1794,7 @@ html[data-hud-shell="split-stage"] .studio-dock{
 html[data-hud-shell="split-stage"] .dock-btn{
   width:42px; height:38px; display:flex; align-items:center; justify-content:center;
   border:1px solid transparent; border-radius:5px; color:var(--dim); font-size:16px;
-  transition:color .15s, border-color .15s, background .15s;
+  transition:color calc(.15s * var(--pace, 1)), border-color calc(.15s * var(--pace, 1)), background calc(.15s * var(--pace, 1));
 }
 html[data-hud-shell="split-stage"] .dock-btn:hover{
   color:var(--text); background:rgb(var(--accent-rgb) / .07);
@@ -2118,13 +2189,13 @@ html[data-hud-shell="center-core"] .rail.left{
   position:fixed; top:0; left:0; bottom:0; width:min(260px, 84vw);
   z-index:41; background:var(--surface-sunken);
   border-right:1px solid var(--line); padding:12px 10px 18px;
-  overflow-y:auto; transform:translateX(-100%); transition:transform .18s ease;
+  overflow-y:auto; transform:translateX(-100%); transition:transform calc(.18s * var(--pace, 1)) ease;
 }
 html[data-hud-shell="center-core"] .rail.left.open{transform:none;}
 html[data-hud-shell="center-core"] .left-toggle{display:flex;}
 html[data-hud-shell="center-core"] .rail.right{
   position:fixed; right:0; top:0; bottom:0; width:300px; z-index:40;
-  transform:translateX(100%); transition:transform .22s ease;
+  transform:translateX(100%); transition:transform calc(.22s * var(--pace, 1)) ease;
   border-left:1px solid var(--line-hot);
   box-shadow:-18px 0 44px rgb(var(--shade-rgb) / .55);
 }
@@ -2492,7 +2563,7 @@ body:not([data-hud-edit="on"]) .hud-card .hud-card-tools{display:none;}
    and only while the pointer is on it. */
 .hud-card-edit-pill{font-family:var(--f-mono); font-size:12px; letter-spacing:.06em;
   text-transform:uppercase; color:var(--dimmer); border:1px dashed var(--line);
-  border-radius:999px; padding:0 6px; opacity:0; transition:opacity .12s ease;
+  border-radius:999px; padding:0 6px; opacity:0; transition:opacity calc(.12s * var(--pace, 1)) ease;
   white-space:nowrap;}
 body[data-hud-edit="on"] .hud-card:hover .hud-card-edit-pill,
 body[data-hud-edit="on"] .hud-card:focus-within .hud-card-edit-pill,
@@ -2574,7 +2645,7 @@ body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
     position:fixed; top:0; right:0; bottom:0; width:min(320px, 88vw);
     z-index:26; background:var(--surface-sunken);
     border-left:1px solid var(--line); padding:12px 10px 18px;
-    overflow-y:auto; transform:translateX(100%); transition:transform .18s ease;
+    overflow-y:auto; transform:translateX(100%); transition:transform calc(.18s * var(--pace, 1)) ease;
   }
   html[data-hud-shell="two-column-left"] .rail.right.open{transform:none;}
   html[data-hud-shell="two-column-left"] .rail.right.open #rail-close{display:inline-flex; top:10px;}
@@ -2587,7 +2658,7 @@ body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
     position:fixed; top:0; left:0; bottom:0; width:min(260px, 84vw);
     z-index:26; background:var(--surface-sunken);
     border-right:1px solid var(--line); padding:12px 10px 18px;
-    overflow-y:auto; transform:translateX(-100%); transition:transform .18s ease;
+    overflow-y:auto; transform:translateX(-100%); transition:transform calc(.18s * var(--pace, 1)) ease;
   }
   html[data-hud-shell="two-column-right"] .rail.left.open{transform:none;}
 
@@ -2600,7 +2671,7 @@ body[data-hud-edit="on"] .hud-card-hidden .hud-card-body{display:none;}
   html[data-hud-shell="single-stage-bento"] .rail.right{
     position:fixed; top:0; bottom:0; width:min(300px, 86vw);
     z-index:26; background:var(--surface-sunken);
-    padding:12px 10px 18px; overflow-y:auto; transition:transform .18s ease;
+    padding:12px 10px 18px; overflow-y:auto; transition:transform calc(.18s * var(--pace, 1)) ease;
   }
   html[data-hud-shell="single-stage-bento"] .rail.left{
     left:0; border-right:1px solid var(--line); transform:translateX(-100%);
@@ -2939,7 +3010,7 @@ body[data-hud-edit="on"] #hud-safety{display:flex;}
 /* History sidebar styles, moved out of hud-history.js on 2026-10-28:
    the packaged CSP refuses a <style> element built at run time, and this
    page's own <style> carries the nonce. Keep this text here, not in JS. */
-html.hh-open, html.hh-open body{overflow:hidden;}#hh-backdrop{position:fixed;inset:0;z-index:88;background:var(--hh-backdrop);opacity:0; pointer-events:none;transition:opacity .16s ease;}#hh-backdrop.hh-on{opacity:1;pointer-events:auto;}.hh-panel{position:fixed;top:0;left:0;bottom:0;z-index:89;width:304px;max-width:86vw; display:flex;flex-direction:column;background:var(--hh-panel-bg);color:var(--hh-panel-fg); border-right:1px solid var(--hh-hair);box-shadow:18px 0 40px var(--hh-shadow); font-family:var(--font-ui,"Segoe UI",system-ui,sans-serif); font-size:13px;line-height:1.35;transform:translateX(-104%); transition:transform .18s var(--ease, ease);visibility:hidden;}.hh-panel.hh-on{transform:none;visibility:visible;}#hh-head{display:flex;align-items:center;gap:6px;padding:12px 12px 6px;}#hh-title{flex:1 1 auto;margin:0;font-size:15px;font-weight:600;letter-spacing:.01em;}.hh-ico{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px; padding:0;border:0;border-radius:7px;background:transparent;color:var(--hh-fg-soft);cursor:pointer;}.hh-ico:hover,.hh-ico:focus-visible{background:var(--hh-hair-2);color:var(--hh-white);}.hh-ico:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-ico[aria-pressed="true"]{color:var(--hh-accent);background:var(--hh-glow);}#hh-search{margin:2px 12px 8px;display:flex;align-items:center;gap:7px; padding:0 9px;height:32px;border-radius:8px;background:var(--hh-hair-3); border:1px solid var(--hh-hair-4);}#hh-search svg{width:15px;height:15px;color:var(--hh-fg-mute);flex:0 0 auto;}#hh-search input{flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--hh-panel-fg); font:inherit;font-size:12.5px;outline:none;}#hh-search input::placeholder{color:var(--hh-fg-mute);}#hh-body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:2px 8px 14px; scrollbar-width:thin;}.hh-sec{margin-top:6px;}.hh-head{display:flex;align-items:center;gap:7px;width:100%;height:26px;padding:0 6px; border:0;border-radius:6px;background:transparent;color:var(--hh-fg-mute-2);font:inherit; font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:none;cursor:pointer; text-align:left;}.hh-head:hover,.hh-head:focus-visible{background:var(--hh-hair-4);color:var(--hh-line-2);}.hh-head:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-head .glyph{width:13px;height:13px;flex:0 0 auto;transition:transform .14s ease;}/* An open section's chevron points DOWN (rotated 90) and a collapsed one points RIGHT - the other way round read as "collapsed" beside an open section's own rows (seen in the render check, 2026-10-27). */.hh-sec[data-open="1"] .hh-head .glyph.hh-caret{transform:rotate(90deg);}.hh-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.hh-count{flex:0 0 auto;color:var(--hh-fg-mute-3);font-weight:500;}.hh-rows{margin:1px 0 0;padding:0;list-style:none;}.hh-item{position:relative;display:flex;align-items:center;gap:1px;}/* A HISTORY ROW, not the root: `setOpen` also puts `hh-open` on <html> for the scroll lock, so a bare `.hh-open` here turned the root itself into a flex row (html display block->flex, padding-left 7px, the shell stopped at 801.83px of a 1280 window and the bare html showed through on the right, owner's screenshot 2026-11-13). Keep every row selector qualified with .hh-item, the same shape hud-history.js's own row query uses. */.hh-item .hh-open{display:flex;align-items:center;gap:7px;flex:1 1 auto;min-width:0;padding:5px 2px 5px 7px; margin:0;border:0;border-radius:7px;background:transparent;color:var(--hh-line-3);font:inherit; font-size:12.5px;cursor:pointer;text-align:left;}.hh-item .hh-open:hover,.hh-item .hh-open:focus-visible{background:var(--hh-hair-5);color:var(--hh-white);}.hh-item .hh-open:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-item .hh-open[aria-current="true"]{background:var(--hh-glow-2);color:var(--hh-accent-pale);}.hh-item .hh-open[aria-current="true"] .hh-t{font-weight:600;}.hh-item .hh-open .glyph{width:13px;height:13px;flex:0 0 auto;color:var(--hh-fg-mute-4);}.hh-item .hh-open[aria-current="true"] .glyph{color:var(--hh-accent);}.hh-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.hh-age{flex:0 0 auto;color:var(--hh-fg-mute-5);font-size:12px;font-variant-numeric:tabular-nums;}.hh-dots{flex:0 0 auto;width:20px;height:20px;padding:0;border:0;border-radius:5px; background:transparent;color:var(--hh-fg-mute-4);cursor:pointer;opacity:0;}.hh-item:hover .hh-dots,.hh-item:focus-within .hh-dots{opacity:1;}.hh-dots:hover,.hh-dots:focus-visible,.hh-dots[aria-expanded="true"]{ background:var(--hh-hair-6);color:var(--hh-white);opacity:1;}.hh-dots:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-more{display:block;width:100%;margin:0;padding:4px 7px;border:0;border-radius:7px; background:transparent;color:var(--hh-fg-mute-6);font:inherit;font-size:12px;text-align:left;cursor:pointer;}.hh-more:hover,.hh-more:focus-visible{background:var(--hh-hair-4);color:var(--hh-panel-fg);}.hh-more:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}#hh-foot{flex:0 0 auto;border-top:1px solid var(--hh-hair-5);padding:8px 12px 10px; display:flex;flex-direction:column;gap:6px;}#hh-say{margin:0;color:var(--hh-fg-mute-6);font-size:12px;min-height:0;}#hh-say:empty{display:none;}.hh-ico .glyph{width:16px;height:16px;flex:0 0 auto;}#hh-new .glyph{width:14px;height:14px;flex:0 0 auto;}#hh-new{display:flex;align-items:center;gap:7px;width:100%;padding:7px 9px;border:0; border-radius:8px;background:var(--hh-glow-3);color:var(--hh-accent-soft);font:inherit;font-size:12.5px; cursor:pointer;}#hh-new:hover,#hh-new:focus-visible{background:var(--hh-hair-7);}#hh-new:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-menu{position:fixed;z-index:90;min-width:186px;padding:5px;border-radius:9px; background:var(--hh-panel-bg-2);border:1px solid var(--hh-shadow-2);box-shadow:0 14px 32px var(--hh-glow-4); display:flex;flex-direction:column;}.hh-menu[hidden]{display:none;}.hh-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0; border-radius:6px;background:transparent;color:var(--hh-line-4);font:inherit;font-size:12.5px; text-align:left;cursor:pointer;}.hh-menu button:hover,.hh-menu button:focus-visible{background:var(--hh-hair);}.hh-menu button:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-menu button[data-danger="1"]{color:var(--hh-danger);}.hh-menu .hh-sep{height:1px;margin:4px 6px;background:var(--hh-hair);}.hh-menu .hh-mtext{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis; white-space:nowrap;}.hh-menu .glyph{width:16px;height:16px;flex:0 0 auto;}.hh-menu .hh-note{padding:2px 9px 6px;color:var(--hh-fg-mute-6);font-size:12px;}.hh-tagdot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;}/* The archived list (2026-10-29): two chips under the search box - "Your chats" and "Archived" - and the one note that says an archived chat is not carried on from here. Both windows say that sentence (history-actions.js ARCHIVED_NOT_CONTINUED). */#hh-filters{display:flex;gap:6px;margin:0 12px 8px;}.hh-filt{flex:1 1 auto;padding:5px 8px;border:1px solid var(--hh-hair-4);border-radius:8px;background:var(--hh-hair-3);color:var(--hh-fg-soft);font:inherit;font-size:12px;cursor:pointer;text-align:center;}.hh-filt:hover,.hh-filt:focus-visible{background:var(--hh-hair-2);color:var(--hh-white);}.hh-filt:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-filt[aria-pressed="true"]{background:var(--hh-glow);color:var(--hh-accent);}.hh-note-block{margin:2px 12px 8px;padding:6px 8px;border:1px solid var(--hh-hair-4);border-radius:7px;background:var(--hh-hair-3);color:var(--hh-fg-soft);font-size:12px;line-height:1.4;}
+html.hh-open, html.hh-open body{overflow:hidden;}#hh-backdrop{position:fixed;inset:0;z-index:88;background:var(--hh-backdrop);opacity:0; pointer-events:none;transition:opacity calc(.16s * var(--pace, 1)) ease;}#hh-backdrop.hh-on{opacity:1;pointer-events:auto;}.hh-panel{position:fixed;top:0;left:0;bottom:0;z-index:89;width:304px;max-width:86vw; display:flex;flex-direction:column;background:var(--hh-panel-bg);color:var(--hh-panel-fg); border-right:1px solid var(--hh-hair);box-shadow:18px 0 40px var(--hh-shadow); font-family:var(--font-ui,"Segoe UI",system-ui,sans-serif); font-size:13px;line-height:1.35;transform:translateX(-104%); transition:transform calc(.18s * var(--pace, 1)) var(--ease, ease);visibility:hidden;}.hh-panel.hh-on{transform:none;visibility:visible;}#hh-head{display:flex;align-items:center;gap:6px;padding:12px 12px 6px;}#hh-title{flex:1 1 auto;margin:0;font-size:15px;font-weight:600;letter-spacing:.01em;}.hh-ico{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px; padding:0;border:0;border-radius:7px;background:transparent;color:var(--hh-fg-soft);cursor:pointer;}.hh-ico:hover,.hh-ico:focus-visible{background:var(--hh-hair-2);color:var(--hh-white);}.hh-ico:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-ico[aria-pressed="true"]{color:var(--hh-accent);background:var(--hh-glow);}#hh-search{margin:2px 12px 8px;display:flex;align-items:center;gap:7px; padding:0 9px;height:32px;border-radius:8px;background:var(--hh-hair-3); border:1px solid var(--hh-hair-4);}#hh-search svg{width:15px;height:15px;color:var(--hh-fg-mute);flex:0 0 auto;}#hh-search input{flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--hh-panel-fg); font:inherit;font-size:12.5px;outline:none;}#hh-search input::placeholder{color:var(--hh-fg-mute);}#hh-body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:2px 8px 14px; scrollbar-width:thin;}.hh-sec{margin-top:6px;}.hh-head{display:flex;align-items:center;gap:7px;width:100%;height:26px;padding:0 6px; border:0;border-radius:6px;background:transparent;color:var(--hh-fg-mute-2);font:inherit; font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:none;cursor:pointer; text-align:left;}.hh-head:hover,.hh-head:focus-visible{background:var(--hh-hair-4);color:var(--hh-line-2);}.hh-head:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-head .glyph{width:13px;height:13px;flex:0 0 auto;transition:transform calc(.14s * var(--pace, 1)) ease;}/* An open section's chevron points DOWN (rotated 90) and a collapsed one points RIGHT - the other way round read as "collapsed" beside an open section's own rows (seen in the render check, 2026-10-27). */.hh-sec[data-open="1"] .hh-head .glyph.hh-caret{transform:rotate(90deg);}.hh-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.hh-count{flex:0 0 auto;color:var(--hh-fg-mute-3);font-weight:500;}.hh-rows{margin:1px 0 0;padding:0;list-style:none;}.hh-item{position:relative;display:flex;align-items:center;gap:1px;}/* A HISTORY ROW, not the root: `setOpen` also puts `hh-open` on <html> for the scroll lock, so a bare `.hh-open` here turned the root itself into a flex row (html display block->flex, padding-left 7px, the shell stopped at 801.83px of a 1280 window and the bare html showed through on the right, owner's screenshot 2026-11-13). Keep every row selector qualified with .hh-item, the same shape hud-history.js's own row query uses. */.hh-item .hh-open{display:flex;align-items:center;gap:7px;flex:1 1 auto;min-width:0;padding:5px 2px 5px 7px; margin:0;border:0;border-radius:7px;background:transparent;color:var(--hh-line-3);font:inherit; font-size:12.5px;cursor:pointer;text-align:left;}.hh-item .hh-open:hover,.hh-item .hh-open:focus-visible{background:var(--hh-hair-5);color:var(--hh-white);}.hh-item .hh-open:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-item .hh-open[aria-current="true"]{background:var(--hh-glow-2);color:var(--hh-accent-pale);}.hh-item .hh-open[aria-current="true"] .hh-t{font-weight:600;}.hh-item .hh-open .glyph{width:13px;height:13px;flex:0 0 auto;color:var(--hh-fg-mute-4);}.hh-item .hh-open[aria-current="true"] .glyph{color:var(--hh-accent);}.hh-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.hh-age{flex:0 0 auto;color:var(--hh-fg-mute-5);font-size:12px;font-variant-numeric:tabular-nums;}.hh-dots{flex:0 0 auto;width:20px;height:20px;padding:0;border:0;border-radius:5px; background:transparent;color:var(--hh-fg-mute-4);cursor:pointer;opacity:0;}.hh-item:hover .hh-dots,.hh-item:focus-within .hh-dots{opacity:1;}.hh-dots:hover,.hh-dots:focus-visible,.hh-dots[aria-expanded="true"]{ background:var(--hh-hair-6);color:var(--hh-white);opacity:1;}.hh-dots:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-more{display:block;width:100%;margin:0;padding:4px 7px;border:0;border-radius:7px; background:transparent;color:var(--hh-fg-mute-6);font:inherit;font-size:12px;text-align:left;cursor:pointer;}.hh-more:hover,.hh-more:focus-visible{background:var(--hh-hair-4);color:var(--hh-panel-fg);}.hh-more:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}#hh-foot{flex:0 0 auto;border-top:1px solid var(--hh-hair-5);padding:8px 12px 10px; display:flex;flex-direction:column;gap:6px;}#hh-say{margin:0;color:var(--hh-fg-mute-6);font-size:12px;min-height:0;}#hh-say:empty{display:none;}.hh-ico .glyph{width:16px;height:16px;flex:0 0 auto;}#hh-new .glyph{width:14px;height:14px;flex:0 0 auto;}#hh-new{display:flex;align-items:center;gap:7px;width:100%;padding:7px 9px;border:0; border-radius:8px;background:var(--hh-glow-3);color:var(--hh-accent-soft);font:inherit;font-size:12.5px; cursor:pointer;}#hh-new:hover,#hh-new:focus-visible{background:var(--hh-hair-7);}#hh-new:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-menu{position:fixed;z-index:90;min-width:186px;padding:5px;border-radius:9px; background:var(--hh-panel-bg-2);border:1px solid var(--hh-shadow-2);box-shadow:0 14px 32px var(--hh-glow-4); display:flex;flex-direction:column;}.hh-menu[hidden]{display:none;}.hh-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0; border-radius:6px;background:transparent;color:var(--hh-line-4);font:inherit;font-size:12.5px; text-align:left;cursor:pointer;}.hh-menu button:hover,.hh-menu button:focus-visible{background:var(--hh-hair);}.hh-menu button:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-menu button[data-danger="1"]{color:var(--hh-danger);}.hh-menu .hh-sep{height:1px;margin:4px 6px;background:var(--hh-hair);}.hh-menu .hh-mtext{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis; white-space:nowrap;}.hh-menu .glyph{width:16px;height:16px;flex:0 0 auto;}.hh-menu .hh-note{padding:2px 9px 6px;color:var(--hh-fg-mute-6);font-size:12px;}.hh-tagdot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;}/* The archived list (2026-10-29): two chips under the search box - "Your chats" and "Archived" - and the one note that says an archived chat is not carried on from here. Both windows say that sentence (history-actions.js ARCHIVED_NOT_CONTINUED). */#hh-filters{display:flex;gap:6px;margin:0 12px 8px;}.hh-filt{flex:1 1 auto;padding:5px 8px;border:1px solid var(--hh-hair-4);border-radius:8px;background:var(--hh-hair-3);color:var(--hh-fg-soft);font:inherit;font-size:12px;cursor:pointer;text-align:center;}.hh-filt:hover,.hh-filt:focus-visible{background:var(--hh-hair-2);color:var(--hh-white);}.hh-filt:focus-visible{outline:2px solid var(--ice);outline-offset:1px;}.hh-filt[aria-pressed="true"]{background:var(--hh-glow);color:var(--hh-accent);}.hh-note-block{margin:2px 12px 8px;padding:6px 8px;border:1px solid var(--hh-hair-4);border-radius:7px;background:var(--hh-hair-3);color:var(--hh-fg-soft);font-size:12px;line-height:1.4;}
   /* THE MAIN SCREEN'S FEATURE-CARD STRIP (PR #981). Moved out of hud-edit.js's
      ensureHomeStyles() on 2026-10-30, for the same reason as the history
      sidebar above: the packaged CSP refuses a <style> element built at run
@@ -2976,6 +3047,11 @@ html.hh-open, html.hh-open body{overflow:hidden;}#hh-backdrop{position:fixed;ins
   .hud-home-card h3{font-size:12px; font-weight:600; margin:0; color:var(--text);}
   .hud-home-card p{margin:0; font-size:12px; line-height:1.35; color:var(--dim);}
   .hud-home-card.is-off,.hud-home-card.is-missing{opacity:.72; border-style:dashed;}
+  /* Short windows: the chat needs the height more than a card's description.
+     A card that is off or missing keeps its words, which say why. */
+  @media (max-height: 760px){
+    .hud-home-card:not(.is-off):not(.is-missing) p{display:none;}
+  }
   .hud-home-card .hud-home-open{align-self:flex-start; font:inherit; font-size:12px;
     padding:2px 7px; border:1px solid var(--line); border-radius:4px; background:transparent;
     color:var(--text); cursor:pointer;}
@@ -3375,7 +3451,7 @@ html[data-hud-preset="cockpit"] body:not([data-hud-edit="on"]) .rail.left{
   position:fixed; top:0; left:0; bottom:0; width:min(260px, 84vw);
   z-index:26; background:var(--surface-sunken);
   border-right:1px solid var(--line); padding:12px 10px 18px;
-  overflow-y:auto; transform:translateX(-100%); transition:transform .18s ease;
+  overflow-y:auto; transform:translateX(-100%); transition:transform calc(.18s * var(--pace, 1)) ease;
 }
 html[data-hud-preset="cockpit"] body:not([data-hud-edit="on"]) .rail.left.open{transform:none;}
 html[data-hud-preset="cockpit"] body:not([data-hud-edit="on"]) .left-toggle{display:flex;}
@@ -3551,7 +3627,7 @@ html[data-hud-shell="split-stage"] .dock-label{
   0%{box-shadow:0 0 0 0 rgb(var(--accent-rgb) / .55);}
   100%{box-shadow:0 0 0 14px rgb(var(--accent-rgb) / 0);}
 }
-.hud-nav-flash{animation:hud-nav-flash-pulse 1s ease-out 1;}
+.hud-nav-flash{animation:hud-nav-flash-pulse calc(1s * var(--pace, 1)) ease-out 1;}
 @media (prefers-reduced-motion: reduce){ .hud-nav-flash{animation:none;} }
 
   .answer-cloud-offer{margin-top:8px;font-size:.85em;opacity:.9}
@@ -3573,6 +3649,97 @@ html[data-hud-shell="split-stage"] .dock-label{
   .answer-choices .answer-other{font-style:italic;opacity:.85}
   .answer-slider{display:flex;align-items:center;gap:8px}
   .answer-slider output{min-width:3ch;font-variant-numeric:tabular-nums}
+  .answer-choices .qc-question{margin:0 0 4px;font-weight:600}
+  .answer-choices .qc-option{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%}
+  .answer-choices .qc-option .qc-desc{font-size:.85em;opacity:.75}
+  .answer-choices .qc-option.qc-picked{outline:2px solid currentColor}
+  .answer-choices .qc-type{width:100%;box-sizing:border-box;font:inherit;padding:6px 8px}
+  .answer-choices .qc-foot{display:flex;gap:8px;justify-content:flex-end;width:100%;margin-top:4px}
+  .answer-choices .qc-send[disabled]{opacity:.4;cursor:default}
+  .answer-buttons-row .qc-option{width:auto}
+  .answer-buttons-row .qc-question,.answer-buttons-row .qc-foot{width:100%}
+</style>
+<!-- The one Motion setting, after the page's own styles so it wins. -->
+<!-- A copy of motion.css, word for word (tests/motion.mjs), so this page asks
+     its server for nothing new. The head script above paints the choice. -->
+<style id="motion-styles">
+/* The Motion setting's styles (2026-12-21, motion.js). Standard adds nothing,
+   so this file changes no page until the owner picks something else. Linked
+   after the page's own stylesheets so it wins over their speeds. Movement
+   only: no colour and no size, so nothing is ever hidden by it. */
+
+:root[data-motion="calm"] {
+  --ease: ease-out;
+  --ease-out: ease-out;
+  /* --pace scales the short changes written in each page's own stylesheet,
+     --loop-pace the repeating ones; both are 1 when no style is picked. */
+  --pace: 0.7;
+  --loop-pace: 1.6;
+  --dur-instant: 70ms;
+  --dur-quick: 110ms;
+  --dur-settle: 160ms;
+}
+
+:root[data-motion="lively"] {
+  --ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1.4, 0.36, 1);
+  --pace: 1.2;
+  --dur-quick: 190ms;
+  --dur-settle: 320ms;
+}
+
+:root[data-motion="liquid"] {
+  --ease: cubic-bezier(0.34, 1.3, 0.5, 1);
+  --ease-out: cubic-bezier(0.25, 1.2, 0.4, 1);
+  --pace: 1.45;
+  --dur-instant: 130ms;
+  --dur-quick: 230ms;
+  --dur-settle: 380ms;
+}
+
+:root[data-motion="scifi"] {
+  --ease: cubic-bezier(0.2, 0.9, 0.1, 1);
+  --ease-out: cubic-bezier(0.1, 0.9, 0.1, 1);
+  --pace: 0.7;
+  --dur-instant: 60ms;
+  --dur-quick: 110ms;
+  --dur-settle: 200ms;
+}
+
+/* Still: the same collapse Windows' own setting gets, plus one pass for any
+   looping animation. A thing that would have pulsed simply sits there. */
+:root[data-motion="still"],
+:root[data-motion="still"] *,
+:root[data-motion="still"] *::before,
+:root[data-motion="still"] *::after {
+  --dur-instant: 1ms;
+  --dur-quick: 1ms;
+  --dur-settle: 1ms;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0ms !important;
+}
+
+/* Custom: one area at a time. */
+:root[data-motion-off~="cards"] :is(.card, .approval-card, .needs-you-card, [class*="-card"]),
+:root[data-motion-off~="pages"] :is([role="tabpanel"], [role="tab"], main, .page, .panel) {
+  animation-duration: 1ms !important;
+  transition-duration: 1ms !important;
+}
+
+:root[data-motion-off~="faces"] .reactor-orb {
+  animation: none !important;
+}
+
+/* A hidden or minimised window draws nothing (draw_sleep.rs): endless
+ * animations hold still until it is back. */
+html.jarvis-asleep *,
+html.jarvis-asleep *::before,
+html.jarvis-asleep *::after {
+  animation-play-state: paused !important;
+}
 </style>
 
 <!-- ==================================================================== *
@@ -3981,6 +4148,19 @@ html[data-hud-shell="split-stage"] .dock-label{
         <button id="ca-cancel" type="button">Cancel</button>
       </div>
       <div id="ca-status" class="sh-status" hidden></div>
+    </section>
+    <!-- Watching a website job (2026-12-20, jarvis_web_tasks.py part 4). While
+         Atlas works on a website, one line says where and which step; Watch
+         shows a picture of that browser tab after every step, asked for only
+         while it is open. Off on the PC: the line still shows, Watch says how
+         to turn the pictures on. Ignoring it changes nothing about the job. -->
+    <section id="web-job" hidden aria-live="polite">
+      <div class="wj-head">
+        <span class="wj-words" id="wj-words"></span>
+        <button id="wj-watch" type="button">Watch</button>
+      </div>
+      <img id="wj-picture" alt="The website Atlas is working on" hidden>
+      <div id="wj-note" class="wj-note" hidden></div>
     </section>
     <!-- §2.2 (2026-11-09): the ONE compact notification pill bar. Instead of
          stacked multi-line banners, one ~40px row: [ N Approval Waiting -
@@ -4526,7 +4706,7 @@ html[data-hud-shell="split-stage"] .dock-label{
          hides it and restores it like every other card. Its markup home is the
          right rail, directly above the waiting cards.
 
-         EVERY STATE IS SAID IN WORDS: off ("The Jarvis Calendar is off..."),
+         EVERY STATE IS SAID IN WORDS: off ("The Atlas Calendar is off..."),
          empty ("Nothing in the next 7 days."), and a read that failed. The
          card is never blank and never silently vanishes. -->
     <div class="rail-section bento-calendar" id="rail-calendar" hidden>
@@ -5121,6 +5301,7 @@ function jfetch(path, opts){
 /* ==================================================================
  * State
  * ================================================================== */
+const REDUCED_MEDIA = window.matchMedia("(prefers-reduced-motion: reduce)");
 const S = {
   view: "talk",
   // The project this chat is about ({id, name}), or null: an ordinary chat.
@@ -5189,8 +5370,18 @@ const S = {
   graph: null,
   traces: [],
   activeTrace: null,
-  reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  // Windows' own setting, or Atlas's Motion setting on Still (the head
+  // script paints it on <html>). Read live, so picking Still stops the map at once.
+  get reduced(){
+    return REDUCED_MEDIA.matches
+      || document.documentElement.getAttribute("data-motion") === "still";
+  }
 };
+// The map follows a change of the Motion setting while the page is open.
+new MutationObserver(() => {
+  if(typeof galaxy === "undefined") return;
+  galaxy.motionChanged();
+}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
 
 /** 8-64 characters of [A-Za-z0-9_-], what the PC accepts as an id. */
 function newConversationId(){
@@ -5523,6 +5714,15 @@ const reactor = (() => {
   const SERIOUS_NET_MS = 900000;
   let seriousAt = null, seriousTimer = null;
   const serious = () => seriousAt !== null && Date.now() - seriousAt < SERIOUS_NET_MS;
+  // "Watch with me" (the `screen_watch` event): only on, paused or nearly over
+  // goes to the face - its orb is a lens meanwhile. Over by itself with the
+  // session, as jarvis-link.js noteWatch.
+  let watch = null, watchTimer = null;
+  // Mini agents at work (the `mini_agents` event): which small character and
+  // its state go to the face. The same limits as jarvis-link.js noteAgents.
+  let agents = null, agentsTimer = null;
+  // Out of its box, walking about this window (face-life.js).
+  let roaming = false, life = null;
 
   let appearance = null;   // the owner's document, once the shell pushes one
   let ready = false;       // false until we know which face to load
@@ -5546,7 +5746,7 @@ const reactor = (() => {
     const st = faceState();
     if (w) w.postMessage({ type:"jarvis-hud-face", state:st, offline:S.online === false,
                            focus: S.online === true && st === "idle" && S.power === "quiet" && S.powerBy === "focus",
-                           serious:serious(), appearance }, "/");
+                           serious:serious(), watch, agents, roaming, appearance }, "/");
   }
 
   /* Loads, reloads or unloads the frame to match what should be showing.
@@ -5572,7 +5772,9 @@ const reactor = (() => {
     const want = ready && visible ? url : "about:blank";
     const colours = JSON.stringify((appearance && appearance.bindings) || {});
     const key = want === "about:blank" ? want : want + "\n" + colours;
+    frame.classList.toggle("reactor-animal", ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon", "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard"].includes(face));
     if (key === shown) return;
+    if (life) life.home();
     // Only the face changed, on a frame already showing one: tell it rather
     // than reload it, so the leaving animal can say goodbye and the new one
     // hello (the owner's decision of 2026-09-28; faces.html switchFace).
@@ -5611,6 +5813,24 @@ const reactor = (() => {
   }
   window.addEventListener("jarvis-appearance", e => adopt(e.detail));
 
+  // The face outside its box: the pet round Send, and walking to a card this
+  // page points out (face-life.js). Pictures only: neither takes a click.
+  const quiet = () => serious() || S.online === false || ["approval", "error"].includes(faceState())
+                      || Boolean(document.querySelector("#approvals .appr, dialog[open], [role=alertdialog]:not([hidden])"));
+  Promise.all([import("./face-life.js"), import("./animal-shared.js")]).then(([m, a]) => {
+    const keep = (doc) => { if (doc && doc.animal) a.storeAnimal(doc.animal); };
+    keep(appearance);
+    window.addEventListener("jarvis-appearance", e => keep(e.detail));
+    m.startSendPet({ button:$("send"), input:$("input"), face:() => (appearance && appearance.face) || "", quiet });
+    life = m.startRoaming({
+      frame,
+      now: () => ({ state: quiet() ? "approval" : faceState(), serious: serious(), offline: builtin || S.online === false }),
+      post: (on) => { roaming = on; post(); },
+      perches: () => Array.from(document.querySelectorAll("[data-hud-card], .rail-section, .composer")),
+    });
+    window.addEventListener("jarvis:hud-point", e => life.point(e.detail));
+  }).catch(() => { /* the face stays in its box */ });
+
   // Lip-sync: Jarvis's voice (played by the Jarvis bar) and the owner's
   // microphone level, passed into the face - face-voice.js, the same relay
   // the Widget and the floating face use. Tauri delivers an event to this
@@ -5629,6 +5849,10 @@ const reactor = (() => {
       .then(m => m.relayFaceMoments(frame, (name, fn) => Promise.resolve(tauriEvent.listen(name, fn)).catch(() => {}),
                                     tauriCore && typeof tauriCore.invoke === "function" ? (c) => tauriCore.invoke(c) : null))
       .catch(() => { /* the animal simply does not nod or glow */ });
+    // The beat of what this PC plays, for a character that moves to it.
+    import("./face-music.js")
+      .then(m => m.relayFaceMusic(frame, tauriCore && typeof tauriCore.invoke === "function" ? (c) => tauriCore.invoke(c) : null))
+      .catch(() => { /* it stays as it was */ });
   }
 
   if (window.__jarvisAppearance) {
@@ -5668,6 +5892,28 @@ const reactor = (() => {
       if (seriousTimer) { clearTimeout(seriousTimer); seriousTimer = null; }
       seriousAt = on === true ? Date.now() : null;
       if (seriousAt !== null) seriousTimer = setTimeout(() => { seriousTimer = null; post(); }, SERIOUS_NET_MS + 50);
+      post();
+    },
+    /** A `screen_watch` event: the face's lens opens, shuts or goes. */
+    setWatch(d){
+      if (!d || typeof d.state !== "string") return;
+      if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; }
+      const on = d.state === "watching" || d.state === "paused";
+      watch = on ? { state: d.state, ending: d.ending_soon === true } : null;
+      if (on) watchTimer = setTimeout(() => { watch = null; post(); }, Math.min(7200, Math.max(0, Number(d.left_s ?? 7200) || 0)) * 1000 + 5000);
+      post();
+    },
+    /** A `mini_agents` event: who is really at work, and how each one stands. */
+    setAgents(d){
+      if (!d || typeof d.state !== "string") return;
+      if (agentsTimer) { clearTimeout(agentsTimer); agentsTimer = null; }
+      const states = ["waiting", "working", "needs_you", "stuck", "done", "failed", "stopped"];
+      const begun = ["running", "combining", "done", "stopped"].includes(d.state);
+      const list = (begun && Array.isArray(d.items) ? d.items : [])
+        .filter(x => x && typeof x.name === "string" && states.includes(x.state)).slice(0, 5)
+        .map(x => ({ look: x.name.toLowerCase(), state: x.state }));
+      agents = list.length ? list : null;
+      if (agents) agentsTimer = setTimeout(() => { agents = null; post(); }, d.active === true ? 60000 : 8000);
       post();
     },
     /** The PC's power mode: "active", "quiet" or "standby". */
@@ -6681,7 +6927,7 @@ const galaxy = (() => {
    *  reason not to run: a picture that is not drawn is not stepped. */
   function shouldRun(){
     return !document.documentElement.hasAttribute("data-galaxy-hidden")
-      && !document.hidden && (S.view === "brain"
+      && !document.hidden && window.__jarvisAsleep !== true && (S.view === "brain"
       || (document.documentElement.dataset.hudShell === "split-stage"
           && document.documentElement.dataset.hudTab === "galaxy"));
   }
@@ -6704,6 +6950,14 @@ const galaxy = (() => {
   /** The view or the window's visibility changed: keep the loop in step with
    *  what is really on screen. */
   function syncRunning(){ setRunning(shouldRun()); }
+
+  /** The Motion setting changed: Still lets the 3D engine go, anything else
+   *  may build it again. */
+  function motionChanged(){
+    if(S.reduced && cosmosEngine) dropCosmos();
+    syncCosmos();
+    syncRunning();
+  }
 
   /** The points of one guide shape, in layout units, for the canvas to project.
    *  A guide is plain data from galaxy-presets.js: a circle's radius, a line's
@@ -7199,7 +7453,7 @@ const galaxy = (() => {
   }
 
   return {
-    load, resize, setTrace, flyTo, setRunning, syncRunning, releaseCosmos,
+    load, resize, setTrace, flyTo, setRunning, syncRunning, motionChanged, releaseCosmos,
     /** The page's palette changed while this picture was on screen: re-take
      *  every colour this module baked. See `themeChanged` above. */
     themeChanged,
@@ -7512,6 +7766,8 @@ const readAloudState = {
   at: 0,
   audio: null,
   bubble: null,
+  /** True while reading one of the OWNER'S messages: the other voice. */
+  mine: false,
   state: "idle",   // idle | loading | playing | paused
   /** Settles the promise the player is waiting on, so a stop releases the
    *  read loop instead of leaving it waiting on a clip that will never end. */
@@ -7570,19 +7826,21 @@ function clearReadFailed(bubble){
  *  command holds the token and asks the PC; in a plain browser (the backend
  *  serves this page at "/") the same route is called directly, so the voice
  *  is the same one either way. Never a browser speech engine. */
-function speechRequest(piece){
+function speechRequest(piece, mine){
   const tauri = window.__TAURI__;
   if(tauri && tauri.core && typeof tauri.core.invoke === "function"){
     // Spelled `__TAURI__.core.invoke(` on purpose: tools/check_invoke_grants.py
     // reads exactly this spelling, so the page's one command here is held to
     // capabilities/hud.json's `hud-speech` set instead of slipping past it.
+    if(mine) return window.__TAURI__.core.invoke("speak_reply", { text: piece, mine: "say" });
     return window.__TAURI__.core.invoke("speak_reply", { text: piece });
   }
-  return jfetch("/api/voice/say", {
+  const ask = {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     body: JSON.stringify({ text: piece }),
-  }).then((res) => {
+  };
+  return (mine ? jfetch("/api/read-aloud/mine/say", ask) : jfetch("/api/voice/say", ask)).then((res) => {
     if(!res.ok) throw new Error("the PC answered HTTP " + res.status);
     return res.blob();
   }).then((blob) => new Promise((resolve, reject) => {
@@ -7657,7 +7915,7 @@ async function speechRun(token){
     let pending;
     // A synchronous failure is reported by the next turn of the loop, which
     // asks for that piece itself and takes the error path.
-    try{ pending = speechRequest(readAloudState.pieces[i + 1]); }catch(error){ return; }
+    try{ pending = speechRequest(readAloudState.pieces[i + 1], readAloudState.mine); }catch(error){ return; }
     // A stop can leave this request unawaited; its rejection is then nobody's
     // to hear, so it is marked handled here. An awaited caught promise still
     // rejects for the loop that asks it.
@@ -7669,7 +7927,7 @@ async function speechRun(token){
     readAloudState.at = i;
     let request;
     if(ahead){ request = ahead; ahead = null; }
-    else request = speechRequest(readAloudState.pieces[i]);
+    else request = speechRequest(readAloudState.pieces[i], readAloudState.mine);
     let uri = null;
     try{
       uri = await request;
@@ -7721,7 +7979,7 @@ function speechEnd(){
 /** Read ONE answer aloud, in Jarvis's voice. Returns `{ok, why}` at once -
  *  the menu's receipt says "Reading.", and a failure is said under the
  *  answer, not invented into the receipt. */
-function readAnswerAloud(text, bubble){
+function readAnswerAloud(text, bubble, mine){
   const pieces = speechPieces(text);
   if(!pieces.length) return Promise.resolve({ ok: false, why: "Nothing to read." });
   stopSpeechPlayback();
@@ -7730,6 +7988,7 @@ function readAnswerAloud(text, bubble){
   readAloudState.pieces = pieces;
   readAloudState.at = 0;
   readAloudState.bubble = bubble || null;
+  readAloudState.mine = Boolean(mine);
   clearReadFailed(readAloudState.bubble);
   speechSetState("loading");
   speechRun(token).catch(() => { /* speechRun reports its own failure */ });
@@ -8178,6 +8437,115 @@ function formatAnswer(node, text, tail){
   }).catch(() => {});
 }
 
+/** The PC's copy of one of the owner's messages with any password or code
+ *  hidden - asked BEFORE it is cut into pieces (jarvis_read_aloud.py). */
+function maskMine(text){
+  const tauri = window.__TAURI__;
+  if(tauri && tauri.core && typeof tauri.core.invoke === "function"){
+    return window.__TAURI__.core.invoke("speak_reply", { text: text, mine: "words" });
+  }
+  return jfetch("/api/read-aloud/mine/words", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ text: text }),
+  }).then((res) => {
+    if(!res.ok) throw new Error("the PC answered HTTP " + res.status);
+    return res.json();
+  }).then((out) => String((out && out.text) || ""));
+}
+
+/** "Read aloud" under a message the owner sent, in their own chosen voice
+ *  ("Voice for my messages"). A second press stops. */
+function addReadMineButton(el, text){
+  if(!String(text || "").trim()) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "speak-mine";
+  btn.textContent = "Read aloud";
+  btn.addEventListener("click", () => {
+    if(readAloudState.bubble === el && readAloudState.state !== "idle"){
+      stopSpeechPlayback();
+      return;
+    }
+    stopSpeechPlayback();
+    const token = readAloudState.token;
+    clearReadFailed(el);
+    maskMine(String(text)).then((words) => {
+      // Stopped, or something else started, while the PC was asked.
+      if(readAloudState.token === token) readAnswerAloud(words, el, true);
+    }).catch((error) => {
+      console.info("[jarvis] could not read your message:", error);
+      showReadFailed(el);
+    });
+  });
+  el.appendChild(btn);
+}
+
+/** "Edit" under a message the owner sent: its words go back into the box, to
+ *  change and send as a NEW message, under the same rules as any other. The
+ *  old message stays. It keeps where the words came from (typed, pasted...),
+ *  and words whose origin is unknown count as pasted. A half-typed message in
+ *  the box is never overwritten. */
+function addEditMineButton(el, text){
+  if(!String(text || "").trim()) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "edit-mine";
+  btn.textContent = "Edit";
+  btn.addEventListener("click", () => {
+    const box = $("input");
+    if(box.value.trim()){
+      btn.textContent = "Clear the box first";
+      setTimeout(() => { btn.textContent = "Edit"; }, 2500);
+      box.focus();
+      return;
+    }
+    const sent = [...S.messages].reverse().find((m) => m.role === "user" && m.content === text);
+    box.value = text;
+    S.inputTag = (sent && sent.provenance) || "pasted";
+    box.focus();
+  });
+  el.appendChild(btn);
+}
+
+/** "Reply to this part": select words in an answer and a button under it
+ *  quotes them into the box. The quote is Atlas's words, not the owner's, so
+ *  the box counts as "pasted", exactly as if the owner had copied and pasted
+ *  them. What is already typed stays, under the quote. */
+function quoteIntoBox(part){
+  const box = $("input");
+  const quote = String(part).trim().split(/\r?\n/).map((line) => "> " + line).join("\n");
+  box.value = quote + "\n\n" + box.value;
+  S.inputTag = "pasted";
+  box.focus();
+  box.setSelectionRange(box.value.length, box.value.length);
+}
+
+document.addEventListener("selectionchange", () => {
+  const sel = window.getSelection();
+  const part = sel ? sel.toString().trim() : "";
+  const node = sel && sel.anchorNode;
+  const from = node && (node.nodeType === 1 ? node : node.parentElement);
+  const msg = part && from && from.closest("#log .msg.jarvis");
+  document.querySelectorAll(".reply-part").forEach((b) => { if(b.parentElement !== msg) b.remove(); });
+  if(!msg || !msg.querySelector(".body").contains(sel.focusNode)) return;
+  let btn = msg.querySelector(".reply-part");
+  if(!btn){
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "reply-part";
+    btn.textContent = "Reply to this part";
+    // A press must not clear the selection before the click reads it.
+    btn.addEventListener("mousedown", (e) => e.preventDefault());
+    btn.addEventListener("click", () => {
+      quoteIntoBox(btn.dataset.part);
+      btn.remove();
+    });
+    msg.appendChild(btn);
+  }
+  btn.dataset.part = part;
+});
+
 function addMessage(role, text, at){
   const el = document.createElement("div");
   el.className = "msg " + role;
@@ -8193,6 +8561,7 @@ function addMessage(role, text, at){
   const who = roleName(role);
   el.innerHTML = `<div class="who">${who}</div><div class="body"></div>`;
   el.querySelector(".body").textContent = text;
+  if(role === "user"){ addReadMineButton(el, text); addEditMineButton(el, text); }
   $("log").appendChild(el);
   $("log").scrollTop = $("log").scrollHeight;
   if(role === "jarvis") formatAnswer(el.querySelector(".body"), String(text || ""));
@@ -8359,21 +8728,22 @@ function offerChoices(node, route){
   setTimeout(() => row.remove(), 5 * 60 * 1000);
 }
 
-/** BUTTONS INSIDE ANSWERS (jarvis_answer_buttons.py, 2026-12-12). When an
- *  answer ends by asking something with an obvious set of answers, the PC
- *  says so with `: jarvis-buttons {json}` and this draws: one button per
- *  option ("choices"), a slider and Send ("number"), or Do it / Not now
- *  ("confirm"). A tap only types words and sends them, exactly as typing
- *  them would - it never approves anything, and anything it leads to still
- *  raises its own card. A half written message in the box is kept. The row
- *  goes with the next message, and after 5 minutes. */
+/** QUESTION CARDS INSIDE ANSWERS (jarvis_answer_buttons.py, 2026-12-12; a card
+ *  since 2026-12-21). When an answer ends by asking something with an obvious
+ *  set of answers, the PC says so with `: jarvis-buttons {json}` and this
+ *  draws one card: the question, each choice with its description under it, a
+ *  "Type your answer" line, then Skip and a tick that sends. Picking only
+ *  SELECTS; nothing goes until the tick. What goes is only words the owner
+ *  could have typed - it never approves anything, and anything it leads to
+ *  still raises its own card. A half written message in the box is kept. The
+ *  card stays until the owner answers, skips, or asks something else. */
 function offerAnswerButtons(node, b){
   const bubble = node && node.closest(".msg");
   if(!bubble || !b || typeof b !== "object") return;
   const row = document.createElement("div");
   row.className = "answer-choices answer-buttons";
   row.setAttribute("role", "group");
-  row.setAttribute("aria-label", "Quick answers");
+  row.setAttribute("aria-label", "Question");
   const say = (words) => {
     row.remove();
     const draft = $("input").value;
@@ -8382,62 +8752,109 @@ function offerAnswerButtons(node, b){
     send();                     // reads and empties the box before it waits
     $("input").value = draft;
   };
-  const button = (label, words, title) => {
-    const el = document.createElement("button");
-    el.type = "button";
-    el.textContent = String(label);
-    if(title) el.title = title;
-    el.addEventListener("click", () => say(typeof words === "function" ? words() : words));
-    row.appendChild(el);
+  const mk = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if(cls) el.className = cls;
+    if(text !== undefined) el.textContent = text;
     return el;
   };
+  if(typeof b.question === "string" && b.question.trim()) row.appendChild(mk("p", "qc-question", b.question.trim().slice(0, 200)));
+  let options = [];     // [label, description, words]
+  let multi = false;
+  let slider = null;
+  let typed = null;
   if(b.kind === "choices" && Array.isArray(b.options)){
     // The owner's choices (2026-12-15): `pick` stars the option Atlas
-    // recommends; `other` adds a last button that only puts the cursor in the
-    // box so the owner types their own answer - it sends nothing.
+    // recommends; `other` adds the "Type your answer" line; `layout` "row".
+    multi = b.multi === true;
     b.options.slice(0, 6).forEach((o, i) => {
       if(typeof o !== "string" || !o.trim()) return;
       const words = o.slice(0, 60);
-      if(i === b.pick) button("\u2605 " + words, words, "Atlas recommends this. Sends “" + words + "”");
-      else button(words, words, "Sends “" + words + "”");
+      const d = Array.isArray(b.descriptions) && typeof b.descriptions[i] === "string" ? b.descriptions[i].slice(0, 300) : "";
+      options.push([(i === b.pick ? "\u2605 " : "") + words, d, words]);
     });
-    if(typeof b.other === "string" && b.other.trim() && row.querySelector("button")){
-      const own = document.createElement("button");
-      own.type = "button";
-      own.className = "answer-other";
-      own.textContent = b.other.slice(0, 60);
-      own.title = "Type your own answer";
-      own.addEventListener("click", () => { row.remove(); $("input").focus(); });
-      row.appendChild(own);
-    }
     if(b.layout === "row") row.classList.add("answer-buttons-row");
   } else if(b.kind === "confirm"){
-    button(b.yes || "Do it", b.send_yes || "Yes, go ahead.", "Sends “" + (b.send_yes || "Yes, go ahead.") + "” - anything it starts still asks first");
-    button(b.no || "Not now", b.send_no || "No, not now.");
-    row.classList.add("answer-buttons-row");
+    options = [[b.yes || "Do it", "Anything it starts still asks first.", b.send_yes || "Yes, go ahead."],
+               [b.no || "Not now", "", b.send_no || "No, not now."]];
   } else if(b.kind === "number" && Number.isFinite(b.min) && Number.isFinite(b.max) && b.max > b.min){
     const step = Number.isFinite(b.step) && b.step > 0 ? b.step : 1;
     const value = Number.isFinite(b.value) ? b.value : b.min;
-    const wrap = document.createElement("label");
-    wrap.className = "answer-slider";
-    const slider = document.createElement("input");
+    const wrap = mk("label", "answer-slider");
+    slider = document.createElement("input");
     slider.type = "range";
     slider.min = String(b.min); slider.max = String(b.max); slider.step = String(step);
     slider.value = String(value);
     slider.setAttribute("aria-label", "Pick a number from " + b.min + " to " + b.max);
-    const shown = document.createElement("output");
-    shown.textContent = slider.value;
-    slider.addEventListener("input", () => { shown.textContent = slider.value; });
+    const shown = mk("output", "", slider.value);
+    slider.addEventListener("input", () => { shown.textContent = slider.value; update(); });
     wrap.append(slider, shown);
     row.appendChild(wrap);
-    button("Send", () => slider.value, "Sends the number");
-    row.classList.add("answer-buttons-row");
+  } else {
+    return;
   }
-  if(b.layout === "list") row.classList.remove("answer-buttons-row");
-  if(!row.querySelector("button")) return;
+  if(!slider && options.length < 2) return;
+  const picked = new Set();
+  const rows = [];
+  const words = () => {
+    if(slider) return slider.value;
+    const chosen = options.filter((_, i) => picked.has(i)).map((o) => o[2]);
+    const own = typed ? String(typed.value || "").trim() : "";
+    if(multi) return chosen.concat(own ? [own] : []).join(", ");
+    return own || chosen[0] || "";
+  };
+  let tick = null;
+  function update(){
+    rows.forEach((r, i) => {
+      r.setAttribute("aria-pressed", picked.has(i) ? "true" : "false");
+      r.classList.toggle("qc-picked", picked.has(i));
+    });
+    if(tick) tick.disabled = !words();
+  }
+  options.forEach((opt, i) => {
+    const el = mk("button", "qc-option");
+    el.type = "button";
+    el.appendChild(mk("span", "qc-name", opt[0]));
+    if(opt[1]) el.appendChild(mk("span", "qc-desc", opt[1]));
+    el.setAttribute("role", multi ? "checkbox" : "radio");
+    el.addEventListener("click", () => {
+      if(picked.has(i)) picked.delete(i);
+      else {
+        if(!multi) picked.clear();
+        picked.add(i);
+        if(!multi && typed) typed.value = "";
+      }
+      update();
+    });
+    rows.push(el);
+    row.appendChild(el);
+  });
+  if(b.kind === "choices" && typeof b.other === "string" && b.other.trim()){
+    typed = mk("input", "qc-type");
+    typed.type = "text";
+    typed.placeholder = b.other.slice(0, 60);
+    typed.setAttribute("aria-label", typed.placeholder);
+    typed.addEventListener("input", () => {
+      if(!multi && String(typed.value || "").trim()) picked.clear();
+      update();
+    });
+    typed.addEventListener("keydown", (e) => { if(e.key === "Enter" && words()) say(words()); });
+    row.appendChild(typed);
+  }
+  const foot = mk("div", "qc-foot");
+  const skip = mk("button", "qc-skip", "Skip");
+  skip.type = "button";
+  skip.title = "Sends \u201cSkip that question.\u201d";
+  skip.addEventListener("click", () => say("Skip that question."));
+  tick = mk("button", "qc-send", "\u2713 Send");
+  tick.type = "button";
+  tick.title = "Sends your answer as typed words - anything it starts still asks first";
+  tick.addEventListener("click", () => { const w = words(); if(w) say(w); });
+  foot.append(skip, tick);
+  row.appendChild(foot);
+  update();
   bubble.appendChild(row);
   $("log").scrollTop = $("log").scrollHeight;
-  setTimeout(() => row.remove(), 5 * 60 * 1000);
 }
 
 /*FQ-PURE-BEGIN*/
@@ -8826,6 +9243,9 @@ async function send(){
 
   // `shownNode`: the bubble the finished answer is drawn in.
   let node = null, full = "", shownNode = null;
+  // This computer's own face settings, so "how sharp is the face?" has a true
+  // answer (face-tuning.js faceFacts; words only, read by jarvis_surface.py).
+  const faceFacts = await import("./face-tuning.js").then((t) => ({"X-Jarvis-Face": t.faceFacts()})).catch(() => ({}));
   try{
     const res = await jfetch("/api/chat", {
       method:"POST",
@@ -8833,7 +9253,7 @@ async function send(){
       // preflight, which a drive-by page cannot satisfy, so the proxy can
       // tell a real HUD request from one a visited website fired at
       // 127.0.0.1 while you had Jarvis running.
-      headers:{"Content-Type":"application/json", "X-Jarvis-Client":"hud"},
+      headers:Object.assign({"Content-Type":"application/json", "X-Jarvis-Client":"hud"}, faceFacts),
       body: JSON.stringify(body),
       signal: ctrl.signal
     });
@@ -8873,7 +9293,17 @@ async function send(){
         // stepTuning, face-tuning.js). Only a listed change is acted on.
         if(typeof route.face_tuning === "string"){
           const change = route.face_tuning;
-          Promise.all([import("./animal-shared.js"), import("./face-tuning.js")]).then(([a, t]) => {
+          Promise.all([import("./animal-shared.js"), import("./face-tuning.js"), import("./hud-presets.js")]).then(([a, t, p]) => {
+            // "Make the face smaller", "slow the face down" (owner,
+            // 2026-12-12): this HUD's own size (hud-presets.js) and the
+            // computer's "All speeds" (face-tuning.js), by the PC's rule.
+            if(a.LOOK_CHANGES.includes(change)){
+              const tuning = t.loadFaceTuning();
+              const step = a.stepLook({ size: p.faceSizeOf(window), speed: tuning.speed }, change);
+              if(step.look.size !== p.faceSizeOf(window)) p.rememberFaceSize(window, step.look.size, document);
+              if(step.look.speed !== tuning.speed) t.saveFaceTuning({ ...tuning, speed: step.look.speed });
+              return;
+            }
             if(!a.DEVICE_CHANGES.includes(change)) return;
             const step = a.stepTuning(t.loadFaceTuning(), change);
             if(step.changed) t.saveFaceTuning(step.tuning);
@@ -10915,7 +11345,7 @@ function apprCardHtml(p, now){
   // One card on every screen (card-words.js): the label, then the PC's own
   // title for it - never the code name, and no tier word ("ask") to decode.
   let html =
-    `<div class="hdr"><span class="tier">Needs your OK</span></div>`
+    `<div class="hdr"><span class="tier"><svg class="needs-yes-hand" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9V3.5M7.5 8V2.5M10 8V3M12.5 9V4.5M3 7l2 2M12.5 9c0 3-1.8 5-4.3 5S5 12.2 3 7"/></svg>Needs your yes</span></div>`
     + `<div class="who">${apprEscape(apprTitle(p))}</div>`;
   if(raised){
     html += `<div class="raised"><b>${apprEscape(raised.text
@@ -11353,6 +11783,54 @@ async function caCancel(){
   CA.pollTimer = setInterval(caPoll, 2000);
 })();
 
+/* Watching a website job (2026-12-20, jarvis_web_tasks.py part 4). The line is
+ * read every few seconds and carries no picture; a picture is asked for only
+ * while Watch is open, and dropped from the page when it closes or the job ends.
+ * The PC's own words are shown as text, never as markup. */
+const WJ = { watching:false, inflight:false, tick:0 };
+function wjPaint(d){
+  const box = document.getElementById("web-job");
+  const words = document.getElementById("wj-words");
+  const btn = document.getElementById("wj-watch");
+  const img = document.getElementById("wj-picture");
+  const note = document.getElementById("wj-note");
+  if(!box || !words || !btn || !img || !note) return;
+  if(!d || d.running !== true){
+    box.hidden = true; WJ.watching = false;
+    img.hidden = true; img.removeAttribute("src"); note.hidden = true;
+    return;
+  }
+  box.hidden = false;
+  words.textContent = String(d.words || "Atlas is working on a website.");
+  btn.textContent = WJ.watching ? "Hide" : "Watch";
+  if(!WJ.watching){ img.hidden = true; img.removeAttribute("src"); note.hidden = true; return; }
+  if(typeof d.jpeg === "string" && /^[A-Za-z0-9+/=]+$/.test(d.jpeg)){
+    img.src = "data:image/jpeg;base64," + d.jpeg;
+    img.hidden = false; note.hidden = true;
+  }else{
+    img.hidden = true; img.removeAttribute("src");
+    note.textContent = String(d.picture_words || "");
+    note.hidden = !d.picture_words;
+  }
+}
+async function wjPoll(){
+  if(WJ.inflight || document.hidden) return;
+  WJ.inflight = true;
+  try{
+    const r = await jfetch("/api/browser/live" + (WJ.watching ? "?picture=1" : ""), {
+      cache:"no-store", headers:{"X-Jarvis-Client":"hud"}});
+    if(!r.ok) return;
+    wjPaint(await r.json());
+  }catch(e){ return; }
+  finally{ WJ.inflight = false; }
+}
+(function(){
+  const btn = document.getElementById("wj-watch");
+  if(btn) btn.addEventListener("click", function(){ WJ.watching = !WJ.watching; wjPoll(); });
+  // Every 1.5 s while watching; every 3 s otherwise (every other beat).
+  setInterval(function(){ WJ.tick += 1; if(WJ.watching || WJ.tick % 2 === 0) wjPoll(); }, 1500);
+})();
+
 setInterval(apprTick, 1000);
 
 function apprDescribe(p, detail){
@@ -11492,6 +11970,8 @@ async function apprDecide(id, ok, el){
    hidden cannot leave stale dimensions) and the countdowns are refreshed. */
 document.documentElement.classList.toggle("hud-window-hidden", document.hidden);
 galaxy.syncRunning();
+// The app says the window went out of sight or came back (draw_sleep.rs).
+window.addEventListener("jarvis-asleep", () => galaxy.syncRunning());
 document.addEventListener("visibilitychange", () => {
   document.documentElement.classList.toggle("hud-window-hidden", document.hidden);
   galaxy.syncRunning();
@@ -11526,6 +12006,49 @@ function initCard(html, cls){
   el.innerHTML = html; box.appendChild(el); box.hidden = false; return el;
 }
 
+/* == notice words begin == */
+/* One short headline, and the rest as a list behind "Details". The PC already
+ * shapes its notices (jarvis_initiative.py); this is the same limit again so an
+ * older PC, or any other sender, cannot fill the screen. */
+const NOTICE_HEADLINE = 100, NOTICE_LINES = 20;
+function noticeShape(message, detail){
+  const split = v => (Array.isArray(v) ? v : String(v || "").split("\n"))
+    .flatMap(x => String(x).split("; ")).map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const parts = split(message);
+  const first = parts[0] || "";
+  let headline = first;
+  if(first.length > NOTICE_HEADLINE){
+    const cut = first.slice(0, NOTICE_HEADLINE - 1);
+    const space = cut.lastIndexOf(" ");
+    headline = (space > NOTICE_HEADLINE / 2 ? cut.slice(0, space) : cut) + "\u2026";
+  }
+  let lines = split(detail);
+  if(!lines.length && (parts.length > 1 || headline !== first)) lines = parts;
+  return { headline, lines };
+}
+function noticeLines(lines){
+  if(lines.length <= NOTICE_LINES) return lines;
+  const keep = lines.slice(0, NOTICE_LINES - 1);
+  return keep.concat(`and ${lines.length - keep.length} more`);
+}
+/* The newest lines first, then the earlier ones not already shown. */
+function noticeMerge(lines, earlier){
+  return noticeLines(lines.concat(earlier.filter(x => !lines.includes(x))));
+}
+function noticeDetails(card, lines){
+  let box = card.querySelector("details");
+  if(!lines.length){ if(box) box.remove(); return; }
+  if(!box){
+    box = document.createElement("details");
+    box.innerHTML = "<summary>Details</summary><ul></ul>";
+    card.insertBefore(box, card.querySelector(".btns"));
+  }
+  box.querySelector("ul").replaceChildren(...lines.map(x => {
+    const li = document.createElement("li"); li.textContent = x; return li;
+  }));
+}
+/* == notice words end == */
+
 async function initPoll(){
   if(INIT.inflight || document.hidden) return;
   INIT.inflight = true;
@@ -11538,9 +12061,9 @@ async function initPoll(){
           const el = initCard(
             `<div class="hdr"><span class="who">${apprEscape(it.title)}</span><span class="kind">once a day</span></div>`
             + `<div class="det">${apprEscape(it.what)}</div>`
-            + `<div class="det"><b>For:</b><ul>${it.pro.map(x=>`<li>${apprEscape(x)}</li>`).join("")}</ul></div>`
+            + `<details><summary>Details</summary><div class="det"><b>For:</b><ul>${it.pro.map(x=>`<li>${apprEscape(x)}</li>`).join("")}</ul></div>`
             + `<div class="det"><b>Against:</b><ul>${it.con.map(x=>`<li>${apprEscape(x)}</li>`).join("")}</ul></div>`
-            + `<div class="det">${apprEscape(it.how)}</div>`
+            + `<div class="det">${apprEscape(it.how)}</div></details>`
             + `<div class="btns"><button class="no">Not now</button></div>`);
           if(el) el.querySelector(".no").onclick = () => el.remove();
         } else if(it.level){                       // a heartbeat finding
@@ -11554,26 +12077,40 @@ async function initPoll(){
           const box = document.getElementById("initiative");
           const same = box && it.check
             ? [...box.querySelectorAll(".init[data-check]")].find(c => c.dataset.check === key) : null;
+          const words = noticeShape(it.message, it.detail);
           if(same){
-            const n = (Number(same.dataset.updates) || 1) + 1;
+            const n = (Number(same.dataset.updates) || 1) + (Number(it.updates) || 1);
             same.dataset.updates = String(n);
-            same.querySelector(".who").textContent = String(it.message || "");
+            const earlier = JSON.parse(same.dataset.lines || "[]");
+            const lines = noticeMerge(
+              words.lines.length ? words.lines : [words.headline],
+              earlier.length ? earlier : [same.querySelector(".who").textContent]);
+            same.dataset.lines = JSON.stringify(lines);
+            same.querySelector(".who").textContent = words.headline;
             same.querySelector(".kind").textContent = `${String(it.check || "")} · ${n} updates`;
+            noticeDetails(same, lines);
           } else {
             const el = initCard(
-              `<div class="hdr"><span class="who">${apprEscape(it.message)}</span><span class="kind">${apprEscape(it.check)}</span></div>`
+              `<div class="hdr"><span class="who">${apprEscape(words.headline)}</span><span class="kind">${apprEscape(it.check)}</span></div>`
               + `<div class="btns"><button class="no">Dismiss</button></div>`, cls);
             if(el){
+              const lines = noticeLines(words.lines);
               el.dataset.check = key;
-              el.dataset.updates = "1";
+              el.dataset.updates = String(Number(it.updates) || 1);
+              el.dataset.lines = JSON.stringify(lines);
+              noticeDetails(el, lines);
               el.querySelector(".no").onclick = () => el.remove();
             }
           }
         } else if(it.summary){                     // a trigger event
+          const words = noticeShape(it.summary, it.detail);
           const el = initCard(
-            `<div class="hdr"><span class="who">${apprEscape(it.summary)}</span><span class="kind">${apprEscape(it.kind)}</span></div>`
+            `<div class="hdr"><span class="who">${apprEscape(words.headline)}</span><span class="kind">${apprEscape(it.kind)}</span></div>`
             + `<div class="btns"><button class="no">Dismiss</button></div>`);
-          if(el) el.querySelector(".no").onclick = () => el.remove();
+          if(el){
+            noticeDetails(el, noticeLines(words.lines));
+            el.querySelector(".no").onclick = () => el.remove();
+          }
         }
       }
     }
@@ -12471,6 +13008,8 @@ function subscribe(){
     const d = dataOf(m);
     if (typeof d.serious === "boolean") reactor.setSerious(d.serious);
   });
+  es.addEventListener("screen_watch", (m) => reactor.setWatch(dataOf(m)));
+  es.addEventListener("mini_agents", (m) => reactor.setAgents(dataOf(m)));
   es.addEventListener("power", (m) => {
     const d = dataOf(m);
     reactor.setPower(typeof d.value === "string" ? d.value : d.mode);
@@ -12818,6 +13357,8 @@ subscribe();
     el.classList.remove("hud-nav-flash");
     void el.offsetWidth;               // restart the pulse on a second press
     el.classList.add("hud-nav-flash");
+    // The face may walk over and point at it (face-life.js).
+    window.dispatchEvent(new CustomEvent("jarvis:hud-point", { detail: el }));
   }
 
   function hudNavRoute(key) {
@@ -14355,11 +14896,21 @@ subscribe();
       fields.push(fieldRow("Date", inputOf("date", due.date, "date")));
       fields.push(fieldRow("Time", timeField(due.time)));
     } else if ((job.kind === "alarm" || job.kind === "reminder") && job.repeats) {
-      var rep = selectOf([
+      var repOpts = [
         { value: "day", label: "Every day" },
         { value: "weekday", label: "Every weekday" },
         { value: "custom", label: "Custom days" }
-      ], rule.every === "week" ? "custom" : rule.every, "repeat");
+      ];
+      // A rule these three cannot say (every month, every 6 months, every
+      // year, every few hours) keeps its own choice, so opening the editor
+      // never quietly turns a yearly reminder into a daily one (2026-12-12).
+      if (rule.every && rule.every !== "week" && rule.every !== "day"
+          && rule.every !== "weekday") {
+        repOpts.push({ value: "keep", label: "As it is now" });
+      }
+      var rep = selectOf(repOpts, rule.every === "week" ? "custom"
+        : (rule.every === "day" || rule.every === "weekday") ? rule.every
+        : (rule.every ? "keep" : rule.every), "repeat");
       fields.push(fieldRow("Repeat", rep));
       fields.push(fieldRow("Time", timeField(rule.at)));
       var daysBox = el("div", "rem-edit-field");
@@ -14474,6 +15025,21 @@ subscribe();
       var days = [];
       Array.prototype.forEach.call(form.querySelectorAll('[data-rem-field="days"] input:checked'),
         function (c) { days.push(parseInt(c.value, 10)); });
+      if (every === "keep") {
+        // The same rule; only its time may change. One with several times a
+        // day is changed by asking in chat.
+        var whole = job.rule && typeof job.rule === "object" ? job.rule : {};
+        if (at !== oldRule.at) {
+          if (Array.isArray(whole.times) && whole.times.length > 1) {
+            showError(new Error("This one has several times a day. Ask Atlas in chat to change it."));
+            return;
+          }
+          var kept = {};
+          Object.keys(whole).forEach(function (k) { if (k !== "times") kept[k] = whole[k]; });
+          kept.at = at;
+          out.repeat = kept;
+        }
+      } else {
       var rule = { every: every === "custom" ? "week" : every, at: at };
       if (rule.every === "week") {
         if (!days.length) {
@@ -14484,6 +15050,7 @@ subscribe();
         rule.days = days;
       }
       if (!sameRule(rule, oldRule)) out.repeat = rule;
+      }
     }
     var api = phase2Words();
     // A routine's parts (2026-11-03): sent ONLY when the owner actually changed
@@ -15183,7 +15750,7 @@ subscribe();
    *
    *  EVERY STATE IS SAID IN WORDS - off, empty, and a read that failed. The
    *  feature's own switch is read from the PC's answer (`on`), never kept here:
-   *  OFF paints "The Jarvis Calendar is off" and keeps every event, an empty
+   *  OFF paints "The Atlas Calendar is off" and keeps every event, an empty
    *  window says "Nothing in the next 7 days.", and a read that failed says
    *  what failed. There is no countdown and no ticking label anywhere: a time
    *  is shown as a time ("14:30"), never as "in 3 hours".
@@ -15224,9 +15791,9 @@ subscribe();
      * never a blank card and never a card that silently vanishes, which reads
      * as a calendar that broke. Nothing is deleted by the switch, and every
      * event stays on the PC, so the sentence says both. */
-    var OFF_NOTE = "The Jarvis Calendar is off. Nothing was deleted - every event is still on this PC.";
-    var OFF_HINT = "Turn it on in Jarvis Settings, or ask me to turn the Jarvis calendar on.";
-    var OFF_BANNER = "The Jarvis Calendar is off, so there is nothing to draw. "
+    var OFF_NOTE = "The Atlas Calendar is off. Nothing was deleted - every event is still on this PC.";
+    var OFF_HINT = "Turn it on in Jarvis Settings, or ask me to turn the Atlas calendar on.";
+    var OFF_BANNER = "The Atlas Calendar is off, so there is nothing to draw. "
       + "Nothing was deleted - every event is still on this PC. " + OFF_HINT;
     /** A shape this page does not understand is NEVER drawn as the owner's
      *  real calendar (2026-10-30, the fail-open fix). It says so, and says
@@ -15842,7 +16409,7 @@ subscribe();
       if (!list.length) {
         if (off) {
           box.appendChild(el("p", "cal-day-empty",
-            "The Jarvis Calendar is off, so this day is not being read."));
+            "The Atlas Calendar is off, so this day is not being read."));
         } else if (before) {
           box.appendChild(el("p", "cal-day-empty", "Atlas's calendar starts on "
             + longDay(state.read.window.start) + ", so this day was not read."));

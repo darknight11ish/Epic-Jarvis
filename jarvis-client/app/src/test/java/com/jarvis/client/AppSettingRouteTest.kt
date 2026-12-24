@@ -82,8 +82,64 @@ class AppSettingRouteTest {
     }
 
     @Test
+    fun textSizeMovesOneButtonOrToTheNearest() {
+        assertEquals(1.10f, AppSettingRoute.nextTextScale("bigger", 1f))
+        assertEquals(0.90f, AppSettingRoute.nextTextScale("smaller", 1f))
+        assertEquals(null, AppSettingRoute.nextTextScale("bigger", 1.30f))
+        assertEquals(null, AppSettingRoute.nextTextScale("smaller", 0.90f))
+        assertEquals(1.20f, AppSettingRoute.nextTextScale("120", 1f))
+        assertEquals("150 is more than this phone offers", 1.30f, AppSettingRoute.nextTextScale("150", 1f))
+        assertEquals(null, AppSettingRoute.nextTextScale("100", 1f))
+    }
+
+    @Test
     fun alreadyLinesAreSaid() {
         assertEquals("That setting is already off.", AppSettingRoute.alreadyLine(AppSettingRoute.Change("app_lock", "off")))
         assertEquals("That theme is already on.", AppSettingRoute.alreadyLine(AppSettingRoute.Change("theme", "reactor")))
+    }
+
+    /** The three Quick Settings tiles (2026-12-24): every job the PC may send is a
+     *  real one, or "none" to empty the slot. */
+    @Test
+    fun everyQuickTileJobIsOneThePhoneHas() {
+        for (n in 1..3) {
+            for (v in AppSettingRoute.PHONE_KEYS.getValue("quick_tile_$n")) {
+                if (v == "none") assertNull(com.jarvis.client.data.TileAction.fromWire(v))
+                else assertEquals(v, com.jarvis.client.data.TileAction.fromWire(v)?.wire)
+            }
+        }
+        assertEquals(AppSettingRoute.Change("quick_tile_1", "timer"), AppSettingRoute.fromRoute(route("quick_tile_1", "timer")))
+        assertNull(AppSettingRoute.fromRoute(route("quick_tile_4", "timer")))
+        assertNull(AppSettingRoute.fromRoute(route("quick_tile_1", "approve")))
+    }
+
+    /** The phone's own voice, look and update settings (2026-12-20): every value the PC
+     *  may send is one this phone's own setting really takes, so nothing is silently
+     *  turned into a default. */
+    @Test
+    fun everyNewPhoneValueIsOneThePhoneKeeps() {
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("interrupt")) {
+            assertTrue(v, com.jarvis.client.voice.LiveRules.INTERRUPT.any { it.id == v })
+        }
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("live_talk_over")) {
+            assertEquals(v, com.jarvis.client.voice.LiveRules.bargeStyle(v))
+        }
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("haptics")) {
+            assertEquals(v, com.jarvis.client.ui.HapticLevel.from(v).key)
+        }
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("activity_panel")) {
+            assertEquals(v, com.jarvis.client.data.ActivityPanelMode.fromWire(v).wire)
+        }
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("idle_new")) {
+            assertEquals(v, com.jarvis.client.net.ChatHistory.idleNewChoice(v))
+        }
+        for (v in AppSettingRoute.PHONE_KEYS.getValue("live_look")) {
+            assertEquals(v, com.jarvis.client.ui.LiveLook.parse(v).key)
+        }
+        assertEquals(AppSettingRoute.Change("haptics", "off"), AppSettingRoute.fromRoute(route("haptics", "off")))
+        assertNull(AppSettingRoute.fromRoute(route("haptics", "max")))
+        assertEquals(AppSettingRoute.Change("update_checks", "off"), AppSettingRoute.fromRoute(route("update_checks", "off")))
+        assertEquals("That setting is already set that way.",
+            AppSettingRoute.alreadyLine(AppSettingRoute.Change("live_look", "full")))
     }
 }

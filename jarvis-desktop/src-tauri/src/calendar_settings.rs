@@ -4,7 +4,7 @@
 //! WHY THIS EXISTS. The PHONE has drawn this switch since its own slice
 //! (`CalendarSettingsPlate.kt`, `JarvisRuntime.calendarSettings`), and the
 //! DESKTOP's calendar lives in the HUD, which is another window with no
-//! Settings page - so before this, "turn the Jarvis Calendar off" had no
+//! Settings page - so before this, "turn the Atlas Calendar off" had no
 //! desktop control at all and the owner's own rule ("every switch findable AND
 //! adjustable in Settings too", 2026-10-22) was not met for it. This is the
 //! Settings window's own narrow path: the ONE switch, read and written.
@@ -103,7 +103,7 @@ pub(crate) fn answer(v: &serde_json::Value) -> serde_json::Value {
     serde_json::Value::Object(out)
 }
 
-/// The Jarvis Calendar's switch, for Settings.
+/// The Atlas Calendar's switch, for Settings.
 #[tauri::command]
 pub async fn calendar_settings(
     app: AppHandle,
@@ -227,8 +227,8 @@ mod tests {
     #[test]
     fn a_switch_answer_keeps_the_pcs_words_and_the_value() {
         assert_eq!(
-            answer(&json!({"ok": true, "on": true, "said": "The Jarvis Calendar is on."})),
-            json!({"ok": true, "on": true, "said": "The Jarvis Calendar is on."})
+            answer(&json!({"ok": true, "on": true, "said": "The Atlas Calendar is on."})),
+            json!({"ok": true, "on": true, "said": "The Atlas Calendar is on."})
         );
         // Nothing else is copied through: the answer is the switch.
         let out = answer(&json!({"ok": true, "on": false, "events": [{"title": "x"}]}));

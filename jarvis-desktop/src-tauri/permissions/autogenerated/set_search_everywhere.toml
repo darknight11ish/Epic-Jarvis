@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-search-everywhere"
+description = "Enables the set_search_everywhere command without any pre-configured scope."
+commands.allow = ["set_search_everywhere"]
+
+[[permission]]
+identifier = "deny-set-search-everywhere"
+description = "Denies the set_search_everywhere command without any pre-configured scope."
+commands.deny = ["set_search_everywhere"]

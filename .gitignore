@@ -195,6 +195,7 @@ _jarvis-backup-*
 jarvis-client/native/vendor/
 tools/tool_eval/prompt_search_report.json
 tools/tutor_eval/tutor_marking_results.json
+tools/agent_lab/results/
 
 # a test run can leave this empty habits database in backend/ (2026-12-08)
 backend/habits.db
@@ -222,3 +223,7 @@ jarvis_plugins/
 skills-off/
 skills-incoming/
 skills-quarantine/
+
+# The prompt coach blind test (tools/prompt_coach_blind_test.py): private.
+prompt-coach-questions.txt
+prompt-coach-results.txt

@@ -170,6 +170,7 @@ class DecksTest {
         )!!
         assertEquals("", model.answer)
         assertEquals("Example sentence", Decks.passageHeading(model.keyLabel))
+        assertNull(r.sourceLabel)
         assertNull(Decks.parseReveal(obj("""{"ok":true}""")))
     }
 
@@ -348,6 +349,7 @@ class DecksTest {
         )
         // The old reveal reply has no "grade" at all.
         assertNull(Decks.parseReveal(samples["reveal"]!!.jsonObject)!!.grade)
+        assertEquals("From a video's captions", Decks.parseReveal(samples["video_reveal"]!!.jsonObject)!!.sourceLabel)
         // A label outside the PC's three is not a grade; a bare mark is unreadable.
         assertNull(
             Decks.parseReveal(
@@ -659,5 +661,17 @@ class DecksTest {
             dir = dir.parentFile
         }
         error("$rel not found above ${System.getProperty("user.dir")}")
+    }
+
+    @Test
+    fun `only pasted text or the captions of a video can be kept`() {
+        fun quiz(extra: String) = com.jarvis.client.net.Quiz.session(
+            obj("""{"id":"q1","title":"T","questions":[{"n":1,"kind":"recall","prompt":"P?"}]$extra}"""),
+        )
+        assertTrue(com.jarvis.client.net.Quiz.canKeep(quiz("")))
+        assertTrue(com.jarvis.client.net.Quiz.canKeep(quiz(""","provenance":"outside","source":"youtube"""")))
+        assertFalse(com.jarvis.client.net.Quiz.canKeep(quiz(""","provenance":"outside","source":"notes"""")))
+        assertFalse(com.jarvis.client.net.Quiz.canKeep(null))
+        assertEquals(w("keep_video_note"), com.jarvis.client.net.Quiz.KEEP_VIDEO_NOTE)
     }
 }

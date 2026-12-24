@@ -80,6 +80,7 @@
  * @module first-run-settings
  */
 
+import { revealAdvanced } from "./settings-more.js";
 import { currentLink, linkWords } from "./jarvis-link.js";
 
 const TAURI = globalThis.__TAURI__;
@@ -295,7 +296,7 @@ async function paintSupervise(box, note) {
   controls.replaceChildren();
   const backend = (status && status.backend) || {};
   const sw = switchRow("Let Atlas Desktop start and stop Atlas",
-    "With it on, opening this app starts Atlas too. A Atlas you started yourself is never taken over and never stopped.",
+    "With it on, opening this app starts Atlas too. If you started Atlas yourself, it is never taken over or stopped.",
     (input) => setSupervise(box, input, status));
   sw._input.checked = Boolean(status && status.supervise);
   controls.append(sw);
@@ -609,6 +610,7 @@ function paintHelp(box) {
 }
 
 function goToCard(id) {
+  revealAdvanced(id);
   const target = $(id);
   if (target) target.scrollIntoView({ block: "start" });
 }

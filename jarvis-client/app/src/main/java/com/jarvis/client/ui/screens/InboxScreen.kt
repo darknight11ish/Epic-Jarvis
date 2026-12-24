@@ -1,6 +1,5 @@
 package com.jarvis.client.ui.screens
 
-import com.jarvis.client.ui.theme.glassPage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,9 +16,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.InboxRead
@@ -111,6 +115,8 @@ fun InboxScreen(
     pastApprovals: List<GateHistoryItem> = emptyList(),
     /** Opens the "Past approvals" screen ([ApprovalsScreen]). */
     onOpenApprovals: () -> Unit = {},
+    /** The task board (2026-12-19, net/TaskBoard.kt): lanes over the jobs. Off by default. */
+    board: Boolean = false,
 ) {
     val chrome = LocalChrome.current
     // Rule 4, on this screen: Cancel is an action, so a stream we
@@ -123,6 +129,12 @@ fun InboxScreen(
     // different sentences.
     val showDigest = digest.isNotEmpty() && read?.digest != SectionRead.Absent
     val showJobs = jobs.isNotEmpty() && read?.jobs != SectionRead.Absent
+    // The task board's chosen lane; none shows every job, as without the board.
+    var lane by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableStateOf<com.jarvis.client.net.TaskBoard.Lane?>(null)
+    }
+    if (!board) lane = null
+    val shownJobs = com.jarvis.client.net.TaskBoard.inLane(jobs, lane)
     // The rows themselves are on their own screen now ([ApprovalsScreen]), so
     // the Inbox draws the way in and nothing else. It is drawn even with
     // nothing decided: a way in that vanishes when the list is empty cannot be
@@ -140,7 +152,7 @@ fun InboxScreen(
         reads.all { it == SectionRead.Read || it == SectionRead.Absent } &&
             reads.any { it == SectionRead.Read }
         )
-    Column(modifier.fillMaxSize().glassPage(chrome)) {
+    Column(modifier.fillMaxSize().background(chrome.surface0)) {
         // `null`, not "", when the line has nothing to say: TopBar would draw an
         // empty second line under the title and make the bar taller for nothing.
         TopBar("Jobs and approvals", onBack, subtitle = budgetLine(attention, pendingCards).takeIf { it.isNotEmpty() })
@@ -278,7 +290,25 @@ fun InboxScreen(
                         modifier = Modifier.semantics { heading() },
                     )
                 }
-                items(jobs, key = { "j-" + it.id }) { job ->
+                if (board) {
+                    item(key = "jobs-board") {
+                        TaskBoardLanes(
+                            counts = com.jarvis.client.net.TaskBoard.counts(jobs, pendingCards),
+                            lane = lane,
+                            onPick = { lane = it },
+                        )
+                    }
+                    if (shownJobs.isEmpty()) {
+                        item(key = "jobs-board-empty") {
+                            Text(
+                                com.jarvis.client.net.TaskBoard.EMPTY_LANE,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid,
+                            )
+                        }
+                    }
+                }
+                items(shownJobs, key = { "j-" + it.id }) { job ->
                     Plate {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -481,4 +511,42 @@ private fun Action(
             .background(shade.copy(alpha = 0.12f), RoundedCornerShape(8.dp))
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )
+}
+
+/**
+ * The task board's lanes (2026-12-19, net/TaskBoard.kt): one button per lane
+ * with its count, the chosen one marked, and a second tap shows all again.
+ */
+@Composable
+private fun TaskBoardLanes(
+    counts: Map<com.jarvis.client.net.TaskBoard.Lane, Int>,
+    lane: com.jarvis.client.net.TaskBoard.Lane?,
+    onPick: (com.jarvis.client.net.TaskBoard.Lane?) -> Unit,
+) {
+    val chrome = LocalChrome.current
+    val accent = com.jarvis.client.ui.theme.LocalAccent.current
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        modifier = Modifier.semantics { contentDescription = "Task board" },
+    ) {
+        for (l in com.jarvis.client.net.TaskBoard.Lane.entries) {
+            val chosen = l == lane
+            val ink = when {
+                chosen -> accent
+                l == com.jarvis.client.net.TaskBoard.Lane.NEEDS -> chrome.warnInk
+                else -> chrome.textMid
+            }
+            Text(
+                com.jarvis.client.net.TaskBoard.label(l, counts),
+                style = MaterialTheme.typography.labelMedium,
+                color = ink,
+                modifier = Modifier
+                    .semantics { selected = chosen }
+                    .pressable { onPick(if (chosen) null else l) }
+                    .border(1.dp, if (chosen) accent else chrome.hairline, RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+    }
 }

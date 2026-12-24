@@ -358,7 +358,7 @@
    "action": "retry",
    "button": "Try again",
    "fix": "Try again in a moment. If it keeps happening, restart Ollama on the PC.",
-   "says": "Jarvis took too long to answer."
+   "says": "Atlas took too long to answer."
   },
   "token_wrong": {
    "action": "connection",
@@ -667,6 +667,43 @@
   "spoken": "Spoken answers stay short and easy to listen to either way.",
   "sync_voice_with_personality": true,
   "title": "How Jarvis talks",
+  "touches": [
+   {
+    "default": true,
+    "detail": "Short messages get short answers, and casual ones get casual replies. Wording only. On by default.",
+    "id": "match_style",
+    "on": true,
+    "title": "Match my style"
+   },
+   {
+    "default": true,
+    "detail": "Gentler and shorter late at night, quicker in the morning, and extra short when you talk. Wording only. On by default.",
+    "id": "read_moment",
+    "on": true,
+    "title": "Read the moment"
+   },
+   {
+    "default": true,
+    "detail": "When you start a new chat, one line offers to reopen your last chat. Nothing else changes. On by default.",
+    "id": "pick_up",
+    "on": true,
+    "title": "Offer to pick up where we left off"
+   },
+   {
+    "default": true,
+    "detail": "Say an answer was too long, too short, too formal or too jokey, and Atlas adjusts its wording from then on and tells you once. Say \"undo\" to put it back. On by default.",
+    "id": "learn_corrections",
+    "on": true,
+    "title": "Adjust my wording when I correct it"
+   },
+   {
+    "default": true,
+    "detail": "Mention something coming up, like an interview on Thursday, and afterwards Atlas asks once how it went. Never health, money or private matters. On by default.",
+    "id": "follow_through",
+    "on": true,
+    "title": "Ask how things went"
+   }
+  ],
   "user_personalities": [],
   "voice_sync": true
  },

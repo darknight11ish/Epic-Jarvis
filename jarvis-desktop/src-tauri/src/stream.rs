@@ -129,6 +129,14 @@ pub struct LinkState {
     /// this one field, so they cannot disagree.
     #[serde(default)]
     pub lockdown: bool,
+    /// Trusted mode (backend jarvis_trusted.py, 2026-12-23): the bar's line
+    /// while it is on, "" otherwise. From `trusted` in `/api/asks_first` at
+    /// connect, then the `trusted` event. The PC writes the words.
+    #[serde(default)]
+    pub trusted: String,
+    /// The summary of the last window that ended, "" if none.
+    #[serde(default)]
+    pub trusted_ended: String,
 }
 
 impl Default for LinkState {
@@ -149,6 +157,8 @@ impl Default for LinkState {
             attention: crate::attention::Attention::default(),
             error: None,
             lockdown: false,
+            trusted: String::new(),
+            trusted_ended: String::new(),
         }
     }
 }
@@ -223,6 +233,9 @@ fn same_link(a: &LinkState, b: &LinkState) -> bool {
         && a.approvals == b.approvals
         && a.attention == b.attention
         && a.error == b.error
+        && a.lockdown == b.lockdown
+        && a.trusted == b.trusted
+        && a.trusted_ended == b.trusted_ended
 }
 
 // ---------------------------------------------------------------------------
@@ -844,6 +857,15 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
             }
         }
 
+        // Trusted mode opened, acted or ended (backend jarvis_trusted.py).
+        "trusted" => {
+            let (line, ended) = trusted_words(&event.data);
+            publish_link(app, |link| {
+                link.trusted = line;
+                link.trusted_ended = ended;
+            });
+        }
+
         // A deep question finished (backend/big-model.patch): `{"id",
         // "state": "done"|"failed"}` and nothing else - never the question or
         // the answer. Nothing here reads anything for it: the only window
@@ -951,6 +973,13 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
             tauri::async_runtime::spawn(toast_job_done(app.clone(), event.data.clone()));
         }
 
+        // An answer ended with things to pick from (backend
+        // jarvis_face_extras.py `choice_waiting`, 2026-12-22): only how many.
+        // Told while no window of this app is in front, and never at night.
+        "choice" if event.data["state"].as_str() == Some("waiting") => {
+            toast_choice(app, event.data["n"].as_u64().unwrap_or(0));
+        }
+
         // A Live errand ended (backend jarvis_live_errands.py, 2026-12-19):
         // `{"id", "state", "device"}` - never the question or the answer. One
         // asked on THIS PC is told here when Live is no longer on here (the
@@ -983,6 +1012,13 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
         // row, the bar's strip) follows it (look.rs). Fanned out below too.
         "screen_watch" => crate::look::on_event(app, &event.data),
 
+        // "Show me where to click" (backend jarvis_show_where.py, 2026-12-13):
+        // `{"state": "show", "x", "y", "w", "h", "seconds"}` or `{"state":
+        // "clear"}` - screen pixels and a count, never a word. A frame that
+        // clicks go through is drawn there and goes by itself (show_where.rs).
+        // Nothing is pressed. Fanned out below too.
+        "show_where" => crate::show_where::on_event(app, &event.data),
+
         // A captcha or sign-in page is waiting for the owner (backend jarvis_handoff.py).
         // Shows a toast telling the owner which site needs them ("{site} needs you"),
         // or generic words under App lock.
@@ -995,6 +1031,8 @@ async fn dispatch(app: &AppHandle, base: &str, event: Event) {
         // and the surface that renders one owns what it means.
         _ => {}
     }
+
+    crate::hangout::note_event(&event.name, &event.data);
 
     let frame = serde_json::json!({
         "kind": event.name,
@@ -1036,6 +1074,26 @@ async fn toast_handoff(app: AppHandle, data: serde_json::Value) {
         )
     };
     crate::commands::notify(&app, &title, &body);
+}
+
+/// "Atlas has a question for you": the owner asked for one when a multiple
+/// choice waits (2026-12-22; "Tell me when a choice is waiting"). The PC never
+/// says what is asked, so neither can this.
+fn toast_choice(app: &AppHandle, n: u64) {
+    if app
+        .webview_windows()
+        .values()
+        .any(|w| w.is_focused().unwrap_or(false))
+        || !crate::notifications::may_post(app, crate::notifications::Kind::Choice)
+    {
+        return;
+    }
+    let body = if n > 1 {
+        format!("{n} things to pick from. Open Atlas to answer.")
+    } else {
+        "Open Atlas to answer.".to_string()
+    };
+    crate::commands::notify(app, "Atlas has a question for you", &body);
 }
 
 /// Tells the owner a background job ENDED (backend jarvis_jobs.py, 2026-11-16;
@@ -1203,7 +1261,28 @@ async fn prime_from_version(app: &AppHandle, base: &str) -> bool {
         }
         link.lockdown = lockdown;
     });
+    // Trusted mode may have been opened while this app was away. A PC without
+    // it answers nothing here, and the bar says nothing.
+    let trusted = fetch_json(app, base, "/api/asks_first")
+        .await
+        .map(|view| trusted_words(&view["trusted"]))
+        .unwrap_or_default();
+    publish_link(app, |link| {
+        link.trusted = trusted.0;
+        link.trusted_ended = trusted.1;
+    });
     published
+}
+
+/// The `trusted` event's data (and `trusted` in `/api/asks_first`): the line
+/// shown while the window is open, and the summary of the one that ended.
+pub(crate) fn trusted_words(value: &serde_json::Value) -> (String, String) {
+    let text = |key: &str| value[key].as_str().unwrap_or("").to_string();
+    if value["on"].as_bool() == Some(true) {
+        (text("line"), String::new())
+    } else {
+        (String::new(), text("ended"))
+    }
 }
 
 /// `{"on": bool}` - the `lockdown` event's data, or `capabilities.lockdown`

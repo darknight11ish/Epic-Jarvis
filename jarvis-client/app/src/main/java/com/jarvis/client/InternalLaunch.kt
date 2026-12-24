@@ -51,7 +51,7 @@ object InternalLaunch {
     private const val KEY = "proof"
 
     /** What MainActivity should do with a Live/handoff intent. */
-    enum class Launch { IGNORE, OPEN_LIVE_SCREEN, START_LIVE, RESUME_LIVE, OPEN_HANDOFF }
+    enum class Launch { IGNORE, OPEN_LIVE_SCREEN, HEADSET_PRESS, START_LIVE, RESUME_LIVE, OPEN_HANDOFF, UPDATE_PHONE }
 
     /** True only if [presented] is non-empty and equals [expected] (compared in constant time). */
     fun proves(presented: String?, expected: String?): Boolean {
@@ -73,11 +73,17 @@ object InternalLaunch {
         val ok = proves(presented, expected)
         return when (action) {
             MainActivity.ACTION_OPEN_LIVE -> Launch.OPEN_LIVE_SCREEN
+            // A headset's voice-command press. Any app can send it, so this
+            // alone never starts the mic: MainActivity checks the owner's
+            // switch and voice/HeadsetStart.kt, and otherwise only shows the
+            // screen. A re-created activity is not a new press.
+            Intent.ACTION_VOICE_COMMAND -> if (fresh) Launch.HEADSET_PRESS else Launch.OPEN_LIVE_SCREEN
             MainActivity.ACTION_START_LIVE ->
                 if (ok && fresh) Launch.START_LIVE else Launch.OPEN_LIVE_SCREEN
             MainActivity.ACTION_RESUME_LIVE ->
                 if (ok && fresh) Launch.RESUME_LIVE else Launch.OPEN_LIVE_SCREEN
             MainActivity.ACTION_OPEN_HANDOFF -> if (ok) Launch.OPEN_HANDOFF else Launch.IGNORE
+            MainActivity.ACTION_UPDATE_PHONE -> if (ok && fresh) Launch.UPDATE_PHONE else Launch.IGNORE
             else -> Launch.IGNORE
         }
     }

@@ -56,12 +56,10 @@ object JarvisWidgets {
             "and up to four buttons, from a fixed menu. You see the preview first, and nothing is added " +
             "until you tap Add. Delete removes one at once."
     const val PHONE_HINT =
-        "For example: \"my next 3 reminders, my to-do count and a 10-minute timer button\". You can " +
-            "also say \"make me a widget showing ...\" to Atlas, or ask for an arrangement like " +
-            "\"put my reminders at the top\" or \"make the count big\". Then give it a home-screen " +
-            "slot below and tap \"Put it on my home screen\". If your home screen will not add a " +
-            "widget by itself, touch and hold it, choose Widgets, then Atlas, then " +
-            "\"Atlas widget 1\", \"2\", \"3\", \"4\", \"5\" or \"6\"."
+        "Try \"my next 3 reminders and a 10-minute timer button\". Then pick a slot " +
+        "below and tap \"Put it on my home screen\". If that does nothing, touch and " +
+        "hold the home screen, choose Widgets, then Atlas, then " +
+        "\"Atlas widget 1\" to \"6\"."
     const val EMPTY = "No widgets yet."
     const val MISSING = "Your PC's Atlas cannot make widgets yet - run apply-patches.ps1 on the PC."
     const val PREVIEW_TITLE = "Preview - not added yet"
@@ -83,11 +81,9 @@ object JarvisWidgets {
     const val SLOTS_TITLE = "On your home screen"
     const val NOTHING = "Nothing"
     const val SLOT_NOTE =
-        "The home screen can be seen without unlocking Atlas: with App lock or \"Hide memory lists " +
-            "and chat history\" on, a home-screen widget shows counts but not the words of your " +
-            "reminders, to-do items or what is playing. With App lock on, its buttons only open " +
-            "Atlas, which asks you to unlock it first - except Stop everything. Nothing but " +
-            "Stop everything works while the connection is catching up."
+        "Anyone can see your home screen. With App lock or hidden lists on, widgets " +
+        "show counts, not words. With App lock on, buttons only open Atlas, except " +
+        "Stop everything."
 
     /**
      * "Put it on my home screen" (2026-10-30). The owner asked to build a
@@ -190,12 +186,12 @@ object JarvisWidgets {
      *  measured on the PC (backend/test_widgets.py), not eyeballed here. */
     val ACCENTS = listOf(
         Accent("cyan", "Cyan", "#63F7FF"),
-        Accent("sky", "Sky", "#8CC9FF"),
-        Accent("violet", "Violet", "#BFA6FF"),
-        Accent("pink", "Pink", "#FF93C7"),
-        Accent("amber", "Amber", "#FFC661"),
-        Accent("lime", "Lime", "#B9E86B"),
-        Accent("orange", "Orange", "#FF9E5C"),
+        Accent("sky", "Sky", "#8FBBE3"),
+        Accent("violet", "Violet", "#ADA6E3"),
+        Accent("pink", "Pink", "#D49BC2"),
+        Accent("amber", "Amber", "#C4B492"),
+        Accent("lime", "Lime", "#A8CA8F"),
+        Accent("orange", "Orange", "#CEA286"),
         Accent("mono", "Mono", "#E6EEF7"),
     )
 

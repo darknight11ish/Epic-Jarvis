@@ -468,8 +468,13 @@ class PipTest {
         // the app is left - the owner's "it should continue the read outloud" -
         // which is its own feature and its own pull request. A PiP window still
         // keeps nothing alive that was not already alive.
+        //
+        // NINE since 2026-12-22: the APPLE-WATCH-BRIDGE's `WatchReceiverService`
+        // ("specialUse") holds the receiver's port open while its own switch,
+        // off by default, is on. Not this feature either; back to eight if the
+        // bridge is removed (docs/APPLE-WATCH-BRIDGE.md).
         assertEquals("a service gained or lost a foregroundServiceType",
-            8, Regex("foregroundServiceType=").findAll(manifest).count())
+            9, Regex("foregroundServiceType=").findAll(manifest).count())
         // And the sixth really is the recorder, not a second microphone for
         // the window: it is declared with the microphone type and the window
         // is not mentioned beside it.
@@ -524,9 +529,10 @@ class PipTest {
         assertTrue("the overlay does not watch the PiP window",
             overlay.contains("PipPresence.up"))
         assertTrue("the overlay does not hide while PiP is up",
-            overlay.contains("view?.visibility = View.GONE"))
+            overlay.contains("root.visibility = if (show) View.VISIBLE else View.GONE") &&
+                overlay.contains("val show = !pipUpNow &&"))
         assertTrue("the overlay does not show itself again when PiP ends",
-            overlay.contains("view?.visibility = View.VISIBLE"))
+            overlay.contains("pipUpNow = pipUp"))
         val main = file("jarvis-client/app/src/main/java/com/jarvis/client/MainActivity.kt")
         assertTrue("MainActivity never sets the presence flag",
             main.contains("PipPresence.setUp("))

@@ -192,6 +192,16 @@ def jarvis_turn(text: str) -> dict:
     return {"role": "user", "content": text, "origin": ORIGIN_JARVIS}
 
 
+def _without_passwords(text: str) -> str:
+    """The words the learner reads, with any password, PIN or code taken out,
+    so none can reach a fact or a "remember this?" card."""
+    try:
+        import jarvis_paste_guard
+        return jarvis_paste_guard.guard(text)[0]
+    except Exception:
+        return text
+
+
 def owner_turns(messages: Iterable, origin: str) -> list[dict]:
     """The turns the learner may read: the owner's own words, and only those.
 
@@ -243,7 +253,7 @@ def owner_turns(messages: Iterable, origin: str) -> list[dict]:
         # the model said were not meant for Jarvis - never learned from.
         if live_side_talk(text):
             continue
-        out.append({"role": "user", "content": text})
+        out.append({"role": "user", "content": _without_passwords(text)})
     return out
 
 
@@ -1208,6 +1218,24 @@ def resolve_target(f: dict, replaces, store) -> Optional[dict]:
     return None
 
 
+def follow_chat_lane(extract) -> None:
+    """Point the learner's model address at the lane chat is using now.
+
+    The learner read OLLAMA_URL once, at start. With a pooled preset applied the
+    model lives on port 11450, so every pass "reached no model" and nothing was
+    learned (field test 2026-12-23). The first address is remembered, so the
+    learner goes back to it when the pooled lane goes. Never raises."""
+    try:
+        import jarvis_presets
+        base = getattr(extract, "_BASE_OLLAMA", None) or extract.OLLAMA
+        url = jarvis_presets.active_chat_url(base)
+        if url and url.startswith(("http://127.0.0.1:", "http://localhost:")):
+            extract._BASE_OLLAMA = base
+            extract.OLLAMA = url
+    except Exception:                                   # noqa: BLE001
+        pass
+
+
 def propose(extract, messages, llm, *, source: str = "conversation",
             when=None, store=None):
     """extract.propose(), dated to the conversation, with the prompt additions.
@@ -1215,7 +1243,19 @@ def propose(extract, messages, llm, *, source: str = "conversation",
     With the second graphics card's "Learning in the background" switch on
     and working, the model calls go there instead (jarvis_second_card.
     learning_llm - a loopback address, 127.0.0.1:11435). Otherwise, and if
-    that module is not installed, `llm` is used exactly as before."""
+    that module is not installed, `llm` is used exactly as before.
+
+    A plain correction already made at once (jarvis_memory_fix.quick) is left
+    out, so it is not learned a second time - or put back after an Undo."""
+    try:
+        import jarvis_memory_fix
+        messages = [m for m in messages or []
+                    if not (isinstance(m, dict) and jarvis_memory_fix.was_taken(m.get("content")))]
+        if not messages:
+            return []
+    except Exception:
+        pass
+    follow_chat_lane(extract)
     try:
         import jarvis_second_card
         llm = jarvis_second_card.learning_llm(llm)

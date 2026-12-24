@@ -554,7 +554,8 @@ def t_the_phone_may_approve_it_and_the_pc_still_asks_windows_hello():
               "loosen_what_asks_first", "restore_backup", "pair_device",
               "unretire_shared_key", "register_approval_key",
               "handoff_keep_offering", "handoff_bring_to_front",
-              "product_check", "change_approval_policy", "github_mode"]),
+              "product_check", "change_approval_policy", "github_mode",
+              "github_trusted_mode"]),
           sorted(OC.PC_ONLY_ACTIONS))
 
     row = _update_card_row()
@@ -574,51 +575,37 @@ def t_the_phone_may_approve_it_and_the_pc_still_asks_windows_hello():
           and got[1].get("error") ==
           __import__("jarvis_devices").SIGN_WORDS["no_approval_key"], got)
 
-    # On the PC the same card still asks Windows Hello - no Windows Hello is a
-    # refusal, not a pass.
+    # On the PC the card alone approves it (the owner, 2026-12-24: "Card only,
+    # no Hello"): no prompt is raised, so none can fail.
+    asked = []
+    _fresh_stamps()
+    OC.set_verifier(lambda message, seconds: asked.append(message) or OC.UNAVAILABLE)
+    try:
+        got = OC.approve_check({"id": "c1"}, peer="127.0.0.1",
+                               pending=lambda: [row], own=())
+    finally:
+        OC.set_verifier(None)
+    check("on the PC the card alone approves it, with no Windows Hello",
+          got is None and asked == [], (got, asked))
+
+    # A rushed card keeps the check, and no Windows Hello is a refusal.
     _fresh_stamps()
     OC.set_verifier(lambda message, seconds: OC.UNAVAILABLE)
     try:
         got = OC.approve_check({"id": "c1"}, peer="127.0.0.1",
-                               pending=lambda: [row], own=())
+                               pending=lambda: [dict(row, raised=True)], own=())
     finally:
         OC.set_verifier(None)
-    check("the PC refuses it when Windows Hello is not set up (403)",
-          got is not None and got[0] == 403
-          and got[1].get("owner_check") == "not_set_up", got)
-
-    _fresh_stamps()
-    OC.set_verifier(lambda message, seconds: OC.CANCELLED_)
-    try:
-        got = OC.approve_check({"id": "c1"}, peer="127.0.0.1",
-                               pending=lambda: [row], own=())
-    finally:
-        OC.set_verifier(None)
-    check("the PC refuses it when the Hello prompt is dismissed (403)",
-          got is not None and got[0] == 403
-          and got[1].get("owner_check") == "cancelled", got)
-
-    _fresh_stamps()
-    OC.set_verifier(lambda message, seconds: OC.CONFIRMED)
-    try:
-        got = OC.approve_check({"id": "c1"}, peer="127.0.0.1",
-                               pending=lambda: [row], own=())
-        stamped = OC.take_stamp("c1", U.ACTION)
-    finally:
-        OC.set_verifier(None)
-    check("on the PC, Windows Hello confirmed is what approves it",
-          got is None and stamped is True, (got, stamped))
+    check("a rushed update card is still refused without Windows Hello (403)",
+          got is not None and got[0] == 403, got)
 
 
 def _update_card_row() -> dict:
     """The `/api/pending` row the gate sends for this action, as it sends it.
 
-    The risk half is read from the PUBLISHED BASE rather than typed here: the
-    action has no `_RISK` row today, so the gate gives it its worst case
-    (`_UNKNOWN_RISK`: permanent and outbound, `classified` False), and if a
-    later change gives it a row this helper follows that instead of pinning a
-    wart. What the suite then asserts is the invariant either way: the row is
-    RISKY, and a swipe cannot decide it.
+    The risk half is read from the PUBLISHED BASE rather than typed here: its
+    `_RISK` row (permanent, outbound). The invariant: the row is RISKY, and a
+    swipe cannot decide it.
     """
     text = BASE_GATE.read_text(encoding="utf-8")
     found = re.search(r'"desktop_update"\s*:\s*\("(yes|no)",\s*"(local|outbound)"',

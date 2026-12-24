@@ -78,6 +78,7 @@ has one exact sentence to reword and the fixed phrases have one to say as-is.
 """
 from __future__ import annotations
 
+import functools
 import re
 
 from typing import Optional
@@ -229,8 +230,13 @@ def display_title(row: dict) -> str:
 # --------------------------------------------------------------------------
 
 def _norm(text) -> str:
+    return _norm_str(str(text or ""))
+
+
+@functools.lru_cache(maxsize=65536)
+def _norm_str(text: str) -> str:
     """Lower case, punctuation to spaces, collapsed, leading articles gone."""
-    out = "".join(c if (c.isalnum() or c.isspace()) else " " for c in str(text or "").lower())
+    out = "".join(c if (c.isalnum() or c.isspace()) else " " for c in text.lower())
     words = out.split()
     while words and words[0] in _LEAD:
         words = words[1:]
@@ -523,11 +529,39 @@ def _read_chat_tidy(which):
     return (M.continue_on() if which == "continue" else M.tidy_on()) is True
 
 
+def _read_offers(which):
+    """The two things Atlas may bring up by itself (2026-12-24,
+    jarvis_offers.py): on unless the file says off; a damaged file reads as off,
+    which is also what Atlas does with one."""
+    import jarvis_offers as M
+    return M.is_on(which) is True
+
+def _read_call_recording(key):
+    """One of call recording's three switches (2026-12-12, jarvis_call_notes.py),
+    read the same way its routes read it: a damaged choices file reads as never
+    changed, so it can never teach this answer that recording is on."""
+    import jarvis_call_notes as M
+    return M.choice_state(key) is True
+
+def _read_checkin_list():
+    """The check-in list's one switch (2026-12-12). Read from the module itself:
+    off unless the file says a JSON true, so a damaged file reads as off."""
+    import jarvis_checkin_list as M
+    return M.enabled() is True
+
+
 def _read_timeline(source):
     """One timeline source's switch (2026-12-11, jarvis_timeline.py). Off unless
     the file says true; a damaged file reads as everything off."""
     import jarvis_timeline as M
     return M.switches().get(source) is True
+
+
+def _read_hands_off():
+    """"Hands off, you take over" (2026-12-19). OFF unless the file says true -
+    the module's own default, so this answer cannot disagree with a job."""
+    import jarvis_hands_off as M
+    return M.enabled()
 
 
 def _read_smart(key):
@@ -536,6 +570,38 @@ def _read_smart(key):
     never to a guess."""
     import jarvis_smart_memory as M
     return M.enabled(key) is True
+def _read_show_where():
+    """"Show me where to click" (2026-12-13). ON unless the file says false -
+    the module's own default, so this answer cannot disagree with a request."""
+    import jarvis_show_where as M
+    return M.enabled()
+
+
+def _read_coaching_paused():
+    """The coaching pause (2026-12-12, jarvis_coaching.py): True while every
+    habit and goal nudge is paused. A damaged file reads as not paused."""
+    import jarvis_coaching as M
+    return M.paused() is True
+
+def _read_search_everywhere(source):
+    """One of search everywhere's four places (2026-12-13). ON unless the file
+    says false - the module's own default, so this answer cannot disagree with
+    what a search actually reads."""
+    import jarvis_search_everywhere as M
+    return M.source_on(source)
+
+def _read_routines():
+    """"Run routines by name" (2026-12-13). ON unless the file says false -
+    the module's own default, so this answer cannot disagree with a run."""
+    import jarvis_routines as M
+    return M.enabled()
+
+
+def _read_chat_fullness():
+    """"Show how full the chat is" (2026-12-13). ON unless the file says false -
+    the module's own default."""
+    import jarvis_chat_fullness as M
+    return M.enabled()
 
 
 def _read_antislop():
@@ -550,7 +616,7 @@ def _read_antislop():
 
 
 def _read_jarvis_calendar():
-    """The Jarvis calendar's switch (2026-10-29): ON when no file says otherwise.
+    """The Atlas calendar's switch (2026-10-29): ON when no file says otherwise.
 
     Read from the module itself. A damaged settings file reads OFF there (with
     a reason the route carries), which is the safe direction for "is it on?".
@@ -572,6 +638,11 @@ def _read_lights_without_card():
 def _read_search(flag: str):
     import jarvis_search as M
     return M.settings().get(flag) is True
+
+
+def _read_live_wake_alone():
+    import jarvis_live as LV
+    return bool(LV.wake_alone_starts())
 
 
 def _read_notify(flag: str):
@@ -627,6 +698,31 @@ def _read_briefing_senders():
 def _read_humor():
     import jarvis_manner as M
     return M.view().get("humor") is True
+
+
+def _read_match_style():
+    import jarvis_manner as M
+    return M.touch_enabled("match_style") is True
+
+
+def _read_read_moment():
+    import jarvis_manner as M
+    return M.touch_enabled("read_moment") is True
+
+
+def _read_pick_up():
+    import jarvis_manner as M
+    return M.touch_enabled("pick_up") is True
+
+
+def _read_learn_corrections():
+    import jarvis_manner as M
+    return M.touch_enabled("learn_corrections") is True
+
+
+def _read_follow_through():
+    import jarvis_manner as M
+    return M.touch_enabled("follow_through") is True
 
 
 def _read_voice_follows_face():
@@ -751,6 +847,7 @@ def _read_second_card_suggest(signal: str):
 #: switch is added to that table without a reader here, so "is it on?" can
 #: never silently answer for only some of the switches.
 STATE_READERS = {
+    "chat_fullness_line": _read_chat_fullness,
     "background_learning": lambda: _read_auto_learn("auto"),
     "learn_sensitive_topics": lambda: _read_auto_learn("auto_sensitive"),
     # 2026-11-02: "Save facts even when Jarvis had to reword them".
@@ -765,8 +862,28 @@ STATE_READERS = {
     "timeline_chats": lambda: _read_timeline("chats"),
     "timeline_habits": lambda: _read_timeline("habits"),
     "timeline_mood": lambda: _read_timeline("mood"),
+    "hands_off_enabled": _read_hands_off,
+
+    "show_where_enabled": _read_show_where,
     "chat_continue_suggestions": lambda: _read_chat_tidy("continue"),
     "chat_tidy_weekly": lambda: _read_chat_tidy("weekly"),
+    "feature_questions": lambda: _read_offers("questions"),
+    "tool_ideas": lambda: _read_offers("ideas"),
+
+    "call_recording": lambda: _read_call_recording("enabled"),
+    "call_recording_keep_audio": lambda: _read_call_recording("keep_audio"),
+    "call_recording_consent": lambda: _read_call_recording("consent_handled"),
+
+    "coaching_paused": _read_coaching_paused,
+
+    "checkin_list": _read_checkin_list,
+
+    "search_everywhere_chats": lambda: _read_search_everywhere("chats"),
+    "search_everywhere_facts": lambda: _read_search_everywhere("facts"),
+    "search_everywhere_files": lambda: _read_search_everywhere("files"),
+    "search_everywhere_notes": lambda: _read_search_everywhere("notes"),
+
+    "routines_enabled": _read_routines,
     "talk_to_type": _read_talk_to_type,
     "antislop": _read_antislop,
     "skip_questions": lambda: _read_smart("skip_questions"),
@@ -777,6 +894,7 @@ STATE_READERS = {
     "jarvis_calendar": _read_jarvis_calendar,
     "ask_before_every_search": lambda: _read_search("ask_every_time"),
     "web_search": lambda: _read_search("enabled"),
+    "web_archive": lambda: _read_search("archive"),
     "smartwatch_notifications": _read_watch_notify,
     "phone_notifications": _read_phone_notifications,
     "screen_picture": _read_screen_picture,
@@ -798,7 +916,26 @@ STATE_READERS = {
     "pc_quiet_hours": lambda: _read_notify("notif_quiet_enabled"),
     # The shorter tool list's switch (2026-12-13), read through its limits row.
     "full_tool_list": lambda: _read_notify("tools_full_list_fallback"),
+    # Model auto-pick (2026-12-13), read through its own limits rows.
+    "model_switch_every_time": lambda: _read_notify("model_pick_every_time"),
+
+    # A plain "Hey Atlas" starts Atlas Live (2026-12-13): the reader the wake
+    # path itself uses, so the answer is the value Atlas acts on.
+    "live_wake_alone_starts": _read_live_wake_alone,
+    # "Search, then book" (2026-12-20), read through its limits row.
+    "forms_after_search": lambda: _read_notify("web_book_after_search"),
+    "website_logins": lambda: _read_notify("web_site_logins"),
+    "auto_tools": lambda: _read_notify("web_auto_tools"),
+    "live_view": lambda: _read_notify("web_live_view"),
+    "background_web_jobs": lambda: _read_notify("web_background"),
+    "pay_saved_card": lambda: _read_notify("web_pay_saved_card"),
+    "keep_next_model_ready": lambda: _read_notify("swap_warm"),
     "humor": _read_humor,
+    "match_style": _read_match_style,
+    "read_moment": _read_read_moment,
+    "pick_up": _read_pick_up,
+    "learn_corrections": _read_learn_corrections,
+    "follow_through": _read_follow_through,
     "voice_follows_face": _read_voice_follows_face,
     "better_voice": _read_better_voice,
     # The universal-control pass (2026-10-22). One entry per switch added to
@@ -866,7 +1003,8 @@ def _registry():
 #: must still name one switch afterwards - `test_feature_guide.py` checks both,
 #: so the entry cannot quietly remove a row's only control.
 SECTION_MATES_NOT_THIS_FEATURE = {
-    "anti-slop": ("humor",),
+    "anti-slop": ("humor", "match_style", "read_moment", "pick_up",
+                  "learn_corrections", "follow_through"),
     # Smart memory (2026-12-13): its block sits inside the Learning card, so the
     # section link finds the three learning switches; they are memory-learning's.
     "smart-memory": ("background_learning", "learn_sensitive_topics",
@@ -2990,6 +3128,16 @@ def tool_result(words) -> dict:
     got = find(text, loose=True)
     if got["kind"] == "group":
         return list_features(text)
+    if got["kind"] != "feature":
+        # Not a feature: a face, theme, screen or whole kind of thing
+        # (jarvis_self_catalogue, 2026-12-21).
+        try:
+            import jarvis_self_catalogue as SC
+            listed = SC.tool_lookup(text)
+        except Exception:                   # noqa: BLE001 - an older PC
+            listed = None
+        if listed:
+            return listed
     return explain(text)
 
 # --------------------------------------------------------------------------
@@ -3019,6 +3167,10 @@ ADJUST_SECTIONS = {
     "animal-options": (("keep the animal still", "switch"),
                        ("turn on the sun and moon", "switch"),
                        ("use home assistant for the weather", "choice")),
+    # The Face studio (2026-12-22) opens from the Appearance card.
+    "appearance-card": (("put on a beanie", "choice"),
+                        ("change the background to the beach", "choice"),
+                        ("turn off holiday looks", "switch")),
     "menu-visibility": (("hide the brain menu", "menu"),),
     "handoff": (("set the captcha hand-off to patient", "choice"),),
     "handoff-front": (("bring the captcha window to the front", "choice"),),
@@ -3139,6 +3291,7 @@ NO_COMMAND_REASON = {
     "watch-with-me": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "photo-reminder": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "live-camera": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
+    "watch-together": ("not-a-setting", "Started by asking or from its own block, one video at a time. Its switches (following at all, the face reacting, looking at the screen) are on that block in both apps and change by asking.", "none-needed"),
     "quiz": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "decks": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     "notes-write": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
@@ -3241,12 +3394,9 @@ NO_COMMAND_REASON = {
     # (control_phone is opt-in in [tools].enabled, and the model switch is the
     # models row's).
     "phone-apps": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
-    # Recording a call (2026-11-04): an action the phone starts and this PC
-    # finishes - there is no in-app switch to turn on (it is a hand edit of
-    # [call_recording] enabled, the same shape github_search and shell_exec
-    # use), and every rule it has is carried by its own approval card and by
-    # the two chat sentences. Hence not-a-setting, not a missing control.
-    "call-recording": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
+    # Recording a call LEFT this table on 2026-12-12: its three switches (on,
+    # keep the sound, "I get everyone's consent myself") joined the registry,
+    # each ON through ONE card and OFF at once, so it is Switchable now.
     "model-knowledge": ('not-a-setting', 'An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.', 'none-needed'),
     # The price radar's row LEFT this table on 2026-11-27: it has a registered
     # BoolSetting and ONE `price_radar_enable` card now, so EXTRA_CONTROLS above
@@ -3291,6 +3441,8 @@ NO_COMMAND_REASON = {
 #: links the catalogue's own row to the real switch keys that exist for it; the
 #: keys are BoolSetting keys from jarvis_settings_registry, checked by the suite.
 EXTRA_CONTROLS = {
+    # Both switches sit on one card with no Settings section of its own (2026-12-24).
+    "speaks-up": ("feature_questions", "tool_ideas"),
     # "Write like me" is enabled by its own voices control (POST
     # /api/voiceprint/enabled), not by a Settings toggle row.
     "write-like-me": ("write_like_me",),
@@ -3342,6 +3494,10 @@ EXTRA_CONTROLS = {
     # drawn as their own block in the Learning card on both apps.
     "smart-memory": ("skip_questions", "worth_cards", "quiet_recall",
                      "fade_unused", "merge_repeats"),
+    # Call recording's three switches (2026-12-12): ON is ONE card each, OFF is
+    # at once; the row names the sentences in its `where`.
+    "call-recording": ("call_recording", "call_recording_keep_audio",
+                       "call_recording_consent"),
 }
 
 #: Features that ARE command-controllable but have NO desktop Settings control
@@ -3364,7 +3520,7 @@ EXTRA_CONTROLS = {
 #: backend/test_feature_guide.py) so the next real gap is recorded in the one
 #: place the matrix reads, rather than being noticed by nobody.
 #:
-#: 2026-10-30: the Jarvis calendar's gap is CLOSED, not forgotten. Its typed
+#: 2026-10-30: the Atlas calendar's gap is CLOSED, not forgotten. Its typed
 #: switch, its four routes and now BOTH Settings halves are real: the phone's
 #: row since 2026-10-29 (CalendarSettingsPlate.kt) and the desktop's "Jarvis
 #: Calendar" card since 2026-10-30 (settings.html + src/calendar-settings.js,
@@ -3396,6 +3552,13 @@ SETTINGS_GAPS = {
                         "reason": ("The typed switch is real, but neither app draws a "
                                    "vault-organizer control yet - the next slice adds "
                                    "it to Settings on both apps.")},
+    # Call recording's three switches (2026-12-12): the same state.
+    "call-recording": {"controls": ("call_recording", "call_recording_keep_audio",
+                                    "call_recording_consent"),
+                       "desktop": "setup-ui", "phone": "setup-ui",
+                       "reason": ("The typed switches are real, but neither app draws a "
+                                  "call-recording control yet - a later slice adds "
+                                  "them to Settings on both apps.")},
 }
 
 #: Feature ids whose ADJUST phrase does not sit behind a `settings.<id>` cover
@@ -3412,6 +3575,7 @@ EXTRA_ADJUST = {
     # ("faces"), not a Settings section, so the place the typed control sits
     # in has to be named here (2026-10-26).
     "faces": ("appearance-card",),
+    "face-studio": ("appearance-card",),
     # The VoiceStudio row's `covers` is empty: the Settings card it lives on is
     # named by SECTIONS ("voicestudio"), not by a covers token, so the place the
     # typed switch sits in has to be named here (2026-11-13).
@@ -3485,6 +3649,8 @@ OWN_CONTROLS = {
     # Red Panda" (control_set) and "use the Orbit face" (settings_choice). The
     # key is the one thing both intents carry, so a phrase that names a
     # DIFFERENT choice cannot be counted as this row's own.
+    "speaks-up": (("feature_questions", "tool_ideas"), ("settings_bool",), {}),
+    "face-studio": ((), ("face_extra", "face_color"), {}),
     "faces": (("face",), ("control_set", "settings_choice"), {}),
     "focus-presets": (("focus_preset",), ("control_set",), {}),
     "home-status": ((), ("settings_asks_first",), {"settings_asks_first": {"home_read"}}),
@@ -3496,7 +3662,7 @@ OWN_CONTROLS = {
     "reach": ((), ("settings_tool",), {}),
     "topics": ((), ("topic_mode",), {}),
     "weather-sky": ((), ("animal_switch", "animal_sky", "animal_weather"), {}),
-    "web-search": (("web_search",), ("search_use", "settings_bool"), {}),
+    "web-search": (("web_search", "web_archive"), ("search_use", "settings_bool"), {}),
     "what-asks-first": ((), ("settings_asks_first",), {}),
     "write-like-me": (("write_like_me",), ("settings_bool",), {}),
     "talk-to-type": (("talk_to_type",), ("settings_bool",), {}),
@@ -3505,7 +3671,7 @@ OWN_CONTROLS = {
     # but the typed sentence "turn on/off the wake word" really changes it, and
     # it is this row's own control (`settings_wake_word`), not a section-mate's.
     "wake-word": ((), ("settings_wake_word",), {}),
-    # The Jarvis calendar (2026-10-29): its typed switch is its own control,
+    # The Atlas calendar (2026-10-29): its typed switch is its own control,
     # linked by EXTRA_CONTROLS because no Settings card draws it yet.
     "jarvis-calendar": (("jarvis_calendar",), ("settings_bool",), {}),
     "look-at-this": (("screen_picture",), ("feature_switch",), {}),
@@ -3638,7 +3804,10 @@ def _quick_intent(phrase: str) -> Optional[str]:
 SETTINGS_ROW_IDS = {"protected-items": "protection",
                     # 2026-10-31: the same shape for the send-file feature - the
                     # section is the surface its Settings row IS, not a setting inside it.
-                    "file-from-pc": "files"}
+                    "file-from-pc": "files",
+                    # 2026-12-23: the same shape for the Docker list - the
+                    # section holds the list, not a setting of this feature.
+                    "docker-containers": "docker"}
 
 
 def _sections_in(row: dict) -> list:
@@ -3900,6 +4069,7 @@ EXAMPLE_PHRASES = {
     "document": "ask about a pdf",
     "documents": "ask about a pdf",
     "quiz": "quiz me on a text",
+    "watch-together": "watch a video with me",
     "decks": "my study decks",
     "notes-write": "write a note for me",
     "pc-help": "why is my pc slow",
@@ -4040,13 +4210,35 @@ CARD_ON_LOOSENING = frozenset({
     # The vault organizer and the timeline's three sources (2026-12-11): ON is
     # ONE approval card, OFF is instant - the module's own request function.
     "vault_organizer", "timeline_chats", "timeline_habits", "timeline_mood",
+    # Call recording's three switches (2026-12-12): ON is ONE change_own_config
+    # card each, OFF is instant - jarvis_call_notes.request_choice.
+    "call_recording", "call_recording_keep_audio", "call_recording_consent",
+
+    # The check-in list (2026-12-12): ON is ONE change_own_config card, OFF is
+    # instant - jarvis_checkin_list.request_enabled.
+    "checkin_list",
 })
 #: ...and the five whose setter says it never asks. `humour` is the row the
 #: semantic read caught: `set_humor` - "At once either way - it changes wording
 #: only." (registry:910-912).
 CARD_FREE_SWITCHES = frozenset({
+    # "Hands off, you take over" (2026-12-19): at once both ways, no card - ON
+    # only adds a way for the owner to stop a job, OFF puts jobs back as before.
+    "hands_off_enabled",
+
+    # "Show how full the chat is" (2026-12-13): at once both ways, no card - it
+    # only shows or hides a line under the chat.
+    "chat_fullness_line",
+    # "Show me where to click" (2026-12-13): at once both ways, no card - it only
+    # reads one window when asked and never clicks.
+    "show_where_enabled",
     "prompt_coach",   # "Neither direction asks" registry:566-568
     "humor",          # "At once either way" registry:910-912
+    "match_style",    # "at once either way - it changes wording only" (2026-12-12)
+    "read_moment",    # "at once either way - it changes wording only" (2026-12-12)
+    "pick_up",        # "at once either way - it only shows or hides a line" (2026-12-12)
+    "learn_corrections",  # "at once either way - it changes wording only" (2026-12-12)
+    "follow_through",  # "at once either way - one gentle line" (2026-12-12)
     "write_like_me",  # "No card either way" registry:976-979
     "pictures",       # "BOTH directions ... neither asks" registry:736-738
     # Smart memory (2026-12-13): jarvis_smart_memory.set_switch raises no card
@@ -4054,15 +4246,36 @@ CARD_FREE_SWITCHES = frozenset({
     "skip_questions", "worth_cards", "quiet_recall", "fade_unused", "merge_repeats",
     "antislop",       # "No card either way - it changes only how an answer is
                       # worded" (the Anti-Slop filter's own setter, 2026-10-28)
-    # The Jarvis calendar's switch hides or shows the owner's own events and
+    # The Atlas calendar's switch hides or shows the owner's own events and
     # keeps every one of them: no card either way (2026-10-29).
     "jarvis_calendar",
     # The checks between briefings (2026-12-13): they read this PC's own to-do
     # list and add quiet lines to the daily list - no card either way.
     "gap_watch",
+    # Which words start Atlas Live, never the owner check that must pass
+    # first: no card either way (2026-12-13).
+    "live_wake_alone_starts",
+
     # The two chat-tidy suggestion switches (2026-12-15): each only adds or
     # removes a suggestion line; every archive is still the owner's own words.
     "chat_continue_suggestions", "chat_tidy_weekly",
+    # The two things Atlas may bring up by itself (2026-12-24): each only adds
+    # or removes an offer.
+    "feature_questions", "tool_ideas",
+
+    # The coaching pause quiets or restores the owner's own habit and goal
+    # nudges and deletes nothing: no card either way (2026-12-12).
+    "coaching_paused",
+
+    # Search everywhere's four places (2026-12-13): "At once in BOTH directions,
+    # no card" - each only narrows or restores which of the owner's own places
+    # one on-screen search reads.
+    "search_everywhere_chats", "search_everywhere_facts",
+    "search_everywhere_files", "search_everywhere_notes",
+
+    # "Run routines by name" (2026-12-13): at once both ways, no card - every
+    # step of a routine keeps its own card when it runs, and OFF deletes nothing.
+    "routines_enabled",
 })
 
 #: The Settings place the owner is sent to for an ability with no switch. The
@@ -4752,3 +4965,32 @@ def heritage_words(part: str) -> str:
 
 def heritage_digests() -> dict:
     return {key: str(row.get("digest") or "") for key, row in HERITAGE.items()}
+
+
+# --------------------------------------------------------------------------
+#   App-kept settings have a typed path (2026-12-20, the settings review)
+# --------------------------------------------------------------------------
+# The review found the guide still telling the owner these could not be changed
+# by asking: picture in picture, interrupting Atlas, the appearance theme and
+# Floating Atlas. Each now has one - an `app_setting` sentence that the app
+# which asked applies itself (jarvis_settings_registry.APP_SETTINGS) - so each
+# is a real adjust path, proven through the real matcher like every other row.
+# Appended at the end so the open pull requests that edit this file do not
+# meet it.
+FEATURE_ADJUST_PHRASES.update({
+    "phone-pip": ("pip-mode", "set picture in picture to the face"),
+    "interrupt": ("voice", "set interrupting atlas to by button only"),
+    "appearance": ("appearance-card", "switch to the light theme"),
+    "phone-floating": ("floating-avatar", "turn on the floating bubble"),
+})
+OWN_CONTROLS.update({
+    "phone-pip": ((), ("app_setting",), {}),
+    "interrupt": ((), ("app_setting",), {}),
+    "appearance": ((), ("app_setting",), {}),
+    "phone-floating": ((), ("app_setting",), {}),
+})
+EXTRA_ADJUST = {**EXTRA_ADJUST, "interrupt": tuple(EXTRA_ADJUST.get("interrupt", ())) + ("voice",)}
+# Their old "no typed path" excuses would now be false (test_feature_guide pins
+# that no excuse covers a controllable feature).
+for _fid in ("phone-pip", "interrupt", "appearance", "phone-floating"):
+    NO_COMMAND_REASON.pop(_fid, None)

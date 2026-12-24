@@ -516,6 +516,9 @@ dependencies {
     // zxing-android-embedded (the old camera API, no longer developed).
     implementation("com.google.zxing:core:3.5.3")
 
+    // APPLE-WATCH-BRIDGE: writes readings into Android's health data store.
+    implementation("androidx.health.connect:connect-client:1.1.0")
+
     testImplementation("junit:junit:4.13.2")
 
     // ONNX Runtime for a desktop JVM, TEST ONLY, the same 1.22.0 as the phone's

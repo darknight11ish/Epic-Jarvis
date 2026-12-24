@@ -106,6 +106,7 @@ TOOL_FIRST_USE: dict = {
     # --- reads only --------------------------------------------------------
     "atlas_abilities": ("read", ""),
     "calculator": ("read", ""),
+    "picture_look": ("read", ""),  # re-reads a picture the owner attached
     "check_records": ("read", ""),
     "coming_up": ("read", ""),
     "conversation_find": ("read", ""),
@@ -132,6 +133,7 @@ TOOL_FIRST_USE: dict = {
     "read_web": ("read", ""),
     "read_web_page": ("read", ""),
     "read_web_pages": ("read", ""),
+    "web_archive": ("read", ""),
     "retirement_whatif": ("read", ""),
     "review_changes": ("read", ""),
     "self_portrait": ("read", ""),
@@ -198,6 +200,7 @@ TOOL_FIRST_USE: dict = {
     "change_setting": ("settings", ""),
     "cloud_escalation": ("settings", ""),
     "github_mode": ("settings", ""),
+    "github_plan": ("act", ""),
     "plugin_switch": ("settings", ""),
     "refresh_abilities": ("settings", ""),
     "setup_quiz": ("settings", ""),

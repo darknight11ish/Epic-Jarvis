@@ -36,12 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.jarvis.client.net.NeedsYouCard
 import com.jarvis.client.ui.parts.pressable
 import com.jarvis.client.ui.theme.LocalChrome
-import com.jarvis.client.ui.theme.LocalGlass
 import com.jarvis.client.ui.theme.LocalRadii
-import com.jarvis.client.ui.theme.glassActive
-import com.jarvis.client.ui.theme.glassCatch
-import com.jarvis.client.ui.theme.glassEdge
-import com.jarvis.client.ui.theme.glassPanel
 
 /**
  * The floating "Atlas needs you" card ([NeedsYouCard] says what it is and what
@@ -62,12 +57,11 @@ fun NeedsYouCardView(
     if (items.isEmpty()) return
     val chrome = LocalChrome.current
     val shape = LocalRadii.current.cardShape
-    val glass = glassActive(chrome, LocalGlass.current)
     var index by remember { mutableIntStateOf(0) }
     if (index >= items.size) index = 0
     val item = items[index]
-    val ground = if (glass) glassPanel(chrome) else chrome.surface1
-    val edge = if (glass) glassEdge(chrome) else chrome.warnInk.copy(alpha = 0.55f)
+    val ground = chrome.surface1
+    val edge = chrome.warnInk.copy(alpha = 0.55f)
     val stacked = items.size > 1
 
     Box(modifier.width(CARD_WIDTH_DP.dp)) {
@@ -111,7 +105,7 @@ fun NeedsYouCardView(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(chrome.warnInk.copy(alpha = if (glass) 0.22f else 0.16f))
+                    .background(chrome.warnInk.copy(alpha = 0.16f))
                     .padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -138,9 +132,6 @@ fun NeedsYouCardView(
                         }),
                     )
                 }
-            }
-            if (glass) {
-                Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp).heightIn(min = 1.dp).background(glassCatch(chrome)))
             }
             // The preview: the card's own words, scrolling inside the card.
             Box {

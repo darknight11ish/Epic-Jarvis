@@ -97,8 +97,27 @@ object CloudOffer {
         return (obj["show_words"] as? JsonPrimitive)?.contentOrNull == "true"
     }
 
-    /** What the card needs for ONE offered question: its exact words, and whether the PC held it. */
-    data class Card(val words: String, val held: Boolean, val sessionKind: String? = null)
+    /**
+     * The QUIET offer (2026-12-12): an easy question the PC answered itself
+     * (`gate: "complexity"`) names, in `offer_if_failed`, the lane the app may
+     * offer IF the local answer then fails its own quick check
+     * ([CloudCheck]). Null on every other gate and on a blank name. Its tap
+     * sends the failed answer back as `local_answer` beside `cloud_yes`, so the
+     * PC re-checks it before anything leaves; `cloud_yes` alone keeps an easy
+     * question on the PC.
+     */
+    fun quietLaneFromHeader(header: String?): String? {
+        if (header.isNullOrBlank()) return null
+        val obj = runCatching { JarvisJson.parseToJsonElement(header.trim()) as? JsonObject }
+            .getOrNull() ?: return null
+        if (obj.str("gate") != "complexity") return null
+        return obj.str("offer_if_failed")?.takeIf { it.isNotBlank() }?.take(80)
+    }
+
+    /** What the card needs for ONE offered question: its exact words, whether
+     *  the PC held it, what a session yes would cover, and whether it is the quiet offer (send the failed
+     *  local answer back with the yes). */
+    data class Card(val words: String, val held: Boolean, val sessionKind: String? = null, val quiet: Boolean = false)
 
     private fun JsonObject.str(key: String): String? =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

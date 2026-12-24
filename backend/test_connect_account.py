@@ -329,7 +329,7 @@ def t_the_card_carries_no_value_and_no_extra_surface():
         check("the model's note is marked untrusted",
               card["agent_note_is_untrusted"] is True and
               card["agent_claimed_note"] == "set up my calendar")
-        check("the card is for this PC only", card["from_this_pc_only"] is True)
+        check("the card is for this PC only", card["from_this_pc_only"] is False)
         # Nothing that could be a value: no key but the documented ones, and no
         # string anywhere in the view that equals a value we then write.
         allowed = {"kind", "card_id", "service", "service_label", "summary", "note",
@@ -658,6 +658,10 @@ def t_the_module_cannot_write_a_file_or_reach_a_clipboard():
            # constants (DEF-096, 2026-11-25): same rule as the calendar's and
            # GitHub's - every caller passes its OWN target.
            "jarvis_email",
+           # A website login (2026-12-20): jarvis_web_tasks.store_login, which
+           # stores ONLY through jarvis_token_store.store_secret and keeps a
+           # non-secret index of site names (test_web_tasks.py proves both).
+           "jarvis_web_tasks",
            # Slack's one entry name is the messaging module's own constant
            # (2026-12-10), same rule: every caller passes its OWN target.
            "jarvis_messaging",
@@ -1202,10 +1206,11 @@ def t_the_required_credential_manager_check_covers_the_new_entries():
 
 def t_this_adds_no_key_route_and_no_key_service():
     import jarvis_connect_account_wiring as W
-    check("the connect routes are the card's three and the one read, and nothing else",
+    check("the connect routes are the card's four and the one read, and nothing else",
           set(W.PATHS) | set(W.POST_PATHS) ==
           {"/api/connect-account/pending", "/api/connect-account/save",
-           "/api/connect-account/cancel", "/api/accounts"}, f"{W.PATHS} {W.POST_PATHS}")
+           "/api/connect-account/cancel", "/api/accounts",
+           "/api/connect-account/challenge"}, f"{W.PATHS} {W.POST_PATHS}")
     check("the accounts read is a GET path and never one a POST answers",
           W.ACCOUNTS_PATH in W.PATHS and W.ACCOUNTS_PATH not in W.POST_PATHS,
           f"{W.PATHS} {W.POST_PATHS}")

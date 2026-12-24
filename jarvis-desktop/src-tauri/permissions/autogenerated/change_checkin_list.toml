@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-change-checkin-list"
+description = "Enables the change_checkin_list command without any pre-configured scope."
+commands.allow = ["change_checkin_list"]
+
+[[permission]]
+identifier = "deny-change-checkin-list"
+description = "Denies the change_checkin_list command without any pre-configured scope."
+commands.deny = ["change_checkin_list"]

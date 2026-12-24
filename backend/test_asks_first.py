@@ -118,8 +118,11 @@ def t_the_page_lists_every_action():
     # not a row in a group.
     shown = set(ids) | set(AF.OLDER_NAMES) | {AF.BROWSER_ACTION, AF.APP_NOTES_ACTION}
     check("the browser choice has its block", AF.view(here=False)["browser"]["choices"])
-    check("every action a card can name is on the page",
-          not [a for a in W.TITLES if a not in shown], [a for a in W.TITLES if a not in shown])
+    # "connect_account" has card words because the phone signs its connect card
+    # under that name (jarvis_connect_account.SIGN_ACTION). The gate card itself
+    # is change_own_config, which has its own row.
+    unlisted = [a for a in W.TITLES if a not in shown and a != "connect_account"]
+    check("every action a card can name is on the page", not unlisted, unlisted)
     check("an older name's row is on the page, and the older name is not",
           all(new in ids and old not in ids for old, new in AF.OLDER_NAMES.items()))
     check("each is listed once", len(ids) == len(set(ids)))
@@ -909,23 +912,31 @@ def t_offering_a_tool_is_a_different_thing_from_loosening():
     # 2026-11-04), wave 13's carded github_create_repo and project_read. The
     # only ones that are not are the ones whose own switch (or another tool)
     # decides them.
-    check("every tool the model can be offered is switchable in-app, 92 in the union",
+    check("every tool the model can be offered is switchable in-app, 93 in the union",
           AF.TOOLS_SWITCHABLE == (AF.TIER_A + AF.TIER_B
                                   + tuple(t for t in AF.TIER_C
                                           if t not in AF.NOT_A_SWITCH)
                                   + AF.TIER_UNLISTED + AF.TIER_EXTRA)
-          and len(AF.TOOLS_SWITCHABLE) == 92 and "calendar_read" in AF.TIER_A)
+          and len(AF.TOOLS_SWITCHABLE) == 93 and "calendar_read" in AF.TIER_A)
     # A combined tool (skills_and_plugins, the tool cleanup of 2026-12-12) has
     # no switch of its own: it is offered exactly when one of the tools it
     # stands in for is switched on (jarvis_agent.offered_tools), so it is in
     # neither list.
-    own = set(AG.TOOLS) - set(getattr(AG, "COMBINED_TOOLS", {}))
+    # picture_look (2026-12-15) has no switch either: it is offered exactly when
+    # the chat holds a picture the owner attached and the model is offered any
+    # tool at all (jarvis_agent._with_picture_look), and it only reads that
+    # picture - the same read with_picture_text makes on every picture turn
+    # with no switch. A Tools-page row whose state the turn ignored would be a
+    # lie, so it is in neither list.
+    own = (set(AG.TOOLS) - set(getattr(AG, "COMBINED_TOOLS", {}))
+           - set(getattr(AG, "RIDES_WITH_A_PICTURE", ())))
     check("the tier lists plus the exceptions ARE the model's own tool list",
           set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH) == own,
           sorted(own ^ (set(AF.TOOLS_SWITCHABLE) | set(AF.NOT_A_SWITCH))))
     check("the exceptions are the sandbox, the product check, the two "
-          "web-search grant tools and the cloud escalation switch",
-          set(AF.NOT_A_SWITCH) == {"run_data_script", "product_check"}
+          "web-search grant tools, the GitHub plan card and the cloud "
+          "escalation switch",
+          set(AF.NOT_A_SWITCH) == {"run_data_script", "product_check", "github_plan"}
           | set(AG.GRANT_ASK_TOOLS) | set(AG.RIDES_WITH_SETTINGS)
           and AF.CLOUD_RIDES_WITH_SETTINGS == AG.RIDES_WITH_SETTINGS,
           AF.NOT_A_SWITCH)
@@ -1154,10 +1165,10 @@ def t_the_tools_status_and_the_page():
         # (2026-11-10) made it 65, wave 16E's review packet and record check
         # made it 67, and the 22:30/23:00 rulings' seven GitHub tools make the
         # union 74.
-        check("the label, the 92 grouped items, the vault row and the four "
+        check("the label, the 93 grouped items, the vault row and the four "
               "exceptions",
               st["label"] == AF.TOOLS_LABEL and st["can_enable"] is True
-              and len(st["items"]) == 92
+              and len(st["items"]) == 93
               and [g["title"] for g in st["groups"]]
               == [title for title, _tools in AF.SWITCHABLE_GROUPS]
               and st["items"][0]["group"] == AF.SWITCHABLE_GROUPS[0][0]
