@@ -48,6 +48,26 @@ await check("the fifteen are in the spec, the pose code and the Face studio's op
   for (const o of skins) assert.equal(o.choices.filter((c) => /^#[0-9a-f]{6}$/i.test(c.swatch || "")).length, 30, o.id);
 });
 
+await check("in every move, an elbow never jumps in one frame while its hand moves slowly", () => {
+  // Found 2026-12-24 in six places: an arm going straight, or pointing the way its elbow hangs.
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  for (const id of FIFTEEN) {
+    const sp = C.species[id];
+    sp.tricks.forEach((name, mv) => {
+      let was = null;
+      for (let i = 0; i < sp.trickLens[mv] * 120; i++) {
+        const U = sp.uniforms(sp.pose("idle", "idle", 1e9, 40 + i / 120, 0, {}, {}, { trick: [mv, i / 120], variety: 1, cute_moments: 1 }), 0);
+        if (was) for (const s of ["L", "R"]) {
+          const hand = far(U["uHand" + s], was["uHand" + s]), elbow = far(U["uEl" + s], was["uEl" + s]);
+          assert.ok(hand > 0.010 || elbow < 1.5 * hand + 0.008,
+            `${id}, "${name}", ${s} at ${(i / 120).toFixed(2)} s: elbow ${elbow.toFixed(3)}, hand ${hand.toFixed(3)}`);
+        }
+        was = U;
+      }
+    });
+  }
+});
+
 await check("a character is whole from 200 px up, and closes in below that without losing the top of its head", () => {
   assert.deepEqual(C.councilFrame(320), [1, 0]);
   let last = 1;

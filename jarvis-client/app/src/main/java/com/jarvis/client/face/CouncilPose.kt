@@ -33,6 +33,7 @@ import com.jarvis.client.face.CritterPose.smooth
 import com.jarvis.client.face.CritterPose.wave
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
@@ -358,13 +359,21 @@ abstract class CouncilPose internal constructor(
             val dy = h[1] - s[1]
             val dz = h[2] - s[2]
             val far = sqrt(dx * dx + dy * dy + dz * dz).let { if (it == 0f) 1f else it }
-            val l = min(far, (a + b) * 0.998f)
+            // The last 6% of the reach is taken up gradually, and near the way the elbow hangs the
+            // bend shrinks through straight: without both, it jumped in one frame (critter-council.js).
+            val m = (a + b) * 0.998f
+            val s0 = 0.94f * m
+            val l = if (far < s0) far else m - (m - s0) * exp((s0 - far) / (m - s0))
             val u = floatArrayOf(dx / far, dy / far, dz / far)
             val k = (a * a - b * b + l * l) / (2f * l)
             val r = sqrt(max(a * a - k * k, 0f))
             val q = side * 0.55f * u[0] - 0.75f * u[1] + 0.45f * u[2]
-            val p = unit(side * 0.55f - q * u[0], -0.75f - q * u[1], 0.45f - q * u[2])
-            val f = k * (if (far > l) far / l else 1f)
+            val vx = side * 0.55f - q * u[0]
+            val vy = -0.75f - q * u[1]
+            val vz = 0.45f - q * u[2]
+            val n = max(sqrt(vx * vx + vy * vy + vz * vz), 0.6f)
+            val p = floatArrayOf(vx / n, vy / n, vz / n)
+            val f = k * far / l
             return floatArrayOf(s[0] + u[0] * f + p[0] * r, s[1] + u[1] * f + p[1] * r, s[2] + u[2] * f + p[2] * r)
         }
 
@@ -765,8 +774,8 @@ object BreakwaterPose : CouncilPose(
                 p[S_PITCH] -= 0.07f * k; p[S_YAW] *= 1f - k; O3(p, 0f, y + 0.02f, -0.350f, k)
             }
             if (mv == 1) {
-                val up = W * ease(x / 0.8f) * (1f - ease((x - 1.0f) / 0.26f))
-                val hit = W * ease((x - 1.04f) / 0.26f) * (1f - ease((x - 1.5f) / 1.5f)); R3(p, 0.330f, 1.640f, -0.130f, up)
+                val up = W * ease(x / 0.8f) * (1f - ease((x - 1.0f) / 0.36f))
+                val hit = W * ease((x - 1.04f) / 0.36f) * (1f - ease((x - 1.5f) / 1.5f)); R3(p, 0.330f, 1.640f, -0.130f, up)
                 GR(p, 0f, 1f, 0f, -0.3f, 0f, -0.95f, 0.95f, up); R3(p, 0.240f, 0.640f, -0.260f, hit)
                 GR(p, -0.05f, -1f, -0.1f, -1f, 0f, 0f, 0.95f, hit); p[F2] += 1.4f * up; p[F0] += 1.3f * hit
                 p[PY] -= 0.012f * W * bump((x - 1.05f) / 0.4f); p[S_LEAN] += 0.07f * up - 0.08f * hit; p[S_PITCH] -= 0.12f * hit

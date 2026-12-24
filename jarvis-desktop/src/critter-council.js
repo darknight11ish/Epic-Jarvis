@@ -313,7 +313,7 @@
       if (st === "standby" || st === "banked") { P.f0 = 0.06; P.f2 = 0.03; L3(P, -0.055, 0.800, -0.215); R3(P, 0.060, 0.785, -0.245); GL(P, 0.95, -0.25, -0.1, 0, 0.1, 1, 0.32); GR(P, -0.95, -0.25, -0.1, 0, 0.1, 1, 0.32); O3(P, 0, 0.985, -0.275); }
       const go = (mv, x, w, W) => {
         if (mv === 0) { const k = w, q = 0.5 + 0.5 * Math.sin(x * 1.9 - 1.2); P.f1 += (1 - P.f1) * k; P.f0 += (1.4 - P.f0) * k; P.f2 += (1.2 - P.f2) * k; const hx = 0.135 + 0.165 * q, y = 1.045 + 0.06 * q; L3(P, -hx, y, -0.330, k); R3(P, hx, y, -0.330, k); GG(P, -0.10, 0.55, -0.83, -0.98, 0, 0.15, 0.30, k); P.ly += (-0.4 - P.ly) * k; P.hp -= 0.07 * k; P.hy *= 1 - k; O3(P, 0, y + 0.02, -0.350, k); }
-        if (mv === 1) { const up = W * ease(x / 0.8) * (1 - ease((x - 1.0) / 0.26)), hit = W * ease((x - 1.04) / 0.26) * (1 - ease((x - 1.5) / 1.5)); R3(P, 0.330, 1.640, -0.130, up); GR(P, 0, 1, 0, -0.3, 0, -0.95, 0.95, up); R3(P, 0.240, 0.640, -0.260, hit); GR(P, -0.05, -1, -0.1, -1, 0, 0, 0.95, hit); P.f2 += 1.4 * up; P.f0 += 1.3 * hit; P.y -= 0.012 * W * bump((x - 1.05) / 0.4); P.ln += 0.07 * up - 0.08 * hit; P.hp -= 0.12 * hit; O3(P, 0.330, 1.800, -0.130, up); }
+        if (mv === 1) { const up = W * ease(x / 0.8) * (1 - ease((x - 1.0) / 0.36)), hit = W * ease((x - 1.04) / 0.36) * (1 - ease((x - 1.5) / 1.5)); R3(P, 0.330, 1.640, -0.130, up); GR(P, 0, 1, 0, -0.3, 0, -0.95, 0.95, up); R3(P, 0.240, 0.640, -0.260, hit); GR(P, -0.05, -1, -0.1, -1, 0, 0, 0.95, hit); P.f2 += 1.4 * up; P.f0 += 1.3 * hit; P.y -= 0.012 * W * bump((x - 1.05) / 0.4); P.ln += 0.07 * up - 0.08 * hit; P.hp -= 0.12 * hit; O3(P, 0.330, 1.800, -0.130, up); }
         if (mv === 2) { const k = w; L3(P, -0.050, 1.105, -0.310, k); R3(P, 0.070, 1.030, -0.330, k); GG(P, -0.55, 0.82, 0, 0, 0, 1, 0.95, k); P.ln -= 0.07 * k; P.hp -= 0.08 * k; P.f0 += (1.5 - P.f0) * k * (0.6 + 0.4 * Math.sin(x * 17)); P.eL -= 0.2 * k; P.eR -= 0.2 * k; O3(P, 0, 1.290, -0.370, k); }
       };
       for (let i = 0; i < q.length; i += 4) go(q[i], q[i + 1], q[i + 2], q[i + 3]);
@@ -540,11 +540,18 @@
             2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x),
             2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)];
   }
-  /** The elbow between shoulder s and hand h, arm lengths a and b: out, down and back. */
+  /**
+   * The elbow between shoulder s and hand h, arm lengths a and b: out, down and
+   * back. Two places where it would jump in one frame are rounded off: the last
+   * 6% of the arm's reach is taken up gradually (a joint going straight snaps),
+   * and where the arm points along the way the elbow hangs, the bend shrinks
+   * through straight instead of swinging round to the other side.
+   */
   function elbow(s, h, a, b, side) {
-    const d = sub(h, s), L = Math.sqrt(dot(d, d)) || 1, l = Math.min(L, (a + b) * 0.998);
+    const d = sub(h, s), L = Math.sqrt(dot(d, d)) || 1, m = (a + b) * 0.998, s0 = 0.94 * m, l = L < s0 ? L : m - (m - s0) * Math.exp((s0 - L) / (m - s0));
     const u = [d[0] / L, d[1] / L, d[2] / L], k = (a * a - b * b + l * l) / (2 * l), r = Math.sqrt(Math.max(a * a - k * k, 0));
-    const w = [side * 0.55, -0.75, 0.45], q = dot(w, u), p = unit(w[0] - q * u[0], w[1] - q * u[1], w[2] - q * u[2]), f = k * (L > l ? L / l : 1);
+    const w = [side * 0.55, -0.75, 0.45], q = dot(w, u), v = [w[0] - q * u[0], w[1] - q * u[1], w[2] - q * u[2]];
+    const n = Math.max(Math.sqrt(dot(v, v)), 0.6), p = [v[0] / n, v[1] / n, v[2] / n], f = k * L / l;
     return [s[0] + u[0] * f + p[0] * r, s[1] + u[1] * f + p[1] * r, s[2] + u[2] * f + p[2] * r];
   }
   // (A turning part is kept as an angle, so it settles the short way round.)
