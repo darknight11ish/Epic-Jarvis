@@ -24,10 +24,12 @@ import jarvis_quick as q  # noqa: E402
 
 NOW = time.mktime(time.strptime("2026-12-24 10:00:00", "%Y-%m-%d %H:%M:%S"))
 FAILS = []
+RAN = []
 
 
 def check(name, ok, why=""):
-    print(("PASS " if ok else "FAIL ") + name + ("" if ok else " :: " + str(why)))
+    RAN.append(name)
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok else " :: " + str(why)))
     if not ok:
         FAILS.append(name)
 
@@ -115,5 +117,5 @@ try:
 finally:
     P.active_chat_url = real
 
-print("%d failed" % len(FAILS))
+print("%d passed, 0 skipped, %d failed" % (len(RAN) - len(FAILS), len(FAILS)))
 raise SystemExit(1 if FAILS else 0)
