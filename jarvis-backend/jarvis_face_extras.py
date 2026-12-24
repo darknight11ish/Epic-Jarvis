@@ -955,10 +955,10 @@ def _asks(pattern: str):
 
 _ASKS = tuple((k, _asks(p)) for k, p in (
     ("all", r"(?:what|which\s+things|what\s+things|what\s+all|what\s+else)\s+(?:can|could|may)\s+(?:i|we|you)\s+(?:change|adjust|customi[sz]e|edit|tweak|alter)\s+(?:on|about|with|for)\s+WHO"
-            r"|what\s+(?:options|settings|choices|things\s+to\s+change)\s+(?:(?:does|do)\s+(?:(?:the\s+)?NAME|your\s+face|this\s+(?:face|character))\s+have|are\s+there\s+for\s+WHO)"
+            r"|what\s+(?:options|settings|choices|things\s+to\s+change)\s+(?:(?:does|do)\s+(?:(?:the\s+)?NAME|this\s+character)\s+have|are\s+there\s+for\s+(?:the\s+)?NAME)"
             r"|what\s+does\s+(?:the\s+)?NAME\s+(?:have|offer|come\s+with)"
             r"|how\s+(?:can|do|could)\s+i\s+(?:change|customi[sz]e|adjust|edit|tweak)\s+WHO"
-            r"|what\s+are\s+(?:my|the)\s+(?:options|choices|settings)\s+(?:for|on|with)\s+WHO"
+            r"|what\s+are\s+(?:my|the)\s+(?:options|choices|settings)\s+(?:for|on|with)\s+(?:the\s+)?NAME"
             r"|(?:tell|show)\s+me\s+(?:everything|what|all)\s+(?:that\s+)?i\s+can\s+(?:change|adjust|customi[sz]e|edit|tweak)\s+(?:on|about|with|for)\s+WHO"),
     ("item", r"can\s+(?:the\s+)?NAME\s+wear\s+[a-z' ]+|what\s+(?:can|could)\s+WHO\s+(?:wear|put\s+on)|what\s+(?:outfits?|clothes|hats|costumes|things\s+to\s+wear)\s+(?:(?:does|do|can)\s+WHO\s+(?:have|wear|put\s+on|own)|are\s+there)"),
     ("place", r"where\s+(?:can|could)\s+WHO\s+(?:go|be|stand)|what\s+(?:places|backgrounds|backdrops|scenes)\s+(?:(?:can|does|do)\s+WHO\s+(?:go(?:\s+to)?|have|visit)|are\s+there|can\s+i\s+(?:pick|choose|use))"),
