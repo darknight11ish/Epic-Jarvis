@@ -4154,7 +4154,7 @@ def _settings_tool_text() -> str:
             "settings, in any words - do not ask first, just call it. Examples: "
             "\"turn on humour\", \"switch the prompt coach off\", \"enable web "
             "search\", \"turn on quiet hours\", \"turn on the GitHub tools\"; or its face's "
-            "outfit, place, orb, skin, following the weather. "
+            "outfit, place, orb, skin. "
             "\"setting\" is their words for it; "
             "\"value\" is on or off, or a named choice such as \"faster\". ")
     tail = ("Its own result says what happened: a loosening waits for one approval "
