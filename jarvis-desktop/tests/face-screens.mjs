@@ -157,6 +157,24 @@ if (!K) {
     assert.deepEqual(r, [-1, 1, 1, -1, 2]);
     await page.close();
   });
+  await check("mini agents: one for each really at work, still during an approval, gone on an error, and never when switched off", async () => {
+    const page = await open("faces.html?mode=display&feed=parent&face=orbit", 400, 400, 1, 120);
+    const at = (state, agents, v = {}) => page.evaluate(([state, agents, v]) => {
+      applyFaceExtras({ v: { helpers: "1", ...v }, now: {}, coming: {}, trick: { n: 0, at: 0 } });
+      LIVE_STATE = state; FACE_AGENTS = agents;
+    }, [state, agents, v]);
+    const life = (want) => page.waitForFunction((w) => {
+      const f = window.__faceLife; return f && JSON.stringify([f.agents, f.still]) === w;
+    }, JSON.stringify(want), { timeout: 60000, polling: 100 });
+    const two = [{ look: "fox", state: "working" }, { look: "moth", state: "needs_you" }];
+    await at("thinking", two); await life([["working", "needs_you"], false]);
+    await at("approval", two); await life([["working", "needs_you"], true]);
+    await at("error", two); await life([[], true]);
+    await at("idle", two, { agents: "gentle" }); await life([["working", "needs_you"], true]);
+    await at("idle", two, { agents: "off" }); await life([[], false]);
+    await page.close();
+  });
+
   await check("the screen's own rate, however many refreshes are skipped, and again on another screen", async () => {
     const page = await open("faces.html", 900, 700, 1, 1e6);
     const r = await page.evaluate(() => {
