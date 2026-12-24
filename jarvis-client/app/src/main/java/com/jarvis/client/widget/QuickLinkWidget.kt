@@ -1,5 +1,9 @@
 package com.jarvis.client.widget
 
+import androidx.glance.LocalSize
+import com.jarvis.client.widget.WidgetGlass.widgetGround
+import androidx.glance.LocalContext
+import androidx.compose.runtime.collectAsState
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -72,8 +76,14 @@ class QuickLinkWidget : GlanceAppWidget() {
         // controls. And the same ceiling: a startup that never finishes is
         // "Open Atlas", not an open-ended suspension.
         val ready = WidgetRuntime.start(context) && JarvisRuntime.isInitialized
+        // Read INSIDE the composition (WidgetRedraw.kt says why).
+        provideContent { Content(context, ready) }
+    }
+
+    @Composable
+    private fun Content(context: Context, ready: Boolean) {
+        val link = if (ready) JarvisRuntime.link.collectAsState().value else LinkState.OFFLINE
         val paired = ready && JarvisRuntime.isPaired()
-        val link = if (ready) JarvisRuntime.link.value else LinkState.OFFLINE
         // The raw LinkState is not enough here: a process the launcher woke
         // only to draw this has a CONNECTED-or-OFFLINE value that means "not
         // looked", and it may not be paired at all. WidgetStates.link adds
@@ -85,45 +95,49 @@ class QuickLinkWidget : GlanceAppWidget() {
             reconnecting = ready && link == LinkState.RECONNECTING,
         )
 
-        provideContent {
-            Row(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .background(QuickLinkPalette.Background)
-                    .cornerRadius(24.dp)
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-                    .clickable(actionStartActivity<MainActivity>()),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StatusDot(state)
-                Spacer(GlanceModifier.width(8.dp))
-                Text(
-                    text = WidgetStates.linkWords(state),
-                    style = TextStyle(
-                        color = QuickLinkPalette.TextMuted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                )
+        Row(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .widgetGround(QuickLinkPalette.Background, widgetGlass(), 24.dp, round = true)
+                .padding(horizontal = 10.dp, vertical = 6.dp)
+                .clickable(openHome(context)),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // A narrow widget keeps the dot and "Talk"; the words and "Note"
+            // would be cut in half.
+            val widthDp = LocalSize.current.width.value / context.resources.configuration.fontScale.coerceAtLeast(1f)
+            StatusDot(state)
+            Spacer(GlanceModifier.width(8.dp))
+            Text(
+                text = WidgetStates.linkWords(state),
+                maxLines = 1,
+                modifier = GlanceModifier.defaultWeight(),
+                style = TextStyle(
+                    color = QuickLinkPalette.TextMuted,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                ),
+            )
 
-                Spacer(GlanceModifier.defaultWeight())
+            Spacer(GlanceModifier.width(6.dp))
 
-                // Reachable even off the link: opening the app to a dropped
-                // connection is still useful (Checks screen explains why),
-                // where a Deny-style direct action would just fail silently.
-                //
-                // Labelled "Talk", not "Mic" - the comment above already
-                // explains what this button does NOT do (record from the
-                // tile itself), and "Mic" on a button that opens an app
-                // screen rather than a microphone made exactly the false
-                // promise that comment is about. "Talk" still says what
-                // tapping it is FOR - one tap closer to the hold-to-talk
-                // button than the rest of the row's own bare open is - without
-                // implying capture starts here.
+            // Reachable even off the link: opening the app to a dropped
+            // connection is still useful (Checks screen explains why),
+            // where a Deny-style direct action would just fail silently.
+            //
+            // Labelled "Talk", not "Mic" - the comment above already
+            // explains what this button does NOT do (record from the
+            // tile itself), and "Mic" on a button that opens an app
+            // screen rather than a microphone made exactly the false
+            // promise that comment is about. "Talk" still says what
+            // tapping it is FOR - one tap closer to the hold-to-talk
+            // button than the rest of the row's own bare open is - without
+            // implying capture starts here.
+            if (widthDp >= 220f) {
                 PillButton(label = "Note", tint = QuickLinkPalette.TextMuted, onClick = quickNote(context))
                 Spacer(GlanceModifier.width(6.dp))
-                PillButton(label = "Talk", tint = QuickLinkPalette.Accent, onClick = startVoice(context))
             }
+            PillButton(label = "Talk", tint = QuickLinkPalette.Accent, onClick = startVoice(context))
         }
     }
 
@@ -156,7 +170,7 @@ class QuickLinkWidget : GlanceAppWidget() {
                 .background(QuickLinkPalette.Surface1)
                 .cornerRadius(10.dp)
                 .clickable(onClick)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(

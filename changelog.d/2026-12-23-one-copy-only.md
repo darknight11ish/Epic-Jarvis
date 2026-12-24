@@ -1,0 +1,1 @@
+- **Opening Atlas again no longer starts a second copy.** If Atlas was opened while it was still closing, two copies could run, and every later opening added another.

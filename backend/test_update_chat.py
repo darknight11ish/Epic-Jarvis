@@ -29,8 +29,8 @@ file supplies, and every gate call is a fake too. What it proves:
    program and installs nothing: the card thread calls the gate and hands the
    verdict to `jarvis_update` (a phone yes starts its updater helper there;
    `backend/test_phone_yes_starts_chat_update.py`).
-   `desktop_update` is tier "ask" and still risky, so the PC asks Windows Hello
-   first; since 2026-11-18 it is no longer in `PC_ONLY_ACTIONS`, because the same
+   `desktop_update` is tier "ask" and still risky; since 2026-12-24 the card
+   alone approves it on the PC (no Windows Hello); since 2026-11-18 it is no longer in `PC_ONLY_ACTIONS`, because the same
    card may now be answered on the phone with its own fingerprint
    (`backend/jarvis_update.py`, `backend/test_phone_authorized_update.py`).
 5. THE TWO FILES AND THE TWO APPS. `jarvis-backend/jarvis_quick.py` is the
@@ -41,6 +41,7 @@ file supplies, and every gate call is a fake too. What it proves:
 """
 from __future__ import annotations
 
+import ast
 import json
 import os
 import re
@@ -407,19 +408,36 @@ def t_the_card_thread_only_asks_the_gate():
 # 4. the gate's own tables
 # ---------------------------------------------------------------------------
 
-def t_the_card_is_ask_and_the_pc_still_asks_windows_hello():
+def t_the_card_is_ask_and_approved_by_the_card_alone_on_the_pc():
     import jarvis_owner_check as O
     import jarvis_card_words as W
     # It was PC-only from 2026-10-26 to 2026-11-18. The owner moved it out of
     # that set so the phone may ask for the same update and answer its card
     # with its own fingerprint (backend/jarvis_update.py,
-    # backend/test_phone_authorized_update.py). The PC's own check is
-    # unchanged: the action has no `_RISK` row, so `is_risky` gives it the
-    # worst case and Windows Hello still comes first here.
+    # backend/test_phone_authorized_update.py). On the PC the card alone
+    # approves it since 2026-12-24 (the owner: "Card only, no Hello").
     check("desktop_update is no longer PC-only (the phone may answer it now)",
           Q.UPDATE_ACTION not in O.PC_ONLY_ACTIONS, sorted(O.PC_ONLY_ACTIONS))
-    check("... and a card row for it is still RISKY, so the PC asks Windows Hello",
-          O.is_risky({"action": Q.UPDATE_ACTION}) is True)
+    tree = ast.parse((ROOT / "jarvis-backend" / "jarvis_gate.py").read_text(
+        encoding="utf-8"))
+    rated = [ast.literal_eval(v) for n in ast.walk(tree) if isinstance(n, ast.Dict)
+             for k, v in zip(n.keys, n.values)
+             if isinstance(k, ast.Constant) and k.value == Q.UPDATE_ACTION
+             and isinstance(v, ast.Tuple)]
+    check("the gate rates it: no undo, leaves this PC",
+          [r[:2] for r in rated] == [("no", "outbound")], rated)
+    card = {"action": Q.UPDATE_ACTION,
+            "risk": {"classified": True, "reversible": "no", "reach": "outbound"}}
+    check("... still a RISKY card", O.is_risky(card) is True)
+    check("... approved by the card alone on this PC",
+          O.is_card_only_at_this_pc(card) is True)
+    check("... not when rushed, and not when the gate has no rating for it",
+          O.is_card_only_at_this_pc(dict(card, raised=True)) is False
+          and O.is_card_only_at_this_pc({"action": Q.UPDATE_ACTION}) is False)
+    check("... the phone's card-only list is unchanged (it still signs)",
+          Q.UPDATE_ACTION not in O.CARD_ONLY_ACTIONS and not O.is_card_only(card))
+    check("... and it is the only action on the PC-side list",
+          O.CARD_ONLY_AT_THIS_PC_ACTIONS == {Q.UPDATE_ACTION})
     check("it has a written title, not the fallback",
           W.has_written_title(Q.UPDATE_ACTION))
     summary = W.summary_for(Q.UPDATE_ACTION)
@@ -499,7 +517,7 @@ if __name__ == "__main__":
                t_a_spawn_that_fails_claims_no_card,
                t_the_card_says_exactly_what_will_happen,
                t_the_card_thread_only_asks_the_gate,
-               t_the_card_is_ask_and_the_pc_still_asks_windows_hello,
+               t_the_card_is_ask_and_approved_by_the_card_alone_on_the_pc,
                t_the_twin_is_byte_identical,
                t_the_manifest_url_is_the_apps_own,
                t_the_body_carries_the_desktop_facts_through,

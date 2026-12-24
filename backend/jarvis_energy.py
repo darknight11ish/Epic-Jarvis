@@ -37,6 +37,12 @@ WHERE IT GOES
 `OPENJARVIS_CONFIG_DIR`, else `JARVIS_CONFIG_DIR`, else `~/.openjarvis` -
 exactly the rule `jarvis_speed.py` follows, so both files sit side by side.
 
+WHAT IT CANNOT SEE
+
+The processor, fans, screens and the power supply's own losses; and a card's own
+reading is about 5% out. Two answers written at the same time each count the
+whole of both cards. The figure is the graphics cards', never the whole PC's.
+
 The file is capped at the most recent 500 rows: an energy row is small, but
 this is a curiosity, not a ledger, and a file that grows for years is a file
 nobody reads.
@@ -77,6 +83,8 @@ _TIMEOUT_S = 4.0
 #: The refresh a watcher should use between samples, in seconds. Reading the
 #: card costs a little power of its own, so this is not 0.05.
 SAMPLE_EVERY_S = 1.0
+#: No answer is measured for longer than this, in seconds.
+MAX_METER_S = 1800.0
 
 #: Said by `status()["why"]` when there is nothing to explain. A plain
 #: sentence, never an empty string, so a screen has something to show.
@@ -238,6 +246,139 @@ def sample(which: Optional[int] = None, *,
         return {}
 
 
+def sample_all(*, run: Optional[Callable[[list], str]] = None) -> list:
+    """Every card's power draw right now, in watts, in nvidia-smi's own order.
+    A card that does not say is None, never 0. `[]` when nothing was read."""
+    try:
+        text = (run or _default_run)(
+            ["nvidia-smi", "--query-gpu=power.draw", "--format=csv,noheader,nounits"])
+        cards = []
+        for line in str(text or "").splitlines():
+            if line.strip():
+                nums = _numbers_in(line)
+                cards.append(nums[0] if nums else None)
+        return cards if any(w is not None for w in cards) else []
+    except Exception:
+        return []
+
+
+def _add_up(readings: list) -> dict:
+    """`readings` is [(seconds, [watts per card]), ...] in time order. Adds up
+    the area under each card's line and returns joules for all cards together,
+    and the part above each card's own lowest reading (its rest, or the closest
+    this answer came to it). `{}` with fewer than two readings."""
+    if len(readings) < 2:
+        return {}
+    span = readings[-1][0] - readings[0][0]
+    if span <= 0:
+        return {}
+    total, extra, cards = 0.0, 0.0, 0
+    for i in range(max(len(r[1]) for r in readings)):
+        line = [(t, w[i]) for t, w in readings if i < len(w) and w[i] is not None]
+        if len(line) < 2:
+            continue                    # one reading is not a measurement
+        area = sum((b[0] - a[0]) * (a[1] + b[1]) / 2.0
+                   for a, b in zip(line, line[1:]))
+        cards += 1
+        total += area
+        extra += area - min(w for _t, w in line) * (line[-1][0] - line[0][0])
+    if not cards:
+        return {}
+    return {"seconds": span, "joules": total, "extra_joules": max(0.0, extra),
+            "cards": cards, "readings": len(readings)}
+
+
+class Meter:
+    """Reads every card about once a second WHILE an answer is written.
+
+    Before 2026-12-23 the row was one reading, taken after the answer had
+    finished, of the first card only - so it priced the wrong moment and often
+    the wrong card. `start()` begins at once and `finish()` returns at once:
+    the last reading and the row are done on the meter's own thread, so the
+    answer never waits for them. `stop()` drops the readings and writes
+    nothing. A turn that dies without either is noticed (its thread is gone),
+    and nothing runs longer than `MAX_METER_S`.
+    """
+
+    def __init__(self, *, run=None, log: Optional[EnergyLog] = None,
+                 every: float = SAMPLE_EVERY_S, clock: Callable[[], float] = time.monotonic):
+        self._run, self._log, self._every, self._clock = run, log, every, clock
+        self._readings: list = []
+        self._wake = threading.Event()
+        self._answer: Optional[tuple] = None
+        self._owner = threading.current_thread()
+        self._thread: Optional[threading.Thread] = None
+        self.row: dict = {}
+
+    def start(self) -> "Meter":
+        try:
+            if self._thread is None and enabled() and available():
+                self._thread = threading.Thread(target=self._loop, daemon=True,
+                                                name="atlas-energy")
+                self._thread.start()
+        except Exception:
+            self._thread = None
+        return self
+
+    def _read(self) -> None:
+        before = self._clock()
+        watts = sample_all(run=self._run)
+        if watts:
+            # The middle of the call: nvidia-smi itself takes a moment.
+            self._readings.append(((before + self._clock()) / 2.0, watts))
+
+    def _loop(self) -> None:
+        try:
+            began = self._clock()
+            while True:
+                self._read()
+                if self._wake.wait(self._every):
+                    break
+                if not self._owner.is_alive() or self._clock() - began > MAX_METER_S:
+                    return
+            if self._answer is None:
+                return
+            self._read()
+            tokens, counted = self._answer
+            self.row = _record_measured(_add_up(self._readings), tokens, counted, self._log)
+        except Exception:
+            return
+
+    def finish(self, tokens, *, counted: bool = True) -> None:
+        """The answer is done. `counted` is False when `tokens` is an estimate."""
+        self._answer = (tokens, bool(counted))
+        self._wake.set()
+
+    def stop(self) -> None:
+        self._wake.set()
+
+    def wait(self, timeout: float = 5.0) -> dict:
+        """For the tests: the row that was written, or `{}`."""
+        if self._thread is not None:
+            self._thread.join(timeout)
+        return self.row
+
+
+def _record_measured(sums: dict, tokens, counted: bool, log: Optional[EnergyLog]) -> dict:
+    """One row from a whole answer's readings. Same names as `record()`, plus:
+    `extra_joules` (above rest), `cards`, `readings`, and `tokens_counted`."""
+    if not sums:
+        return {}
+    secs, joules = sums["seconds"], sums["joules"]
+    row = {"v": SCHEMA, "at": int(time.time()),
+           "power_w": round(joules / secs, 3), "seconds": round(secs, 3),
+           "joules": round(joules, 3), "extra_joules": round(sums["extra_joules"], 3),
+           "cards": sums["cards"], "readings": sums["readings"]}
+    if _any_number(tokens) and tokens > 0:
+        tok = float(tokens)
+        row.update(tokens=int(round(tok)), tokens_counted=1 if counted else 0,
+                   joules_per_token=round(joules / tok, 6),
+                   tokens_per_second=round(tok / secs, 3))
+        if joules > 0:
+            row["tokens_per_joule"] = round(tok / joules, 6)
+    return row if (log or EnergyLog()).append(row) else {}
+
+
 def _mean_watts(samples: Iterable) -> Optional[float]:
     """The mean power draw of the readings that carry one. None when none do."""
     try:
@@ -294,8 +435,10 @@ class EnergyLog:
             over = len(lines) - self.max_rows
             if over <= 0:
                 return
-            with open(self.path, "w", encoding="utf-8") as f:
+            tmp = f"{self.path}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
                 f.writelines(lines[over:])
+            os.replace(tmp, self.path)
         except OSError:
             return
 

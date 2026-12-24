@@ -271,6 +271,8 @@ internal fun SavedAutomaticallySection(
     var sharing by remember { mutableStateOf(false) }
     // 2026-12-13: "Bring it up again" on a fact kept quiet.
     var unquieting by remember { mutableStateOf(false) }
+    // 2026-12-22: "Undo" on a correction Atlas made at once.
+    var undoing by remember { mutableStateOf(false) }
     // "Always keep in mind": which facts are pinned, as the PC last said.
     val pinned by JarvisRuntime.pinnedIds.collectAsState()
     val profileTick by JarvisRuntime.profileTick.collectAsState()
@@ -392,6 +394,39 @@ internal fun SavedAutomaticallySection(
                     // 2026-12-13: the owner's own words, when the PC kept them.
                     KeptQuiet.saidLine(fact)?.let {
                         Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                    }
+                    // 2026-12-22: a correction made at once says what it was, with Undo.
+                    fact.replaced?.let { was ->
+                        Text(com.jarvis.client.net.MemoryFeedback.replacedLine(was),
+                            style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                        if (was.undo) {
+                            Quiet(
+                                com.jarvis.client.net.MemoryFeedback.UNDO_LABEL,
+                                enabled = canAct && busyId == null,
+                                onClick = {
+                                    confirmId = null
+                                    confirmEraseId = null
+                                    busyId = fact.id
+                                    undoing = true
+                                    said = null
+                                    scope.launch {
+                                        try {
+                                            val (done, sentence) = JarvisRuntime.memoryFeedback(
+                                                fact.id, com.jarvis.client.net.MemoryFeedback.UNDO_CORRECTION,
+                                            )
+                                            if (done) {
+                                                facts = facts?.filterNot { it.id == fact.id }
+                                                reads += 1
+                                            }
+                                            said = sentence
+                                        } finally {
+                                            busyId = null
+                                            undoing = false
+                                        }
+                                    }
+                                },
+                            )
+                        }
                     }
                     if (confirmId == fact.id) {
                         Text(AutoLearn.FORGET_CONFIRM, style = MaterialTheme.typography.bodySmall,
@@ -588,7 +623,9 @@ internal fun SavedAutomaticallySection(
                                 )
                             }
                             Quiet(
-                                if (busyId == fact.id && !erasing && !pinning && !sharing && !unquieting) {
+                                if (busyId == fact.id && !erasing && !pinning && !sharing && !unquieting &&
+                                    !undoing
+                                ) {
                                     "Forgetting…"
                                 } else {
                                     "Forget"

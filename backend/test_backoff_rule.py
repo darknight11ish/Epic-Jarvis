@@ -27,6 +27,7 @@ from __future__ import annotations
 import ast
 import logging
 import os
+import re
 import sys
 import tempfile
 import time
@@ -105,11 +106,20 @@ def t_no_current_offer_breaks_the_rule():
            if not v or any(a not in BO.MAY_ASK or a in BO.NEVER_ASKS for a in v)}
     check("every offer made today asks only for what MAY_ASK lists", not bad, bad)
     check("MAY_ASK and NEVER_ASKS share nothing", not set(BO.MAY_ASK) & set(BO.NEVER_ASKS))
-    check("today's offers are the overnight tidy's switch and its cards, the skill offer, "
+    check("today's cards are the overnight tidy's switch and its cards, the skill offer, "
           "the bigger-model suggestion and the referee's \"tick it?\" card (2026-09-30)",
-          set(BO.OFFERS) == {"sleep_time_offer", "tidy_cards", "skill_offer",
-                             "second_card_combined_offer", "referee_tick_offer"},
+          set(BO.CARD_KINDS) == {"sleep_time_offer", "tidy_cards", "skill_offer",
+                                 "second_card_combined_offer", "referee_tick_offer"},
+          sorted(BO.CARD_KINDS))
+    check("every line Atlas may say by itself is declared here too (2026-12-24)",
+          set(BO.OFFERS) - set(BO.CARD_KINDS) == {
+              "feature_question", "tool_idea", "first_use_question", "habit_offer", "preset_offer",
+              "coding_preset_hint", "old_chat", "chat_tidy", "project_offer", "promise_offer", "follow_up"},
           sorted(BO.OFFERS))
+    src = "".join((HERE / f).read_text(encoding="utf-8")
+                  for f in ("jarvis_offers.py", "jarvis_quick.py", "jarvis_agent.py", "jarvis_promise.py"))
+    used = set(re.findall(r"""(?:hold\(\s*\w+,\s*|may_line\(\s*)"([a-z_]+)\"""", src))
+    check("...and no module offers a line of an undeclared kind", used and used <= set(BO.OFFERS), sorted(used - set(BO.OFFERS)))
     check("the overnight tidy's cards ask only to check one fact (2026-09-28)",
           BO.OFFERS["tidy_cards"] == ("review_a_fact",)
           and BO.OFFERS["sleep_time_offer"] == ("start_a_card_only_check",))

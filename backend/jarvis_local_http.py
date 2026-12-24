@@ -383,7 +383,8 @@ def private_fetch_problem(url: str) -> str:
         return "That address needs a host name."
     addrs = _resolved_addresses(host)
     if not addrs:
-        return f"{host} could not be looked up - there may be no such address."
+        return (f"{host} could not be looked up - there may be no such address, or this "
+                f"PC may have no internet.")
     for ip in addrs:
         if _is_private(ip):
             return _private_words(host, ip)

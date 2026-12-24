@@ -272,7 +272,11 @@ internal fun PromptCoachBar(
                 // can press Send the suggestion, another chip, or dismiss.
                 // "Send the suggestion" above is the only control that
                 // replaces the box.
-                onAddFix = onAddFix,
+                onAddFix = { fix ->
+                    // This edit is the panel's own, so the advice stays open.
+                    coachedText = PromptCoach.withClarification(draft().trimEnd(), fix)
+                    onAddFix(fix)
+                },
                 onDismiss = { close() },
             )
         }
@@ -423,34 +427,13 @@ private fun PromptCoachAdvice(
             )
         }
 
-        // WHICH AI THIS WAS COACHED FOR (the owner's words, 2026-10-09: "make
-        // sure it is aware of what model of cloud AI I am using ... and make
-        // sure this can stay up to date"). The PC's own sentence, word for
-        // word - it names the target and, for an old set of notes, says they
-        // may be out of date. When Atlas does not know the AI, `known` is
-        // false and this line is the PC's own "it does not know this one yet",
-        // which is the whole point: it says so rather than guessing.
-        val target = critique.target
-        if (target != null && target.advice.isNotEmpty()) {
+        if (critique.suggestionNote.isNotEmpty()) {
             Gap(10)
-            Rule()
-            Gap(10)
-            Kicker(if (target.known) PromptCoach.TARGET_TITLE else PromptCoach.UNKNOWN_TITLE)
-            Gap(4)
             Text(
-                target.advice,
+                critique.suggestionNote,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (target.known && !target.stale) chrome.textMid else chrome.warnInk,
-                modifier = Modifier.liveStatus(),
+                color = chrome.textMid,
             )
-            if (target.known && target.source.isNotEmpty()) {
-                Gap(2)
-                Text(
-                    PromptCoach.sourceLine(target.source),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = chrome.textLo,
-                )
-            }
         }
 
         Gap(12)

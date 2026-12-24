@@ -762,7 +762,8 @@ def live_settings_digest_is_read_not_assumed():
 
 
 class _ChatStub:
-    """Stands in for jarvis_chat_log's two PUBLIC functions only.
+    """Stands in for jarvis_chat_log's PUBLIC functions only (the get, the
+    final delete, the held delete and the undo window).
 
     The routes under test must hand through to these; a stub proves the
     hand-through, the refused ids, and (for clear) exactly which id was
@@ -783,6 +784,17 @@ class _ChatStub:
     def delete(self, cid):
         self.deletes.append(cid)
         return True
+
+    #: The undo window the stub reports (2026-12-12): 10 minutes, the default.
+    window = 10
+
+    def delete_held(self, cid):
+        self.deletes.append(cid)
+        self.held = True
+        return {"deleted": True, "held": self.window > 0, "minutes": self.window}
+
+    def undo_minutes(self):
+        return self.window
 
 
 def conversations_are_the_stores_own():
@@ -821,14 +833,32 @@ class _Verdict:
         self.tier = tier
 
 
-def _run_clear(verdict, body=None, tier="ask"):
+_STUBBED = ("handle_get", "delete", "delete_held", "undo_minutes")
+
+
+def _stub_in(CL, stub):
+    had = {n: getattr(CL, n, None) for n in _STUBBED}
+    for n in _STUBBED:
+        setattr(CL, n, getattr(stub, n))
+    return had
+
+
+def _stub_out(CL, had):
+    for n, f in had.items():
+        if f is None:
+            delattr(CL, n)
+        else:
+            setattr(CL, n, f)
+
+
+def _run_clear(verdict, body=None, tier="ask", window=10):
     """Drive clear_request with a synchronous spawn and a stub gate. Returns
     (http code, body, stub, card text seen by the gate)."""
     import jarvis_chat_log as CL
 
     stub = _ChatStub()
-    had_get, had_del = CL.handle_get, CL.delete
-    CL.handle_get, CL.delete = stub.handle_get, stub.delete
+    stub.window = window
+    had = _stub_in(CL, stub)
     seen = {"text": ""}
 
     def gate(action, detail, prompt):
@@ -845,7 +875,7 @@ def _run_clear(verdict, body=None, tier="ask"):
             {"id": "conv-aaaa"} if body is None else body,
             gate=gate, tier_of=lambda a: tier, spawn=spawn)
     finally:
-        CL.handle_get, CL.delete = had_get, had_del
+        _stub_out(CL, had)
     return code, out, stub, seen
 
 
@@ -872,8 +902,18 @@ def clear_is_one_exact_item_one_card():
           str(seen["detail"].get("replaces")))
     check("exactly the one conversation the card named was deleted",
           stub.deletes == ["conv-aaaa"], str(stub.deletes))
+    check("... through the held delete, so it waits in Recently deleted (2026-12-12)",
+          getattr(stub, "held", False) is True)
+    check("with the undo window on, the card says how long it can be brought back",
+          "For 10 minutes you can bring it back from Recently deleted" in seen["text"],
+          seen["text"])
     check("the last outcome says it was done",
           SP.clear_status()["last"]["outcome"] == "done")
+    SP._reset_for_tests()
+    code, out, stub, seen = _run_clear(_Verdict(True, "approved"), window=0)
+    check("with the undo window off, the card says plainly it cannot be undone",
+          "It is removed from this PC and this cannot be undone." in seen["text"]
+          and "Recently deleted" not in seen["text"], seen["text"])
     # A denied card deletes NOTHING.
     SP._reset_for_tests()
     code, out, stub, seen = _run_clear(_Verdict(False, "denied"))
@@ -886,8 +926,7 @@ def clear_is_one_exact_item_one_card():
     import jarvis_chat_log as CL2
 
     stub2 = _ChatStub()
-    had = CL2.handle_get, CL2.delete
-    CL2.handle_get, CL2.delete = stub2.handle_get, stub2.delete
+    had = _stub_in(CL2, stub2)
     try:
         for bad in ({"id": "conv-aaaa", "all": True}, {}, {"ids": ["conv-aaaa"]},
                     {"id": "../etc"}, {"id": 5}, []):
@@ -896,7 +935,7 @@ def clear_is_one_exact_item_one_card():
             check(f"a body that is not exactly one id is refused: {str(bad)[:40]}",
                   code == 400 and stub2.deletes == [], f"{code} {out}")
     finally:
-        CL2.handle_get, CL2.delete = had
+        _stub_out(CL2, had)
     # A tier that is not "ask" refuses with NO card.
     SP._reset_for_tests()
     code, out, stub, seen = _run_clear(_Verdict(True, "approved"), tier="auto")

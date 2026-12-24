@@ -42,6 +42,13 @@ class InSightPollsTest {
     }
 
     @Test
+    fun the_model_check_is_read_only_in_sight() {
+        val block = launchAround("delay(com.jarvis.client.ModelWords.POLL_MS)")
+        assertTrue(block, block.contains("_inSight.collectLatest"))
+        assertTrue(block, block.contains("refreshModelState()") && block.contains("refreshModelLane()"))
+    }
+
+    @Test
     fun the_approval_queue_beat_is_not_gated() {
         val block = launchAround("delay(QueueBeat.EVERY_MS)")
         assertTrue(

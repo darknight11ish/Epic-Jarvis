@@ -256,6 +256,10 @@ def t_the_tool_loop_asks_for_and_hands_over_prompt_reuse():
     2026-11-16)."""
     require_shipped("jarvis_agent.py")
     import jarvis_agent as AG
+    import jarvis_confidence  # noqa: E402
+    # The "how sure" line is test_confidence.py's subject; left out here so these
+    # checks see the model's own answer (and a direct run writes no record).
+    jarvis_confidence.after_answer = lambda *a, **k: ""
 
     class Fake:
         def __init__(self, body):
@@ -427,6 +431,22 @@ def t_the_tool_loop_asks_for_and_hands_over_prompt_reuse():
     check("... and the speed row carries them, with no invented cached count",
           nrow and nrow.get("prompt_eval_ms") == 84 and nrow.get("load_ms") == 13
           and "cached_tokens" not in nrow, nrow)
+
+    # The "Tokens and speed under answers" line (2026-12-22).
+    rnd3 = AG._Round()
+    AG._read_chunk(AG._native_as_chunk({
+        "message": {"role": "assistant", "content": "ok"}, "done": True,
+        "eval_count": 42, "eval_duration": 1_000_000_000}), rnd3, lambda _t: None)
+    check("native eval_duration becomes eval_ms", rnd3.eval_ms == 1000, rnd3.eval_ms)
+    line = AG._usage_line({"prompt": 812, "completion": 143,
+                           "timed_tokens": 42, "timed_ms": 1000})
+    check("the usage line carries the counts and the speed",
+          line == ': jarvis-usage {"in":812,"out":143,"per_second":42.0}', line)
+    check("an unknown count is left out, never 0",
+          AG._usage_line({"prompt": None, "completion": 7}) == ': jarvis-usage {"out":7}')
+    check("... and with nothing known there is no line",
+          AG._usage_line({"prompt": None, "completion": None,
+                          "timed_tokens": 0, "timed_ms": 0}) is None)
 
 
 def t_reuse_share_on_the_screens():
@@ -704,6 +724,40 @@ def t_the_file_never_breaks_an_answer():
           f"{tail}")
 
 
+def t_the_file_has_a_size_limit():
+    """2026-12-22: past MAX_BYTES the oldest rows go, whole rows only, the newest
+    stay, and a trim that cannot happen loses nothing."""
+    old = S.MAX_BYTES, S.KEEP_BYTES
+    S.MAX_BYTES, S.KEEP_BYTES = 4000, 2000
+    try:
+        log = tmplog()
+        for i in range(400):
+            log.append({"kind": "answer", "model": "m", "words": i})
+        raw = log.path.read_bytes()
+        words = [json.loads(x)["words"] for x in raw.splitlines()]
+        check("the file stays under its limit", len(raw) <= 4000, len(raw))
+        check("the newest rows are kept, in order, with none missing",
+              words and words == list(range(words[0], 400)), words[:3])
+        check("no leftover file beside it", [p.name for p in log.path.parent.iterdir()]
+              == [log.path.name], list(log.path.parent.iterdir()))
+        real = S.os.replace
+        S.os.replace = lambda *a: (_ for _ in ()).throw(PermissionError("in use"))
+        try:
+            while log.path.stat().st_size <= 4000:
+                log.append({"kind": "answer", "model": "m", "words": 1})
+            before = log.path.read_bytes()
+            ok = log.append({"kind": "answer", "model": "m", "words": 777})
+        finally:
+            S.os.replace = real
+        check("a trim that fails still records the answer and drops nothing",
+              ok is True and log.path.read_bytes().startswith(before)
+              and log.tail(1)[0]["words"] == 777)
+    finally:
+        S.MAX_BYTES, S.KEEP_BYTES = old
+    check("the real limit keeps what the token report reads",
+          S.KEEP_BYTES >= 8 * 1024 * 1024 and S.MAX_BYTES > S.KEEP_BYTES)
+
+
 def t_the_switch_speed_check():
     reply = {"eval_count": 64, "eval_duration": 1_600_000_000,
              "prompt_eval_duration": 50_000_000, "load_duration": 3_000_000_000,
@@ -869,7 +923,7 @@ if __name__ == "__main__":
                t_reuse_share_on_the_screens,
                t_the_other_stream_shapes, t_tools_and_summaries,
                t_latency_statistics, t_the_speed_meter_sentence,
-               t_the_file_never_breaks_an_answer, t_the_switch_speed_check,
+               t_the_file_never_breaks_an_answer, t_the_file_has_a_size_limit, t_the_switch_speed_check,
                t_measure_stays_on_this_pc, t_the_patch_context, t_the_real_file):
         print(f"\n--- {fn.__name__} ---")
         try:

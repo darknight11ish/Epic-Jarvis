@@ -27,6 +27,23 @@ const check = async (name, fn) => {
   }
 };
 
+await check("text size moves one button, or to the nearest one", async () => {
+  assert.equal(A.nextTextSize("bigger", 1), 1.15);
+  assert.equal(A.nextTextSize("bigger", 1.75), null);
+  assert.equal(A.nextTextSize("smaller", 1.75), 1.5);
+  assert.equal(A.nextTextSize("smaller", 0.9), null);
+  assert.equal(A.nextTextSize("130", 1), 1.3);
+  assert.equal(A.nextTextSize("100", 1), null);
+  const change = A.parseAppSetting({ app_setting: { key: "text_size", value: "bigger" } });
+  let set = null;
+  const deps = { textSize: () => 1, setTextSize: (z) => { set = z; } };
+  assert.equal(await A.applyAppSetting(change, deps), "");
+  assert.equal(set, 1.15);
+  assert.match(await A.applyAppSetting(change, { ...deps, textSize: () => 1.5 }), /already that size/);
+  const buttons = read("src/settings.js").match(/TEXT_SIZES = \[([^\]]+)\]/)[1].split(",").map(Number);
+  assert.deepEqual([...A.TEXT_SIZES], buttons);
+});
+
 /** A fake Tauri: records each call, answers get_* from `state`. */
 function fakeDeps(state = {}, refuse = "") {
   const calls = [];
@@ -159,6 +176,22 @@ await check("the bar holds exactly the commands it calls, and no more", () => {
   const src = read("src/app-settings-route.js");
   const called = [...new Set([...src.matchAll(/invoke\("([a-z_]+)"/g)].map((m) => m[1]))].sort();
   assert.deepEqual(called.map((c) => `allow-${c.replace(/_/g, "-")}`).sort(), listed);
+});
+
+await check("when a new conversation starts is saved through chat-history's own saver", async () => {
+  assert.deepEqual(A.parseAppSetting({ app_setting: { key: "idle_new", value: "1h" } }),
+    { key: "idle_new", value: "1h" });
+  assert.equal(A.parseAppSetting({ app_setting: { key: "idle_new", value: "2h" } }), null);
+  const f = fakeDeps();
+  let saved = null;
+  f.deps.saveIdleNew = (id) => { saved = id; return id; };
+  assert.equal(await A.applyAppSetting({ key: "idle_new", value: "4h" }, f.deps), "");
+  assert.equal(saved, "4h");
+  assert.deepEqual(f.calls, []);
+  f.deps.saveIdleNew = () => "30m";   // a storage that would not take it
+  assert.match(await A.applyAppSetting({ key: "idle_new", value: "4h" }, f.deps), /could not be changed/);
+  const main = read("src/main.js");
+  assert.match(main, /saveIdleNew: saveIdleNewChoice/);
 });
 
 await check("the bar applies it from every answer's route", () => {

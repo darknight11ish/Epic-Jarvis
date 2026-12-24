@@ -50,6 +50,16 @@ class LiveRulesTest {
     private fun strings(o: JsonObject): Map<String, String> = o.mapValues { it.value.jsonPrimitive.content }
 
     @Test
+    fun `early start is sent only when the PC plainly says it is on`() {
+        fun status(text: String) = JarvisJson.parseToJsonElement(text) as JsonObject
+        assertTrue(LiveRules.earlyStart(status("""{"limits":{"early_start":true}}""")))
+        assertFalse(LiveRules.earlyStart(status("""{"limits":{"early_start":false}}""")))
+        assertFalse("a string is not a yes", LiveRules.earlyStart(status("""{"limits":{"early_start":"true"}}""")))
+        assertFalse("an older PC never gets a draft", LiveRules.earlyStart(status("""{"limits":{}}""")))
+        assertFalse(LiveRules.earlyStart(null))
+    }
+
+    @Test
     fun `the fixed words are the PC's`() {
         assertEquals(table.s("title"), LiveRules.TITLE)
         assertEquals(table.s("dot"), LiveRules.DOT)
@@ -323,5 +333,36 @@ class LiveRulesTest {
         assertEquals(2250L, LiveRules.turnMaxPauseMs(status(2250)))
         assertEquals(500L, LiveRules.turnMaxPauseMs(status(10)))
         assertEquals(4000L, LiveRules.turnMaxPauseMs(status(99999)))
+    }
+
+    @Test
+    fun `one lost status check does not drop the link, a run of them does`() {
+        assertEquals(false, LiveRules.linkDown(0, stale = false, connected = true))
+        assertEquals(false, LiveRules.linkDown(LiveRules.LINK_DOWN_AFTER - 1, stale = false, connected = true))
+        assertEquals(true, LiveRules.linkDown(LiveRules.LINK_DOWN_AFTER, stale = false, connected = true))
+        assertEquals(true, LiveRules.linkDown(0, stale = true, connected = true))
+        assertEquals(true, LiveRules.linkDown(0, stale = false, connected = false))
+    }
+
+    /** 2026-12-19: 0.2 s cut "eighteen times four point five, plus twelve" in two. */
+    @Test
+    fun `the Live end-of-sentence wait is the PC's number, inside its bounds`() {
+        fun status(ms: Int?): JsonObject = JarvisJson.parseToJsonElement(
+            if (ms == null) "{\"limits\": {}}" else "{\"limits\": {\"ask_after_ms\": $ms}}",
+        ).jsonObject
+        // An older PC says nothing: the old 0.2 s.
+        assertEquals(LiveRules.TURN_ASK_AFTER_MS, LiveRules.turnAskAfterMs(null))
+        assertEquals(LiveRules.TURN_ASK_AFTER_MS, LiveRules.turnAskAfterMs(status(null)))
+        assertEquals(500L, LiveRules.turnAskAfterMs(status(500)))
+        assertEquals(200L, LiveRules.turnAskAfterMs(status(10)))
+        assertEquals(1500L, LiveRules.turnAskAfterMs(status(99999)))
+    }
+
+    /** A sentence that never reached the PC is said, but not over and over. */
+    @Test
+    fun `a sentence that did not reach the PC is said once in a while`() {
+        org.junit.Assert.assertTrue(LiveRules.sayNotSent(5_000L, null))
+        org.junit.Assert.assertFalse(LiveRules.sayNotSent(9_000L, 5_000L))
+        org.junit.Assert.assertTrue(LiveRules.sayNotSent(15_000L, 5_000L))
     }
 }

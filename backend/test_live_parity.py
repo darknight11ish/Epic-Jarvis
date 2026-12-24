@@ -80,6 +80,10 @@ os.environ.pop("JARVIS_CONFIG_DIR", None)
 os.environ.pop("JARVIS_BACKEND", None)
 
 import jarvis_agent as A  # noqa: E402
+# The basic tools (jarvis_agent.BASIC_TOOLS, on every turn since 2026-12-22)
+# are left out here: this suite is about the picker and the carried list
+# underneath them. test_web_everyday.py covers the basic tools.
+A.BASIC_TOOLS = ()
 import jarvis_live as L  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
 import jarvis_settings_registry as _chat_card_R  # noqa: E402

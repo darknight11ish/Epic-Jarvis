@@ -47,7 +47,9 @@ on 2026-09-30.
   outside text as a whole: never learned as a fact, never read into memory,
   never put in the chat's context, never read aloud, never sent to a cloud lane.
 - **The owner's taps only.** No model-callable tool makes a deck or a card, and
-  no voice command does in this slice. Only a tap in an app does.
+  no voice command does in this slice. Only a tap in an app does. One exception,
+  the owner's choice of 2026-12-24: after a quiz on a video, their own typed or
+  spoken "keep questions 1 and 3" keeps those answered questions.
 - **Both apps**, no outside JavaScript library, `X-Jarvis-Client: hud` on every
   request, a stale link holds the buttons (rule 4), the token is never logged.
 - **A client does no speech-to-text.** Spanish is typed.

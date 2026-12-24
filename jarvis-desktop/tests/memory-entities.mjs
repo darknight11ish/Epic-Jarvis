@@ -219,7 +219,7 @@ await check("CONTROL: the Rust reads the list, asks for merge cards, and hides t
     /memory: \["memory_facts", "memory_pending", "memory_entities", "memory_fault"\]/);
 });
 
-await check("CONTROL: the phone draws the Galaxy read-only and still asks for no merge cards (owner 2026-10-11: he asked to see it on his phone, so 2026-09-30's plain-list-only rule is superseded for this one screen)", async () => {
+await check("CONTROL: the phone draws the Galaxy and answers the merge card (owner 2026-12-23: the phone may edit the memory map)", async () => {
   const root = join(HERE, "..", "..", "jarvis-client", "app", "src", "main", "java");
   const all = [];
   const walk = (d) => {
@@ -235,14 +235,12 @@ await check("CONTROL: the phone draws the Galaxy read-only and still asks for no
   // list for a plain "People and things" list - and no picture.
   // Owner 2026-10-11: "can i see the galaxy on the android phone? I should be
   // able to see it" - offered a choice, he picked a light, read-only Galaxy for
-  // this one screen. So the phone DRAWS the map now. What has not changed, and
-  // is the half that matters here: it asks for no merge cards, and the map is
-  // read-only - `PhoneGalaxyTest.nothingInThisPlateWrites` holds that on the
-  // phone side (no Forget, Erase, Pin, merge, rename or drag, and no route that
-  // could carry one), so this CONTROL keeps the safety rule and drops the
-  // superseded picture rule.
+  // this one screen. So the phone DRAWS the map now.
+  // Owner 2026-12-23 (CLAUDE.md): the phone may edit the memory map, so it
+  // asks for the merge card too. `PhoneGalaxyTest.nothingInThisPlateWrites`
+  // still holds what stays off: no Erase, Pin, rename or bulk write.
   assert.ok(kt.includes("buildEntityGraph"), "the phone no longer draws the Galaxy");
-  assert.ok(!kt.includes("merge_cards"), "the phone asks for merge cards");
+  assert.ok(kt.includes("merge_cards=1"), "the phone does not ask for merge cards");
   assert.match(readRepo("docs/ARCHITECTURE.md"), /About <name>/);
 });
 

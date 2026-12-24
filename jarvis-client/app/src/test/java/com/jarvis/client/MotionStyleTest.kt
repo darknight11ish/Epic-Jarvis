@@ -1,0 +1,84 @@
+package com.jarvis.client
+
+import com.jarvis.client.data.motionChoiceFrom
+import com.jarvis.client.net.AppSettingRoute
+import com.jarvis.client.ui.theme.MotionArea
+import com.jarvis.client.ui.theme.MotionChoice
+import com.jarvis.client.ui.theme.MotionStyle
+import com.jarvis.client.ui.theme.SwitchStyle
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MotionStyleTest {
+    @Test
+    fun `the phone's own request for less motion always wins`() {
+        for (style in MotionStyle.entries) {
+            val m = MotionChoice(style).motion(systemStill = true)
+            assertTrue(style.id, m.reduced && m.cardsStill && m.switchesStill)
+        }
+    }
+
+    @Test
+    fun `still stops everything and standard stops nothing`() {
+        assertTrue(MotionChoice(MotionStyle.STILL).motion(false).reduced)
+        val standard = MotionChoice().motion(false)
+        assertFalse(standard.reduced || standard.cardsStill || standard.switchesStill)
+        assertEquals(120, standard.microMs)
+    }
+
+    @Test
+    fun `an opening list takes no time in still and never bounces`() {
+        fun size(style: MotionStyle) =
+            MotionChoice(style).motion(false).size<Float>() as androidx.compose.animation.core.TweenSpec<Float>
+        assertEquals(0, size(MotionStyle.STILL).durationMillis)
+        assertEquals(130, size(MotionStyle.CALM).durationMillis)
+        for (style in MotionStyle.entries) {
+            for (step in 0..20) assertTrue(style.id, size(style).easing.transform(step / 20f) <= 1.0001f)
+        }
+    }
+
+    @Test
+    fun `every opening list follows the Motion setting`() {
+        val root = java.io.File("src/main/java/com/jarvis/client")
+        val bare = root.walkTopDown().filter { it.extension == "kt" }
+            .filter { it.readText().contains("animateContentSize()") }.map { it.name }.toList()
+        assertEquals(emptyList<String>(), bare)
+    }
+
+    @Test
+    fun `custom holds only the areas turned off`() {
+        val c = MotionChoice().withArea(MotionArea.CARDS, false)
+        assertEquals(MotionStyle.CUSTOM, c.style)
+        assertTrue(c.motion(false).cardsStill)
+        assertFalse(c.motion(false).switchesStill || c.faceCalm(false))
+        assertFalse(c.withArea(MotionArea.CARDS, true).motion(false).cardsStill)
+    }
+
+    @Test
+    fun `the style picks the switch animation and plain stays plain`() {
+        assertEquals(SwitchStyle.PLAIN, MotionChoice(MotionStyle.CALM).switchStyleFor(SwitchStyle.IMPORTANCE))
+        assertEquals(SwitchStyle.DROP, MotionChoice(MotionStyle.LIQUID).switchStyleFor(SwitchStyle.IMPORTANCE))
+        assertEquals(SwitchStyle.CHARGE, MotionChoice(MotionStyle.SCIFI).switchStyleFor(SwitchStyle.DROP))
+        assertEquals(SwitchStyle.PLAIN, MotionChoice(MotionStyle.SCIFI).switchStyleFor(SwitchStyle.PLAIN))
+        assertEquals(SwitchStyle.IMPORTANCE, MotionChoice().switchStyleFor(SwitchStyle.IMPORTANCE))
+    }
+
+    @Test
+    fun `an old calm face carries over`() {
+        val old = motionChoiceFrom(null, "", "calm")
+        assertTrue(old.faceCalm(false))
+        assertFalse(old.motion(false).reduced)
+        assertEquals(MotionStyle.STANDARD, motionChoiceFrom(null, "", "follow").style)
+        assertEquals(setOf(MotionArea.PAGES), motionChoiceFrom("custom", "pages,junk", "calm").off)
+    }
+
+    @Test
+    fun `chat changes reach the phone`() {
+        for ((key, value) in listOf("motion" to "scifi", "motion_faces" to "off")) {
+            assertNotNull(AppSettingRoute.fromRoute("""{"app_setting":{"key":"$key","value":"$value"}}"""))
+        }
+    }
+}

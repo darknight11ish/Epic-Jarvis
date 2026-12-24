@@ -44,9 +44,9 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(HERE, "..", "src");
 const require = createRequire(import.meta.url);
-for (const f of ["critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js"]) require(path.join(SRC, f));
+for (const f of ["critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js", "critter-cubs.js"]) require(path.join(SRC, f));
 const C = globalThis.CritterPose;
-const ANIMALS = ["redpanda", "pygmyowl", "seaotter", "monkey", "robot"];
+const ANIMALS = ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon"];
 const STATES = ["idle", "listening", "thinking", "speaking", "approval", "standby", "error", "banked"];
 
 const fails = [];

@@ -979,11 +979,14 @@ def t_grounding():
         w.done()
 
 
-def t_a_correction_is_always_a_card():
+def t_a_correction_that_is_not_plain_is_a_card():
+    """Since 2026-12-22 a plain correction the owner's own words state ("I live
+    in York now") is made at once, with Undo (test_memory_fix.py). One that
+    nothing in the owner's words marks as a change is still a card."""
     w = World()
     try:
         old = w.store.add_fact("The owner lives in Leeds", source="conversation")
-        w.say("I live in York now")
+        w.say("I live in York")
         res = w.learn([{"text": "The owner lives in York", "replaces": "The owner lives in Leeds",
                         "replaces_id": old}])
         check("replaces_id set: a card (L6)", carded(res, "replace"), res)
@@ -1255,8 +1258,10 @@ def _remember(w, text, prov="typed", learning_on=True, cid=CID):
 def t_remember_that_clashes_with_a_stored_fact_is_a_card():
     """The memory and health review of 2026-12-12: "Remember: I live in
     Seattle" was saved beside "The owner lives in Leeds" and both stayed
-    current. It is now a card naming the older fact, and nothing is retired."""
-    for stored, said in (("The owner lives in Leeds", "Remember: I live in Seattle now"),
+    current. It is a card naming the older fact, and nothing is retired - unless
+    the owner's words say it changed ("... now"), which is corrected at once
+    with Undo since 2026-12-22 (test_memory_fix.py)."""
+    for stored, said in (("The owner lives in Leeds", "Remember: I live in Seattle"),
                          ("I live in Leeds", "Remember: I live in Seattle"),
                          ("The owner's car is a Fiesta", "Remember: my car is a Golf")):
         w = World()
@@ -2709,7 +2714,7 @@ def t_the_third_switch_relaxes_only_the_owners_own_words():
     try:
         A.set_paraphrase(True)
         w.store.add_fact("The owner lives in Leeds", source="conversation")
-        w.say("I live in York now")
+        w.say("I live in York")
         res = w.learn(["The owner lives in York"])
         check("with the switch ON, a fact that would change a stored one is a card (R2)",
               carded(res, "change a fact"), res)

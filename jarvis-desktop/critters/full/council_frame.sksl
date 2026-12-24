@@ -1,0 +1,111 @@
+// THE COUNCIL - what the fifteen characters share: one adult-sized
+// standing frame, placed between common_head.sksl and each character's file.
+//
+// Frames. The body's own frame has its origin on the ground between the feet,
+// y up, facing -z, so a lean pivots at the feet. The head's frame has its
+// origin at the neck. Elbows and hands arrive in the body's frame.
+uniform float3 uBodyPos;
+uniform float3 uBodyR0;
+uniform float3 uBodyR1;
+uniform float3 uBodyR2;
+uniform float3 uNeck;
+uniform float3 uHeadR0;
+uniform float3 uHeadR1;
+uniform float3 uHeadR2;
+uniform float4 uEyes;      // open left, open right, how far the brows are up, the brows' slant (+ inner ends up: concern)
+uniform float4 uFace;      // mouth open, mouth wide, how brightly the eyes glow, the breath (0..1)
+uniform float2 uLook;      // where the eyes look, -1..1
+uniform float3 uElL;
+uniform float3 uGripL;
+uniform float3 uElR;
+uniform float3 uGripR;
+// How each hand is held: the way its fingers point and how far they curl
+// (0 flat, 1 a fist), and the way its palm faces.
+uniform float4 uFingL;
+uniform float3 uPalmL;
+uniform float4 uFingR;
+uniform float3 uPalmR;
+// A person's skin, their lips, and the paler inside of their hands.
+uniform float3 uSkin;
+uniform float3 uLip;
+uniform float3 uPalmSkin;
+// Where each foot is, beside where the body would carry it (x, y, z), and how
+// far its toes are up; and how far the thing in the hands is put away.
+uniform float4 uFootL;
+uniform float4 uFootR;
+uniform float uAway;
+uniform float4 uFx;        // the character's own moving part (each file says what)
+
+// The middle of the head, above the neck.
+const float3 HC = float3(0.0, 0.24, 0.0);
+const float3 CAM_TARGET = float3(0.0, -0.06, 0.0);
+const float CAM_DIST = 3.25;
+const float CAM_PITCH = 0.08;
+const float BOUND_R = 1.35;
+
+float3 toBody(float3 p) {
+    float3 v = p - uBodyPos;
+    float3 b = float3(dot(uBodyR0, v), dot(uBodyR1, v), dot(uBodyR2, v));
+    // Below the hips the legs bend to where the feet are; the toes rise from the heel.
+    float4 f = mix(uFootL, uFootR, smoothstep(-0.05, 0.05, b.x));
+    // (Not what stands beside or in front of them: a staff, a shield.)
+    f *= (1.0 - smoothstep(0.33, 0.40, abs(b.x))) * smoothstep(-0.34, -0.27, b.z);
+    b -= f.xyz * (1.0 - smoothstep(0.05, 0.62, b.y));
+    b.y -= f.w * clamp(0.045 - b.z, 0.0, 0.22) * (1.0 - smoothstep(0.08, 0.26, b.y));
+    return b;
+}
+float3 toHead(float3 p) {
+    float3 v = p - uNeck;
+    return float3(dot(uHeadR0, v), dot(uHeadR1, v), dot(uHeadR2, v));
+}
+float sdRoundBox(float3 p, float3 b, float r) {
+    float3 q = abs(p) - b + r;
+    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+}
+float sq(float x) { return x * x; }
+// One arm: a sleeve from the shoulder to the elbow to just short of the hand.
+float armAt(float3 b, float3 s, float3 e, float3 h, float r0, float r1) {
+    return smin(sdCapsule(b, s, e, r0), sdCapsule(b, e, mix(e, h, 0.76), r1), 0.05);
+}
+// A hand: a palm, four fingers of two joints each and a thumb. v is from the
+// middle of the palm; `side` is -1 for the left of the picture, 1 the right;
+// s its size, fat a glove's thickness. The four fingers are one finger, worked
+// out in whichever of four slots the point is nearest, so they cost as one.
+float handAt(float3 v, float4 f, float3 n, float side, float s, float fat) {
+    v /= s;
+    float far = length(v) - 0.150;
+    if (far > 0.06) return far * s;
+    float3 q = float3(dot(v, cross(f.xyz, n)) * side, dot(v, f.xyz), dot(v, n));
+    float d = sdRoundBox(q - float3(0.0, -0.006, 0.0), float3(0.0400, 0.0460, 0.0165), 0.0150);
+    // Fingers: the middle ones longest, spread a little when the hand is open.
+    float i = clamp(floor(q.x / 0.0205), -2.0, 1.0) + 0.5;
+    float sp = 1.0 + 0.16 * (1.0 - f.w) * clamp((q.y - 0.030) * 14.0, 0.0, 1.0);
+    float l = 0.0350 - 0.0040 * abs(i - 0.4);
+    float a = 0.10 + 1.45 * f.w;
+    float b = 0.22 + 2.95 * f.w;
+    float3 k = float3(q.x / sp - i * 0.0205, q.y - 0.0350 + 0.0030 * i * i, q.z);
+    float3 j = float3(0.0, cos(a), sin(a)) * l;
+    float3 t = j + float3(0.0, cos(b), sin(b)) * l * 0.92;
+    d = smin(d, min(sdCapsule(k, float3(0.0), j, 0.0108), sdCapsule(k, j, t, 0.0098)), 0.007);
+    // The thumb, folding across a fist.
+    float3 th = float3(0.0540 - 0.006 * f.w, 0.0040, 0.0140 + 0.012 * f.w);
+    d = smin(d, sdCapsule(q, float3(0.0290, -0.0310, 0.0040), th, 0.0135), 0.012);
+    d = smin(d, sdCapsule(q, th, float3(0.0600 - 0.052 * f.w, 0.0330, 0.0190 + 0.034 * f.w), 0.0108), 0.005);
+    return (d - fat) * s;
+}
+float handsAt(float3 b, float s, float fat) {
+    return min(handAt(b - uGripL, uFingL, uPalmL, -1.0, s, fat), handAt(b - uGripR, uFingR, uPalmR, 1.0, s, fat));
+}
+float3 skinHand(float3 b, float3 n) {
+    float3 f = length(b - uGripL) < length(b - uGripR) ? uPalmL : uPalmR;
+    return mix(uSkin, uPalmSkin, smoothstep(0.10, 0.75, dot(n, f.x * uBodyR0 + f.y * uBodyR1 + f.z * uBodyR2)));
+}
+float2 stuckRay(float3 ro, float3 rd) { return float2(-1.0, 0.0); }
+// The soft shadow on the ground under the feet.
+float shadowAt(float3 ro, float3 rd, float wide) {
+    if (rd.y > -0.02) return 0.0;
+    float3 q = ro + rd * ((-0.93 - ro.y) / rd.y);
+    float up = uBodyPos.y + 0.93;
+    float2 d = (q.xz - uBodyPos.xz) / (float2(wide, 0.5 * wide) + 0.1 * up);
+    return 0.45 * (1.0 - smoothstep(0.2, 1.4, up)) * (1.0 - smoothstep(0.15, 1.0, length(d)));
+}

@@ -8,7 +8,8 @@
      timer or reminder, or the saved widgets change while Atlas is running. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_initial"
-    android:previewLayout="@layout/widget_initial"
+    android:previewLayout="@layout/widget_preview_board_1"
+    android:previewImage="@drawable/widget_preview_board_1"
     android:description="@string/widget_board_desc"
     android:minWidth="250dp"
     android:minHeight="110dp"

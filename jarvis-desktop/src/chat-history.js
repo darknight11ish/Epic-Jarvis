@@ -90,6 +90,8 @@ export const PROVENANCE = Object.freeze([
   "clipboard",
   "pasted",
   "picture_caption",
+  // The prompt coach wrote some or all of the words (2026-12-23).
+  "suggestion",
 ]);
 
 /** `tag` if the PC knows it, else null - sent as no tag at all ("unknown"). */
@@ -581,6 +583,24 @@ export function boxTagAfter(tag, what, value = "") {
 export function sentProvenance(tag, hasPicture) {
   const known = knownProvenance(tag);
   if (!known) return null;
-  if (hasPicture && (known === "typed" || known === "voice")) return "picture_caption";
+  if (hasPicture && (known === "typed" || known === "voice" || known === "suggestion")) {
+    return "picture_caption";
+  }
   return known;
+}
+
+/** Tags of words the owner typed or said, or a suggestion built only from them. */
+const CLEAN_FOR_COACH = Object.freeze(["typed", "voice", "suggestion"]);
+
+/**
+ * The tag for words the prompt coach wrote or added to: "suggestion" only when
+ * the box AND every earlier turn the coach was shown (`turns`, the thread's
+ * pairs) were the owner's own words. Anything else keeps the less trusted tag,
+ * or becomes "pasted": the rewrite may carry their words. The PC decides
+ * whether "suggestion" counts as the owner's (off unless they turn it on).
+ */
+export function coachedTag(boxTag, turns = []) {
+  if (!CLEAN_FOR_COACH.includes(boxTag)) return knownProvenance(boxTag) || "pasted";
+  const shown = Array.isArray(turns) ? turns.slice(-6) : [];
+  return shown.every((t) => t && CLEAN_FOR_COACH.includes(t.provenance)) ? "suggestion" : "pasted";
 }

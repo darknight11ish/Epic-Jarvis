@@ -99,8 +99,8 @@ def the_dead_pooled_pointer_is_repaired_in_the_getter() -> None:
         got = P.active_chat_url(EVERYDAY)
         check("Q4: a dead pooled pointer returns the configured everyday lane",
               got == EVERYDAY, got)
-        check("Q4: ... and the lane file is rewritten atomically to it",
-              _lane_url() == EVERYDAY, _lane_url())
+        check("Q4: ... and the lane file is NOT rewritten (2026-12-22)",
+              _lane_url() == POOLED, _lane_url())
         check("Q4: ... the probe was ONE ask on the pooled lane, nothing else",
               calls == [("probe", POOLED)], calls)
 
@@ -110,6 +110,29 @@ def the_dead_pooled_pointer_is_repaired_in_the_getter() -> None:
         got = P.active_chat_url(EVERYDAY)
         check("Q4: a live pooled lane is kept and nothing is rewritten",
               got == POOLED and _lane_url() == POOLED, (got, _lane_url()))
+
+        # A pooled preset, its lane up, and a file pointing elsewhere: the
+        # pooled lane is used, and nothing is written.
+        real_mode, P._applied_pooled_mode = P._applied_pooled_mode, lambda: "coding"
+        _lane(EVERYDAY)
+        check("a pooled preset with its lane up is used despite a stale file",
+              P.active_chat_url(EVERYDAY) == POOLED and _lane_url() == EVERYDAY,
+              (P.active_chat_url(EVERYDAY), _lane_url()))
+        P._applied_pooled_mode = real_mode
+
+        # A test or probe that reaches the real settings folder writes nothing.
+        import jarvis_framework as fw
+        real_live, real_cfg = fw.live_config_dir, P._config_dir
+        stand_in = TMP / "live-stand-in"
+        stand_in.mkdir(exist_ok=True)
+        fw.live_config_dir = lambda: stand_in
+        P._config_dir = lambda: stand_in
+        try:
+            check("a suite cannot move the owner's real chat lane",
+                  P._set_active_url(EVERYDAY) is False
+                  and not (stand_in / "presets-active-lane.json").exists())
+        finally:
+            fw.live_config_dir, P._config_dir = real_live, real_cfg
 
         # No file / a non-loopback file keeps today's rule (the configured lane).
         LANE_FILE.unlink()
@@ -298,10 +321,10 @@ def the_heavy_pooled_models_never_reach_the_everyday_lane() -> None:
     for model in HEAVY:
         said = AG.local_model_refusal(EVERYDAY, model)
         check(f"Q7: {model!r} is refused on the everyday lane",
-              bool(said) and "pooled" in said.lower() and "11450" in said, said)
+              bool(said) and "open Presets" in said and "11450" not in said, said)
     said = AG.local_model_refusal(EVERYDAY, POOLED_MODEL + ":latest")
-    check("Q7: ... and the refusal says which lane it was NOT sent to", "11436" in said,
-          said)
+    check("Q7: ... and the refusal names the model and no port numbers",
+          POOLED_MODEL in said and "11436" not in said, said)
     # CONTROLS: the two lanes that may hold it, and the everyday model.
     check("CONTROL: the pooled model is allowed on the pooled lane (11450)",
           AG.local_model_refusal(POOLED, POOLED_MODEL) == "",
@@ -315,7 +338,7 @@ def the_heavy_pooled_models_never_reach_the_everyday_lane() -> None:
     check("Q7: a real chat turn naming the 30B on 11436 sends NO request",
           calls == [], calls)
     check("Q7: ... and the owner is told why, in the words that name the pooled lane",
-          "pooled" in said.lower() and "11450" in said, said[:400])
+          "big model server" in said and "open Presets" in said, said[:400])
 
 
 def main() -> int:

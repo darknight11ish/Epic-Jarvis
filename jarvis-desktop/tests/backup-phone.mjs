@@ -178,6 +178,8 @@ await check("the recovery code is TYPED here - the read carries no code and no r
       /return \{"at": row\.get\("at"\), "expires_at": row\.get\("expires_at"\)\}/,
       "the helper must build exactly those two fields");
     const js = read("src/backup-settings.js");
+    // With no run recorded, the line says what the kept list says.
+    assert.match(js, /: keptWords\(backups\);/);
     assert.match(js, /const prepared = view\.prepared/);
     assert.ok(!/prepared\.(code|id)/.test(js), "the page must never read a code out of the view");
     // And the field itself is a plain text box with browser autofill OFF: the

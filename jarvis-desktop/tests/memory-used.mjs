@@ -26,7 +26,9 @@ import { dirname, join } from "node:path";
 import {
   hiddenLine,
   missingLine,
+  readReplaced,
   readUsed,
+  replacedLine,
   REMEMBER_OFF,
   REMEMBERED_TITLE,
   rowActions,
@@ -254,6 +256,33 @@ await check("Wrong / Not relevant here / Don't bring this up: one fact per call,
   assert.match(doneQuiet, /only when you ask about it/);
   assert.match(afterWrong, /no longer in use/);
   assert.doesNotMatch(afterWrong, /Don't bring this up/, "taps offered on a fact no longer in use");
+});
+
+await check("a correction made at once says what it was, and Undo sends one call with no question", async () => {
+  const fact = { id: 12, text: "Owner lives in Leeds", current: true, pinned: false, created: 1,
+    valid_to: null, erased_at: null };
+  const facts = [{ ...fact, replaced: { id: 9, text: "Owner lives in York", undo: true } },
+    { ...fact, id: 13, replaced: { id: 8, text: "Owner lives in Hull", undo: false } }];
+  assert.equal(replacedLine(readUsed({ facts }).facts[0]), "Updated. Was: Owner lives in York");
+  assert.equal(readReplaced({ id: 9, text: "" }), null, "no words, no note");
+  assert.equal("replaced" in readUsed({ facts: [fact] }).facts[0], false);
+  const page = await quickbar({ chatReplies: [[route({ ...LOCAL, injected_facts: 2,
+    memory_ids: [12, 13] }), "Leeds."]] }, { __usedFacts: { 12: facts[0], 13: facts[1] } });
+  const asked = [];
+  page.on("dialog", (d) => { asked.push(d.message()); d.accept(); });
+  await submit(page, "where do I live?");
+  await page.locator("#answer-used-line").click();
+  await page.waitForTimeout(200);
+  const rows = await page.locator(".answer-used-item").allInnerTexts();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.waitForTimeout(300);
+  const writes = await page.evaluate(() => window.__memoryWrites);
+  await page.close();
+  assert.match(rows[0], /Updated\. Was: Owner lives in York/);
+  assert.match(rows[1], /Was: Owner lives in Hull/);
+  assert.doesNotMatch(rows[1], /Undo/, "Undo offered when it can no longer work");
+  assert.deepEqual(asked, []);
+  assert.deepEqual(writes, [{ cmd: "brain_memory_feedback", id: 12, kind: "undo_correction" }]);
 });
 
 await check("the feedback taps are not offered on a fact no longer in use, and are greyed when stale", async () => {

@@ -37,6 +37,9 @@ permissions = [
   # every window. The faces never nod at a saved fact while either is on
   # (face-moments.js, the owner's rule of 2026-09-28).
   "allow-get-lock-flags",
+  # "Move to your music": the beat of what this PC plays, for the face this
+  # window shows (face-music.js, music.rs). A speed and a time, never sound.
+  "allow-follow-music",
 ]
 
 # Reading the theme and nothing else: the first-run window paints the
@@ -243,6 +246,9 @@ permissions = [
   # clip (GET /api/voice/moment).
   "allow-get-voice-flow",
   "allow-get-voice-moment",
+  # Tap-to-fix after Dictate (voice_fixes.rs): save the one word the owner
+  # tapped. Reading the whole list is Settings' (`voice-words`).
+  "allow-voice-fix",
   # Lip-sync (face-voice.js; voice.rs `face_voice`): the mouth track and
   # playback clock of the clip playing here, handed to every window's face.
   # Only that checked shape - no words, no audio - and it decides nothing.
@@ -332,6 +338,8 @@ permissions = [
   # Two yes/no answers - App lock and "Hide memory lists" - so the HUD's
   # face never nods at a saved fact while either is on (face-moments.js).
   "allow-get-lock-flags",
+  # The beat of what this PC plays, for its face (face-music.js): never sound.
+  "allow-follow-music",
   # The owner-secret hand-off card (2026-10-26): fill or cancel ONE card. The
   # secret is typed by the owner into the page and crosses Rust once; it is
   # never logged, and the host-only backend route does the typing.
@@ -432,6 +440,9 @@ permissions = [
   # it goes back to naming keys that do not do what it says. `set_hotkeys` and
   # `reset_hotkeys` stay with the settings window.
   "allow-get-hotkeys",
+  # READ-ONLY. "How full is this chat" (2026-12-13): whether to draw the line
+  # under the chat. `set_chat_fullness` stays with the settings window.
+  "allow-get-chat-fullness",
   "allow-stream-chat",
   "allow-cancel-chat",
   # Before a screen capture is sent: does the local model see pictures?
@@ -839,6 +850,14 @@ permissions = [
   "allow-get-asks-first",
   "allow-set-asks-first",
   "allow-set-lights-without-card",
+  # "Reading a website you named" (2026-12-12): "Always ask" at once; the
+  # other two choices one approval card plus Windows Hello on the PC, held on
+  # a stale link. Rust refuses any word but the three choices; so does the PC.
+  "allow-set-browser-trust",
+  # "Remembering how to use an app" (2026-12-12): "Offer to save" and "Don't
+  # remember" at once, and Forget one note at once; "Save automatically" one
+  # approval card plus Windows Hello on the PC, held on a stale link.
+  "allow-set-app-notes",
   # Offering a reading tool to the AI model at all (the owner's answer of
   # 2026-09-27) - a DIFFERENT thing from "Ask me first" above. ON is one
   # approval card that needs Windows Hello on the PC, held on a stale link in
@@ -861,6 +880,39 @@ permissions = [
   # commands.
   "allow-get-prompt-coach",
   "allow-set-prompt-coach",
+  # "Search everywhere" (2026-12-13; backend jarvis_search_everywhere.py):
+  # which of the owner's own places (old chats, saved facts, files, notes) one
+  # on-screen "search everywhere for ..." looks in, and ONE place on or off. No
+  # card either way and never held on a stale link, the prompt coach's shape:
+  # a switch only narrows or restores what a private, screen-only search reads.
+  "allow-get-search-everywhere",
+  "allow-set-search-everywhere",
+  # The search box's "Change" row (setting_preview.rs), Settings window only.
+  "allow-preview-setting",
+  "allow-apply-setting",
+  # "Hands off, you take over" (2026-12-19; backend jarvis_hands_off.py): the
+  # switch and the after-takeover choice, read and changed. No card either way
+  # and never held on a stale link: ON only adds a way to stop Atlas.
+  "allow-get-hands-off",
+  "allow-set-hands-off",
+
+  # "Routines" (2026-12-13; backend jarvis_routines.py): the routines the owner
+  # saved by chat or Atlas Live, the "Run routines by name" switch, and ONE
+  # delete. No card either way and never held on a stale link: each step of a
+  # routine still raises its own card when it runs, and nothing here saves one.
+  "allow-get-routines",
+  "allow-set-routines",
+
+  # "How full is this chat" (2026-12-13; backend jarvis_chat_fullness.py): the
+  # switch for the line under the chat, read and changed. At once, no card
+  # either way and never held on a stale link: it only shows or hides a line.
+  "allow-get-chat-fullness",
+  "allow-set-chat-fullness",
+  # "Show me where to click" (2026-12-13; backend jarvis_show_where.py): the
+  # switch, read and changed. No card either way and never held on a stale link:
+  # it only reads one window when the owner asks, and it never clicks.
+  "allow-get-show-where",
+  "allow-set-show-where",
   # "Sending email": whether it is set up, from which address and through
   # which server (GET /api/email/sending). A read: it sends nothing and
   # never carries the password. Each email is its own approval card.
@@ -987,16 +1039,39 @@ permissions = [
   # picker in this slice and changes the same value through the chat sentences.
   "allow-get-answer-style",
   "allow-set-answer-style",
+  # Atlas Live's cloud and speak-up options (2026-12-19): where Live thinks,
+  # who hears and answers, how a cloud send is approved and when Atlas may
+  # speak up, on GET/POST /api/live/cloud. Toward more cloud the PC raises its
+  # ONE change_own_config card first; toward less is instant. Settings window
+  # only; held on a stale link.
+  "allow-get-live-cloud",
+  "allow-set-live-cloud",
   # "Smart memory" (2026-12-13): the five yes/no switches inside the Learning
   # card, on GET/POST /api/memory/smart. No card either way, and no switch
   # removes a fact by itself. Settings window only.
   "allow-get-smart-memory",
   "allow-set-smart-memory",
+  # "Coaching" (2026-12-12): how hard Atlas nudges about the owner's own habits
+  # and goals (off, gentle or firm) and a pause for all of them, on GET/POST
+  # /api/coaching. Cardless both ways; it only quiets or keeps coaching nudges,
+  # never an alarm, timer or reminder. Settings window here; the phone has the
+  # same control in its own Settings.
+  "allow-get-coaching",
+  "allow-set-coaching",
+  # Atlas's self-review (2026-12-21): suggestions only, on GET/POST
+  # /api/self_review. Cardless. Settings window only.
+  "allow-get-self-review",
+  "allow-self-review-do",
   # "Teaching" (2026-12-09): piece size, hints before the answer and depth for
   # "teach me", on GET/POST /api/tutor-settings. Cardless; paces a lesson only,
   # marking is as strict at every setting. Settings window only.
   "allow-get-tutor-settings",
   "allow-set-tutor-settings",
+  # "Answer buttons" (2026-12-14): the eight answer-button choices on
+  # GET/POST /api/answer-buttons. Cardless; wording and drawing only.
+  # Settings window only.
+  "allow-get-answer-buttons",
+  "allow-set-answer-buttons",
   # "Lock private files" (2026-12-11): the Settings line on GET/POST /api/lock.
   # The request only asks; the PC raises one approval card per change.
   # Settings window only.
@@ -1013,6 +1088,11 @@ permissions = [
   # shorter keep time raise one approval card on the PC. Settings window only.
   "allow-get-trash",
   "allow-trash-change",
+  # "Check-ins you write yourself" (2026-12-12): the Settings card on GET/POST
+  # /api/checkin-list. Turning it ON only asks; the PC raises one approval card.
+  # Settings window only.
+  "allow-get-checkin-list",
+  "allow-change-checkin-list",
   # "Hands-free mode" (2026-11-04; JARVIS-API section 191): the one switch, on
   # GET/POST /api/handsfree. Turning it ON raises ONE approval card through the
   # backend - the ordinary `handsfree_enable` card, answered by `/api/approve`
@@ -1074,6 +1154,9 @@ permissions = [
   # Which of Kokoro's own voices the built-in voice uses: the same shape,
   # no card either way.
   "allow-set-voice-speaker",
+  # "Voice for my messages": which voice reads the owner's own messages
+  # aloud; the same shape as the line above, no card either way.
+  "allow-set-voice-mine",
   # "Voice follows the face" (an animal face speaks in its own built-in
   # voice): an on/off switch, the same shape - no card either way.
   "allow-set-voice-face",
@@ -1393,11 +1476,15 @@ permissions = [
   "allow-brain-message-pins",
   "allow-brain-message-pin",
   "allow-brain-history-tag-suggest",
-  "allow-brain-history-fork",
+  "allow-brain-history-fork", "allow-brain-branch", "allow-brain-merge-back", "allow-brain-unmerge-back",
   "allow-brain-history-delete",
   "allow-brain-history-archive",
   "allow-brain-history-settings",
   "allow-brain-continue-chat",
+  # "Needs input" (2026-12-21): chats Atlas is waiting on, GET /api/needs-input.
+  "allow-get-needs-input",
+  # "What left this PC" (2026-12-21): the outside-connection list, GET /api/outside-log.
+  "allow-get-outside-log",
   "allow-write-clipboard-private",
 ]
 
@@ -1544,6 +1631,11 @@ permissions = [
   "allow-brain-mood-clear",
   "allow-brain-trackers",
   "allow-brain-trackers-act",
+  # Day counters (2026-12-12; day_counters.rs, jarvis_day_counters.py): the
+  # block inside the Habits card. A read and one write to four fixed routes;
+  # no card, nothing learned.
+  "allow-get-day-counters",
+  "allow-day-counters-change",
 ]
 
 # The workout coach, step 1 (2026-12-12; brain/workout.rs, backend
@@ -1713,6 +1805,20 @@ permissions = [
   "allow-brain-youtube-cancel",
 ]
 
+# Watch a video together (docs/WATCH-TOGETHER-DESIGN.md; brain/watch_along.rs,
+# backend jarvis_watch_along.py; JARVIS-API.md section 265). The owner pastes a
+# link, the PC raises the caption reader's ONE approval card, and then Atlas
+# follows the captions as the video plays. The Brain has the block; the bar has
+# the strip that says so, with Stop. Only a closed list of verbs is sent on; the
+# link is kept nowhere; Stop is never held.
+[[set]]
+identifier = "watch-along"
+description = "Read what video is being watched together and where it is, and ask for one thing at a time: start (the PC raises one approval card), stop, say where the video is, save a moment, learn from it, save the notes, or flip its switches."
+permissions = [
+  "allow-watch-along-get",
+  "allow-watch-along-do",
+]
+
 # Retirement what-if (docs/FINANCE-DESIGN.md part B; brain/retirement.rs,
 # backend jarvis_retirement.py; JARVIS-API.md section 103). The owner types a
 # few numbers, the PC plays out 10,000 made-up futures and answers with ranges.
@@ -1817,6 +1923,28 @@ description = "Send one picture to the PC to find a date in it (a proposal only 
 permissions = [
   "allow-photo-scan",
   "allow-photo-add-reminder",
+]
+
+# When Atlas speaks up by itself (2026-12-24; jarvis_offers.py, the ready
+# plug-in `offers`): a few seconds after an answer the bar asks the PC once
+# whether it has one thing to bring up. Nothing here accepts an offer: a button
+# on the card types ordinary words into the chat.
+[[set]]
+identifier = "offers-pause"
+description = "Ask the PC once, at the pause after an answer, for one offer or nothing, and whether the bar's own project question may be shown."
+permissions = [
+  "allow-offers-pause",
+  "allow-offers-claim",
+]
+
+# The two switches for it in Settings: immediate either way and no card, since
+# they only decide whether a question is asked.
+[[set]]
+identifier = "offers-switches"
+description = "Read and change what Atlas may bring up by itself: questions about new features, and tools that fit (no card either way)."
+permissions = [
+  "allow-offers-status",
+  "allow-set-offers",
 ]
 
 # Reminder offers for a promise in chat (2026-12-13; jarvis_promise.py,
@@ -1983,6 +2111,16 @@ permissions = ["allow-form-review-picture"]
 # microphone itself is voice.rs's and only a server on this PC hears it. The
 # Atlas bar holds the whole set; the always-on-top badge holds it too, so
 # the owner can always end Live from the sign that says it is on.
+[[set]]
+identifier = "face-studio"
+description = "The Face studio in the Faces window (backend/jarvis_face_extras.py): read what the face wears, its place, holidays, helpers and how free it is to move, and change ONE of them. Cosmetic, no card; adding something is held on a stale link."
+permissions = [
+  "allow-get-face-extras",
+  # The preview moves to your music too (face-music.js): a speed and a time.
+  "allow-follow-music",
+  "allow-set-face-extra",
+]
+
 # The one-time animal voice question, for the Faces window: read ONLY the
 # waiting question (never the voices list) and answer it - "Use it" turns
 # "Voice follows the face" on, "Keep my voice" changes nothing. No card
@@ -2081,6 +2219,16 @@ permissions = ["allow-sandbox-exec"]
 identifier = "media-index"
 description = "Read the searchable-recordings switch, the stored counts and the PC's disclosure; turn it off at once, ask to turn it back on (one approval card on this PC), and Delete the stored words. Settings only; never a word from a recording."
 permissions = ["allow-media-index"]
+
+# Meetings recorded by Atlas on this PC (2026-12-20; meeting.rs): the bar's
+# red "Transcribing" sign has a Stop button, and the bar reads whether one is
+# running. Starting is NOT here: it comes from the owner's own words to Atlas
+# on this PC, through the PC's `meeting_record` event, and the PC raises the
+# record_call card before any audio is kept.
+[[set]]
+identifier = "meeting-record"
+description = "Stop the meeting Atlas is recording on this PC, or read whether one is running. Starting comes only from the owner's words, behind the PC's one approval card."
+permissions = ["allow-meeting-record"]
 
 # ---------------------------------------------------------------------------
 # The to-do list's day carry-over, for Settings (2026-11-02; JARVIS-API
@@ -2188,6 +2336,14 @@ permissions = ["allow-setup-questionnaire"]
 # the PC answers these on its own loopback route. A read is never held; the
 # three writes are held while the event stream is stale, in Rust as well as in
 # the page. Only Settings shows it.
+[[set]]
+identifier = "voice-words"
+description = "The owner's words and the learned word fixes kept on the PC: read the list, add a word, forget one, switch fixes on or off. No card: each is the owner's own tap."
+permissions = [
+  "allow-voice-fixes",
+  "allow-voice-fix",
+]
+
 [[set]]
 identifier = "voiceprint"
 description = "Read the owner's own writing samples, the computed voiceprint and the local ON/OFF switch; keep ONE sample (scrubbed on the PC first), forget ONE after the page asks, and set the switch. Settings only; no card and nothing leaves this PC."
@@ -2408,6 +2564,15 @@ permissions = [
   "allow-get-recent-changes",
 ]
 
+# Settings -> Docker (docker.rs; backend/jarvis_docker.py;
+# docs/DOCKER-INTEGRATION-DESIGN.md): the containers Atlas itself uses on this
+# PC, start or stop one (held on a stale link; a start is one approval card),
+# and "Start web search by itself" (one card on, instant off). Settings only.
+[[set]]
+identifier = "docker-containers"
+description = "Atlas's own containers on this PC: read them, start or stop one, and turn \"Start web search by itself\" on (one card) or off. Settings only."
+permissions = ["allow-docker-containers"]
+
 # How long "Solve it here" stays on offer (handoff.rs; backend/jarvis_handoff_mode.py;
 # docs/CAPTCHA-HANDOFF-DESIGN.md section 5; the owner's decision of 2026-10-08:
 # "make this a setting for both options with 1 as the default"). Read the
@@ -2601,6 +2766,13 @@ permissions = [
 # optional fields are the whole surface, and `hud_act_body` refuses anything
 # else (including a field the chosen action does not use).
 #
+# Since 2026-12-12 it also carries rename (`POST /api/conversations/rename`,
+# section 18.9: ONE chat's title), merge (`POST /api/conversations/merge`,
+# section 18.10: this chat and ONE other become one new chat, both originals
+# ARCHIVED, never deleted) and undo merge (`POST /api/conversations/unmerge`:
+# the originals come back and the copy goes). `hud_act_request` refuses a
+# merge of a chat with itself and any field the chosen action does not use.
+#
 # `hud_history_export` is the panel's Copy/Export half's ONE file write: the
 # page already read the chat through that same `/api/history/conversation`
 # read, so this command makes NO network request and adds no route. It takes
@@ -2618,7 +2790,7 @@ permissions = [
 # tap), refused while the lists are hidden, held on a stale link.
 [[set]]
 identifier = "hud-history"
-description = "Pin or unpin ONE chat, file ONE chat under one of the owner's tags (or unfiled), archive or bring back ONE chat, or delete ONE chat. Pin or unpin ONE answer on screen, by its words (no card). Also save ONE chat's already-read transcript as a Markdown file inside Downloads. No card, no delete-all, held on a stale link."
+description = "Pin or unpin ONE chat, file ONE chat under one of the owner's tags (or unfiled), archive or bring back ONE chat, rename ONE chat, merge ONE chat with one other (both archived, with Undo merge), or delete ONE chat. Pin or unpin ONE answer on screen, by its words (no card). Also save ONE chat's already-read transcript as a Markdown file inside Downloads. No card, no delete-all, held on a stale link."
 permissions = [
   "allow-hud-history-act",
   "allow-hud-history-export",
@@ -2806,6 +2978,20 @@ permissions = [
   "allow-shell-version-sync",
 ]
 
+
+
+# ---------------------------------------------------------------------------
+# What the mic button does while Atlas is busy (2026-12-21): GET/POST
+# /api/mic-press. The bar reads it at each press; only Settings writes it.
+[[set]]
+identifier = "mic-press-read"
+description = "Read what the mic button does while Atlas is busy. Read-only."
+permissions = ["allow-get-mic-press"]
+
+[[set]]
+identifier = "mic-press-write"
+description = "Choose what the mic button does while Atlas is busy (Settings -> Voice)."
+permissions = ["allow-set-mic-press"]
 
 
 # ---------------------------------------------------------------------------

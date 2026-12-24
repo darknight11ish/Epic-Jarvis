@@ -1,5 +1,9 @@
 package com.jarvis.client.ui.screens
 
+import com.jarvis.client.ui.parts.rememberSwitchMove
+import com.jarvis.client.ui.parts.chargeSparks
+import com.jarvis.client.ui.parts.chargeSweep
+import androidx.compose.runtime.key
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +53,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.FaceState
 import com.jarvis.client.JarvisRuntime
@@ -226,6 +231,17 @@ fun LiveScreen(
      * this, Live's own settings were three taps and a long scroll away.
      */
     onOpenLiveSettings: () -> Unit = {},
+    /**
+     * Security's "Hide memory lists and chat history" is hiding them now - the
+     * same value chat's Undo button reads. Hidden unless the caller says not.
+     */
+    memoryHidden: Boolean = true,
+    /**
+     * Room to keep clear at the bottom while the "Open the card" line (or the
+     * floating needs-you card) is drawn over the screen ([BottomReserve]), so
+     * it never sits on End Live, the microphone or More.
+     */
+    bottomReserve: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
@@ -242,6 +258,53 @@ fun LiveScreen(
     val phase by JarvisRuntime.voice.phase.collectAsState()
     val question by JarvisRuntime.chat.question.collectAsState()
     val reply by JarvisRuntime.chat.reply.collectAsState()
+    // The buttons chat draws under an answer (2026-12-23); Live draws the same.
+    val choices by JarvisRuntime.chat.choices.collectAsState()
+    val answerButtons by JarvisRuntime.chat.answerButtons.collectAsState()
+    val cloudOffer by JarvisRuntime.chat.cloudOffer.collectAsState()
+    val cloudCard by JarvisRuntime.chat.cloudCard.collectAsState()
+    val undoIds by JarvisRuntime.chat.undoIds.collectAsState()
+    val answerAt by JarvisRuntime.chat.answerAt.collectAsState()
+    val crisis by JarvisRuntime.chat.crisis.collectAsState()
+    // A question card or numbered choices stand in for Live's own Yes/No chips.
+    val liveChipsShown = if (choices.isEmpty() && answerButtons == null) chips else emptyList()
+    val hasExtras = choices.isNotEmpty() || answerButtons != null || cloudOffer != null || undoIds.isNotEmpty()
+    // Under the captions, in both layouts. A tap types words, as chat does,
+    // and keeps Live open; it approves nothing.
+    val extras: @Composable (String) -> Unit = { shownReply ->
+        if (shownReply.isNotBlank() && !LiveRules.isSideTalk(reply)) {
+            if (!crisis) {
+                ChoiceButtons(choices, { id -> JarvisRuntime.liveTap(id) }, { JarvisRuntime.chat.dismissChoices() })
+                val card = answerButtons
+                if (choices.isEmpty() && card != null) {
+                    Gap(6)
+                    QuestionCard(card, { words ->
+                        JarvisRuntime.chat.dismissAnswerButtons()
+                        JarvisRuntime.liveTap(words)
+                    })
+                }
+                val offer = cloudOffer
+                if (offer != null && cloudWorthShowing(cloudCard, answerAt, reply)) {
+                    CloudSecondLook(
+                        offer, cloudCard, reply,
+                        onSend = { scope.launch { JarvisRuntime.chat.tryCloudForLast() } },
+                        onSendForSession = { kind -> scope.launch { JarvisRuntime.chat.tryCloudForSession(kind) } },
+                        onNotNow = { JarvisRuntime.chat.dismissCloudOffer() },
+                    )
+                }
+            }
+            if (undoIds.isNotEmpty()) {
+                UndoAnswerBlock(
+                    UndoAnswer(
+                        ids = undoIds,
+                        hidden = memoryHidden,
+                        read = JarvisRuntime::undoChangeRead,
+                        undo = JarvisRuntime::undoChangeUndo,
+                    ),
+                )
+            }
+        }
+    }
     val pending by JarvisRuntime.pending.collectAsState()
     val interrupt by JarvisRuntime.settings.interrupt.collectAsState()
     val security by JarvisRuntime.settings.security.collectAsState()
@@ -357,7 +420,16 @@ fun LiveScreen(
         }
     }
 
-    Column(modifier.fillMaxSize().background(chrome.surface0).navigationBarsPadding().imePadding()) {
+    // Live starting is a big switch turning on (SwitchStyle.kt): the ring,
+    // sparks and sweep, once it is really on. Keyed on the first read, so a
+    // session that was already running plays nothing.
+    val liveMove = key(status != null) { rememberSwitchMove(on, big = true) }
+    val liveAccent = LocalAccent.current
+
+    Column(
+        modifier.fillMaxSize().background(chrome.surface0).chargeSweep(liveMove)
+            .chargeSparks(liveMove, liveAccent).navigationBarsPadding().imePadding(),
+    ) {
         TopBar(
             LiveRules.TITLE,
             onBack = onBack,
@@ -382,7 +454,9 @@ fun LiveScreen(
                 said = said,
                 question = question,
                 reply = reply,
-                chips = chips,
+                chips = liveChipsShown,
+                hasExtras = hasExtras,
+                extras = extras,
                 shared = shared,
                 notes = notes,
                 cameraShown = LiveRules.cameraShown(status),
@@ -391,6 +465,9 @@ fun LiveScreen(
                 carryOn = sign.carryOn,
                 moreTime = sign.moreTime,
                 showCard = sign.showCard,
+                errandStop = work.stop,
+                timingLine = timingLine,
+                bottomReserve = bottomReserve,
                 canStopTalking = phase == VoiceSession.Phase.SPEAKING && interrupt != LiveRules.INTERRUPT_OFF,
                 more = more,
                 onMore = { more = !more },
@@ -399,6 +476,7 @@ fun LiveScreen(
                 onStopTalking = { JarvisRuntime.voice.stopSpeaking() },
                 onCarryOn = { act { JarvisRuntime.liveCarryOn() } },
                 onMoreTime = { act { JarvisRuntime.liveExtend(20) } },
+                onStopErrand = { act { JarvisRuntime.liveErrandStop() } },
                 onOpenCards = onOpenCards,
                 onTrainVoice = onTrainVoice,
                 onDropShared = onDropShared,
@@ -612,13 +690,14 @@ fun LiveScreen(
                         if (shown.isNotBlank()) {
                             Text(shown, style = MaterialTheme.typography.bodyLarge, color = chrome.textHi)
                         }
-                        if (chips.isNotEmpty()) {
+                        extras(shown)
+                        if (liveChipsShown.isNotEmpty()) {
                             Gap(8)
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                chips.forEach { chip ->
+                                liveChipsShown.forEach { chip ->
                                     Secondary(chip, onClick = { JarvisRuntime.liveTap(chip) })
                                 }
                             }
@@ -707,6 +786,8 @@ fun LiveScreen(
                     }
                 }
                 Gap(24)
+                // So the last panel can be scrolled clear of the card line.
+                Spacer(Modifier.height(bottomReserve))
             }
         }
     }
@@ -744,6 +825,8 @@ private fun LiveFullStage(
     said: String?,
     question: String?,
     reply: String,
+    hasExtras: Boolean,
+    extras: @Composable (String) -> Unit,
     chips: List<String>,
     shared: String?,
     notes: List<String>,
@@ -753,6 +836,9 @@ private fun LiveFullStage(
     carryOn: Boolean,
     moreTime: Boolean,
     showCard: Boolean,
+    errandStop: Boolean,
+    timingLine: String?,
+    bottomReserve: Dp,
     canStopTalking: Boolean,
     more: Boolean,
     onMore: () -> Unit,
@@ -761,6 +847,7 @@ private fun LiveFullStage(
     onStopTalking: () -> Unit,
     onCarryOn: () -> Unit,
     onMoreTime: () -> Unit,
+    onStopErrand: () -> Unit,
     onOpenCards: () -> Unit,
     onTrainVoice: () -> Unit,
     onDropShared: () -> Unit,
@@ -771,6 +858,7 @@ private fun LiveFullStage(
     val accent = LocalAccent.current
     val reduced = LocalMotion.current.reduced
     val glass = chrome.surface0.copy(alpha = GLASS_ALPHA)
+    val panelEdge = chrome.hairline
     val panel = RoundedCornerShape(18.dp)
     // The owner's colour and Atlas's: Atlas talks in the face's own colour.
     val ownerColour = chrome.okInk
@@ -841,7 +929,7 @@ private fun LiveFullStage(
         Column(
             Modifier.align(Alignment.TopCenter).fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
-                .clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                .clip(panel).background(glass).border(1.dp, panelEdge, panel)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = chrome.textHi)
@@ -885,7 +973,10 @@ private fun LiveFullStage(
 
         // The captions, the prompts and the buttons, at the bottom.
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                // Above the "Open the card" line, which is drawn over the screen.
+                .padding(bottom = bottomReserve)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // This session's question and answer, as in the classic layout.
@@ -895,10 +986,10 @@ private fun LiveFullStage(
                 else -> reply
             }
             val asked = question?.takeIf { it.isNotBlank() }
-            if (asked != null || shown.isNotBlank() || chips.isNotEmpty()) {
+            if (asked != null || shown.isNotBlank() || chips.isNotEmpty() || hasExtras || timingLine != null) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = CAPTIONS_MAX.dp)
-                        .clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                        .clip(panel).background(glass).border(1.dp, panelEdge, panel)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
@@ -909,6 +1000,7 @@ private fun LiveFullStage(
                     if (shown.isNotBlank()) {
                         Text(shown, style = MaterialTheme.typography.bodyLarge, color = chrome.textHi)
                     }
+                    extras(shown)
                     if (chips.isNotEmpty()) {
                         Gap(8)
                         FlowRow(
@@ -920,6 +1012,10 @@ private fun LiveFullStage(
                             }
                         }
                     }
+                    timingLine?.let { line ->
+                        Gap(8)
+                        Text(line, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                    }
                 }
             }
 
@@ -927,7 +1023,7 @@ private fun LiveFullStage(
             // here, so it is shown, never folded under More.
             if (shared != null) {
                 Column(
-                    Modifier.fillMaxWidth().clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                    Modifier.fillMaxWidth().clip(panel).background(glass).border(1.dp, panelEdge, panel)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     Text(
@@ -935,6 +1031,13 @@ private fun LiveFullStage(
                         style = MaterialTheme.typography.bodySmall,
                         color = chrome.textHi,
                         maxLines = 3,
+                    )
+                    Gap(4)
+                    Text(
+                        "Shared from another app: outside text. It goes to Atlas when you tap " +
+                            "Send, then you can talk about it.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = chrome.textMid,
                     )
                     Gap(6)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -949,7 +1052,7 @@ private fun LiveFullStage(
 
             // What needs the owner now. These come and go, so they are
             // ordinary buttons above the round ones and never under More.
-            if (showCard || carryOn || moreTime) {
+            if (showCard || carryOn || moreTime || errandStop) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -957,6 +1060,9 @@ private fun LiveFullStage(
                     if (showCard) Secondary("Show the card", onClick = onOpenCards)
                     if (carryOn) Secondary("Carry on", onClick = onCarryOn)
                     if (moreTime) Quiet(LiveRules.MORE_TIME, onClick = onMoreTime)
+                    // Stops every errand still working on the PC, as in the
+                    // classic layout. Never held: stopping is the safe direction.
+                    if (errandStop) Secondary(com.jarvis.client.voice.LiveErrands.STOP, onClick = onStopErrand)
                 }
             }
 
@@ -976,7 +1082,7 @@ private fun LiveFullStage(
             if (more) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(max = MORE_MAX.dp)
-                        .clip(panel).background(glass).border(1.dp, chrome.hairline, panel)
+                        .clip(panel).background(glass).border(1.dp, panelEdge, panel)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {

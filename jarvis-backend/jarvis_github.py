@@ -562,7 +562,15 @@ MIRROR_DIRNAME = ".mirrors"
 #: The largest file the code-authoring stage will read from (or write into) the
 #: prepared copy. A file bigger than this is not one a card can show a change
 #: against, and reading it whole would be a hang with a nicer name.
-MAX_COPY_FILE = 1_000_000
+#: 5 MB since 2026-12-21: this repository's own largest modules are 1.4 and 2.7 MB,
+#: and at 1 MB they could be neither searched, read nor edited. A card still shows
+#: only the change, bounded by MAX_WRITE_DIFF, and a ranged read is bounded to
+#: MAX_READ_LINES, so the bigger limit puts no more text on a card or in a prompt.
+MAX_COPY_FILE = 5_000_000
+
+#: The most matching lines one `search` answer shows, and the width of each.
+MAX_SEARCH_HITS = 60
+SEARCH_LINE_CHARS = 200
 
 #: The largest text the write stage will put in one file. The diff bound below
 #: is the one a person sees; this is the hard sanity cap so a runaway model
@@ -737,7 +745,8 @@ NEVER_WORDS = ("Atlas can never force-push, squash-merge or rebase, use an "
                "comment, dispatch a workflow, use a gist, close or reopen more "
                "than one issue at a time, or delete/close repositories or "
                "branches; every merge, push, edit, review, label change or issue "
-               "close requires its own approval card.")
+               "close needs your yes: its own approval card, a plan card that "
+               "names it, or a trusted hour you opened.")
 
 #: ONE source of truth for what Atlas can do with GitHub - the four reads, the
 #: six carded writes, and the small operational details around them. The owner's
@@ -1385,6 +1394,7 @@ class Request:
     fix_stage: str = ""           # fix flow: prepare | read | write | check | push
     fix_head: str = ""            # check stage: the copy's HEAD commit the card named
     fix_checks: tuple = ()        # check stage: the exact (name, argv, why, timeout)
+    check_boxed: bool = False     # check stage: the card said the locked box runs them
     read_start: int = 0           # github_read_file: first line asked for (1-based, 0 = whole)
     read_end: int = 0             # github_read_file: last line asked for (0 = to the end)
     ci_check: str = ""            # github_ci_status: target ONE failing check by name
@@ -1465,7 +1475,9 @@ FIX_CHECK_TOUCHES = (
     "this PC, so the code being run is the pull request's code, not the owner's "
     "checkout and not his live backend. Nothing is pushed and nothing on GitHub "
     "changes; a SEPARATE card must be approved before any commit leaves this "
-    "PC. A check that cannot run is reported as NOT-RUN, never as a pass.")
+    "PC. A check that cannot run is reported as NOT-RUN, never as a pass. The "
+    "card says whether the locked box runs the code or your own Windows "
+    "permissions do.")
 
 #: What an open-pull-request final card says about the two things it does. Both
 #: are real GitHub changes: one new branch pushed, then one pull request created.
@@ -2001,8 +2013,9 @@ def capabilities_line() -> str:
             + _count_word(len(write_rows)) + " carded writes: " + writes + ". The token "
             "stays in Windows Credential Manager and is sent only to api.github.com, "
             "never printed; every write ships " + _default_state_word() + " under "
-            "Settings, What asks first, \"Atlas's own tools\", and raises its own "
-            "one-shot card, and a stale event stream holds Approve. " + NEVER_WORDS)
+            "Settings, What asks first, \"Atlas's own tools\", and needs your yes "
+            "(its own card, one plan card for a job, or a trusted hour), and a "
+            "stale event stream holds Approve. " + NEVER_WORDS)
 
 
 # --------------------------------------------------------------------------
@@ -2409,12 +2422,14 @@ def _check_stage(value) -> str:
     is run). Anything else is refused in words, not guessed at.
     """
     stage = str(value or "prepare").strip().lower()
-    if stage not in ("prepare", "conflict", "read", "write", "edit", "check", "push"):
+    if stage not in ("prepare", "conflict", "read", "search", "write", "edit",
+                     "check", "push"):
         raise GitHubError('Atlas fixes a pull request in these stages: "prepare" '
                           '(the default) copies it into a scratch folder here, '
                           '"conflict" (2026-12-18) copies it and merges its base '
                           'into that local copy to expose the conflict markers, '
-                          '"read" shows one file in that copy, "write" changes '
+                          '"read" shows one file in that copy and "search" '
+                          'finds text in it, "write" changes '
                           'ONE file there on its own card, "check" runs the '
                           'repository\'s own checks inside that copy on its own '
                           'card, and "push" sends the commits you made there. '
@@ -3315,9 +3330,9 @@ def _write_arguments(args: dict) -> dict:
             raise GitHubError("That change would put a NUL character in the "
                               "file, so it is not plain text and nothing was "
                               "written.")
-        if len(after) > MAX_WRITE_CHARS:
+        if len(after) > MAX_COPY_FILE:
             raise GitHubError(f"That change would make the file longer than "
-                              f"Atlas writes ({MAX_WRITE_CHARS} characters), so "
+                              f"Atlas edits ({MAX_COPY_FILE} characters), so "
                               f"nothing was written. Split the fix into smaller "
                               f"edits.")
     if conflict and _conflict_markers_left(after):
@@ -3395,8 +3410,106 @@ def read_copy_file(args: Optional[dict] = None) -> str:
                 f'(local read only - nothing was sent anywhere):')
     if not text:
         return head + "\n\nThat file is empty."
+    first, last = _read_line_range(args.get("start_line"), args.get("end_line"))
+    lines = _lf(text).split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    total = len(lines)
+    if not first and len(text) > MAX_FILE_CHARS:
+        first, last = 1, MAX_READ_LINES          # a long file is read in pieces
+    if first:
+        if first > total:
+            return head + (f"\n\nThat file has {total} lines, so there is "
+                           f"nothing at line {first}.")
+        last = min(last or first + MAX_READ_LINES - 1, total)
+        text = "\n".join(f"{i}| {lines[i - 1]}" for i in range(first, last + 1))
+        head += (f"\nLines {first} to {last} of {total}. The number and the bar "
+                 f"before each line are not part of the file.")
+        if last < total:
+            head += (f" For more, ask again with start_line={last + 1}, or use "
+                     f'stage "search" to find the right place.')
     body = _clean_github_text(text, limit=MAX_FILE_CHARS)
     return head + "\n\n" + (body or "That file is empty.")
+
+
+def search_copy(args: Optional[dict] = None) -> str:
+    """Find a piece of text in the prepared copy - no card, no token, no network.
+
+    A plain, case-insensitive substring search (not a pattern, so no search can
+    run away) over ordinary UTF-8 files inside the copy. Hidden folders, links,
+    credential files and files over `MAX_COPY_FILE` are skipped. `path` narrows
+    it to one folder or file. Like `read`, the answer is pull request code, so it
+    is wrapped as data.
+    """
+    args = dict(args or {})
+    if not str(args.get("repo") or "").strip():
+        given = str(args.get("worktree") or "").strip()
+        if given and os.path.isabs(given):
+            note = _copy_marker(os.path.abspath(given))
+            if note.get("repo"):
+                args["repo"] = str(note["repo"])
+                if not str(args.get("number") or "").strip() and note.get("number"):
+                    args["number"] = str(note["number"])
+    worktree = _copy_worktree(args)
+    query = str(args.get("query") or "").strip()
+    if len(query) < 2:
+        raise GitHubError("Say what to search for in `query` (at least two "
+                          "characters), so nothing was searched.")
+    start = worktree
+    if str(args.get("path") or "").strip():
+        start, _rel = _copy_file(worktree, args.get("path"))
+        if not os.path.exists(start):
+            raise GitHubError("There is no such folder or file in that prepared "
+                              "copy, so nothing was searched.")
+
+    def files():
+        if os.path.isfile(start):
+            yield start
+            return
+        for root, dirs, names in os.walk(start, followlinks=False):
+            dirs[:] = sorted(
+                d for d in dirs
+                if not d.startswith(".") and d not in ("node_modules", "target",
+                                                       "__pycache__", "build")
+                and not _reparse_point(os.path.join(root, d)))
+            for name in sorted(names):
+                yield os.path.join(root, name)
+
+    wanted = query.lower()
+    hits, more, started = [], False, time.monotonic()
+    for full in files():
+        if time.monotonic() - started > 30:
+            more = True
+            break
+        rel = os.path.relpath(full, worktree).replace(os.sep, "/")
+        try:
+            if (_credential_path(rel) or _reparse_point(full)
+                    or os.path.getsize(full) > MAX_COPY_FILE):
+                continue
+            with open(full, "r", encoding="utf-8") as fh:
+                text = fh.read()
+        except (OSError, UnicodeDecodeError):
+            continue
+        if wanted not in text.lower():
+            continue
+        for number, line in enumerate(text.split("\n"), 1):
+            if wanted not in line.lower():
+                continue
+            if len(hits) >= MAX_SEARCH_HITS:
+                more = True
+                break
+            hits.append(f"{rel}:{number}: {line.strip()[:SEARCH_LINE_CHARS]}")
+        if more:
+            break
+    head = (f'Search for "{_clean_github_text(query, wrap=False, limit=120)}" in '
+            f"the scratch copy (local read only - nothing was sent anywhere):")
+    if not hits:
+        return head + "\n\nNo line in that copy contains it."
+    if more:
+        head += (f"\nOnly the first {len(hits)} matches are shown; narrow it "
+                 f"with `path` or a longer `query`.")
+    return head + "\n\n" + _clean_github_text("\n".join(hits),
+                                             limit=MAX_FILE_CHARS)
 
 
 # --------------------------------------------------------------------------
@@ -3460,7 +3573,30 @@ def _check_env() -> dict:
     return env
 
 
-def _check_commands(worktree: str, changed: list, base: str) -> list:
+def _named_tests(value) -> list:
+    """The extra suites the model asked the check stage to run, checked.
+
+    Only a `backend/test_*.py` file name is accepted - never a command, an
+    argument or a path elsewhere - and at most four.
+    """
+    if value in (None, "", []):
+        return []
+    names = [value] if isinstance(value, str) else list(value)
+    out = []
+    for name in names:
+        name = str(name).strip().replace("\\", "/")
+        if not re.fullmatch(r"backend/test_[A-Za-z0-9_]+\.py", name):
+            raise GitHubError("`tests` takes only test files named like "
+                              "backend/test_something.py, so nothing was run.")
+        if name not in out:
+            out.append(name)
+    if len(out) > 4:
+        raise GitHubError("Name at most four test files, so nothing was run.")
+    return out
+
+
+def _check_commands(worktree: str, changed: list, base: str,
+                    tests: tuple = ()) -> list:
     """The exact checks this copy would run: (name, argv, why, timeout) tuples.
 
     Chosen from the copy itself, in a fixed order, each only when the thing it
@@ -3488,12 +3624,16 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
     #    lines when it finds any.
     add(out, "git diff --check", ["git", "diff", "--check", base],
         "whitespace errors and conflict markers in the fix", 60.0)
-    # 2. Every changed Python file must compile.
+    # 2. Every changed Python file must compile. In memory, never with
+    #    `py_compile`: that writes `__pycache__/*.pyc` into the copy even under
+    #    `-B`, and `test_base_matches_repo` below then fails on the bytecode.
     py_files = [p for p in changed if p.endswith(".py")
                 and os.path.isfile(os.path.join(worktree, *p.split("/")))]
     if py_files:
         add(out, "py_compile (" + str(len(py_files)) + " file(s))",
-            [sys.executable, "-B", "-m", "py_compile", *py_files],
+            [sys.executable, "-B", "-c",
+             "import sys; [compile(open(p, 'rb').read(), p, 'exec', dont_inherit=True) for p in sys.argv[1:]]",
+             *py_files],
             "the changed Python files compile", 60.0)
     json_files = [p for p in changed if p.endswith(".json")
                   and os.path.isfile(os.path.join(worktree, *p.split("/")))]
@@ -3530,6 +3670,14 @@ def _check_commands(worktree: str, changed: list, base: str) -> list:
     for rel in suites[:4]:
         add(out, rel, [sys.executable, "-B", rel],
             "the suites that own the changed file")
+    # Named suites are ADDED to the list above, never instead of it, so the push
+    # gate can only get stricter.
+    for rel in tests:
+        if rel not in suites[:4]:
+            if not present(rel):
+                raise GitHubError(f"There is no {rel} in that copy, so nothing "
+                                  f"was run.")
+            add(out, rel, [sys.executable, "-B", rel], "a test that was asked for")
     # 5. The record checks every change must keep passing.
     if present("tools/roll_changelog.py"):
         add(out, "roll_changelog --check",
@@ -4108,11 +4256,50 @@ def _fix_check_arguments(args: dict, git: Callable) -> dict:
                                          err, ""))
         changed = [line.strip() for line in str(files_text or "").splitlines()
                    if line.strip()]
-    commands = _check_commands(worktree, changed, base)
+    commands = _check_commands(worktree, changed, base,
+                              _named_tests(args.get("tests")))
     return {"worktree": os.path.normpath(worktree), "head": head, "base": base,
             "changed": changed, "commands": commands, "commits": commits,
             "marker": marker, "kind": kind, "conflict": conflict,
             "affected": affected_checks(changed)}
+
+
+def _code_box():
+    """The locked box (jarvis_code_box.py), or None on a PC that does not have it."""
+    try:
+        import jarvis_code_box
+        return jarvis_code_box
+    except ImportError:
+        return None
+
+
+def _check_box_choice():
+    box = _code_box()
+    if box is None:
+        class Missing:
+            boxed, refused = False, ""
+            line = ("The locked box is not part of this PC's Atlas yet, so these checks "
+                    "run with your own Windows permissions.")
+        return Missing()
+    return box.tests_choice()
+
+
+def _box_copy(box, worktree: str) -> str:
+    """One run's throwaway copy of the scratch copy, inside `.box`. Links are
+    copied as links, never followed."""
+    target = os.path.join(scratch_root(), box.TEST_FOLDER, box.new_name())
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    try:
+        shutil.copytree(worktree, target, symlinks=True)
+    except (OSError, shutil.Error):
+        _clear_scratch_tree(target)
+        raise
+    return target
+
+
+def _box_inner(argv) -> list:
+    """The card's command as the box runs it: the box's own Python."""
+    return ["python3" if str(a) == sys.executable else str(a) for a in argv]
 
 
 def _default_runner(argv, *, cwd, env, timeout) -> tuple:
@@ -4204,10 +4391,28 @@ def _check_table(repo: str, number: str, head: str, results: list,
     header = (f"Checks run INSIDE the scratch copy of {which} at commit "
               f"{head[:12]} (local only - no token was read and nothing was "
               f"sent to GitHub):")
-    return "\n".join([header] + rows + ["", said,
-                     "The stage that sends anything refuses a copy with no "
-                     "check result, with a result for another commit, or with "
-                     "any check failed."])
+    tail = ["", said,
+            "The stage that sends anything refuses a copy with no check result, "
+            "with a result for another commit, or with any check failed."]
+    if verdict == "pass":
+        tail.append(_next_step(repo, number, new_branch))
+    return "\n".join([header] + rows + tail)
+
+
+def _next_step(repo: str, number: str, new_branch: str) -> str:
+    """The one call that sends this copy, and what NOT to go and do instead.
+
+    Field test, 2026-12-23: after checking a NEW branch the model did not offer
+    the push; it went and read an old, closed pull request #1 and tried to
+    "fix" that. A new branch has no pull request until it is opened."""
+    if new_branch:
+        return (f'NEXT STEP: offer to push it now - github_open_pr with stage "open", '
+                f'repo "{repo}", branch "{new_branch}", a title and a body. This new '
+                f"branch has NO pull request number yet: do not read or change any "
+                f"other pull request.")
+    return (f'NEXT STEP: offer to push it now - github_fix_and_push with stage '
+            f'"push", repo "{repo}", number {number}. Do not read or change any '
+            f"other pull request.")
 
 
 def _run_fix_check(r: Request, git: Callable,
@@ -4269,7 +4474,10 @@ def _run_fix_check(r: Request, git: Callable,
         changed = [line.strip() for line in str(files_text or "").splitlines()
                    if line.strip()]
     try:
-        commands = _check_commands(worktree, changed, base)
+        commands = _check_commands(
+            worktree, changed, base,
+            tuple(a[-1] for _n, a, w, _t in r.fix_checks
+                  if w == "a test that was asked for"))
     except GitHubError as exc:
         return no(str(exc))
     shown = [(str(n), tuple(a)) for n, a, _w, _t in r.fix_checks]
@@ -4281,6 +4489,20 @@ def _run_fix_check(r: Request, git: Callable,
                   "again.")
 
     env = _check_env()
+    box, box_dir = None, ""
+    if r.check_boxed:
+        # What was approved is what runs: the card said the box, so never
+        # fall back to this PC's own permissions.
+        box = _code_box()
+        choice = box.tests_choice() if box else None
+        if choice is None or not choice.boxed:
+            return no("The locked box stopped being ready after the check card was "
+                      "shown, so nothing was run. Ask for the check stage again.")
+        try:
+            box_dir = _box_copy(box, worktree)
+        except (OSError, shutil.Error) as exc:
+            return no(f"Atlas could not make the box's throwaway copy "
+                      f"({type(exc).__name__}), so nothing was run.")
     results = []
     started = time.monotonic()
     for name, argv, why, timeout in r.fix_checks:
@@ -4294,20 +4516,39 @@ def _run_fix_check(r: Request, git: Callable,
             results.append(row)
             continue
         began = time.monotonic()
+        box_name = ""
         try:
-            code, out, err = runner(list(argv), cwd=worktree, env=dict(env),
-                                    timeout=timeout)
+            if box is not None:
+                box_name = box.new_name()
+                code, out, err = runner(
+                    box.test_box_argv(box_dir, _box_inner(argv), box_name),
+                    cwd=box_dir, env=box._env(), timeout=timeout)
+            else:
+                code, out, err = runner(list(argv), cwd=worktree, env=dict(env),
+                                        timeout=timeout)
         except subprocess.TimeoutExpired:
+            if box_name:
+                box.stop(box_name)
             row["status"] = "not-run"
             row["why"] = f"timed out after {int(timeout)} s (NOT-RUN, not a pass)"
         except OSError as exc:
             row["status"] = "not-run"
             row["why"] = f"could not be started ({type(exc).__name__})"
+        except Exception as exc:
+            if box is None or not isinstance(exc, box.BoxRefused):
+                raise
+            row["status"] = "not-run"
+            row["why"] = f"the locked box refused it: {exc}"
         else:
             row["seconds"] = round(time.monotonic() - began, 2)
             text = "\n".join(part for part in (out, err) if part)
             refused = _not_run_words(text)
-            if refused:
+            if box is not None and int(code) in (125, 126, 127):
+                # Docker's own codes: the box did not start the command.
+                row["status"] = "not-run"
+                row["why"] = f"the locked box could not run it (docker exit {int(code)})"
+                row["tail"] = _check_tail(out, err)
+            elif refused:
                 row["status"] = "not-run"
                 row["why"] = refused
             elif int(code) == 0:
@@ -4318,10 +4559,13 @@ def _run_fix_check(r: Request, git: Callable,
                 row["tail"] = _check_tail(out, err)
         results.append(row)
 
+    if box_dir:
+        _clear_scratch_tree(box_dir)
+
     passed = sum(1 for row in results if row["status"] == "pass")
     failed = sum(1 for row in results if row["status"] == "fail")
     verdict = "fail" if failed else ("pass" if passed else "not-run")
-    record = {"head": head, "base": base, "ran_at": time.time(),
+    record = {"head": head, "base": base, "ran_at": time.time(), "boxed": box is not None,
               "verdict": verdict,
               "checks": [{"name": row["name"], "status": row["status"],
                           "seconds": row["seconds"], "why": row["why"]}
@@ -4337,10 +4581,20 @@ def _run_fix_check(r: Request, git: Callable,
     then = "open the pull request" if kind != "fix" else "push"
     table = _check_table(r.repo, r.number, head, results, verdict,
                          new_branch=new_branch, then=then)
+    table += ("\n\nRan inside Atlas's locked box (no internet, a throwaway copy only)."
+              if box is not None else
+              "\n\nRan with your own Windows permissions, not inside the locked box.")
     # Report which required CI checks and local tests these changed files can
     # affect (2026-12-18). This is information for the owner/worker, never a
     # verdict: the table above is still what the push stage enforces.
-    table += "\n\n" + affected_checks_text(affected_checks(changed))
+    affected = affected_checks(changed)
+    table += "\n\n" + affected_checks_text(affected)
+    try:
+        import jarvis_task_limits
+        table += "\n\n" + jarvis_task_limits.verified_report(
+            results, affected.get("affected") or [])
+    except ImportError:
+        pass
     if bad:
         return no("Atlas ran the checks, but could not record the result in "
                   "that folder, so the push would refuse. " + bad
@@ -6007,8 +6261,8 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
     args = args or {}
     stage = _check_stage(args.get("stage"))
     git = git or _default_git
-    if stage == "read":
-        raise GitHubError("Reading a file in the scratch copy raises no approval "
+    if stage in ("read", "search"):
+        raise GitHubError("Reading or searching the scratch copy raises no approval "
                           "card, because it sends nothing anywhere; ask for it "
                           "with stage \"read\" and a path.")
     if stage == "conflict":
@@ -6078,6 +6332,10 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             f"after {int(CHECK_TOTAL_BUDGET)} s):",
         ]
         shown += rows
+        choice = _check_box_choice()
+        if choice.refused:
+            raise GitHubError(choice.refused)
+        shown += ["", choice.line]
         shown += [
             "",
             "Nothing is pushed in this stage, and nothing is sent to GitHub. The "
@@ -6086,10 +6344,12 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             "A check that cannot run is reported as NOT-RUN, never as a pass - "
             "and the push refuses until the checks pass for this exact commit.",
         ]
+        of_what = (f'the new branch "{branch}"' if kind == "open"
+                   else f"pull request #{number}")
         return Request(
             ACTION_FIX_PUSH,
             f"Atlas will run the repository's own checks INSIDE the scratch copy "
-            f"of pull request #{number} in {repo} (a folder on this PC), and "
+            f"of {of_what} in {repo} (a folder on this PC), and "
             f"nothing is pushed in this stage:",
             (),
             shows="\n".join(shown),
@@ -6101,6 +6361,7 @@ def plan_fix_and_push(args: Optional[dict] = None, *, git: Optional[Callable] = 
             worktree=parts["worktree"],
             fix_head=parts["head"],
             fix_checks=tuple(parts["commands"]),
+            check_boxed=choice.boxed,
         )
     if stage in ("write", "edit"):
         parts = _write_arguments(args)
@@ -6340,7 +6601,8 @@ def _check_open_stage(value) -> str:
     passed. Anything else is refused in words, not guessed at.
     """
     stage = str(value or "prepare").strip().lower()
-    if stage not in ("prepare", "read", "write", "edit", "check", "open"):
+    if stage not in ("prepare", "read", "search", "write", "edit", "check",
+                     "open"):
         raise GitHubError(
             'Atlas opens a pull request in six stages: "prepare" copies the '
             'repository into a scratch folder and makes the new branch there, '
@@ -8419,6 +8681,32 @@ def _merge_check_plan(r: Request, fetch: Callable, token: str, headers: dict,
     return {}, problem + " Nothing was merged."
 
 
+def merge_state(r: Request, *, fetch=None) -> tuple:
+    """(the live head commit, whether the required checks pass) for a merge card.
+
+    Reads only. A plan card or a trusted window asks this BEFORE a merge runs
+    with no card of its own; `_run_merge` checks all of it again. ("", False)
+    whenever GitHub did not give a clear yes."""
+    token = _token()
+    if not token:
+        return "", False
+    fetch = fetch or _default_fetch_full
+    headers = _headers(token)
+    doc, err = _read(fetch, f"{_repo_path(r.repo)}/pulls/{r.number}", headers, token)
+    if err or not isinstance(doc, dict):
+        return "", False
+    live = str((doc.get("head") or {}).get("sha") or "")
+    runs, run_err = _check_runs(fetch, headers, token, r.repo, live)
+    if run_err:
+        return live, False
+    plan, plan_err = _merge_check_plan(r, fetch, token, headers, runs)
+    if plan_err or _running(plan["runs"]):
+        return live, False
+    if plan["mode"] == "named":
+        return live, not _required_problems(plan["runs"], plan["names"])
+    return live, not _generic_problems(plan["runs"])
+
+
 def _run_merge(r: Request, fetch: Callable, token: str, headers: dict) -> dict:
     """Re-read the pull request, refuse unless it is still exactly as carded, merge.
 
@@ -8976,6 +9264,13 @@ def _run_prepare(r: Request, fetch: Callable, token: str, headers: dict,
         said.append(f"Atlas could not read the failing checks: {why}")
     else:
         said.append(_evidence_words(checks, unfinished))
+    try:
+        import jarvis_task_limits
+        said.append("")
+        said.append("Before you start: " + jarvis_task_limits.expect(
+            [c["name"] for c in checks], *jarvis_task_limits.size_of(doc))["words"])
+    except ImportError:
+        pass
     said.append("")
     said.append("Next steps:")
     said.append("  1. Edit the files in that folder and commit the fix there "
@@ -9346,6 +9641,10 @@ def _run_fix_write(r: Request, git: Callable) -> dict:
     said += (" This used no GitHub token and sent nothing anywhere; nothing on "
              "GitHub changed. Nothing is pushed until you approve the separate "
              "push card, which shows the exact commits, files and command.")
+    if marker.get("kind") == "open":
+        said += (' Next: the check stage, then github_open_pr with stage "open" for '
+                 "this same branch. It has no pull request number yet: do not read "
+                 "or change any other pull request.")
     return {"ok": True, "text": said}
 
 

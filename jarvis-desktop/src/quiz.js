@@ -174,7 +174,7 @@ export const ERROR_WORDS = Object.freeze({
   answer_empty: "Type an answer first.",
   answer_too_long: "That answer is too long. Keep it to 2,000 characters or fewer.",
   outside_keep_refused:
-    "Questions from outside text (like YouTube captions) cannot be saved to review decks.",
+    "Questions from this text cannot be saved to review decks.",
   model_unavailable:
     "The model on this PC did not answer. Nothing was changed - try again in a moment.",
 });

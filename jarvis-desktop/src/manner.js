@@ -78,5 +78,21 @@ export function readManner(raw) {
     humorTitle: typeof v.humor_title === "string" && v.humor_title ? v.humor_title : HUMOR_TITLE,
     humorDetail:
       typeof v.humor_detail === "string" && v.humor_detail ? v.humor_detail : HUMOR_DETAIL,
+    touches: readTouches(v.touches),
   };
+}
+
+/** Personal touches (2026-12-12): the PC's own list of one-switch touches,
+ * `[{id, title, detail, on, default}]`. Only well-formed rows are kept, so an
+ * older PC that sends none yields `[]` and the page hides each touch's row. */
+export function readTouches(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((t) => t && typeof t.id === "string" && /^[a-z_]{1,40}$/.test(t.id))
+    .map((t) => ({
+      id: t.id,
+      title: typeof t.title === "string" ? t.title : "",
+      detail: typeof t.detail === "string" ? t.detail : "",
+      on: t.on === true,
+    }));
 }

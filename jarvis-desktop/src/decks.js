@@ -87,6 +87,14 @@ export const BACK_LABEL = "Back";
 export const KEEP_INTRO =
   "Tick the questions to keep and write the answer for each in your own words. " +
   "Only what you see here is saved, on this PC.";
+/** Above the ticks of a video's quiz (2026-12-23). */
+export const KEEP_VIDEO_NOTE =
+  "These questions come from a video's captions, which can be wrong. " +
+  "Check each one before you keep it.";
+/** Whether a quiz's questions may be kept: the owner's own text, or a video's captions. */
+export function canKeep(quiz) {
+  return Boolean(quiz) && (quiz.provenance !== "outside" || quiz.source === "youtube");
+}
 export const KEEP_SAVING = "Keeping these questions on this PC.";
 export const MISSING =
   "Your PC's Atlas does not have study decks yet - run apply-patches.ps1 on the PC.";
@@ -206,6 +214,7 @@ export function readCardFull(c) {
     level: typeof c.level === "string" && c.level ? c.level : null,
     keySource: c.key_source === "text" || c.key_source === "model" ? c.key_source : null,
     keyLabel: typeof c.key_label === "string" && c.key_label ? c.key_label : null,
+    sourceLabel: typeof c.source_label === "string" && c.source_label ? c.source_label : null,
     isNew: c.new === true,
     dueDay: typeof c.due_day === "string" && c.due_day ? c.due_day : null,
   };
@@ -279,6 +288,7 @@ export function readReveal(raw) {
     answer: text(raw.back.answer),
     passage: text(raw.back.passage),
     keyLabel: typeof raw.key_label === "string" && raw.key_label ? raw.key_label : null,
+    sourceLabel: typeof raw.source_label === "string" && raw.source_label ? raw.source_label : null,
     grade: readGrade(raw.grade),
   };
 }

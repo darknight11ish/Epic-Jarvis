@@ -61,6 +61,9 @@ STATES = ("in_progress", "done", "skipped")
 #: "both" shows in each app's own list; the other two are the two sections the
 #: owner asked for.
 SECTIONS = ("pc", "phone", "both")
+
+#: The two apps that read the same record (2026-12-21): who was reading.
+DEVICES = ("pc", "phone")
 SECTION_TITLES = {"pc": "On this PC", "phone": "On your phone"}
 
 INTRO_ID = "intro"
@@ -391,7 +394,7 @@ CATALOGUE = (
     },
     {
         "id": "timers-reminders",
-        "version": 1,
+        "version": 2,
         "section": "pc",
         "title": "Timers, reminders and the schedule",
         "why": "What goes off, what it costs you, and what needs no card at all.",
@@ -427,6 +430,13 @@ CATALOGUE = (
                      "what put it there. If you chose Standby yourself, it stays "
                      "on until you choose Active.",
              "where": "Brain → Work → Coming up → Standby schedule"},
+            {"title": "A routine you say once",
+             "body": "Say \"when I say movie night, turn on quiet hours, then "
+                     "set a timer for 2 hours\" and Atlas saves that routine. "
+                     "Saying \"movie night\" later does each step in order, as "
+                     "if you typed it, so a step that needs your approval still "
+                     "asks. \"My routines\" lists them.",
+             "where": "Settings → Routines"},
         ),
     },
     {
@@ -504,7 +514,7 @@ CATALOGUE = (
     },
     {
         "id": "documents-and-search",
-        "version": 1,
+        "version": 2,
         "section": "pc",
         "title": "Documents, folders and search",
         "why": "Which folders Atlas may read, and what it does with them.",
@@ -521,6 +531,13 @@ CATALOGUE = (
                      "answer. What it reads is outside text, so it is never "
                      "learned from as a fact.",
              "where": "Type your question in the Atlas bar"},
+            {"title": "Search everywhere at once",
+             "body": "Say \"search everywhere for\" and a word, and Atlas looks "
+                     "through your old chats, saved facts, the folders you added "
+                     "and your notes together. It lists what it found by name, on "
+                     "your screen only, and nothing is read aloud. You can leave "
+                     "any of the four places out.",
+             "where": "Settings → Search everywhere"},
             {"title": "Bringing in a Notion export",
              "body": "The same page takes the .zip Notion makes. Atlas unzips "
                      "it into a new folder inside a folder you choose, and the "
@@ -537,7 +554,7 @@ CATALOGUE = (
     },
     {
         "id": "screens-and-pictures",
-        "version": 2,
+        "version": 3,
         "section": "pc",
         "title": "Screens and pictures",
         "why": "Two ways to show Atlas your screen, what is kept, and how to ask for a picture.",
@@ -575,6 +592,13 @@ CATALOGUE = (
                      "understanding is still coming, and waits for the second "
                      "card to be measured.",
              "where": "Settings → Look at this and Watch with me → Picture mode"},
+            {"title": "Show me where to click",
+             "body": "Say \"show me where to click to save\" or \"highlight the "
+                     "print button\" and Atlas outlines that button in the "
+                     "program you were just using, so you can press it yourself. "
+                     "It never clicks for you, it follows the same pauses as Look "
+                     "at this, and the outline goes by itself after a few seconds.",
+             "where": "Settings → Show me where to click"},
             {"title": "Ask for a picture",
              "body": "Say what the picture should show and Atlas draws it on "
                      "your PC with a program on your own machine - nothing is "
@@ -631,15 +655,17 @@ CATALOGUE = (
     },
     {
         "id": "faces",
-        "version": 2,
+        "version": 3,
         "section": "pc",
         "title": "The faces",
         "why": "Choosing how Atlas looks, and what the expressions mean.",
         "minutes": 2,
         "steps": (
-            {"title": "Four animals and a robot",
+            {"title": "Animals, a robot and fifteen characters",
              "body": "You can pick a red panda, a pygmy owl, a sea otter, a "
-                     "monkey, or a small robot. Each is drawn by the app from "
+                     "monkey, a cat, a penguin, an axolotl, a dragon, a small "
+                     "robot, or one of fifteen characters, from a steward and "
+                     "a knight to a rock star. Each is drawn by the app from "
                      "its own parts - nothing is downloaded - and each sits in "
                      "the HUD, the widget, the phone, and a page a browser on "
                      "the PC can open.",
@@ -661,6 +687,13 @@ CATALOGUE = (
                      "choices are shared between the PC and the phone; sharpness "
                      "and frame rate are per device.",
              "where": "Settings → Animal options"},
+            {"title": "The Face studio: clothes, places and holidays",
+             "body": "The Face studio is where the face gets things to wear, a "
+                     "place behind it, a look for 12 holidays, little helpers, "
+                     "and leave to hang out on your screen. Every one can be "
+                     "turned off there, or by asking: \"take off the hat\", "
+                     "\"turn off all the extras\".",
+             "where": "The Faces window on the PC; Settings → Appearance → Face studio on the phone"},
             {"title": "Serious moments stay plain",
              "body": "An approval gets an attentive look, not a wave. An error "
                      "gets a still, concerned mark. A crisis-help answer uses a "
@@ -1760,7 +1793,7 @@ CATALOGUE = (
     },
     {
         "id": "computer-control",
-        "version": 1,
+        "version": 2,
         "section": "both",
         "title": "Click and type in another program",
         "why": "Operate another Windows program through the controls it exposes, once switched on.",
@@ -1769,6 +1802,7 @@ CATALOGUE = (
             {"title": "Switch it on", "body": "In Settings, What asks first, under \"Let the AI use this\", switch on Computer control; it asks for one approval card and Windows Hello, then ask it to click or type.", "where": "Settings, What asks first"},
             {"title": "Name the control", "body": "Ask Atlas to click or type in the program's own control names.", "where": "Chat"},
             {"title": "What it will not do", "body": "It cannot use a control the accessibility tree does not expose and never types a password.", "where": "The settings file"},
+            {"title": "Take over at any time", "body": "Switch on Hands off, you take over, and while Atlas is working in another program, touch the mouse or a key to stop it before its next step. Press Esc twice quickly to end the job. You choose whether it then asks you first or carries on by itself.", "where": "Settings, Hands off, you take over"},
         ),
     },
     {
@@ -2128,6 +2162,7 @@ def one(tutorial: dict, records: dict) -> dict:
             "state": state or "not_started", "step": step, "steps_total": steps,
             "done": state == "done" and not changed,
             "resume_at": step if state == "in_progress" and step else None,
+            "device": str(rec.get("device")) if rec and rec.get("device") in DEVICES else "",
             "due": (not rec) or changed,
             "changed_since": changed}
 
@@ -2155,7 +2190,7 @@ def progress(records: Optional[dict] = None) -> dict:
 
 
 def mark(tid: str, state: str, step: int = 0,
-         records: Optional[dict] = None) -> tuple:
+         records: Optional[dict] = None, device: str = "") -> tuple:
     """One tutorial's progress. (status, body) for the POST route.
 
     A card is deliberately not raised: this is the owner marking their own
@@ -2194,6 +2229,10 @@ def mark(tid: str, state: str, step: int = 0,
         recs[tutorial["id"]] = {"state": state, "step": step,
                                 "version": int(tutorial["version"]),
                                 "at": round(time.time(), 3)}
+        # Which device the owner was reading on (2026-12-21), so the OTHER one
+        # can offer "pick up where you left off". Anything else is not stored.
+        if device in DEVICES:
+            recs[tutorial["id"]]["device"] = device
         if not _save(recs) and records is None:
             return 500, {"ok": False, "error": "the progress could not be saved"}
         return 200, {"ok": True, "id": tutorial["id"], "state": state, "step": step,
@@ -2231,7 +2270,8 @@ def handle_post(payload: Optional[dict] = None) -> tuple:
     """(status, body) for POST /api/tutorials/progress."""
     try:
         body = payload if isinstance(payload, dict) else {}
-        return mark(body.get("id", ""), body.get("state", ""), body.get("step", 0))
+        return mark(body.get("id", ""), body.get("state", ""), body.get("step", 0),
+                    device=str(body.get("from", "") or ""))
     except Exception as exc:
         return 500, {"ok": False, "error": type(exc).__name__}
 

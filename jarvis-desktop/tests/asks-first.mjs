@@ -70,6 +70,12 @@ import {
   notSwitchableView,
   vaultSwitchView,
   WAITING,
+  APP_NOTES_MODES,
+  APP_NOTES_NONE,
+  APP_NOTES_LOCKED,
+  BROWSER_LOCKED,
+  appNotesView,
+  readAppNotes,
 } from "../src/asks-first.js";
 import * as K from "./uikit.mjs";
 
@@ -359,7 +365,7 @@ await check("Full GitHub mode: the PC's words, ON only when can_enable, OFF alwa
   const sm = githubModeRow(shipped.tools);
   assert.ok(sm, "the real payload's github_mode object is read");
   assert.equal(sm.effect, GITHUB_MODE_EFFECT, "and it carries the contract's sentence");
-  assert.equal(shipped.tools.items.length, 92,
+  assert.equal(shipped.tools.items.length, 93,
     "the mode is not a tool item (87 since 2026-11-30: the three vault tools joined the switchable list)");
   assert.equal(shipped.tools.githubGroup.on, false, "the group row is untouched");
   // The page draws the row, through the SAME command and route the group switch
@@ -380,7 +386,7 @@ await check("Full GitHub mode: the PC's words, ON only when can_enable, OFF alwa
 });
 
 await check("the tool surface: groups, the vault row and the not-a-switch note", async () => {  const pc = readAsksFirst(C.pc_shipped);
-  assert.equal(pc.tools.items.length, 92,
+  assert.equal(pc.tools.items.length, 93,
     "every tool the model can be offered is a switch (87 at 2026-11-30, the three vault tools; 84 at 2026-11-24, cancel_scheduled from the scheduling batch; 83 at 2026-11-20, the eight plan-store tools; 75 at 2026-11-14, 74 at 2026-11-11, 65 at 2026-11-10: 62 at 2026-11-09, 60 at 2026-11-05, which was 48 at 2026-11-04 and 21 before it; the seven GitHub tools, send_text_message, the four pack tools and the approval-policy row joined the list; wave 13's github_create_repo made 61 and project_read, the read half of Atlas taking over dev work, made 62; wave 16's read-only PR cockpit, carded merge and carded fix-and-push make 63, 64 and 65; wave 16E's two local review gates, the parity pass's pull-request read and six carded writes, and wave 20's android_app builder took it to 75; the plan store's eight typed tools (2026-11-20, PM2) took it to 83; cancel_scheduled took it to 84, and vault_read/vault_write/vault_delete are the 85th to the 87th; quiz_me (2026-12-02) is the 91st)");
   assert.ok(pc.tools.items.every((i) => i.group), "every item carries its group");
   const groups = toolGroupsView(pc.tools);
@@ -392,7 +398,7 @@ await check("the tool surface: groups, the vault row and the not-a-switch note",
   const raw = groups.flatMap((g) => g.items).filter((i) => i.group === "Raw and powerful");
   assert.deepEqual(raw.map((i) => i.id),
     ["shell_exec", "control_computer", "control_phone", "browser_control",
-      "read_web_page", "read_web_pages", "connect_account", "rea_investigate", "android_app"],
+      "read_web_page", "read_web_pages", "web_archive", "connect_account", "rea_investigate", "android_app"],
     "the seven raw tools that were refused until 2026-11-04 are switches now, " +
     "and wave 20's android_app joins them: a Gradle build runs another program");
   const vault = pc.tools.vault;
@@ -408,9 +414,8 @@ await check("the tool surface: groups, the vault row and the not-a-switch note",
   const note = notSwitchableView(pc.tools);
   const no = pc.tools.notSwitchable;
   assert.deepEqual(no.ids,
-    ["run_data_script", "product_check", "approve_web_search_for_conversation",
-      "stop_web_search_approval", "cloud_escalation", "github_mode"],
-    "the six whose own switch decides them");
+    ["run_data_script", "product_check", "github_plan", "approve_web_search_for_conversation", "stop_web_search_approval", "cloud_escalation", "github_mode"],
+    "the seven with no switch of their own");
   for (const id of no.ids) {
     assert.ok(note.includes(no.labels[id] || id.replace(/_/g, " ")), "the note names " + id);
   }
@@ -431,6 +436,45 @@ await check("the lights switch: ON held on a stale link, OFF never, waiting said
   assert.equal(lightsView(waiting, true).checked, true);
 });
 
+await check("app notes: offer and off never held, auto one card from either app, Forget per note", async () => {
+  const pc = readAsksFirst(C.pc_shipped).appNotes;
+  assert.ok(pc, "the PC sends the app-notes block");
+  assert.equal(APP_NOTES_LOCKED, Wd.app_notes_locked, "the PC's own words");
+  assert.equal(BROWSER_LOCKED, Wd.browser_locked, "the PC's own words");
+  assert.deepEqual([...APP_NOTES_MODES], Wd.app_notes_modes);
+  assert.deepEqual(pc.choices.map((c) => c.id), [...APP_NOTES_MODES]);
+  assert.equal(pc.mode, "offer", "offering one card per note is the shipped default");
+  const v = appNotesView(pc, true);
+  assert.equal(v.show, true);
+  assert.deepEqual(v.choices.map((c) => c.disabled), [false, false, false]);
+  assert.equal(v.choices.find((c) => c.checked).id, "offer");
+  assert.equal(v.empty, APP_NOTES_NONE, "no notes yet says so");
+  const stale = appNotesView(pc, false);
+  assert.deepEqual(stale.choices.map((c) => [c.id, c.disabled]),
+    [["offer", false], ["auto", true], ["off", false]], "only auto is held on a stale link");
+  const phone = appNotesView(readAsksFirst(C.phone_shipped).appNotes, true);
+  assert.equal(phone.choices.find((c) => c.id === "auto").disabled, false,
+    "the phone may ask for auto too (2026-12-20)");
+  const locked = appNotesView(readAppNotes({ ...C.pc_shipped.app_notes, can_loosen: false }), true);
+  assert.ok(locked.lines.includes(APP_NOTES_LOCKED), "Lockdown says why auto is shut");
+  assert.equal(locked.choices.find((c) => c.id === "auto").disabled, true);
+  assert.equal(locked.choices.find((c) => c.id === "off").disabled, false,
+    "stricter choices still work under Lockdown");
+  const waiting = appNotesView(readAppNotes({ ...C.pc_shipped.app_notes,
+    waiting: { mode: "auto", said: "Waiting for your approval." } }), true);
+  assert.ok(waiting.lines.includes("Waiting for your approval."));
+  assert.equal(waiting.choices.find((c) => c.id === "auto").disabled, true);
+  const listed = readAppNotes({ ...C.pc_shipped.app_notes, notes: [
+    { id: "n_1", app: "Spotify", text: "Search is the second tab.", how: "offered" },
+    { id: "../etc", app: "Bad", text: "an id that is not one", how: "auto" }] });
+  assert.deepEqual(listed.notes.map((n) => n.id), ["n_1"], "a note with a bad id is dropped");
+  assert.equal(appNotesView(listed, true).empty, "");
+  assert.equal(readAppNotes(null), null, "an older PC has no block");
+  assert.equal(appNotesView(null, true).show, false);
+  const html = read("src/settings.html");
+  assert.ok(html.includes('id="af-app-notes"'), "the page has the app-notes container");
+});
+
 /* ── Settings ─────────────────────────────────────────────────────────── */
 
 const { base, close } = await K.serve();
@@ -447,7 +491,7 @@ function asksBridge(view) {
       return JSON.parse(JSON.stringify(window.__asksView));
     }
     if (cmd === "set_asks_first" || cmd === "set_lights_without_card"
-        || cmd === "set_tool_enabled") {
+        || cmd === "set_tool_enabled" || cmd === "set_browser_trust") {
       window.__asksCalls.push({ cmd, ...args });
       return { ok: true, message: "Done." };
     }
@@ -534,6 +578,29 @@ await check("Settings: the lights setting - ON held on a stale link, OFF goes", 
   const calls = await page.evaluate(() => window.__asksCalls.filter((c) => c.cmd !== "get_asks_first"));
   await page.close();
   assert.deepEqual(calls, [{ cmd: "set_lights_without_card", enabled: false }]);
+});
+
+await check("Settings: reading a website you named - three choices with pros and cons", async () => {
+  let page = await settings(C.pc_shipped);
+  const text = await page.locator("#af-browser").innerText();
+  const ask = await page.locator("#af-browser-ask").isChecked();
+  // click, not check(): the box redraws from the PC's answer, and the PC still
+  // says "ask" until the card is approved, so the radio does not stay ticked.
+  await page.locator("#af-browser-app").click();
+  await page.waitForTimeout(300);
+  let calls = await page.evaluate(() => window.__asksCalls.filter((c) => c.cmd !== "get_asks_first"));
+  await page.close();
+  assert.equal(ask, true, "it ships as Always ask");
+  for (const word of ["Always ask", "Pros:", "Cons:", "settings file"]) {
+    assert.ok(text.includes(word), word);
+  }
+  assert.deepEqual(calls, [{ cmd: "set_browser_trust", mode: "app" }]);
+  page = await settings(C.pc_shipped, { link: { stale: true } });
+  const held = await page.locator("#af-browser-app").isDisabled();
+  const askFree = await page.locator("#af-browser-ask").isDisabled();
+  await page.close();
+  assert.equal(held, true, "a looser choice is held on a stale link");
+  assert.equal(askFree, false, "Always ask is never held");
 });
 
 await check("Settings: offering a tool - ON held on a stale link, OFF goes", async () => {
@@ -637,17 +704,17 @@ await check("CONTROL: Settings only; Rust refuses an action off the list; no app
   const sets = toml.split("[[set]]");
   const settingsSet = sets.find((s) => s.includes('identifier = "settings-surface"'));
   for (const p of ["allow-get-asks-first", "allow-set-asks-first", "allow-set-lights-without-card",
-    "allow-set-tool-enabled"]) {
+    "allow-set-tool-enabled", "allow-set-browser-trust", "allow-set-app-notes"]) {
     assert.ok(settingsSet.includes(`"${p}"`), p);
     assert.equal(sets.filter((s) => s.includes(`"${p}"`)).length, 1, `${p} in one set only`);
   }
   const build = read("src-tauri/build.rs");
   for (const c of ["get_asks_first", "set_asks_first", "set_lights_without_card",
-    "set_tool_enabled"]) {
+    "set_tool_enabled", "set_browser_trust", "set_app_notes"]) {
     assert.ok(build.includes(`"${c}"`), c);
   }
   const rs = read("src-tauri/src/asks_first.rs");
-  assert.match(rs, /if action != LOCKDOWN && !SWITCHABLE\.contains\(&action\)/);
+  assert.match(rs, /if action != LOCKDOWN && action != OFFLINE && !SWITCHABLE\.contains\(&action\)/);
   // D4 (2026-11-04): only the ON direction is refused before it is sent now.
   // OFF goes to the PC for any real tool name, because the settings file may
   // have a tool on that this app has no switch row for.

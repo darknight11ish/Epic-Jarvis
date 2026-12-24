@@ -799,8 +799,9 @@ def t_tick():
             W._news(f"Merged #{i}")
         note = W.tick(start=lambda: None, now=lambda: 50.0)
         check("news is filed as one inbox note",
-              note and note["level"] == "note" and "Merged #0" in note["message"]
-              and "and 2 more" in note["message"])
+              note and note["level"] == "note" and note["message"].startswith("Pull requests: ")
+              and len(note["message"]) <= 100
+              and len(note["detail"]) == 10 and "Merged #0" in note["detail"][0])
         check("... and is taken once", W.tick(start=lambda: None, now=lambda: 50.0) is None)
     finally:
         W.enabled = real_enabled

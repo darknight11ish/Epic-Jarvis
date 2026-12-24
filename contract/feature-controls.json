@@ -19,7 +19,7 @@
     "Session B": "the Android Settings owner",
     "none-needed": "no gap: the row is honestly not a setting"
   },
-  "feature_count": 187,
+  "feature_count": 195,
   "features": [
     {
       "id": "typing",
@@ -510,7 +510,8 @@
       "own_keys": [
         "better_voice",
         "voice_follows_face",
-        "voice_speaker"
+        "voice_speaker",
+        "voice_mine"
       ],
       "own_intents": [
         "settings_choice"
@@ -527,7 +528,12 @@
       "control": {
         "type": "section_switch",
         "setting_keys": [
-          "humor"
+          "humor",
+          "match_style",
+          "read_moment",
+          "pick_up",
+          "learn_corrections",
+          "follow_through"
         ],
         "turn_on": "turn on humour",
         "turn_off": "turn off humour",
@@ -576,7 +582,12 @@
         "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
       "own_keys": [
-        "humor"
+        "humor",
+        "match_style",
+        "read_moment",
+        "pick_up",
+        "learn_corrections",
+        "follow_through"
       ],
       "own_intents": [
         "manner_from_now_on"
@@ -721,12 +732,19 @@
       "surface": "both",
       "where": "Settings, Voice - the one interrupt setting: by voice, by tap only, or not at all.",
       "control": {
-        "type": "refused",
+        "type": "adjust",
         "setting_keys": [],
-        "turn_on": "turn on Interrupt Atlas while it talks",
-        "turn_off": "turn off Interrupt Atlas while it talks",
-        "adjust": [],
-        "intent": "feature_switch_refused"
+        "turn_on": "set interrupting atlas to by button only",
+        "turn_off": null,
+        "adjust": [
+          {
+            "phrase": "set interrupting atlas to by button only",
+            "intent": "app_setting",
+            "place": "voice",
+            "kind": "tier"
+          }
+        ],
+        "intent": "app_setting"
       },
       "desktop": {
         "section": "voice",
@@ -746,24 +764,26 @@
         ],
         "found": true
       },
-      "status": "not-a-setting",
-      "owner": "none-needed",
-      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
-      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "enforced",
+      "owner": "voiceprint-wiring",
+      "reason": "typed control works: asking changes interrupting Atlas on the app that keeps it (the PC changes nothing and the app applies it, 2026-12-20).",
+      "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "turn on Interrupt Atlas while it talks",
+        "example_phrase": "set interrupting atlas to by button only",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
-        "status": "not-a-setting",
-        "reason_code": "not-a-setting",
-        "owner": "none-needed",
-        "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
+        "status": "adjust",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
         "settings_gap": null,
-        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
       "own_keys": [],
-      "own_intents": [],
+      "own_intents": [
+        "app_setting"
+      ],
       "own_actions": {},
       "label_note": ""
     },
@@ -823,7 +843,7 @@
       "name": "The extras around Live",
       "group": "Talking",
       "surface": "both",
-      "where": "Phone: the Quick Settings tile, or a headset button - press stops Atlas talking, a long press mutes the microphone.",
+      "where": "Phone: the Quick Settings tile, or a headset button - press stops Atlas talking, a long press mutes the microphone. Holding the headset's voice button opens Live; Settings, Security can let it start Live with no tap (off by default).",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -977,6 +997,61 @@
         "label_source": "PC-Only Setting (Honest Refusal on Phone)"
       },
       "own_keys": [],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
+      "id": "chat-fullness",
+      "name": "How full is this chat",
+      "group": "Talking",
+      "surface": "both",
+      "where": "Ask \"how full is this chat\" in chat or Atlas Live, on the PC or the phone; the line shows under the chat by itself once it is half full. Settings, A new conversation starts after, Show how full the chat is, to hide the line; \"turn off the chat fullness line\" works too.",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "chat_fullness_line"
+        ],
+        "turn_on": "turn on the chat fullness line",
+        "turn_off": "turn off the chat fullness line",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": "chat-fullness",
+        "location": "Settings > a new conversation starts after > Show how full the chat is",
+        "search": [
+          "How full is this chat"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "chat-fullness",
+        "location": "Settings > a new conversation starts after > Show how full the chat is",
+        "search": [
+          "how full is this chat"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "One real switch, \"Show how full the chat is\", in both apps' \"A new conversation starts after\" card and changed by asking; asking \"how full is this chat\" answers in chat or Atlas Live whether the switch is on or off.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on the chat fullness line",
+        "screen_path": "desktop Settings: a new conversation starts after; phone: a new conversation starts after"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "chat_fullness_line"
+      ],
       "own_intents": [],
       "own_actions": {},
       "label_note": ""
@@ -1294,6 +1369,61 @@
       "label_note": ""
     },
     {
+      "id": "routines",
+      "name": "Routines you say once",
+      "group": "Talking",
+      "surface": "both",
+      "where": "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "routines_enabled"
+        ],
+        "turn_on": "turn on running routines by name",
+        "turn_off": "turn off running routines by name",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": "routines",
+        "location": "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".",
+        "search": [
+          "Routines you say once"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "routines",
+        "location": "Type or say \"when I say\" and a name, then the steps. \"My routines\" lists them and \"what does movie night do\" shows one without running it. Settings, Routines, to see them, delete one, or switch off \"Run routines by name\".",
+        "search": [
+          "routines you say once"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "One real switch, \"Run routines by name\", drawn on the Routines card on both apps with each saved routine and its Delete, and changed by asking; a routine is made by saying it in chat or Atlas Live.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on running routines by name",
+        "screen_path": "desktop Settings: routines; phone: Settings, Routines"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "routines_enabled"
+      ],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "today",
       "name": "Today",
       "group": "Talking",
@@ -1562,6 +1692,63 @@
       ],
       "own_actions": {},
       "label_note": "typed control works; no phone Settings location"
+    },
+    {
+      "id": "speaks-up",
+      "name": "When Atlas speaks up",
+      "group": "Talking",
+      "surface": "both",
+      "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "feature_questions",
+          "tool_ideas"
+        ],
+        "turn_on": "turn on questions about new features",
+        "turn_off": "turn off questions about new features",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": null,
+        "location": "Settings > how jarvis talks > When Atlas speaks up",
+        "search": [
+          "When Atlas speaks up"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "Settings > how jarvis talks > When Atlas speaks up",
+        "search": [
+          "when atlas speaks up"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "Two real switches in both apps' \"When Atlas speaks up\" card (questions about new features, and tool suggestions), changed by asking too. How often is the suggestions limit, which is its own setting.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on questions about new features",
+        "screen_path": "desktop Settings: how atlas talks; phone: how atlas talks"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "feature_questions",
+        "tool_ideas"
+      ],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
     },
     {
       "id": "focus",
@@ -2528,6 +2715,67 @@
       "label_note": "Real switch; its control is drawn by hand in the Security card (chat-history-settings.js, so it has no generated toggle row), and the phone changes it in its own History screen, not in Settings. The retention choice is not typed (2026-10-22 decision: no spoken path to immediate deletion)"
     },
     {
+      "id": "search-everywhere",
+      "name": "Search everywhere at once",
+      "group": "Memory",
+      "surface": "both",
+      "where": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "search_everywhere_chats",
+          "search_everywhere_facts",
+          "search_everywhere_files",
+          "search_everywhere_notes"
+        ],
+        "turn_on": "turn on old chats in search everywhere",
+        "turn_off": "turn off old chats in search everywhere",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": "search-everywhere",
+        "location": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+        "search": [
+          "Search everywhere at once"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "search-everywhere",
+        "location": "Type or say \"search everywhere for\" and a word. Settings, Search everywhere, to choose which of the four places it looks in. You can also say \"leave my files out of search everywhere\".",
+        "search": [
+          "search everywhere at once"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "Four real switches, one per place, drawn on the Search everywhere card on both apps and changed by asking; the search itself runs when you ask.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on old chats in search everywhere",
+        "screen_path": "desktop Settings: search-everywhere; phone: Settings, Search everywhere"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "search_everywhere_chats",
+        "search_everywhere_facts",
+        "search_everywhere_files",
+        "search_everywhere_notes"
+      ],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "chat-tags",
       "name": "Chat tags",
       "group": "Memory",
@@ -2901,6 +3149,61 @@
       "label_note": ""
     },
     {
+      "id": "show-where",
+      "name": "Show me where to click",
+      "group": "Screen and pictures",
+      "surface": "desktop",
+      "where": "Type or say it in chat or Atlas Live on the PC. \"Hide the outline\" takes it away; it also goes by itself after a few seconds. Settings, Show me where to click, to switch it off.",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "show_where_enabled"
+        ],
+        "turn_on": "turn on show me where to click",
+        "turn_off": "turn off show me where to click",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": "show-where",
+        "location": "Type or say it in chat or Atlas Live on the PC. \"Hide the outline\" takes it away; it also goes by itself after a few seconds. Settings, Show me where to click, to switch it off.",
+        "search": [
+          "Show me where to click"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "No phone row: the outline is drawn on the PC's own screen and a find is asked from the PC. The phone can still change the switch by asking (\"turn off show me where to click\").",
+        "search": [
+          "show me where to click settings"
+        ],
+        "found": false
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "One real switch, \"Show me where to click\", on the PC's Show me where to click card and changed by asking from either app; finding and outlining a button is asked in chat or Atlas Live on the PC, and it never clicks.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on show me where to click",
+        "screen_path": "desktop Settings: show me where to click; phone: by asking only (PC screen)"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "show_where_enabled"
+      ],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "picture-mode",
       "name": "Picture mode",
       "group": "Screen and pictures",
@@ -3112,6 +3415,57 @@
       "own_actions": {},
       "label_note": ""
     },
+    {
+   "id": "watch-together",
+   "name": "Watch a video together",
+   "group": "Screen and pictures",
+   "surface": "both",
+   "where": "PC: Brain, Work, Quiz me on a text. Phone: Brain, Your learning, Quiz me on a text. Or just ask, typed or in Live: share the video to Atlas (or send its link) and say \"watch this with me\", then \"quiz me on the last five minutes\", \"make study cards from this video\", \"keep questions 1 and 3\", \"make your video reactions smaller\", \"stop reacting to videos\", \"stop looking at my screen\", \"stop watching\".",
+   "control": {
+    "type": "refused",
+    "setting_keys": [],
+    "turn_on": "turn on Watch a video together",
+    "turn_off": "turn off Watch a video together",
+    "adjust": [],
+    "intent": "watch_video"
+   },
+   "desktop": {
+    "section": null,
+    "location": "Brain, Work, Quiz me on a text.",
+    "search": [
+     "Watch a video together"
+    ],
+    "found": true
+   },
+   "phone": {
+    "section": null,
+    "location": "Brain, Work, Quiz me on a text.",
+    "search": [
+     "watch a video together"
+    ],
+    "found": false
+   },
+   "status": "not-a-setting",
+   "owner": "none-needed",
+   "reason": "Started by asking or from its own block, one video at a time. Its switches (following at all, the face reacting, looking at the screen) are on that block in both apps and change by asking.",
+   "label": "Command-Only (Runs When You Ask \u2014 No Switch Needed)",
+   "label_evidence": {
+    "example_phrase": "turn on Watch a video together",
+    "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+   },
+   "command": {
+    "status": "not-a-setting",
+    "reason_code": "not-a-setting",
+    "owner": "none-needed",
+    "reason": "Started by asking or from its own block, one video at a time. Its switches (following at all, the face reacting, looking at the screen) are on that block in both apps and change by asking.",
+    "settings_gap": null,
+    "label_source": "Command-Only (Runs When You Ask \u2014 No Switch Needed)"
+   },
+   "own_keys": [],
+   "own_intents": [],
+   "own_actions": {},
+   "label_note": ""
+  },
     {
       "id": "pictures",
       "name": "Ask for a picture, and keep it",
@@ -4716,7 +5070,7 @@
       "name": "Habit check-ins",
       "group": "Money and health",
       "surface": "both",
-      "where": "In chat, on the PC or the phone: say \"start tracking a habit of stretching\", \"I did stretching\", \"show my habits\" or \"stop tracking stretching\" and it answers at once, with no model. The same routes are GET/POST /api/habits and POST /api/habits/<id>/tick, .../untick and .../stop in backend/jarvis_habits.py, installed by the drop-in folder plugins/ready/habits. Both apps also have a Habits card with the same buttons (a row of the last days, Done today, Undo and Stop tracking, and a field for a new habit): PC: Brain, Work, Habits. Phone: Brain, Money and time, Habits. It is a chat phrase and a card only: the model is never given a habit tool.",
+      "where": "Ask in chat, for example \"start tracking a habit of stretching\", \"I did stretching\" or \"show my habits\". Or use the Habits card. PC: Brain, Work, Habits. Phone: Brain, Money and time, Habits.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4727,7 +5081,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "In chat, on the PC or the phone: say \"start tracking a habit of stretching\", \"I did stretching\", \"show my habits\" or \"stop tracking stretching\" and it answers at once, with no model. The same routes are GET/POST /api/habits and POST /api/habits/<id>/tick, .../untick and .../stop in backend/jarvis_habits.py, installed by the drop-in folder plugins/ready/habits. Both apps also have a Habits card with the same buttons (a row of the last days, Done today, Undo and Stop tracking, and a field for a new habit): PC: Brain, Work, Habits. Phone: Brain, Money and time, Habits. It is a chat phrase and a card only: the model is never given a habit tool.",
+        "location": "Ask in chat, for example \"start tracking a habit of stretching\", \"I did stretching\" or \"show my habits\". Or use the Habits card. PC: Brain, Work, Habits. Phone: Brain, Money and time, Habits.",
         "search": [
           "Habit check-ins"
         ],
@@ -4735,7 +5089,7 @@
       },
       "phone": {
         "section": null,
-        "location": "In chat, on the PC or the phone: say \"start tracking a habit of stretching\", \"I did stretching\", \"show my habits\" or \"stop tracking stretching\" and it answers at once, with no model. The same routes are GET/POST /api/habits and POST /api/habits/<id>/tick, .../untick and .../stop in backend/jarvis_habits.py, installed by the drop-in folder plugins/ready/habits. Both apps also have a Habits card with the same buttons (a row of the last days, Done today, Undo and Stop tracking, and a field for a new habit): PC: Brain, Work, Habits. Phone: Brain, Money and time, Habits. It is a chat phrase and a card only: the model is never given a habit tool.",
+        "location": "Ask in chat, for example \"start tracking a habit of stretching\", \"I did stretching\" or \"show my habits\". Or use the Habits card. PC: Brain, Work, Habits. Phone: Brain, Money and time, Habits.",
         "search": [
           "habit check-ins"
         ],
@@ -4767,7 +5121,7 @@
       "name": "Mood log",
       "group": "Money and health",
       "surface": "both",
-      "where": "In chat, on the PC or the phone: say \"log my mood as 4\", \"show my mood\" or \"clear today's mood\" and it answers at once, with no model (chat takes the 1-5 number only; the optional words stay on the app's own field). The same routes are GET/POST /api/mood in backend/jarvis_mood.py, installed by the drop-in folder plugins/ready/mood. Both apps also have a Mood card - tap 1 to 5 for today, add a few words, clear today, and see the last days as plain rows with no average or chart of judgement: PC: Brain, Work, Mood. Phone: Brain, Money and time, Mood. It is a chat phrase and a card only: the model is never given a mood tool.",
+      "where": "Ask in chat, for example \"log my mood as 4\" or \"show my mood\". Or use the Mood card, where you can add a few words. PC: Brain, Work, Mood. Phone: Brain, Money and time, Mood.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4778,7 +5132,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "In chat, on the PC or the phone: say \"log my mood as 4\", \"show my mood\" or \"clear today's mood\" and it answers at once, with no model (chat takes the 1-5 number only; the optional words stay on the app's own field). The same routes are GET/POST /api/mood in backend/jarvis_mood.py, installed by the drop-in folder plugins/ready/mood. Both apps also have a Mood card - tap 1 to 5 for today, add a few words, clear today, and see the last days as plain rows with no average or chart of judgement: PC: Brain, Work, Mood. Phone: Brain, Money and time, Mood. It is a chat phrase and a card only: the model is never given a mood tool.",
+        "location": "Ask in chat, for example \"log my mood as 4\" or \"show my mood\". Or use the Mood card, where you can add a few words. PC: Brain, Work, Mood. Phone: Brain, Money and time, Mood.",
         "search": [
           "Mood log"
         ],
@@ -4786,7 +5140,7 @@
       },
       "phone": {
         "section": null,
-        "location": "In chat, on the PC or the phone: say \"log my mood as 4\", \"show my mood\" or \"clear today's mood\" and it answers at once, with no model (chat takes the 1-5 number only; the optional words stay on the app's own field). The same routes are GET/POST /api/mood in backend/jarvis_mood.py, installed by the drop-in folder plugins/ready/mood. Both apps also have a Mood card - tap 1 to 5 for today, add a few words, clear today, and see the last days as plain rows with no average or chart of judgement: PC: Brain, Work, Mood. Phone: Brain, Money and time, Mood. It is a chat phrase and a card only: the model is never given a mood tool.",
+        "location": "Ask in chat, for example \"log my mood as 4\" or \"show my mood\". Or use the Mood card, where you can add a few words. PC: Brain, Work, Mood. Phone: Brain, Money and time, Mood.",
         "search": [
           "mood log"
         ],
@@ -4818,7 +5172,7 @@
       "name": "Trackers",
       "group": "Money and health",
       "surface": "both",
-      "where": "In chat, on the PC or the phone, typed, said or in Atlas Live: say \"keep track of how much I spend on gas\", \"log 40 dollars of gas because road trip\", \"I slept 7 hours\", \"how much did I spend on gas this month\", \"show my gas tracker\", \"remove the last gas entry\" or \"rename my gas tracker to car fuel\" and it answers at once, with no model. Both apps also have a Trackers card - start a tracker, log a number with a note, remove one entry, rename, or delete a tracker after a yes in a box that checks with you: PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers. The routes are GET/POST /api/trackers in backend/jarvis_trackers.py, installed by the drop-in folder plugins/ready/trackers. It is a chat phrase and a card only: the model is never given a tracker tool.",
+      "where": "Ask in chat, for example \"keep track of how much I spend on gas\", \"log 40 dollars of gas\" or \"show my gas tracker\". Or use the Trackers card. PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4829,7 +5183,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "In chat, on the PC or the phone, typed, said or in Atlas Live: say \"keep track of how much I spend on gas\", \"log 40 dollars of gas because road trip\", \"I slept 7 hours\", \"how much did I spend on gas this month\", \"show my gas tracker\", \"remove the last gas entry\" or \"rename my gas tracker to car fuel\" and it answers at once, with no model. Both apps also have a Trackers card - start a tracker, log a number with a note, remove one entry, rename, or delete a tracker after a yes in a box that checks with you: PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers. The routes are GET/POST /api/trackers in backend/jarvis_trackers.py, installed by the drop-in folder plugins/ready/trackers. It is a chat phrase and a card only: the model is never given a tracker tool.",
+        "location": "Ask in chat, for example \"keep track of how much I spend on gas\", \"log 40 dollars of gas\" or \"show my gas tracker\". Or use the Trackers card. PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers.",
         "search": [
           "Trackers"
         ],
@@ -4837,7 +5191,7 @@
       },
       "phone": {
         "section": null,
-        "location": "In chat, on the PC or the phone, typed, said or in Atlas Live: say \"keep track of how much I spend on gas\", \"log 40 dollars of gas because road trip\", \"I slept 7 hours\", \"how much did I spend on gas this month\", \"show my gas tracker\", \"remove the last gas entry\" or \"rename my gas tracker to car fuel\" and it answers at once, with no model. Both apps also have a Trackers card - start a tracker, log a number with a note, remove one entry, rename, or delete a tracker after a yes in a box that checks with you: PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers. The routes are GET/POST /api/trackers in backend/jarvis_trackers.py, installed by the drop-in folder plugins/ready/trackers. It is a chat phrase and a card only: the model is never given a tracker tool.",
+        "location": "Ask in chat, for example \"keep track of how much I spend on gas\", \"log 40 dollars of gas\" or \"show my gas tracker\". Or use the Trackers card. PC: Brain, Work, Trackers. Phone: Brain, Money and time, Trackers.",
         "search": [
           "trackers"
         ],
@@ -4869,7 +5223,7 @@
       "name": "Workout coach",
       "group": "Money and health",
       "surface": "both",
-      "where": "In chat, on the PC or the phone: say \"my workout style is ...\", \"show my workout style\", \"I train 4 days a week\", \"rest 90 seconds between sets\", \"progress by feel\" or \"clear my workout style\" and it answers at once, with no model. To keep a log, say \"log 3 sets of 8 squats at 185\", \"I did 20 push ups\", \"log 5 rounds on the bag, felt hard\", \"show today's workout\" or \"undo my last workout entry\". For progress, say \"show my workout progress\", \"what's my best bench press\" or \"how am I doing on squats\". Both apps also have a Workout coach card where you write how you train in your own words and pick the settings the coach reads: weights in lb or kg, days a week, rest between sets, how to move forward (add weight, add reps, by feel, or off) and anything to stay away from. The same card has a Log a workout part: what you did, sets, reps, weight, minutes, rounds and how it felt, with the last week's entries and a Delete on each, and a Progress part with each exercise's bests and history from the last 90 days. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach. The routes are GET/POST /api/workout/profile, GET/POST /api/workout/log and GET /api/workout/progress in backend/jarvis_workout.py, installed by the drop-in folder plugins/ready/workout.",
+      "where": "Ask in chat, for example \"I train 4 days a week\", \"log 3 sets of 8 squats at 185\" or \"show my workout progress\". Or use the Workout coach card. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -4880,7 +5234,7 @@
       },
       "desktop": {
         "section": null,
-        "location": "In chat, on the PC or the phone: say \"my workout style is ...\", \"show my workout style\", \"I train 4 days a week\", \"rest 90 seconds between sets\", \"progress by feel\" or \"clear my workout style\" and it answers at once, with no model. To keep a log, say \"log 3 sets of 8 squats at 185\", \"I did 20 push ups\", \"log 5 rounds on the bag, felt hard\", \"show today's workout\" or \"undo my last workout entry\". For progress, say \"show my workout progress\", \"what's my best bench press\" or \"how am I doing on squats\". Both apps also have a Workout coach card where you write how you train in your own words and pick the settings the coach reads: weights in lb or kg, days a week, rest between sets, how to move forward (add weight, add reps, by feel, or off) and anything to stay away from. The same card has a Log a workout part: what you did, sets, reps, weight, minutes, rounds and how it felt, with the last week's entries and a Delete on each, and a Progress part with each exercise's bests and history from the last 90 days. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach. The routes are GET/POST /api/workout/profile, GET/POST /api/workout/log and GET /api/workout/progress in backend/jarvis_workout.py, installed by the drop-in folder plugins/ready/workout.",
+        "location": "Ask in chat, for example \"I train 4 days a week\", \"log 3 sets of 8 squats at 185\" or \"show my workout progress\". Or use the Workout coach card. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach.",
         "search": [
           "Workout coach"
         ],
@@ -4888,7 +5242,7 @@
       },
       "phone": {
         "section": null,
-        "location": "In chat, on the PC or the phone: say \"my workout style is ...\", \"show my workout style\", \"I train 4 days a week\", \"rest 90 seconds between sets\", \"progress by feel\" or \"clear my workout style\" and it answers at once, with no model. To keep a log, say \"log 3 sets of 8 squats at 185\", \"I did 20 push ups\", \"log 5 rounds on the bag, felt hard\", \"show today's workout\" or \"undo my last workout entry\". For progress, say \"show my workout progress\", \"what's my best bench press\" or \"how am I doing on squats\". Both apps also have a Workout coach card where you write how you train in your own words and pick the settings the coach reads: weights in lb or kg, days a week, rest between sets, how to move forward (add weight, add reps, by feel, or off) and anything to stay away from. The same card has a Log a workout part: what you did, sets, reps, weight, minutes, rounds and how it felt, with the last week's entries and a Delete on each, and a Progress part with each exercise's bests and history from the last 90 days. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach. The routes are GET/POST /api/workout/profile, GET/POST /api/workout/log and GET /api/workout/progress in backend/jarvis_workout.py, installed by the drop-in folder plugins/ready/workout.",
+        "location": "Ask in chat, for example \"I train 4 days a week\", \"log 3 sets of 8 squats at 185\" or \"show my workout progress\". Or use the Workout coach card. PC: Brain, Work, Workout coach. Phone: Brain, Money and time, Workout coach.",
         "search": [
           "workout coach"
         ],
@@ -5779,12 +6133,19 @@
       "surface": "both",
       "where": "Settings, Floating Atlas on the phone; Settings, Appearance, Floating face on the PC.",
       "control": {
-        "type": "refused",
+        "type": "adjust",
         "setting_keys": [],
-        "turn_on": null,
+        "turn_on": "turn on the floating bubble",
         "turn_off": null,
-        "adjust": [],
-        "intent": null
+        "adjust": [
+          {
+            "phrase": "turn on the floating bubble",
+            "intent": "app_setting",
+            "place": "floating-avatar",
+            "kind": "tier"
+          }
+        ],
+        "intent": "app_setting"
       },
       "desktop": {
         "section": "floating-avatar",
@@ -5804,24 +6165,26 @@
         ],
         "found": true
       },
-      "status": "pc-only",
-      "owner": "Session B",
-      "reason": "Saved by each app locally (this computer's or this phone's own appearance or behaviour) with no backend route to change it. The Settings control is its one true home; a typed path would need a client-side route the backend cannot invent.",
-      "label": "PC-Only Setting (Honest Refusal on Phone)",
+      "status": "enforced",
+      "owner": "voiceprint-wiring",
+      "reason": "typed control works: asking changes Floating Atlas on the app that keeps it (the PC changes nothing and the app applies it, 2026-12-20).",
+      "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "— (no fixed phrase; ask for it in your own words)",
+        "example_phrase": "turn on the floating bubble",
         "screen_path": "desktop Settings: Appearance, Floating face; phone: that app's own Settings"
       },
       "command": {
-        "status": "open-only",
-        "reason_code": "app-local",
-        "owner": "Session B",
-        "reason": "Saved by each app locally (this computer's or this phone's own appearance or behaviour) with no backend route to change it. The Settings control is its one true home; a typed path would need a client-side route the backend cannot invent.",
+        "status": "adjust",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
         "settings_gap": null,
-        "label_source": "PC-Only Setting (Honest Refusal on Phone)"
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
       "own_keys": [],
-      "own_intents": [],
+      "own_intents": [
+        "app_setting"
+      ],
       "own_actions": {},
       "label_note": ""
     },
@@ -5832,12 +6195,19 @@
       "surface": "phone",
       "where": "Settings, Picture-in-picture.",
       "control": {
-        "type": "refused",
+        "type": "adjust",
         "setting_keys": [],
-        "turn_on": null,
+        "turn_on": "set picture in picture to the face",
         "turn_off": null,
-        "adjust": [],
-        "intent": null
+        "adjust": [
+          {
+            "phrase": "set picture in picture to the face",
+            "intent": "app_setting",
+            "place": "pip-mode",
+            "kind": "tier"
+          }
+        ],
+        "intent": "app_setting"
       },
       "desktop": {
         "section": "pip-mode",
@@ -5855,25 +6225,27 @@
         "found": true
       },
       "status": "pc-only",
-      "owner": "Session B",
-      "reason": "Phone-only, by the platform: Android's picture-in-picture is an OS window over other apps, and the desktop's nearest equivalent is the floating face over other windows (docs/ARCHITECTURE.md section 8). Saved by each app locally (this computer's or this phone's own appearance or behaviour) with no backend route to change it. The Settings control is its one true home; a typed path would need a client-side route the backend cannot invent.",
-      "label": "PC-Only Setting (Honest Refusal on Phone)",
+      "owner": "voiceprint-wiring",
+      "reason": "typed control works: asking changes picture in picture on the app that keeps it (the PC changes nothing and the app applies it, 2026-12-20).",
+      "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "— (no fixed phrase; ask for it in your own words)",
+        "example_phrase": "set picture in picture to the face",
         "screen_path": "desktop: no row (Android only); phone: Settings, Picture-in-picture"
       },
       "command": {
-        "status": "open-only",
-        "reason_code": "app-local",
-        "owner": "Session B",
-        "reason": "Saved by each app locally (this computer's or this phone's own appearance or behaviour) with no backend route to change it. The Settings control is its one true home; a typed path would need a client-side route the backend cannot invent.",
+        "status": "adjust",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
         "settings_gap": null,
-        "label_source": "PC-Only Setting (Honest Refusal on Phone)"
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
       "own_keys": [],
-      "own_intents": [],
+      "own_intents": [
+        "app_setting"
+      ],
       "own_actions": {},
-      "label_note": ""
+      "label_note": "Phone only: asking (\"set picture in picture to the face\") changes it on the phone, which keeps it; the desktop has no such window."
     },
     {
       "id": "phone-tiles",
@@ -6190,51 +6562,68 @@
       "name": "Record a phone call and file it as a note",
       "group": "Phone",
       "surface": "both",
-      "where": "Off by default; there is no in-app switch. Add [call_recording] enabled = true with a text editor to the settings file (jarvis-framework.toml), then say \"record call\" on the phone.",
+      "where": "Off by default. Say \"turn on call recording\" in chat or Atlas Live, on the PC or the phone (it asks on one approval card), then say \"record call\" on the phone. Two more switches work the same way: \"turn off keeping call audio\" keeps only the words, and \"turn on I get consent myself\" stops the reminder to tell the other person. There is no Settings screen for them yet.",
       "control": {
-        "type": "refused",
-        "setting_keys": [],
-        "turn_on": "turn on Record a phone call and file it as a note",
-        "turn_off": "turn off Record a phone call and file it as a note",
+        "type": "title",
+        "setting_keys": [
+          "call_recording",
+          "call_recording_keep_audio",
+          "call_recording_consent"
+        ],
+        "turn_on": "turn on call recording",
+        "turn_off": "turn off call recording",
         "adjust": [],
-        "intent": "feature_switch_refused"
+        "intent": "settings_bool"
       },
       "desktop": {
         "section": null,
-        "location": "Off by default; there is no in-app switch. Add [call_recording] enabled = true with a text editor to the settings file (jarvis-framework.toml), then say \"record call\" on the phone.",
+        "location": "Off by default. Say \"turn on call recording\" in chat or Atlas Live, on the PC or the phone (it asks on one approval card), then say \"record call\" on the phone. Two more switches work the same way: \"turn off keeping call audio\" keeps only the words, and \"turn on I get consent myself\" stops the reminder to tell the other person. There is no Settings screen for them yet.",
         "search": [
           "Record a phone call and file it as a note"
         ],
-        "found": true
+        "found": false
       },
       "phone": {
         "section": null,
-        "location": "Off by default; there is no in-app switch. Add [call_recording] enabled = true with a text editor to the settings file (jarvis-framework.toml), then say \"record call\" on the phone.",
+        "location": "Off by default. Say \"turn on call recording\" in chat or Atlas Live, on the PC or the phone (it asks on one approval card), then say \"record call\" on the phone. Two more switches work the same way: \"turn off keeping call audio\" keeps only the words, and \"turn on I get consent myself\" stops the reminder to tell the other person. There is no Settings screen for them yet.",
         "search": [
           "record a phone call and file it as a note"
         ],
         "found": false
       },
-      "status": "not-a-setting",
-      "owner": "none-needed",
-      "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
-      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "The typed switches are real - 'turn on call recording' raises ONE approval card and turning it off is instant, and the same goes for keeping the sound and 'I get consent myself' - but neither app draws a call-recording Settings control yet; both list it only in the All-features directory, and the Settings card is setup-ui's next slice.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "turn on Record a phone call and file it as a note",
+        "example_phrase": "turn on call recording",
         "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
       },
       "command": {
-        "status": "not-a-setting",
-        "reason_code": "not-a-setting",
-        "owner": "none-needed",
-        "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
-        "settings_gap": null,
-        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": {
+          "controls": [
+            "call_recording",
+            "call_recording_keep_audio",
+            "call_recording_consent"
+          ],
+          "desktop": "setup-ui",
+          "phone": "setup-ui",
+          "reason": "The typed switches are real, but neither app draws a call-recording control yet - a later slice adds them to Settings on both apps."
+        },
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
-      "own_keys": [],
+      "own_keys": [
+        "call_recording",
+        "call_recording_keep_audio",
+        "call_recording_consent"
+      ],
       "own_intents": [],
       "own_actions": {},
-      "label_note": ""
+      "label_note": "Settings control still to come: the switches work in chat today (ONE card to turn each on), and the Settings card is setup-ui's next slice."
     },
     {
       "id": "appearance",
@@ -6243,12 +6632,19 @@
       "surface": "both",
       "where": "Settings, Appearance. On the phone it is Settings, Appearance - it is not a Home button any more (a Reminders button took its place there on 2026-11-02).",
       "control": {
-        "type": "refused",
+        "type": "adjust",
         "setting_keys": [],
-        "turn_on": "turn on Appearance",
-        "turn_off": "turn off Appearance",
-        "adjust": [],
-        "intent": "feature_switch_refused"
+        "turn_on": "switch to the light theme",
+        "turn_off": null,
+        "adjust": [
+          {
+            "phrase": "switch to the light theme",
+            "intent": "app_setting",
+            "place": "appearance-card",
+            "kind": "tier"
+          }
+        ],
+        "intent": "app_setting"
       },
       "desktop": {
         "section": "appearance-card",
@@ -6268,24 +6664,26 @@
         ],
         "found": true
       },
-      "status": "pc-only",
-      "owner": "setup-ui",
-      "reason": "Saved by each app locally (this computer's or this phone's own appearance or behaviour) with no backend route to change it. The Settings control is its one true home; a typed path would need a client-side route the backend cannot invent.",
-      "label": "PC-Only Setting (Honest Refusal on Phone)",
+      "status": "enforced",
+      "owner": "voiceprint-wiring",
+      "reason": "typed control works: asking changes the theme on the app that keeps it (the PC changes nothing and the app applies it, 2026-12-20).",
+      "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "turn on Appearance",
+        "example_phrase": "switch to the light theme",
         "screen_path": "desktop Settings: appearance-card; phone: that app's own Settings"
       },
       "command": {
-        "status": "open-only",
-        "reason_code": "app-local",
-        "owner": "setup-ui",
-        "reason": "Saved by each app locally (this computer's or this phone's own appearance or behaviour) with no backend route to change it. The Settings control is its one true home; a typed path would need a client-side route the backend cannot invent.",
+        "status": "adjust",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
         "settings_gap": null,
-        "label_source": "PC-Only Setting (Honest Refusal on Phone)"
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
       },
       "own_keys": [],
-      "own_intents": [],
+      "own_intents": [
+        "app_setting"
+      ],
       "own_actions": {},
       "label_note": ""
     },
@@ -6502,6 +6900,86 @@
       ],
       "own_actions": {},
       "label_note": "Real switch/choice; multi-field typed path is planned and its setter proof is pending"
+    },
+    {
+      "id": "face-studio",
+      "name": "Face studio",
+      "group": "The PC itself",
+      "surface": "both",
+      "where": "On the PC, the Faces window (Settings, Appearance, then Open Faces). On the phone, Settings, Appearance, then Face studio. Or just ask: \"put on a beanie\", \"change the background to the beach\", \"be the knight\", \"lose the orb\", \"what can I change on the knight?\", \"stop following the weather\", \"turn off all the extras\", \"stop dancing to my music\", \"move a bit less\", \"show me how you react to a joke\", \"stop reacting to our chats\", \"be green when you're listening\".",
+      "control": {
+        "type": "adjust",
+        "setting_keys": [],
+        "turn_on": "put on a beanie",
+        "turn_off": null,
+        "adjust": [
+          {
+            "phrase": "put on a beanie",
+            "intent": "face_extra",
+            "place": "face-studio",
+            "kind": "choice"
+          },
+          {
+            "phrase": "change the background to the beach",
+            "intent": "face_extra",
+            "place": "face-studio",
+            "kind": "choice"
+          },
+          {
+            "phrase": "turn off holiday looks",
+            "intent": "face_extra",
+            "place": "face-studio",
+            "kind": "switch"
+          },
+          {
+            "phrase": "stop reacting to our chats",
+            "intent": "face_extra",
+            "place": "face-studio",
+            "kind": "switch"
+          }
+        ],
+        "intent": "face_extra"
+      },
+      "desktop": {
+        "section": "appearance-card",
+        "location": "Settings > appearance, then Open Faces",
+        "search": [
+          "appearance",
+          "Appearance"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": "appearance-card",
+        "location": "Settings > appearance, then Face studio",
+        "search": [
+          "appearance",
+          "face studio"
+        ],
+        "found": true
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "typed control and both screens verified",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "put on a beanie",
+        "screen_path": "desktop: the Faces window; phone: Settings > Appearance > Face studio"
+      },
+      "command": {
+        "status": "adjust",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [],
+      "own_intents": [
+        "face_extra"
+      ],
+      "own_actions": {},
+      "label_note": ""
     },
     {
       "id": "first-run",
@@ -6729,7 +7207,7 @@
       "name": "Models",
       "group": "The PC itself",
       "surface": "both",
-      "where": "Brain, Model, Models. The \"Check for new models\" button is at the bottom of that list, with the candidates it finds, their benchmark, and the preset changes it suggests. On the phone, Brain, Models, and the Preset suggestions plate below Measured results, which asks for the preset changes, takes your opinion and measures a model you name. The Model tab also holds Compute and Skills.",
+      "where": "Brain, Model, Models. The \"Check for new models\" button is at the bottom of that list, with the candidates it finds, their benchmark, and the preset changes it suggests. On the phone, Brain, Models, and the Preset suggestions plate below Measured results, which asks for the preset changes, takes your opinion and measures a model you name. Disk space, with Remove, is under the list in both apps. The Model tab also holds Compute and Skills.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -7213,11 +7691,11 @@
       "control": {
         "type": "adjust",
         "setting_keys": [],
-        "turn_on": "set the focus preset to fast",
+        "turn_on": "set the focus preset to coding",
         "turn_off": null,
         "adjust": [
           {
-            "phrase": "set the focus preset to fast",
+            "phrase": "set the focus preset to coding",
             "intent": "control_set",
             "place": "focus-presets",
             "kind": "choice"
@@ -7248,7 +7726,7 @@
       "reason": "typed control works; no phone Settings location",
       "label": "Switchable / Adjustable (Typed & Settings)",
       "label_evidence": {
-        "example_phrase": "set the focus preset to fast",
+        "example_phrase": "set the focus preset to coding",
         "screen_path": "desktop Settings: focus-presets; phone: All features and abilities"
       },
       "command": {
@@ -8665,6 +9143,63 @@
       "label_note": ""
     },
     {
+      "id": "hands-off",
+      "name": "Hands off, you take over",
+      "group": "The PC itself",
+      "surface": "desktop",
+      "where": "It starts switched off; switch it on in Settings, Hands off, you take over, or say \"turn on hands off\". The same card chooses what happens after you take over: Atlas waits for you to say continue (the default), or carries on by itself once the mouse and keys have been still for a few seconds.",
+      "control": {
+        "type": "section_switch",
+        "setting_keys": [
+          "hands_off_enabled",
+          "hands_off_after"
+        ],
+        "turn_on": "turn on hands off",
+        "turn_off": "turn off hands off",
+        "adjust": [],
+        "intent": "settings_bool"
+      },
+      "desktop": {
+        "section": "hands-off",
+        "location": "It starts switched off; switch it on in Settings, Hands off, you take over, or say \"turn on hands off\". The same card chooses what happens after you take over: Atlas waits for you to say continue (the default), or carries on by itself once the mouse and keys have been still for a few seconds.",
+        "search": [
+          "Hands off, you take over"
+        ],
+        "found": true
+      },
+      "phone": {
+        "section": null,
+        "location": "No phone row: it listens to the PC's own mouse and keyboard while Atlas works on the PC's own screen. The phone can still change it by asking (\"turn off hands off\", \"set after I take over to carry on by itself\").",
+        "search": [
+          "hands off settings"
+        ],
+        "found": false
+      },
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "One real switch, \"Hands off, you take over\", and one named choice (what happens after a takeover), both on the PC's Hands off card and both changed by asking from either app; the listening happens only while Atlas runs a job in another program on the PC.",
+      "label": "Switchable / Adjustable (Typed & Settings)",
+      "label_evidence": {
+        "example_phrase": "turn on hands off",
+        "screen_path": "desktop Settings: hands off, you take over; phone: by asking only (PC mouse and keyboard)"
+      },
+      "command": {
+        "status": "switch",
+        "reason_code": "command",
+        "owner": "voiceprint-wiring",
+        "reason": "",
+        "settings_gap": null,
+        "label_source": "Switchable / Adjustable (Typed & Settings)"
+      },
+      "own_keys": [
+        "hands_off_enabled",
+        "hands_off_after"
+      ],
+      "own_intents": [],
+      "own_actions": {},
+      "label_note": ""
+    },
+    {
       "id": "browser-control",
       "name": "Drive one browser tab",
       "group": "The PC itself",
@@ -8923,8 +9458,8 @@
       "id": "docker-containers",
       "name": "Docker containers Atlas ships",
       "group": "The PC itself",
-      "surface": "desktop",
-      "where": "Routes only, no app page: GET /api/docker/containers and /api/docker/service. The Docker plugin ships the containers.",
+      "surface": "both",
+      "where": "Settings, Docker (in both apps): a list with Start and Stop, and a switch to start web search by itself.",
       "control": {
         "type": "refused",
         "setting_keys": [],
@@ -8934,28 +9469,30 @@
         "intent": "feature_switch_refused"
       },
       "desktop": {
-        "section": null,
-        "location": "Routes only, no app page: GET /api/docker/containers and /api/docker/service. The Docker plugin ships the containers.",
+        "section": "docker",
+        "location": "Settings > docker",
         "search": [
+          "docker",
           "Docker containers Atlas ships"
         ],
         "found": true
       },
       "phone": {
-        "section": null,
-        "location": "Routes only, no app page: GET /api/docker/containers and /api/docker/service. The Docker plugin ships the containers.",
+        "section": "docker",
+        "location": "Settings > docker",
         "search": [
-          "docker containers atlas ships"
+          "docker",
+          "Docker containers Atlas ships"
         ],
-        "found": false
+        "found": true
       },
       "status": "not-a-setting",
       "owner": "none-needed",
       "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
-      "label": "Command-Only (Runs When You Ask — No Switch Needed)",
+      "label": "Command-Only (Runs When You Ask \u2014 No Switch Needed)",
       "label_evidence": {
         "example_phrase": "turn on Docker containers Atlas ships",
-        "screen_path": "desktop Settings: All features and abilities; phone: All features and abilities"
+        "screen_path": "desktop Settings: docker; phone Settings: docker"
       },
       "command": {
         "status": "not-a-setting",
@@ -8963,7 +9500,7 @@
         "owner": "none-needed",
         "reason": "An action, a read or a behaviour rather than a stored setting: there is nothing to turn on/off or set. Where part of it has a switch, that switch has its own row.",
         "settings_gap": null,
-        "label_source": "Command-Only (Runs When You Ask — No Switch Needed)"
+        "label_source": "Command-Only (Runs When You Ask \u2014 No Switch Needed)"
       },
       "own_keys": [],
       "own_intents": [],
@@ -10386,6 +10923,100 @@
       "reason": "switch present on the desktop Settings page"
     },
     {
+      "key": "match_style",
+      "names": [
+        "matching my style",
+        "match my style",
+        "matching my writing style",
+        "style matching",
+        "mirroring my style",
+        "the match my style switch"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-match-style",
+      "turn_on": "turn on matching my style",
+      "turn_off": "turn off matching my style",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
+      "key": "read_moment",
+      "names": [
+        "reading the moment",
+        "read the moment",
+        "time of day tone",
+        "adjusting to the time of day",
+        "the read the moment switch"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-read-moment",
+      "turn_on": "turn on reading the moment",
+      "turn_off": "turn off reading the moment",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
+      "key": "pick_up",
+      "names": [
+        "picking up where we left off",
+        "pick up where we left off",
+        "picking up where I left off",
+        "pick up where I left off",
+        "the offer to pick up my last chat",
+        "offering my last chat"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-pick-up",
+      "turn_on": "turn on picking up where we left off",
+      "turn_off": "turn off picking up where we left off",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
+      "key": "learn_corrections",
+      "names": [
+        "adjusting my wording when I correct it",
+        "adjust my wording when I correct it",
+        "adjusting my wording",
+        "adjust my wording",
+        "the adjust my wording switch"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-learn-corrections",
+      "turn_on": "turn on adjusting my wording when I correct it",
+      "turn_off": "turn off adjusting my wording",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
+      "key": "follow_through",
+      "names": [
+        "asking how things went",
+        "ask how things went",
+        "follow-through",
+        "follow through",
+        "the follow-through switch",
+        "asking how it went",
+        "ask how it went"
+      ],
+      "section": "manner",
+      "desktop_row": "mn-follow-through",
+      "turn_on": "turn on asking how things went",
+      "turn_off": "turn off asking how things went",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
       "key": "learn_sensitive_topics",
       "names": [
         "remembering sensitive topics automatically",
@@ -11109,6 +11740,259 @@
       "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
     },
     {
+      "key": "show_where_enabled",
+      "names": [
+        "show me where to click",
+        "show where to click",
+        "outlining buttons",
+        "pointing at buttons"
+      ],
+      "section": "show-where",
+      "desktop_row": null,
+      "turn_on": "turn on show me where to click",
+      "turn_off": "turn off show me where to click",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and the PC draws it in the Show me where to click card, but the card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "model_switch_every_time",
+      "names": [
+        "switching every time",
+        "switch every time",
+        "swap every time",
+        "swapping every time",
+        "model switching every time",
+        "switching models every time"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on switching every time",
+      "turn_off": "turn off switching every time",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work (jarvis_settings_registry); both apps draw it on the Limits screen as a [model_pick] row, not as a generated Settings toggle row"
+    },
+    {
+      "key": "live_wake_alone_starts",
+      "names": [
+        "plain hey atlas starting live",
+        "plain hey atlas opening live",
+        "hey atlas starting live",
+        "hey atlas opening live",
+        "hey atlas on its own starting live",
+        "starting live with just hey atlas",
+        "opening live with just hey atlas",
+        "a plain hey atlas starts live",
+        "a plain hey atlas opens live"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on plain hey atlas starting live",
+      "turn_off": "turn off plain hey atlas starting live",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works; its control is a row in the Limits card on both apps (jarvis_limits' live_wake_alone_starts), not a generated Settings toggle"
+    },
+    {
+      "key": "call_recording",
+      "names": [
+        "call recording",
+        "recording calls",
+        "the call recorder",
+        "phone call recording"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on call recording",
+      "turn_off": "turn off call recording",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "call_recording_keep_audio",
+      "names": [
+        "keeping call audio",
+        "keep the call audio",
+        "the call audio",
+        "keeping the sound of calls",
+        "keeping recorded call audio"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on keeping call audio",
+      "turn_off": "turn off keeping call audio",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "call_recording_consent",
+      "names": [
+        "i get consent myself",
+        "i get everyone's consent myself",
+        "call recording consent",
+        "getting consent myself"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on i get consent myself",
+      "turn_off": "turn off i get consent myself",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works but neither app draws a Settings control for it yet, so asking is the switch's only control"
+    },
+    {
+      "key": "coaching_paused",
+      "names": [
+        "the coaching pause",
+        "coaching pause",
+        "pause on coaching",
+        "the pause on coaching"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the coaching pause",
+      "turn_off": "turn off the coaching pause",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work, and both apps' Coaching controls pause and resume it; that control is a Pause button with a length and a Turn coaching back on button, not a generated SETTINGS_ROWS toggle row (2026-12-12)"
+    },
+    {
+      "key": "checkin_list",
+      "names": [
+        "my check-in list",
+        "the check-in list",
+        "check-in list",
+        "my checkin list",
+        "the checkin list",
+        "checkin list",
+        "my check in list",
+        "the check in list",
+        "check in list",
+        "check-ins i write myself",
+        "my own check-ins"
+      ],
+      "section": "notifications",
+      "desktop_row": null,
+      "turn_on": "turn on my check-in list",
+      "turn_off": "turn off my check-in list",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the typed phrases work, and both apps draw the check-in list's own card (desktop Settings, Notifications; phone Brain) from GET/POST /api/checkin-list; it is not a generated SETTINGS_ROWS toggle row, because turning it on raises a card and the card shows the list beside the switch (2026-12-12)"
+    },
+    {
+      "key": "search_everywhere_chats",
+      "names": [
+        "old chats in search everywhere",
+        "chats in search everywhere",
+        "search everywhere old chats",
+        "searching old chats everywhere"
+      ],
+      "section": "search-everywhere",
+      "desktop_row": null,
+      "turn_on": "turn on old chats in search everywhere",
+      "turn_off": "turn off old chats in search everywhere",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the Search everywhere card, but the card draws its switches from the PC's own list, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "search_everywhere_facts",
+      "names": [
+        "saved facts in search everywhere",
+        "facts in search everywhere",
+        "memories in search everywhere",
+        "search everywhere saved facts"
+      ],
+      "section": "search-everywhere",
+      "desktop_row": null,
+      "turn_on": "turn on saved facts in search everywhere",
+      "turn_off": "turn off saved facts in search everywhere",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the Search everywhere card, but the card draws its switches from the PC's own list, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "search_everywhere_files",
+      "names": [
+        "files in search everywhere",
+        "my files in search everywhere",
+        "search everywhere files"
+      ],
+      "section": "search-everywhere",
+      "desktop_row": null,
+      "turn_on": "turn on files in search everywhere",
+      "turn_off": "turn off files in search everywhere",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the Search everywhere card, but the card draws its switches from the PC's own list, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "search_everywhere_notes",
+      "names": [
+        "notes in search everywhere",
+        "my notes in search everywhere",
+        "search everywhere notes"
+      ],
+      "section": "search-everywhere",
+      "desktop_row": null,
+      "turn_on": "turn on notes in search everywhere",
+      "turn_off": "turn off notes in search everywhere",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the Search everywhere card, but the card draws its switches from the PC's own list, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "routines_enabled",
+      "names": [
+        "routines",
+        "running routines by name",
+        "routines by name",
+        "run routines by name",
+        "my routines"
+      ],
+      "section": "routines",
+      "desktop_row": null,
+      "turn_on": "turn on running routines by name",
+      "turn_off": "turn off running routines by name",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the Routines card, but the card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "chat_fullness_line",
+      "names": [
+        "show how full the chat is",
+        "the chat fullness line",
+        "how full the chat is",
+        "the chat meter",
+        "the how full is this chat line"
+      ],
+      "section": "chat-fullness",
+      "desktop_row": null,
+      "turn_on": "turn on the chat fullness line",
+      "turn_off": "turn off the chat fullness line",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps draw it in the \"A new conversation starts after\" card, but each card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
+    },
+    {
       "key": "full_tool_list",
       "names": [
         "the full tool list",
@@ -11122,6 +12006,120 @@
       "desktop_row": null,
       "turn_on": "turn on the full tool list",
       "turn_off": "turn off the full tool list",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "forms_after_search",
+      "names": [
+        "forms after a web search",
+        "filling in forms after a web search",
+        "fill in a form after a web search",
+        "booking after a web search",
+        "search then book",
+        "search and book"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on forms after a web search",
+      "turn_off": "turn off forms after a web search",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "website_logins",
+      "names": [
+        "website logins",
+        "web site logins",
+        "logins for websites",
+        "site logins",
+        "saved website logins",
+        "website sign-ins"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on website logins",
+      "turn_off": "turn off website logins",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "auto_tools",
+      "names": [
+        "turning on tools for a request",
+        "automatic tools",
+        "auto tools",
+        "tools turning on by themselves",
+        "turning on the tools a request needs",
+        "tools on demand"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on automatic tools",
+      "turn_off": "turn off automatic tools",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "live_view",
+      "names": [
+        "the live view",
+        "live view",
+        "watching website jobs",
+        "the website live view",
+        "watching atlas on a website",
+        "the browser live view"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the live view",
+      "turn_off": "turn off the live view",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "background_web_jobs",
+      "names": [
+        "website jobs in the background",
+        "background website jobs",
+        "background mode",
+        "the background mode",
+        "running website jobs in the background",
+        "the minimized browser"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on background mode",
+      "turn_off": "turn off background mode",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and both apps' Limits screens draw it from its limits row, but no SETTINGS_ROWS row puts a generated toggle on the desktop page"
+    },
+    {
+      "key": "pay_saved_card",
+      "names": [
+        "paying with a saved card",
+        "pay with a saved card",
+        "paying with the website's saved card",
+        "paying on websites",
+        "website payments",
+        "saved card payments"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on paying with a saved card",
+      "turn_off": "turn off paying with a saved card",
       "resolved": true,
       "status": "planned",
       "owner": "setup-ui",
@@ -11145,6 +12143,131 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "the typed phrases work, and both apps draw the switch as a row of the generated Limits table (jarvis_limits.LIMITS, key gap_watch), not a SETTINGS_ROWS toggle row (2026-12-13)"
+    },
+    {
+      "key": "hands_off_enabled",
+      "names": [
+        "hands off",
+        "hands off you take over",
+        "you take over",
+        "take over with the mouse",
+        "pause when i touch the mouse"
+      ],
+      "section": "hands-off",
+      "desktop_row": null,
+      "turn_on": "turn on hands off",
+      "turn_off": "turn off hands off",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works and the PC draws it in the Hands off card, but the card draws its switch from the PC's own answer, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "chat_continue_suggestions",
+      "names": [
+        "continue there suggestions",
+        "suggestions to continue an old chat",
+        "old chat suggestions",
+        "the continue there line"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on continue there suggestions",
+      "turn_off": "turn off continue there suggestions",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works (2026-12-15) but neither app draws a chat-tidy Settings card yet, so asking is the switch's only control"
+    },
+    {
+      "key": "chat_tidy_weekly",
+      "names": [
+        "the weekly chat tidy",
+        "weekly chat tidy",
+        "chat tidy suggestions",
+        "the small chats suggestion"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on the weekly chat tidy",
+      "turn_off": "turn off the weekly chat tidy",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed switch works (2026-12-15) but neither app draws a chat-tidy Settings card yet, so asking is the switch's only control"
+    },
+    {
+      "key": "keep_next_model_ready",
+      "names": [
+        "keeping the next model ready",
+        "keep the next model ready",
+        "the next model ready in memory",
+        "keeping the next model in memory",
+        "faster model swaps",
+        "fast model swaps",
+        "the model swap speed-up"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on keeping the next model ready",
+      "turn_off": "turn off keeping the next model ready",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work (jarvis_settings_registry); both apps draw it on the Limits screen as a [swap_warm] row, not as a generated Settings toggle row"
+    },
+    {
+      "key": "web_archive",
+      "names": [
+        "the web archive",
+        "web archive",
+        "web archive lookups",
+        "looking up old pages",
+        "the wayback machine",
+        "wayback machine"
+      ],
+      "section": "web-search",
+      "desktop_row": "ws-archive",
+      "turn_on": "turn on the web archive",
+      "turn_off": "turn off the web archive",
+      "resolved": true,
+      "status": "enforced",
+      "owner": "none-needed",
+      "reason": "switch present on the desktop Settings page"
+    },
+    {
+      "key": "feature_questions",
+      "names": [
+        "questions about new features",
+        "the questions about new features",
+        "questions about features",
+        "asking if i like new features"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on questions about new features",
+      "turn_off": "turn off questions about new features",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work; both apps draw it on the \"When Atlas speaks up\" card from GET /api/offers, so no generated SETTINGS_ROWS row names it"
+    },
+    {
+      "key": "tool_ideas",
+      "names": [
+        "tool ideas",
+        "the tool ideas",
+        "tool suggestions",
+        "suggesting tools that fit"
+      ],
+      "section": null,
+      "desktop_row": null,
+      "turn_on": "turn on tool ideas",
+      "turn_off": "turn off tool ideas",
+      "resolved": true,
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work; both apps draw it on the \"When Atlas speaks up\" card from GET /api/offers, so no generated SETTINGS_ROWS row names it"
     }
   ],
   "setting_rows": [
@@ -11251,6 +12374,56 @@
     {
       "id": "mn-humor",
       "label": "Occasional light humour in answers",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-match-style",
+      "label": "Match my style",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-read-moment",
+      "label": "Read the moment",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-pick-up",
+      "label": "Offer to pick up where we left off",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-learn-corrections",
+      "label": "Adjust my wording when I correct it",
+      "section": "manner",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "mn-follow-through",
+      "label": "Ask how things went",
       "section": "manner",
       "owner": "desktop",
       "phone_key": null,
@@ -11432,6 +12605,26 @@
       "id": "ws-enabled",
       "label": "Web search",
       "section": "web-search",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "ws-archive",
+      "label": "Look up old pages in the web archive",
+      "section": "web-search",
+      "owner": "desktop",
+      "phone_key": null,
+      "in_settings_html": true,
+      "in_desktop_catalog": true,
+      "in_phone_catalog": false
+    },
+    {
+      "id": "dk-auto-box",
+      "label": "Start web search by itself",
+      "section": "docker",
       "owner": "desktop",
       "phone_key": null,
       "in_settings_html": true,
@@ -11621,7 +12814,15 @@
         "appearance",
         "the theme",
         "how atlas looks",
-        "the face"
+        "the face",
+        "the face studio",
+        "face studio",
+        "faces",
+        "the faces",
+        "face models",
+        "the face models",
+        "the faces window",
+        "faces window"
       ],
       "app": "both",
       "where": "settings",
@@ -11685,6 +12886,20 @@
       "in_phone_settings": true
     },
     {
+      "id": "coaching",
+      "names": [
+        "coaching",
+        "the coaching settings",
+        "coaching settings",
+        "the push dial",
+        "push dial"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
       "id": "idle-new",
       "names": [
         "a new conversation starts after",
@@ -11694,6 +12909,17 @@
         "how long before a new chat",
         "the quiet minutes",
         "the idle timeout"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
+      "id": "chat-fullness",
+      "names": [
+        "the chat fullness settings",
+        "how full is this chat"
       ],
       "app": "both",
       "where": "settings",
@@ -11968,6 +13194,19 @@
       "in_phone_settings": true
     },
     {
+      "id": "action-rules",
+      "names": [
+        "allow ask or block",
+        "allow, ask or block",
+        "run freely or block",
+        "block an action"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
       "id": "prompt-coach",
       "names": [
         "prompt coach settings",
@@ -11977,6 +13216,41 @@
       "where": "settings",
       "in_desktop_settings": false,
       "in_phone_settings": false
+    },
+    {
+      "id": "show-where",
+      "names": [
+        "show me where to click settings",
+        "the show me where to click page"
+      ],
+      "app": "desktop",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": false
+    },
+    {
+      "id": "search-everywhere",
+      "names": [
+        "search everywhere",
+        "search everywhere settings",
+        "the search everywhere page"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
+      "id": "routines",
+      "names": [
+        "routines settings",
+        "the routines page",
+        "my routines page"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
     },
     {
       "id": "reach",
@@ -12180,6 +13454,19 @@
       "in_phone_settings": true
     },
     {
+      "id": "docker",
+      "names": [
+        "docker",
+        "docker settings",
+        "the containers",
+        "containers"
+      ],
+      "app": "both",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": true
+    },
+    {
       "id": "browser-engine",
       "names": [
         "headless browser settings",
@@ -12306,6 +13593,7 @@
       "names": [
         "the calendar",
         "atlas calendar",
+        "atlas calendar",
         "my calendar",
         "appointments"
       ],
@@ -12390,6 +13678,18 @@
         "the preset atlas starts with",
         "which preset atlas starts with",
         "the start-up preset"
+      ],
+      "app": "desktop",
+      "where": "settings",
+      "in_desktop_settings": true,
+      "in_phone_settings": false
+    },
+    {
+      "id": "hands-off",
+      "names": [
+        "hands off settings",
+        "the hands off page",
+        "you take over settings"
       ],
       "app": "desktop",
       "where": "settings",
@@ -13415,13 +14715,6 @@
     },
     {
       "kind": "multi-field",
-      "id": "reading-tools",
-      "status": "planned",
-      "owner": "voiceprint-wiring",
-      "reason": "typed phrase(s) exist but no test proves the value reaches jarvis_settings_registry.set_reading_tool yet"
-    },
-    {
-      "kind": "multi-field",
       "id": "manner",
       "status": "planned",
       "owner": "voiceprint-wiring",
@@ -13447,13 +14740,6 @@
       "status": "planned",
       "owner": "voiceprint-wiring",
       "reason": "typed phrase(s) exist but no test proves the value reaches jarvis_settings_registry.set_weather_source yet"
-    },
-    {
-      "kind": "multi-field",
-      "id": "card-mode",
-      "status": "planned",
-      "owner": "voiceprint-wiring",
-      "reason": "typed phrase(s) exist but no test proves the value reaches jarvis_settings_registry.set_card_mode yet"
     },
     {
       "kind": "multi-field",
@@ -13495,7 +14781,7 @@
       "id": "handoff-mode-and-front",
       "status": "planned",
       "owner": "voiceprint-wiring",
-      "reason": "no existing setter/route for this multi-field control yet; the backend grammar owner is adding it"
+      "reason": "both typed phrases resolve now; the row names one handler for two choice settings, so its single-setter proof is still pending"
     },
     {
       "kind": "multi-field",
@@ -13776,6 +15062,104 @@
       "status": "planned",
       "owner": "setup-ui",
       "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "wake_sensitivity",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-12); the choice is drawn on the desktop's Settings -> Voice and the phone's Settings -> Voice; more sensitive asks one card"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "model_pick_mode",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-19); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "model_pick_pin",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-13); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "model_pick_idle",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-13); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "model_pick_move_up",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-14); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_speed",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the sentence and the tap both go through jarvis_limits.change (2026-12-14); both apps draw the choice in the Limits list, and no typed-sentence test proves it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_finish_wait",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the sentence and the tap both go through jarvis_limits.change (2026-12-14); both apps draw the choice in the Limits list, and no typed-sentence test proves it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "hands_off_after",
+      "status": "planned",
+      "owner": "voiceprint-wiring",
+      "reason": "named choice setting newly wired; setter test/proof still pending"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_brain",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_voice",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_approval",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_speak_up",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_tools",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it"
+    },
+    {
+      "kind": "choice-setting",
+      "id": "live_cloud_results",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it when the cloud asks and this PC runs the tool"
     }
   ],
   "settings_only": [
@@ -13854,8 +15238,7 @@
             "calendar_read",
             "off"
           ],
-          "resolved": false,
-          "planned": true
+          "resolved": true
         }
       ],
       "accepted_values": [
@@ -13875,13 +15258,11 @@
         "location": "Settings > what asks first",
         "found": true
       },
-      "status": "planned",
+      "status": "enforced",
       "owner": "voiceprint-wiring",
-      "reason": "typed phrase(s) exist but no test proves the value reaches jarvis_settings_registry.set_reading_tool yet",
+      "reason": "typed phrases resolve and a test proves the value reaches jarvis_settings_registry.set_reading_tool (2026-12-12)",
       "label": "Switchable / Adjustable (Typed & Settings)",
-      "unresolved_phrases": [
-        "stop offering the calendar tool to the model"
-      ]
+      "proof": "backend/test_tool_chat_fixes.py (PR 5 block): 'stop offering the calendar tool to the model', 'start offering my email to the AI model', 'offer web search to the model' and \"don't offer notes to the model\" resolve through jarvis_quick.match() to the settings_tool intent and jarvis_quick.run() calls jarvis_settings_registry.set_reading_tool with that tool's id and on/off; a tail that is not a whole tool alias ('stop offering coffee to the model') never reaches the setter"
     },
     {
       "id": "manner",
@@ -14042,8 +15423,7 @@
           "accepted": [
             "summary"
           ],
-          "resolved": false,
-          "planned": true
+          "resolved": true
         }
       ],
       "accepted_values": [
@@ -14061,13 +15441,11 @@
         "location": "Settings > approval cards",
         "found": true
       },
-      "status": "planned",
+      "status": "enforced",
       "owner": "voiceprint-wiring",
-      "reason": "typed phrase(s) exist but no test proves the value reaches jarvis_settings_registry.set_card_mode yet",
+      "reason": "typed phrases resolve and a test proves the value reaches jarvis_settings_registry.set_card_mode (2026-12-12)",
       "label": "Switchable / Adjustable (Typed & Settings)",
-      "unresolved_phrases": [
-        "make the approval cards shorter"
-      ]
+      "proof": "backend/test_tool_chat_fixes.py (PR 5 block): 'make the approval cards shorter' and 'make my approval cards longer' resolve through jarvis_quick.match() to the settings_card_mode intent and jarvis_quick.run() calls jarvis_settings_registry.set_card_mode with jarvis_card_summary.START_SHORT / ALWAYS_FULL; 'make the cards shorter' without the word approval never reaches the setter"
     },
     {
       "id": "topic-mode",
@@ -14221,8 +15599,14 @@
           "accepted": [
             "bigger"
           ],
-          "resolved": false,
-          "planned": true
+          "resolved": true
+        },
+        {
+          "text": "slow the face down",
+          "accepted": [
+            "slower"
+          ],
+          "resolved": true
         },
         {
           "text": "change how the face glows",
@@ -14236,6 +15620,7 @@
       "accepted_values": [
         "face",
         "size",
+        "speed",
         "glow",
         "tuning"
       ],
@@ -14255,7 +15640,6 @@
       "reason": "no existing setter/route for this multi-field control yet; the backend grammar owner is adding it",
       "label": "Switchable / Adjustable (Typed & Settings)",
       "unresolved_phrases": [
-        "make the face bigger",
         "change how the face glows"
       ]
     },
@@ -14331,8 +15715,7 @@
           "accepted": [
             "bring_to_front"
           ],
-          "resolved": false,
-          "planned": true
+          "resolved": true
         }
       ],
       "accepted_values": [
@@ -14354,11 +15737,8 @@
       },
       "status": "planned",
       "owner": "voiceprint-wiring",
-      "reason": "no existing setter/route for this multi-field control yet; the backend grammar owner is adding it",
-      "label": "Switchable / Adjustable (Typed & Settings)",
-      "unresolved_phrases": [
-        "bring the handoff to the front"
-      ]
+      "reason": "both typed phrases now resolve (handoff_mode and handoff_front, each its own choice setting with its own registry setter); the row names one handler, so it stays planned until the two halves are proven as one control",
+      "label": "Switchable / Adjustable (Typed & Settings)"
     },
     {
       "id": "mf-backup",
@@ -14636,8 +16016,150 @@
       "reason": "Always on by design: canonical safety allowlist (owner + Gemini Q8), no off switch."
     }
   ],
-  "label_legend": "Exactly five labels (owner + Gemini Q8, 2026-10-22): Switchable / Adjustable (Typed & Settings) [{'enforced': 15, 'planned': 28}] · Settings-Only (By Design — Security Boundary) [{'open-only': 2}] · PC-Only Setting (Honest Refusal on Phone) [{'pc-only': 18}] · Command-Only (Runs When You Ask — No Switch Needed) [{'not-a-setting': 107}] · Always On (Core Safety Rule — Cannot Be Turned Off) [{'not-a-setting': 12}]",
+  "label_legend": "Exactly five labels (owner + Gemini Q8, 2026-10-22): Switchable / Adjustable (Typed & Settings) [{'enforced': 15, 'planned': 28}] · Settings-Only (By Design — Security Boundary) [{'open-only': 2}] · PC-Only Setting (Honest Refusal on Phone) [{'pc-only': 18}] · Command-Only (Runs When You Ask — No Switch Needed) [{'not-a-setting': 108}] · Always On (Core Safety Rule — Cannot Be Turned Off) [{'not-a-setting': 12}]",
   "choice_settings": [
+    {
+      "key": "model_pick_mode",
+      "names": [
+        "model suggestions",
+        "the model suggestions",
+        "auto-pick",
+        "auto pick",
+        "model auto-pick",
+        "model auto pick",
+        "automatic model picking",
+        "auto model switching",
+        "automatic model switching",
+        "model picking",
+        "how atlas picks the model",
+        "how atlas picks a model",
+        "suggest the big model",
+        "big model suggestions"
+      ],
+      "section": null,
+      "options": {
+        "never": 0,
+        "off": 0,
+        "never ask": 0,
+        "i pick": 0,
+        "by hand": 0,
+        "always ask": 1,
+        "ask every time": 1,
+        "ask me every time": 1,
+        "suggest only": 2,
+        "suggest": 2,
+        "suggestions": 2,
+        "on": 2,
+        "pick by itself": 3,
+        "by itself": 3,
+        "auto": 3,
+        "automatic": 3,
+        "auto-pick": 3,
+        "let atlas pick": 3
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_model_pick_mode",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-19); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "key": "model_pick_pin",
+      "names": [
+        "the auto-pick pin",
+        "auto-pick's pin",
+        "the model auto-pick pin",
+        "which model auto-pick uses"
+      ],
+      "section": null,
+      "options": {
+        "let atlas choose": 0,
+        "atlas chooses": 0,
+        "no pin": 0,
+        "unpinned": 0,
+        "the quick model": 9,
+        "quick model": 9,
+        "always the quick model": 9,
+        "the 9b": 9,
+        "9b": 9,
+        "always the 9b": 9,
+        "everyday": 9,
+        "the big model": 26,
+        "big model": 26,
+        "always the big model": 26,
+        "the 26b": 26,
+        "26b": 26,
+        "always the 26b": 26,
+        "general": 26
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_model_pick_pin",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-13); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "key": "model_pick_idle",
+      "names": [
+        "the auto-pick return time",
+        "auto-pick's return time",
+        "how long auto-pick keeps the big model"
+      ],
+      "section": null,
+      "options": {
+        "the next quick request": 0,
+        "next request": 0,
+        "straight away": 0,
+        "every time": 0,
+        "5 minutes": 5,
+        "five minutes": 5,
+        "10 minutes": 10,
+        "ten minutes": 10,
+        "30 minutes": 30,
+        "thirty minutes": 30,
+        "an hour": 60,
+        "1 hour": 60,
+        "60 minutes": 60
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_model_pick_idle",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-13); both apps draw it on the Limits screen as a [model_pick] row"
+    },
+    {
+      "key": "model_pick_move_up",
+      "names": [
+        "the auto-pick move-up rule",
+        "auto-pick's move-up rule",
+        "what moves auto-pick up",
+        "when auto-pick moves up"
+      ],
+      "section": null,
+      "options": {
+        "only clear multi-step tasks": 1,
+        "only clear tasks": 1,
+        "only clear ones": 1,
+        "fewer tasks": 1,
+        "less often": 1,
+        "the usual": 2,
+        "usual": 2,
+        "the usual tasks": 2,
+        "normal": 2,
+        "more often": 3,
+        "more tasks": 3,
+        "longer writing too": 3
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_model_pick_move_up",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_limits.change (2026-12-14); both apps draw it on the Limits screen as a [model_pick] row"
+    },
     {
       "key": "handoff_mode",
       "names": [
@@ -14758,6 +16280,27 @@
       "proof": "backend/test_settings_registry.py (t_the_natural_voice_sentences_reach_the_one_builtin_voice_setter): 'change your voice to Ashby', 'set your voice to Ashby', 'change his voice to Ashby', \"change atlas's voice to Ashby\" and 'use the Clara voice' resolve through jarvis_quick.match() to voice_speaker with the voice pack's own blend ids (mix_ashby/mix_clara), dispatch calls jarvis_settings_registry.set_voice_speaker with that id, an unknown name is refused with the real voices, and the near misses ('change the voice on the phone', 'change the volume', 'use the passive voice') never reach this setter; backend/test_settings_tool.py (t_the_natural_words_name_the_builtin_voice_to_the_tool) proves the model's change_setting path resolves the same three aliases and refuses an unknown voice"
     },
     {
+      "key": "voice_mine",
+      "names": [
+        "the voice for my messages",
+        "voice for my messages",
+        "the voice that reads my messages",
+        "my message voice",
+        "the voice for reading my messages"
+      ],
+      "section": "voices",
+      "options": {
+        "same as atlas": "same",
+        "same": "same",
+        "same as": "same"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_my_voice",
+      "status": "enforced",
+      "proof": "backend/test_read_aloud_mine.py: 'change the voice for my messages to same as Atlas' and 'set my message voice to same' resolve through jarvis_quick.match() to settings_choice on voice_mine, the setter is the same jarvis_voices.set_mine POST /api/read-aloud/mine calls (cardless, one of the listed voices only), and the voice for 'the voice' / 'your voice' still goes to the built-in voice row; backend/test_settings_tool.py proves the model's change_setting path."
+    },
+    {
       "key": "focus_preset",
       "names": [
         "the focus preset",
@@ -14773,10 +16316,8 @@
         "general uncensored preset": "general_uncensored",
         "coding": "coding",
         "coding preset": "coding",
-        "agentic vision": "agentic_vision",
-        "agentic vision preset": "agentic_vision",
-        "fast": "fast",
-        "fast preset": "fast"
+        "tasks and documents": "tasks_documents",
+        "tasks and documents preset": "tasks_documents"
       },
       "desktop_found": true,
       "phone_found": false,
@@ -14896,22 +16437,39 @@
       "options": {
         "accretion": "accretion",
         "arc": "arc",
+        "archivist": "archivist",
+        "axolotl": "axolotl",
+        "breakwater": "breakwater",
         "cascade": "cascade",
+        "cat": "cat",
         "comb": "comb",
         "coreplate": "coreplate",
+        "diver": "diver",
+        "dragon": "dragon",
         "fullerene": "fullerene",
         "geodesic": "geodesic",
+        "headliner": "headliner",
         "iris": "iris",
+        "keystone": "keystone",
         "kirkwood": "kirkwood",
+        "knight": "knight",
         "membrane": "membrane",
         "monkey": "monkey",
+        "moon herald": "moonherald",
+        "moonherald": "moonherald",
+        "navigator": "navigator",
         "nucleus": "nucleus",
+        "olympian": "olympian",
+        "oracle": "oracle",
         "orbit": "orbit",
         "orbital": "orbital",
         "owl": "pygmyowl",
         "panda": "redpanda",
+        "penguin": "penguin",
+        "prism": "prism",
         "pygmy owl": "pygmyowl",
         "pygmyowl": "pygmyowl",
+        "rainmaker": "rainmaker",
         "red panda": "redpanda",
         "redpanda": "redpanda",
         "rime": "rime",
@@ -14921,8 +16479,11 @@
         "shoal": "shoal",
         "spectrum": "spectrum",
         "spiral": "spiral",
+        "steward": "steward",
         "swarm": "swarm",
         "tokamak": "tokamak",
+        "vanguard": "vanguard",
+        "whiz": "whiz",
         "workbench": "workbench"
       },
       "desktop_found": true,
@@ -15048,6 +16609,33 @@
       "handler": "jarvis_settings_registry.set_answer_style",
       "status": "enforced",
       "proof": "backend/test_answer_style.py: 'use bullet points' and 'no bullet points' resolve through jarvis_quick.match() to the answer_style_set intent and jarvis_answer_style.current() really reads the chosen value back (t_chat_sentences_set_the_style); 'prose' adds no system message at all, so the request bytes are what they were before the module existed (t_the_note_itself); POST /api/answer-style is driven through the module's own handler and a made-up value is refused, never silently defaulted (t_the_route_both_apps_read); backend/test_settings_registry.py resolves this row by its own key and name and the setter is the same function the route calls."
+    },
+    {
+      "key": "coaching_push",
+      "names": [
+        "the push dial",
+        "push dial",
+        "coaching",
+        "the coaching level",
+        "coaching level",
+        "how hard atlas pushes"
+      ],
+      "section": "coaching",
+      "options": {
+        "off no coaching nudges": "off",
+        "gentle default": "gentle",
+        "firm": "firm",
+        "off": "off",
+        "gentle": "gentle",
+        "default": "gentle",
+        "normal": "gentle",
+        "strict": "firm"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_coaching_push",
+      "status": "enforced",
+      "proof": "backend/test_coaching.py: 'set coaching to firm', 'stop nudging me' and 'set the push dial to firm' resolve through jarvis_quick.match() and jarvis_coaching.push() reads the chosen value back (t_chat_and_live_sentences, t_the_settings_registry); Off hushes only the three coaching kinds and never an alarm, timer or reminder (t_only_coaching_kinds_are_hushed); the goals briefing's no-movement note follows the dial (t_the_goals_briefing_follows_the_dial); POST /api/coaching is driven through the module's own handler and a made-up value is refused (t_the_route); the desktop card and the phone plate both read and write that route (t_both_apps_have_the_control)."
     },
     {
       "key": "voice_strictness",
@@ -15264,6 +16852,335 @@
       "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-02); the choice is drawn on the desktop's Settings -> Voice, and the phone has no card for it"
     },
     {
+      "key": "wake_sensitivity",
+      "names": [
+        "how easily hey atlas wakes",
+        "the wake sensitivity",
+        "hey atlas sensitivity",
+        "the wake word sensitivity",
+        "how sensitive hey atlas is"
+      ],
+      "section": "voice",
+      "options": {
+        "more sensitive": "more_sensitive",
+        "more_sensitive": "more_sensitive",
+        "normal": "normal",
+        "fewer false wakes": "fewer_false_wakes",
+        "fewer_false_wakes": "fewer_false_wakes",
+        "less sensitive": "fewer_false_wakes"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_wake_sensitivity",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "typed and Live paths work through jarvis_voice_enroll.stage (2026-12-12); the choice is drawn on the desktop's Settings -> Voice and the phone's Settings -> Voice; more sensitive asks one card"
+    },
+    {
+      "key": "live_speed",
+      "names": [
+        "the live speed",
+        "live speed",
+        "the atlas live speed",
+        "how fast live is",
+        "the speed of live"
+      ],
+      "section": null,
+      "options": {
+        "fastest": 1,
+        "balanced": 2,
+        "best answers": 3,
+        "best": 3
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_speed",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the sentence and the tap both go through jarvis_limits.change (2026-12-14); both apps draw the choice in the Limits list, and no typed-sentence test proves it yet"
+    },
+    {
+      "key": "live_finish_wait",
+      "names": [
+        "how quickly live answers after i pause",
+        "the live pause",
+        "the live answer pause",
+        "how quickly live answers"
+      ],
+      "section": null,
+      "options": {
+        "quick": 900,
+        "balanced": 1500,
+        "patient": 2500
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_finish_wait",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "the sentence and the tap both go through jarvis_limits.change (2026-12-14); both apps draw the choice in the Limits list, and no typed-sentence test proves it yet"
+    },
+    {
+      "key": "checkin_every",
+      "names": [
+        "how often my check-in list runs",
+        "how often the check-in list runs",
+        "the check-in list interval",
+        "the check-in interval",
+        "how often atlas checks in",
+        "the check-in list timing"
+      ],
+      "section": "notifications",
+      "options": {
+        "every hour": "1",
+        "1 hour": "1",
+        "hourly": "1",
+        "every 2 hours": "2",
+        "2 hours": "2",
+        "every two hours": "2",
+        "every 3 hours": "3",
+        "3 hours": "3",
+        "every three hours": "3",
+        "every 4 hours": "4",
+        "4 hours": "4",
+        "every four hours": "4",
+        "every 6 hours": "6",
+        "6 hours": "6",
+        "every six hours": "6",
+        "every 8 hours": "8",
+        "8 hours": "8",
+        "every eight hours": "8",
+        "every 12 hours": "12",
+        "12 hours": "12",
+        "every twelve hours": "12",
+        "once a day": "24",
+        "every day": "24",
+        "daily": "24",
+        "24 hours": "24"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_checkin_every",
+      "status": "enforced",
+      "proof": "backend/test_checkin_list.py t_settings_rows: the row's setter really moves the ONE value the heartbeat's tick reads (jarvis_checkin_list.load()['every_hours']) through set_every, the same call POST /api/checkin-list {\"every_hours\": n} and the chat sentence \"check in every 6 hours\" make, and now() reads it back in the row's own words."
+    },
+    {
+      "key": "answer_buttons_show",
+      "names": [
+        "the answer buttons",
+        "answer buttons",
+        "the buttons in answers",
+        "the tap to answer buttons"
+      ],
+      "section": "manner",
+      "options": {
+        "On - tap to answer when Atlas asks you to choose (default)": "on",
+        "Off - type every answer": "off",
+        "on": "on",
+        "off": "off",
+        "true": "on",
+        "yes": "on",
+        "enabled": "on",
+        "false": "off",
+        "no": "off",
+        "disabled": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_show",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_count",
+      "names": [
+        "the number of answer choices",
+        "how many answer choices",
+        "the answer choice count",
+        "how many options atlas offers"
+      ],
+      "section": "manner",
+      "options": {
+        "Atlas decides, usually 2 to 4 (default)": "auto",
+        "2 options": "2",
+        "3 options": "3",
+        "4 options": "4",
+        "5 options": "5",
+        "auto": "auto",
+        "2": "2",
+        "3": "3",
+        "4": "4",
+        "5": "5",
+        "two": "2",
+        "three": "3",
+        "four": "4",
+        "five": "5",
+        "default": "auto"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_count",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_detail",
+      "names": [
+        "the answer choice detail",
+        "how much each answer choice says",
+        "the detail in answer choices"
+      ],
+      "section": "manner",
+      "options": {
+        "Atlas decides (default)": "auto",
+        "Just the names": "names",
+        "A name and one short line": "short",
+        "A name, one line, and pros and cons": "full",
+        "auto": "auto",
+        "names": "names",
+        "short": "short",
+        "full": "full",
+        "name": "names",
+        "just the names": "names",
+        "brief": "short",
+        "one line": "short",
+        "pros and cons": "full",
+        "detailed": "full",
+        "default": "auto"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_detail",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_pick",
+      "names": [
+        "the answer choice pick",
+        "atlas's pick in answer choices",
+        "the recommended answer choice"
+      ],
+      "section": "manner",
+      "options": {
+        "Atlas decides (default)": "auto",
+        "Put its pick first, with a star": "mark",
+        "No pick - just the options": "none",
+        "auto": "auto",
+        "mark": "mark",
+        "none": "none",
+        "recommend": "mark",
+        "recommended": "mark",
+        "on": "mark",
+        "off": "none",
+        "no pick": "none",
+        "default": "auto"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_pick",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_often",
+      "names": [
+        "how often atlas offers choices",
+        "how often atlas offers answer choices",
+        "the answer choice frequency"
+      ],
+      "section": "manner",
+      "options": {
+        "When it needs your decision (default)": "auto",
+        "Only when it can't go on without you": "less",
+        "Whenever a decision is yours": "more",
+        "auto": "auto",
+        "less": "less",
+        "more": "more",
+        "fewer": "less",
+        "rarely": "less",
+        "often": "more",
+        "default": "auto"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_often",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_other",
+      "names": [
+        "the something else button",
+        "the type my own answer button"
+      ],
+      "section": "manner",
+      "options": {
+        "Show it, to type your own answer (default)": "on",
+        "Don't show it": "off",
+        "on": "on",
+        "off": "off",
+        "true": "on",
+        "yes": "on",
+        "show": "on",
+        "false": "off",
+        "no": "off",
+        "hide": "off"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_other",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_kinds",
+      "names": [
+        "which questions get answer buttons",
+        "the answer button kinds"
+      ],
+      "section": "manner",
+      "options": {
+        "Choices, yes or no, and number sliders (default)": "all",
+        "Only lists of choices": "choices",
+        "all": "all",
+        "choices": "choices",
+        "everything": "all",
+        "lists": "choices",
+        "only choices": "choices"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_kinds",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
+      "key": "answer_buttons_layout",
+      "names": [
+        "the answer button arrangement",
+        "how answer buttons are arranged"
+      ],
+      "section": "manner",
+      "options": {
+        "Side by side when short, stacked when long (default)": "auto",
+        "Always side by side": "row",
+        "Always one under another": "list",
+        "auto": "auto",
+        "row": "row",
+        "list": "list",
+        "side by side": "row",
+        "stacked": "list",
+        "column": "list",
+        "default": "auto"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_answer_buttons_layout",
+      "status": "enforced",
+      "proof": "backend/test_answer_buttons.py: each of the eight answer-button choices has this row, its options are jarvis_answer_buttons.CHOICES' own ids (labels from jarvis_answer_buttons.LABELS), and typed sentences (\"set the answer button arrangement to stacked\", \"turn off the answer buttons\", \"from now on, give me three options\") resolve through jarvis_quick.match() to settings_choice, run, and jarvis_answer_buttons.current() reads the value back; POST /api/answer-buttons is driven through the same handle_set and a made-up value is refused in words."
+    },
+    {
       "key": "chat_history_exchanges",
       "names": [
         "earlier questions",
@@ -15296,6 +17213,32 @@
       "proof": "backend/test_history_exchanges.py (the choice setting 'earlier questions' writes the same jarvis_limits row both apps' Settings -> Limits screens draw, and only that one line moves) and backend/test_settings_tool.py (change, undo, read back)"
     },
     {
+      "key": "hands_off_after",
+      "names": [
+        "what happens after i take over",
+        "after i take over",
+        "hands off after a takeover",
+        "after a takeover"
+      ],
+      "section": "hands-off",
+      "options": {
+        "ask me first": "ask",
+        "ask first": "ask",
+        "ask": "ask",
+        "wait for me": "ask",
+        "carry on by itself": "resume",
+        "carry on": "resume",
+        "resume": "resume",
+        "carry on when i stop": "resume"
+      },
+      "desktop_found": true,
+      "phone_found": false,
+      "handler": "jarvis_settings_registry.set_hands_off_after",
+      "status": "planned",
+      "owner": "voiceprint-wiring",
+      "reason": "named choice setting newly wired; setter test/proof still pending"
+    },
+    {
       "key": "memory_total_chars",
       "names": [
         "remembered text",
@@ -15325,15 +17268,207 @@
       "handler": "jarvis_settings_registry.set_recall_total",
       "status": "enforced",
       "proof": "backend/test_recall_total.py (the choice setting 'remembered text' writes the same jarvis_limits row both apps' Settings -> Limits screens draw, and the cap holds the About card, pinned and found facts together) and backend/test_settings_tool.py (change, undo, read back)"
+    },
+    {
+      "key": "mic_press",
+      "names": [
+        "the mic button while atlas is busy",
+        "the mic button while atlas is talking",
+        "what the mic button does",
+        "what the mic does while atlas is talking",
+        "the microphone button while atlas is busy"
+      ],
+      "section": "voice",
+      "options": {
+        "queue": "queue",
+        "queue my message": "queue",
+        "queue it": "queue",
+        "stop speaking and listen": "stop",
+        "stop and listen": "stop",
+        "stop speaking": "stop",
+        "interrupt": "stop",
+        "do nothing": "wait",
+        "do nothing until finished": "wait",
+        "wait": "wait",
+        "wait until finished": "wait"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_mic_press",
+      "status": "enforced",
+      "proof": "backend/test_mic_press.py (the sentences resolve to the settings_choice intent naming mic_press, the setter raises the one card through jarvis_mic_press.request_from_chat, and the value both apps read is the one written)"
+    },
+    {
+      "key": "nudges_per_day",
+      "names": [
+        "how often atlas suggests things",
+        "atlas's own suggestions",
+        "suggestions atlas makes on its own",
+        "how often atlas nudges me",
+        "atlas's nudges",
+        "the nudges",
+        "nudges",
+        "suggestions"
+      ],
+      "section": "limits",
+      "options": {
+        "no suggestions": 0,
+        "none": 0,
+        "off": 0,
+        "never": 0,
+        "one a day": 1,
+        "once a day": 1,
+        "one": 1,
+        "up to three a day": 3,
+        "a few": 3,
+        "a few a day": 3,
+        "three": 3,
+        "up to three": 3
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_nudges_per_day",
+      "status": "enforced",
+      "proof": "backend/test_nudge_limit.py: 'set suggestions to one a day', 'set how often atlas suggests things to none' and 'set atlas's nudges to a few' resolve through jarvis_quick.match() to the settings_choice intent naming nudges_per_day with 1, 0 and 3; the setter writes through jarvis_limits.change, the same function both apps' Limits screens POST to, and jarvis_backoff.daily_cap() - the reader every offer goes through - reads the value back; backend/test_settings_tool.py changes it, undoes it and reads it back through the row's own reader."
+    },
+    {
+      "key": "live_cloud_brain",
+      "names": [
+        "the live cloud brain",
+        "live's cloud brain",
+        "the cloud brain in live",
+        "where live thinks",
+        "the live brain"
+      ],
+      "section": null,
+      "options": {
+        "local": "local",
+        "this pc": "local",
+        "private": "local",
+        "free": "free",
+        "free cloud": "free",
+        "free cloud brain": "free",
+        "free plus paid": "free_plus_paid",
+        "free plus cents": "free_plus_paid",
+        "paid hard questions": "free_plus_paid"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_brain",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "key": "live_cloud_voice",
+      "names": [
+        "the live cloud voice",
+        "live's voice model",
+        "the voice live uses",
+        "gemini's free live voice",
+        "the live voice model"
+      ],
+      "section": null,
+      "options": {
+        "local": "local",
+        "this pc": "local",
+        "private": "local",
+        "gemini": "gemini_free",
+        "gemini free": "gemini_free",
+        "gemini's free voice": "gemini_free"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_voice",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "key": "live_cloud_approval",
+      "names": [
+        "the live cloud approval",
+        "approving cloud help in live",
+        "how live asks before the cloud",
+        "the live cloud taps"
+      ],
+      "section": null,
+      "options": {
+        "each time": "each_time",
+        "every time": "each_time",
+        "a tap every time": "each_time",
+        "once per session": "once_per_session",
+        "one tap per session": "once_per_session",
+        "once a session": "once_per_session",
+        "standing": "standing",
+        "no tap": "standing",
+        "never ask": "standing"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_approval",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "key": "live_speak_up",
+      "names": [
+        "when atlas may speak up in live",
+        "the live speak up setting",
+        "live speaking up",
+        "when live may speak up"
+      ],
+      "section": null,
+      "options": {
+        "never": "never",
+        "only when i finish": "never",
+        "pauses": "pauses",
+        "at my pauses": "pauses",
+        "only at my pauses": "pauses",
+        "urgent": "urgent",
+        "mid-sentence": "urgent",
+        "mid sentence": "urgent"
+      },
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_speak_up",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns do not use it yet"
+    },
+    {
+      "key": "live_cloud_tools",
+      "names": ["where live's tools run", "the live tools setting", "live's tools", "where live tools run", "tools in live"],
+      "section": null,
+      "options": {"on pc": "on_pc", "on this pc": "on_pc", "stay on pc": "on_pc", "tools stay on this pc": "on_pc", "local": "on_pc", "cloud asks": "cloud_asks", "cloud asks pc runs": "cloud_asks", "the cloud asks": "cloud_asks"},
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_tools",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it"
+    },
+    {
+      "key": "live_cloud_results",
+      "names": ["live's tool results", "the live tool results setting", "which tool results live sends", "live's cloud tool results"],
+      "section": null,
+      "options": {"private safe": "private_safe", "not private": "private_safe", "only results that aren't private": "private_safe", "only non-private results": "private_safe", "any result": "any_with_card", "any with a card": "any_with_card", "any result after a card": "any_with_card"},
+      "desktop_found": true,
+      "phone_found": true,
+      "handler": "jarvis_settings_registry.set_live_cloud_results",
+      "status": "planned",
+      "owner": "setup-ui",
+      "reason": "saved through jarvis_live_cloud.set_option from chat and the route (2026-12-19); both apps draw it under Atlas Live in Settings, and Live turns use it when the cloud asks and this PC runs the tool"
     }
   ],
   "command_source": "jarvis_feature_guide.control_matrix() (task-78 / PR #734)",
   "label_breakdown": {
     "Command-Only (Runs When You Ask — No Switch Needed)": {
-      "not-a-setting": 104
+      "not-a-setting": 105
     },
     "PC-Only Setting (Honest Refusal on Phone)": {
-      "pc-only": 18
+      "pc-only": 15
     },
     "Always On (Core Safety Rule — Cannot Be Turned Off)": {
       "not-a-setting": 12
@@ -15343,15 +17478,16 @@
     },
     "Switchable / Adjustable (Typed & Settings)": {
       "planned": 31,
-      "enforced": 17
+      "enforced": 28,
+      "pc-only": 2
     }
   },
   "label_counts": {
-    "Command-Only (Runs When You Ask — No Switch Needed)": 106,
-    "Switchable / Adjustable (Typed & Settings)": 49,
-    "PC-Only Setting (Honest Refusal on Phone)": 18,
+    "Command-Only (Runs When You Ask — No Switch Needed)": 105,
+    "Switchable / Adjustable (Typed & Settings)": 61,
+    "PC-Only Setting (Honest Refusal on Phone)": 15,
     "Always On (Core Safety Rule — Cannot Be Turned Off)": 12,
     "Settings-Only (By Design — Security Boundary)": 2
   },
-  "label_count_note": "Current mix after this branch adds the reminder-actions row and the 2026-10-26 face-by-asking change: 41 Switchable/Adjustable, 2 Settings-Only, 15 PC-Only, 71 Command-Only, 12 Always-On (141 total). The reminder-actions row joined as Command-Only (2026-10-27). Choose Atlas's face moved PC-Only -> Switchable/Adjustable because it is now changeable by asking (one named choice, no card). Before those, the mix was 40/2/16/70/12: the owner-approved 2026-10-23 counts plus the desktop Private chat row added 2026-10-26, itself changed from the 2026-10-22 mix (42/2/13/70/12) by picture-mode moving to Switchable/Adjustable (ADJ-Q1), calendar, phone-notifications and phone-watch moving to PC-Only (ADJ-Q1), and private-chat added as Command-Only (2026-10-26). 2026-10-28: the anti-slop row joined as Switchable/Adjustable (41 -> 42 Switchable/Adjustable, 141 -> 142 features), because the switch, the During/After mode and the typed phrases are all real. 2026-10-31: the notes editor and Protected from Atlas joined as Command-Only rows (71 -> 73 Command-Only, 144 -> 146 features). 2026-10-31 (send-file): the File from your PC row joined as Command-Only (73 -> 74 Command-Only, 146 -> 147 features). 2026-10-31 (feature-depth coverage): twenty built capabilities the owner can reach joined the catalogue as Command-Only rows (74 -> 94 Command-Only, 147 -> 167 features): media transport, parking, places memory, thinking levels, calculator, open-a-program, GitHub research, computer control, browser control, shell commands, read-one-page, propose-plan, REA, Android builder, Docker, card summary, receipts, recordings index, Notion import and the vault organizer. Measured from the contract, not chosen. 2026-10-31 (cloud honesty): the Cloud (DeepSeek API) row joined as Command-Only (94 -> 95 Command-Only, 167 -> 168 features). 2026-11-02 (plugins by chat): the \"Turn a drop-in module on or off by asking\" row joined as Command-Only (95 -> 96 Command-Only, 168 -> 169 features), because the two chat tools and the modify_own_code card are the feature and there is no stored setting for it. 2026-11-02 (stacked #1111 onto #1110's stacked head for the merge train): the plugin-switch row joined as Command-Only, so 43/2/16/102/12 (175 total). Measured from the contract, not chosen. The call-recording row joined as Command-Only on 2026-11-04 (the owner's 'record call' feature: the phone records, this PC transcribes and labels, and ONE new note named for the date and time is created through the notes editor's own card - there is no in-app switch, so there is no setting row). The six-PR wave of 2026-11-05 landed three Command-Only rows together - call recording, the product check and VoiceStudio - so the measured combined mix is 43 Switchable/Adjustable, 2 Settings-Only, 16 PC-Only, 105 Command-Only, 12 Always-On (178 total). Measured from the contract, not chosen. 2026-11-06 (the phone doors' catalogue fix): \"Send a document from your phone\" joined as one Command-Only row (105 -> 106 Command-Only, 178 -> 179 features), and the notion-import row's surface moved desktop -> both because the phone's \"Bring in a Notion export\" door landed on 2026-11-05. Measured from the contract, not chosen. 2026-11-08 (Wave 10, owner ruling Q4): the auto Wi-Fi reconnect switch joined as PC-Only Setting (16 -> 17 PC-Only, 180 -> 181 features). Measured from the contract, not chosen. 2026-11-13 (the copy-over wave): the phone's own settings backup joined as PC-Only Setting - a phone-only card with no backend route, saved and opened entirely on the phone - so 17 -> 18 PC-Only and 182 -> 183 features. Measured from the contract, not chosen. 2026-11-27 (the price radar's switch): the price and flight radar's row LEFT Command-Only for Switchable/Adjustable when its ONE `price_radar_enable` card landed - \"turn on the price radar\" writes the switch now, so \"no switch needed\" had become false - 44 -> 45 Switchable/Adjustable, 108 -> 107 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui), not an enforced one. Measured from the contract, not chosen. 2026-12-03 (the product check's switch): the product check's row LEFT Command-Only for Switchable/Adjustable when its ONE `product_check_enable` card landed - \"turn on the product check\" writes the switch now - 46 -> 47 Switchable/Adjustable, 106 -> 105 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui). Measured from the contract, not chosen. 2026-12-13: the smart-memory row joined as an enforced Switchable row (five switches, drawn in the Learning card on both apps): 48 + 1 -> 49 Switchable, 185 features. 2026-12-15 (trackers): the Trackers row joined as Command-Only (105 -> 106 Command-Only, 186 -> 187 features), because a tracker entry is a number the owner logs and there is no stored switch. Measured from the contract, not chosen."
+  "label_count_note": "Current mix after this branch adds the reminder-actions row and the 2026-10-26 face-by-asking change: 41 Switchable/Adjustable, 2 Settings-Only, 15 PC-Only, 71 Command-Only, 12 Always-On (141 total). The reminder-actions row joined as Command-Only (2026-10-27). Choose Jarvis's face moved PC-Only -> Switchable/Adjustable because it is now changeable by asking (one named choice, no card). Before those, the mix was 40/2/16/70/12: the owner-approved 2026-10-23 counts plus the desktop Private chat row added 2026-10-26, itself changed from the 2026-10-22 mix (42/2/13/70/12) by picture-mode moving to Switchable/Adjustable (ADJ-Q1), calendar, phone-notifications and phone-watch moving to PC-Only (ADJ-Q1), and private-chat added as Command-Only (2026-10-26). 2026-10-28: the anti-slop row joined as Switchable/Adjustable (41 -> 42 Switchable/Adjustable, 141 -> 142 features), because the switch, the During/After mode and the typed phrases are all real. 2026-10-31: the notes editor and Protected from Jarvis joined as Command-Only rows (71 -> 73 Command-Only, 144 -> 146 features). 2026-10-31 (send-file): the File from your PC row joined as Command-Only (73 -> 74 Command-Only, 146 -> 147 features). 2026-10-31 (feature-depth coverage): twenty built capabilities the owner can reach joined the catalogue as Command-Only rows (74 -> 94 Command-Only, 147 -> 167 features): media transport, parking, places memory, thinking levels, calculator, open-a-program, GitHub research, computer control, browser control, shell commands, read-one-page, propose-plan, REA, Android builder, Docker, card summary, receipts, recordings index, Notion import and the vault organizer. Measured from the contract, not chosen. 2026-10-31 (cloud honesty): the Cloud (DeepSeek API) row joined as Command-Only (94 -> 95 Command-Only, 167 -> 168 features). 2026-11-02 (plugins by chat): the \"Turn a drop-in module on or off by asking\" row joined as Command-Only (95 -> 96 Command-Only, 168 -> 169 features), because the two chat tools and the modify_own_code card are the feature and there is no stored setting for it. 2026-11-02 (stacked #1111 onto #1110's stacked head for the merge train): the plugin-switch row joined as Command-Only, so 43/2/16/102/12 (175 total). Measured from the contract, not chosen. The call-recording row joined as Command-Only on 2026-11-04 (the owner's 'record call' feature: the phone records, this PC transcribes and labels, and ONE new note named for the date and time is created through the notes editor's own card - there is no in-app switch, so there is no setting row). The six-PR wave of 2026-11-05 landed three Command-Only rows together - call recording, the product check and VoiceStudio - so the measured combined mix is 43 Switchable/Adjustable, 2 Settings-Only, 16 PC-Only, 105 Command-Only, 12 Always-On (178 total). Measured from the contract, not chosen. 2026-11-06 (the phone doors' catalogue fix): \"Send a document from your phone\" joined as one Command-Only row (105 -> 106 Command-Only, 178 -> 179 features), and the notion-import row's surface moved desktop -> both because the phone's \"Bring in a Notion export\" door landed on 2026-11-05. Measured from the contract, not chosen. 2026-11-08 (Wave 10, owner ruling Q4): the auto Wi-Fi reconnect switch joined as PC-Only Setting (16 -> 17 PC-Only, 180 -> 181 features). Measured from the contract, not chosen. 2026-11-13 (the copy-over wave): the phone's own settings backup joined as PC-Only Setting - a phone-only card with no backend route, saved and opened entirely on the phone - so 17 -> 18 PC-Only and 182 -> 183 features. Measured from the contract, not chosen. 2026-11-27 (the price radar's switch): the price and flight radar's row LEFT Command-Only for Switchable/Adjustable when its ONE `price_radar_enable` card landed - \"turn on the price radar\" writes the switch now, so \"no switch needed\" had become false - 44 -> 45 Switchable/Adjustable, 108 -> 107 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui), not an enforced one. Measured from the contract, not chosen. 2026-12-03 (the product check's switch): the product check's row LEFT Command-Only for Switchable/Adjustable when its ONE `product_check_enable` card landed - \"turn on the product check\" writes the switch now - 46 -> 47 Switchable/Adjustable, 106 -> 105 Command-Only, 184 features. It has no Settings card on either app yet, so it is a planned Switchable row with its Settings gap recorded (owner setup-ui). Measured from the contract, not chosen. 2026-12-13: the smart-memory row joined as an enforced Switchable row (five switches, drawn in the Learning card on both apps): 48 + 1 -> 49 Switchable, 185 features. 2026-12-15 (trackers): the Trackers row joined as Command-Only (105 -> 106 Command-Only, 186 -> 187 features), because a tracker entry is a number the owner logs and there is no stored switch. Measured from the contract, not chosen. 2026-12-19 (hands off, you take over): its row joined as Switchable/Adjustable - one switch and one named choice on the PC's Hands off card, changed by asking: +1 Switchable, 188 features. Measured from the contract, not chosen. 2026-12-12 (call recording's switches): the call-recording row LEFT Command-Only for Switchable/Adjustable when its three switches joined the registry (ON is ONE card each): +1 Switchable/Adjustable, 106 -> 105 Command-Only, 188 features. It has no Settings card on either app yet, so it is a planned Switchable row. Measured from the contract, not chosen. 2026-12-13 (search everywhere): its row joined as an enforced Switchable row - four switches, one per place, on a Settings card on both apps: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-13 (routines you say once): its row joined as Switchable/Adjustable - one switch, Run routines by name, on a Routines card on both apps: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-13 (how full is this chat): its row joined as Switchable/Adjustable - one switch in both apps' A new conversation starts after card: +1 Switchable/Adjustable, +1 feature. Measured from the contract, not chosen. 2026-12-16 (show me where to click): its row joined as Switchable/Adjustable - one switch on the PC's Show me where to click card, changed by asking: +1 Switchable, +1 feature. Measured from the contract, not chosen. 2026-12-20 (the settings review): picture in picture, Appearance (the theme), Floating Atlas and interrupting Atlas each change by asking now, applied by the app that keeps them, so they moved to Switchable/Adjustable (55 -> 59 Switchable, 18 -> 15 PC-Only, 105 -> 104 Command-Only, 192 features). Measured from the contract, not chosen. 2026-12-22 (the Face studio): its row joined as Switchable/Adjustable - every option changes by asking or on its own screen in both apps: +1 Switchable (59 -> 60), 193 features. Measured from the contract, not chosen. 2026-12-23 (watching a video together): its row joined as Command-Only - it is started one video at a time, and its three switches are on its own block in both apps: 104 -> 105 Command-Only, 194 features. Measured from the contract, not chosen. 2026-12-24 (when Atlas speaks up): its row joined as Switchable/Adjustable - both switches are on its own card in both apps and change by asking: 60 -> 61 Switchable, 195 features. Measured from the contract, not chosen."
 }

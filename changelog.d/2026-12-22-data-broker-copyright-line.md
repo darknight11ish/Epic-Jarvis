@@ -1,0 +1,1 @@
+- **The data-broker registry's copyright line is in the notices (2026-12-22).** THIRD-PARTY-NOTICES.txt now carries the copyright line from that project's MIT licence, which the earlier copy did not include.

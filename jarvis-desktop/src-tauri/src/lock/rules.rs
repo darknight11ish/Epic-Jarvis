@@ -303,12 +303,30 @@ pub fn adds_lock(old: &Security, new: &Security) -> bool {
 // Which approvals need the check - the phone's rule
 // ---------------------------------------------------------------------------
 
+/// The owner's choice of 2026-12-23: these always need the check, although
+/// the gate's row calls them local or easy to undo. The same list as
+/// `jarvis_owner_check.ALWAYS_CHECKED_ACTIONS`.
+const ALWAYS_CHECKED_ACTIONS: &[&str] = &[
+    "pr_worker_enable",
+    "payments_enable",
+    "connect_mail",
+    "modify_own_code",
+    "screen_history_on",
+    "learning_sensitive_enable",
+];
+
 /// BiometricGate.required(), on the server's own JSON row: anything the
 /// server has not classified, anything that leaves this PC, anything that
 /// cannot be undone, and anything outside text tried to rush. The defaults
 /// are the phone's too: a missing `reach` is "outbound", a missing
 /// `reversible` is "no", a missing `risk` is unclassified.
 pub fn is_risky(item: &serde_json::Value) -> bool {
+    if item["action"]
+        .as_str()
+        .is_some_and(|a| ALWAYS_CHECKED_ACTIONS.contains(&a))
+    {
+        return true;
+    }
     let risk = &item["risk"];
     if risk["classified"].as_bool() != Some(true) {
         return true;

@@ -280,14 +280,16 @@ object PrivateAloud {
      * too. `feature_guide` is the PC's own shipped feature list (2026-11-01):
      * its answer is Atlas's own words and its own switch states, never the
      * owner's data, so Live speaks it rather than saying "It's on your
-     * screen." Exact names, as the `step` event carries them. The desktop's
+     * screen." `follow_video` is a question asked while a YouTube video is
+     * watched together (2026-12-23): public captions the owner chose, behind a
+     * card, like a web page. Exact names, as the `step` event carries them. The desktop's
      * `READ_ALOUD_TOOLS` (private-speech.js) and the shared table
      * (private-aloud-cases.json) are checked against this list by
      * PrivateAloudContractTest, so a name added to one of the three alone
      * fails a test.
      */
     val READ_ALOUD_TOOLS: Set<String> =
-        setOf("home_read", "read_camera", "read_screen", "web_search", "read_web_page", "read_web_pages", "feature_guide")
+        setOf("home_read", "read_camera", "read_screen", "web_search", "read_web_page", "read_web_pages", "web_archive", "feature_guide", "follow_video")
 
     /**
      * What the phone knows about tools at one moment: how many `step`
@@ -410,6 +412,14 @@ object PrivateAloud {
      * used to, and that restriction is exactly what kept Live silent.
      * `usesSensitive` is asked BEFORE this in [refusal], so an extremely
      * sensitive fact still always stays on screen.
+     *
+     * THE LOCK (the owner's report of 2026-12-13, "it should just read it out
+     * loud unless I specify otherwise"): a locked phone at the press now holds
+     * back only the TALK BUTTON's quick message ([talkButton]) - the one clip
+     * no voice check ever runs on. "Hey Atlas" and Atlas Live clips are checked
+     * by the PC (or ride a Live session the owner opened), and a Live turn
+     * never had a press to capture, so `unlockedAtPress` was always false for
+     * it and every remembered answer in Live said "it's on your screen".
      */
     fun memoryMayRead(
         memoryAloud: Boolean,
@@ -417,7 +427,8 @@ object PrivateAloud {
         talkButton: Boolean,
         unlockedAtPress: Boolean,
         screenRead: Boolean,
-    ): Boolean = memoryAloud || (phoneMemoryAloud && unlockedAtPress && !screenRead)
+    ): Boolean = memoryAloud ||
+        (phoneMemoryAloud && !screenRead && (unlockedAtPress || !talkButton))
 
     /**
      * The whole rule, asked in order, answering WHY an answer stays on screen.

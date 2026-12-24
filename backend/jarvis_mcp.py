@@ -1304,6 +1304,10 @@ def describe_start(p: StartPlan) -> str:
                      "starts, and run whatever it downloads.")
     if p.changed:
         lines += ["", f"You approved this program before, but {p.changed}."]
+    lines += ["", "What it could read, change and send:",
+              "  Read: any file your Windows account can open.",
+              "  Change: any file you can change, and it can start other programs.",
+              "  Send: anything it reads, over the internet. Atlas cannot block that."]
     lines += ["",
               "What this means: the program runs with your Windows account's permissions "
               "until Atlas stops. Atlas cannot see or limit what it does on its own - "

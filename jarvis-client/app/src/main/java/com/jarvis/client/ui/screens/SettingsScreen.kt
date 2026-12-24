@@ -125,64 +125,67 @@ private val SETTINGS_ITEM_INDEX: Map<String, Int> = mapOf(
     "manner" to 5,
     "prompt-coach" to 6,
     "idle-new" to 7,
+    // "How full is this chat" (2026-12-13): its own registry id, drawn inside
+    // the idle-new item (MenuPlaces.SETTINGS_ALIAS maps it to that row).
+    "chat-fullness" to 7,
     "learning" to 8,
-    "setup-questionnaire" to 9,
+    "search-everywhere" to 9,
+    "routines" to 10,
+    "setup-questionnaire" to 11,
     // ── What Atlas may do ──
-    "asks-first" to 10,
-    "reach" to 11,
-    "app-control" to 12,
-    "web-search" to 13,
-    "browser-engine" to 14,
-    "handoff" to 15,
-    "handoff-front" to 16,
-    "email-sending" to 17,
-    "folders" to 18,
-    "files" to 19,
-    "protection" to 20,
-    "screen-look" to 21,
-    "sandbox" to 22,
+    "asks-first" to 12,
+    "reach" to 13,
+    "app-control" to 14,
+    "web-search" to 15,
+    "docker" to 16,
+    "browser-engine" to 17,
+    "handoff" to 18,
+    "handoff-front" to 19,
+    "email-sending" to 20,
+    "folders" to 21,
+    "files" to 22,
+    "protection" to 23,
+    "screen-look" to 24,
+    "sandbox" to 25,
     // ── Security, devices and backups ──
-    "security" to 23,
-    "devices" to 24,
-    "backup" to 25,
-    "phone-backup" to 26,
+    "security" to 26,
+    "devices" to 27,
+    "backup" to 28,
+    "phone-backup" to 29,
     // ── Notifications ──
-    "watch-notify" to 27,
-    "phone-notify" to 28,
-    "jarvis-notify" to 29,
+    "watch-notify" to 30,
+    "phone-notify" to 31,
+    "jarvis-notify" to 32,
     // ── How it looks ──
     // The desktop's ids for two things the phone draws inside Appearance
     // (MenuPlaces.SETTINGS_ALIAS maps them to this row).
-    "appearance-card" to 30,
-    "animal-options" to 30,
-    "approval-cards" to 31,
-    "edit-hud" to 32,
-    "menu-visibility" to 33,
-    "floating-avatar" to 34,
-    "pip-mode" to 35,
-    "quick-tiles" to 36,
-    "screen-rate" to 37,
+    "appearance-card" to 33,
+    "animal-options" to 33,
+    "approval-cards" to 34,
+    "edit-hud" to 35,
+    "menu-visibility" to 36,
+    "floating-avatar" to 37,
+    "pip-mode" to 38,
+    "quick-tiles" to 39,
+    "screen-rate" to 40,
     // ── AI model, limits and the rest ──
-    "model-lane" to 38,
-    "on-device-model" to 39,
-    "limits" to 40,
-    "calendar" to 41,
-    "all-features" to 42,
+    "model-lane" to 41,
+    "on-device-model" to 42,
+    "limits" to 43,
+    "calendar" to 44,
+    "all-features" to 45,
 )
 
 /**
- * The Voice section's line about Android 17's assistant volume slider. Said
- * with its one exception: while "Listen on this phone" is on together with
- * "Interrupt Atlas while it talks", an answer plays as a voice call
- * (WakeWordService -> Speaker.beginVoiceCall), so the call volume sets it.
- * The slider's name on the phone is Android's, not checked on a real
- * Android 17 phone - so the line does not quote one.
+ * The Voice section's line about how loud Atlas speaks. Since 2026-12-15
+ * every answer plays on the media volume (Speaker.usage, the owner's
+ * choice): no separate assistant or call volume, also while this phone
+ * listens over a reply.
  */
 internal const val ASSISTANT_VOLUME_LINE =
-    "On Android 17 and later, Atlas's spoken answers have their own volume " +
-        "slider for assistants in the phone's volume panel, apart from music. When " +
-        "this phone listens with \"Interrupt Atlas while it talks\" on, answers play " +
-        "as a call, so the call volume sets them instead."
+    "Atlas's spoken answers follow your media volume, the same slider as music. " +
+        "With \"Interrupt Atlas while it talks\" on, saying \"stop\" over an answer " +
+        "works best with headphones."
 
 @Composable
 fun SettingsScreen(
@@ -231,6 +234,8 @@ fun SettingsScreen(
      * as a destination before there is a desktop to push to.
      */
     onOpenAppearance: (() -> Unit)? = null,
+    /** The Face studio (ui/screens/FaceStudioScreen.kt); offered beside Appearance. */
+    onOpenFaceStudio: () -> Unit = {},
     /**
      * "Home screen" (2026-11-02): the phone's own Edit HUD - the four sections,
      * the five read-only presets, the owner's own copies and the JSON
@@ -440,8 +445,11 @@ fun SettingsScreen(
         var openGroup by rememberSaveable {
             mutableStateOf(target?.let { SettingsJump.groupOf(it)?.id })
         }
+        // Whether the rows behind "More settings" are showing, for this visit.
+        var moreOpen by rememberSaveable { mutableStateOf(target in SettingsJump.ADVANCED) }
         fun openFor(key: String) {
             SettingsJump.groupOf(key)?.let { openGroup = it.id }
+            if (key in SettingsJump.ADVANCED) moreOpen = true
         }
         ScrollToKeyOnce(
             listState,
@@ -493,7 +501,8 @@ fun SettingsScreen(
             if (searching) {
                 key in matching || key == SettingsJump.SEARCH_KEY
             } else {
-                SettingsJump.groupOf(key)?.id == openGroup
+                SettingsJump.groupOf(key)?.id == openGroup &&
+                    (moreOpen || key !in SettingsJump.ADVANCED)
             }
         }
 
@@ -529,6 +538,8 @@ fun SettingsScreen(
                     open = openGroup == group.id,
                     inside = inside,
                     onToggle = { toggle(group) },
+                    moreOpen = moreOpen,
+                    onMore = { moreOpen = !moreOpen },
                 )
             }
         }
@@ -683,6 +694,11 @@ fun SettingsScreen(
                     // screen or classic. Kept on this phone (LiveLookStore).
                     Gap(12)
                     LiveLookSetting()
+                    // Atlas Live and the cloud (2026-12-19, the owner's picks):
+                    // where Live thinks, who hears and answers, how a cloud
+                    // question is approved, and when Atlas may speak up.
+                    Gap(12)
+                    LiveCloudSection(canAct = canAct)
                 }
             }
 
@@ -691,6 +707,9 @@ fun SettingsScreen(
             if (menus.shows("settings.manner")) if (drawn("manner")) if (menus.shows("settings.manner")) item(key = "manner") {
                 MenuFrame(menus, "settings.manner") {
                     MannerSection(canAct = canAct)
+                    // "How sure Atlas is" (2026-12-23): the desktop keeps it
+                    // on the same card.
+                    ConfidencePlate(canAct = canAct)
                     // "Anti-Slop filter" (2026-10-28, jarvis_antislop.py;
                     // JARVIS-API section 159): the master switch and the
                     // During/After mode, under this same card - the desktop's
@@ -704,9 +723,19 @@ fun SettingsScreen(
                     // it in this same card, so the phone does too - no row of its own.
                     TeachingSection(canAct = canAct)
                     Gap(16)
+                    // "Answer buttons" (2026-12-15, jarvis_answer_buttons.py): beside
+                    // Teaching, as on the desktop.
+                    AnswerButtonsSection(canAct = canAct)
+                    Gap(16)
+                    // "Coaching" (2026-12-12, jarvis_coaching.py): the push dial and
+                    // the pause. The desktop gives it a card of its own; here it
+                    // sits in this card so the screen keeps its six headings, and
+                    // "open coaching settings" lands here (OpenPlace.kt).
+                    CoachingSection(canAct = canAct)
+                    Gap(16)
                     ThinkingSection(canAct = canAct)
-                    // Gentle tips: this phone only, no card (AbilityTipsPlate.kt).
-                    AbilityTipsPlate()
+                    // When Atlas speaks up by itself, no card (OffersPlate.kt).
+                    OffersPlate()
                 }
             }
 
@@ -729,6 +758,10 @@ fun SettingsScreen(
             if (drawn("idle-new")) if (menus.shows("settings.idle-new")) item(key = "idle-new") {
                 MenuFrame(menus, "settings.idle-new") {
                     IdleNewSection(choice = idleNewChoice, onChange = onIdleNewChoiceChange)
+                    // "Show how full the chat is" (2026-12-13,
+                    // ChatFullnessPlate.kt): the PC's switch for the line
+                    // under the chat, in the same row as the desktop's card.
+                    ChatFullnessSection(canAct = canAct)
                 }
             }
 
@@ -745,7 +778,28 @@ fun SettingsScreen(
                     // "Smart memory" (2026-12-13, jarvis_smart_memory.py): the
                     // five switches, under the same card as on the desktop.
                     SmartMemoryPlate(canAct = canAct)
+                    // "Atlas reviews itself" (2026-12-21): suggestions only.
+                    SelfReviewPlate(canAct = canAct)
                 }
+            }
+
+            // "Search everywhere" (2026-12-13, jarvis_search_everywhere.py):
+            // which of the owner's own places one "search everywhere for ..."
+            // looks in, one switch per place the PC sent
+            // (SearchEverywherePlate.kt). At once both ways, no card; held only
+            // by the link. Behind its own `menus.shows(...)` and MenuFrame like
+            // every hideable row (MenuVisibilityTest).
+            if (drawn("search-everywhere")) if (menus.shows("settings.search-everywhere")) item(key = "search-everywhere") {
+                MenuFrame(menus, "settings.search-everywhere") { SearchEverywhereSection(canAct = canAct) }
+            }
+
+            // "Routines" (2026-12-13, jarvis_routines.py): the routines the
+            // owner saved by chat or Atlas Live, each with a Delete, and the
+            // "Run routines by name" switch (RoutinesPlate.kt). At once, no
+            // card; held only by the link. Behind its own `menus.shows(...)`
+            // and MenuFrame like every hideable row (MenuVisibilityTest).
+            if (drawn("routines")) if (menus.shows("settings.routines")) item(key = "routines") {
+                MenuFrame(menus, "settings.routines") { RoutinesSection(canAct = canAct) }
             }
 
             // "Personalize Atlas" (S2, 2026-10-20, renamed 2026-11-03;
@@ -763,7 +817,9 @@ fun SettingsScreen(
 
             settingsHeading(SettingsJump.ALLOWED)
 
-            if (drawn("asks-first")) item(key = "asks-first") { AsksFirstSection(canAct = canAct) }
+            // "Allow, ask or block" (2026-12-19) is drawn first, in the same row: it reads the same
+            // answer as "What asks first" and is found by the same search words.
+            if (drawn("asks-first")) item(key = "asks-first") { Column { ActionRulesSection(canAct = canAct); AsksFirstSection(canAct = canAct) } }
 
             if (menus.shows("settings.reach")) if (drawn("reach")) if (menus.shows("settings.reach")) item(key = "reach") { MenuFrame(menus, "settings.reach") { ReachSection() } }
 
@@ -777,6 +833,11 @@ fun SettingsScreen(
             if (drawn("app-control")) item(key = "app-control") { AppControlSection(stale = stale) }
 
             if (menus.shows("settings.web-search")) if (drawn("web-search")) if (menus.shows("settings.web-search")) item(key = "web-search") { MenuFrame(menus, "settings.web-search") { WebSearchSection(canAct = canAct) } }
+
+            // Docker (jarvis_docker.py): the containers Atlas itself uses on the
+            // PC, start and stop, and "Start web search by itself". The words
+            // come from the PC.
+            if (drawn("docker")) if (menus.shows("settings.docker")) item(key = "docker") { MenuFrame(menus, "settings.docker") { DockerSection(canAct = canAct) } }
 
             // The headless browser, Obscura (the owner's decision of 2026-09-29):
             // Atlas may choose a browser with no window for plain reading.
@@ -849,6 +910,10 @@ fun SettingsScreen(
             settingsHeading(SettingsJump.SAFETY)
 
             if (drawn("security")) item(key = "security") {
+                // "What left this PC" (2026-12-21, net/OutsideLog.kt): a read of the PC's
+                // list, drawn with the Security row so it needs no row key of its own.
+                OutsideLogSection()
+                Gap(12)
                 Section("Security") {
                     Plate {
                         Text(securitySummary, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
@@ -912,6 +977,7 @@ fun SettingsScreen(
                         }
                     }
                 }
+                com.jarvis.client.watch.AppleWatchEntry() // APPLE-WATCH-BRIDGE
             }
 
             if (menus.shows("settings.backup")) if (drawn("backup")) if (menus.shows("settings.backup")) item(key = "backup") { MenuFrame(menus, "settings.backup") { BackupSection(canAct = canAct) } }
@@ -997,6 +1063,15 @@ fun SettingsScreen(
                             val openAppearance = onOpenAppearance
                             if (openAppearance != null) {
                                 Secondary("Appearance", modifier = Modifier.fillMaxWidth(), onClick = openAppearance)
+                                Gap(8)
+                                Text(
+                                    "The Face studio has what the face wears, its place, the holidays, hanging out " +
+                                        "on your screen and the little helpers.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = chrome.textMid,
+                                )
+                                Gap(8)
+                                Secondary("Face studio", modifier = Modifier.fillMaxWidth(), onClick = onOpenFaceStudio)
                             } else {
                                 Text(
                                     "Pair with your desktop first - Appearance shares the face and " +
@@ -1311,6 +1386,8 @@ private fun SettingsGroupHeading(
     open: Boolean,
     inside: Int,
     onToggle: () -> Unit,
+    moreOpen: Boolean,
+    onMore: () -> Unit,
 ) {
     val chrome = LocalChrome.current
     // Turned in the draw phase, so the short turn redraws one small box.
@@ -1319,7 +1396,7 @@ private fun SettingsGroupHeading(
         animationSpec = LocalMotion.current.micro(),
         label = "settings-heading-chevron",
     )
-    Column(Modifier.fillMaxWidth().animateContentSize()) {
+    Column(Modifier.fillMaxWidth().animateContentSize(LocalMotion.current.size())) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -1346,6 +1423,9 @@ private fun SettingsGroupHeading(
             )
             Spacer(Modifier.width(6.dp))
             Chevron(tint = chrome.textMid, modifier = Modifier.graphicsLayer { rotationZ = turn })
+        }
+        if (open && group.rows.any { it in SettingsJump.ADVANCED }) {
+            Quiet(if (moreOpen) SettingsJump.FEWER else SettingsJump.MORE, onClick = onMore)
         }
         if (!open) {
             Text(

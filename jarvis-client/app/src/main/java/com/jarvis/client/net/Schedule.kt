@@ -296,7 +296,7 @@ object Schedule {
     const val ALREADY_GONE = "That is not on the list any more."
 
     /** The only things one job can be asked to do. Never "all", never a list. */
-    val ACTIONS = listOf("pause", "resume", "delete", "done", "snooze", "add_time")
+    val ACTIONS = listOf("pause", "resume", "delete", "done", "snooze", "add_time", "stop")
 
     /** The longest to-do item the PC keeps (jarvis_schedule.MAX_TEXT). */
     const val MAX_TEXT = 300
@@ -324,12 +324,9 @@ object Schedule {
     const val TELLME = "tellme"
     const val TELLME_TITLE = "Tell me when"
     const val TELLME_HINT =
-        "Say or type \"tell me when an email from Alex arrives\", \"tell me when the washing " +
-            "machine finishes\", \"tell me when a search for Kokoro voices shows something new\", " +
-            "\"tell me when the price on https://example.com/kettle drops below 25\" or \"tell me when " +
-            "CI fails on owner/repo\" - add \"urgently\" to make it ring until you look. Setting one up " +
-            "asks once with an approval card; when it happens, Atlas only tells you. If a watch stops " +
-            "working, Atlas tells you once."
+        "Say \"tell me when an email from Alex arrives\" or \"tell me when the price on " +
+        "https://example.com/kettle drops below 25\". Add \"urgently\" to make it ring " +
+        "until you look. It asks once with an approval card, then only tells you."
     const val TELLME_LOCK_SCREEN = "Atlas: something you asked to be told about happened."
 
     /**
@@ -415,6 +412,9 @@ object Schedule {
         // A scheduled AI job (backend jarvis_ai_jobs.KIND): the row's title is
         // the owner's own request, so the tag only says what it is.
         "ai_job" -> "AI job"
+        // A scheduled mode (backend jarvis_scheduled_modes.KIND): the row's
+        // title is the steps in the owner's own words.
+        "mode" -> "scheduled mode"
         else -> kind
     }
 

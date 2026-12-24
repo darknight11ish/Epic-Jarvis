@@ -27,6 +27,26 @@ async function holdAndRelease(page) {
   await page.waitForTimeout(200);
 }
 
+await check("holding #mic while an answer arrives queues it, and it goes after", async () => {
+  const page = await quickbar({ heard: K.HEARD_OWNER });
+  await page.evaluate(() => { window.__chatReplies = [["One ", { waitMs: 1500 }, "done."], "Second."]; });
+  await page.fill("#prompt", "a typed question");
+  await page.press("#prompt", "Enter");
+  await page.waitForTimeout(250);
+  await holdAndRelease(page);
+  const during = (await invokes(page)).filter(([cmd]) => cmd === "stream_chat").length;
+  const listed = await page.locator("#mic-queue").innerText();
+  await page.waitForTimeout(1800);
+  const chats = (await invokes(page)).filter(([cmd]) => cmd === "stream_chat");
+  const hidden = await page.locator("#mic-queue").isHidden();
+  await page.close();
+  assert.equal(during, 1, "the spoken message cut in on the answer");
+  assert.ok(listed.includes("Waiting to send") && listed.includes(K.HEARD_OWNER.text), listed);
+  assert.equal(chats.length, 2, "it was not sent when the answer finished");
+  assert.ok(JSON.stringify(chats[1][1]).includes(K.HEARD_OWNER.text));
+  assert.ok(hidden, "the list did not empty");
+});
+
 await check("holding #mic starts capture, releasing stops and sends it", async () => {
   const page = await quickbar({ heard: K.HEARD_OWNER });
   await holdAndRelease(page);

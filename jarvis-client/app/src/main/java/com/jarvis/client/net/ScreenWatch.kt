@@ -66,12 +66,10 @@ object ScreenWatch {
     const val WHAT_THIS_DOES = "What this does"
     const val HIDE_DETAIL = "Hide"
     const val HOW =
-        "Android will ask you to allow screen sharing, every time. When you then ask a question, " +
-            "Atlas takes ONE picture, sends it only to your PC, and keeps nothing. It stops by " +
-            "itself after 30 minutes, when the phone locks, or when you press Stop. Ask by voice " +
-            "from another app: a question typed in Atlas is about Atlas's own screen, which it " +
-            "will not look at. Atlas cannot see a password box and cannot pause on one, so close " +
-            "any page with a password box before you ask."
+        "Android asks to share your screen each time. Atlas takes one picture when you " +
+        "ask, by voice from another app. It stops after 30 minutes, on lock, or when " +
+        "you press Stop. Close password pages first: Atlas cannot see or skip password " +
+        "boxes."
     const val ENDED_LINK = "Stopped watching: the link to your PC was lost."
     const val ENDED_LOCK = "Stopped watching: the phone locked."
     const val ENDED_TIME = "Stopped watching: 30 minutes are up."

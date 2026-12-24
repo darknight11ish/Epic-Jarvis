@@ -262,9 +262,22 @@ internal fun FaceEditor(
                 "Lower quality, no glow, 30 fps, calm motion. Overrides the settings above."
             },
             checked = saver,
-            onChange = { onTuningChange(tuning.copy(batterySaver = it)) },
+            onChange = { onTuningChange(tuning.copy(batterySaver = it, lively = tuning.lively && !it)) },
             // Held on by the phone: switching it off here would do nothing.
             enabled = !(phoneBatterySaver && !tuning.batterySaver),
+        )
+
+        SwitchRow(
+            title = "Rest to save battery",
+            detail = if (tuning.lively) {
+                "Off: the face keeps its full movement, even when the battery is low."
+            } else {
+                "Full movement while you use it. Gentle after 30 seconds alone, at 20% battery or on a warm " +
+                    "phone, and asleep after ten minutes. Charging keeps it lively."
+            },
+            checked = !tuning.lively,
+            // The two are opposites: keeping it lively ends its own battery saver.
+            onChange = { rest -> onTuningChange(tuning.copy(lively = !rest, batterySaver = tuning.batterySaver && rest)) },
         )
 
         Column {

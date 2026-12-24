@@ -1,6 +1,7 @@
 package com.jarvis.client.net
 
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Phone quiet hours: this phone follows the PC's own quiet-hours window.
@@ -70,6 +71,16 @@ object PhoneQuiet {
         val end = rows["notif_quiet_end"]?.clock?.takeIf { minutes(it) != null } ?: return null
         return Window(sw.on, start, end)
     }
+
+    /**
+     * "Be quiet for an hour" (2026-12-22): when it ends, in milliseconds, from
+     * the PC's `quiet_until` (seconds), or 0 when none runs. An older PC sends
+     * nothing, which is 0. Never kept on disk: it ends by itself, and a phone
+     * that restarts asks the PC again.
+     */
+    fun quietUntilMs(body: JsonObject): Long =
+        (body["quiet_until"] as? JsonPrimitive)?.takeIf { !it.isString }
+            ?.content?.toLongOrNull()?.takeIf { it > 0 }?.times(1000L) ?: 0L
 
     /**
      * Is [minuteOfDay] (0..1439) inside the window? A window that crosses

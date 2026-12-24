@@ -137,10 +137,15 @@ FIXED = {
 #: execute refuse rather than run.
 #: The eight combined tools of the second cleanup (2026-12-12) join it too,
 #: for exactly the same reason as `skills_and_plugins`.
+#: `picture_look` (2026-12-15) joins it: `_one_call` hands it to
+#: `_picture_look_call` before the gate, the way it hands the scheduler's tools
+#: on, because it only READS the picture the owner attached to this chat - the
+#: same read `with_picture_text` makes on every picture turn with no card - and
+#: acts on nothing. A gate row would describe a card that is never raised.
 NOT_VIA_THE_TABLE = {"web_search", "approval_policy", "skills_and_plugins",
                      "github_pr_read", "github_issue_edit", "goal_change",
                      "notes_app_add", "read_web", "atlas_abilities",
-                     "project_plan", "work_items"}
+                     "project_plan", "work_items", "picture_look"}
 
 TIER_WORDS = frozenset({"auto", "notify", "ask", "never"})
 

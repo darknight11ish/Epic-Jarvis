@@ -1,8 +1,8 @@
 /**
  * Seasonal touches behind the character faces (the owner's decision of
  * 2026-09-28, CLAUDE.md "New animal behaviours": "seasonal touches from the
- * date (off by default)", one switch in the animal options, changeable by
- * asking Atlas; the switch is `seasonal` in animal-shared.js).
+ * date", off by default then and on since 2026-12-24 (the owner: visual extras
+ * start on); one switch in the animal options, changeable by asking Atlas; the switch is `seasonal` in animal-shared.js).
  *
  * WHAT THIS FILE IS. Pure maths plus one drawing function:
  *   - which season it is and which of a few gentle holiday touches are due,

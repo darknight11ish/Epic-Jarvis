@@ -147,7 +147,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use crate::commands::{jarvis_base, jarvis_client, jarvis_headers};
 use crate::events::{
     VOICE_BARGE_ONSET, VOICE_BARGE_VERDICT, VOICE_HEARD, VOICE_LEVEL, VOICE_LISTENING,
-    VOICE_SPEECH_STARTED, VOICE_WAKE_SPOTTED,
+    VOICE_SPEECH_STARTED, VOICE_STOPPED_WORK, VOICE_WAKE_SPOTTED,
 };
 
 /// Total round-trip budget for one utterance: speaker verification plus a
@@ -600,6 +600,9 @@ struct HeardRaw {
     awake_seconds: f64,
     #[serde(default)]
     stop: bool,
+    /// The PC also ended running work for that "stop" (2026-12-15).
+    #[serde(default)]
+    stopped_work: bool,
     /// Since the stricter voice check (docs/JARVIS-API.md section 16): the
     /// clip was too short to be sure it was the owner, and `reason` says so.
     #[serde(default)]
@@ -617,6 +620,12 @@ struct HeardRaw {
     /// The words asked about something private - a hint.
     #[serde(default)]
     question_private: bool,
+    /// Tap-to-fix (dictation only): what comes before the first word, and one
+    /// row per word. Passed to the page as the PC sent them.
+    #[serde(default)]
+    lead: String,
+    #[serde(default)]
+    words: Vec<serde_json::Value>,
     /// May an answer that uses what Atlas remembers be read aloud, when
     /// nothing else about it is private? True by default on the PC (the
     /// owner's choice, 2026-09-24). Missing (an older PC) is read as `false`.
@@ -699,8 +708,12 @@ pub struct HeardReply {
     pub awake: bool,
     pub awake_seconds: f64,
     /// The clip was the stop word ("stop", "Atlas, stop"): silence the
-    /// reply being spoken, and nothing else.
+    /// reply being spoken.
     pub stop: bool,
+    /// For that "stop", the PC also ended the running task and the answer's
+    /// tools (2026-12-15, `jarvis_stop_all.stop_work`): the answer being
+    /// written is cancelled here too.
+    pub stopped_work: bool,
     /// Too short to check; `reason` says how much more to say. Not "that
     /// did not sound like you".
     pub too_short: bool,
@@ -713,6 +726,8 @@ pub struct HeardReply {
     pub private_aloud: bool,
     /// The question itself was about something private.
     pub question_private: bool,
+    pub lead: String,
+    pub words: Vec<serde_json::Value>,
     /// Answers that use remembered facts may be read aloud (private-speech.js).
     pub memory_aloud: bool,
     /// Answers that use a sensitive saved fact may be read aloud too
@@ -751,10 +766,13 @@ impl HeardReply {
             awake: false,
             awake_seconds: 0.0,
             stop: false,
+            stopped_work: false,
             too_short: false,
             silent: false,
             private_aloud: false,
             question_private: false,
+            lead: String::new(),
+            words: Vec::new(),
             memory_aloud: false,
             sensitive_aloud: false,
             screen_aloud: false,
@@ -785,10 +803,13 @@ impl From<HeardRaw> for HeardReply {
             awake: raw.awake,
             awake_seconds: raw.awake_seconds,
             stop: raw.stop,
+            stopped_work: raw.stopped_work,
             too_short: raw.too_short,
             silent: raw.silent,
             private_aloud: raw.private_aloud,
             question_private: raw.question_private,
+            lead: raw.lead,
+            words: raw.words,
             memory_aloud: raw.memory_aloud,
             sensitive_aloud: raw.sensitive_aloud,
             screen_aloud: raw.screen_aloud,
@@ -1690,6 +1711,34 @@ fn live_turn_max_pause() -> Duration {
     Duration::from_millis(LIVE_PAUSE_MS.load(Ordering::SeqCst))
 }
 
+/// The PC's bounds on Live's end-of-sentence wait (`jarvis_live.live_limits()`).
+const LIVE_ASK_AFTER_LOW_MS: u64 = 200;
+const LIVE_ASK_AFTER_HIGH_MS: u64 = 1500;
+
+/// How long a quiet moment after a sentence that sounds finished lasts before
+/// Live asks Smart Turn about it, in milliseconds: the PC's "How long Live
+/// waits after a sentence that sounds finished" (Settings, 2026-12-19; 0.2 s
+/// cut "eighteen times four point five, plus twelve" in two on the phone).
+/// [`TURN_ASK_AFTER`] until the PC has said otherwise.
+static LIVE_ASK_AFTER_MS: AtomicU64 = AtomicU64::new(200);
+
+/// The wait the PC's Live status asks for (`limits.ask_after_ms`), inside the
+/// PC's own bounds, or [`TURN_ASK_AFTER`] when it says nothing (an older PC).
+/// Pure, so it is tested without a server.
+pub(crate) fn live_ask_after_from(status: &serde_json::Value) -> Duration {
+    status
+        .get("limits")
+        .and_then(|limits| limits.get("ask_after_ms"))
+        .and_then(serde_json::Value::as_u64)
+        .map(|ms| Duration::from_millis(ms.clamp(LIVE_ASK_AFTER_LOW_MS, LIVE_ASK_AFTER_HIGH_MS)))
+        .unwrap_or(TURN_ASK_AFTER)
+}
+
+/// The end-of-sentence wait in force for Live now.
+fn live_turn_ask_after() -> Duration {
+    Duration::from_millis(LIVE_ASK_AFTER_MS.load(Ordering::SeqCst))
+}
+
 /// Reads the PC's Live status once and keeps its pause. Anything that goes
 /// wrong keeps the pause already in force: a slow answer must never stop Live
 /// from opening the microphone.
@@ -1712,6 +1761,8 @@ async fn refresh_live_pause(app: &AppHandle) {
     if let Ok(status) = response.json::<serde_json::Value>().await {
         let pause = live_max_pause_from(&status);
         LIVE_PAUSE_MS.store(pause.as_millis() as u64, Ordering::SeqCst);
+        let ask_after = live_ask_after_from(&status);
+        LIVE_ASK_AFTER_MS.store(ask_after.as_millis() as u64, Ordering::SeqCst);
     }
 }
 
@@ -1745,7 +1796,12 @@ pub(crate) fn live_pause_step(
     if use_model && voiced >= VAD_MIN_SPEECH && silence >= live_turn_max_pause() {
         return PauseStep::Cut;
     }
-    pause_step(silence, voiced, elapsed, asked, use_model)
+    let step = pause_step(silence, voiced, elapsed, asked, use_model);
+    // Live waits the PC's own end-of-sentence time before asking (2026-12-19).
+    if step == PauseStep::Ask && silence < live_turn_ask_after() {
+        return PauseStep::Listen;
+    }
+    step
 }
 
 /// Why Live's audio may NOT go to `base` - the same rule as "hey Atlas":
@@ -2774,10 +2830,15 @@ fn run_vad_loop(
                             let _ = app.emit(VOICE_HEARD, reply);
                         }
                         Ok(reply) if reply.stop => {
-                            // "Stop": silence the reply being spoken, and
-                            // nothing else - no voice check was needed for
-                            // that, and nothing is sent to the chat.
+                            // "Stop": silence the reply being spoken - no
+                            // voice check was needed for that, and nothing
+                            // is sent to the chat. When the PC also ended
+                            // running work, the answer being written here
+                            // is cancelled too (2026-12-15).
                             let _ = app.emit(VOICE_SPEECH_STARTED, ());
+                            if reply.stopped_work {
+                                let _ = app.emit(VOICE_STOPPED_WORK, ());
+                            }
                         }
                         Ok(reply) if reply.live == "started" => {
                             // "Hey Atlas, let's talk": the PC started Atlas
@@ -3456,6 +3517,20 @@ mod wake_tests {
     }
 
     #[test]
+    fn live_takes_its_end_of_sentence_wait_from_the_pc() {
+        let ms = Duration::from_millis;
+        let with = |v: serde_json::Value| live_ask_after_from(&serde_json::json!({ "limits": v }));
+        assert_eq!(live_ask_after_from(&serde_json::json!({})), TURN_ASK_AFTER);
+        assert_eq!(with(serde_json::json!({ "ask_after_ms": 500 })), ms(500));
+        assert_eq!(with(serde_json::json!({ "ask_after_ms": 10 })), ms(200));
+        assert_eq!(with(serde_json::json!({ "ask_after_ms": 99999 })), ms(1500));
+        assert_eq!(
+            with(serde_json::json!({ "ask_after_ms": "soon" })),
+            TURN_ASK_AFTER
+        );
+    }
+
+    #[test]
     fn live_ends_an_unfinished_sentence_at_the_phones_limit() {
         let ms = Duration::from_millis;
         let voiced = ms(1500);
@@ -3546,6 +3621,16 @@ fn say_length_problem(text: &str) -> Option<&'static str> {
     }
 }
 
+/// Where one `speak_reply` goes: an answer, or one of the owner's messages.
+fn say_route(mine: Option<&str>) -> Result<&'static str, String> {
+    match mine {
+        None => Ok("/api/voice/say"),
+        Some("words") => Ok("/api/read-aloud/mine/words"),
+        Some("say") => Ok("/api/read-aloud/mine/say"),
+        Some(other) => Err(format!("unknown read-aloud request: {other}")),
+    }
+}
+
 /// Asks the backend to speak `text` and returns it as a `data:audio/wav`
 /// URI - the same base64-data-URI shape `capture_screen` already returns
 /// images in, so the frontend needs no new binary-transfer plumbing.
@@ -3556,17 +3641,28 @@ fn say_length_problem(text: &str) -> Option<&'static str> {
 /// custom voice (`/api/voice/say` -> `jarvis_speech.say()` -> `jarvis_voices`).
 /// The HUD page may invoke it (`hud-speech`); it never touches speechSynthesis.
 #[tauri::command]
-pub async fn speak_reply(app: AppHandle, text: String) -> Result<String, String> {
+pub async fn speak_reply(
+    app: AppHandle,
+    text: String,
+    mine: Option<String>,
+) -> Result<String, String> {
+    // One of the owner's OWN messages (the "Voice for my messages" setting):
+    // "words" asks the PC for the message with any password or code hidden
+    // (before an app cuts it up), "say" speaks one piece of it.
+    let route = say_route(mine.as_deref())?;
     let text = text.trim();
     if text.is_empty() {
         return Err("nothing to speak".to_string());
     }
+    // The masked-words ask sends the whole message; only sound is length-bound.
     if let Some(problem) = say_length_problem(text) {
-        return Err(problem.to_string());
+        if mine.as_deref() != Some("words") {
+            return Err(problem.to_string());
+        }
     }
 
     let response = jarvis_client(Some(SAY_TIMEOUT))?
-        .post(format!("{}/api/voice/say", jarvis_base(&app)))
+        .post(format!("{}{route}", jarvis_base(&app)))
         .headers(jarvis_headers(&app)?)
         .json(&serde_json::json!({ "text": text }))
         .send()
@@ -3588,6 +3684,17 @@ pub async fn speak_reply(app: AppHandle, text: String) -> Result<String, String>
             body.trim()
         ));
     }
+    if mine.as_deref() == Some("words") {
+        let body: serde_json::Value = response
+            .json()
+            .await
+            .map_err(|e| format!("could not read the message's words: {e}"))?;
+        return body
+            .get("text")
+            .and_then(|v| v.as_str())
+            .map(str::to_string)
+            .ok_or_else(|| "the server sent no words back".to_string());
+    }
     let bytes = response
         .bytes()
         .await
@@ -3600,7 +3707,7 @@ pub async fn speak_reply(app: AppHandle, text: String) -> Result<String, String>
 
 #[cfg(test)]
 mod speech_text_tests {
-    use super::{say_length_problem, SAY_MAX_CHARS, SAY_TOO_LONG};
+    use super::{say_length_problem, say_route, SAY_MAX_CHARS, SAY_TOO_LONG};
 
     /// The HUD page may now call this command (`hud-speech`, TASK-51), so the
     /// length it may ask for is bounded here - in characters, so a letter that
@@ -3614,6 +3721,14 @@ mod speech_text_tests {
         );
         assert_eq!(say_length_problem(&"é".repeat(SAY_MAX_CHARS)), None);
         assert_eq!(say_length_problem(""), None);
+    }
+
+    #[test]
+    fn an_answer_and_the_owners_message_use_their_own_routes() {
+        assert_eq!(say_route(None), Ok("/api/voice/say"));
+        assert_eq!(say_route(Some("words")), Ok("/api/read-aloud/mine/words"));
+        assert_eq!(say_route(Some("say")), Ok("/api/read-aloud/mine/say"));
+        assert!(say_route(Some("/api/approve")).is_err());
     }
 }
 

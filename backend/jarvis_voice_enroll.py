@@ -117,6 +117,12 @@ on this one (docs/JARVIS-API.md, "The stricter voice check", has the JSON):
                                          "live_like_hey_jarvis"}
     {"mode": "live_end", "value": "live_end_app_lock"|"live_end_windows_lock"}
     {"mode": "talk_to_type", "value": "off"|"on"}   (since 2026-09-28)
+    {"mode": "wake_sensitivity", "value": "more_sensitive"|"normal"|"fewer_false_wakes"}
+        (the Hey Atlas review, 2026-12-12): how easily the wake phrase fires,
+        on the PC and the phone alike (jarvis_wakeword.SENSITIVITY). Its owner
+        is jarvis_wakeword.SensitivitySetting, not jarvis_voice, so it needs no
+        patch to the voice check. "more_sensitive" is the card; the other two
+        apply at once.
     {"mode": "voice_id_model", "value": "titanet"|"resnet221"}  ("Better voice",
         2026-09-28: "resnet221", the unmeasured newer model, is the card;
         "titanet" at once. docs/JARVIS-API.md section 80). It is refused (409,
@@ -831,7 +837,7 @@ def stage(body: bytes, *, gate: Optional[Callable] = None,
         return measure(doc, measure_fn=measure_fn)
     if mode in ("strictness", "privacy", "memory", "sensitive_memory", "hands_free",
                 "hands_free_screen", "hands_free_live", "live_end",
-                "talk_to_type", "voice_id_model"):
+                "talk_to_type", "voice_id_model", "wake_sensitivity"):
         # Tightening is allowed while a card waits; loosening checks itself.
         return stage_setting(doc, mode, gate=gate, tier_of=tier_of, spawn=spawn)
     if mode not in ("enroll", "threshold", "train", "adapt-reset", "adapt_reset",
@@ -1649,7 +1655,18 @@ _SETTING_WORDS = {
         "You can turn it off again at any time, and that is instant.\n\n"
         "If you did not just do this, say no.\n\n"
         "If you say no: nothing changes - talk-to-type stays off."),
-    # "Better voice" (the owner's group, 2026-09-28): the newer voice-ID model has not been measured on real
+    # The Hey Atlas review (2026-12-12): a lower wake bar is the looser choice.
+    ("wake_sensitivity", "more_sensitive"): (
+        "Make the wake phrase more sensitive?\n\n"
+        "Then your PC and your phone wake more easily: from further away and in a "
+        "noisier room, and also more often by mistake on something that only sounds "
+        "like the phrase. Each mistaken wake sends that recording to this PC, where "
+        "your voice is still checked before anything is written down or done.\n\n"
+        "You can go back to Normal or Fewer false wakes at any time, and that is "
+        "instant.\n\n"
+        "If you did not just do this, say no.\n\n"
+        "If you say no: nothing changes."),
+    # The same day: the newer voice-ID model has not been measured on real
     # voices, so choosing it is the looser choice.
     ("voice_id_model", "resnet221"): (
         "Use the newer voice-ID model to tell your voice from other people's?\n\n"
@@ -1669,6 +1686,7 @@ _SETTING_WORDS = {
 
 #: What each loosening card is about, for the card's `what` line.
 _SETTING_WHAT = {"talk_to_type": "turn on talk-to-type on this PC",
+                 "wake_sensitivity": "make the wake phrase more sensitive",
                  "voice_id_model": "use the newer, unmeasured voice-ID model"}
 
 
@@ -1679,11 +1697,30 @@ def _voice():
     return jarvis_voice
 
 
+def _owner(key: str):
+    """Who keeps `key`: the wake sensitivity is jarvis_wakeword's
+    (2026-12-12); every other voice choice is jarvis_voice's."""
+    if key == "wake_sensitivity":
+        import jarvis_wakeword
+        return jarvis_wakeword.SensitivitySetting()
+    return _voice()
+
+
+def _wake_sensitivity() -> str:
+    try:
+        import jarvis_wakeword
+        return jarvis_wakeword.sensitivity()
+    except Exception:
+        return ""
+
+
 def settings_view() -> dict:
     try:
         v = _voice()
     except Exception:
-        return {}
+        # The wake sensitivity is not jarvis_voice's: still reported.
+        got = _wake_sensitivity()
+        return {"wake_sensitivity": got} if got else {}
     s = v.settings()
     return {"strictness": s["strictness"], "privacy": s["privacy"],
             "memory": s.get("memory", ""),
@@ -1697,6 +1734,8 @@ def settings_view() -> dict:
             "talk_to_type": s.get("talk_to_type", ""),
             # "" from a jarvis_voice.py older than "Better voice" (2026-09-28).
             "voice_id_model": s.get("voice_id_model", ""),
+            # 2026-12-12: "" only when jarvis_wakeword cannot be read.
+            "wake_sensitivity": _wake_sensitivity(),
             "voice_is_enough_allowed": s["strictness"] == v.VERY_STRICT}
 
 
@@ -1719,7 +1758,7 @@ def stage_setting(doc: dict, key: str, *, gate: Callable, tier_of: Callable,
     itself. A jarvis_voice.py older than the setting: 503, in words."""
     global _PENDING
     try:
-        V = _voice()
+        V = _owner(key)
     except Exception:
         return 503, {"error": "the voice check on this PC is too old for this setting "
                               "(run the patch script)"}
@@ -1834,7 +1873,7 @@ def _decide_setting(pid: str, *, gate: Callable) -> dict:
         return _finish(pid, "withdrawn", request_id=rid, setting=key, value=value,
                        reason="you made it stricter again while the card waited")
     try:
-        _voice().set_setting(key, value, approved=True)
+        _owner(key).set_setting(key, value, approved=True)
     except Exception as exc:
         why = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
         return _finish(pid, "failed", request_id=rid, setting=key, value=value,

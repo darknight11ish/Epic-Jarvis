@@ -11,6 +11,7 @@ import android.os.IBinder
 import android.util.Log
 import android.widget.Toast
 import com.jarvis.client.net.ApiResult
+import com.jarvis.client.net.WatchAlong
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -26,7 +27,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -79,9 +82,13 @@ class EventService : Service() {
                 JarvisRuntime.link,
                 JarvisRuntime.activity,
                 JarvisRuntime.pending,
-            ) { link, activity, pending -> Triple(link, activity, pending.size) }
-                .collect { (link, activity, count) ->
-                    startInForeground(link, activity, count)
+                // A video watched together: this notification is the sign of it
+                // while another app (the video's own) is on the screen.
+                JarvisRuntime.watchAlong.map { it?.busy == true }.distinctUntilChanged(),
+            ) { link, activity, pending, video -> Triple(link, activity, pending.size) to video }
+                .collect { (now, video) ->
+                    val (link, activity, count) = now
+                    startInForeground(link, activity, count, video)
                     // The status line is not an alert — it is IMPORTANCE_LOW and
                     // silent by design. Anything actually waiting for a decision
                     // needs its own notification, on its own channel, or the
@@ -106,12 +113,21 @@ class EventService : Service() {
             // 2026-09-26, #4): the service woken only for this goes away
             // again. Otherwise the link is (re)started as before - after the
             // process was reclaimed, that is what keeps approvals arriving.
-            ScheduleNotifier.stopRinging(this, intent.getStringExtra(ScheduleNotifier.EXTRA_TAG))
+            val tag = intent.getStringExtra(ScheduleNotifier.EXTRA_TAG)
+            ScheduleNotifier.stopRinging(this, tag)
             if (stoppedByOwner) {
                 stopSelf()
                 return START_NOT_STICKY
             }
             JarvisRuntime.startStream()
+            // And on the PC, so it is not still waiting there (2026-12-23).
+            tag?.let { tellPc(com.jarvis.client.net.Schedule.jobIdFromTag(it), "stop") }
+            return START_STICKY
+        }
+        if (intent?.action == ACTION_TURN_OFF_JOB) {
+            ScheduleNotifier.stopRinging(this, intent.getStringExtra(ScheduleNotifier.EXTRA_TAG))
+            JarvisRuntime.startStream()
+            tellPc(intent.getStringExtra(ScheduleNotifier.EXTRA_JOB_ID), "pause")
             return START_STICKY
         }
         // Every other start runs the link.
@@ -140,6 +156,16 @@ class EventService : Service() {
             // only makes Atlas do less.
             JarvisRuntime.startStream()
             stopChatbotFromNotification(intent.getStringExtra(ChatbotNotifier.EXTRA_SESSION_ID))
+            return START_STICKY
+        }
+        if (intent?.action == ACTION_WATCH_ALONG_STOP) {
+            // "Stop watching" on this notification while a video is watched
+            // together. Never held on a stale link: it only makes Atlas do less.
+            JarvisRuntime.startStream()
+            scope.launch {
+                val out = JarvisRuntime.watchAlongDo(WatchAlong.stopBody())
+                Toast.makeText(this@EventService, out.said, Toast.LENGTH_SHORT).show()
+            }
             return START_STICKY
         }
         val quoteAction = intent?.action
@@ -213,6 +239,25 @@ class EventService : Service() {
             // Another replaces this notice with the next quote; a Favorite
             // takes the button away by clearing it.
             if (worked && favorite) runCatching { QuoteNotifier.cancel(this@EventService) }
+        }
+    }
+
+    /**
+     * One "stop" or "pause" for the job a notification was about, once the
+     * link is live. A tag that is not a job's (ring my phone) sends nothing.
+     * Only a failure - or turning a repeat off - is said out loud.
+     */
+    private fun tellPc(id: String?, action: String) {
+        if (id == null || !com.jarvis.client.net.Schedule.validId(id)) return
+        scope.launch {
+            awaitLive()
+            val (changed, said) = JarvisRuntime.scheduleAct(id, action)
+            val words = when {
+                !changed -> "Stopped on this phone only. $said"
+                action == "pause" -> "Turned off. You can resume it in Coming up."
+                else -> return@launch
+            }
+            runCatching { Toast.makeText(this@EventService, words, Toast.LENGTH_LONG).show() }
         }
     }
 
@@ -495,7 +540,7 @@ class EventService : Service() {
         stopSelf()
     }
 
-    private fun startInForeground(link: LinkState, activity: Activity, pending: Int) {
+    private fun startInForeground(link: LinkState, activity: Activity, pending: Int, video: Boolean = false) {
         val text = when {
             link != LinkState.CONNECTED -> when (link) {
                 LinkState.RECONNECTING -> "Reconnecting…"
@@ -518,8 +563,11 @@ class EventService : Service() {
                 // Android bridges notifications to a paired device otherwise.
                 .setLocalOnly(!JarvisRuntime.watchNotificationsAllowed())
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(getString(R.string.app_name))
+                .setContentTitle(if (video) WatchAlong.SIGN else getString(R.string.app_name))
                 .setContentText(text)
+                .apply {
+                    if (video) addAction(R.drawable.ic_notification, WatchAlong.STOP, stopVideoIntent())
+                }
                 .setOngoing(true)
                 .setSilent(true)
                 .setShowWhen(false)
@@ -579,6 +627,14 @@ class EventService : Service() {
         }
     }
 
+    private fun stopVideoIntent(): PendingIntent =
+        PendingIntent.getService(
+            this,
+            0,
+            Intent(this, EventService::class.java).setAction(ACTION_WATCH_ALONG_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
     private fun contentIntent(): PendingIntent =
         PendingIntent.getActivity(
             this,
@@ -618,6 +674,8 @@ class EventService : Service() {
      */
     const val ACTION_ANSWER = "com.jarvis.client.ANSWER_REMINDER"
         const val ACTION_STOP_RINGING = "com.jarvis.client.STOP_RINGING"
+        const val ACTION_TURN_OFF_JOB = "com.jarvis.client.TURN_OFF_JOB"
+        const val ACTION_WATCH_ALONG_STOP = "com.jarvis.client.STOP_WATCH_ALONG"
         const val ACTION_CHATBOT_STOP = "com.jarvis.client.STOP_CHATBOT"
 
         /** A finished job's notice's Reply box (ScheduleNotifier.replyAction). */

@@ -584,6 +584,98 @@ def pid_alive(pid) -> bool:
         return False
 
 
+def parent_pids() -> dict:
+    """{pid: parent pid} for the processes running now; {} when it cannot be
+    read. Never raises."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class Entry(ctypes.Structure):
+                _fields_ = [("dwSize", wintypes.DWORD),
+                            ("cntUsage", wintypes.DWORD),
+                            ("th32ProcessID", wintypes.DWORD),
+                            ("th32DefaultHeapID", ctypes.c_size_t),
+                            ("th32ModuleID", wintypes.DWORD),
+                            ("cntThreads", wintypes.DWORD),
+                            ("th32ParentProcessID", wintypes.DWORD),
+                            ("pcPriClassBase", wintypes.LONG),
+                            ("dwFlags", wintypes.DWORD),
+                            ("szExeFile", ctypes.c_wchar * 260)]
+
+            kernel32 = ctypes.WinDLL("kernel32")
+            kernel32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+            kernel32.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD,
+                                                          wintypes.DWORD]
+            for name in ("Process32FirstW", "Process32NextW"):
+                fn = getattr(kernel32, name)
+                fn.restype = wintypes.BOOL
+                fn.argtypes = [wintypes.HANDLE, ctypes.POINTER(Entry)]
+            kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+            snap = kernel32.CreateToolhelp32Snapshot(0x2, 0)   # processes
+            if snap in (None, wintypes.HANDLE(-1).value):
+                return {}
+            try:
+                entry = Entry()
+                entry.dwSize = ctypes.sizeof(Entry)
+                found = {}
+                more = kernel32.Process32FirstW(snap, ctypes.byref(entry))
+                while more:
+                    found[int(entry.th32ProcessID)] = int(entry.th32ParentProcessID)
+                    more = kernel32.Process32NextW(snap, ctypes.byref(entry))
+                return found
+            finally:
+                kernel32.CloseHandle(snap)
+        except Exception:                  # noqa: BLE001 - never a crash
+            return {}
+    found = {}
+    try:
+        for entry in os.listdir("/proc"):
+            if not entry.isdigit():
+                continue
+            try:
+                with open(f"/proc/{entry}/stat", "rb") as handle:
+                    # "pid (name) state ppid ..." - the name may hold spaces.
+                    after = handle.read().rsplit(b")", 1)[1].split()
+                found[int(entry)] = int(after[1])
+            except (OSError, IndexError, ValueError):
+                continue
+    except OSError:
+        return {}
+    return found
+
+
+def is_ancestor(holder, pid=None, *, parents=None) -> bool:
+    """Is `holder` a parent, grandparent, ... of `pid` (this process)?"""
+    table = parent_pids() if parents is None else parents
+    current = os.getpid() if pid is None else int(pid)
+    seen = {current}
+    while True:
+        current = table.get(current)
+        if not current or current in seen:   # the top, unknown, or a loop
+            return False
+        if current == holder:
+            return True
+        seen.add(current)
+
+
+def started_by_lock_holder(lock: dict, *, parents=None, pid=None) -> bool:
+    """True only for the update's OWN child: `LOCK_BYPASS_ENV=1` is set AND the
+    live lock's holder is one of this process's ancestors.
+
+    The variable alone is not enough, on purpose: it is inherited by anything a
+    running update starts and can be set by hand, so a process carrying it must
+    still wait for a lock that some OTHER update holds.
+    """
+    if os.environ.get(LOCK_BYPASS_ENV) != "1":
+        return False
+    holder = (lock or {}).get("pid")
+    if not isinstance(holder, int):
+        return False
+    return is_ancestor(holder, pid, parents=parents)
+
+
 def _lock_blank(path: Path) -> dict:
     return {"path": str(path), "present": False, "valid": False, "stale": False,
             "pid": None, "started_at": None, "updated_at": None,
@@ -793,7 +885,8 @@ def _publish_new_lock(target: Path, data: dict) -> bool:
             pass
 
 
-def acquire_lock(pace: str, *, path=None, now=None, pid=None, alive=None) -> dict:
+def acquire_lock(pace: str, *, path=None, now=None, pid=None, alive=None,
+                 parents=None) -> dict:
     """Take the lock for this update, or refuse when a live one is held.
 
     The take is ATOMIC (S3): the file is published whole and an existing file
@@ -804,6 +897,12 @@ def acquire_lock(pace: str, *, path=None, now=None, pid=None, alive=None) -> dic
     patcher never keeps the next update out. If the folder really cannot be
     written the update still runs with `ok` False and a `why` that says the lock
     is NOT protecting it: a lock nobody enforced is said, never pretended.
+
+    THE ONE EXCEPTION: the lock of the update this run is a part of. The card
+    helper (`backend/jarvis_update.py`) takes the lock and then starts this tool,
+    so this tool must not refuse its own parent. Then `ok` is False (the lock is
+    not ours to refresh or release) and `inherited` is True. See
+    `started_by_lock_holder`.
     """
     target = Path(path) if path is not None else lock_path()
     now = time.time() if now is None else float(now)
@@ -811,6 +910,12 @@ def acquire_lock(pace: str, *, path=None, now=None, pid=None, alive=None) -> dic
     for _attempt in range(LOCK_ACQUIRE_ATTEMPTS):
         current = read_lock(target, now=now, alive=alive)
         if current["valid"]:
+            if started_by_lock_holder(current, parents=parents, pid=owner):
+                return {"ok": False, "inherited": True, "lock": current,
+                        "pid": owner,
+                        "why": f"the update that started this run (pid "
+                               f"{current['pid']}) already holds the update lock, "
+                               "so this run works under it"}
             raise UpdateRefused("update_running", lock_refusal_words(current))
         if current["present"]:
             # A stale lock is replaced, but one remover at a time: unlink, then
@@ -4079,6 +4184,25 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
                         return 1
                     say("The update lock is released, so the supervisor may start the "
                         "new backend while this tool waits.")
+                parent = taken.get("lock") if taken.get("inherited") else None
+                if parent:
+                    # THE PHONE-STARTED UPDATE (measured 2026-12-23): the card
+                    # helper holds the lock in ITS pid, so nothing above was
+                    # released and the desktop refused to start the backend for
+                    # the whole 180 s window. Lift it for the restart only, then
+                    # give it back: the script goes on to the desktop app.
+                    if not release_lock(path=target, pid=parent["pid"]):
+                        say("")
+                        say("NOTE  the update lock held by the update that started "
+                            f"this run could not be removed ({target}), so a restart "
+                            "cannot be proven and is NOT claimed. Start Atlas (or "
+                            "restart the desktop app) once the update has ended.")
+                        return 1
+                    say("The update lock is lifted while the new backend starts.")
+                    try:
+                        return restart_fn(backend, say=say)
+                    finally:
+                        _give_lock_back(target, parent, now=clock(), say=say)
                 return restart_fn(backend, say=say)
             if restart is False:
                 say("")
@@ -4093,6 +4217,18 @@ def update(repo, backend, mode: str, *, requested_workers=None, timings_path=Non
             if not released:
                 say("NOTE  the update lock could not be removed. A later run will "
                     "treat it as stale once this update's process is gone.")
+
+
+def _give_lock_back(target, parent: dict, *, now, say=print) -> None:
+    """Put the parent update's lock back. Never overwrites one taken meanwhile."""
+    data = {"pid": parent["pid"], "started_at": parent["started_at"],
+            "updated_at": now, "pace": str(parent.get("pace") or "")}
+    try:
+        back = _publish_new_lock(Path(target), data)
+    except OSError:
+        back = False
+    if not back:
+        say("NOTE  the update lock could not be put back after the restart.")
 
 
 def _update_locked(repo, backend, mode: str, *, requested_workers,

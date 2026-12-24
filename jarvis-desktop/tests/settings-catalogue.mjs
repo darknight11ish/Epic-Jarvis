@@ -151,11 +151,11 @@ await check("the catalogue is the fixture, row for row and in order", async () =
   }
 });
 
-await check("the fixture says how many rows there are, and it is 38 desktop toggles", async () => {
-  assert.equal(FIX.counts.desktop, 38);
-  assert.equal(FIX.rows.filter((r) => r.owner === "desktop").length, 38);
+await check("the fixture says how many rows there are, and it is 45 desktop toggles", async () => {
+  assert.equal(FIX.counts.desktop, 45);
+  assert.equal(FIX.rows.filter((r) => r.owner === "desktop").length, 45);
   assert.equal(FIX.counts.phone, 3);
-  assert.equal(FIX.counts.all, 41);
+  assert.equal(FIX.counts.all, 48);
   // The number this whole feature was briefed with was wrong once already
   // ("all 19"): the 19 is the count of rows with a BARE `<label class="toggle">`,
   // and the seven rows that also carry a label id were left out of it.
@@ -178,9 +178,16 @@ await check("the fixture says how many rows there are, and it is 38 desktop togg
   const bare = (HTML.match(/^[ \t]*<label class="toggle">[ \t]*$/gm) || []).length;
   // "Hide Atlas from screen capture" (2026-12-03) is bare: 26 to 27, 34 to 35.
   // "Floating progress box" (2026-12-04) is bare: 27 to 28, 35 to 36.
+  // "Match my style" (2026-12-12) is bare: 28 to 29, 36 to 37.
+  // "Read the moment" (the same day) is bare: 29 to 30, 37 to 38.
+  // "Offer to pick up where we left off" (the same day) is bare: 30 to 31, 38 to 39.
+  // "Adjust my wording when I correct it" (the same day) is bare: 31 to 32, 39 to 40.
+  // "Ask how things went" (the same day) is bare too: 32 to 33, 40 to 41.
   // "Keep the progress box on screen when nothing is running" and "Show the
-  // model servers' windows" (2026-12-14) are both bare: 28 to 30, 36 to 38.
-  assert.equal(bare, 30, "the bare-label count moved - re-read the 38 claim");
+  // model servers' windows" (2026-12-14) are both bare: 33 to 35, 41 to 43.
+  // "Look up old pages in the web archive" (2026-12-21) is bare: 35 to 36, 43 to 44.
+  // "Start web search by itself" (2026-12-23) is bare: 36 to 37, 44 to 45.
+  assert.equal(bare, 37, "the bare-label count moved - re-read the 45 claim");
   assert.equal(FIX.counts.desktop, bare + 8);
 });
 
@@ -319,11 +326,14 @@ await check("every row's id, span ids, label, detail and attributes match the pa
 
 /* ── 3. The rows the PC owns keep their words as a FALLBACK only ─────────── */
 
-await check("eleven rows are marked as PC-worded, and they are the right eleven", async () => {
+await check("eighteen rows are marked as PC-worded, and they are the right eighteen", async () => {
   const fallback = FIX.rows.filter((r) => r.fallback).map((r) => r.id);
   assert.deepEqual(fallback, [
-    "sky-show", "voice-one-moment", "voice-heard-sound", "mn-humor", "coach-enabled",
-    "sec-app-lock", "sec-private", "cv-face-switch", "ws-enabled", "ws-ask",
+    "sky-show", "voice-one-moment", "voice-heard-sound", "mn-humor",
+    // "Match my style" (2026-12-12): its detail line is the PC's own words.
+    "mn-match-style", "mn-read-moment", "mn-pick-up", "mn-learn-corrections", "mn-follow-through", "coach-enabled", "sec-app-lock", "sec-private", "cv-face-switch", "ws-enabled", "ws-archive", "ws-ask",
+    // "Start web search by itself" (Docker, 2026-12-23): docker.js paints it.
+    "dk-auto-box",
     // Hands-free mode (2026-11-04): the PC sends the label and the long
     // explanation; this page keeps them as its fallback, word for word.
     "hf-enabled",
@@ -338,7 +348,8 @@ await check("eleven rows are marked as PC-worded, and they are the right eleven"
   //
   // If this fails with 12, someone has re-added one of them. The list is a
   // claim about which rows the PC words, so it is worth being exact about.
-  assert.equal(fallback.length, 11);
+  // THIRTEEN since "Read the moment" (2026-12-12).
+  assert.equal(fallback.length, 18);
   assert.ok(!fallback.includes("spd-accept"));
   assert.ok(!fallback.includes("cv-better-switch"));
 });
@@ -353,15 +364,22 @@ await check("every fallback row still reads its words from the PC, not from here
     "voice-one-moment": "settings.js",
     "voice-heard-sound": "settings.js",
     "mn-humor": "manner-settings.js",
+    "mn-match-style": "manner-settings.js",
+    "mn-read-moment": "manner-settings.js",
+    "mn-pick-up": "manner-settings.js",
+    "mn-learn-corrections": "manner-settings.js",
+    "mn-follow-through": "manner-settings.js",
     "coach-enabled": "prompt-coach-settings.js",
     "sec-app-lock": "settings.js",
     "sec-private": "settings.js",
     "cv-face-switch": "voice-panel.js",
     "ws-enabled": "web-search-settings.js",
+    "ws-archive": "web-search-settings.js",
     "ws-ask": "web-search-settings.js",
     // Hands-free mode (2026-11-04): the PC sends `label` and `detail` on
     // GET /api/handsfree and this module paints both spans.
     "hf-enabled": "handsfree-settings.js",
+    "dk-auto-box": "docker.js",
   };
   for (const c of FIX.rows.filter((r) => r.fallback)) {
     const file = sources[c.id];

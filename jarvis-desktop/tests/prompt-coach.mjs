@@ -54,8 +54,6 @@ const VIEW = {
   button: "Coach this",
   send_mine: "Send mine",
   send_suggestion: "Send the suggestion",
-  targets: ["local", "openai_api", "gemini_web"],
-  stale_days: 180,
   settings: [
     {
       key: "speaks_up",
@@ -112,9 +110,6 @@ await check("the PC's rows survive, in the PC's order, in the PC's words", async
   assert.deepEqual(v.groups[0].choices.map((c) => c.value), ["any", "weak"]);
   assert.equal(v.groups[0].choices[1].name, "Only when the prompt is weak");
   assert.equal(v.groups[0].value, "any");
-  // The AIs it knows about, and the number behind "may be out of date".
-  assert.deepEqual(v.targets, ["local", "openai_api", "gemini_web"]);
-  assert.equal(v.staleDays, 180);
 });
 
 await check("an older PC draws no pickers, and still works", async () => {
@@ -124,7 +119,6 @@ await check("an older PC draws no pickers, and still works", async () => {
   });
   assert.equal(old.available, true);
   assert.deepEqual(old.groups, [], "no settings list: the switch alone, as before");
-  assert.deepEqual(old.targets, []);
   const gone = readPromptCoach({ available: false, why: "run apply-patches.ps1 on the PC." });
   assert.equal(gone.available, false);
   assert.deepEqual(gone.groups, []);

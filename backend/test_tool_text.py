@@ -321,7 +321,14 @@ PER_TOOL_EXCEPT = {"browser_control": 600, "control_phone": 540,
                    # and how those are going; jarvis_transcripts.py). Measured 639:
                    # two action names, one description line and a longer `path` hint.
                    # Paid only on a turn that opens the `documents` group.
-                   "my_files": 645,
+                   # RAISED 645 -> 680 on 2026-12-12 (step 3 of the same plan),
+                   # for `name_speakers`: one action name and one description line
+                   # with an example ("Speaker 1 = Grandma"). Measured 672.
+                   # RAISED 680 -> 710 the same day (step 4), for
+                   # `clean_transcript`: one action name and one line. Measured 703.
+                   # RAISED 710 -> 740 the same day (step 5), for `make_book`: one
+                   # action name and one line. Measured 732.
+                   "my_files": 740,
                    # set_reminder (2026-11-09, wave 13): the parameter text now
                    # carries the rule that fixed the owner's live bug - the
                    # whole sentence became the reminder's title - so it says the

@@ -44,6 +44,7 @@ on:
       - ".github/workflows/jarvis-client.yml"
       - "tools/check_apk_reflective_keeps.py"
       - "tools/check_apk_16kb.py"
+      - "tools/check_apk_abi_split.py"
       - "scripts/install-android-emulator.sh"
       - "VERSION"
 
@@ -287,7 +288,9 @@ jobs:
           set -uo pipefail
           set -o pipefail
           chmod +x ./gradlew
-          if ! ./gradlew assembleRelease --stacktrace 2>&1 | tee release.log; then
+          # One APK per ABI from one R8 run: the arm64 one is published, the
+          # x86_64 one is what the emulator in the smoke job can start.
+          if ! ./gradlew assembleRelease -Pjarvis.abiSplits=true --stacktrace 2>&1 | tee release.log; then
             echo "::group::Why R8 refused"
             # R8's own complaints, which are not Kotlin diagnostics and do not
             # look like them. A missing keep rule shows up here as a warning
@@ -298,8 +301,8 @@ jobs:
           fi
           echo "::group::Size"
           debug=$(find app/build/outputs/apk/debug -name '*.apk' | head -1)
-          rel=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
-          for f in "$debug" "$rel"; do
+          rel=$(find app/build/outputs/apk/release -name '*.apk' | sort)
+          for f in "$debug" $rel; do
             [ -n "$f" ] && [ -e "$f" ] && printf '%10s  %s\n' "$(du -h "$f" | cut -f1)" "$f"
           done
           echo "::endgroup::"
@@ -322,11 +325,20 @@ jobs:
       # needs by name are still there. Read-only, no SDK, no device, under a
       # second. On a failure it names the class and says "reflective
       # instantiation hole - see proguard-rules.pro".
+      # The emulator starts the x86_64 APK and the phone gets the arm64 one, so
+      # the two must be the same app: same dex, same resources, same list of
+      # native libraries, and each holding its own ABI only.
+      - name: Check the two release APKs differ in native libraries only
+        run: |
+          python3 ../tools/check_apk_abi_split.py \
+            app/build/outputs/apk/release/app-arm64-v8a-release.apk \
+            app/build/outputs/apk/release/app-x86_64-release.apk
+
       - name: Check R8 kept the classes the app creates by name
         run: |
           set -uo pipefail
           if ! python3 ../tools/check_apk_reflective_keeps.py \
-                 app/build/outputs/apk/release/app-release.apk; then
+                 app/build/outputs/apk/release/app-arm64-v8a-release.apk; then
             echo "::error::The release dex is missing a class or constructor that Atlas creates by name at runtime. See the FAIL lines above and jarvis-client/app/proguard-rules.pro. This is the shape of the 2026-10-27 widget failure: R8 strips what only reflection calls, the build stays green, and a feature is silently dead on the phone."
             exit 1
           fi
@@ -354,7 +366,10 @@ jobs:
       # Read-only: it opens the APK and parses ELF headers in Python. It does
       # not touch the signing key or the artifact.
       - name: Check the native libraries load on 16 KB page devices
-        run: python3 ../tools/check_apk_16kb.py app/build/outputs/apk/release/app-release.apk
+        run: |
+          for abi in arm64-v8a x86_64; do
+            python3 ../tools/check_apk_16kb.py --abi="$abi" "app/build/outputs/apk/release/app-$abi-release.apk"
+          done
 
       # The certificate inside the APK, compared with the certificate in the
       # key CI restored above. If they differ, the APK was signed with
@@ -370,12 +385,14 @@ jobs:
         id: signing
         run: |
           set -euo pipefail
-          apk=app/build/outputs/apk/release/app-release.apk
+          apks="app/build/outputs/apk/release/app-arm64-v8a-release.apk app/build/outputs/apk/release/app-x86_64-release.apk"
           ks="$GITHUB_WORKSPACE/keystore/debug.keystore"
-          if [ ! -e "$apk" ]; then
-            echo "::error::$apk is missing, so there is nothing to check."
-            exit 1
-          fi
+          for apk in $apks; do
+            if [ ! -e "$apk" ]; then
+              echo "::error::$apk is missing, so there is nothing to check."
+              exit 1
+            fi
+          done
           if [ ! -e "$ks" ]; then
             echo "::error::$ks is missing. The restore step should have stopped the job already."
             exit 1
@@ -395,40 +412,46 @@ jobs:
           want=$(keytool -list -v -keystore "$ks" -storepass android -alias androiddebugkey \
                  | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | awk 'NR == 1' \
                  | tr -d ':[:space:]' | tr 'A-F' 'a-f')
-          certs=$("$apksigner" verify --print-certs "$apk")
-          printf '%s\n' "$certs"
-          # Older apksigner prints "Signer #1 certificate SHA-256 digest: ...", newer
-          # (build-tools 37) prints "V2 Signer: certificate SHA-256 digest: ...",
-          # once per signing scheme. So count DIFFERENT digests, whatever the prefix.
-          digests=$(printf '%s\n' "$certs" \
-                | sed -n 's/^.*[Ss]igner.*certificate SHA-256 digest:[[:space:]]*//p' \
-                | tr -d ' \t\r' | tr 'A-F' 'a-f' | grep . | sort -u) || true
-          signers=$(printf '%s\n' "$digests" | grep -c .) || true
-          got=$(printf '%s\n' "$digests" | awk 'NR == 1')
+          for apk in $apks; do
+            certs=$("$apksigner" verify --print-certs "$apk")
+            printf '%s\n' "$certs"
+            # Older apksigner prints "Signer #1 certificate SHA-256 digest: ...", newer
+            # (build-tools 37) prints "V2 Signer: certificate SHA-256 digest: ...",
+            # once per signing scheme. So count DIFFERENT digests, whatever the prefix.
+            digests=$(printf '%s\n' "$certs" \
+                  | sed -n 's/^.*[Ss]igner.*certificate SHA-256 digest:[[:space:]]*//p' \
+                  | tr -d ' \t\r' | tr 'A-F' 'a-f' | grep . | sort -u) || true
+            signers=$(printf '%s\n' "$digests" | grep -c .) || true
+            got=$(printf '%s\n' "$digests" | awk 'NR == 1')
 
-          echo "Key CI restored: ${want:-?}"
-          echo "APK is signed:   ${got:-?}"
-          if [ "${#want}" -ne 64 ]; then
-            echo "::error::Could not read a SHA-256 fingerprint from the restored keystore."
-            exit 1
-          fi
-          if [ "$signers" != "1" ]; then
-            echo "::error::Expected exactly one signer in the APK, found ${signers:-0}."
-            exit 1
-          fi
-          if [ "$got" != "$want" ]; then
-            echo "::error::The release APK is NOT signed with the project key. Not publishing it."
-            exit 1
-          fi
+            echo "Key CI restored: ${want:-?}"
+            echo "APK is signed:   ${got:-?}"
+            if [ "${#want}" -ne 64 ]; then
+              echo "::error::Could not read a SHA-256 fingerprint from the restored keystore."
+              exit 1
+            fi
+            if [ "$signers" != "1" ]; then
+              echo "::error::Expected exactly one signer in the APK, found ${signers:-0}."
+              exit 1
+            fi
+            if [ "$got" != "$want" ]; then
+              echo "::error::The release APK is NOT signed with the project key. Not publishing it."
+              exit 1
+            fi
+          done
           echo "sha256=$want" >> "$GITHUB_OUTPUT"
-          echo "The release APK is signed with the project key."
+          echo "Both release APKs are signed with the project key."
 
       # Kept 30 days. It is what the smoke job installs and publishes, and it
       # is the fallback if publishing to the release fails. Not debuggable.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jarvis-client-release-apk
-          path: jarvis-client/app/build/outputs/apk/release/app-release.apk
+          # Both files share a folder, so they download as
+          # jarvis-client/signed/app-<abi>-release.apk.
+          path: |
+            jarvis-client/app/build/outputs/apk/release/app-arm64-v8a-release.apk
+            jarvis-client/app/build/outputs/apk/release/app-x86_64-release.apk
           if-no-files-found: error
           # The published APK on client-latest is permanent; this run copy is
           # debug fallback only, so keep a week (package-efficiency ruling,
@@ -534,8 +557,8 @@ jobs:
             exit 1
           fi
 
-      # The one signed release build, made by the build job. Lands at
-      # jarvis-client/signed/app-release.apk.
+      # The one signed release build, made by the build job: two APKs under
+      # jarvis-client/signed/, one per ABI, from the same R8 run.
       - name: Fetch the signed release APK from the build job
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -719,6 +742,21 @@ jobs:
             suite_ok=1
             run_suite || suite_ok=0
           fi
+          # A download server refusing us is not a test result. Gradle fetches
+          # the device-test tooling only when connectedDebugAndroidTest starts,
+          # and on 2026-12-22 Maven Central answered one of those files with 429
+          # ("too many requests"): the build failed in 5 seconds, no test ran,
+          # and no phone build was published. Only that case is retried - twice,
+          # with a wait - and a failing TEST is still never retried.
+          for wait in 60 180; do
+            if [ "$suite_ok" = 0 ] && ! emulator_gone \
+              && grep -qE "Could not (GET|HEAD) .*status code (429|5[0-9]{2})" smoke.log; then
+              echo "::warning::A download was refused (429 or a server error) before the tests could run. Trying again in ${wait}s."
+              sleep "$wait"
+              suite_ok=1
+              run_suite || suite_ok=0
+            fi
+          done
           if [ "$suite_ok" = 0 ]; then
             kill "$LOGCAT" 2>/dev/null || true
             # Ordered noisiest-first, so the thing worth reading is LAST.
@@ -869,9 +907,10 @@ jobs:
           # signatures. It does not walk every screen. A keep rule missing for
           # something only reachable three taps in would still get through.
           echo "::group::The release build on the device"
-          # The file downloaded from the build job - the same bytes that are
-          # published below, never a rebuild.
-          rel=signed/app-release.apk
+          # The x86_64 APK from the build job - never a rebuild. The published
+          # one is its arm64 twin, which this emulator cannot run; the build
+          # job checked that the two differ in native libraries only.
+          rel=signed/app-x86_64-release.apk
           if [ ! -e "$rel" ]; then
             echo "::error::The release APK from the build job is missing, so there is nothing to smoke or publish."
             find . -name '*.apk' -not -path './app/build/*' 2>/dev/null || true
@@ -1056,8 +1095,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # The RELEASE apk from the build job, which the step above has just
-      # started on a real device. Named exactly, not found by pattern: the
+      # The arm64 RELEASE apk from the build job, whose x86_64 twin the step
+      # above has just started on a device. Named exactly, not found by pattern: the
       # debug build and the androidTest build are both sitting in this tree
       # too, and picking the wrong one would publish a debuggable APK under
       # release notes saying otherwise.
@@ -1065,11 +1104,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          if [ ! -e signed/app-release.apk ]; then
+          if [ ! -e signed/app-arm64-v8a-release.apk ]; then
             echo "::error::No release APK to publish."
             exit 1
           fi
-          cp signed/app-release.apk artifacts/app-release.apk
+          cp signed/app-arm64-v8a-release.apk artifacts/app-release.apk
           ls -lh artifacts
 
       # Right before publishing: the certificate in the file about to be
@@ -1177,6 +1216,17 @@ jobs:
           fi
           echo "Manifest names this exact APK: $version ($version_code), $size_bytes bytes."
 
+          # Every change note with the time it reached main, so a phone that
+          # skipped several builds lists all it is missing (ReleaseNotes.kt).
+          # A failure here must not stop the app being published.
+          notes_file=client-changes.json
+          extra=()
+          if python3 tools/gen_client_changes.py --out "jarvis-client/artifacts/$notes_file"; then
+            extra=("jarvis-client/artifacts/$notes_file")
+          else
+            echo "::warning::Could not write $notes_file; the phone will show the release page's short list."
+          fi
+
           # The signing certificate's SHA-256 in the same lowercase 64-hex,
           # no-colons form the app itself pins (UpdateCheck.SIGNER_SHA256) and
           # its About card shows. The step before this one already proved the
@@ -1219,7 +1269,12 @@ jobs:
           else
             range="$GITHUB_SHA"
           fi
-          changes=$(git log --no-merges --pretty=format:'- %s' "$range" 2>/dev/null | head -c 4000 || true)
+          # The plain-words notes under changelog.d/ first; commit subjects only
+          # when this build added none.
+          changes=$(python3 tools/gen_client_changes.py --rev "$range" --markdown 2>/dev/null | head -c 4000 || true)
+          if [ -z "$changes" ]; then
+            changes=$(git log --no-merges --pretty=format:'- %s' "$range" 2>/dev/null | head -c 4000 || true)
+          fi
           if [ -z "$changes" ]; then
             changes="(No commit subjects to list for this build.)"
           fi
@@ -1253,7 +1308,7 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             # The APK and its manifest go up together, so the release never
             # offers a build whose checksum has not been published yet.
-            gh release upload "$TAG" "jarvis-client/artifacts/$apk" "jarvis-client/artifacts/$manifest" --clobber
+            gh release upload "$TAG" "jarvis-client/artifacts/$apk" "jarvis-client/artifacts/$manifest" "${extra[@]}" --clobber
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" \
               -f sha="$GITHUB_SHA" -F force=true >/dev/null
             # The rolling release's targetCommitish must name this build too
@@ -1266,14 +1321,14 @@ jobs:
               -f target_commitish="$GITHUB_SHA" >/dev/null
             gh release edit "$TAG" --prerelease --title "$title" --notes "$notes"
             gh release view "$TAG" --json assets --jq '.assets[].name' | while IFS= read -r old; do
-              # Keep the new APK and its manifest; everything else on the
+              # Keep the new APK, its manifest and the notes; everything else on the
               # rolling release is the previous build and goes.
-              if [ "$old" != "$apk" ] && [ "$old" != "$manifest" ]; then
+              if [ "$old" != "$apk" ] && [ "$old" != "$manifest" ] && [ "$old" != "$notes_file" ]; then
                 gh release delete-asset "$TAG" "$old" --yes
               fi
             done
           else
-            gh release create "$TAG" "jarvis-client/artifacts/$apk" "jarvis-client/artifacts/$manifest" \
+            gh release create "$TAG" "jarvis-client/artifacts/$apk" "jarvis-client/artifacts/$manifest" "${extra[@]}" \
               --prerelease \
               --target "$GITHUB_SHA" \
               --title "$title" \

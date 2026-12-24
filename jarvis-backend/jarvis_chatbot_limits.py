@@ -279,6 +279,9 @@ def _service_row(api, pid: str, data: dict, *, here: bool) -> dict:
         "ready": api.ready_for(pid),
         "cap": api.cap_words(p),
         "price_page": p.price_page,
+        # 2026-12-12: what the company's own terms say happens to what you
+        # send ("" when this project has not read them).
+        "privacy": getattr(p, "privacy", ""),
         "price": _price_row(api, pid, model, data) if model else None,
         "can_change": bool(here),
     }

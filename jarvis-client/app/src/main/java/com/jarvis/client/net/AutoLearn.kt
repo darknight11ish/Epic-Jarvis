@@ -63,6 +63,12 @@ object AutoLearn {
     const val LIST_PATH = "/api/memory/auto"
     const val FORGET_PATH = "/api/memory/forget"
 
+    /** Rewording one fact: the new words replace it, the old are kept as history. */
+    const val EDIT_PATH = "/api/memory/edit"
+
+    fun editBody(id: Long, text: String): String =
+        "{\"id\":$id,\"text\":${kotlinx.serialization.json.JsonPrimitive(text)}}"
+
     /** The event the PC rings once per batch of facts saved without a card. */
     const val EVENT = "memory_saved"
 
@@ -430,6 +436,8 @@ object AutoLearn {
         val said: String? = null,
         /** 2026-12-13: "Don't bring this up" was tapped on it ([KeptQuiet]). */
         val quiet: Boolean = false,
+        /** 2026-12-22: the fact this one corrected at once, or null. */
+        val replaced: MemoryFeedback.Replaced? = null,
     ) {
         /** Said aloud to Atlas (a verified voice turn), not typed. */
         val aloud: Boolean get() = provenance == Provenance.VOICE
@@ -482,6 +490,7 @@ object AutoLearn {
                 reworded = o.flag("reworded") == true,
                 said = o.str("said")?.trim()?.takeIf { it.isNotEmpty() },
                 quiet = o.flag("quiet") == true,
+                replaced = MemoryFeedback.replaced(o["replaced"]),
             )
         }
         return Page(

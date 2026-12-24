@@ -79,6 +79,12 @@ object Quiz {
     // Word for word the contract's line for a PC that sends no "mode" (C2).
     const val OLD_PC = "Your PC's Atlas does not have Spanish practice yet - run apply-patches.ps1 on the PC."
     const val KEEP_OPEN = "Keep these questions"
+    /** Above the ticks of a video's quiz (2026-12-23). */
+    const val KEEP_VIDEO_NOTE = "These questions come from a video's captions, which can be wrong. " +
+        "Check each one before you keep it."
+
+    /** Whether a quiz's questions may be kept: the owner's own text, or a video's captions. */
+    fun canKeep(q: Session?): Boolean = q != null && (q.provenance != "outside" || q.source == "youtube")
     const val KEEP_DO = "Keep and finish"
     const val CANCEL = "Cancel"
     const val KEEP_HINT = "Type the answer in your own words"

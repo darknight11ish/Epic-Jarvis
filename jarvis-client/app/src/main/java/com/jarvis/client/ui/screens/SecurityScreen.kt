@@ -249,6 +249,29 @@ fun SecurityScreen(
                 LookSection(security, busy, onChange)
             }
 
+            // The headphone button (the owner, 2026-12-22): off by default,
+            // and turning it on asks for the fingerprint or PIN.
+            item(key = "headset-live") {
+                Section("Headphone button") {
+                    Plate {
+                        SwitchRow(
+                            title = com.jarvis.client.voice.HeadsetStart.TITLE,
+                            big = true,
+                            detail = com.jarvis.client.voice.HeadsetStart.DETAIL,
+                            checked = security.headsetStartsLive,
+                            enabled = !busy,
+                            onChange = { onChange(security.copy(headsetStartsLive = it)) },
+                        )
+                        Gap(6)
+                        Text(
+                            com.jarvis.client.voice.HeadsetStart.APP_LOCK_NOTE,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = chrome.textLo,
+                        )
+                    }
+                }
+            }
+
             item(key = "method") {
                 Section("What counts as you") {
                     Plate {

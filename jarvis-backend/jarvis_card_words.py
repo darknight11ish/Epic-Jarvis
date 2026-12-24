@@ -54,6 +54,8 @@ Standard library only. No I/O.
 """
 from __future__ import annotations
 
+import json
+
 import re
 
 #: What Atlas wants to do, finishing the sentence "Atlas wants to ...".
@@ -89,6 +91,14 @@ TITLES = {
     "control_phone": "tap and type on your phone",
     "run_plan": "run the safe steps of an approved plan",
     "control_browser": "work a web page for you in a browser",
+    # Trust levels for the phone (2026-12-12): not gate actions - two lines of
+    # [autonomy.tiers] the agent reads - but each is a row and a switch on the
+    # "What asks first" page, so each needs its plain title.
+    "phone_everyday": "open an app you named, or press a media key, on your phone",
+    "phone_screen_read": "read the screen of a phone app you named",
+    "computer_read_named": "read a window you named on this PC",
+    "browser_read_named": "open and read a website you named",
+    "app_notes": "remember how to use an app on your phone",
     "spend_money": "spend money",
     "post_to_external_service": "post to an outside service",
     "open_public_tunnel": "open this PC to the internet",
@@ -143,6 +153,19 @@ TITLES = {
     # jarvis_cloud_review.py (2026-12-18): ONE card per bounded cloud review of
     # a complex or risky change; the card shows every byte sent, findings only.
     "cloud_review": "send a redacted change to DeepSeek for one review",
+    # jarvis_skill_import.py (2026-12-19): ONE card before this PC downloads ONE
+    # named skill from ClawHub or the official Hermes skills to scan it.
+    "skill_market_fetch": "download one skill from an outside market to check it",
+    # jarvis_model_disk.py (2026-12-21): ONE card naming every model it deletes.
+    "remove_model": "remove a model from this PC",
+    # jarvis_ollama_update.py (2026-12-21): ONE card per update.
+    "update_ollama": "update Ollama, the program that runs your local models",
+    # jarvis_live_gemini.py (2026-12-19): ONE card before Gemini's free Live
+    # voice hears a Live session; the card says what goes and to whom.
+    "live_cloud_voice": "send what you say in this Live session to Google's Gemini",
+    # jarvis_live_cloud_tools.py (2026-12-19): ONE card per tool result that
+    # would go to Live's free cloud brain; the card shows exactly that text.
+    "live_cloud_tool_result": "send one tool's result to Live's free cloud brain",
     "stop_asking_before_every_web_search": "stop asking before every web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -170,8 +193,17 @@ TITLES = {
     # "page_read" above: that one is the watch's per-look fetch.
     "read_web_page": "read a web page out loud",
     "job_page_read": "read one job page to check it",
+    # jarvis_webarchive.py: ONE card per old copy looked up.
+    "web_archive": "look up an old web page copy",
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
+    "overnight_research": "search the web tonight for one question",
+    "helpers_start": "start mini agents on one long job",
+    "helpers_start_web": "start mini agents and search the web",
+    "helpers_read": "read web pages for your mini agents",
+    "payments_enable": "allow a way to pay, or raise the cap",
+    "purchase_page_read": "read a shop page to get a purchase ready",
+    "purchase_approve": "approve one purchase",
     # jarvis_readpages.py (2026-12-02): ONE card for up to three pages a search
     # found, then each page's words are read.
     "read_web_pages": "read up to three web pages",
@@ -218,6 +250,8 @@ TITLES = {
     # card in one chat. Its own title, because it is a loosening in the same
     # family as change_approval_policy, not a single tool being offered.
     "github_mode": "turn on full GitHub mode",
+    "github_plan": "approve all the GitHub writes for one job",
+    "github_trusted_mode": "trust Atlas with GitHub for one hour",
     "github_search_run": "search GitHub",
     "github_search_run_authenticated": "search GitHub signed in as you",
     "check_records": "check repository records before a push",
@@ -226,6 +260,7 @@ TITLES = {
     "browse_model_catalog": "look up AI models online",
     "download_model": "download an AI model",
     "model_compare_run": "compare your AI models on this PC",
+    "model_test_run": "test one AI model: speed, a quiz and tools",
     # Locking or unlocking one of the private files on this PC (2026-12-11).
     "lock_private_file": "lock or unlock one of your private files",
     "switch_model": "switch to a different AI model",
@@ -239,6 +274,7 @@ TITLES = {
     # approval card to pin it, immediate to go back to leaving it to Ollama.
     "chat_card_pin": "pin everyday chat to one graphics card",
     "screen_picture_enable": "let it read pictures of your screen (slow, uses your main chip)",
+    "screen_history_on": "keep a searchable history of the words on your screen",
     "obscura_enable": "read web pages with a browser that has no window (Obscura)",
     "browser_form_submit": "send a form you were shown on a website",
     "big_model_enable": "start the big model for background jobs",
@@ -270,6 +306,7 @@ TITLES = {
     # 2026-11-02: "Save facts even when Atlas had to reword them" - the ONE
     # check it relaxes is "not in your own words", and the card says so.
     "learning_paraphrase_enable": "save facts in Atlas's own words",
+    "learning_suggestions_enable": "count sent suggestions as your words",
     "history_enable": "keep your chat history",
     "memory_manage": "change what it remembers",
     # jarvis_topics.py (2026-09-30): turning a private topic back on, and the
@@ -325,6 +362,7 @@ TITLES = {
     # "ask" on a fresh install (unknown_action_tier), so it needs a phrase too.
     "docker_service_start": "start one of the containers it uses on this PC",
     "docker_service_stop": "stop one of the containers it uses on this PC",
+    "docker_autostart_on": "start web search by itself when it is needed",
     # --- backups
     "restore_backup": "restore from a backup, replacing what it knows now",
     # --- devices (jarvis_devices.py, docs/PAIRING-DESIGN.md, 2026-09-28)
@@ -389,6 +427,12 @@ TITLES = {
     # file written - pictures into one PDF, or one picture into another format.
     "convert_images": "make a PDF from pictures, or change a picture's format",
     # --- helpers and anything else a tool asks for
+    # A saved website login, the first time it is used on its site
+    # (jarvis_web_tasks.py part 2, 2026-12-20). ONE card per site, ever.
+    "use_site_login": "type the login you saved for a website",
+    # Paying with a card the website saved (jarvis_web_tasks.py part 5,
+    # 2026-12-20). ONE card per payment, showing the total.
+    "browser_pay_saved_card": "pay on a website with the card it saved",
     "agent_spawn": "start a helper task",
     "agent_kill": "stop a helper task",
     "execute_pending_actions": "run actions it has lined up",
@@ -403,7 +447,7 @@ TITLES = {
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
     # say only that kind of thing - never a transcript, a name or a path.
-    "record_call": "record a call",
+    "record_call": "record a call or a meeting",
     # --- deleting one recorded call (jarvis_call_notes.py, 2026-11-05; the
     # privacy audit's D4). ONE card, ON THE PC, for removing that recording's
     # audio, transcript and receipt; its full words say the Obsidian note stays
@@ -429,6 +473,8 @@ TITLES = {
     # in Credential Manager. The title is spoken and drawn on a lock screen, so
     # it names the account, never the provider's product name.
     "connect_mail": "connect your mail account",
+    # An account connected from the phone, signed with its fingerprint.
+    "connect_account": "connect an account",
     # The price and flight radar's ONE switch (2026-11-27): one card to turn it
     # on, instant to turn it off.
     "price_radar_enable": "turn on the price radar",
@@ -444,6 +490,12 @@ TITLES = {
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
+    # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
+    "transcript_speaker_names": "give names to the speakers in a transcript",
+    # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
+    "transcript_clean_write": "make a clean copy of a transcript",
+    # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
+    "family_book_write": "make a Word draft of a book from transcripts",
 }
 
 #: The SHORT words on a card, keyed on the same action names as TITLES - what
@@ -492,6 +544,11 @@ SUMMARY = {
     "control_phone": "tap and type on your phone",
     "run_plan": "run the safe steps of a plan",
     "control_browser": "work a web page in a browser",
+    "phone_everyday": "open a named app or press a media key",
+    "phone_screen_read": "read a named app's screen",
+    "computer_read_named": "read a window you named",
+    "browser_read_named": "read a website you named",
+    "app_notes": "remember how to use an app",
     "spend_money": "pay for something with your money",
     "post_to_external_service": "post to an outside service",
     "open_public_tunnel": "open this PC to the internet",
@@ -515,6 +572,11 @@ SUMMARY = {
     "youtube_captions_read": "read a YouTube video's captions",
     "quiz_cloud_grade": "send a quiz to a cloud service",
     "cloud_review": "review a change with DeepSeek",
+    "skill_market_fetch": "download a skill to check it",
+    "remove_model": "remove a model",
+    "update_ollama": "update the Ollama program",
+    "live_cloud_voice": "use Gemini's voice for this Live session",
+    "live_cloud_tool_result": "send a tool's result to the cloud",
     "stop_asking_before_every_web_search": "stop asking before each web search",
     "web_search_enable": "turn web search back on",
     # --- notes
@@ -541,7 +603,15 @@ SUMMARY = {
     "job_page_read": "read one job page to check it",
     "deep_research_search": "search the web for a research report",
     "deep_research_read": "read web pages for a research report",
+    "overnight_research": "search the web tonight for one question",
+    "helpers_start": "start mini agents on one long job",
+    "helpers_start_web": "start mini agents and search the web",
+    "helpers_read": "read web pages for your mini agents",
+    "payments_enable": "allow a way to pay, or raise the cap",
+    "purchase_page_read": "read a shop page to get a purchase ready",
+    "purchase_approve": "approve one purchase",
     "read_web_pages": "read up to three web pages",
+    "web_archive": "look up an old web page copy",
     # The product check (2026-11-04) - its own short summary, the same words
     # as its title: one Amazon product page, read-only, in the owner's browser.
     "product_check": "read a product page in your own browser",
@@ -567,6 +637,8 @@ SUMMARY = {
     # Full GitHub mode: the short line. It says "mode", not "enable", because
     # what the card turns on is a switch over several abilities.
     "github_mode": "turn on full GitHub mode",
+    "github_plan": "approve all the GitHub writes for one job",
+    "github_trusted_mode": "trust Atlas with GitHub for one hour",
     "github_search_run": "search GitHub",
     "github_search_run_authenticated": "search GitHub signed in as you",
     "check_records": "check repository records before a push",
@@ -575,6 +647,7 @@ SUMMARY = {
     "browse_model_catalog": "look up AI models online",
     "download_model": "download an AI model",
     "model_compare_run": "compare your AI models on this PC",
+    "model_test_run": "test one AI model: speed, a quiz and tools",
     # Locking or unlocking one of the private files on this PC (2026-12-11).
     "lock_private_file": "lock or unlock one of your private files",
     "switch_model": "switch to a different AI model",
@@ -586,6 +659,7 @@ SUMMARY = {
     "second_card_third_assign": "move a second-card feature to a third card",
     "chat_card_pin": "pin everyday chat to one graphics card",
     "screen_picture_enable": "let it read pictures of your screen",
+    "screen_history_on": "keep the words on your screen, searchable",
     "obscura_enable": "read web pages with a windowless browser",
     "browser_form_submit": "send a form you were shown",
     "big_model_enable": "start the big model for background jobs",
@@ -612,6 +686,7 @@ SUMMARY = {
     "learning_auto_enable": "turn on automatic learning",
     "learning_sensitive_enable": "learn sensitive topics automatically",
     "learning_paraphrase_enable": "save facts even in Atlas's own words",
+    "learning_suggestions_enable": "count sent suggestions as your own words",
     "history_enable": "keep your chat history",
     "memory_manage": "change what it remembers",
     "topic_loosen": "turn a private topic back on",
@@ -639,6 +714,7 @@ SUMMARY = {
     # --- Docker (jarvis_docker.py): Atlas's OWN containers, never the owner's
     "docker_service_start": "start one of its containers",
     "docker_service_stop": "stop one of its containers",
+    "docker_autostart_on": "start web search by itself",
     # --- its own code (2026-10-26): one card, both halves, then a restart
     "desktop_update": "update Atlas, then restart it",
     # --- backups
@@ -684,6 +760,8 @@ SUMMARY = {
     # jarvis_history_purge.py (2026-11-04): the same act for a whole range.
     "history_purge": "delete old chats by date",
     # --- helpers and anything else a tool asks for
+    "use_site_login": "type your saved login, only on that website",
+    "browser_pay_saved_card": "pay with the website's saved card",
     "agent_spawn": "start a helper task",
     "agent_kill": "stop a helper task",
     "execute_pending_actions": "run actions it has lined up",
@@ -696,7 +774,7 @@ SUMMARY = {
     # ONE card when the owner's own keyword starts a recording: the phone
     # records through its microphone with the call on speaker, and the words
     # say only that kind of thing - never a transcript, a name or a path.
-    "record_call": "record a call",
+    "record_call": "record a call or a meeting",
     # --- deleting one recorded call (jarvis_call_notes.py, 2026-11-05; the
     # privacy audit's D4). ONE card, ON THE PC, for removing that recording's
     # audio, transcript and receipt; its full words say the Obsidian note stays
@@ -713,6 +791,8 @@ SUMMARY = {
     # glance - the full card says the value goes to Credential Manager and that
     # the one test reads only a count.
     "connect_mail": "connect your mail account",
+    # An account connected from the phone, signed with its fingerprint.
+    "connect_account": "connect an account",
     # The price and flight radar's ONE switch (2026-11-27): one card to turn it
     # on, instant to turn it off.
     "price_radar_enable": "turn on the price radar",
@@ -728,6 +808,12 @@ SUMMARY = {
     # Atlas's trash bin (2026-12-13).
     "trash_delete_for_good": "delete things in Atlas's trash for good",
     "trash_keep_shorter": "keep things in Atlas's trash for less time",
+    # Naming the speakers in a transcript Atlas made (2026-12-12, step 3).
+    "transcript_speaker_names": "give names to the speakers in a transcript",
+    # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
+    "transcript_clean_write": "make a clean copy of a transcript",
+    # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
+    "family_book_write": "make a Word draft of a book from transcripts",
 }
 
 #: The most words a summary may be. Long enough for the honest ones above
@@ -835,7 +921,7 @@ PLUGIN_START = 'start the plug-in program "{name}"'
 PLUGIN_USE = 'use a tool from the plug-in program "{name}"'
 
 #: The small label above the title, on every screen.
-KICKER = "Needs your OK"
+KICKER = "Needs your yes"
 
 #: The two buttons, left to right, on every screen: Deny on the left,
 #: Approve on the right. Why this order (docs/ARCHITECTURE.md §3): Android's
@@ -1008,6 +1094,29 @@ def _short_enough(words: str) -> bool:
     longer than this on purpose, and fall through to the card's first sentence
     instead."""
     return len(str(words or "").split()) <= SUMMARY_MAX_WORDS
+
+
+#: A model's name as Ollama writes it: no spaces, so no sentence can ride in it.
+_MODEL_REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}")
+
+
+def name_the_model(item, notice: dict) -> dict:
+    """`notice` with the new model's name in the title and the short line, for
+    the switch card only (the owner's choice, 2026-12-22: it also shows on the
+    lock screen). Anything that is not a plain model name leaves it unchanged."""
+    try:
+        if str(item.get("action") or "") != "switch_model":
+            return notice
+        detail = item.get("detail")
+        if isinstance(detail, str):
+            detail = json.loads(detail)
+        to = str(detail.get("to") or "")
+        if not _MODEL_REF.fullmatch(to):
+            return notice
+        return dict(notice, title='Atlas wants to switch to the AI model "%s"' % to,
+                    summary="Atlas wants to switch to the AI model %s." % to)
+    except Exception:                               # noqa: BLE001
+        return notice
 
 
 def summary_for(action, full: str = "") -> str:

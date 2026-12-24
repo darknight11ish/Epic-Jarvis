@@ -721,6 +721,134 @@
     },
     {
       "card_only": false,
+      "message": "Atlas wants to search GitHub\nsearches GitHub's public library index with the words the model chose; GitHub sees this PC's address and nothing on GitHub changes",
+      "name": "small read: github_search_run",
+      "risky": true,
+      "row": {
+        "action": "github_search_run",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "s-github_search_run",
+        "notice": {
+          "approve_ok": false,
+          "body": "searches GitHub's public library index with the words the model chose; GitHub sees this PC's address and nothing on GitHub changes. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "searches GitHub's public library index with the words the model chose; GitHub sees this PC's address and nothing on GitHub changes. nothing has happened yet.",
+          "summary": "Atlas wants to search GitHub.",
+          "title": "Atlas wants to search GitHub",
+          "weight": "heavy"
+        },
+        "prompt": "tool github_search_run {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "yes",
+          "swipe_ok": false,
+          "why": "searches GitHub's public library index with the words the model chose; GitHub sees this PC's address and nothing on GitHub changes"
+        },
+        "tier": "ask"
+      },
+      "small": true
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to search GitHub signed in as you\nsearches GitHub signed in with the token saved on this PC, so GitHub sees which account asked; nothing on GitHub changes",
+      "name": "small read: github_search_run_authenticated",
+      "risky": true,
+      "row": {
+        "action": "github_search_run_authenticated",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "s-github_search_run_authenticated",
+        "notice": {
+          "approve_ok": false,
+          "body": "searches GitHub signed in with the token saved on this PC, so GitHub sees which account asked; nothing on GitHub changes. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "searches GitHub signed in with the token saved on this PC, so GitHub sees which account asked; nothing on GitHub changes. nothing has happened yet.",
+          "summary": "Atlas wants to search GitHub signed in as you.",
+          "title": "Atlas wants to search GitHub signed in as you",
+          "weight": "heavy"
+        },
+        "prompt": "tool github_search_run_authenticated {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "yes",
+          "swipe_ok": false,
+          "why": "searches GitHub signed in with the token saved on this PC, so GitHub sees which account asked; nothing on GitHub changes"
+        },
+        "tier": "ask"
+      },
+      "small": true
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to search GitHub signed in as you\nidentifies you to GitHub via your token; nothing is written",
+      "name": "small read: research_authenticated",
+      "risky": true,
+      "row": {
+        "action": "research_authenticated",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "s-research_authenticated",
+        "notice": {
+          "approve_ok": false,
+          "body": "identifies you to GitHub via your token; nothing is written. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "identifies you to GitHub via your token; nothing is written. nothing has happened yet.",
+          "summary": "Atlas wants to search GitHub signed in as you.",
+          "title": "Atlas wants to search GitHub signed in as you",
+          "weight": "heavy"
+        },
+        "prompt": "tool research_authenticated {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "yes",
+          "swipe_ok": false,
+          "why": "identifies you to GitHub via your token; nothing is written"
+        },
+        "tier": "ask"
+      },
+      "small": true
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to check online for tool updates\nasks whether newer versions exist; nothing is installed",
+      "name": "small read: check_tool_updates",
+      "risky": true,
+      "row": {
+        "action": "check_tool_updates",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "s-check_tool_updates",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to check online for tool updates.",
+          "title": "Atlas wants to check online for tool updates",
+          "weight": "heavy"
+        },
+        "prompt": "tool check_tool_updates {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "yes",
+          "swipe_ok": false,
+          "why": "asks whether newer versions exist; nothing is installed"
+        },
+        "tier": "ask"
+      },
+      "small": true
+    },
+    {
+      "card_only": false,
       "message": "Atlas wants to read your calendar\nreads your calendar on this PC; changes nothing in it",
       "name": "small read: calendar_read",
       "risky": false,
@@ -1333,6 +1461,38 @@
     },
     {
       "card_only": true,
+      "message": "Atlas wants to look up an old web page copy\nx",
+      "name": "card only: web_archive",
+      "risky": true,
+      "row": {
+        "action": "web_archive",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "c-web_archive",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to look up an old web page copy.",
+          "title": "Atlas wants to look up an old web page copy",
+          "weight": "heavy"
+        },
+        "prompt": "tool web_archive {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "outbound",
+          "reversible": "no",
+          "swipe_ok": false,
+          "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": true,
       "message": "Atlas wants to change something in your home\nx",
       "name": "card only: a home change that is only lights, plugs and fans",
       "risky": true,
@@ -1490,6 +1650,192 @@
           "reversible": "no",
           "swipe_ok": false,
           "why": "x"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to connect your mail account\nturns something on",
+      "name": "always checked: connect_mail",
+      "risky": true,
+      "row": {
+        "action": "connect_mail",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "w-connect_mail",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to connect your mail account.",
+          "title": "Atlas wants to connect your mail account",
+          "weight": "heavy"
+        },
+        "prompt": "tool connect_mail {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "local",
+          "reversible": "yes",
+          "why": "turns something on"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to also learn sensitive topics automatically\nturns something on",
+      "name": "always checked: learning_sensitive_enable",
+      "risky": true,
+      "row": {
+        "action": "learning_sensitive_enable",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "w-learning_sensitive_enable",
+        "notice": {
+          "approve_ok": false,
+          "body": "lets Atlas also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "lets Atlas also save facts about health, money and other people's private details without asking first; passwords, PINs, account and ID numbers, birthdays, phone numbers and email addresses still wait for your yes; nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate. nothing has happened yet.",
+          "summary": "Atlas wants to learn sensitive topics automatically.",
+          "title": "Atlas wants to also learn sensitive topics automatically",
+          "weight": "normal"
+        },
+        "prompt": "tool learning_sensitive_enable {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "local",
+          "reversible": "yes",
+          "why": "turns something on"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to change its own code\nturns something on",
+      "name": "always checked: modify_own_code",
+      "risky": true,
+      "row": {
+        "action": "modify_own_code",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "w-modify_own_code",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to change its own code.",
+          "title": "Atlas wants to change its own code",
+          "weight": "heavy"
+        },
+        "prompt": "tool modify_own_code {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "local",
+          "reversible": "yes",
+          "why": "turns something on"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to allow a way to pay, or raise the cap\nturns something on",
+      "name": "always checked: payments_enable",
+      "risky": true,
+      "row": {
+        "action": "payments_enable",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "w-payments_enable",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to allow a way to pay, or raise the cap.",
+          "title": "Atlas wants to allow a way to pay, or raise the cap",
+          "weight": "heavy"
+        },
+        "prompt": "tool payments_enable {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "local",
+          "reversible": "yes",
+          "why": "turns something on"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to turn on the pull request worker\nturns something on",
+      "name": "always checked: pr_worker_enable",
+      "risky": true,
+      "row": {
+        "action": "pr_worker_enable",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "w-pr_worker_enable",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to turn on the pull request worker.",
+          "title": "Atlas wants to turn on the pull request worker",
+          "weight": "heavy"
+        },
+        "prompt": "tool pr_worker_enable {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "local",
+          "reversible": "yes",
+          "why": "turns something on"
+        },
+        "tier": "ask"
+      },
+      "small": false
+    },
+    {
+      "card_only": false,
+      "message": "Atlas wants to keep a searchable history of the words on your screen\nturns something on",
+      "name": "always checked: screen_history_on",
+      "risky": true,
+      "row": {
+        "action": "screen_history_on",
+        "created": 1799999970.0,
+        "detail": "{}",
+        "id": "w-screen_history_on",
+        "notice": {
+          "approve_ok": false,
+          "body": "not classified, so treated as the worst case. nothing has happened yet.",
+          "deny_ok": true,
+          "full": "not classified, so treated as the worst case. nothing has happened yet.",
+          "summary": "Atlas wants to keep the words on your screen, searchable.",
+          "title": "Atlas wants to keep a searchable history of the words on your screen",
+          "weight": "heavy"
+        },
+        "prompt": "tool screen_history_on {}",
+        "raised": null,
+        "risk": {
+          "classified": true,
+          "reach": "local",
+          "reversible": "yes",
+          "why": "turns something on"
         },
         "tier": "ask"
       },

@@ -47,7 +47,7 @@ class MemoryPendingFlagTest {
     @Test
     fun `the one queue URL asks for retire cards and the overnight-tidy card`() {
         assertEquals(
-            "/api/memory/pending?retire_cards=1&sleep_offer=1",
+            "/api/memory/pending?retire_cards=1&sleep_offer=1&merge_cards=1",
             MemoryCards.PENDING_PATH,
         )
     }

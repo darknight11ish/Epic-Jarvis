@@ -123,6 +123,28 @@ def stop(*, now: Optional[float] = None,
     return {"ok": True, "said": STOPPED}
 
 
+#: "Update my phone" asked somewhere that cannot do it (2026-12-21): a second
+#: doorbell with no words. The phone posts one notification (net/PhoneAppUpdate.kt);
+#: only the owner's tap starts its own check and download, and Android still
+#: asks before anything is installed. It lives beside the ring because it is the
+#: same thing - one word-free event to the owner's own phone.
+UPDATE_OFFER_EVENT = "phone_update_offer"
+
+
+def offer_update(*, now: Optional[float] = None,
+                 publish: Optional[Callable[[str, dict], None]] = None) -> bool:
+    """Send ONE update offer. False when it could not be sent. Never raises."""
+    now = time.time() if now is None else float(now)
+    publish = publish or _default_publish
+    oid = "u" + uuid.uuid4().hex[:12]
+    try:
+        publish(UPDATE_OFFER_EVENT, {"id": oid, "at": now})
+    except Exception:
+        return False
+    _audit("find_phone.update_offer", {"id": oid})
+    return True
+
+
 def _reset_for_tests() -> None:
     with _LOCK:
         _LAST.clear()

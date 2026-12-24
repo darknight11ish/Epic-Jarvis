@@ -772,6 +772,9 @@ private fun ReviewView(
                             Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                         }
                     }
+                    back.sourceLabel?.let {
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                    }
                     if (back.passage.isNotEmpty()) {
                         Gap(4)
                         Text(
@@ -905,6 +908,9 @@ private fun ManageView(
                             Text(c.back, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
                         }
                         c.keyLabel?.let {
+                            Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
+                        }
+                        c.sourceLabel?.let {
                             Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textLo)
                         }
                         if (c.passage.isNotEmpty()) {

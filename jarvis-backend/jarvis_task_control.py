@@ -818,7 +818,13 @@ def _preset_items(now: float) -> list:
         # the owner's PC, 2026-12-08: "1 min 32 s so far, about 0 s left"). Say
         # only the seconds so far.
         left = usual - elapsed if usual - elapsed >= 1 else None
-    return [_item("preset", f'Loading the "{got["title"]}" preset', elapsed=elapsed,
+    # Say why there is no time left, instead of only a count going up.
+    note = ""
+    if not usual:
+        note = " (no time estimate yet)"
+    elif left is None:
+        note = " (longer than last time)"
+    return [_item("preset", f'Loading the "{got["title"]}" preset{note}', elapsed=elapsed,
                   percent=percent, left=left, estimated=usual is not None)]
 
 
@@ -836,12 +842,38 @@ _busy_seq = [0]
 #: two-second lookups would bury the work the owner wants to see.
 BUSY_RECENT_AFTER = 10.0
 
+#: A job that asked to be announced (`tell=True`) is, once it has run this long.
+#: Anything shorter ended while the owner was still looking at it.
+TELL_AFTER = 60.0
+
+
+def _tell(title: str) -> None:
+    """Say a long job has ended, the way a reminder does, so both apps notify.
+    "Ended", not "done": a job that failed or whose card was refused ends too.
+    The words are the job's fixed title, never anything it read or wrote."""
+    try:
+        import jarvis_schedule as S
+        sched = S.get()
+        sched.add_at("reminder", sched.now() + 2.0,
+                     f"{title} has ended. Ask me how it went.")
+    except Exception:                                           # noqa: BLE001
+        pass            # the job's own result is safe either way
+
 
 class busy:
-    """`with busy("download", "Downloading a model"): ...` - listed while inside."""
+    """`with busy("download", "Downloading a model"): ...` - listed while inside.
 
-    def __init__(self, kind: str, title: str, *, after: float = 0.0):
+    `read` (2026-12-21) is for a long job that counts its own progress. It is
+    asked on every look at the list and answers None (leave the run out, a card
+    is already listed for it) or a dict: `step` and `of`; `title`, another
+    fixed phrase; `timed`, True only when the steps are alike enough that the
+    time so far says something about the time left."""
+
+    def __init__(self, kind: str, title: str, *, after: float = 0.0, read=None,
+                 tell: bool = False):
         self.kind, self.title, self.after = str(kind), str(title)[:120], float(after)
+        self.read = read
+        self.tell = bool(tell)
         self._key = None
 
     def __enter__(self):
@@ -849,7 +881,8 @@ class busy:
             _busy_seq[0] += 1
             self._key = _busy_seq[0]
             _busy_runs[self._key] = {"kind": self.kind, "title": self.title,
-                                     "started": time.time(), "after": self.after}
+                                     "started": time.time(), "after": self.after,
+                                     "read": self.read}
         return self
 
     def __exit__(self, *exc):
@@ -867,7 +900,37 @@ class busy:
                     "started": run["started"], "finished": now,
                     "seconds": int(now - run["started"]), "step": None,
                     "of": None, "steps_done": 0, "lines": []})
+        if self.tell and run is not None and now - run["started"] >= TELL_AFTER:
+            _tell(run["title"])
         return False
+
+
+def _said(read) -> Optional[dict]:
+    """What a long job says about itself. A broken reader costs the step count,
+    never the row."""
+    if read is None:
+        return {}
+    try:
+        got = read()
+    except Exception:
+        return {}
+    return got if got is None or isinstance(got, dict) else {}
+
+
+def _counted(said: dict, age: float) -> dict:
+    """Step, percent and time left from a job's own count. `step` is the one
+    being worked on, so `step - 1` are finished; a time is only guessed from
+    finished ones, and only for a job that says its steps are alike."""
+    step, of = said.get("step"), said.get("of")
+    if not (isinstance(step, int) and isinstance(of, int) and of > 0):
+        return {}
+    done = max(0, min(step - 1, of - 1))
+    out = {"step": done + 1, "of": of, "percent": min(99, int(100 * done / of))}
+    if said.get("timed") and done >= MIN_STEPS_FOR_ESTIMATE:
+        left = age / done * (of - done)
+        if left >= 1:
+            out.update(left=left, estimated=True)
+    return out
 
 
 def _busy_items(now: float) -> list:
@@ -877,7 +940,11 @@ def _busy_items(now: float) -> list:
     for r in runs:
         age = max(0.0, now - r["started"])
         if age >= r["after"]:
-            item = _item(r["kind"], r["title"], elapsed=age)
+            said = _said(r.get("read"))
+            if said is None:
+                continue
+            item = _item(r["kind"], str(said.get("title") or r["title"])[:120],
+                         elapsed=age, **_counted(said, age))
             if r["kind"] == "tool":
                 # A tool that has run 3 s or more belongs to the turn that
                 # called it (jarvis_agent's "Running: ..." busy run), so it
@@ -1139,7 +1206,17 @@ def status() -> dict:
     return {"available": True, "now": now_items(),
             "running": running(), "paused": paused(),
             "last_resumed": last or None, "recent": log,
-            "history": history()}
+            "history": history(), "agents": _agents()}
+
+
+def _agents() -> Optional[dict]:
+    """The mini agents' names, states and fixed phrases (jarvis_helpers.snapshot, 2026-12-24),
+    or None. Read only when that module is already loaded: with no job there is nothing to say."""
+    try:
+        HL = sys.modules.get("jarvis_helpers")
+        return None if HL is None else HL.snapshot()
+    except Exception:
+        return None
 
 
 # ---- approval-card notes (POST /api/pending/<id>/amend) ------------------
@@ -1464,6 +1541,18 @@ def handle_post(route: str, body, *, by: str = "",
         return 200, {"ok": True, "id": approval_id, "kept": True,
                      "message": "Kept with this card. Nothing was approved or denied. "
                                 "Atlas reads your note together with your answer."}
+
+    if route == "/api/task/stop" and "agent" in body:
+        # Stop ONE mini agent by its number (2026-12-24); the others carry on. Nothing else is
+        # touched, so an unknown number can never turn into "stop everything".
+        HL, n = sys.modules.get("jarvis_helpers"), body.get("agent")
+        if HL is None or isinstance(n, bool) or not isinstance(n, int):
+            return 409, {"ok": False, "error": "no such mini agent is working"}
+        stopped, said = HL.stop_one(n)
+        if not stopped:
+            return 409, {"ok": False, "error": said}
+        _audit("stop_agent", {"agent": n, "by": by})
+        return 200, {"ok": True, "message": said}
 
     if route == "/api/task/stop":
         with _lock:

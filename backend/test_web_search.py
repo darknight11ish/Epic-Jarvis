@@ -77,6 +77,7 @@ import threading
 import time
 import traceback
 import types
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -129,11 +130,51 @@ FAKE_DEEPSEEK = "ds" + "-fake-" + "0123456789abcdef"
 FAKE_AWS = "AK" + "IA" + "Q" * 16
 
 
+#: What the pretend websites were asked for. No test opens a real page.
+PAGES_ASKED = []
+
+
+def pages_stub(rows=None):
+    """Stand in for the pages a search opens (jarvis_search.read_top).
+    `rows`: {address: words, or an exception to raise}; any other page holds
+    one plain sentence, and there is no robots.txt unless `rows` gives one."""
+    import urllib.error
+    import jarvis_local_http as LH
+    import jarvis_readpage as RP
+    rows = dict(rows or {})
+    PAGES_ASKED.clear()
+
+    def fetch(url):
+        PAGES_ASKED.append(url)
+        got = rows.get(url)
+        if isinstance(got, BaseException):
+            raise got
+        if got is None:
+            if url.endswith("/robots.txt"):
+                raise urllib.error.HTTPError(url, 404, "none", None, None)
+            got = "The boots are in stock for forty pounds."
+        kind = "text/plain"
+        return got.encode(), kind
+    RP.DEPS.fetch = fetch
+    real = getattr(LH, "_real_private_fetch_problem", LH.private_fetch_problem)
+    LH._real_private_fetch_problem = real
+
+    def problem(url):
+        host = urllib.parse.urlsplit(url).hostname or ""
+        if host.endswith((".example", "example.org")):
+            return ""
+        if host == "192.168.1.1":
+            return "that address is on your own network"
+        return real(url)
+    LH.private_fetch_problem = problem
+
+
 def reset(**settings):
     """A fresh settings file (or none), fresh card state, no fakes."""
     WS._reset_for_tests()
     WS._HTTP = None
     WS._DDGS_MODULE = None
+    pages_stub()
     p = WS.settings_path()
     if p.exists():
         p.unlink()
@@ -1255,7 +1296,8 @@ def t_settings_and_the_card_to_ask_less():
     s = WS.settings()
     check("no file: SearXNG on this PC, asking only when private things could slip in",
           s == {"provider": "searxng", "searxng_url": "http://127.0.0.1:8888",
-                "ask_every_time": False, "enabled": True, "why": ""}, s)
+                "ask_every_time": False, "enabled": True, "archive": True,
+                "read_pages": True, "town": "", "why": ""}, s)
     WS.settings_path().parent.mkdir(parents=True, exist_ok=True)
     WS.settings_path().write_text("{nope", encoding="utf-8")
     s = WS.settings()
@@ -1700,6 +1742,100 @@ def t_the_names_layer_is_read_locally():
           got == {}, got)
 
 
+def t_the_top_pages_are_read():
+    pages_stub({"https://b.example/robots.txt": "User-agent: *\nDisallow: /",
+                "https://c.example/x": TimeoutError()})
+    rows = [{"url": "https://a.example/1", "title": "A"},
+            {"url": "https://www.a.example/2", "title": "A again"},
+            {"url": "https://d.example/x", "title": "D"}]
+    got = WS.read_top(rows)
+    check("the first two sites are read, in the search's order",
+          [g["url"] for g in got] == ["https://a.example/1", "https://d.example/x"]
+          and "in stock" in got[0]["text"], got)
+    check("only the search's own pages and their robots.txt are asked for",
+          sorted(PAGES_ASKED) == sorted(["https://a.example/1", "https://d.example/x",
+                                         "https://a.example/robots.txt",
+                                         "https://d.example/robots.txt"]), PAGES_ASKED)
+    got = WS.read_top([{"url": "https://b.example/x"}, {"url": "https://c.example/x"}])
+    check("a site that says no in robots.txt, and one that fails, are left out",
+          got == [] and "https://b.example/x" not in PAGES_ASKED, (got, PAGES_ASKED))
+    pages_stub()
+    got = WS.read_top([{"url": "https://192.168.1.1/admin"}])
+    check("an address on the owner's own network is never opened",
+          got == [] and not PAGES_ASKED, PAGES_ASKED)
+    import jarvis_readpage as RP
+    RP.DEPS.fetch = lambda url: (time.sleep(1.0), (b"late", "text/plain"))[1]
+    got = WS.read_top([{"url": "https://a.example/1"}], seconds=0.1)
+    check("a page slower than the time allowed is left out", got == [], got)
+    time.sleep(1.5)     # let the slow thread finish before later tests count asks
+
+
+def t_near_me_town():
+    reset()
+    check("no town saved: the words are left alone",
+          WS.with_town("pizza near me", "pizza near me", False) == "pizza near me")
+    code, out = WS.handle_settings({"town": "  Ann Arbor,  MI "})
+    check("the town is saved tidied, and the answer says who sees it",
+          code == 200 and out["town"] == "Ann Arbor, MI" and "search service" in out["said"], out)
+    cases = (("pizza near me", "pizza near me", "pizza near Ann Arbor, MI"),
+             ("pizza places", "any good pizza nearby?", "pizza places near Ann Arbor, MI"),
+             ("nearest pharmacy", "where is the nearest pharmacy", "nearest pharmacy near Ann Arbor, MI"),
+             ("pizza near Ann Arbor", "pizza near me", "pizza near Ann Arbor"),
+             ("tallest mountain", "what is the tallest mountain", "tallest mountain"),
+             ("closest star", "what is the closest star", "closest star"),
+             ("pizza near me", "", "pizza near me"))
+    for query, words, want in cases:
+        got = WS.with_town(query, words.lower(), False)
+        check(f"near me: {words or '(not the owner)'} -> {want}", got == want, got)
+    check("never in a temporary chat",
+          WS.with_town("pizza near me", "pizza near me", True) == "pizza near me")
+    gates, told, summary, seen = _turn("pizza near me", query="pizza near me")
+    sent = urllib.parse.unquote_plus(str(seen))
+    check("a chat search sends the town, with no card for it",
+          not gates and "near Ann Arbor, MI" in sent, (gates, sent[:300]))
+    reset(town="Ann Arbor")
+    gates, told, summary, seen = _turn("walking boots", query="walking boots")
+    check("another search never carries the town", "Ann Arbor" not in urllib.parse.unquote_plus(str(seen)))
+    code, out = WS.handle_settings({"town": "http://x.example"})
+    check("an address is not a town", code == 400 and WS.settings()["town"] == "Ann Arbor", out)
+    code, out = WS.handle_settings({"town": ""})
+    check("emptied: removed", code == 200 and WS.settings()["town"] == "", out)
+    import jarvis_quick as Q
+    for words, name, town in (("Set my town to Ann Arbor, MI", "town_set", "Ann Arbor, MI"),
+                              ("hey atlas, change my town to Flint please", "town_set", "Flint"),
+                              ("forget my town", "town_set", ""),
+                              ("what town do you use for near me searches?", "town_status", None)):
+        got = Q._town_intent(words)
+        check(f"chat: {words}", got is not None and got.name == name
+              and (town is None or got.f.get("town") == town), got)
+    for words in ("my town is so boring", "what is the oldest town in Ohio", "set a timer"):
+        check(f"chat: {words} is not a town command", Q._town_intent(words) is None)
+    Q._run_town(Q._town_intent("set my town to Flint"))
+    check("... set by chat", WS.settings()["town"] == "Flint")
+    Q._run_town(Q._town_intent("forget my town"))
+    check("... removed by chat", WS.settings()["town"] == "")
+
+
+def t_a_chat_search_reads_pages():
+    reset()
+    gates, told, summary, seen = _turn()
+    last = json.loads(told[-1]["content"])
+    check("no card, and the page's words reach the model with the results",
+          not gates and "in stock" in (last.get("pages") or [{}])[0].get("text", ""), last)
+    check("... still labelled as outside text", last.get(AG.OUTSIDE_FIELD) == AG.OUTSIDE_LABEL)
+    reset(read_pages=False)
+    gates, told, summary, seen = _turn()
+    check("switched off in web-search.json: no page is opened",
+          not PAGES_ASKED and "pages" not in json.loads(told[-1]["content"]), PAGES_ASKED)
+    reset()
+    text = _card_case("a search after a pasted message", AG._NOT_OWN_WORDS["pasted"],
+                      provenance="pasted")
+    check("... and its card says pages will be opened", WS.READ_CARD_LINE in text, text)
+    reset()
+    _turn(facts=True, gate=lambda *a: Verdict(False, "ask", "denied", "no"))
+    check("a refused search opens no page", not PAGES_ASKED, PAGES_ASKED)
+
+
 def t_only_a_person_s_yes_runs_it():
     for label, v, should in (
             ("denied", Verdict(False, "ask", "denied", "denied by you"), False),
@@ -2080,6 +2216,7 @@ if __name__ == "__main__":
                t_choosing_a_provider_tests_it_first_and_keeps_the_old_one,
                t_test_search_reports_plainly, t_no_card_for_the_owners_own_question,
                t_a_card_when_private_things_could_slip_in, t_only_a_person_s_yes_runs_it,
+               t_the_top_pages_are_read, t_near_me_town, t_a_chat_search_reads_pages,
                t_refusals_that_never_ask, t_recalled_memory_is_read_off_the_facts_block,
                t_saved_facts_ask_only_when_repeated_or_sensitive, t_when_in_doubt_it_asks,
                t_the_word_comparison, t_recalled_facts_are_read_off_the_block,

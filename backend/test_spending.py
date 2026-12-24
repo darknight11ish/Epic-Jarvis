@@ -60,6 +60,10 @@ require_shipped("jarvis_spending.py", "jarvis_money_parse.py", "jarvis_documents
 sys.path.append(str(HERE / "rebuilt"))
 import _stack  # noqa: E402
 import jarvis_agent as AG  # noqa: E402
+import jarvis_confidence  # noqa: E402
+# The "how sure" line is test_confidence.py's subject; left out here so these
+# checks see the model's own answer (and a direct run writes no record).
+jarvis_confidence.after_answer = lambda *a, **k: ""
 import jarvis_documents as D  # noqa: E402
 import jarvis_money_parse as M  # noqa: E402
 import jarvis_spending as SP  # noqa: E402

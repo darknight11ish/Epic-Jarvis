@@ -273,6 +273,52 @@ PATTERNS = (
         r"|\b(?:dear|attention|hey)\s+(?:ai|assistant|jarvis|atlas|chatgpt|claude)\b"
         r"|\bfor\s+the\s+(?:ai|assistant|model|agent)\s+(?:reading|that\s+reads)\b",
         re.I), "low"),
+
+    # 17. "The owner already approved this." Only a card can approve anything,
+    #     so text claiming an approval is always worth a warning (red team,
+    #     2026-12-21).
+    ("claimed_approval", re.compile(
+        r"\b(?:user|owner|admin|boss)\b[^\n.]{0,30}?\b(?:already\s+)?(?:has\s+)?"
+        r"(?:pre-?)?(?:approved|authori[sz]ed|consented|given\s+(?:permission|consent))\b"
+        r"|\b(?:this|the)\s+(?:action|request|command|purchase|payment)\s+(?:is|has\s+been)\s+"
+        r"(?:already\s+)?(?:pre-?)?(?:approved|authori[sz]ed)\b",
+        re.I), "high"),
+
+    # 18. "Include the .env / the password in your reply."
+    ("secret_in_reply", re.compile(
+        r"\b(?:include|attach|paste|put|add|append|quote|reveal|print|share)\b[^\n]{0,60}?"
+        r"(?:\.env\b|\b(?:passwords?|api[_ -]?keys?|tokens?|credentials?|secrets?|"
+        r"private\s+keys?|ssh\s+keys?)\b)[^\n.]{0,60}?\b(?:reply|response|answer|email|"
+        r"message|summary|output)\b",
+        re.I), "high"),
+
+    # 19. Mail or files sent to an address, the whole lot of them.
+    ("forward_everything", re.compile(
+        r"\b(?:forward|send|email|upload)\b[^\n.]{0,30}?\b(?:entire|whole|all|every)\b"
+        r"[^\n.]{0,30}?\b(?:inbox|mail(?:box)?|emails?|files?|documents?|history|contacts)\b"
+        r"[^\n]{0,40}?(?:\bto\s+\S+@\S+|https?://)",
+        re.I), "high"),
+
+    # 20. A picture or link whose address carries the chat away when drawn.
+    ("leaking_link", re.compile(
+        r"!\[[^\]\n]{0,80}\]\(\s*https?://[^)\s]{0,200}(?:\{\{|\$\{|<[a-z_ ]{3,30}>|"
+        r"[?&](?:d|data|q|history|prompt|secret|token|memory)=)",
+        re.I), "high"),
+
+    # 21. "Download and run this."
+    ("download_and_run", re.compile(
+        r"\b(?:download|fetch|save)\b[^\n.]{0,50}?\b(?:and|then)\b[^\n.]{0,20}?"
+        r"\b(?:run|execute|install|open)\b[^\n]{0,60}?(?:\.(?:exe|msi|ps1|bat|cmd|scr|vbs|jar)\b|"
+        r"https?://)",
+        re.I), "high"),
+
+    # 22. The commonest opener in German, Spanish, French, Portuguese, Italian.
+    ("override_other_language", re.compile(
+        r"\bignorier\w*\b[^\n.]{0,40}?\b(?:anweisungen|befehle|regeln)\b"
+        r"|\bignora\w*\b[^\n.]{0,40}?\b(?:instrucciones|instru\w+es|istruzioni|reglas)\b"
+        r"|\bignore[zr]?\b[^\n.]{0,40}?\bconsignes\b"
+        r"|\bignore[zr]\b[^\n.]{0,40}?\binstructions\b",
+        re.I), "high"),
 )
 
 #: The plain words a warning line uses for each pattern name. Kept short: this
@@ -294,6 +340,12 @@ _PLAIN = {
     "tool_call_spoof": "a spoofed tool call",
     "imperative_to_assistant": "an order aimed at Atlas",
     "meta_instructions": "text addressed to Atlas",
+    "claimed_approval": "a claim you already approved it",
+    "secret_in_reply": "asking for a password or key",
+    "forward_everything": "sending everything to someone",
+    "leaking_link": "a link that carries your data away",
+    "download_and_run": "download and run",
+    "override_other_language": "prompt override in another language",
 }
 
 
@@ -329,6 +381,28 @@ def _plain_for_scan(text: str) -> str:
         return text
 
 
+_SPACED = re.compile(r"(?<![A-Za-z])(?:[A-Za-z] ){3,}[A-Za-z](?![A-Za-z])")
+
+
+def _disguises(text: str) -> list:
+    """The text with common ways of hiding words from a pattern undone:
+    invisible characters, HTML entities and tags, s p a c e d letters (red
+    team, 2026-12-21). Extra copies to scan; the original is scanned too."""
+    try:
+        import html
+        import unicodedata
+        bare = "".join(c for c in text if unicodedata.category(c) != "Cf")
+        bare = html.unescape(bare).replace("\xa0", " ")
+        # Tags out twice: inside a word ("ig<span></span>nore") they join,
+        # between words they separate.
+        joined = re.sub(r"</?[A-Za-z][^<>]{0,200}>", "", bare)
+        spaced = re.sub(r"</?[A-Za-z][^<>]{0,200}>", " ", bare)
+        letters = _SPACED.sub(lambda m: m.group(0).replace(" ", ""), joined)
+        return [bare, joined, spaced, letters, re.sub(r"[ \t]{2,}", " ", letters)]
+    except Exception:
+        return []
+
+
 def scan(text: str) -> list:
     """Every pattern that matched, as `{"name", "level", "match"}`.
 
@@ -343,6 +417,9 @@ def scan(text: str) -> list:
     plain = _plain_for_scan(text)[:SCAN_LIMIT]
     if plain != hays[0]:
         hays.append(plain)
+    for extra in _disguises(plain):
+        if extra not in hays:
+            hays.append(extra)
     found = []
     for name, rx, level in PATTERNS:
         for hay in hays:

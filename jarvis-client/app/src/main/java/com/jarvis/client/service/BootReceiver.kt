@@ -31,6 +31,10 @@ class BootReceiver : BroadcastReceiver() {
                 // desktop address. `isPaired()` needs the runtime, which is
                 // not necessarily up in a receiver-only process start, so it
                 // is initialised here first; it is cheap and idempotent.
+                // Place reminders (2026-12-12) need no PC and no pairing:
+                // Android forgets their alerts at a restart and an update, so
+                // they are handed back to it here first.
+                runCatching { PlaceAlerts.registerAll(context) }
                 runCatching { JarvisRuntime.initialize(context) }
                 if (!JarvisRuntime.isPaired()) {
                     Log.i(TAG, "not paired; nothing to restart after ${intent.action}")

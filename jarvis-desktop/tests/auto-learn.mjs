@@ -367,6 +367,19 @@ await check("the list: newest first, the fact, when, a 'said aloud' mark for voi
   assert.match(markTitle, /said aloud/);
 });
 
+await check("a correction made at once says what it was, and Undo sends that one id (2026-12-22)", async () => {
+  const fact = { ...LIST.facts[0], replaced: { id: 2, text: "Owner lives in York", undo: true } };
+  const page = await memoryTab({ facts: [fact] });
+  const text = await page.locator("#memory-auto-list").innerText();
+  await page.locator("#memory-auto-list").getByRole("button", { name: "Undo", exact: true }).click();
+  await page.waitForTimeout(300);
+  const calls = await page.evaluate(() => window.__memoryWrites || []);
+  await page.close();
+  assert.match(text, /Updated\. Was: Owner lives in York/);
+  assert.deepEqual(calls.filter((c) => c.cmd === "brain_memory_feedback"),
+    [{ cmd: "brain_memory_feedback", id: fact.id, kind: "undo_correction" }]);
+});
+
 await check("Forget asks first with the fact, sends one id, and a no sends nothing", async () => {
   const page = await memoryTab({ facts: LIST.facts });
   let asked = "";

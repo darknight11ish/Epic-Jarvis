@@ -1521,7 +1521,169 @@ def t_a_missing_deny_list_stops_a_tap_but_not_a_blind_screenshot():
           out["ok"] is True, repr(out))
 
 
+
+_EVERYDAY_ALLOW = {"YouTube Music": "com.google.android.apps.youtube.music",
+                   "YouTube": "com.google.android.youtube",
+                   "Chase": "com.chase.sig.android",
+                   "Settings": "com.android.settings"}
+
+
+def _everyday(requests, words, shaped=""):
+    with NoRealProcess():
+        p = A.plan("EMULATOR123", "x", requests, apps=_EVERYDAY_ALLOW)
+    return A.everyday_problem(p, words, shaped=shaped, apps=_EVERYDAY_ALLOW)
+
+
+def t_opening_a_named_app_or_a_media_key_needs_no_card():
+    """The owner's choice, 2026-12-12: "stop asking for harmless phone
+    actions". Opening an app on their own list that they named, searching in
+    it, and media or volume keys are harmless."""
+    check("open an app they named: no card",
+          _everyday([{"action": "open_app", "app": "YouTube Music"}],
+                    "open youtube music") == "")
+    check("search inside an app they named: no card",
+          _everyday([{"action": "play", "app": "YouTube Music", "query": "The Weeknd"}],
+                    "play the weeknd on youtube music") == "")
+    for key in sorted(A.EVERYDAY_KEYS):
+        check(f"the {key} key: no card",
+              _everyday([{"action": "key", "key": key}], "pause the music") == "")
+
+
+def t_anything_else_keeps_its_card():
+    cases = (
+        ("a tap", [{"action": "tap", "x": 1, "y": 1}], "tap there"),
+        ("typing", [{"action": "text", "value": "hi"}], "type hi"),
+        ("a screenshot", [{"action": "screenshot"}], "look"),
+        ("the power key", [{"action": "key", "key": "power"}], "lock it"),
+        ("the home key", [{"action": "key", "key": "home"}], "go home"),
+        ("the back key", [{"action": "key", "key": "back"}], "go back"),
+        ("an app not named in full", [{"action": "open_app", "app": "YouTube Music"}],
+         "open youtube"),
+        ("an app not named at all", [{"action": "open_app", "app": "YouTube"}],
+         "open it"),
+        ("a bank app, even named", [{"action": "open_app", "app": "Chase"}],
+         "open chase"),
+        ("Settings, even named", [{"action": "open_app", "app": "Settings"}],
+         "open settings"),
+        ("an app off the list", [{"action": "open_app", "app": "Maps"}], "open maps"),
+        ("a step marked hard to undo",
+         [{"action": "key", "key": "mute", "irreversible": True}], "mute"),
+        ("too many steps", [{"action": "key", "key": "volume_up"}]
+         * (A.MAX_EVERYDAY_STEPS + 1), "louder"),
+        ("no words of the owner's", [{"action": "key", "key": "pause"}], ""),
+    )
+    for label, requests, words in cases:
+        why = _everyday(requests, words)
+        check(f"{label}: a card", why != "", why)
+    why = _everyday([{"action": "open_app", "app": "YouTube Music"}],
+                    "open youtube music", shaped="read a web page")
+    check("outside text shaped the turn: a card", why != "", why)
+    real = A._hard_denied_name
+    A._hard_denied_name = lambda pkg: None
+    try:
+        why = _everyday([{"action": "open_app", "app": "YouTube Music"}],
+                        "open youtube music")
+        check("the bank list cannot be read: a card", why != "", why)
+    finally:
+        A._hard_denied_name = real
+
+
+
+def t_a_card_free_screen_read_only_reads_the_app_that_was_named():
+    """PHONE_SCREEN_READ: with no card, a screenshot runs only while an app the
+    owner named is in front, and never in Settings, the dialer or messages."""
+    yt = _EVERYDAY_ALLOW["YouTube Music"]
+    with NoRealProcess():
+        p = A.plan("EMULATOR123", "look", [{"action": "screenshot"}], apps=_EVERYDAY_ALLOW)
+    why = A.everyday_problem(p, "what's on youtube music", shaped="",
+                             apps=_EVERYDAY_ALLOW, screen_reads=True)
+    check("a read of a named app: no card", why == "", why)
+    check("... and the plan carries that app", p.read_only_in == [yt], repr(p.read_only_in))
+    why = A.everyday_problem(p, "what's on youtube music", shaped="",
+                             apps=_EVERYDAY_ALLOW, screen_reads=False)
+    check("the setting off: a card", why != "", why)
+    for words in ("what's on settings", "read my phone"):
+        with NoRealProcess():
+            q = A.plan("EMULATOR123", "look", [{"action": "screenshot"}], apps=_EVERYDAY_ALLOW)
+        why = A.everyday_problem(q, words, shaped="", apps=_EVERYDAY_ALLOW,
+                                 screen_reads=True)
+        check(f"{words!r}: a card", why != "", why)
+    sent = []
+    out = A.run(p, run_adb=_adb_with_front(yt, sent), approved=True)
+    check("the named app in front: the screen is read", out["ok"] is True, repr(out))
+    sent = []
+    out = A.run(p, run_adb=_adb_with_front("com.example.mail", sent), approved=True)
+    check("another app in front: nothing is read", out["ok"] is False and not sent,
+          repr(out))
+    def blind(argv):
+        if "dumpsys" in argv:
+            return Result(0, b"")
+        if argv[:2] == ["adb", "devices"]:
+            return Result(0, DEVICES_OUT)
+        return Result(0, b"\x89PNGfake")
+    out = A.run(p, run_adb=blind, approved=True)
+    check("the front app cannot be told: nothing is read", out["ok"] is False, repr(out))
+
+
+def _label_adb(xml, sent, front=b"  mCurrentFocus=Window{1a2b u0 com.example.timer/com.example.timer.Main}\n"):
+    """A phone showing `xml`, with an ordinary app in front, recording taps."""
+    def caller(argv):
+        if "uiautomator" in argv:
+            return Result(0, xml.encode("utf-8"))
+        if "dumpsys" in argv:
+            return Result(0, front)
+        if argv[:2] == ["adb", "devices"]:
+            return Result(0, DEVICES_OUT)
+        sent.append(argv)
+        return Result(0, b"")
+    return caller
+
+
+def t_a_tap_by_its_words_finds_the_point_just_before_it_taps():
+    """2026-12-12: "tap_label" names the button's words on the card; the
+    point comes from a fresh screen read, and only an exact, single match."""
+    with NoRealProcess():
+        p = A.plan("EMULATOR123", "search", [{"action": "tap_label", "label": "Search", "why": "x"}])
+    check("it becomes one tap_label step", [s.action for s in p.steps] == ["tap_label"], repr(p))
+    card = A.describe(p)
+    check("the card names the words, not two numbers",
+          'reading "Search"' in card and "stops if it is missing or there twice" in card, card)
+    xml = ui_xml(ui_node("Search", bounds="[0,0][100,40]"),
+                 ui_node("Search history", bounds="[0,50][100,90]"))
+    sent = []
+    with NoRealProcess():
+        out = A.run(p, run_adb=_label_adb(xml, sent), approved=True)
+    check("it tapped once, at the exact match's centre",
+          out["ok"] and sent == [["adb", "-s", "EMULATOR123", "shell", "input", "tap", "50", "20"]],
+          repr((out, sent)))
+    with NoRealProcess():
+        q = A.plan("EMULATOR123", "x", [{"action": "tap", "label": "Search", "why": "x"}])
+    check("a tap with only a label is a tap by its words", q.steps[0].action == "tap_label")
+    for why, xml2 in (("missing", ui_xml(ui_node("Search history"))),
+                      ("there twice", ui_xml(ui_node("Search", bounds="[0,0][10,10]"),
+                                             ui_node("Search", bounds="[0,20][10,30]")))):
+        sent = []
+        with NoRealProcess():
+            out = A.run(p, run_adb=_label_adb(xml2, sent), approved=True)
+        check(f"{why}: it stops and taps nothing", out["ok"] is False and sent == [], repr((out, sent)))
+    sent = []
+    bank = b"  mCurrentFocus=Window{1a2b u0 com.chase.sig.android/com.chase.sig.android.Main}\n"
+    with NoRealProcess():
+        out = A.run(p, run_adb=_label_adb(ui_xml(ui_node("Search")), sent, front=bank), approved=True)
+    check("never in a bank app", out["ok"] is False and sent == [], repr((out, sent)))
+    with NoRealProcess():
+        h = A.plan("EMULATOR123", "x", [{"action": "tap_label", "label": "Send", "why": "x"},
+                                        {"action": "tap_label", "label": "", "why": "x"},
+                                        {"action": "tap_label", "label": "x" * 61, "why": "x"}])
+    check("a Send button is marked heavy", h.steps and h.steps[0].heavy, repr(h))
+    check("empty or overlong words are rejected", len(h.rejected) == 2, repr(h.rejected))
+
+
 RUN = (
+    t_a_tap_by_its_words_finds_the_point_just_before_it_taps,
+    t_a_card_free_screen_read_only_reads_the_app_that_was_named,
+    t_opening_a_named_app_or_a_media_key_needs_no_card,
+    t_anything_else_keeps_its_card,
     t_never_taps_or_reads_in_a_bank_wallet_or_password_app,
     t_the_card_still_reaches_settings_the_dialer_and_the_lock_screen,
     t_open_app_is_checked_by_the_next_step_not_refused_itself,

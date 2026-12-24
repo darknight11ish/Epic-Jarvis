@@ -116,7 +116,7 @@ window.JARVIS_SPEC = Object.freeze({
       }
     },
     {
-      "archived": false,
+      "archived": true,
       "dim": "3d",
       "geometry": "subdivided icosahedron",
       "heavy": false,
@@ -500,7 +500,7 @@ window.JARVIS_SPEC = Object.freeze({
       }
     },
     {
-      "archived": false,
+      "archived": true,
       "dim": "3d",
       "geometry": "resonance gaps in a belt",
       "heavy": false,
@@ -539,7 +539,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Red Panda",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -566,7 +566,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Pygmy Owl",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -593,7 +593,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Sea Otter",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -620,7 +620,7 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Monkey",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -647,7 +647,520 @@ window.JARVIS_SPEC = Object.freeze({
       "name": "Robot",
       "render": {
         "fit": 1.0,
-        "max_px": 1800,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "The sixth face (2026-12-22): a grey striped cat sitting with its orb in its lap, ears that turn to a sound and a tail that is never quite still. Its own moves: it washes, kneads, stretches, chases its tail, pounces. All eight states, on the red panda's skeleton with a clock of its own: resting, ears or gills up to listen, looking into its orb to think, talking with the real voice, holding still and looking at you for approval, asleep in standby, a still concerned look at an error, dozing when banked.",
+        "pose": "see the red panda's entry: the same scheme, in critter-cubs.js and CatPose in CubPose.kt",
+        "shader": "jarvis-desktop/critters/common_head.sksl + cat.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py"
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced soft-body character",
+      "heavy": false,
+      "id": "cat",
+      "integrates_per_frame": false,
+      "name": "Cat",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "The seventh face (2026-12-22): a round, smooth blue penguin with its orb on its feet and flippers that do its talking. Its own moves: it waddles, slides, shakes off water, spins, hops. All eight states, on the red panda's skeleton with a clock of its own: resting, ears or gills up to listen, looking into its orb to think, talking with the real voice, holding still and looking at you for approval, asleep in standby, a still concerned look at an error, dozing when banked.",
+        "pose": "see the red panda's entry: the same scheme, in critter-cubs.js and PenguinPose in CubPose.kt",
+        "shader": "jarvis-desktop/critters/common_head.sksl + penguin.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py"
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced soft-body character",
+      "heavy": false,
+      "id": "penguin",
+      "integrates_per_frame": false,
+      "name": "Penguin",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "The eighth face (2026-12-22): a pink axolotl with a wide soft head, six feathery gills and a finned tail that never stops. Half afloat, it rolls, somersaults, ripples its gills and blows bubbles. All eight states, on the red panda's skeleton with a clock of its own: resting, ears or gills up to listen, looking into its orb to think, talking with the real voice, holding still and looking at you for approval, asleep in standby, a still concerned look at an error, dozing when banked.",
+        "pose": "see the red panda's entry: the same scheme, in critter-cubs.js and AxolotlPose in CubPose.kt",
+        "shader": "jarvis-desktop/critters/common_head.sksl + axolotl.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py"
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced soft-body character",
+      "heavy": false,
+      "id": "axolotl",
+      "integrates_per_frame": false,
+      "name": "Axolotl",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "The ninth face (2026-12-22): a small teal dragon with short wings, a ridge down its back and an orb that is its own fire. Its own moves: it blows smoke rings, flutters, guards its orb, sneezes sparks. All eight states, on the red panda's skeleton with a clock of its own: resting, ears or gills up to listen, looking into its orb to think, talking with the real voice, holding still and looking at you for approval, asleep in standby, a still concerned look at an error, dozing when banked.",
+        "pose": "see the red panda's entry: the same scheme, in critter-cubs.js and DragonPose in CubPose.kt",
+        "shader": "jarvis-desktop/critters/common_head.sksl + dragon.sksl + common_tail.sksl, generated into both apps by tools/gen_critters.py"
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced soft-body character",
+      "heavy": false,
+      "id": "dragon",
+      "integrates_per_frame": false,
+      "name": "Dragon",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a grey-templed steward in a dark suit and a deep green waistcoat. All eight states, three moves of its own, an orb it holds only when the owner turns that on, and a skin tone the owner can pick.",
+        "pose": "critter-council.js, and StewardPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/steward.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/steward.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "steward",
+      "integrates_per_frame": false,
+      "name": "Steward",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): an archivist with round glasses, a book open in the hands. All eight states, three moves of its own, an orb it holds only when the owner turns that on, and a skin tone the owner can pick.",
+        "pose": "critter-council.js, and ArchivistPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/archivist.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/archivist.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "archivist",
+      "integrates_per_frame": false,
+      "name": "Archivist",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a navigator with the rings of a star chart turning round them. All eight states, three moves of its own, an orb it holds only when the owner turns that on, and a skin tone the owner can pick.",
+        "pose": "critter-council.js, and NavigatorPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/navigator.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/navigator.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "navigator",
+      "integrates_per_frame": false,
+      "name": "Navigator",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a figure of old stone with smaller stones hanging about it. All eight states, three moves of its own, an orb it holds only when the owner turns that on.",
+        "pose": "critter-council.js, and OraclePose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/oracle.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/oracle.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "oracle",
+      "integrates_per_frame": false,
+      "name": "Oracle",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a tall being of crystal whose ring unfolds and sends light through it. All eight states, three moves of its own, an orb it holds only when the owner turns that on.",
+        "pose": "critter-council.js, and PrismPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/prism.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/prism.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "prism",
+      "integrates_per_frame": false,
+      "name": "Prism",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a knight in full plate with a shield. All eight states, three moves of its own, an orb it holds only when the owner turns that on.",
+        "pose": "critter-council.js, and KnightPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/knight.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/knight.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "knight",
+      "integrates_per_frame": false,
+      "name": "Knight",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a hero of storms, with small bolts at the hands. All eight states, three moves of its own, an orb it holds only when the owner turns that on, and a skin tone the owner can pick.",
+        "pose": "critter-council.js, and BreakwaterPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/breakwater.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/breakwater.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "breakwater",
+      "integrates_per_frame": false,
+      "name": "Breakwater",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): an older hero who lifts stones without touching them. All eight states, three moves of its own, an orb it holds only when the owner turns that on, and a skin tone the owner can pick.",
+        "pose": "critter-council.js, and KeystonePose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/keystone.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/keystone.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "keystone",
+      "integrates_per_frame": false,
+      "name": "Keystone",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a deep-sea diver with a lantern and bubbles rising from the helmet. All eight states, three moves of its own, an orb it holds only when the owner turns that on.",
+        "pose": "critter-council.js, and DiverPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/diver.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/diver.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "diver",
+      "integrates_per_frame": false,
+      "name": "Diver",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a cartoon inventor with big glasses. All eight states, three moves of its own, an orb it holds only when the owner turns that on, and a skin tone the owner can pick.",
+        "pose": "critter-council.js, and WhizPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/whiz.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/whiz.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "whiz",
+      "integrates_per_frame": false,
+      "name": "Whiz",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a robed figure of the night whose crescent goes through its phases. All eight states, three moves of its own, an orb it holds only when the owner turns that on.",
+        "pose": "critter-council.js, and MoonHeraldPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/moonherald.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/moonherald.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "moonherald",
+      "integrates_per_frame": false,
+      "name": "Moon Herald",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a small cloud in a big coat, its mood in its weather. All eight states, three moves of its own, an orb it holds only when the owner turns that on.",
+        "pose": "critter-council.js, and RainmakerPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/rainmaker.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/rainmaker.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "rainmaker",
+      "integrates_per_frame": false,
+      "name": "Rainmaker",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a rock star with a tall crest of hair. All eight states, three moves of its own, an orb it holds only when the owner turns that on, and a skin tone the owner can pick.",
+        "pose": "critter-council.js, and HeadlinerPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/headliner.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/headliner.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "headliner",
+      "integrates_per_frame": false,
+      "name": "Headliner",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a marble figure mended with gold, with a flame and a staff. All eight states, three moves of its own, an orb it holds only when the owner turns that on.",
+        "pose": "critter-council.js, and OlympianPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/olympian.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/olympian.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "olympian",
+      "integrates_per_frame": false,
+      "name": "Olympian",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
+        "supersample_max": 2.0,
+        "target_fps": 60
+      },
+      "speed": {
+        "curve": "log",
+        "default": 1.0,
+        "max": 6.0,
+        "min": 0.05,
+        "substeps_max": 1
+      }
+    },
+    {
+      "archived": false,
+      "character": {
+        "note": "One of the fifteen characters (2026-12-24): a slim machine from later on, its ring opening and turning. All eight states, three moves of its own, an orb it holds only when the owner turns that on.",
+        "pose": "critter-council.js, and VanguardPose in CouncilPose.kt: on the red panda's skeleton with a clock of its own, checked against each other by CritterPoseTest",
+        "shader": "jarvis-desktop/critters/vanguard.sksl between common_head.sksl and common_tail.sksl, generated into both apps by tools/gen_critters.py. On the PC the fuller drawing (critters/full/vanguard.sksl) is used and the phone's is its stand-in: while the full one is being built, at Lower, and where a card cannot build it."
+      },
+      "dim": "3d",
+      "geometry": "sphere-traced character",
+      "heavy": false,
+      "id": "vanguard",
+      "integrates_per_frame": false,
+      "name": "Vanguard",
+      "render": {
+        "fit": 1.0,
+        "max_px": 2400,
         "supersample_max": 2.0,
         "target_fps": 60
       },
@@ -703,6 +1216,17 @@ window.JARVIS_SPEC = Object.freeze({
         "step_down_why": "Sharpness goes first only from Maximum; then the frame rate halves to 60 before the picture gets softer, then 30, then the lowest level. Frame-rate steps are whole shares of the screen's rate, never below 30. Stepping back up is the same ladder in reverse, held off for a while after each step down."
       },
       "desktop_max_px": 2400,
+      "desktop_only_levels": [
+        {
+          "desktop_max_px": 4096,
+          "desktop_scale": 1.0,
+          "desktop_supersample": 3,
+          "id": "ultra",
+          "label": "Ultra",
+          "note": "For a strong graphics card. The fifteen characters get smooth edges inside the picture as well as round it, and fuller shadows; the animals look as they do at Maximum. It is three to five times the work of Maximum, on the card that also runs your screen and some of Atlas's AI, so Auto adjust never picks it."
+        }
+      ],
+      "desktop_only_levels_why": "The PC only, and only by hand (the owner, 2026-12-24: 'Give the less restrictions'). Auto adjust's ladder never holds it. Only the fifteen characters have a drawing for it (tools/gen_critters.py ULTRA): 3x3 samples a screen pixel, up to 4096 px a side instead of 2400, shadows cast by the whole figure rather than a simpler one, and soft shade where two parts meet. If the card falls behind, the face goes down to Maximum by itself and tries again later, before the flat drawing is ever used.",
       "happening_s": 5.5,
       "happening_why": "The longest idle happening (the otter's roll: 1.4 + 1.8 + 1.8 s) and a little over. Each pose file says whether one is playing (busy(state, t)), and critter-busy-golden.json holds the phone's copy to the desktop's.",
       "headroom": {
@@ -749,7 +1273,7 @@ window.JARVIS_SPEC = Object.freeze({
       "levels_why": "The ids stay low/medium/high/max so settings saved before the rename still work. The lowest is 'Lower', not 'Battery saver': the phone already has a Battery saver switch, which overrides all of this. desktop_scale is the share of the screen's own pixels the animal is traced at, then enlarged; desktop_supersample 2 traces 2x2 samples per screen pixel and averages them down (the audit measured edge error 9.4 -> 3.2 on 255 for the panda at 240 px). phone_trace is the share of the phone's full resolution the animal is traced at before it is enlarged.",
       "no_shadow_below_px": 200,
       "no_shadow_why": "The soft shadow is skipped (uNoShadow = 1) when the animal's square is drawn under 200 device pixels, or at Lower: at that size it is a few pixels of shading, and it is about a sixth of the panda's cost.",
-      "note": "Owner, 2026-09-28: 'Sharp animals on capable hardware'. The four animal faces (red panda, pygmy owl, sea otter, monkey) and the robot are ray-traced per pixel, so how many pixels they are traced at decides how sharp their edges are and how much graphics work they cost. Both apps read these numbers: the desktop from this file (faces-spec.js), the phone from Kotlin constants that SpecDriftTest holds to it.",
+      "note": "Owner, 2026-09-28: 'Sharp animals on capable hardware'. The animal faces (red panda, pygmy owl, sea otter, monkey, cat, penguin, axolotl, dragon) and the robot are ray-traced per pixel, so how many pixels they are traced at decides how sharp their edges are and how much graphics work they cost. Both apps read these numbers: the desktop from this file (faces-spec.js), the phone from Kotlin constants that SpecDriftTest holds to it.",
       "rest_fps": {
         "auto_happening": 0,
         "auto_headroom": 60,
@@ -1824,7 +2348,7 @@ window.JARVIS_SPEC = Object.freeze({
     }
   ],
   "picker": {
-    "archive_note": "The set audit found one true duplicate on the pixels (geodesic vs fullerene - fullerene's cage survives thinking and speaking, geodesic's nodes smear) and one same-idea pair (kirkwood vs orbit). Archived faces stay selectable behind a 'more faces' toggle, keep their id on every client, and receive every colour and transition fix - the owner's identity face can never vanish. Nothing is archived until the owner chooses; `faces[].archived` is the switch.",
+    "archive_note": "The set audit found one true duplicate on the pixels (geodesic vs fullerene - fullerene's cage survives thinking and speaking, geodesic's nodes smear) and one same-idea pair (kirkwood vs orbit). Archived faces stay selectable behind a 'more faces' toggle, keep their id on every client, and receive every colour and transition fix - the owner's identity face can never vanish. Nothing is archived until the owner chooses; `faces[].archived` is the switch. The owner chose 'curated' on 2026-12-12, so geodesic and kirkwood are archived: the desktop's Faces window and HUD faces panel and the phone's Appearance screen show them behind 'More faces', and always show the face in use.",
     "archive_recommended": [
       "geodesic",
       "kirkwood"
@@ -2057,6 +2581,24 @@ window.JARVIS_SPEC = Object.freeze({
     "depth_gain_why": "Exponent on the perspective depth factor `d` returned by proj(). d is read only for particle size and alpha, never position, so raising it makes the far side of a cloud smaller and fainter and the near side larger and brighter - the one change that makes the most 3D faces read as volumes at once. 1.0 is raw perspective.",
     "fallback": "Every GPU face keeps its CPU path and uses it whenever the context is missing, blocked or lost. A watchdog also gives the GPU back if a shader-rendered frame exceeds three times the frame budget (or 48 ms, whichever is larger) three times running - which is what happens on a software GL driver, where the CPU path is genuinely faster.",
     "gpu_faces": {
+      "axolotl": {
+        "android": "RuntimeShader (AGSL), same source, traced at reduced resolution and enlarged like the panda.",
+        "kind": "sdf_raymarch",
+        "web": "WebGL2 fragment shader; a flat canvas axolotl as the fallback.",
+        "why": "The same scheme as the red panda, on the same skeleton."
+      },
+      "cat": {
+        "android": "RuntimeShader (AGSL), same source, traced at reduced resolution and enlarged like the panda.",
+        "kind": "sdf_raymarch",
+        "web": "WebGL2 fragment shader; a flat canvas cat as the fallback.",
+        "why": "The same scheme as the red panda, on the same skeleton."
+      },
+      "dragon": {
+        "android": "RuntimeShader (AGSL), same source, traced at reduced resolution and enlarged like the panda.",
+        "kind": "sdf_raymarch",
+        "web": "WebGL2 fragment shader; a flat canvas dragon as the fallback.",
+        "why": "The same scheme as the red panda, on the same skeleton."
+      },
       "membrane": {
         "android": "GLES 3.0 indexed mesh; the Verlet step stays in Kotlin.",
         "kind": "cpu_sim_gpu_mesh",
@@ -2074,6 +2616,12 @@ window.JARVIS_SPEC = Object.freeze({
         "kind": "sdf_raymarch",
         "web": "WebGL2 fragment shader, one pass, full display resolution.",
         "why": "One full lighting solve per pixel. On a CPU it can only be computed into a small buffer and stretched, which is what read as low resolution: a 140 px buffer on a 1089 px display is a 7.8x upscale."
+      },
+      "penguin": {
+        "android": "RuntimeShader (AGSL), same source, traced at reduced resolution and enlarged like the panda.",
+        "kind": "sdf_raymarch",
+        "web": "WebGL2 fragment shader; a flat canvas penguin as the fallback.",
+        "why": "The same scheme as the red panda, on the same skeleton."
       },
       "pygmyowl": {
         "android": "RuntimeShader (AGSL), same source, traced at reduced resolution and enlarged like the panda.",

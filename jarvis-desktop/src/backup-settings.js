@@ -40,15 +40,10 @@ const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
 const $ = (id) => document.getElementById(id);
 
-const DETAIL = "Atlas can write one locked backup file - your memory, chat history, " +
-  "settings and notes, encrypted - into a folder you pick. A NordLocker or similar " +
-  "cloud-synced folder is fine for that file: that program uploads it, as it does anything " +
-  "else you put there, and the file itself stays locked either way. Atlas keeps the " +
-  "newest 5 backups there and deletes older ones. A backup is made only when you press " +
-  "Back up now, and each one is locked with its own recovery code, shown once. " +
-  "The folder you pick here is also where the weekly personal-data snapshots go: those are " +
-  "plain files unless you seal them, so a folder a cloud program syncs will upload them " +
-  "too. Pick a folder on this PC if you would rather it did not.";
+const DETAIL = "Press Back up now to write one encrypted backup to a folder you pick, with " +
+  "its own recovery code, shown once. Keeps the newest 5. Weekly snapshots go " +
+  "there too, and those are not encrypted unless you seal them, so a " +
+  "cloud-synced folder will upload them as plain files.";
 /** The folder the picker cannot accept, in the owner's words. The words
  * themselves come from Rust (backup.rs destination_problem), because that is
  * where the rule is checked - this only decides how they are shown. */
@@ -179,6 +174,14 @@ function hideCode() {
   el.code.textContent = "";
 }
 
+// No run recorded (a reinstall, or backups copied in) is not "no backup":
+// the list below is newest first, so say what is in it.
+function keptWords(kept) {
+  return kept.length
+    ? `Newest kept backup: ${ago(kept[0].at)} (${when(kept[0].at)}).`
+    : "No backup has been made yet.";
+}
+
 function restoreRow(b) {
   const li = node("li", "sc-gpu");
   li.append(node("span", "sc-gpu-name", when(b.at)));
@@ -234,12 +237,15 @@ function paint() {
       el.phoneWrite.disabled = busy;
     }
   }
-  const lastBackup = view.last_backup;
+  // The PC only remembers its own runs until a restart, so the newest kept
+  // file in the folder counts too (field test of 2026-12-22).
+  const newest = backups.find((b) => b.complete !== false && b.at);
+  const lastBackup = view.last_backup || (newest ? { ok: true, at: newest.at } : null);
   el.last.textContent = lastBackup
     ? (lastBackup.ok
       ? `Last backup: ${ago(lastBackup.at)} (${when(lastBackup.at)}).`
       : `Last backup attempt failed: ${lastBackup.error}`)
-    : "No backup has been made yet.";
+    : keptWords(backups);
   const pendingRestore = view.pending_restore_card;
   const lastRestore = view.last_restore;
   const pendingDelete = view.pending_delete_older_card;

@@ -918,21 +918,19 @@ pub fn bring_repo_to_newest(repo: Option<&str>) -> Option<String> {
 const RELEASE_REF: &str = "refs/tags/desktop-latest";
 
 fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String> {
+    // Untracked files are not "changes": git moves the folder around them, and
+    // refuses by itself if one of them is in the way (field test 2026-12-23:
+    // four untracked notes kept the folder 118 commits behind).
     let status = git_in(
         repo,
-        &["status", "--porcelain"],
+        &["status", "--porcelain", "--untracked-files=no"],
         "checking the program folder for changes",
         GIT_LIMIT,
     )?;
     if !status.status.success() {
         return None; // not a git checkout: the older behaviour stands
     }
-    if !status.stdout.iter().all(|b| b.is_ascii_whitespace()) {
-        return Some(
-            "The Atlas program folder is older than this app but has changes of its own,              so it was not moved; the backend is patched from it as it is."
-                .to_string(),
-        );
-    }
+    let edited = !status.stdout.iter().all(|b| b.is_ascii_whitespace());
     let fetched = git_in(
         repo,
         &["fetch", "--quiet", "origin", RELEASE_REF],
@@ -941,7 +939,7 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
     );
     if !fetched.is_some_and(|o| o.status.success()) {
         return Some(
-            "The Atlas program folder is older than this app, and the published release's code could              not be fetched from GitHub, so it stays where it was."
+            "The published release's code could not be fetched from GitHub, so the Atlas program              folder stays where it was."
                 .to_string(),
         );
     }
@@ -968,6 +966,12 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
             return None;
         }
     }
+    // Asked only now, so a folder that needed no move is never called old.
+    if edited {
+        return Some(format!(
+            "The Atlas program folder has edited files, so it was not moved to the published              release. To move it, first save or undo those edits, then {NEWEST_CODE_WORDS}."
+        ));
+    }
     let moved = git_in(
         repo,
         &["checkout", "--quiet", "--detach", "FETCH_HEAD"],
@@ -975,10 +979,9 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
         GIT_LIMIT * 20,
     );
     if !moved.is_some_and(|o| o.status.success()) {
-        return Some(
-            "The published release's code was fetched, but the Atlas program folder could not be moved              to it, so it stays where it was."
-                .to_string(),
-        );
+        return Some(format!(
+            "The published release's code was fetched, but the Atlas program folder could not be moved              to it, so it stays where it was. A file of yours may be in the way. To see why,              {NEWEST_CODE_WORDS}."
+        ));
     }
     let now = repo_commit(Some(repo)).map(|c| c.chars().take(9).collect::<String>());
     Some(match now {
@@ -988,6 +991,16 @@ fn move_repo_to_newest(repo: &str, only_if_behind_newest: bool) -> Option<String
         None => "The Atlas program folder was moved to the published release's code first."
             .to_string(),
     })
+}
+
+/// The commit the backend's code came from. A deploy-managed backend holds what
+/// was deployed to it, whatever the program folder has checked out; any other
+/// was patched from that folder.
+pub fn backend_commit(repo: Option<&str>, backend: Option<&str>) -> Option<String> {
+    match backend.map(Path::new).filter(|dir| deploy_managed(dir)) {
+        Some(dir) => deployed_commit(dir).and_then(|c| normalise_commit(&c)),
+        None => repo_commit(repo),
+    }
 }
 
 pub fn repo_is_at_least_build(repo: Option<&str>, build_commit: Option<&str>) -> Option<bool> {
@@ -3741,6 +3754,21 @@ mod tests {
         let said = bring_repo_to_newest(Some(repo)).expect("it moved the folder");
         assert!(said.contains("published release"), "{said}");
         assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), second);
+        // An untracked file is not a change: the folder still moves.
+        std::fs::write(clone.join("notes.md"), "mine").expect("write");
+        git_ok(
+            &origin,
+            &["commit", "--quiet", "--allow-empty", "-m", "two and a half"],
+        );
+        git_ok(&origin, &["tag", "-f", "desktop-latest"]);
+        let next = git_ok(&origin, &["rev-parse", "HEAD"]);
+        let said = bring_repo_to_newest(Some(repo)).expect("it moved the folder");
+        assert!(said.contains("was moved"), "{said}");
+        assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), next);
+        // Edited, but already at the release: nothing to say.
+        std::fs::write(clone.join("a.txt"), "mine").expect("write");
+        assert_eq!(bring_repo_to_newest(Some(repo)), None);
+        let second = next;
         // A folder with changes of its own is never moved.
         git_ok(
             &origin,
@@ -3749,7 +3777,7 @@ mod tests {
         git_ok(&origin, &["tag", "-f", "desktop-latest"]);
         std::fs::write(clone.join("a.txt"), "mine").expect("write");
         let said = bring_repo_to_newest(Some(repo)).expect("it says it left it");
-        assert!(said.contains("changes of its own"), "{said}");
+        assert!(said.contains("edited files"), "{said}");
         assert_eq!(git_ok(&clone, &["rev-parse", "HEAD"]), second);
         let _ = std::fs::remove_dir_all(&root);
     }

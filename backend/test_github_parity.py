@@ -1831,11 +1831,18 @@ def t_the_api_doc_190_agrees_with_the_code():
                   # not one of the eighteen GitHub tools this subsection is
                   # about; the name shares the prefix because it is the mode's
                   # action. Its own line is pinned separately below.
-                  and a != "github_mode"}
+                  and a != "github_mode"
+                  # the plan card and trusted mode (2026-12-23) are how writes
+                  # are asked for, not two more writes; pinned below.
+                  and a not in ("github_plan", "github_trusted_mode")}
     check("the shipped settings file has thirteen GitHub actions at `ask`",
           len(ask_github) == 13, sorted(ask_github))
     check("... and full GitHub mode's own switch is `ask`, outside the thirteen",
           str(tiers.get("github_mode")) == "ask", tiers.get("github_mode"))
+    check("... and the plan card and trusted mode are `ask` too",
+          all(str(tiers.get(a)) == "ask"
+              for a in ("github_plan", "github_trusted_mode")),
+          [tiers.get(a) for a in ("github_plan", "github_trusted_mode")])
     check("... and `github_inspect` ships `auto` there",
           str(tiers.get("github_inspect")) == "auto", tiers.get("github_inspect"))
 

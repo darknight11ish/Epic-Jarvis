@@ -719,6 +719,11 @@ fn start(app: &AppHandle, config: &BackendConfig, base: &str) -> Result<u32, Str
         command.current_dir(dir);
     }
 
+    // Where the crash notes are, so "what went wrong?" can read them.
+    if let Some(dir) = logfile::dir() {
+        command.env("JARVIS_DESKTOP_LOG_DIR", dir);
+    }
+
     // The port we are going to look for it on, so the two cannot disagree.
     if let Some(port) = port_of(base) {
         command.env("JARVIS_HUD_PORT", port.to_string());

@@ -1,0 +1,1 @@
+- **2026-12-22 — Calmer colours:** asked how far to go with colour, the owner picked "That, plus calmer": give "Needs your yes" its own look, tidy the inconsistencies, and make screens greyer and quieter, keeping the safety meanings, contrast rules and High Contrast. A green face leaves cards and dots amber, and the picker says so.

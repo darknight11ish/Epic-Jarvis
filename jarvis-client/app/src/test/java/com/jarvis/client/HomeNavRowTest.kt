@@ -182,8 +182,8 @@ class HomeNavRowTest {
             activity.contains("onOpenAppearance = { nav.go(Screen.APPEARANCE) }"),
         )
         assertEquals(
-            "Appearance must be opened from exactly one place: its Settings row",
-            1,
+            "Appearance must be opened from exactly two places: its Settings row and the Face studio",
+            2,
             Regex("nav\\.go\\(Screen\\.APPEARANCE\\)").findAll(activity).count(),
         )
         assertTrue(

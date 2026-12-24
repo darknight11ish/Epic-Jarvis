@@ -4433,7 +4433,7 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
     "recording_transcript_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card per recording; a denial answers that recording, never a standing rule (2026-12-12)
 }
 _RISK.update({
-    "recording_transcript_write": ("yes", "local", "turns the speech in one recording into words on this PC and saves them as ONE new transcript file beside it; the recording is not changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
+    "recording_transcript_write": ("yes", "local", "turns the speech in one recording - or in each recording directly inside one folder, one at a time - into words on this PC and saves each as a NEW transcript file beside it; no recording is changed, no existing file is overwritten (a new name is used instead), nothing is sent anywhere, and the new files can be deleted again, which is the whole change"),
 })
 
 # --------------------------------------------------------------------------
@@ -4506,6 +4506,16 @@ _RISK.update({
 })
 
 # --------------------------------------------------------------------------
+#   Overnight research (jarvis_overnight.py, 2026-12-15)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card per question, raised when the owner asks; its yes
+# is the one capability frozen onto that night's job.
+_RISK.update({
+    "overnight_research": ("no", "outbound", "makes this PC send the search words printed on the card to your chosen web search provider tonight, unattended, for one research question; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and it cannot be taken back; no page is opened, and the AI model on this PC writes the answer for the morning"),
+})
+
+# --------------------------------------------------------------------------
 #   Cloud review for complex changes (jarvis_cloud_review.py, 2026-12-18)
 # --------------------------------------------------------------------------
 # THE ROWS ARE HERE, AT THE END OF THE FILE, for the reason every block above
@@ -4547,4 +4557,354 @@ _NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
 }
 _RISK.update({
     "cloud_review": ("no", "outbound", "sends the exact packet shown on the card - the redacted diff (or, for a large change, the stated bounded subset with every changed file listed and the omitted lines counted), the review question and the test results - to DeepSeek for one bounded review; the cloud returns findings only, the local model makes every edit and runs every test, and what is sent cannot be taken back"),
+})
+
+
+# ---------------------------------------------------------------------------
+# TRUST LEVELS (2026-12-12, the owner's picks; PR #2240). Four lines of
+# [autonomy.tiers] that the agent reads to decide whether one harmless step
+# needs its card: two phone rows that ship "auto", a PC-window row that ships
+# "ask", and the browser box, whose in-app choice writes "auto". Plus the
+# app-notes choice (`app_notes`, kept in its own file, not a tier line), which
+# both apps name as an action on "What asks first". None is a
+# card the gate raises by itself, but every tier line that can say "auto" must
+# have a row (`unknown-risk-approvable.patch`'s missing-row rule), so each is
+# classified here: reversible, and local except the website read, which
+# reaches the site. At the end of the file for the reason every block above
+# gives, with no new patch; `tools/repair_live_backend_gaps.py`
+# (`trust-level-risk`) carries the same rows to an installed PC.
+_RISK.update({
+    "phone_everyday": ("yes", "local", "opens an app on your phone's app list that you named, searches inside it, or presses a media or volume key, on your own phone; nothing is typed, sent or bought, and the app can simply be closed again"),
+    "phone_screen_read": ("yes", "local", "reads the screen of a phone app you named, only while that app is in front and never a bank, wallet, password, messages or Settings app; the words stay on this PC and nothing on the phone is changed"),
+    "computer_read_named": ("yes", "local", "reads one window on this PC that you named, never a money, password, mail or messages window; nothing is typed, clicked or sent"),
+    "browser_read_named": ("yes", "internet", "opens and reads a website you named yourself, never a bank, password manager, webmail or health site; nothing is typed, clicked or submitted, but the site sees the visit"),
+    "app_notes": ("yes", "local", "keeps a short note on how to use an app on your phone's app list - where its search is, which tab holds your albums; never an address, code or password, and every saved note is listed with a Forget"),
+})
+
+
+# --------------------------------------------------------------------------
+#   Helpers (jarvis_helpers.py, 2026-12-19)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card per job, raised BEFORE any helper starts, that
+# prints every piece and what each helper may read. Helpers only read: a web
+# search or a page read still raises its own card, GitHub reads and file reads
+# stay card-free as they are in chat, and anything else is refused by the
+# helper's own gate before this gate is asked.
+#
+# WHY "yes" AND "outbound". Nothing is changed, sent or deleted, so it is
+# reversible; a GitHub helper's card-free reads reach api.github.com with the
+# token this PC already saves, so it is outbound.
+#
+# WHY `_NO_RULE_FROM_DENIAL`. A denial answers the ONE job it was shown for and
+# must not become a standing rule that stops Atlas offering helpers again.
+#
+# `_TOOL_ACTIONS` has no row for it: `helpers_start` is not a model tool, it is
+# the action the module's own per-job card is raised under.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "helpers_start",  # jarvis_helpers.py: a denial answers that one job (2026-12-19)
+}
+# Two questions per job (the owner's pick, 2026-12-24). `helpers_start_web` is question one when a
+# piece uses the web: its yes also sends the search words printed on it, so it cannot be taken
+# back ("no"). `helpers_read` is question two: every page address, before any is read.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "helpers_start_web",  # jarvis_helpers.py: a denial answers that one job (2026-12-24)
+    "helpers_read",  # jarvis_helpers.py: a denial answers that one page list (2026-12-24)
+}
+_RISK.update({
+    "helpers_start_web": ("no", "outbound", "starts the mini agents listed on the card and sends the search words printed on it to your chosen web search provider; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and that cannot be taken back; a second card lists the web pages before any is read, and each mini agent only reads - nothing is sent, changed, merged or deleted"),
+    "helpers_read": ("no", "outbound", "makes this PC fetch each web page listed on the card once, for your mini agents to read; those websites will see the address of this PC and the requests cannot be taken back; nothing of yours goes with them, no link on a page is followed, and the words on the pages are outside text that is never saved"),
+})
+_RISK.update({
+    "helpers_start": ("yes", "outbound", "starts the helpers listed on the card, one after another on the model already loaded on this PC; each sees only its own piece and only reads - a web search or a page read still asks on its own card, and GitHub and file reads need no card, as in chat; nothing is sent, changed, merged or deleted"),
+})
+
+# --------------------------------------------------------------------------
+#   Booking and buying (jarvis_payments.py, 2026-12-12)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card each; the module refuses any tier but "ask",
+# and a denial answers that one card, never a standing rule.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "payments_enable",   # jarvis_payments.py acts only on tier "ask": one way of paying, or one cap raise (2026-12-12)
+    "purchase_approve",  # jarvis_payments.py acts only on tier "ask": ONE card per purchase (2026-12-12)
+}
+_RISK.update({
+    "payments_enable": ("yes", "local", "turns on one way of paying named on the card (paying on the phone, one-time cards from your card service, or your card saved on this PC), or raises the purchase cap for one purchase; every purchase still raises its own card with the shop and the exact price, and you can turn it off again at once"),
+    "purchase_page_read": ("no", "outbound", "makes this PC fetch the one shop page named on the card, to find the item and its price; that website will see the address of this PC and the request cannot be taken back; nothing of yours goes with it, no link on the page is followed, and nothing is bought"),
+    "purchase_approve": ("no", "outbound", "approves the one purchase on the card - the shop, every item and the price - and hands you the shop's link to pay there yourself; Atlas pays nothing, and if anything about the purchase changes a new card is needed"),
+})
+
+# --------------------------------------------------------------------------
+#   Screen history (jarvis_screen_history.py, 2026-12-12)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card to turn it on; the module refuses any tier but
+# "ask", and a denial answers that one card, never a standing rule.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "screen_history_on",  # jarvis_screen_history.py acts only on tier "ask": ONE card to turn it on (2026-12-12)
+}
+_RISK.update({
+    "screen_history_on": ("yes", "local", "turns on screen history: once a minute this PC keeps the words of the window in front, never a picture, encrypted on this PC for the days the card names, skipping password boxes, private windows, Protected from Atlas and your Never look at list; nothing is sent anywhere or read by a model, and you can pause it, turn it off or delete it at any time"),
+})
+
+# --------------------------------------------------------------------------
+#   Importing ONE skill from an outside skill market (jarvis_skill_import.py,
+#   2026-12-19; the owner's "Start all 5", item 3)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). `skill_market_fetch` is not a model tool: it is the action
+# the module's own download card is raised under, before this PC contacts
+# clawhub.ai or GitHub for ONE named skill. "ask" in both shipped settings
+# copies, and the module refuses any other tier.
+#
+# WHY "no" AND "outbound". Outbound: the request reaches a company's site and
+# cannot be taken back (it learns this PC's address and the skill's name).
+# The download itself only lands in a staging folder and is scanned - installing
+# is the existing `modify_own_code` card and turning on is the existing ON card -
+# but the contact is the part a yes cannot undo.
+#
+# WHY `_NO_RULE_FROM_DENIAL`. A denial answers that one skill ("not this one,
+# not now") and must not become a standing rule that stops imports for good.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "skill_market_fetch",  # jarvis_skill_import.py acts only on tier "ask": ONE card per skill download; a denial answers that one skill (2026-12-19)
+}
+_RISK.update({
+    "skill_market_fetch": ("no", "outbound", "makes this PC download ONE skill named on the card from ClawHub or the official Hermes skills, sending only that skill's name and version; the download is kept in a staging folder and scanned, nothing is installed, turned on or run, and the request cannot be taken back"),
+})
+
+
+# An old or deleted page from the Internet Archive (jarvis_webarchive.py). At
+# the END of the file and through tools/repair_live_backend_gaps.py to the
+# owner's install, never a patch (the owner's ruling of 2026-11-14). The tool's
+# own name IS the action name; a denied card answers that one card.
+_RISK.update({
+    "web_archive": ("no", "outbound", "makes this PC tell the Internet Archive (archive.org) the address on the card and fetch its saved copy; archive.org will see the address and this PC's address, which cannot be taken back, and the words are outside text - never learned, never acted on"),
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "web_archive",  # jarvis_webarchive.py acts only on tier "ask": ONE card per old copy; a denial answers that one card and must not become a standing rule
+}
+_TOOL_ACTIONS.update({
+    "web_archive": "web_archive",
+})
+
+# --------------------------------------------------------------------------
+#   Removing a local model (jarvis_model_disk.py, 2026-12-21)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). Not a model tool: it is the action the module's own card
+# is raised under, and the module refuses any tier but "ask". "no": only a fresh
+# download brings a removed model back. "local": nothing leaves this PC.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "remove_model",  # jarvis_model_disk.py acts only on tier "ask": a denial answers that one removal (2026-12-21)
+}
+_RISK.update({
+    "remove_model": ("no", "local", "deletes the model or models named on the card from this PC's disk; presets that use them stop working until each is downloaded again"),
+})
+
+# --------------------------------------------------------------------------
+#   "Test this model" (jarvis_model_test.py, 2026-12-21)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + the repair tool,
+# never a new patch). ONE card before a test starts.
+_RISK.update({
+    "model_test_run": ("yes", "local", "unloads the model Atlas is using and measures one model at bigger and bigger window sizes on the graphics cards in this PC, so Atlas may not answer until it finishes; it puts the model back afterwards, never changes which model Atlas uses, and the results are saved on this PC only"),
+})
+
+# --------------------------------------------------------------------------
+#   Updating Ollama (jarvis_ollama_update.py, 2026-12-21)
+# --------------------------------------------------------------------------
+# HERE, AT THE END OF THE FILE (base + the repair tool, never a new patch).
+# Not a model tool: it is the action that module's own update card is raised
+# under, and "ask" in both shipped settings copies. "no" and "outbound": a
+# download from GitHub and a program replaced, with no undo button.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "update_ollama",  # one card per update; a "no" answers that one (2026-12-21)
+}
+_RISK.update({
+    "update_ollama": ("no", "outbound", "downloads Ollama's official installer from GitHub, checks it is signed by Ollama Inc. and is the version named, stops the local model servers, installs it and starts them again; the old version can be put back only by installing it again"),
+})
+
+# --------------------------------------------------------------------------
+#   Naming the speakers in a transcript (jarvis_transcripts.py step 3, 2026-12-12)
+# --------------------------------------------------------------------------
+# `transcript_speaker_names` is the action the `my_files` tool's `name_speakers` is
+# asked under: the speaker labels in ONE transcript Atlas made are renamed in
+# place, after the File Guardian has copied the old version. Its own "ask" line
+# is in both shipped settings copies and the module refuses any other tier.
+# HERE, AT THE END OF THE FILE (the 2026-11-14 ruling: base + repair tool).
+_TOOL_ACTIONS.update({
+    "transcript_speaker_names": "transcript_speaker_names",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "transcript_speaker_names",  # jarvis_transcripts.py acts only on tier "ask": ONE card per transcript; a denial answers that transcript, never a standing rule (2026-12-12)
+}
+_RISK.update({
+    "transcript_speaker_names": ("yes", "local", "changes only the speaker names in ONE transcript file Atlas made (for example Speaker 1 becomes Grandma) - never the words people said; the version before is saved by the File Guardian first, so it can be put back; nothing is sent anywhere"),
+})
+
+# --------------------------------------------------------------------------
+#   Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12)
+# --------------------------------------------------------------------------
+# `transcript_clean_write` is asked under the `my_files` tool. Its own "ask" line is in both
+# shipped settings copies and the module refuses any other tier. HERE, AT THE
+# END OF THE FILE (the 2026-11-14 ruling: base + repair tool, never a patch).
+_TOOL_ACTIONS.update({
+    "transcript_clean_write": "transcript_clean_write",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "transcript_clean_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card each; a denial answers that transcript, never a standing rule (2026-12-12)
+}
+_RISK.update({
+    "transcript_clean_write": ("yes", "local", "writes a NEW clean copy beside one transcript Atlas made - or beside each one directly inside one folder - with um, uh and words said three or more times in a row taken out by fixed rules; nothing is added or reworded, the original transcript is not changed, no existing file is overwritten, nothing is sent anywhere, and the new files can be deleted again, which is the whole change"),
+})
+
+# --------------------------------------------------------------------------
+#   Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12)
+# --------------------------------------------------------------------------
+# `family_book_write` is asked under the `my_files` tool. Its own "ask" line is in both
+# shipped settings copies and the module refuses any other tier. HERE, AT THE
+# END OF THE FILE (the 2026-11-14 ruling: base + repair tool, never a patch).
+_TOOL_ACTIONS.update({
+    "family_book_write": "family_book_write",
+})
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "family_book_write",  # jarvis_transcripts.py acts only on tier "ask": ONE card each; a denial answers that book, never a standing rule (2026-12-12)
+}
+_RISK.update({
+    "family_book_write": ("yes", "local", "writes ONE NEW Word document beside the transcripts in one folder, with one chapter per transcript Atlas made, built from their own words by fixed rules (no model writes or rewrites anything); the transcripts are not changed, no existing file is overwritten, nothing is sent anywhere, and the new file can be deleted again, which is the whole change"),
+})
+
+# --------------------------------------------------------------------------
+#   Gemini's free Live voice (jarvis_live_gemini.py, 2026-12-19)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the cloud review block above:
+# no patch's hunk claims this region, so no new patch is needed and
+# `unknown-risk-approvable.patch` stays the last patch that writes this file.
+#
+# WHAT THE CARD IS. The owner's pick of 2026-12-19 made Gemini's own Live
+# voice one of Atlas Live's four free cloud routes. Before the relay opens,
+# ONE card says exactly what goes: everything the owner says in this Live
+# session, as sound, to generativelanguage.googleapis.com, until the session
+# ends; that on Google's free tier Google may use it and people may read it;
+# and that memory, email, files, passwords and settings are never sent (the
+# relay opens Gemini with no tools, and a private question is answered on
+# the PC). How often the card comes is the owner's own `approval` setting in
+# jarvis_live_cloud.py: every time, once per Live session, or standing.
+#
+# WHY "no" AND "outbound". Spoken words cannot be unsaid once they reach
+# Google, so the card is a risky approval (Windows Hello on the PC, the
+# phone's own signed approval).
+#
+# WHY `_NO_RULE_FROM_DENIAL`. A denial answers this one session - "not now" -
+# and must not write a standing rule against ever offering the voice again.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "live_cloud_voice",  # jarvis_live_gemini.py acts only on this card: a denial answers that one Live session (2026-12-19)
+}
+_RISK.update({
+    "live_cloud_voice": ("no", "outbound", "sends everything you say in this one Live session, as sound, to Google's Gemini Live voice at generativelanguage.googleapis.com until the session ends, where on Google's free tier Google may use it and people may read it; memory, email, files, passwords and your settings are never sent, anything private you ask is answered on this PC instead, and what is said cannot be taken back"),
+})
+
+# --------------------------------------------------------------------------
+#   A tool's result for Live's free cloud brain (jarvis_live_cloud_tools.py,
+#   2026-12-19)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above.
+#
+# WHAT THE CARD IS. With Live's `tools` setting on "the cloud asks, this PC
+# runs" and its `results` setting on "any result, after a card" (the owner's
+# own picks of 2026-12-19), the result of a tool that is not on the
+# not-private list goes to the free cloud service only after ONE card per
+# result that shows exactly the text that would leave this PC - a file's text
+# or an email included. This bends Atlas's first rule one result at a time,
+# by the owner's choice; the private-safe choice, which is the starting one,
+# never raises this card because it never sends such a result.
+#
+# WHY "no" AND "outbound". What is sent cannot be taken back.
+# WHY `_NO_RULE_FROM_DENIAL`. A denial keeps that one result here; the cloud is
+# told one fixed sentence instead, and no standing rule is written.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "live_cloud_tool_result",  # jarvis_live_cloud_tools.py acts only on this card: a denial keeps that one result on this PC (2026-12-19)
+}
+
+# --------------------------------------------------------------------------
+#   The model-switch card names the new model (the owner's choice, 2026-12-22)
+# --------------------------------------------------------------------------
+# The second card that names its subject (see notice_for's own note on the
+# first). jarvis_card_words.name_the_model takes only a plain model name.
+_notice_without_model = notice_for
+
+
+def notice_for(item: dict) -> dict:
+    notice = _notice_without_model(item)
+    try:
+        import jarvis_card_words
+        return jarvis_card_words.name_the_model(item, notice)
+    except Exception:
+        return notice
+_RISK.update({
+    "live_cloud_tool_result": ("no", "outbound", "sends exactly the text shown on the card - one tool's result, cut to at most 3,500 characters, which can be a file's text or an email - to Live's free cloud service so it can finish answering your Live question; anything that looks like a password, key or card number is never sent, and what is sent cannot be taken back"),
+})
+
+# --------------------------------------------------------------------------
+#   One plan card per job, and trusted mode (jarvis_trusted.py, 2026-12-23)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above.
+#
+# Neither writes anything on GitHub by itself. A yes on `github_plan` lets the
+# writes listed on that card run without a card each; a yes on
+# `github_trusted_mode` does the same for GitHub writes in one repository for at
+# most an hour. A denial is about that one card, so no standing rule comes of it.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "github_plan",
+    "github_trusted_mode",
+}
+_TOOL_ACTIONS.update({"github_plan": "github_plan"})
+_RISK.update({
+    "github_plan": ("no", "outbound", "says yes ahead of time to every GitHub write listed on the card, each once, on the repository, pull request, branch, file and commit it names, for at most an hour; anything not listed asks on its own card, and a write that has happened may not be undoable"),
+    "github_trusted_mode": ("no", "outbound", "for at most one hour, lets Atlas merge, push to a pull request's branch, comment, open and close issues and do its other GitHub writes in one repository without asking each time; it never covers email, files, passwords or spending, and what was merged or pushed cannot be taken back"),
+})
+
+# --------------------------------------------------------------------------
+#   Actions that had no rating (the owner's choice of 2026-12-23)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above. Without a
+# row each was "unclassified": treated as the worst case, so approving it
+# always asked for a fingerprint or Windows Hello. No tier changes: each
+# still asks exactly when it asked before.
+_RISK.update({
+    "memory_manage": ("hard", "local", "marks one saved fact as forgotten, so Atlas stops using it; it stays in the history marked forgotten"),
+    "import_notion_export": ("hard", "local", "writes a new folder of notes into your vault from a Notion export on this PC; the export itself is not changed"),
+    "organize_obsidian_vault": ("hard", "local", "tidies the notes in your vault as the plan shows, keeping a copy of each original so one Undo puts them back; no note is deleted"),
+    "conversation_clear": ("no", "local", "deletes one saved chat from this PC and it cannot be brought back; the facts learned from it are kept"),
+    "desktop_update": ("no", "outbound", "downloads the new version of Atlas and replaces the program and the backend folder on this PC; there is no button to put the old program back"),
+    "sandbox_file_run": ("hard", "local", "runs the script shown on the card with read access to the files it names; the files are not changed"),
+    "check_tool_updates": ("yes", "outbound", "asks PyPI, crates.io and GitHub over the internet whether newer versions of your tools exist; nothing is installed"),
+})
+
+# --------------------------------------------------------------------------
+#   "A sent suggestion counts as your words" (jarvis_prompt_coach.py,
+#   2026-12-23)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above; a live
+# install gets these rows from tools/repair_live_backend_gaps.py.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "learning_suggestions_enable",  # jarvis_prompt_coach.py acts only on tier "ask": ONE card to turn the setting on; a denial answers that one card (2026-12-23)
+}
+_RISK.update({
+    "learning_suggestions_enable": ("yes", "local", "lets Jarvis save facts about you from a prompt coach suggestion you chose to send, although the coach wrote the words; pasted or shared text still never counts, sensitive topics still wait for your yes, nothing is sent anywhere, every saved fact is listed with Forget, and turning it off is immediate"),
+})
+
+# --------------------------------------------------------------------------
+#   "Start web search by itself" (jarvis_docker.py, 2026-12-23)
+# --------------------------------------------------------------------------
+# AT THE END OF THE FILE for the same reason as the blocks above.
+# One card turns it on; after that SearXNG starts when a search needs it, with
+# no card. "outbound", so the card asks for Windows Hello on the PC and the
+# screen lock on the phone, as every standing loosening does.
+_NO_RULE_FROM_DENIAL = _NO_RULE_FROM_DENIAL | {
+    "docker_autostart_on",  # jarvis_docker.py acts only on tier "ask": one card turns it on; a "no" answers that one (2026-12-23)
+}
+_RISK.update({
+    "docker_autostart_on": ("yes", "outbound", "lets Jarvis start SearXNG, the search program on this PC that asks outside search engines, when a web search needs it, without a card each time; only the container already on this PC is started, nothing is downloaded or created, and turning it off is instant"),
 })

@@ -158,6 +158,11 @@ STUCK = {
              "can start it again (Solve it here) if you need it."),
 }
 
+#: The same, for a tab of Atlas's own browser, which has no Resume button.
+STUCK_BROWSER = ("Atlas is stuck on {reason} in that window, so the hand-off to your phone "
+                 "has ended. Solve it in the browser window on this PC, then ask Atlas to "
+                 "carry on.")
+
 #: The sentences both apps show for this feature, word for word
 #: (tools/gen_handoff_cases.py writes them into both apps' contract file).
 WORDS = {
@@ -226,6 +231,7 @@ _ENDED: dict = {}
 #: the "Stop early" line can name the window after the offer is gone. Two
 #: fixed words - never a page title, never a word the site said.
 _ENDED_AT: dict = {}
+_ENDED_KIND: dict = {}
 _clock: Callable[[], float] = time.monotonic
 
 
@@ -274,6 +280,13 @@ def _targets() -> list:
             if c.state == "paused" and c.paused_code in OWNER_CODES and _is_window(c.widget):
                 out.append(("support", c.id, c.company_name or c.company, c.paused_code,
                             c.widget))
+    except Exception:
+        pass
+    try:
+        import jarvis_browser_control as BC
+        for bid, _session, site, code, window in BC.waiting_for_owner():
+            if code in OWNER_CODES and _is_window(window):
+                out.append(("browser", bid, site, code, window))
     except Exception:
         pass
     return out
@@ -342,12 +355,13 @@ def patient() -> bool:
         return False
 
 
-def stuck_line(site: str, reason: str) -> dict:
+def stuck_line(site: str, reason: str, kind: str = "") -> dict:
     """The PC's own line for an offer that ended the "Stop early" way: Atlas
     is stuck on a puzzle in THAT window, named, and the owner solves it there.
     Both apps show it word for word (tools/gen_handoff_cases.py carries it)."""
     return {"title": STUCK["title"].format(site=site),
-            "text": STUCK["text"].format(site=site, reason=reason_words(reason))}
+            "text": (STUCK_BROWSER if kind == "browser" else STUCK["text"]).format(
+                site=site, reason=reason_words(reason))}
 
 
 def offer() -> dict:
@@ -406,9 +420,10 @@ def _stuck_now(row=None) -> Optional[dict]:
     with _LOCK:
         why = _ENDED.get(_last_id(), "")
         site, reason = _ENDED_AT.get(_last_id(), ("", ""))
+        kind = _ENDED_KIND.get(_last_id(), "")
     if why != "idle" or not site:
         return None
-    return stuck_line(site, reason)
+    return stuck_line(site, reason, kind)
 
 
 # ============================================================================
@@ -426,6 +441,8 @@ def _end(h: Handoff, why: str) -> None:
     _ENDED[h.id] = h.ended
     _ENDED_AT.clear()
     _ENDED_AT[h.id] = (h.site, h.reason)
+    _ENDED_KIND.clear()
+    _ENDED_KIND[h.id] = h.kind
     if _CURRENT is h:
         _CURRENT = None
     _audit("end", {"why": h.ended, "frames": h.frames, "inputs": h.inputs,
@@ -469,6 +486,9 @@ def _why_not(h: Handoff) -> str:
 
 
 def _gone_why(h: Handoff) -> str:
+    if h.kind == "browser":
+        # Gone from the waiting list: the owner got past the page.
+        return "resumed" if h.adapter._page_alive() else "closed"
     try:
         if h.kind == "chatbot":
             import jarvis_chatbot as CB

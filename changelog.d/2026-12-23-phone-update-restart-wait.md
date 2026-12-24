@@ -1,0 +1,1 @@
+- **An update started from the phone no longer ends as "failed" after installing the backend.** The restart waited three minutes behind the update's own lock, which kept the desktop app from starting it.

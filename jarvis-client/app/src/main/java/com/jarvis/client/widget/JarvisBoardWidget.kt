@@ -1,5 +1,8 @@
 package com.jarvis.client.widget
 
+import androidx.glance.LocalSize
+import com.jarvis.client.widget.WidgetGlass.widgetGround
+import androidx.glance.LocalContext
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
@@ -102,63 +105,82 @@ open class JarvisBoardWidget(private val slot: Int) : GlanceAppWidget() {
         // and running out of budget is its own state - "Could not reach your
         // PC" - not an empty widget and not a wait.
         val ready = WidgetRuntime.start(context) && JarvisRuntime.isInitialized
-        val paired = ready && JarvisRuntime.isPaired()
-        // CONNECTED, not "live" (see this class's own comment): a link that is
-        // merely catching up still reads, and reading is what clears it.
-        val connected = ready && JarvisRuntime.link.value == LinkState.CONNECTED
-        val chosen = if (ready) JarvisRuntime.settings.homeWidgets.value.getOrNull(slot) else null
-        val security = if (ready) JarvisRuntime.settings.security.value else null
-        // Fails closed: settings that cannot be read count as hidden.
-        val hideWords = security == null || security.appLock || security.privateLists
+        val startKey = widgetKeyNow(ready)
+        val first = load(ready)
 
-        var view: JarvisWidgets.View? = null
-        val state = if (!ready || !paired || chosen == null || !connected) {
-            // Nothing is asked of the PC until all four of those hold; each of
-            // them has its own words, so none is ever shown as "empty".
-            WidgetStates.board(ready, paired, chosen != null, connected, WidgetStates.Read.CONTENT)
-        } else {
-            val answer = WidgetRuntime.readWidget(chosen)
-            view = (answer as? ApiResult.Ok<JsonObject>)?.let { JarvisWidgets.viewOf(it.value) }
-            val read = when {
-                answer == null -> WidgetStates.Read.TIMED_OUT
-                answer is ApiResult.Failed && answer.error == ApiError.NotFound -> WidgetStates.Read.GONE
-                // An answer that is not a drawable view (not ok, no blocks
-                // we know) is "could not read this widget", not "nothing to
-                // show": the two are different sentences on purpose.
-                view == null -> WidgetStates.Read.FAILED
-                else -> WidgetStates.Read.CONTENT
-            }
-            WidgetStates.board(ready, paired, true, connected, read)
-        }
-
-        // The look the card is drawn in (2026-11-14). A message state has no
-        // widget and so no look: it keeps the default colours, which are
-        // exactly the ones every widget had before the look existed.
-        val palette = BoardPalette(view?.look ?: JarvisWidgets.LOOK_DEFAULT)
-
+        // Read INSIDE the composition (WidgetRedraw.kt says why).
         provideContent {
+            val key = widgetKey(ready)
+            val data = redrawn(startKey, key, first) { load(ready) }
+            val paired = ready && JarvisRuntime.isPaired()
+            val chosen = if (ready) (key.slots as? List<*>)?.getOrNull(slot) as? String else null
+            // Judged on the switches as they are NOW. Fails closed.
+            val security = key.security
+            val hideWords = security == null || security.appLock || security.privateLists
+            val connected = ready && key.link == LinkState.CONNECTED
+            val v = data.view.takeIf { data.chosen == chosen }
+            // An answer read for another slot choice, or while offline, is not this one.
+            val read = if (data.chosen == chosen) data.read else null
+            val state = WidgetStates.board(
+                ready, paired, chosen != null, connected && read != null, read ?: WidgetStates.Read.CONTENT,
+            )
+            // The look the card is drawn in. A message state has no widget and
+            // so no look: it keeps the default colours.
+            val palette = BoardPalette(v?.look ?: JarvisWidgets.LOOK_DEFAULT)
             Box(
                 modifier = GlanceModifier
                     .fillMaxSize()
-                    .background(palette.Background)
-                    .cornerRadius(16.dp)
-                    .padding(12.dp),
+                    .widgetGround(palette.Background, widgetGlass() && palette.glassable, 16.dp)
+                    .padding(WidgetFit.paddingDp(LocalSize.current.height.value).dp),
             ) {
-                val v = view
                 if (state == WidgetStates.Board.CONTENT && v != null) {
                     Board(context, if (hideWords) JarvisWidgets.hide(v) else v, security?.appLock, palette)
                 } else {
                     val words = WidgetStates.boardWords(state)
-                    MessageState(words.first, words.second, palette)
+                    // "No widget chosen" and "was deleted" are fixed on the
+                    // Widgets card, so the tap goes there.
+                    val tap = if (chosen == null || read == WidgetStates.Read.GONE) {
+                        openWidgets(context)
+                    } else {
+                        openHome(context)
+                    }
+                    MessageState(words.first, words.second, palette, tap)
                 }
             }
         }
     }
 
+    private class Data(val chosen: String?, val read: WidgetStates.Read?, val view: JarvisWidgets.View?)
+
+    private suspend fun load(ready: Boolean): Data {
+        val paired = ready && JarvisRuntime.isPaired()
+        // CONNECTED, not "live" (see this class's own comment): a link that is
+        // merely catching up still reads, and reading is what clears it.
+        val connected = ready && JarvisRuntime.link.value == LinkState.CONNECTED
+        val chosen = if (ready) JarvisRuntime.settings.homeWidgets.value.getOrNull(slot) else null
+        // Nothing is asked of the PC until all four of those hold; each of
+        // them has its own words, so none is ever shown as "empty".
+        if (!ready || !paired || chosen == null || !connected) {
+            return Data(chosen, if (connected || chosen == null) WidgetStates.Read.CONTENT else null, null)
+        }
+        val answer = WidgetRuntime.readWidget(chosen)
+        val view = (answer as? ApiResult.Ok<JsonObject>)?.let { JarvisWidgets.viewOf(it.value) }
+        val read = when {
+            answer == null -> WidgetStates.Read.TIMED_OUT
+            answer is ApiResult.Failed && answer.error == ApiError.NotFound -> WidgetStates.Read.GONE
+            // An answer that is not a drawable view (not ok, no blocks we
+            // know) is "could not read this widget", not "nothing to show":
+            // the two are different sentences on purpose.
+            view == null -> WidgetStates.Read.FAILED
+            else -> WidgetStates.Read.CONTENT
+        }
+        return Data(chosen, read, view)
+    }
+
     @Composable
-    private fun MessageState(headline: String, sub: String, palette: BoardPalette) {
+    private fun MessageState(headline: String, sub: String, palette: BoardPalette, tap: Action) {
         Column(
-            modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity<MainActivity>()),
+            modifier = GlanceModifier.fillMaxSize().clickable(tap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -176,16 +198,32 @@ open class JarvisBoardWidget(private val slot: Int) : GlanceAppWidget() {
         // tools/gen_widget_cases.py): the block drawn large, then the rest in
         // order, then the buttons two to a row. Nothing here decides WHAT goes
         // where - that is the pure rule the JVM tests prove.
-        val board = JarvisWidgets.boardOf(view)
+        val whole = JarvisWidgets.boardOf(view)
+        val named = view.name.isNotEmpty() && whole.blocks.none { it is JarvisWidgets.Block.Title }
+        val heightDp = LocalSize.current.height.value
+        val fontScale = LocalContext.current.resources.configuration.fontScale
+        val board = WidgetFit.board(whole, heightDp, fontScale, named)
         Column(modifier = GlanceModifier.fillMaxSize()) {
             Column(
                 modifier = GlanceModifier.defaultWeight().fillMaxWidth()
-                    .clickable(actionStartActivity<MainActivity>()),
+                    .clickable(openHome(LocalContext.current)),
             ) {
-                board.big?.let { BigCount(it, palette) }
-                for (b in board.blocks) {
-                    Part(b, palette)
+                // Its own name on top, so one numbered widget is told from another
+                // (the owner's choice "A", 2026-12-20). A widget with a heading
+                // block of its own already says what it is.
+                if (named) {
+                    Part(JarvisWidgets.Block.Title(view.name), palette)
                     Spacer(GlanceModifier.height(3.dp))
+                }
+                board.big?.let { BigCount(it, palette) }
+                // Glance silently drops everything after a column's tenth child,
+                // so each block is its own column (a list is up to eight lines).
+                Column(modifier = GlanceModifier.fillMaxWidth()) {
+                    for (b in board.blocks) {
+                        Column(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 3.dp)) {
+                            Part(b, palette)
+                        }
+                    }
                 }
             }
             // Two to a row, so four still fit a 4x2 widget.
@@ -349,6 +387,7 @@ class JarvisBoardWidgetSixReceiver : GlanceAppWidgetReceiver() {
 /** Redraws all six slots (each reads the PC again when it draws). */
 object JarvisBoardWidgets {
     suspend fun updateAll(context: Context) {
+        WidgetRedraw.bump()
         runCatching { JarvisBoardWidgetOne().updateAll(context) }
         runCatching { JarvisBoardWidgetTwo().updateAll(context) }
         runCatching { JarvisBoardWidgetThree().updateAll(context) }
@@ -453,6 +492,13 @@ private class BoardPalette(look: JarvisWidgets.Look) {
     private val contrast = JarvisWidgets.contrastOf(look.contrast)
     private val shade = JarvisWidgets.shadeOf(look.shade)
     private val accent = JarvisWidgets.accentOf(look.accent)
+
+    /**
+     * Whether the phone's glass look may dress this card: only the solid,
+     * normal-contrast look. A card the PC set to see-through or to High
+     * contrast keeps exactly that (WidgetGlass).
+     */
+    val glassable: Boolean = shade.id == "solid" && contrast.id == "normal"
 
     /** The shade's background alpha - the only place it is applied. */
     val Background = ColorProvider(Color(JarvisWidgets.argb(contrast.bg, shade.alpha)))

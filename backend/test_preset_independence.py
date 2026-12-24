@@ -129,7 +129,7 @@ def note(why):
 
 
 #: The four presets the ruling names, by the ids `jarvis_presets.PRESETS` uses.
-PRESETS = ("general", "coding", "fast", "general_uncensored")
+PRESETS = ("general", "coding", "tasks_documents", "general_uncensored")
 
 #: Never printed; every GitHub answer and the receipt file are checked for its
 #: absence instead. A fake store, so no real store is read.

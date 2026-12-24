@@ -623,8 +623,11 @@ def t_a_long_chat_over_the_window_is_trimmed_once_then_sent():
     check("... the rules are still the first message",
           bool(sent_messages) and sent_messages[0].get("role") == "system",
           sent_messages[:1])
+    # Turns, not notes: a per-turn note (the time-of-day one, 2026-12-12) is a
+    # system line, and counting it as a "turn" made this depend on the clock.
+    sent_turns = [m for m in sent_messages if m.get("role") != "system"]
     check("... it carries fewer earlier turns than the caller sent",
-          len(sent_messages) < len(messages), (len(sent_messages), len(messages)))
+          len(sent_turns) < len(messages), (len(sent_turns), len(messages)))
     check("... and the app is told earlier turns were left out",
           any("earlier turns" in str(line) for line in noted), noted)
     check("... and the answer still arrives", out.get("answer") == "ok", out)
@@ -1628,7 +1631,7 @@ def t_a_live_turn_uses_the_live_model_lane_and_short_tool_list():
     # small fallback itself - the same names for a spoken turn as a typed one.
     check("...and the Live-only offer is no narrower than typed chat's",
           offer["shown"] == typed_offer["shown"]
-          and offer["shown"][:1] == AG.small_fallback(None, list(AG.TOOLS))[:1],
+          and set(AG.small_fallback(None, list(AG.TOOLS))) <= set(offer["shown"]),
           (offer["shown"], typed_offer["shown"]))
 
 

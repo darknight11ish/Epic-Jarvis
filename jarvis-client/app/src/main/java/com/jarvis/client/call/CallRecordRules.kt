@@ -324,6 +324,62 @@ object CallRecordRules {
     /** The effects of every ending: close the microphone, then finish the upload. */
     private val END_EFFECTS = listOf(Effect.STOP_CAPTURE, Effect.FINISH)
 
+    // --------------------------------------------------------- near silence ---
+
+    /** Near silence this long raises the "may be done" notice ... */
+    const val QUIET_WARN_SECS = 3 * 60
+
+    /** ... and this long stops the recording (the owner's ask, 2026-12-23). */
+    const val QUIET_STOP_SECS = 6 * 60
+
+    /** A second is near silence when its loudness (RMS, 0 to 1) is under this. */
+    private const val QUIET_RMS = 0.005
+
+    const val QUIET_TITLE = "The conversation may be done"
+    const val QUIET_TEXT =
+        "It has been almost silent for 3 minutes. Recording stops in 3 more unless someone speaks."
+    const val QUIET_STOPPED_TEXT = "Recording stopped on its own after 6 minutes of near silence."
+
+    enum class Hush { CARRY, WARN, STOP }
+
+    /**
+     * Counts how long the call has been near silent, second by second. It judges
+     * loudness only, not words; any sound starts the count again.
+     */
+    class Quiet {
+        private var sum = 0.0
+        private var n = 0
+        var seconds = 0
+            private set
+
+        /** [pcm] is 16-bit little-endian mono. */
+        fun push(pcm: ByteArray): Hush {
+            var out = Hush.CARRY
+            var i = 0
+            while (i + 1 < pcm.size) {
+                val v = ((pcm[i + 1].toInt() shl 8) or (pcm[i].toInt() and 0xFF)) / 32768.0
+                i += BYTES_PER_SAMPLE
+                sum += v * v
+                n++
+                if (n < SAMPLE_RATE) continue
+                if (kotlin.math.sqrt(sum / n) < QUIET_RMS) {
+                    seconds++
+                    if (seconds == QUIET_STOP_SECS) {
+                        out = Hush.STOP
+                    } else if (seconds == QUIET_WARN_SECS && out == Hush.CARRY) {
+                        out = Hush.WARN
+                    }
+                } else {
+                    seconds = 0
+                    out = Hush.CARRY
+                }
+                sum = 0.0
+                n = 0
+            }
+            return out
+        }
+    }
+
     // ------------------------------------------------------- the arithmetic ---
 
     /** Bytes in [samples] samples of mono PCM16. */

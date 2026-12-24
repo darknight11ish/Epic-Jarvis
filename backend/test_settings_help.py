@@ -195,6 +195,8 @@ _REACHABLE_BY = [
     ("show the sun and moon", "the sky option"),
     ("turn the weather on", "the weather source"),
     ("make the animal sharper", "per-device sharpness"),
+    ("make the face smaller", "per-device size"),
+    ("slow the face down", "per-device speed"),
     ("start short", "how much of a card is shown"),
     ("speak up 3 times a day", "the interruption budget"),
     ("from now on, be plainer", "the manner"),    ("hide the finance menu", "menu visibility"),

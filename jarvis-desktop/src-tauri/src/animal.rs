@@ -36,6 +36,14 @@ use crate::commands::{
 
 pub(crate) const ANIMAL_PATH: &str = "/api/animal";
 
+/// The Face studio (backend/jarvis_face_extras.py, 2026-12-22): what the
+/// face wears, its place, holidays, helpers and how free it is to move.
+pub(crate) const EXTRAS_PATH: &str = "/api/face-extras";
+
+/// What a backend without `jarvis_face_extras.py` is told.
+pub(crate) const EXTRAS_MISSING: &str = "Your PC's Atlas does not have the Face studio yet - \
+     run apply-patches.ps1 on the PC.";
+
 /// What a backend without `jarvis_animal.py` is told. The phone says the
 /// same (`AnimalOptions.MISSING`), and so does the PC.
 pub(crate) const ANIMAL_MISSING: &str = "Your PC's Atlas cannot share the animal options yet - \
@@ -48,13 +56,14 @@ const UNREADABLE: &str = "Atlas answered, but not in a way this app can read. Up
 
 /// The switches the PC knows (jarvis_animal.SWITCHES). Anything else is
 /// refused before a byte is sent.
-pub(crate) const SWITCH_IDS: [&str; 7] = [
+pub(crate) const SWITCH_IDS: [&str; 8] = [
     "still",
     "nods",
     "focus_buddy",
     "acks",
     "petting",
     "cute_moments",
+    "sleepy",
     "seasonal",
 ];
 
@@ -107,10 +116,58 @@ pub(crate) fn animal_change(
     Ok((serde_json::json!({ key.as_str(): on }), on))
 }
 
+/// [`get_face_extras`]'s reading of the answer.
+pub(crate) fn extras_answer(status: u16, body: &str) -> Result<serde_json::Value, String> {
+    if (200..300).contains(&status) {
+        return serde_json::from_str::<serde_json::Value>(body)
+            .ok()
+            .filter(|v| v.get("options").is_some_and(|o| o.is_array()))
+            .ok_or_else(|| UNREADABLE.to_string());
+    }
+    if missing(status, body) {
+        return Ok(serde_json::json!({ "available": false, "why": EXTRAS_MISSING }));
+    }
+    Err(backend_refusal(status, body))
+}
+
+/// The ONE change [`set_face_extra`] may send, and whether it adds something
+/// (and so is held on a stale link). The PC holds the list of options and
+/// checks every value; this only refuses what is not one small change.
+pub(crate) fn extras_change(
+    change: &serde_json::Value,
+) -> Result<(serde_json::Value, bool), String> {
+    let obj = change
+        .as_object()
+        .filter(|o| o.len() == 1)
+        .ok_or_else(|| "Send one change at a time.".to_string())?;
+    let (key, value) = obj.iter().next().expect("one entry");
+    let small = match value {
+        serde_json::Value::Bool(_) | serde_json::Value::Number(_) => true,
+        serde_json::Value::String(s) => s.len() <= 40,
+        _ => false,
+    };
+    if key.is_empty() || key.len() > 40 || !small {
+        return Err("That is not a face option.".to_string());
+    }
+    let takes_away = value.as_bool() == Some(false)
+        || matches!(value.as_str(), Some("" | "none" | "never" | "0" | "plain"))
+        || key == "away_minutes";
+    Ok((change.clone(), !takes_away))
+}
+
 async fn post(app: &AppHandle, body: &serde_json::Value) -> Result<serde_json::Value, String> {
+    post_to(app, ANIMAL_PATH, ANIMAL_MISSING, body).await
+}
+
+async fn post_to(
+    app: &AppHandle,
+    path: &str,
+    missing_words: &str,
+    body: &serde_json::Value,
+) -> Result<serde_json::Value, String> {
     let base = jarvis_base(app);
     let response = jarvis_client(Some(WRITE_TIMEOUT))?
-        .post(format!("{base}{ANIMAL_PATH}"))
+        .post(format!("{base}{path}"))
         .headers(jarvis_headers(app)?)
         .json(body)
         .send()
@@ -125,7 +182,7 @@ async fn post(app: &AppHandle, body: &serde_json::Value) -> Result<serde_json::V
             .ok_or_else(|| UNREADABLE.to_string());
     }
     if missing(status, &text) {
-        return Err(ANIMAL_MISSING.to_string());
+        return Err(missing_words.to_string());
     }
     if let Some(said) = serde_json::from_str::<serde_json::Value>(&text)
         .ok()
@@ -152,6 +209,37 @@ pub async fn get_animal(app: AppHandle) -> Result<serde_json::Value, String> {
     let status = response.status().as_u16();
     let body = response.text().await.unwrap_or_default();
     animal_answer(status, &body)
+}
+
+/// The Face studio's options with the PC's words: `GET /api/face-extras`.
+#[tauri::command]
+pub async fn get_face_extras(app: AppHandle) -> Result<serde_json::Value, String> {
+    let base = jarvis_base(&app);
+    let response = jarvis_client(Some(READ_TIMEOUT))?
+        .get(format!("{base}{EXTRAS_PATH}"))
+        .headers(jarvis_headers(&app)?)
+        .send()
+        .await
+        .map_err(|e| backend_unreachable(&e, &base))?;
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    extras_answer(status, &body)
+}
+
+/// ONE change: `POST /api/face-extras`. Adding something is held on a stale
+/// link; taking it away, or sending the face off the screen, never is.
+#[tauri::command]
+pub async fn set_face_extra(
+    app: AppHandle,
+    change: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let (body, adds) = extras_change(&change)?;
+    if adds && app.state::<crate::stream::StreamState>().link().stale {
+        return Err(STALE.to_string());
+    }
+    let out = post_to(&app, EXTRAS_PATH, EXTRAS_MISSING, &body).await?;
+    crate::appearance::refresh_from_server(&app).await;
+    Ok(out)
 }
 
 /// ONE change: `POST /api/animal`. Turning one on is held on a stale link.
@@ -218,7 +306,44 @@ pub(crate) fn still_move_needed(view: &serde_json::Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{animal_answer, animal_change, still_move_needed, ANIMAL_MISSING, SWITCH_IDS};
+    use super::{extras_answer, extras_change, EXTRAS_MISSING};
     use serde_json::json;
+
+    #[test]
+    fn one_small_face_change_at_a_time_and_taking_away_never_waits() {
+        for (change, adds) in [
+            (json!({ "item": "beanie" }), true),
+            (json!({ "item": "none" }), false),
+            (json!({ "holidays": true }), true),
+            (json!({ "holidays": false }), false),
+            (json!({ "helpers": "0" }), false),
+            (json!({ "away_minutes": 60 }), false),
+            (json!({ "reset": "plain" }), false),
+        ] {
+            assert_eq!(extras_change(&change).unwrap(), (change.clone(), adds));
+        }
+        for bad in [
+            json!({}),
+            json!([]),
+            json!({ "item": "beanie", "place": "beach" }),
+            json!({ "item": { "a": 1 } }),
+            json!({ "item": null }),
+            json!({ "item": "x".repeat(41) }),
+        ] {
+            assert!(extras_change(&bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn the_face_studio_reads_its_own_fixture_and_an_older_pc() {
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../tests/fixtures/face-extras.json")).unwrap();
+        let view = extras_answer(200, &fixture["view"].to_string()).unwrap();
+        assert!(view["options"].as_array().unwrap().len() > 30);
+        let old = extras_answer(404, "{}").unwrap();
+        assert_eq!(old["why"], EXTRAS_MISSING);
+        assert!(extras_answer(200, "{}").is_err());
+    }
 
     #[test]
     fn only_one_known_switch_is_ever_sent() {

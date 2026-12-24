@@ -1,0 +1,7 @@
+{
+  "name": "offers",
+  "summary": "When Atlas speaks up by itself: GET/POST /api/offers. At a pause after an answer an app asks once, and gets one offer or nothing: a short question about a feature the owner has been using, or a tool that fits what they just said. One a day for everything together, quiet at the wrong moments. A button only types words into the chat for the owner; nothing is changed here.",
+  "module": "jarvis_offers",
+  "install": "handler",
+  "stack_order": 206
+}

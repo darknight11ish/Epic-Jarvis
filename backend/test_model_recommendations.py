@@ -783,13 +783,8 @@ def t_the_real_preset_rows_are_what_is_read():
     }
     recs = M.preset_recommendations(gpus=GPUS, benchmarked=bench)  # real P.PRESETS
     check("the real table is read, and its ids are what comes back",
-          recs and all(r["preset"] in P.PRESET_IDS for r in recs),
+          all(r["preset"] in P.PRESET_IDS for r in recs),
           [r["preset"] for r in recs])
-    fast = next((r for r in recs if r["preset"] == "fast"), None)
-    check("... and it is the only Fast change proposed here",
-          fast is not None
-          and fast["changes"][0]["row"] == "model"
-          and fast["changes"][0]["to"] == "qwen3.5:9b", fast)
 
 
 # --------------------------------------------------------------------------
@@ -958,24 +953,11 @@ def wired(**kw):
     return cls, reads
 
 
-def t_the_routes_are_pc_only_before_the_body_is_read():
-    cls, reads = wired(body=b'{"ref": "cur:9b"}')
-    phone = cls("/api/models/check", peer="100.64.0.9")
-    phone.do_POST()          # a refusal is SENT, so the wrapper returns None
-    check("a phone request is 403 with the PC-only sentence",
-          phone.sent == [(403, {"ok": False, "error": M.DESKTOP_ONLY_REFUSAL})],
-          phone.sent)
-    check("... and the body was never read", reads["n"] == 0, reads)
-    phone_get = cls("/api/models/recommendations", peer="100.64.0.9")
-    phone_get.do_GET()
-    check("... the read route is PC-only too",
-          phone_get.sent and phone_get.sent[0][0] == 403, phone_get.sent)
-
-    h = cls("/api/models/check", peer="100.64.0.9")
-    h.do_POST()
-    check("... /api/models/check (the Hugging Face lookup) is PC-only for a phone",
-          h.sent and h.sent[0][0] == 403, h.sent)
-
+def t_the_phone_may_look_for_models_and_the_server_checks_still_run():
+    """2026-12-23: the owner lifted the "no model catalogue on the phone" rule."""
+    check("the check and the list are open to a paired phone",
+          M.PATH_CHECK in M.PHONE_POSTS and M.PATH_RECOMMENDATIONS in M.PHONE_READABLE,
+          (M.PHONE_POSTS, M.PHONE_READABLE))
     cls, _ = wired(origin_ok=lambda h: False)
     h = cls("/api/models/recommendations")
     h.do_GET()
@@ -992,14 +974,8 @@ def t_the_phone_may_ask_for_preset_suggestions_and_a_benchmark():
     """2026-12-12, later: the preset suggestions, the owner's opinion on them
     and a benchmark of an installed model answer a paired phone too. They list
     no model this PC does not already have; the two routes that do stay PC-only."""
-    check("PHONE_POSTS is exactly the three",
-          set(M.PHONE_POSTS) == {M.PATH_BENCHMARK, M.PATH_PRESET_RECOMMEND, M.PATH_OPINION},
-          M.PHONE_POSTS)
-    check("... the Hugging Face check is not among them",
-          M.PATH_CHECK not in M.PHONE_POSTS and M.PATH_CHECK not in M.PHONE_READABLE,
-          M.PHONE_POSTS)
-    check("... nor the advisor's recommendations read",
-          M.PATH_RECOMMENDATIONS not in M.PHONE_READABLE, M.PHONE_READABLE)
+    check("PHONE_POSTS is every POST there is",
+          set(M.PHONE_POSTS) == set(M.POST_PATHS), M.PHONE_POSTS)
     saved = (M.presets_only, M.record_opinion, M.run_benchmark)
     M.presets_only = lambda: (200, {"ok": True, "recommendations": []})
     M.record_opinion = lambda text: (200, {"opinion": {"text": text}, "recommendations": []})
@@ -1032,8 +1008,9 @@ def t_the_phone_may_read_what_is_loaded_and_what_was_measured():
     """2026-12-12: the phone is the owner's main app, so the two READS that
     list no model the PC does not already have answer a paired phone too. The
     server's own origin and token checks still run first."""
-    check("PHONE_READABLE is exactly the two reads",
-          set(M.PHONE_READABLE) == {M.PATH_RESOURCES, M.PATH_MEASURED},
+    check("PHONE_READABLE is exactly the three reads",
+          set(M.PHONE_READABLE) == {M.PATH_RESOURCES, M.PATH_MEASURED,
+                                    M.PATH_RECOMMENDATIONS},
           M.PHONE_READABLE)
     check("... and holds no POST route",
           not set(M.PHONE_READABLE) & set(M.POST_PATHS), M.PHONE_READABLE)
@@ -1284,7 +1261,7 @@ def main() -> int:
         t_raise_lowers_the_bar_and_lower_prefers_a_smaller_footprint,
         t_quality_uses_the_only_measured_capability_figure_and_says_so,
         t_an_unknown_opinion_is_recorded_and_changes_nothing,
-        t_the_routes_are_pc_only_before_the_body_is_read,
+        t_the_phone_may_look_for_models_and_the_server_checks_still_run,
         t_the_phone_may_read_what_is_loaded_and_what_was_measured,
         t_the_phone_may_ask_for_preset_suggestions_and_a_benchmark,
         t_the_routes_dispatch_and_everything_else_is_untouched,

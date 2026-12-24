@@ -57,6 +57,17 @@ still loads.
 switch one off without deleting it, put an empty file called `disabled`
 beside its `plugin.json` (`scripts\add-plugin.ps1 -Name news -Disable`).
 
+**Private plug-ins (2026-12-15).** A second folder is read too:
+`<settings folder>\private\plugins\` (`~/.openjarvis/private/plugins`), for
+the owner's own plug-ins that Atlas backs up and that never go on GitHub
+(`docs/DATA-BACKUP.md`, "Private add-ons"). Same `plugin.json`, same
+`disabled` marker, and stricter rules: the module named must be a `.py` file in
+that plug-in's own folder, loaded from that file under a name of its own, so it
+can never stand in for a shipped module; a folder that leads out through a
+link, or a name a shipped plug-in already has, is refused; and private ones are
+installed first, so a shipped plug-in always answers its own routes. The banner
+marks each one `(private)`.
+
 ## Installing the hook
 
 ### The normal way

@@ -295,6 +295,8 @@ function optionRow(question, option) {
   input.name = `sq-q-${question.id}`;
   input.value = option.id;
   input.dataset.option = option.id;
+  // Pick-several answers stay tick boxes, not switches (switches.css).
+  if (question.multi) input.className = "tick";
   const text = node("span", "", option.label);
   if (option.detail) text.append(node("span", "toggle-detail", option.detail));
   wrap.append(input, text);

@@ -55,6 +55,7 @@ pub mod history;
 pub mod history_import;
 pub mod inbox_tidy;
 pub mod life_log;
+pub mod offers;
 pub mod people;
 pub mod photo_reminder;
 pub mod pictures;
@@ -75,6 +76,8 @@ pub mod topics;
 // reads the receipts that answer named, and asks the PC for ONE Undo card.
 pub mod undo_change;
 pub mod used;
+// Watch a video together (2026-12-23): follow a playing video by its captions.
+pub mod watch_along;
 pub mod widgets;
 pub mod workout;
 pub mod youtube;
@@ -990,6 +993,9 @@ pub async fn brain_model(
         "install" => "/api/models/install",
         "switch" => "/api/models/switch",
         "rollback" => "/api/models/rollback",
+        // Removing a model (2026-12-21): raises one card; the PC refuses a
+        // loaded or in-use model before the card exists.
+        "remove" => "/api/models/remove",
         other => return Err(format!("`{other}` is not a model action")),
     };
     let body = match (&action[..], reference) {

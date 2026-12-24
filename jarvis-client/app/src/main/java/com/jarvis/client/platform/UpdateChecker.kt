@@ -7,8 +7,10 @@ import android.content.pm.PackageManager
 import androidx.core.content.FileProvider
 import com.jarvis.client.BuildConfig
 import com.jarvis.client.data.ClientSettings
+import com.jarvis.client.net.ReleaseNotes
 import com.jarvis.client.net.UpdateCheck
 import com.jarvis.client.update.ApkUpdater
+import com.jarvis.client.update.ResumingDownload
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -35,7 +37,11 @@ import okhttp3.Request
  * place this ever connects. No cookies and no cache, which is OkHttp's
  * default when none is set.
  */
-class UpdateChecker(private val settings: ClientSettings) {
+class UpdateChecker(
+    private val settings: ClientSettings,
+    /** The PC's offline mode: while on, the phone does not ask GitHub either. */
+    private val offlineMode: suspend () -> Boolean = { false },
+) {
 
     /**
      * The version this APK runs (`BuildConfig.VERSION_NAME`): stored beside
@@ -151,6 +157,10 @@ class UpdateChecker(private val settings: ClientSettings) {
         if (!busy.compareAndSet(false, true)) return
         _checking.value = true
         try {
+            if (offlineMode()) {
+                _state.value = _state.value.copy(problem = "Offline mode is on, so Atlas did not check.")
+                return
+            }
             // Recorded before asking, so a request that hangs or crashes is
             // not repeated at once.
             val now = System.currentTimeMillis()
@@ -158,13 +168,19 @@ class UpdateChecker(private val settings: ClientSettings) {
             val fetched = withContext(Dispatchers.IO) { fetch() }
             // Turned off while the request was out: say nothing.
             if (!settings.updateChecks.value) return
-            val next = UpdateCheck.next(
+            var next = UpdateCheck.next(
                 _state.value,
                 fetched,
                 UpdateCheck.ownSha(BuildConfig.GIT_SHA),
                 BuildConfig.GIT_COMMIT_TIME,
                 now,
             )
+            next.published?.let { p ->
+                val notes = withContext(Dispatchers.IO) { fetchNotes() }
+                val since = ReleaseNotes.since(notes, BuildConfig.GIT_COMMIT_TIME)
+                next = next.copy(published = p.copy(since = since ?: p.since))
+            }
+            if (!settings.updateChecks.value) return
             // The line and the version that cached it are stored in ONE
             // commit, so a crash between two writes cannot leave a line that
             // looks newer than it is.
@@ -198,6 +214,25 @@ class UpdateChecker(private val settings: ClientSettings) {
             UpdateCheck.Fetched.NoNetwork
         } catch (e: IllegalStateException) {
             UpdateCheck.Fetched.NoNetwork
+        }
+    }
+
+    /** `client-changes.json`, or null: a missing list is never a failed check. */
+    private fun fetchNotes(): String? {
+        val request = Request.Builder().url(ReleaseNotes.URL).get()
+            .header("Accept", "application/json")
+            .build()
+        return try {
+            files.newCall(request).execute().use { response ->
+                if (response.code != 200 || !UpdateCheck.isGithubHost(response.request.url.host)) return null
+                val source = response.body?.source() ?: return null
+                if (source.request(ReleaseNotes.MAX_BYTES + 1L)) return null
+                source.buffer.readUtf8()
+            }
+        } catch (_: IOException) {
+            null
+        } catch (_: IllegalStateException) {
+            null
         }
     }
 
@@ -263,7 +298,7 @@ class UpdateChecker(private val settings: ClientSettings) {
             // `ApkUpdater.read` already holds it to this repository's own
             // release, and the checksum and signing gates below are unchanged.
             val apkUrl = manifest.apkUrl
-            val saved = withContext(Dispatchers.IO) { fetchApk(context, apkUrl, manifest.sizeBytes) }
+            val saved = withContext(Dispatchers.IO) { fetchApk(context, apkUrl, manifest.sizeBytes, manifest.sha256) }
             when (saved) {
                 is Saved.No -> _download.value = UpdateCheck.Download.Refused(saved.why)
                 is Saved.Yes -> {
@@ -337,62 +372,31 @@ class UpdateChecker(private val settings: ClientSettings) {
         data class No(val why: String) : Saved
     }
 
-    private fun fetchApk(context: Context, url: String, expected: Long): Saved {
-        if (expected > UpdateCheck.MAX_APK_BYTES) {
-            return Saved.No("That build is larger than this app will download, so nothing was saved.")
-        }
+    /**
+     * The file itself, carrying on after a dropped connection
+     * ([ResumingDownload]). The finished file is checked by the caller exactly
+     * as before: size, SHA-256, signing certificate.
+     */
+    private fun fetchApk(context: Context, url: String, expected: Long, sha256: String): Saved {
         val dir = File(context.cacheDir, UPDATE_DIR)
         if (!dir.exists() && !dir.mkdirs()) {
             return Saved.No("There was nowhere on this phone to put the download.")
         }
-        // One file, overwritten: a failed attempt never leaves a second copy
-        // behind for the installer to find.
-        val part = File(dir, "download.part")
-        val file = File(dir, "jarvis-client.apk")
-        return try {
-            val request = Request.Builder().url(url).get()
-                .header("Accept", "application/vnd.android.package-archive")
-                .build()
-            files.newCall(request).execute().use { response ->
-                if (response.code != 200) return Saved.No("GitHub answered HTTP ${response.code} for the app file.")
-                val body = response.body ?: return Saved.No("GitHub sent nothing for the app file.")
-                val announced = body.contentLength().takeIf { it > 0 } ?: expected
-                // A hop off GitHub's own hosts means stop before writing.
-                if (!UpdateCheck.isGithubHost(response.request.url.host)) {
-                    return Saved.No("The download was sent somewhere that is not GitHub, so it was stopped.")
-                }
-                var seen = 0L
-                part.outputStream().use { out ->
-                    body.byteStream().use { input ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = input.read(buffer)
-                            if (n <= 0) break
-                            seen += n
-                            if (seen > UpdateCheck.MAX_APK_BYTES) {
-                                return Saved.No("That build is larger than this app will download, so nothing was saved.")
-                            }
-                            out.write(buffer, 0, n)
-                            _download.value = UpdateCheck.Download.Fetching(seen, announced)
-                        }
-                    }
-                }
-                if (seen <= 0) return Saved.No("GitHub sent an empty app file.")
-                if (expected > 0 && seen != expected) {
-                    return Saved.No("The app file arrived incomplete (${seen} of ${expected} bytes), so it was not kept.")
-                }
-                if (!part.renameTo(file)) {
-                    part.delete()
-                    return Saved.No("The download could not be put in place.")
-                }
-                Saved.Yes(file, seen)
-            }
-        } catch (e: IOException) {
-            Saved.No("The download did not finish: the connection to GitHub was lost.")
-        } catch (e: IllegalStateException) {
-            Saved.No("The download did not finish.")
-        } finally {
-            part.delete()
+        val got = ResumingDownload.fetch(
+            client = files,
+            url = url,
+            dir = dir,
+            name = "jarvis-client.apk",
+            sha256 = sha256,
+            expected = expected,
+            max = UpdateCheck.MAX_APK_BYTES,
+            // A hop off GitHub's own hosts means stop before writing.
+            hostOk = { response -> UpdateCheck.isGithubHost(response.request.url.host) },
+            progress = { seen, total -> _download.value = UpdateCheck.Download.Fetching(seen, total) },
+        )
+        return when (got) {
+            is ResumingDownload.Out.Done -> Saved.Yes(got.file, got.bytes)
+            is ResumingDownload.Out.No -> Saved.No(got.why)
         }
     }
 

@@ -921,10 +921,81 @@ def acl_problems(source) -> list:
     return acl_problems_from_icacls(done.stdout)
 
 
+#: The first 16 bytes of every ordinary SQLite file. A database Atlas has LOCKED
+#: (backend/jarvis_sealed_db.py, SQLCipher) starts with random-looking bytes.
+SQLITE_HEADER = b"SQLite format 3\x00"
+
+try:                                    # the lock library; only locked files need it
+    import sqlcipher3.dbapi2 as _cipher
+except Exception:                       # noqa: BLE001 - not installed on this Python
+    _cipher = None
+
+#: Both libraries' errors. SQLCipher's are NOT subclasses of sqlite3's.
+DB_ERRORS = ((sqlite3.DatabaseError,) if _cipher is None
+             else (sqlite3.DatabaseError, _cipher.DatabaseError))
+
+
+class LockedDatabase(sqlite3.DatabaseError):
+    """A locked database that cannot be opened here; the text says why."""
+
+
+def is_locked_db(path) -> bool:
+    """True for a file that is not an ordinary (or empty) SQLite file. The same
+    16-byte test the backend uses: no key and no library needed."""
+    try:
+        with open(_long_path(path), "rb") as fh:
+            head = fh.read(16)
+    except OSError:
+        return False
+    return head not in (b"", SQLITE_HEADER)
+
+
+def lock_key_target(path) -> str:
+    """The Credential Manager entry that opens the locked database `path`: the
+    names `jarvis_sealed_db.target_for` uses (backend/test_data_backup.py checks
+    that the two agree)."""
+    return f"Jarvis Backend/{Path(path).stem.lower()} key"
+
+
+def _connect_locked(path, timeout: float):
+    import base64
+    name = Path(path).name
+    if _cipher is None:
+        raise LockedDatabase(f"{name} is locked and this Python has no lock library "
+                             f"(sqlcipher3), so it cannot be checked")
+    target = lock_key_target(path)
+    try:
+        store = KEY_STORE(target) if KEY_STORE is not None else _CredStore(target)
+        key = base64.b64decode((store.read() or "").strip(), validate=True)
+    except Exception as exc:            # noqa: BLE001 - no key is one plain answer
+        raise LockedDatabase(f"{name} is locked and its key could not be read "
+                             f"({type(exc).__name__})") from None
+    if len(key) != 32:
+        raise LockedDatabase(f"{name} is locked and its key is not on this PC")
+    conn = _cipher.connect(f"file:{Path(path).as_posix()}?mode=ro", uri=True,
+                           timeout=timeout)
+    try:
+        conn.execute('PRAGMA key = "x\'%s\'"' % key.hex())
+        conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
+    except _cipher.DatabaseError:
+        conn.close()
+        raise LockedDatabase(f"{name} is damaged, or is locked with a key this PC "
+                             f"does not have") from None
+    return conn
+
+
 def _connect_ro(path, timeout=30.0) -> sqlite3.Connection:
     """A read-only connection with a long busy timeout. Read-only means a bug
     here cannot write to the live database; the timeout is what makes a
-    database another process is writing to settle instead of failing."""
+    database another process is writing to settle instead of failing.
+
+    A database Atlas has locked is opened with its own key (2026-12-23). Until
+    then every locked file was "not a database" to this tool, so each weekly
+    run after a lock was INCOMPLETE and held no copy of that file at all."""
+    if is_locked_db(path):
+        conn = _connect_locked(path, timeout)
+        conn.execute(f"PRAGMA busy_timeout={int(timeout * 1000)}")
+        return conn
     conn = sqlite3.connect(f"file:{Path(path).as_posix()}?mode=ro", uri=True,
                            timeout=timeout)
     conn.execute(f"PRAGMA busy_timeout={int(timeout * 1000)}")
@@ -944,7 +1015,7 @@ def read_shape(conn: sqlite3.Connection) -> dict:
     for name in names:
         try:
             shape[name] = conn.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
-        except sqlite3.DatabaseError:
+        except DB_ERRORS:
             shape[name] = None
     return shape
 
@@ -977,13 +1048,13 @@ def snapshot_db(src: Path, dest: Path, timeout: float = 30.0) -> dict:
         dest.unlink()
     try:
         conn = _connect_ro(src, timeout)
-    except sqlite3.DatabaseError as exc:
+    except DB_ERRORS as exc:
         out["problems"].append(f"the live database cannot be opened ({exc})")
         return out
     try:
         try:
             out["source_shape"] = read_shape(conn)
-        except sqlite3.DatabaseError as exc:
+        except DB_ERRORS as exc:
             # One unreadable file must never abort the whole backup: it is
             # named, reported, and the rest of the databases are still taken.
             out["problems"].append(f"the live database cannot be read ({exc})")
@@ -991,7 +1062,13 @@ def snapshot_db(src: Path, dest: Path, timeout: float = 30.0) -> dict:
         try:
             conn.execute("VACUUM INTO ?", (str(dest),))
             out["method"] = "vacuum_into"
-        except sqlite3.DatabaseError as exc:
+        except DB_ERRORS as exc:
+            if is_locked_db(src):
+                # The other method would write the copy with no lock on it.
+                if dest.exists():
+                    dest.unlink()
+                out["problems"].append(f"the locked database could not be copied ({exc})")
+                return out
             out["notes"].append(f"VACUUM INTO refused ({exc}); used the online backup API")
             if dest.exists():
                 dest.unlink()
@@ -1002,7 +1079,7 @@ def snapshot_db(src: Path, dest: Path, timeout: float = 30.0) -> dict:
                 finally:
                     target.close()
                 out["method"] = "online_backup"
-            except sqlite3.DatabaseError as exc2:
+            except DB_ERRORS as exc2:
                 out["problems"].append(f"the online backup API refused too ({exc2})")
                 return out
     finally:
@@ -1038,7 +1115,7 @@ def verify_db_file(path: Path, expect_shape=None) -> dict:
     out = {"shape": {}, "integrity": "", "problems": []}
     try:
         conn = _connect_ro(path)
-    except sqlite3.DatabaseError as exc:
+    except DB_ERRORS as exc:
         out["problems"].append(f"the snapshot cannot be opened at all ({exc})")
         return out
     try:
@@ -1046,11 +1123,11 @@ def verify_db_file(path: Path, expect_shape=None) -> dict:
             out["integrity"] = str(conn.execute("PRAGMA integrity_check").fetchone()[0])
             if out["integrity"] != "ok":
                 out["problems"].append(f"integrity_check said {out['integrity']!r}, not 'ok'")
-        except sqlite3.DatabaseError as exc:
+        except DB_ERRORS as exc:
             out["problems"].append(f"integrity_check could not run ({exc})")
         try:
             out["shape"] = read_shape(conn)
-        except sqlite3.DatabaseError as exc:
+        except DB_ERRORS as exc:
             out["problems"].append(f"the snapshot's tables cannot be read ({exc})")
     finally:
         conn.close()
@@ -1139,6 +1216,38 @@ def _copy_file(src: Path, dest: Path, manifest: dict, arcname: str) -> bool:
         return False
 
 
+def _snapshot_into(src: Path, dest: Path, manifest: dict, arcname: str,
+                   timeout: float = 30.0) -> dict:
+    """`snapshot_db` with one retry, written into the manifest under `arcname`.
+    The caller decides what a problem means."""
+    attempt, result = 0, None
+    while attempt < 2:
+        attempt += 1
+        result = snapshot_db(src, dest, timeout)
+        if not result["problems"]:
+            break
+        # One retry, against a FRESH reading of the live database: the
+        # usual cause is Atlas deleting a row between the reading and the
+        # copy, which a second try settles.
+        time.sleep(0.2)
+    manifest["databases"][arcname] = {
+        "method": result["method"], "integrity": result["integrity"],
+        "rows": total_rows(result["shape"]), "tables": result["shape"],
+        "source_rows": total_rows(result["source_shape"]),
+        "bytes": result["bytes"], "sha256": result["sha256"],
+        "attempts": attempt,
+    }
+    for note in result["notes"]:
+        manifest["notes"].append(f"{arcname}: {note}")
+    return result
+
+
+#: Databases Atlas keeps in a folder of its own. They get the same consistent
+#: copy as the ones at the top level (2026-12-23): copying the file and its log
+#: one after the other while Atlas writes can catch the two out of step.
+NESTED_DATABASES = ("medical/health.db", "privacy/tracker.db")
+
+
 def _copy_dir(src: Path, dest: Path, manifest: dict, arcname: str) -> None:
     unreadable: list = []
     try:
@@ -1157,8 +1266,17 @@ def _copy_dir(src: Path, dest: Path, manifest: dict, arcname: str) -> None:
             {"path": arcname, "bytes": size,
              "why": f"larger than {MAX_DIR_BYTES // (1024 * 1024)} MB"})
         return
+    done: set = set()
     for f, rel in entries:
-        _copy_file(f, dest / rel, manifest, f"{arcname}/{rel}")
+        name = f"{arcname}/{rel}"
+        if name in NESTED_DATABASES:
+            _mkdirs((dest / rel).parent)
+            result = _snapshot_into(f, dest / rel, manifest, name)
+            manifest["problems"].extend(f"{name}: {p}" for p in result["problems"])
+            done.update((name, name + "-wal", name + "-shm", name + "-journal"))
+    for f, rel in entries:
+        if f"{arcname}/{rel}" not in done:
+            _copy_file(f, dest / rel, manifest, f"{arcname}/{rel}")
 
 
 def take_snapshot(source=None, dest=None, *, keep: int = KEEP, passphrase=None,
@@ -1250,27 +1368,18 @@ def _fill_snapshot(source, dest, partial, *, stamp, at, keep, passphrase,
 
     # --- the databases: one consistent copy each, checked by opening it again
     for src in sorted(source.glob("*.db")):
-        attempt, result = 0, None
-        while attempt < 2:
-            attempt += 1
-            result = snapshot_db(src, partial / src.name, timeout)
-            if not result["problems"]:
-                break
-            # One retry, against a FRESH reading of the live database: the
-            # usual cause is Atlas deleting a row between the reading and the
-            # copy, which a second try settles.
-            time.sleep(0.2)
-        manifest["databases"][src.name] = {
-            "method": result["method"], "integrity": result["integrity"],
-            "rows": total_rows(result["shape"]), "tables": result["shape"],
-            "source_rows": total_rows(result["source_shape"]),
-            "bytes": result["bytes"], "sha256": result["sha256"],
-            "attempts": attempt,
-        }
-        for note in result["notes"]:
-            manifest["notes"].append(f"{src.name}: {note}")
+        result = _snapshot_into(src, partial / src.name, manifest, src.name, timeout)
         for problem in result["problems"]:
             manifest["problems"].append(f"{src.name}: {problem}")
+        if result["problems"] and is_locked_db(src) and not (partial / src.name).exists():
+            # Locked, and this Python could not open it. An unchecked copy of the
+            # files, still locked, beats no copy; the run stays INCOMPLETE.
+            for side in ("", "-wal"):
+                raw = src.with_name(src.name + side)
+                if raw.is_file():
+                    _copy_file(raw, partial / raw.name, manifest, raw.name)
+            manifest["notes"].append(f"{src.name}: copied as it is, still locked, "
+                                     f"and not checked")
 
     # --- everything else at the top level, and the small data folders. The
     # `-wal`, `-shm` and `-journal` companions are already inside the snapshots

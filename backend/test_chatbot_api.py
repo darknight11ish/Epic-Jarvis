@@ -666,6 +666,38 @@ def t_history_and_usage():
           and a.status().state == "gone")
 
 
+def t_openrouter_asks_for_zero_retention():
+    """2026-12-12: every OpenRouter request asks for providers that keep
+    nothing (`provider.zdr`); no other service gets the field."""
+    clean()
+    point_all()
+    STORE[API.KEY_TARGETS["openrouter_api"]] = KEY
+    a = CB.ADAPTERS["openrouter_api"].factory()
+    a.open()
+    a.send("Which plants like shade?")
+    wait_reply(a)
+    body = json.loads(SRV.requests[0]["body"])
+    check("OpenRouter: the request asks for zero-data-retention providers only",
+          body.get("provider") == {"zdr": True}, body)
+    a.close()
+    clean()
+    point_all()
+    STORE[API.KEY_TARGETS["openai_api"]] = KEY
+    b = CB.ADAPTERS["openai_api"].factory()
+    b.open()
+    b.send("Which plants like shade?")
+    wait_reply(b)
+    check("... and no other service is sent the field",
+          "provider" not in json.loads(SRV.requests[0]["body"]))
+    b.close()
+    check("the 404 words say why when only keep-nothing providers are allowed",
+          "keeps nothing" in API.status_words(404, API.PRESETS["openrouter_api"], "m"))
+    check("the card says what the terms are, for a service whose terms were read",
+          "China" in API._card_note(API.PRESETS["deepseek_api"]))
+    check("... and claims nothing for one whose terms were not read",
+          API.PRESETS["openai_api"].privacy == "")
+
+
 # ==========================================================================
 #   4. Errors: 429, 5xx, 401, 402, 404, timeouts, bad answers
 # ==========================================================================

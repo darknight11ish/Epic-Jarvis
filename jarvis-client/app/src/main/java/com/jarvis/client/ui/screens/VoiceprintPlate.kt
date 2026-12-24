@@ -1,5 +1,9 @@
 package com.jarvis.client.ui.screens
 
+import androidx.compose.runtime.key
+import com.jarvis.client.ui.parts.rememberSwitchMove
+import com.jarvis.client.ui.parts.chargeSweep
+import com.jarvis.client.ui.parts.Toggle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,7 +13,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,8 +56,9 @@ internal fun VoiceprintPlate(
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(WriteLikeMe.TITLE, style = MaterialTheme.typography.titleMedium)
         Text(WriteLikeMe.DETAIL, style = MaterialTheme.typography.bodySmall)
+        val move = key(view != null) { rememberSwitchMove(view?.enabled == true, big = false) }
         Row(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.chargeSweep(move).fillMaxWidth()
                 .toggleable(
                     value = view?.enabled == true,
                     enabled = canAct && !busy,
@@ -65,10 +69,11 @@ internal fun VoiceprintPlate(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(WriteLikeMe.SWITCH_LABEL, modifier = Modifier.weight(1f))
-            Switch(
+            Toggle(
                 checked = view?.enabled == true,
-                onCheckedChange = { onToggle(it) },
+                onCheckedChange = null,
                 enabled = canAct && !busy,
+                move = move,
             )
         }
         Text(WriteLikeMe.SWITCH_DETAIL, style = MaterialTheme.typography.bodySmall)

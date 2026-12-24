@@ -32,6 +32,7 @@ from __future__ import annotations
 import ast
 import json
 import sys
+import tempfile
 import traceback
 import types
 from pathlib import Path
@@ -48,6 +49,7 @@ AUDIT: list = []
 
 fw = types.ModuleType("jarvis_framework")
 fw.audit_log = lambda kind, detail=None, *a, **k: AUDIT.append((kind, detail))
+fw.CONFIG_DIR = Path(tempfile.mkdtemp(prefix="jarvis-docker-test-"))
 fw.action_tier = lambda action: "ask"
 sys.modules["jarvis_framework"] = fw
 
@@ -857,6 +859,105 @@ def test_the_compose_file_this_module_mirrors():
           SPEC.image in text, SPEC.image)
     check("the compose file publishes on loopback only",
           f'"{SPEC.published()}"' in text, SPEC.published())
+
+
+# --------------------------------------------------------------------------
+#   "Start web search by itself" (the owner's choice of 2026-12-23)
+# --------------------------------------------------------------------------
+
+URL = "http://127.0.0.1:8888"
+
+
+def _auto_clean():
+    try:
+        D.auto_path().unlink()
+    except OSError:
+        pass
+    D._lockdown = lambda: False
+
+
+def _auto_on(**kw):
+    f = fresh(**kw)
+    D._save_auto(True)
+    D._lockdown = lambda: False
+    return f
+
+
+def test_auto_start_is_off_by_default_and_one_card_turns_it_on():
+    _auto_clean()
+    f = fresh(present=doc_for(SPEC), running=False)
+    check("auto: off by default", D.auto_on() is False)
+    check("auto: nothing is started while off",
+          D.auto_start(URL, tier_of=lambda a: "ask") is False and not f.ran("start"))
+    code, out = D.request({"action": "auto_on"}, gate=_gate, tier_of=lambda a: "ask",
+                          spawn=sync)
+    check("auto: turning on is 202 waiting", code == 202 and out.get("waiting") is True)
+    check("auto: exactly one card, its own action",
+          len(CARDS) == 1 and CARDS[0][0] == D.ACTION_AUTOSTART, str(CARDS))
+    check("auto: the card says later starts need no card",
+          "without asking" in CARDS[0][2] and "immediate" in CARDS[0][2])
+    check("auto: approved means on", D.auto_on() is True)
+    code, out = D.request({"action": "auto_on"}, gate=_gate, tier_of=lambda a: "ask",
+                          spawn=sync)
+    check("auto: asking again raises no second card", len(CARDS) == 1 and out["on"] is True)
+    code, out = D.request({"action": "auto_off"}, gate=_gate, tier_of=lambda a: "never",
+                          spawn=sync)
+    check("auto: off is immediate, no card", code == 200 and D.auto_on() is False
+          and len(CARDS) == 1)
+    check("auto: the view says so", D.view()["auto_start"]["on"] is False)
+
+
+def test_auto_start_denied_or_withdrawn_stays_off():
+    _auto_clean()
+    fresh(present=doc_for(SPEC), running=False)
+    GATE.update(allowed=False, outcome="denied")
+    D.request({"action": "auto_on"}, gate=_gate, tier_of=lambda a: "ask", spawn=sync)
+    check("auto: denied stays off", D.auto_on() is False)
+
+    fresh(present=doc_for(SPEC), running=False)
+    held = []
+    D.request({"action": "auto_on"}, gate=_gate, tier_of=lambda a: "ask", spawn=held.append)
+    D.request({"action": "auto_off"}, gate=_gate, tier_of=lambda a: "ask", spawn=sync)
+    held[0]()
+    check("auto: turned off while the card waited stays off", D.auto_on() is False)
+    code, _ = D.request({"action": "auto_on"}, gate=_gate, tier_of=lambda a: "auto",
+                        spawn=sync)
+    check("auto: a tier other than ask cannot turn it on", code == 503 and not D.auto_on())
+
+
+def test_auto_start_only_starts_an_existing_listed_container():
+    _auto_clean()
+    f = _auto_on(present=doc_for(SPEC), running=False)
+    check("auto: starts the listed container",
+          D.auto_start(URL, tier_of=lambda a: "ask") is True)
+    check("auto: with docker start and nothing else that acts",
+          ["start", "searxng"] in f.calls
+          and not any(c[0] in ("run", "pull", "create", "compose") for c in f.calls),
+          str(f.calls))
+    for why, kw, url in (
+            ("image missing", dict(present=doc_for(SPEC), image_here=False), URL),
+            ("not ours", dict(present=doc_for(SPEC, image="evil:1")), URL),
+            ("privileged", dict(present=doc_for(SPEC, privileged=True)), URL),
+            ("open to the network", dict(present=doc_for(SPEC, host_ip="0.0.0.0")), URL),
+            ("not there", dict(present=None, names=()), URL),
+            ("already running", dict(present=doc_for(SPEC), running=True), URL),
+            ("docker down", dict(present=doc_for(SPEC), engine=False), URL),
+            ("another address", dict(present=doc_for(SPEC)), "http://192.168.1.5:8888"),
+            ("another port", dict(present=doc_for(SPEC)), "http://127.0.0.1:9999")):
+        f = _auto_on(**{"running": False, **kw})
+        check(f"auto: no start when {why}",
+              D.auto_start(url, tier_of=lambda a: "ask") is False and not f.ran("start"),
+              str(f.calls))
+    f = _auto_on(present=doc_for(SPEC), running=False)
+    check("auto: a start tier of never stops it",
+          D.auto_start(URL, tier_of=lambda a: "never") is False and not f.ran("start"))
+    D._lockdown = lambda: True
+    check("auto: Lockdown stops it",
+          D.auto_start(URL, tier_of=lambda a: "ask") is False and not f.ran("start"))
+    D._lockdown = lambda: False
+    D.auto_path().write_text("{broken", encoding="utf-8")
+    check("auto: a damaged settings file means off", D.auto_on() is False)
+    _auto_clean()
 
 
 def main() -> int:

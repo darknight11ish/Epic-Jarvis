@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-checkin-list"
+description = "Enables the get_checkin_list command without any pre-configured scope."
+commands.allow = ["get_checkin_list"]
+
+[[permission]]
+identifier = "deny-get-checkin-list"
+description = "Denies the get_checkin_list command without any pre-configured scope."
+commands.deny = ["get_checkin_list"]

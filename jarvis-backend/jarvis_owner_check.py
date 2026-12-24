@@ -176,10 +176,10 @@ UNLABELLED = ("Atlas has no written words for this action yet, so it will not as
 #: The owner took it out on 2026-11-18 - "the phone should be able to ask for
 #: that same update, with the phone's own fingerprint" - and the two halves of
 #: the rule are unchanged, exactly as for the raise above:
-#:   * on the PC it still asks Windows Hello: the action has no `_RISK` row, so
-#:     `is_risky` gives it the worst case (permanent, outbound) and sends it to
-#:     the prompt - the same answer this list used to give for a different
-#:     reason, and `jarvis_quick` keeps raising it at tier "ask";
+#:   * on the PC the card alone approves it, with no Windows Hello, since the
+#:     owner's choice of 2026-12-24 (CARD_ONLY_AT_THIS_PC_ACTIONS below; the
+#:     "every approval" settings still ask), and `jarvis_quick` keeps raising
+#:     it at tier "ask";
 #:   * on the phone it needs that phone's signed approval (a fingerprint or PIN
 #:     over a one-use challenge); a phone with no approval key is refused with
 #:     "no_approval_key" so it can offer to turn signing on.
@@ -236,7 +236,10 @@ PC_ONLY_ACTIONS = frozenset({"loosen_what_asks_first", "restore_backup",
                              # request path refuses ON from any other device with
                              # the same 403 that this set produces on approval.
                              # Turning it OFF is still instant, from either app.
-                             "github_mode"})
+                             "github_mode",
+                             # 2026-12-23: trusted mode's opening card, approved
+                             # at this PC only (docs/PLAN-CARD-AND-TRUSTED-MODE.md).
+                             "github_trusted_mode"})
 PHONE_NEEDS_OWN_KEY = ("This card needs a fingerprint or PIN from a phone paired with its "
                        "own key, with signed approvals on, so nothing was approved")
 
@@ -308,6 +311,21 @@ def _raised(row: dict) -> bool:
     return not (value is None or value is False)
 
 
+#: THE OWNER'S CHOICE OF 2026-12-23: these always need the check (Windows
+#: Hello or the phone's own lock), although the gate's row calls them local
+#: or easy to undo. Each one hands Atlas a lasting power: working pull
+#: requests by itself, spending, reading mail, changing its own code, keeping
+#: pictures of the screen, saving sensitive facts unasked.
+ALWAYS_CHECKED_ACTIONS = frozenset({
+    "pr_worker_enable",
+    "payments_enable",
+    "connect_mail",
+    "modify_own_code",
+    "screen_history_on",
+    "learning_sensitive_enable",
+})
+
+
 def is_risky(row: Optional[dict]) -> bool:
     """True when approving `row` (a /api/pending row) needs the owner's check.
 
@@ -320,6 +338,9 @@ def is_risky(row: Optional[dict]) -> bool:
     the cases all three apps are tested against.
     """
     if not isinstance(row, dict):
+        return True
+    action = row.get("action")
+    if isinstance(action, str) and action in ALWAYS_CHECKED_ACTIONS:
         return True
     risk = row.get("risk")
     if not isinstance(risk, dict) or risk.get("classified") is not True:
@@ -419,6 +440,12 @@ SMALL_ACTIONS = frozenset({
     # starts something in the owner's name and cannot be taken back.
     "github_inspect",
     "browse_model_catalog",
+    # Reads too (the owner's choice of 2026-12-23): searching GitHub's public
+    # index, signed in or not, and asking whether a tool has a newer version.
+    "github_search_run",
+    "github_search_run_authenticated",
+    "research_authenticated",
+    "check_tool_updates",
     # the local reads
     "calendar_read",
     "email_read",
@@ -528,12 +555,36 @@ def asks_for_small() -> bool:
 CARD_ONLY_ACTIONS = frozenset({
     "read_web_page",
     "read_web_pages",
+    "web_archive",
     "send_file_to_phone",
     "draft_email",
     "tidy_inbox",
     "github_issue_labels",
     "github_issue_state",
 })
+
+
+#: THE OWNER'S CHOICE OF 2026-12-24 ("Card only, no Hello": "One click on
+#: Approve updates Atlas. Anyone at your unlocked PC could do that."): the
+#: self-update card needs no Windows Hello ON THIS PC. A list of its own
+#: because the phone is unchanged: from a phone the same card still needs that
+#: phone's signed approval. The card itself stays, and a rushed or
+#: unclassified one keeps the check.
+CARD_ONLY_AT_THIS_PC_ACTIONS = frozenset({"desktop_update"})
+
+
+def is_card_only_at_this_pc(row: Optional[dict]) -> bool:
+    """True when `row` is on the list above, classified and not rushed. The
+    caller also checks that the approval comes from this PC."""
+    if not isinstance(row, dict):
+        return False
+    action = row.get("action")
+    if not isinstance(action, str) or action not in CARD_ONLY_AT_THIS_PC_ACTIONS:
+        return False
+    risk = row.get("risk")
+    if not isinstance(risk, dict) or risk.get("classified") is not True:
+        return False
+    return not _raised(row)
 
 
 def _everyday_home(row: dict) -> bool:
@@ -2081,6 +2132,12 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
         _take_off(request_id, "the request that asked had stopped waiting")
         return 409, {"ok": False, "error": LATE_APPROVAL, "owner_check": "gone"}
     here = from_this_pc(peer, local, own)
+    # Trusted mode opens from this PC only until a phone's yes can prove which
+    # phone it is (docs/PLAN-CARD-AND-TRUSTED-MODE.md, "waking it up").
+    if action == "github_trusted_mode" and not here:
+        return 403, {"ok": False, "owner_check": "pc_only",
+                     "error": "Trusted mode can only be turned on from your PC, so "
+                              "nothing was approved."}
     # A card that is always checked (PC_ONLY_ACTIONS), or one the owner made
     # stricter: from another device it needs that phone's own signed approval.
     # The voice check's loosening cards are the third kind (2026-12-13).
@@ -2093,7 +2150,8 @@ def approve_check(body, *, peer, local=None, pending: Callable[[], list] = None,
     # is the same card this PC will not ask Windows Hello for. The owner's own
     # `windows_hello` for this action (2026-11-05) overrides it: a check the
     # owner asked for is never skipped as "small".
-    small_skips = ((is_small(row) or is_card_only(row))
+    small_skips = ((is_small(row) or is_card_only(row)
+                    or here and is_card_only_at_this_pc(row))
                    and not asks_for_small() and not need_hello)
     if not here and (must_sign or is_risky(row) and not small_skips):
         # `_signed_check` passes the shared key and an unknown caller through,

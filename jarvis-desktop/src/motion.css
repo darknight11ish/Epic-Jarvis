@@ -1,0 +1,77 @@
+/* The Motion setting's styles (2026-12-21, motion.js). Standard adds nothing,
+   so this file changes no page until the owner picks something else. Linked
+   after the page's own stylesheets so it wins over their speeds. Movement
+   only: no colour and no size, so nothing is ever hidden by it. */
+
+:root[data-motion="calm"] {
+  --ease: ease-out;
+  --ease-out: ease-out;
+  /* --pace scales the short changes written in each page's own stylesheet,
+     --loop-pace the repeating ones; both are 1 when no style is picked. */
+  --pace: 0.7;
+  --loop-pace: 1.6;
+  --dur-instant: 70ms;
+  --dur-quick: 110ms;
+  --dur-settle: 160ms;
+}
+
+:root[data-motion="lively"] {
+  --ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1.4, 0.36, 1);
+  --pace: 1.2;
+  --dur-quick: 190ms;
+  --dur-settle: 320ms;
+}
+
+:root[data-motion="liquid"] {
+  --ease: cubic-bezier(0.34, 1.3, 0.5, 1);
+  --ease-out: cubic-bezier(0.25, 1.2, 0.4, 1);
+  --pace: 1.45;
+  --dur-instant: 130ms;
+  --dur-quick: 230ms;
+  --dur-settle: 380ms;
+}
+
+:root[data-motion="scifi"] {
+  --ease: cubic-bezier(0.2, 0.9, 0.1, 1);
+  --ease-out: cubic-bezier(0.1, 0.9, 0.1, 1);
+  --pace: 0.7;
+  --dur-instant: 60ms;
+  --dur-quick: 110ms;
+  --dur-settle: 200ms;
+}
+
+/* Still: the same collapse Windows' own setting gets, plus one pass for any
+   looping animation. A thing that would have pulsed simply sits there. */
+:root[data-motion="still"],
+:root[data-motion="still"] *,
+:root[data-motion="still"] *::before,
+:root[data-motion="still"] *::after {
+  --dur-instant: 1ms;
+  --dur-quick: 1ms;
+  --dur-settle: 1ms;
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0ms !important;
+}
+
+/* Custom: one area at a time. */
+:root[data-motion-off~="cards"] :is(.card, .approval-card, .needs-you-card, [class*="-card"]),
+:root[data-motion-off~="pages"] :is([role="tabpanel"], [role="tab"], main, .page, .panel) {
+  animation-duration: 1ms !important;
+  transition-duration: 1ms !important;
+}
+
+:root[data-motion-off~="faces"] .reactor-orb {
+  animation: none !important;
+}
+
+/* A hidden or minimised window draws nothing (draw_sleep.rs): endless
+ * animations hold still until it is back. */
+html.jarvis-asleep *,
+html.jarvis-asleep *::before,
+html.jarvis-asleep *::after {
+  animation-play-state: paused !important;
+}

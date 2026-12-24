@@ -160,6 +160,7 @@ import importlib
 import jarvis_sqlite
 import json
 import os
+import tempfile
 import re
 import sqlite3
 import sys
@@ -306,7 +307,16 @@ def _config_dir() -> Path:
 
 def db_path() -> Path:
     env = os.environ.get(DB_ENV)
-    return Path(env) if env else _config_dir() / DB_NAME
+    if env:
+        return Path(env)
+    folder = _config_dir()
+    # A test suite never writes the owner's real receipts (2026-12-23: thousands
+    # of test rows pushed real ones past the 5,000 limit).
+    script = Path(sys.argv[0] if sys.argv else "")
+    if (script.name.startswith("test_") and script.suffix == ".py"
+            and folder == Path(os.path.expanduser("~")) / ".openjarvis"):
+        folder = Path(tempfile.gettempdir()) / "jarvis-test-receipts"
+    return folder / DB_NAME
 
 
 def _create_schema(conn: sqlite3.Connection) -> None:

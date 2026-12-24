@@ -182,7 +182,8 @@ KEY_TARGET = "Jarvis Backend/chat history key"
 #: What an app may say a user message's words came from. Anything else, or
 #: nothing, is recorded as "unknown" - and "unknown" counts as NOT the
 #: owner's own words to everything that cares.
-PROVENANCES = ("typed", "voice", "shared", "clipboard", "pasted", "picture_caption")
+PROVENANCES = ("typed", "voice", "shared", "clipboard", "pasted", "picture_caption",
+               "suggestion")  # the prompt coach wrote some or all of the words
 #: The authors of a customer-support chat's rows (record_support, role
 #: "support"): the company's side (outside text), Atlas writing in the
 #: owner's name, the owner's own words (typed in the window or in an app),
@@ -219,6 +220,12 @@ CONTINUABLE = ("chat", "live")
 CRISIS_TITLE = "A difficult moment"
 DEVICES = ("desktop", "hud", "phone")
 KEEP_DAYS = (0, 30, 90, 365)
+
+# How long a deleted chat can still be brought back (2026-12-12, the owner's
+# pick: "Undo window for deleting a chat: a setting", 10 minutes, 1 hour or
+# off, starting at 10 minutes). 0 is off: a delete is final at once, as it was.
+UNDO_MINUTES = (0, 10, 60)
+UNDO_DEFAULT = 10
 
 #: Every one of a conversation's own user turns is handed to the receipts
 #: store's purge, on a delete, on a retention sweep and when a Forget-a-time-
@@ -876,7 +883,8 @@ _ARCHIVE_ID_MAX = 128
 # copied, so a renamed chat shows its new name.
 #
 # WHEN A CHAT GOES, ITS PINS GO WITH IT (`_drop`, the one place every delete
-# path ends: Delete, keep_days, Forget a time frame). Chosen over a "chat
+# path ends: Delete, keep_days, Forget a time frame; while a deleted chat waits
+# in Recently deleted its pins wait with it, `_BIN_TABLES`). Chosen over a "chat
 # deleted" row because the pin's words are a copy of that chat's words, and a
 # deleted chat must not leave its words behind in a list.
 #
@@ -934,6 +942,201 @@ def _pin_match(text: str) -> str:
     compares. Not a secret and not a key: it names one message to the app
     that already shows it."""
     return hashlib.sha256(_pin_words(text)[:MESSAGE_PIN_MATCH].encode("utf-8")).hexdigest()[:16]
+
+
+# ------------------------------------------------------- renaming a chat
+#
+# "Rename a chat" (the owner, 2026-12-12: "dozens upon dozens of conversations"
+# whose titles are only the first words said). A new title is the owner's own
+# words for a chat that is already kept: it is sealed exactly as the first title
+# was (AAD id|"title"), nothing is sent anywhere and no approval card is raised -
+# the same class of change as a pin, a tag or Archive, and renaming again puts
+# the old name back. Two refusals keep a safety mark meaningful: a chat titled
+# "A difficult moment" keeps that title (it is what keeps it out of Continue and
+# out of the overnight tagger), and no chat may be renamed TO it.
+_RENAME_MESSAGES = {
+    "bad_request": "A rename needs one chat's id and a new title.",
+    "bad_title": "A title is 1 to 80 characters on one line.",
+    "not_found": "That chat is gone - it may have been deleted.",
+    "crisis": "This chat keeps its title, \"A difficult moment\", so none of its "
+              "words are shown in the list.",
+    "reserved": "That title is kept for chats that held a difficult moment. Pick "
+                "another name.",
+    "locked": 'Hidden while App lock or "Hide memory lists and chat history" is on.',
+    "unavailable": "The chat history could not be opened, so the chat was not renamed.",
+}
+
+
+# Merging chats (2026-12-12, the owner: "consolidate or merge them ... so they
+# don't pile up but don't get erased accidentally or important details lost").
+# A merge COPIES every message of two or more chats into ONE new chat and puts
+# the originals in Archived - it deletes nothing, so nothing can be lost, and
+# "Undo merge" removes the copy and brings the originals back.
+MERGE_MAX = 20
+MERGE_PREFIX = "Merged: "
+
+# ------------------------------------------- Branch chats (2026-12-22)
+#
+# "Branch" copies PICKED exchanges of a kept chat into a new chat (normal), or
+# hands them to the app for an incognito or a cloud chat. "Merge back" appends
+# a branch's NEW messages to the chat it came from. JARVIS-API section 18.12.
+BRANCH_PREFIX = "Branch of "
+BRANCH_MODES = ("normal", "incognito", "cloud")
+#: Most exchanges one branch may carry, and the longest text a cloud branch
+#: may put in one message.
+BRANCH_PICK_MAX = 200
+CLOUD_BRANCH_CHARS = 12000
+#: The line between the owner's question and the copied context. Merging a
+#: cloud branch back keeps only what is above it, so nothing is doubled.
+CLOUD_BRANCH_MARK = "--- From an earlier chat ---"
+SUMMARY_QUESTION = "Summary of a side chat"
+
+_BRANCH_MESSAGES = {
+    "bad_request": "Choose the messages to branch from.",
+    "not_found": "That chat is not kept any more.",
+    "bad_question": "Type the question for the cloud first.",
+    "too_long": "That is too much to send in one message. Pick fewer messages.",
+    "read_outside": "Some of those messages read outside text (a web page, email or "
+                    "file), so nothing from them goes to the cloud. An incognito or "
+                    "normal branch still works.",
+    "private": "Some of those messages look private (or hold a password or key), so "
+               "they stay on this PC. Untick them to branch to the cloud.",
+    "money": "That chat added up bank spending, so it does not go to the cloud.",
+    "unavailable": "The PC could not check or open those messages, so nothing was done.",
+    "not_branch": "This chat is not a branch, so there is nothing to merge back.",
+    "nothing_new": "This branch has no new messages to merge back.",
+    "source_gone": "The chat this was branched from is not kept any more.",
+    "no_summary": "The AI model on this PC did not write a summary, so nothing was "
+                  "merged. You can merge the messages instead.",
+    "not_merged_back": "There is no merge-back to undo on this chat.",
+    "changed": "This chat has new messages since the merge, so it cannot be undone "
+               "without losing them.",
+    "locked": "Show your chats first.",
+}
+
+
+def _branch_fail(code: str, **more) -> dict:
+    return dict({"ok": False, "error": code,
+                 "message": _BRANCH_MESSAGES.get(code, _BRANCH_MESSAGES["unavailable"])},
+                **more)
+
+
+def _cloud_blocked(text: str) -> bool:
+    """True when this text must not leave the PC, by the router's own two
+    checks. No router to ask counts as True (fail closed)."""
+    try:
+        import jarvis_router
+        return bool(jarvis_router.is_private(text)
+                    or jarvis_router.looks_like_a_secret(text))
+    except Exception:                                    # noqa: BLE001
+        return True
+
+
+def _exchanges(rows_roles: list, picks) -> Optional[list]:
+    """The picked turn numbers, widened to whole exchanges: the owner's message
+    and the answer to it go together (a chat cannot be carried on from half of
+    one). `rows_roles`: [(idx, role)] in order. None when a pick is not a turn."""
+    have = dict(rows_roles)
+    out: set = set()
+    order = [i for i, _ in rows_roles]
+    for p in picks:
+        if p not in have:
+            return None
+        at = order.index(p)
+        if have[p] != "user":
+            out.add(p)
+            if at and have[order[at - 1]] == "user":
+                out.add(order[at - 1])
+        else:
+            out.add(p)
+            if at + 1 < len(order) and have[order[at + 1]] == "assistant":
+                out.add(order[at + 1])
+    return sorted(out)
+_MERGE_MESSAGES = {
+    "bad_request": "A merge needs two to 20 different chats.",
+    "bad_title": "A title is 1 to 80 characters on one line.",
+    "not_found": "One of those chats is gone - it may have been deleted.",
+    "not_mergeable": "Only your own chats and Live sessions can be merged. A customer-support "
+                     "record, a chat with another AI, a comparison and a chat kept as \"A "
+                     "difficult moment\" stay as they are.",
+    "locked": 'Hidden while App lock or "Hide memory lists and chat history" is on.',
+    "unavailable": "The chat history could not be opened, so nothing was merged.",
+    "not_merged": "That chat was not made by a merge, so there is nothing to undo.",
+    "changed": "That merged chat has new messages since it was made, so it was not undone - "
+               "undoing it now would lose them. The original chats are under Archived.",
+}
+
+
+_RESTORE_MESSAGES = {
+    "bad_request": 'Send exactly {"id": "<conversation id>"}.',
+    "not_found": "That chat is no longer in Recently deleted - its time to undo is up, "
+                 "so it is gone for good.",
+    "clash": "A chat with that id is already in your list, so nothing was changed.",
+    "locked": 'Hidden while App lock or "Hide memory lists and chat history" is on.',
+    "unavailable": "The chat history could not be read, so Recently deleted cannot be shown.",
+}
+
+
+def _restore_fail(code: str) -> dict:
+    return {"ok": False, "error": code, "message": _RESTORE_MESSAGES[code]}
+
+
+def undo_setting_words(minutes: int) -> str:
+    """Said after the undo window was changed."""
+    if minutes <= 0:
+        return "Deleting a chat is now final at once - there is no Recently deleted."
+    span = "an hour" if minutes == 60 else f"{minutes} minutes"
+    return f"A deleted chat now waits in Recently deleted for {span}, so you can bring it back."
+
+
+def undo_words(minutes: int) -> str:
+    """How long a deleted chat can be brought back, in plain words."""
+    if minutes <= 0:
+        return "This cannot be undone."
+    span = "an hour" if minutes == 60 else f"{minutes} minutes"
+    return (f"For {span} you can bring it back from Recently deleted. After that it is gone "
+            f"for good and cannot be undone.")
+
+
+def _bin_timer(log, seconds: float) -> None:
+    """Purge the bin once a held chat's window is up, even if nothing reads
+    the history before then. Best effort: every read purges too."""
+    try:
+        t = threading.Timer(seconds, lambda: log.purge_bin())
+        t.daemon = True
+        t.start()
+    except Exception:                       # noqa: BLE001 - the next read purges
+        pass
+
+
+def _merge_fail(code: str, message: str = "") -> dict:
+    return {"ok": False, "error": code, "message": message or _MERGE_MESSAGES[code]}
+
+
+def _rename_fail(code: str, message: str = "") -> dict:
+    """{"ok": false, "error", "message"} for POST /api/conversations/rename."""
+    return {"ok": False, "error": code, "message": message or _RENAME_MESSAGES[code]}
+
+
+def clean_title(v) -> Optional[str]:
+    """A new chat title, tidied, or None when it cannot be one: a string with a
+    visible character, on one line, at most TITLE_CHARS long once runs of spaces
+    are folded. Quotes around the whole title (said as "call it 'Boiler'") are
+    taken off."""
+    if not isinstance(v, str):
+        return None
+    if "\n" in v or "\r" in v:
+        return None
+    t = " ".join(v.split())
+    if len(t) >= 2 and t[0] == t[-1] and t[0] in "\"'\u201c\u201d\u2018\u2019":
+        t = t[1:-1].strip()
+    if len(t) >= 2 and t[0] in "\u201c\u2018" and t[-1] in "\u201d\u2019":
+        t = t[1:-1].strip()
+    if not t or len(t) > TITLE_CHARS or not _has_visible_char(t):
+        return None
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in t):
+        return None
+    return t
 
 
 def _private_view() -> dict:
@@ -1159,7 +1362,7 @@ def _title_from(rows) -> str:
     (typed or said) when there are some, else of the first message - so a
     chat that began with shared text is titled with what the owner asked, not
     with the start of an email (the chat audit, 2026-09-28)."""
-    own = [r[0] for r in rows if r[0].strip() and r[1] in ("typed", "voice", "picture_caption")]
+    own = [r[0] for r in rows if r[0].strip() and r[1] in ("typed", "voice", "picture_caption", "suggestion")]
     first = own[0] if own else next((r[0] for r in rows if r[0].strip()), "")
     return (first.strip().splitlines() or [""])[0][:TITLE_CHARS]
 
@@ -1318,6 +1521,10 @@ class ChatLog:
         self._clock = clock
         self._crypto = crypto and AESGCM is not None
         self._lock = threading.RLock()
+        # Recently deleted may hold chats from before this process started, so
+        # the first read looks; an empty bin turns the look off until the next
+        # held delete.
+        self._bin_may_hold = True
         self._aead = None
         self._last_sweep: Optional[float] = None
         self._last_vacuum = 0.0
@@ -1354,9 +1561,9 @@ class ChatLog:
         try:
             raw = self.settings_path.read_text(encoding="utf-8")
         except FileNotFoundError:
-            return {"enabled": True, "keep_days": 0, "why": ""}
+            return {"enabled": True, "keep_days": 0, "undo_minutes": UNDO_DEFAULT, "why": ""}
         except OSError as exc:
-            return {"enabled": False, "keep_days": 0,
+            return {"enabled": False, "keep_days": 0, "undo_minutes": 0,
                     "why": f"the chat history settings file could not be read "
                            f"({type(exc).__name__}), so nothing is kept until it can"}
         try:
@@ -1366,16 +1573,23 @@ class ChatLog:
             if not isinstance(enabled, bool) or keep not in KEEP_DAYS or isinstance(keep, bool):
                 raise ValueError
         except Exception:
-            return {"enabled": False, "keep_days": 0,
+            return {"enabled": False, "keep_days": 0, "undo_minutes": 0,
                     "why": f"the chat history settings file ({self.settings_path}) is "
                            f"damaged, so nothing is kept. Turn history off and on again "
                            f"to rewrite it"}
-        return {"enabled": enabled, "keep_days": keep, "why": ""}
+        # The undo window is read on its own: a file from before it existed
+        # (or with an odd value) gets the default rather than turning the
+        # whole history off.
+        undo = d.get("undo_minutes", UNDO_DEFAULT)
+        if isinstance(undo, bool) or undo not in UNDO_MINUTES:
+            undo = UNDO_DEFAULT
+        return {"enabled": enabled, "keep_days": keep, "undo_minutes": undo, "why": ""}
 
     def _save_settings(self, **changes) -> dict:
         with self._lock:
             cur = self.settings()
-            new = {"enabled": cur["enabled"], "keep_days": cur["keep_days"]}
+            new = {"enabled": cur["enabled"], "keep_days": cur["keep_days"],
+                   "undo_minutes": cur.get("undo_minutes", UNDO_DEFAULT)}
             new.update(changes)
             self.settings_path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.settings_path.with_name(self.settings_path.name + ".tmp")
@@ -1566,6 +1780,11 @@ class ChatLog:
                 self.sweep()
             except Exception:
                 pass
+        if self._bin_may_hold:
+            try:
+                self.purge_bin()
+            except Exception:
+                pass
         if self._vacuum_due and now - self._last_vacuum >= _VACUUM_EVERY:
             self._vacuum()
 
@@ -1595,6 +1814,9 @@ class ChatLog:
             c.execute("DELETE FROM conversations WHERE id=?", (cid,))
             c.execute("DELETE FROM meta WHERE k=?", (self._hush_key(cid),))
             c.execute("DELETE FROM meta WHERE k=?", (self._money_key(cid),))
+            c.execute("DELETE FROM meta WHERE k=?", (self._merge_key(cid),))
+            c.execute("DELETE FROM meta WHERE k=?", ("branch:" + cid,))
+            c.execute("DELETE FROM meta WHERE k=?", ("mergedback:" + cid,))
             self._hush_floor.pop(cid, None)
             self._money.pop(cid, None)
 
@@ -1887,6 +2109,21 @@ class ChatLog:
         return "hush:" + cid
 
     @staticmethod
+    def _merge_key(cid: str) -> str:
+        """The meta row that says a chat was made by a merge, and from what:
+        {"from": [ids], "was_archived": {id: archived_at or null}, "turns": n}.
+        Only random ids and counts, never a word of the chats."""
+        return "merged:" + cid
+
+    def _merged_ids(self, c) -> set:
+        """Every chat made by a merge that can still be undone."""
+        try:
+            return {str(k)[len("merged:"):] for (k,) in
+                    c.execute("SELECT k FROM meta WHERE k LIKE 'merged:%'").fetchall()}
+        except Exception:
+            return set()
+
+    @staticmethod
     def _money_key(cid: str) -> str:
         return "money:" + cid
 
@@ -2135,6 +2372,9 @@ class ChatLog:
         # actually shown this turn), and only now, right before the words
         # are written to the encrypted database for good.
         crisis = _crisis_turn(rows, turn)
+        # The answer is kept too: it must not repeat what the guard takes out.
+        if answer_kept and _paste_guard is not None:
+            answer = _paste_guard.scrub_reply(answer, *[text for text, _p, _v in rows])
         rows = [(self._mask_for_storage(text), prov,
                  None if vc is None else json.dumps(vc, sort_keys=True))
                 for text, prov, vc in rows]
@@ -2161,7 +2401,7 @@ class ChatLog:
             prov = m.get("provenance")
             prov = prov if prov in PROVENANCES else "unknown"
             voice_check = None
-            if picture and prov in ("typed", "voice"):
+            if picture and prov in ("typed", "voice", "suggestion"):
                 # Only the owner's own words become "picture_caption". Pasted,
                 # clipboard and shared text sent with a picture keep their
                 # less-trusted tag, and a missing tag stays "unknown".
@@ -2338,6 +2578,7 @@ class ChatLog:
         aead, why = self._recording()
         return {"enabled": st["enabled"], "recording": aead is not None, "why_not": why,
                 "waiting": state()["waiting"], "keep_days": st["keep_days"],
+                "undo_minutes": st.get("undo_minutes", UNDO_DEFAULT),
                 "encrypted": True}
 
     def _keeping(self) -> dict:
@@ -2429,15 +2670,61 @@ class ChatLog:
                                  + ([kind] if kind is not None else [])
                                  + tag_args).fetchall()
                 rows += [r for r in rest if r[0] not in have]
+            merged = self._merged_ids(c)
         nc = len(CONV_COLS)
         for r in rows:
             cv = _conv_named(r)
             n, voice, outside = r[nc:nc + 3]
-            out["conversations"].append(_row(
+            row = _row(
                 cv["id"], self._title(aead, cv["id"], cv["title"]), cv["started"],
                 cv["updated"], n, cv["device"], bool(voice), bool(outside),
                 cv["kind"], cv["project"], cv["tag_id"], cv["pinned"], cv["pinned_at"],
-                cv["archived_at"]))
+                cv["archived_at"])
+            # Made by a merge that "Undo merge" can still take back (2026-12-12).
+            # Always present, so an older app simply ignores it.
+            row["merged"] = cv["id"] in merged
+            out["conversations"].append(row)
+        return out
+
+    def last_answers(self, limit=20, days=14) -> dict:
+        """For the Needs input list (jarvis_answer_buttons.needs_input): each
+        of the newest chats that can be continued and ENDS on Atlas's answer,
+        with that answer's words. Only the last line of each is opened."""
+        self._housekeeping()
+        out = {"chats": [], "why": "", "hidden": False}
+        if _private_view()["locked"]:
+            out.update(hidden=True, why="Your private lists are hidden. Press Show first.")
+            return out
+        if not self.db_path.exists():
+            return out
+        try:
+            aead = self._cipher()
+        except KeyUnavailable as exc:
+            out["why"] = str(exc)
+            return out
+        since = self._clock() - max(1, int(days)) * 86400
+        kinds = sorted(CONTINUABLE)
+        with self._lock, closing(self._connect()) as c:
+            rows = c.execute(
+                "SELECT c.id, c.title, c.updated, t.idx, t.role, t.text FROM conversations c"
+                " JOIN turns t ON t.conversation_id=c.id AND t.idx=("
+                "   SELECT MAX(idx) FROM turns WHERE conversation_id=c.id)"
+                " WHERE c.archived_at IS NULL AND c.updated >= ?"
+                f"   AND COALESCE(c.kind, 'chat') IN ({','.join('?' * len(kinds))})"
+                " ORDER BY c.updated DESC LIMIT ?",
+                [since, *kinds, max(1, int(limit))]).fetchall()
+        for cid, title_blob, updated, idx, role, blob in rows:
+            if role != "assistant":
+                continue
+            title = self._title(aead, cid, title_blob)
+            if title == CRISIS_TITLE:
+                continue
+            try:
+                text = self._open(aead, blob, self._aad(cid, idx)).decode("utf-8")
+            except Exception:
+                continue
+            out["chats"].append({"id": cid, "title": title, "at": int(updated or 0),
+                                 "text": text})
         return out
 
     def _title(self, aead, cid, blob) -> str:
@@ -2511,7 +2798,9 @@ class ChatLog:
                 "marks": marks, "markable": markable, "mark_why": mark_why,
                 # Pinned messages (section 18.8): the turn numbers pinned in
                 # this chat, so both apps draw "Pinned" beside each one.
-                "pinned_turns": self._pinned_turns(cid)}
+                "pinned_turns": self._pinned_turns(cid),
+                # Branch chats (section 18.12).
+                **self.branch_info(cid)}
 
     def search(self, query, limit=SEARCH_DEFAULT, kind=None) -> dict:
         """Search what was said in the kept conversations (GET
@@ -3202,7 +3491,450 @@ class ChatLog:
                               (cid,))
         return 200, {"ok": True, "id": cid, "archived": bool(archived)}
 
-    def fork(self, cid, upto) -> tuple:
+    def merge(self, ids, title=None) -> tuple:
+        """POST /api/conversations/merge: (http code, answer). Copies every
+        message of the chats `ids` (2 to MERGE_MAX, all different) into ONE new
+        chat, oldest chat first and each chat's messages in their own order,
+        with a section break where each later chat starts. Then the originals
+        are ARCHIVED, in the same transaction - nothing is deleted, so nothing
+        can be lost, and `unmerge` takes it all back.
+
+        * Each message is opened with its old seal and sealed again under the
+          new id and place (AAD = id|idx), exactly as `fork` does, and keeps
+          its own time, provenance, device, lane and marks.
+        * The new chat: `title` (cleaned like a rename) or "Merged: <the
+          oldest chat's title>"; kind "chat", unless every original was a Live
+          session; `started` the earliest; `updated` now (top of History); the
+          tag only when every original shared it; never pinned or archived.
+        * Learning: every copied user message was already read by the learner
+          in its own chat, so the new chat is hushed up to its last user
+          message (the same rule as `fork`), and erased if any original was.
+          Money-sensitive if any original was.
+        * Only chats the apps may Continue, and none titled "A difficult
+          moment"; anything else is `not_mergeable` and nothing is written.
+        * No card, and it works while recording is off: it records nothing
+          new. Without the key nothing is read or written (fail closed)."""
+        if not isinstance(ids, list) or not 2 <= len(ids) <= MERGE_MAX \
+                or len(set(map(str, ids))) != len(ids) \
+                or not all(isinstance(i, str) and _CID.fullmatch(i) for i in ids):
+            return 400, _merge_fail("bad_request")
+        new_title = None
+        if title is not None:
+            new_title = clean_title(title)
+            if new_title is None:
+                return 400, _merge_fail("bad_title")
+            if new_title.casefold() == CRISIS_TITLE.casefold():
+                return 400, _merge_fail("bad_title", _RENAME_MESSAGES["reserved"])
+        aead, why = self._tag_cipher()
+        if aead is None:
+            return 503, _merge_fail("unavailable", _off_message(why, "Nothing was merged."))
+        if not self.db_path.exists():
+            return 404, _merge_fail("not_found")
+        cols = [x.strip() for x in self._TURN_COLS.split(",")]
+        ix = {name: i for i, name in enumerate(cols)}
+        with self._lock, closing(self._connect()) as c:
+            srcs = []
+            for cid in ids:
+                got = c.execute(f"SELECT {_conv_cols(raw=True)} FROM conversations WHERE id=?",
+                                (cid,)).fetchone()
+                if got is None:
+                    return 404, _merge_fail("not_found")
+                src = _conv_named(got)
+                kind = src["kind"] if src["kind"] in KINDS else "chat"
+                stitle = self._title(aead, cid, src["title"])
+                if kind not in CONTINUABLE or stitle == CRISIS_TITLE:
+                    return 409, _merge_fail("not_mergeable")
+                rows = c.execute(f"SELECT {self._TURN_COLS} FROM turns WHERE conversation_id=?"
+                                 " ORDER BY idx", (cid,)).fetchall()
+                srcs.append({"id": cid, "conv": src, "kind": kind, "title": stitle,
+                             "rows": rows})
+            # Oldest chat first: by its first message's time, else its start.
+            def first_at(s):
+                r = s["rows"]
+                return (float(r[0][ix["at"]] or 0) if r
+                        else float(s["conv"]["started"] or 0), s["id"])
+            srcs.sort(key=first_at)
+            # Open every line first: one that cannot be opened stops the merge
+            # before anything is written.
+            plain = []
+            try:
+                for s in srcs:
+                    for r in s["rows"]:
+                        plain.append(self._open(aead, r[ix["text"]],
+                                                self._aad(s["id"], r[ix["idx"]])))
+            except Exception:
+                return 503, _merge_fail("unavailable", "Some of these chats could not be "
+                                        "opened, so nothing was merged.")
+            for _ in range(8):
+                new = "merge-" + secrets.token_urlsafe(12)
+                if c.execute("SELECT 1 FROM conversations WHERE id=?", (new,)).fetchone() is None:
+                    break
+            else:
+                return 503, _merge_fail("unavailable", "A new chat could not be made, so "
+                                        "nothing was merged.")
+            if new_title is None:
+                base = srcs[0]["title"]
+                room = TITLE_CHARS - len(MERGE_PREFIX)
+                base = base if len(base) <= room else base[:max(0, room - 1)].rstrip() + "\u2026"
+                new_title = MERGE_PREFIX + base
+            now = self._clock()
+            first = srcs[0]["conv"]
+            tags = {s["conv"]["tag_id"] for s in srcs}
+            kind = "live" if all(s["kind"] == "live" for s in srcs) else "chat"
+            started = min(float(s["conv"]["started"] or now) for s in srcs)
+            erased = any((self._hush_read(c, s["id"]) or {}).get("erased") for s in srcs)
+            money = any(c.execute("SELECT 1 FROM meta WHERE k=?",
+                                  (self._money_key(s["id"]),)).fetchone() is not None
+                        for s in srcs)
+            was_archived = {s["id"]: s["conv"]["archived_at"] for s in srcs}
+            with c:
+                values = []
+                for col in CONV_COLS:
+                    if col == "id":
+                        values.append(new)
+                    elif col == "title":
+                        values.append(self._seal(aead, new_title.encode("utf-8"),
+                                                 self._aad(new, "title")))
+                    elif col == "kind":
+                        values.append(kind)
+                    elif col == "updated":
+                        values.append(now)
+                    elif col == "started":
+                        values.append(started)
+                    elif col == "tag_id":
+                        values.append(tags.pop() if len(tags) == 1 else None)
+                    elif col in ("archived_at", "pinned", "pinned_at"):
+                        values.append(None if col != "pinned" else 0)
+                    else:
+                        values.append(first[col])
+                c.execute(f"INSERT INTO conversations ({', '.join(CONV_COLS)}) VALUES "
+                          f"({','.join('?' * len(CONV_COLS))})", tuple(values))
+                marks = ",".join("?" * len(cols))
+                n, last_user, breaks = 0, -1, []
+                k = 0
+                for s in srcs:
+                    if n and s["rows"]:
+                        breaks.append(n)
+                    for r in s["rows"]:
+                        row = list(r)
+                        row[ix["conversation_id"]] = new
+                        row[ix["idx"]] = n
+                        row[ix["text"]] = self._seal(aead, plain[k], self._aad(new, n))
+                        c.execute(f"INSERT INTO turns ({self._TURN_COLS}) VALUES ({marks})", row)
+                        if row[ix["role"]] == "user":
+                            last_user = n
+                        n += 1
+                        k += 1
+                if breaks:
+                    self._marks_write(c, aead, new, breaks)
+                if money:
+                    c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                              (self._money_key(new), b"1"))
+                    self._money[new] = True
+                if last_user >= 0:
+                    c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                              (self._hush_key(new),
+                               json.dumps({"upto": last_user, "erased": bool(erased)}
+                                          ).encode("utf-8")))
+                c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                          (self._merge_key(new),
+                           json.dumps({"from": [s["id"] for s in srcs],
+                                       "was_archived": was_archived, "turns": n}
+                                      ).encode("utf-8")))
+                at = int(now)
+                for s in srcs:
+                    c.execute("UPDATE conversations SET archived_at=COALESCE(archived_at, ?)"
+                              " WHERE id=?", (at, s["id"]))
+        return 200, {"ok": True, "id": new, "title": new_title, "turns": n,
+                     "merged": [s["id"] for s in srcs], "archived": [s["id"] for s in srcs]}
+
+    def unmerge(self, cid) -> tuple:
+        """POST /api/conversations/unmerge: (http code, answer). Takes a merge
+        back: the originals that were in the list before the merge come out of
+        Archived exactly as they were, and the merged copy is removed. Its
+        words are NOT purged from the receipts store, because every one of
+        them still lives in an original.
+
+        Refused - with nothing changed - when `cid` was not made by a merge
+        (409 `not_merged`) or has new messages since (409 `changed`): undoing
+        then would lose them. An original deleted since is simply not there to
+        bring back; the answer lists the ones that were."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)):
+            return 400, _merge_fail("bad_request")
+        if not self.db_path.exists():
+            return 404, _merge_fail("not_found")
+        with self._lock, closing(self._connect()) as c:
+            if c.execute("SELECT 1 FROM conversations WHERE id=?", (cid,)).fetchone() is None:
+                return 404, _merge_fail("not_found")
+            meta = c.execute("SELECT v FROM meta WHERE k=?", (self._merge_key(cid),)).fetchone()
+            try:
+                rec = json.loads(bytes(meta[0]).decode("utf-8")) if meta else None
+            except Exception:
+                rec = None
+            if not isinstance(rec, dict) or not isinstance(rec.get("from"), list):
+                return 409, _merge_fail("not_merged")
+            have = c.execute("SELECT COUNT(*) FROM turns WHERE conversation_id=?",
+                             (cid,)).fetchone()[0]
+            if int(have) != int(rec.get("turns") or 0):
+                return 409, _merge_fail("changed")
+            was = rec.get("was_archived") if isinstance(rec.get("was_archived"), dict) else {}
+            restored = []
+            with c:
+                for oid in rec["from"]:
+                    if not (isinstance(oid, str) and _CID.fullmatch(oid)):
+                        continue
+                    hit = c.execute("SELECT 1 FROM conversations WHERE id=?",
+                                    (oid,)).fetchone()
+                    if hit is None:
+                        continue
+                    c.execute("UPDATE conversations SET archived_at=? WHERE id=?",
+                              (was.get(oid), oid))
+                    restored.append(oid)
+                self._drop(c, [cid])
+        _forget_tool_results([cid])
+        return 200, {"ok": True, "id": cid, "restored": restored}
+
+    # -- recently deleted (the undo window, 2026-12-12) ---------------------
+    #
+    # A held delete MOVES the chat's rows into four bin tables (its row, its
+    # turns, its marks and its meta keys) and stamps when. Nothing else in this
+    # module reads the bin, so a deleted chat is out of the list, the search,
+    # Continue, merge and rename exactly as if it were gone - only
+    # `binned()` and `restore()` see it. Once its window is up, `purge_bin()`
+    # deletes it for good, with the same receipts purge `delete()` makes. The
+    # rows stay sealed the whole time (they are moved, never opened).
+
+    # A held chat's pinned messages (section 18.8) move to the bin with it, so
+    # they leave the pinned list while it is held, come back on Restore, and go
+    # for good when the window closes - never outliving the chat's own words.
+    _BIN_TABLES = ("conversations", "turns", "marks", "message_pins")
+
+    def _bin_schema(self, c) -> None:
+        c.execute("CREATE TABLE IF NOT EXISTS bin (id TEXT PRIMARY KEY, deleted_at REAL)")
+        c.execute("CREATE TABLE IF NOT EXISTS bin_meta (id TEXT, k TEXT, v BLOB)")
+        for name in self._BIN_TABLES:
+            c.execute(f"CREATE TABLE IF NOT EXISTS bin_{name} AS SELECT * FROM {name} WHERE 0")
+
+    @staticmethod
+    def _shared_cols(c, a: str, b: str) -> str:
+        """The columns two tables share, in `a`'s order - so a bin made before
+        a column was added still moves back cleanly."""
+        have = [r[1] for r in c.execute(f"PRAGMA table_info({a})")]
+        other = {r[1] for r in c.execute(f"PRAGMA table_info({b})")}
+        return ", ".join(col for col in have if col in other)
+
+    def _move(self, c, cid, *, to_bin: bool) -> None:
+        for name in self._BIN_TABLES:
+            src, dst = (name, f"bin_{name}") if to_bin else (f"bin_{name}", name)
+            key = "id" if name == "conversations" else "conversation_id"
+            cols = self._shared_cols(c, dst, src)
+            c.execute(f"INSERT INTO {dst} ({cols}) SELECT {cols} FROM {src} WHERE {key}=?", (cid,))
+            c.execute(f"DELETE FROM {src} WHERE {key}=?", (cid,))
+        keys = (self._hush_key(cid), self._money_key(cid), self._merge_key(cid),
+                "branch:" + cid, "mergedback:" + cid)
+        if to_bin:
+            for k in keys:
+                row = c.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()
+                if row is not None:
+                    c.execute("INSERT INTO bin_meta (id, k, v) VALUES (?, ?, ?)", (cid, k, row[0]))
+                c.execute("DELETE FROM meta WHERE k=?", (k,))
+            self._hush_floor.pop(cid, None)
+            self._money.pop(cid, None)
+        else:
+            for k, v in c.execute("SELECT k, v FROM bin_meta WHERE id=?", (cid,)).fetchall():
+                if k in keys:
+                    c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)", (k, v))
+            c.execute("DELETE FROM bin_meta WHERE id=?", (cid,))
+
+    def undo_minutes(self) -> int:
+        try:
+            return int(self.settings().get("undo_minutes", UNDO_DEFAULT))
+        except Exception:
+            return 0
+
+    def set_undo_minutes(self, minutes) -> dict:
+        if isinstance(minutes, bool) or minutes not in UNDO_MINUTES:
+            raise ValueError(minutes)
+        self._save_settings(undo_minutes=minutes)
+        if minutes == 0:
+            # Off means a delete is final: anything still held goes now.
+            self.purge_bin(everything=True)
+        return {"ok": True, "undo_minutes": minutes}
+
+    def hold_delete(self, cid) -> dict:
+        """The owner's one-chat delete, with the undo window: the chat moves to
+        Recently deleted for `undo_minutes`, then is deleted for good. With
+        the window off it is `delete()` - final at once. {"deleted": bool,
+        "held": bool, "minutes": int}."""
+        minutes = self.undo_minutes()
+        if minutes <= 0:
+            return {"deleted": self.delete(cid), "held": False, "minutes": 0}
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)) or not self.db_path.exists():
+            return {"deleted": False, "held": False, "minutes": minutes}
+        self.purge_bin()
+        with self._lock, closing(self._connect()) as c:
+            with c:
+                if c.execute("SELECT 1 FROM conversations WHERE id=?", (cid,)).fetchone() is None:
+                    return {"deleted": False, "held": False, "minutes": minutes}
+                self._bin_schema(c)
+                # A chat deleted, restored and deleted again: the older stamp goes.
+                for name in self._BIN_TABLES:
+                    key = "id" if name == "conversations" else "conversation_id"
+                    c.execute(f"DELETE FROM bin_{name} WHERE {key}=?", (cid,))
+                c.execute("DELETE FROM bin_meta WHERE id=?", (cid,))
+                self._move(c, cid, to_bin=True)
+                c.execute("INSERT OR REPLACE INTO bin (id, deleted_at) VALUES (?, ?)",
+                          (cid, float(self._clock())))
+        self._bin_may_hold = True
+        _forget_tool_results([cid])
+        _bin_timer(self, minutes * 60 + 1)
+        return {"deleted": True, "held": True, "minutes": minutes}
+
+    def _bin_ids(self, c) -> list:
+        try:
+            return c.execute("SELECT id, deleted_at FROM bin ORDER BY deleted_at DESC").fetchall()
+        except sqlite3.OperationalError:
+            return []                       # no bin table yet: nothing was held
+
+    def purge_bin(self, everything: bool = False) -> int:
+        """Delete for good every held chat whose window is up (or all of them).
+        The receipts purge `delete()` makes runs for each. Returns how many."""
+        if not self.db_path.exists():
+            # No history file, so nothing can be held: stop looking until the
+            # next held delete, so a read opens no extra connection for this.
+            self._bin_may_hold = False
+            return 0
+        window = self.undo_minutes() * 60
+        now = float(self._clock())
+        gone = []
+        with self._lock, closing(self._connect()) as c:
+            held = self._bin_ids(c)
+            due = [cid for cid, at in held
+                   if everything or window <= 0 or now - float(at or 0) >= window]
+            if len(due) == len(held):
+                self._bin_may_hold = False
+            if not due:
+                return 0
+            with c:
+                for cid in due:
+                    words = []
+                    try:
+                        aead = self._cipher()
+                        for idx, blob in c.execute(
+                                "SELECT idx, text FROM bin_turns WHERE conversation_id=?"
+                                " AND role='user' ORDER BY idx", (cid,)).fetchall():
+                            try:
+                                w = " ".join(self._open(aead, blob, self._aad(cid, idx))
+                                             .decode("utf-8").split())
+                            except Exception:
+                                continue
+                            if w:
+                                words.append(w)
+                    except Exception:
+                        words = []
+                    for name in self._BIN_TABLES:
+                        key = "id" if name == "conversations" else "conversation_id"
+                        c.execute(f"DELETE FROM bin_{name} WHERE {key}=?", (cid,))
+                    c.execute("DELETE FROM bin_meta WHERE id=?", (cid,))
+                    c.execute("DELETE FROM bin WHERE id=?", (cid,))
+                    gone.append(words)
+        self._deleted()
+        for words in gone:
+            _purge_receipts(words)
+        return len(gone)
+
+    def binned(self) -> list:
+        """Recently deleted, newest first: [{"id", "title", "deleted",
+        "seconds_left"}]. Titles are opened with the chat key; one that cannot
+        be opened reads "(no title)"."""
+        self.purge_bin()
+        if not self.db_path.exists():
+            return []
+        window = self.undo_minutes() * 60
+        now = float(self._clock())
+        out = []
+        try:
+            aead, _why = self._tag_cipher()
+        except Exception:
+            aead = None
+        with self._lock, closing(self._connect()) as c:
+            for cid, at in self._bin_ids(c):
+                title = ""
+                try:
+                    row = c.execute("SELECT title FROM bin_conversations WHERE id=?",
+                                    (cid,)).fetchone()
+                    if row and row[0] is not None and aead is not None:
+                        title = self._open(aead, row[0], self._aad(cid, "title")).decode("utf-8")
+                except Exception:
+                    title = ""
+                out.append({"id": cid, "title": title or "(no title)",
+                            "deleted": int(at or 0),
+                            "seconds_left": max(0, int(window - (now - float(at or 0))))})
+        return out
+
+    def restore(self, cid) -> tuple:
+        """POST /api/conversations/restore: bring one held chat back, exactly
+        as it was (its pin, tag, archive mark and every message)."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)):
+            return 400, _restore_fail("bad_request")
+        self.purge_bin()
+        if not self.db_path.exists():
+            return 404, _restore_fail("not_found")
+        with self._lock, closing(self._connect()) as c:
+            if not any(i == cid for i, _ in self._bin_ids(c)):
+                return 404, _restore_fail("not_found")
+            if c.execute("SELECT 1 FROM conversations WHERE id=?", (cid,)).fetchone():
+                return 409, _restore_fail("clash")
+            with c:
+                self._move(c, cid, to_bin=False)
+                c.execute("DELETE FROM bin WHERE id=?", (cid,))
+        title = ""
+        try:
+            got = self.get(cid)
+            if isinstance(got, dict):
+                title = str(got.get("title") or "")
+        except Exception:                   # noqa: BLE001 - it is back either way
+            title = ""
+        return 200, {"ok": True, "id": cid, "title": title}
+
+    def set_title(self, cid, title) -> tuple:
+        """POST /api/conversations/rename: give one kept chat a new title.
+        (http code, answer). The title is sealed as the first one was, so it
+        needs the key - and only the key: like a tag it works while recording
+        is switched off, because renaming an old chat records nothing new.
+
+        `updated` does not move (a new name is not a new message, so the list
+        is not reshuffled). A chat titled "A difficult moment" is refused, and
+        so is that title for any chat (_RENAME_MESSAGES says why)."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)):
+            return 400, _rename_fail("bad_request")
+        new = clean_title(title)
+        if new is None:
+            return 400, _rename_fail("bad_title")
+        if new.casefold() == CRISIS_TITLE.casefold():
+            return 400, _rename_fail("reserved")
+        aead, why = self._tag_cipher()
+        if aead is None:
+            return 503, _rename_fail("unavailable",
+                                     _off_message(why, "The chat was not renamed."))
+        if not self.db_path.exists():
+            return 404, _rename_fail("not_found")
+        with self._lock, closing(self._connect()) as c:
+            got = c.execute("SELECT title FROM conversations WHERE id=?", (cid,)).fetchone()
+            if got is None:
+                return 404, _rename_fail("not_found")
+            old = self._title(aead, cid, got[0])
+            if old == CRISIS_TITLE:
+                return 409, _rename_fail("crisis")
+            if old != new:
+                with c:
+                    c.execute("UPDATE conversations SET title=? WHERE id=?",
+                              (self._seal(aead, new.encode("utf-8"),
+                                          self._aad(cid, "title")), cid))
+        return 200, {"ok": True, "id": cid, "title": new, "was": old,
+                     "changed": old != new}
+
+    def fork(self, cid, upto, *, only: Optional[list] = None) -> tuple:
         """POST /api/history/fork: (http code, answer). Copies turns 0..`upto`
         (an `idx` from GET /api/history/conversation, inclusive) of the kept
         chat `cid` into a NEW conversation, "Fork of <title>".
@@ -3241,9 +3973,16 @@ class ChatLog:
         * No card, and it works while recording is switched off: filing away
           words that are already kept records nothing new. Only the key
           matters - without it nothing is read or written (fail closed).
-        Never touches the source chat."""
+        Never touches the source chat.
+
+        `only` (branch(), section 18.12): copy exactly these turn numbers
+        instead of 0..upto, title it "Branch of ...", and remember where it
+        came from so it can be merged back."""
         if not (isinstance(cid, str) and _CID.fullmatch(cid)):
             return 400, _fork_fail("bad_request")
+        if only is not None:
+            upto = max(only)
+        prefix = FORK_PREFIX if only is None else BRANCH_PREFIX
         if not _is_int(upto) or upto < 0 or upto > _INT64_MAX:
             return 400, _fork_fail("bad_request")
         aead, why = self._tag_cipher()
@@ -3267,6 +4006,9 @@ class ChatLog:
                              " AND idx <= ? ORDER BY idx", (cid, int(upto))).fetchall()
             if not rows or int(rows[-1][1]) != int(upto):
                 return 400, _fork_fail("bad_request", FORK_MESSAGES["bad_upto"])
+            if only is not None:
+                wanted = set(only)
+                rows = [r for r in rows if int(r[1]) in wanted]
             cols = [x.strip() for x in self._TURN_COLS.split(",")]
             ix = {name: i for i, name in enumerate(cols)}
             # Open every copied line first: one that cannot be opened stops
@@ -3280,15 +4022,15 @@ class ChatLog:
                 return 503, _fork_fail("bad_request", "Some of this chat could not be opened, "
                                        "so it was not forked.")
             for _ in range(8):
-                new = "fork-" + secrets.token_urlsafe(12)
+                new = ("fork-" if only is None else "branch-") + secrets.token_urlsafe(12)
                 if c.execute("SELECT 1 FROM conversations WHERE id=?", (new,)).fetchone() is None:
                     break
             else:
                 return 503, _fork_fail("bad_request", "A new chat could not be made, so it "
                                        "was not forked.")
-            room = TITLE_CHARS - len(FORK_PREFIX)
+            room = TITLE_CHARS - len(prefix)
             base = title if len(title) <= room else title[:max(0, room - 1)].rstrip() + "\u2026"
-            new_title = FORK_PREFIX + base
+            new_title = prefix + base
             # The user messages at the tail whose answer is not copied.
             last_assistant = max((i for i, r in enumerate(rows)
                                   if r[ix["role"]] == "assistant"), default=-1)
@@ -3341,8 +4083,313 @@ class ChatLog:
                                json.dumps({"upto": last_user,
                                           "erased": bool(src_hush and src_hush["erased"])}
                                          ).encode("utf-8")))
+                if only is not None:
+                    self._meta_json(c, "branch:" + new, {"from": cid, "base": len(rows)})
         return 200, {"ok": True, "id": new, "title": new_title, "turns": len(rows),
                      "tag_id": _tag_id(src["tag_id"])}
+
+    # -- branch and merge back (section 18.12) ------------------------------
+    @staticmethod
+    def _meta_json(c, key: str, value: Optional[dict]) -> None:
+        if value is None:
+            c.execute("DELETE FROM meta WHERE k=?", (key,))
+        else:
+            c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                      (key, json.dumps(value).encode("utf-8")))
+
+    @staticmethod
+    def _meta_read(c, key: str) -> Optional[dict]:
+        row = c.execute("SELECT v FROM meta WHERE k=?", (key,)).fetchone()
+        try:
+            got = json.loads(bytes(row[0]).decode("utf-8")) if row else None
+        except Exception:
+            return None
+        return got if isinstance(got, dict) else None
+
+    def branch(self, cid, picks, mode="normal", question=None, *,
+               blocked: Callable[[str], bool] = _cloud_blocked) -> tuple:
+        """POST /api/conversations/branch: (http code, answer).
+
+        normal: a new kept chat of the picked exchanges (fork's own copy).
+        incognito: the picked messages, for the app to carry on in an incognito
+        chat. Nothing is written.
+        cloud: ONE message for the app to put in the box of a new chat - the
+        question, then the picked messages. It is sent by the ordinary "send
+        this to the cloud" road, which shows the exact words and runs every
+        privacy gate again; nothing is sent from here. Refused when the picked
+        messages read outside text, are about money or look private."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)) or mode not in BRANCH_MODES \
+                or not isinstance(picks, list) or not 1 <= len(picks) <= BRANCH_PICK_MAX \
+                or not all(_is_int(p) and 0 <= p <= _INT64_MAX for p in picks):
+            return 400, _branch_fail("bad_request")
+        ask = " ".join(str(question or "").split())
+        if mode == "cloud" and not ask:
+            return 400, _branch_fail("bad_question")
+        aead, _why = self._tag_cipher()
+        if aead is None:
+            return 503, _branch_fail("unavailable")
+        if not self.db_path.exists():
+            return 404, _branch_fail("not_found")
+        with self._lock, closing(self._connect()) as c:
+            got = c.execute(f"SELECT {_conv_cols(raw=True)} FROM conversations WHERE id=?",
+                            (cid,)).fetchone()
+            if got is None:
+                return 404, _branch_fail("not_found")
+            src = _conv_named(got)
+            kind = src["kind"] if src["kind"] in KINDS else "chat"
+            title = self._title(aead, cid, src["title"])
+            if kind not in CONTINUABLE:
+                return 409, _fork_fail("not_forkable", FORK_WHY_KIND)
+            if title == CRISIS_TITLE:
+                return 409, _fork_fail("not_forkable", FORK_WHY_CRISIS)
+            roles = [(int(i), r) for i, r in c.execute(
+                "SELECT idx, role FROM turns WHERE conversation_id=? ORDER BY idx", (cid,))]
+            wanted = _exchanges(roles, picks)
+            if wanted is None:
+                return 400, _branch_fail("bad_request")
+            if mode != "normal":
+                rows = [r for r in c.execute(
+                    "SELECT idx, role, provenance, read_outside, text FROM turns"
+                    " WHERE conversation_id=? ORDER BY idx", (cid,)).fetchall()
+                    if int(r[0]) in set(wanted)]
+                try:
+                    said = [(int(i), role, prov, bool(out),
+                             self._open(aead, blob, self._aad(cid, i)).decode("utf-8"))
+                            for i, role, prov, out, blob in rows]
+                except Exception:
+                    return 503, _branch_fail("unavailable")
+                money = c.execute("SELECT 1 FROM meta WHERE k=?",
+                                  (self._money_key(cid),)).fetchone() is not None
+        if mode == "normal":
+            return self.fork(cid, None, only=wanted)
+        outside = any(s[3] for s in said)
+        if mode == "incognito":
+            return 200, {"ok": True, "mode": mode, "title": title, "tainted": outside,
+                         "messages": [dict({"role": role, "content": text},
+                                           **({"provenance": prov or "unknown"}
+                                              if role == "user" else {}))
+                                      for _i, role, prov, _o, text in said]}
+        if outside:
+            return 409, _branch_fail("read_outside")
+        if money:
+            return 409, _branch_fail("money")
+        bad = [i for i, _r, _p, _o, text in said if blocked(text)]
+        if bad or blocked(ask):
+            return 409, _branch_fail("private", turns=bad)
+        lines = "\n\n".join(("Me: " if role == "user" else "Atlas: ") + text
+                            for _i, role, _p, _o, text in said)
+        whole = f"Send this to the cloud: {ask}\n\n{CLOUD_BRANCH_MARK}\n{lines}"
+        if len(whole) > CLOUD_BRANCH_CHARS:
+            return 409, _branch_fail("too_long")
+        new = "cloud-" + secrets.token_urlsafe(12)
+        with self._lock, closing(self._connect()) as c, c:
+            self._meta_json(c, "branch:" + new, {"from": cid, "base": 0, "cloud": True})
+        return 200, {"ok": True, "mode": mode, "id": new, "title": title, "text": whole}
+
+    def branch_info(self, cid) -> dict:
+        """{"branch_of": {...} or None, "merged_back": n} for one chat."""
+        out = {"branch_of": None, "merged_back": 0}
+        if not self.db_path.exists():
+            return out
+        aead = self._cipher()
+        with self._lock, closing(self._connect()) as c:
+            back = self._meta_read(c, "mergedback:" + cid)
+            if back:
+                out["merged_back"] = int(back.get("count") or 0)
+            meta = self._meta_read(c, "branch:" + cid)
+            if not meta:
+                return out
+            src = c.execute("SELECT title FROM conversations WHERE id=?",
+                            (meta.get("from"),)).fetchone()
+            if src is None:
+                return out
+            have = c.execute("SELECT COUNT(*) FROM turns WHERE conversation_id=?",
+                             (cid,)).fetchone()[0]
+            out["branch_of"] = {"id": meta["from"],
+                                "title": self._title(aead, meta["from"], src[0]),
+                                "new": max(0, int(have) - int(meta.get("base") or 0))}
+        return out
+
+    def merge_back(self, cid, summary=False, *, ask_factory=None) -> tuple:
+        """POST /api/conversations/merge_back: append the branch `cid`'s NEW
+        messages to the end of the chat it came from, under a section break.
+        `summary`: append one short summary (written by the model on this PC)
+        instead. The branch is archived, not deleted. unmerge_back() takes it
+        all back. No card: it only copies the owner's own kept words."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)) or not isinstance(summary, bool):
+            return 400, _branch_fail("bad_request")
+        aead, _why = self._tag_cipher()
+        if aead is None:
+            return 503, _branch_fail("unavailable")
+        if not self.db_path.exists():
+            return 404, _branch_fail("not_found")
+        cols = [x.strip() for x in self._TURN_COLS.split(",")]
+        ix = {name: i for i, name in enumerate(cols)}
+
+        def read():
+            with self._lock, closing(self._connect()) as c:
+                meta = self._meta_read(c, "branch:" + cid)
+                if not meta:
+                    return 409, "not_branch"
+                into = str(meta.get("from") or "")
+                if c.execute("SELECT 1 FROM conversations WHERE id=?", (into,)).fetchone() is None:
+                    return 409, "source_gone"
+                rows = c.execute(f"SELECT {self._TURN_COLS} FROM turns WHERE conversation_id=?"
+                                 " AND idx >= ? ORDER BY idx",
+                                 (cid, int(meta.get("base") or 0))).fetchall()
+                if not rows:
+                    return 409, "nothing_new"
+                try:
+                    plain = [self._open(aead, r[ix["text"]],
+                                        self._aad(cid, r[ix["idx"]])) for r in rows]
+                except Exception:
+                    return 503, "unavailable"
+                return 200, (meta, into, [list(r) for r in rows], plain)
+
+        code, got = read()
+        if code != 200:
+            return code, _branch_fail(got)
+        meta, into, rows, plain = got
+        # What was read here is all this merge covers: a message said while the
+        # summary is being written stays "new" for the next merge.
+        upto = int(meta.get("base") or 0) + len(rows)
+        if meta.get("cloud"):
+            mark = ("\n\n" + CLOUD_BRANCH_MARK).encode("utf-8")
+            plain = [t.split(mark)[0] if r[ix["role"]] == "user" else t
+                     for r, t in zip(rows, plain)]
+        if summary:
+            # Outside the lock: the model can take a while.
+            if ask_factory is None:
+                try:
+                    import jarvis_ai_jobs
+                    ask_factory = jarvis_ai_jobs.ASK_FACTORY
+                except Exception:                        # noqa: BLE001
+                    return 503, _branch_fail("no_summary")
+            ask, _why = ask_factory()
+            said = "\n".join(("Me: " if r[ix["role"]] == "user" else "Atlas: ")
+                             + t.decode("utf-8", "replace") for r, t in zip(rows, plain))
+            text = ask("Summarise this side chat in a few short plain sentences: what was "
+                       "asked, what was decided, what is still open. Only what it says.\n\n"
+                       + said[-12000:]) if ask else None
+            text = " ".join(str(text or "").split())
+            if not text:
+                return 503, _branch_fail("no_summary")
+            last = rows[-1]
+            outside = 1 if any(r[ix["read_outside"]] for r in rows) else 0
+            pair = []
+            for role, words in (("user", SUMMARY_QUESTION), ("assistant", text)):
+                row = list(last)
+                row[ix["role"]] = role
+                row[ix["at"]] = self._clock()
+                # "pasted": not the owner's own words, so nothing is learned.
+                row[ix["provenance"]] = "pasted" if role == "user" else None
+                row[ix["read_outside"]] = outside
+                row[ix["answer_kept"]] = 1 if role == "user" else 0
+                row[ix["voice_check"]] = None
+                pair.append(row)
+            rows, plain = pair, [SUMMARY_QUESTION.encode("utf-8"), text.encode("utf-8")]
+        with self._lock, closing(self._connect()) as c:
+            have = int(c.execute("SELECT COUNT(*) FROM turns WHERE conversation_id=?",
+                                 (into,)).fetchone()[0])
+            start = int(c.execute("SELECT COALESCE(MAX(idx), -1) + 1 FROM turns"
+                                  " WHERE conversation_id=?", (into,)).fetchone()[0])
+            before = c.execute("SELECT updated, archived_at FROM conversations WHERE id=?",
+                               (into,)).fetchone()
+            if before is None:
+                return 409, _branch_fail("source_gone")
+            try:
+                marks = self._marks_read(c, aead, into)
+            except Exception:
+                return 503, _branch_fail("unavailable")
+            hush = self._hush_read(c, into)
+            money_row = c.execute("SELECT 1 FROM meta WHERE k=?",
+                                  (self._money_key(into),)).fetchone()
+            now = self._clock()
+            with c:
+                q = ",".join("?" * len(cols))
+                last_user = -1
+                for n, (row, text) in enumerate(zip(rows, plain)):
+                    idx = start + n
+                    row[ix["conversation_id"]] = into
+                    row[ix["idx"]] = idx
+                    row[ix["text"]] = self._seal(aead, text, self._aad(into, idx))
+                    c.execute(f"INSERT INTO turns ({self._TURN_COLS}) VALUES ({q})", row)
+                    if row[ix["role"]] == "user":
+                        last_user = idx
+                if rows[0][ix["role"]] == "user" and start > 0:
+                    self._marks_write(c, aead, into, marks + [start])
+                if last_user >= 0:
+                    # Already read by the learner in the branch (fork's rule).
+                    c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                              (self._hush_key(into),
+                               json.dumps({"upto": last_user,
+                                           "erased": bool(hush and hush["erased"])}
+                                          ).encode("utf-8")))
+                    self._hush_floor.pop(into, None)
+                if money_row is None and c.execute(
+                        "SELECT 1 FROM meta WHERE k=?", (self._money_key(cid),)).fetchone():
+                    c.execute("INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)",
+                              (self._money_key(into), b"1"))
+                    self._money[into] = True
+                c.execute("UPDATE conversations SET updated=?, archived_at=NULL WHERE id=?",
+                          (now, into))
+                c.execute("UPDATE conversations SET archived_at=COALESCE(archived_at, ?)"
+                          " WHERE id=?", (int(now), cid))
+                self._meta_json(c, "mergedback:" + into,
+                                {"branch": cid, "start": start, "count": len(rows),
+                                 "turns": have + len(rows), "was_updated": before[0],
+                                 "base": int(meta.get("base") or 0),
+                                 "added_money": money_row is None, "hush": hush})
+                self._meta_json(c, "branch:" + cid, dict(meta, base=upto))
+        if any(r[ix["read_outside"]] for r in rows):
+            self.note_outside(into)
+        return 200, {"ok": True, "id": into, "added": len(rows), "summary": summary}
+
+    def unmerge_back(self, cid) -> tuple:
+        """POST /api/conversations/unmerge_back: take the last merge-back into
+        `cid` out again. Refused when the chat has new messages since."""
+        if not (isinstance(cid, str) and _CID.fullmatch(cid)):
+            return 400, _branch_fail("bad_request")
+        aead, _why = self._tag_cipher()
+        if aead is None:
+            return 503, _branch_fail("unavailable")
+        if not self.db_path.exists():
+            return 404, _branch_fail("not_found")
+        with self._lock, closing(self._connect()) as c:
+            back = self._meta_read(c, "mergedback:" + cid)
+            if not back:
+                return 409, _branch_fail("not_merged_back")
+            have = int(c.execute("SELECT COUNT(*) FROM turns WHERE conversation_id=?",
+                                 (cid,)).fetchone()[0])
+            if have != int(back.get("turns") or 0):
+                return 409, _branch_fail("changed")
+            start = int(back.get("start") or 0)
+            branch = str(back.get("branch") or "")
+            try:
+                marks = self._marks_read(c, aead, cid)
+            except Exception:
+                return 503, _branch_fail("unavailable")
+            with c:
+                c.execute("DELETE FROM turns WHERE conversation_id=? AND idx >= ?", (cid, start))
+                c.execute("DELETE FROM message_pins WHERE conversation_id=? AND idx >= ?",
+                          (cid, start))
+                self._marks_write(c, aead, cid, [m for m in marks if m < start])
+                hush = back.get("hush")
+                self._meta_json(c, self._hush_key(cid), hush if isinstance(hush, dict) else None)
+                self._hush_floor.pop(cid, None)
+                if back.get("added_money"):
+                    c.execute("DELETE FROM meta WHERE k=?", (self._money_key(cid),))
+                    self._money.pop(cid, None)
+                c.execute("UPDATE conversations SET updated=? WHERE id=?",
+                          (back.get("was_updated"), cid))
+                c.execute("UPDATE conversations SET archived_at=NULL WHERE id=?", (branch,))
+                meta = self._meta_read(c, "branch:" + branch)
+                if meta:
+                    self._meta_json(c, "branch:" + branch,
+                                    dict(meta, base=int(back.get("base") or 0)))
+                self._meta_json(c, "mergedback:" + cid, None)
+        _forget_tool_results([cid])
+        return 200, {"ok": True, "id": cid, "branch": branch}
 
     def _drop_unknown_tag(self, c, cid: str) -> None:
         """After a chat was put back: a tag deleted while it was held is
@@ -3972,6 +5019,10 @@ def record_turn(body, *, lane: str = "", turn: Optional[dict] = None,
     return _log().record_turn(body, lane=lane, turn=turn, at=at)
 
 
+def last_answers(limit=20, days=14) -> dict:
+    return _log().last_answers(limit=limit, days=days)
+
+
 def note_transcript(text: str, *, strictness, model, mode, source: str = "") -> None:
     """Called by the PC's speech route with each transcript it produced."""
     _log().note_transcript(text, strictness=strictness, model=model, mode=mode,
@@ -4106,6 +5157,131 @@ def mark_chat(cid, idx, on) -> tuple:
     return _log().set_mark(cid, idx, on)
 
 
+def rename_chat(cid, title) -> tuple:
+    """Rename one kept chat. (http code, answer). See ChatLog.set_title."""
+    return _log().set_title(cid, title)
+
+
+def rename_post(body) -> tuple:
+    """POST /api/conversations/rename {"id", "title"} - the route's whole job.
+
+    WHILE THE LISTS ARE HIDDEN IT ANSWERS 423 FOR EVERY ID, before it looks at
+    one, exactly like pin and archive: a 200 against a 404 would tell a locked
+    PC's caller whether a chat exists. The audit line says only that a chat was
+    renamed - never the old or the new title."""
+    if _private_view()["locked"]:
+        return 423, _rename_fail("locked")
+    if not isinstance(body, dict) or set(body) != {"id", "title"}:
+        return 400, _rename_fail("bad_request")
+    code, out = rename_chat(body["id"], body["title"])
+    if code == 200:
+        _audit("history.rename", {"changed": bool(out.get("changed"))})
+    return code, out
+
+
+def merge_post(body) -> tuple:
+    """POST /api/conversations/merge {"ids": [...], "title"?} (JARVIS-API
+    section 18.10). 423 for every request while the lists are hidden, before
+    any id is looked at. The audit line says how many chats - never a title."""
+    if _private_view()["locked"]:
+        return 423, _merge_fail("locked")
+    if not isinstance(body, dict) or "ids" not in body or not set(body) <= {"ids", "title"}:
+        return 400, _merge_fail("bad_request")
+    code, out = _log().merge(body["ids"], body.get("title"))
+    if code == 200:
+        _audit("history.merge", {"chats": len(out.get("merged") or [])})
+    return code, out
+
+
+def branch_post(body) -> tuple:
+    """POST /api/conversations/branch {"id", "picks", "mode", "question"?}
+    (JARVIS-API section 18.12). 423 while the lists are hidden. The audit line
+    says the kind and how many messages were picked - never a word."""
+    if _private_view()["locked"]:
+        return 423, _branch_fail("locked")
+    if not isinstance(body, dict) or not {"id", "picks", "mode"} <= set(body) \
+            or not set(body) <= {"id", "picks", "mode", "question"}:
+        return 400, _branch_fail("bad_request")
+    code, out = _log().branch(body["id"], body["picks"], body["mode"], body.get("question"))
+    if code == 200:
+        _audit("history.branch", {"mode": body["mode"], "picked": len(body["picks"])})
+    return code, out
+
+
+def merge_back_post(body) -> tuple:
+    """POST /api/conversations/merge_back {"id", "summary"?}."""
+    if _private_view()["locked"]:
+        return 423, _branch_fail("locked")
+    if not isinstance(body, dict) or "id" not in body or not set(body) <= {"id", "summary"}:
+        return 400, _branch_fail("bad_request")
+    code, out = _log().merge_back(body["id"], body.get("summary", False))
+    if code == 200:
+        _audit("history.merge_back", {"added": out["added"], "summary": out["summary"]})
+    return code, out
+
+
+def unmerge_back_post(body) -> tuple:
+    """POST /api/conversations/unmerge_back {"id"}: Undo merge back."""
+    if _private_view()["locked"]:
+        return 423, _branch_fail("locked")
+    if not isinstance(body, dict) or set(body) != {"id"}:
+        return 400, _branch_fail("bad_request")
+    code, out = _log().unmerge_back(body["id"])
+    if code == 200:
+        _audit("history.unmerge_back", {})
+    return code, out
+
+
+def unmerge_post(body) -> tuple:
+    """POST /api/conversations/unmerge {"id"}: Undo merge. 423 while hidden."""
+    if _private_view()["locked"]:
+        return 423, _merge_fail("locked")
+    if not isinstance(body, dict) or set(body) != {"id"}:
+        return 400, _merge_fail("bad_request")
+    code, out = _log().unmerge(body["id"])
+    if code == 200:
+        _audit("history.unmerge", {"restored": len(out.get("restored") or [])})
+    return code, out
+
+
+def delete_held(conversation_id) -> dict:
+    """The owner's one-chat delete WITH the undo window (the clear card's
+    approved delete): Recently deleted for
+    `undo_minutes`, then gone for good. {"deleted", "held", "minutes"}."""
+    return _log().hold_delete(conversation_id)
+
+
+def undo_minutes() -> int:
+    """The undo window now, in minutes (0: off). Reads only the settings file."""
+    return _log().undo_minutes()
+
+
+def deleted_get() -> tuple:
+    """GET /api/conversations/deleted: Recently deleted, newest first, and the
+    window. 423 while the lists are hidden - a title is the owner's words."""
+    if _private_view()["locked"]:
+        return 423, _restore_fail("locked")
+    log = _log()
+    try:
+        rows = log.binned()
+    except Exception:                       # noqa: BLE001 - said, never raised
+        return 503, _restore_fail("unavailable")
+    return 200, {"ok": True, "undo_minutes": log.undo_minutes(), "conversations": rows}
+
+
+def restore_post(body) -> tuple:
+    """POST /api/conversations/restore {"id"}: bring one deleted chat back
+    while its window is open. 423 for every id while the lists are hidden."""
+    if _private_view()["locked"]:
+        return 423, _restore_fail("locked")
+    if not isinstance(body, dict) or set(body) != {"id"}:
+        return 400, _restore_fail("bad_request")
+    code, out = _log().restore(body["id"])
+    if code == 200:
+        _audit("history.restore", {})
+    return code, out
+
+
 def search(query, limit=SEARCH_DEFAULT, kind=None) -> dict:
     """GET /api/history/search's answer (ChatLog.search). For the apps'
     History screens only: nothing a model or a chat turn can call reaches
@@ -4232,9 +5408,23 @@ def request_settings(body, *, gate: Optional[Callable] = None,
     spawn = spawn or _spawn
     log = log or _log()
     if not isinstance(body, dict) or len(body) != 1:
-        return 400, {"error": 'send one setting: {"enabled": true|false} or '
-                              '{"keep_days": 0|30|90|365}'}
+        return 400, {"error": 'send one setting: {"enabled": true|false}, '
+                              '{"keep_days": 0|30|90|365} or {"undo_minutes": 0|10|60}'}
     key, value = next(iter(body.items()))
+    if key == "undo_minutes":
+        # The undo window (2026-12-12): how long a deleted chat waits in
+        # Recently deleted. Either way at once, no card: it never makes a
+        # chat leave the PC, and Off deletes whatever is still held.
+        if isinstance(value, bool) or value not in UNDO_MINUTES:
+            return 400, {"error": "The undo window must be 0 (off), 10 or 60 minutes."}
+        try:
+            log.set_undo_minutes(value)
+        except Exception as exc:
+            return 500, {"ok": False, "error": f"could not save the setting ({type(exc).__name__})"}
+        _audit("history.undo_minutes", {"undo_minutes": value})
+        out = log.status()
+        out.update(ok=True, message=undo_setting_words(value))
+        return 200, out
     if key == "keep_days":
         if isinstance(value, bool) or value not in KEEP_DAYS:
             return 400, {"error": "keep_days must be 0 (keep until deleted), 30, 90 or 365"}
@@ -4447,6 +5637,9 @@ def handle_post(route: str, body) -> tuple:
         if not isinstance(body, dict) or set(body) != {"id"} or not isinstance(body["id"], str):
             return 400, {"error": 'need {"id": "<conversation id>"} - one conversation '
                                   'per request'}
+        # This direct, cardless route is final at once, as it always was: no
+        # app calls it (both use the carded /api/conversations/clear, whose
+        # approved delete waits in Recently deleted - delete_held below).
         if not _log().delete(body["id"]):
             return 404, {"error": "no such conversation - it may already be deleted"}
         _audit("history.delete", {})

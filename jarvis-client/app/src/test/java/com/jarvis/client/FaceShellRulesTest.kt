@@ -143,6 +143,15 @@ class FaceShellRulesTest {
     }
 
     @Test
+    fun `quiet hours doze the resting face, but never over a focus session`() {
+        // Doze in quiet hours (owner, 2026-12-12): the PC's dozing flag sleeps an Active face.
+        assertTrue(RestingFace.asleep("active", null, dozing = true))
+        assertFalse(RestingFace.asleep("active", null, dozing = false))
+        // A focus session's Quiet keeps the buddy awake even in quiet hours.
+        assertFalse(RestingFace.asleep("quiet", "the focus session", dozing = true))
+    }
+
+    @Test
     fun `the words for a focus session say it is working beside you and still will not speak`() {
         val said = FaceWords.spoken(FaceState.IDLE, offline = false, focusQuiet = true)
         assertEquals(FaceWords.FOCUS, said)
@@ -164,7 +173,7 @@ class FaceShellRulesTest {
         val main = "jarvis-client/app/src/main/java/com/jarvis/client"
         val rt = repoFile("$main/JarvisRuntime.kt").readText()
         // The resting face is decided by RestingFace, not by the mode alone.
-        assertTrue(rt.contains("RestingFace.asleep(_power.value, _powerWhy.value)"))
+        assertTrue(rt.contains("_power.value, _powerWhy.value, appearance.animal.value?.dozing == true,"))
         assertFalse("the old test on the mode alone is back",
             rt.contains("resting && (_power.value == \"standby\" || _power.value == \"quiet\") -> FaceState.STANDBY"))
         // `why` comes from the handshake, and is read again when the power mode changes.

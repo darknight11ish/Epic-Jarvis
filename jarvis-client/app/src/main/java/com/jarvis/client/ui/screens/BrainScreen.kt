@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -1093,14 +1095,7 @@ fun BrainScreen(
 
                 if (menus.shows("brain.now.findings")) plate("initiative", drawn = { true }) {
                     MenuFrame(menus, "brain.now.findings") {
-                        Probed(
-                            "Findings",
-                            brain.initiative,
-                            "What Atlas noticed on its own",
-                            brain.initiativeRead,
-                            retry,
-                            emptyNote = remember(brain.initiative) { initiativeNote(brain.initiative) },
-                        )
+                        FindingsSection(brain.initiative, brain.initiativeRead, retry)
                     }
                 }
 
@@ -1220,6 +1215,10 @@ fun BrainScreen(
                             showPrivateBusy = showPrivateBusy,
                             onShowPrivate = onShowPrivate,
                         )
+                        // Day counters (2026-12-12, DayCountersPlate.kt): count up from a day
+                        // or down to one, inside the same Habits menu so no new menu id is needed.
+                        Gap(12)
+                        DayCountersSection(canAct = canAct, privateHidden = privateHidden)
                     }
                 }
                 if (menus.shows("brain.work.mood")) plate("mood", drawn = { true }) {
@@ -1498,6 +1497,10 @@ fun BrainScreen(
                                     request = brain.modelRequest,
                                     onOpenApprovals = onOpenApprovals,
                                 )
+                                Gap(12)
+                                ModelFinderSection(canAct = canAct && !modelBusy, onInstall = onInstallModel)
+                                Gap(12)
+                                ModelDiskSection(canAct = canAct)
                             }
                         }
                     }
@@ -1630,6 +1633,8 @@ fun BrainScreen(
                 plate("lock-files", drawn = { true }) { LockFilesPlate() }
                 // Atlas's trash bin (2026-12-13): reads GET /api/trash, changes POST /api/trash.
                 plate("trash", drawn = { true }) { TrashPlate() }
+                // Check-ins you write yourself (2026-12-12): GET/POST /api/checkin-list.
+                plate("checkin-list", drawn = { true }) { CheckinListPlate() }
                 if (menus.shows("brain.model.skills")) plate("skills", drawn = { true }) {
                     MenuFrame(menus, "brain.model.skills") {
                         // Read as the desktop reads it, with Remove (SkillsPlate.kt).
@@ -1913,6 +1918,15 @@ private fun ModelsPlate(
             ApprovalWaiting(request, onOpenApprovals)
             Gap(12)
         }
+        val download by com.jarvis.client.JarvisRuntime.modelDownload.collectAsState()
+        download?.let { line ->
+            Text(line.text, style = MaterialTheme.typography.bodyMedium, color = chrome.textHi)
+            if (line.canContinue) {
+                Gap(6)
+                Quiet("Continue", enabled = !busy && canAct, onClick = { onInstall(line.ref) })
+            }
+            Gap(12)
+        }
         when (view) {
             is ModelsView.Live -> LiveModelsBody(
                 models = view.info,
@@ -1941,7 +1955,7 @@ private fun ModelsPlate(
                 "stops first, then the new one loads: measured cold loads on " +
                 "this PC ran from about 12 seconds for the smallest model to " +
                 "about 50 seconds for the 26B, and about a minute at worst. " +
-                "Fine once per job, wrong for every question. The model you " +
+                "The model you " +
                 "were on is one line above as \"Roll back to…\", so coming " +
                 "back is one tap.",
             style = MaterialTheme.typography.bodySmall,
@@ -2708,6 +2722,55 @@ private fun Probed(
             rows.forEachIndexed { i, (label, value) ->
                 if (i > 0) Rule()
                 Field(label, value, machine = value.looksMachine())
+            }
+        }
+    }
+}
+
+/**
+ * What Atlas noticed: one short headline each, its lines behind "Details" in a
+ * box of limited height (the owner's ask of 2026-12-23). Not [Probed], which
+ * printed every field of every row in full.
+ */
+@Composable
+private fun FindingsSection(data: JsonObject?, read: SectionRead, onRetry: (() -> Unit)?) {
+    val chrome = LocalChrome.current
+    val rows = remember(data) { data?.let { com.jarvis.client.net.NoticeShape.findings(it) }.orEmpty() }
+    val emptyNote = remember(data) { initiativeNote(data) }
+    Section("Findings") {
+        Plate {
+            if (data == null) {
+                SectionUnread(read, "What Atlas noticed on its own", onRetry)
+                return@Plate
+            }
+            if (rows.isEmpty()) {
+                Text(
+                    emptyNote ?: "Nothing to report.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = chrome.textMid,
+                )
+                return@Plate
+            }
+            rows.forEachIndexed { i, row ->
+                if (i > 0) Rule()
+                var open by remember(row) { mutableStateOf(false) }
+                Text(
+                    row.headline,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = chrome.textHi,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                if (row.lines.isNotEmpty()) {
+                    Quiet(if (open) "Hide details" else "Details", onClick = { open = !open })
+                    if (open) {
+                        Column(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
+                            row.lines.forEach {
+                                Text("\u2022 $it", style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

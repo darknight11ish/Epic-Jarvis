@@ -1,0 +1,1 @@
+- **Find new models from your phone:** Brain, Model has "Check for new models", the same list as on the PC. Download still asks with an approval card.

@@ -1,0 +1,1 @@
+- **Chat no longer says it is sending your question to the cloud when it isn't, and "start an incognito chat" now says where the Incognito button is.**

@@ -63,6 +63,7 @@
 //! wrong, in words that are safe to show and safe to paste into a bug report.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::SystemTime;
 
@@ -87,6 +88,9 @@ pub struct CrashNote {
     /// The scrubbed text. Never the raw panic payload or raw watchdog
     /// detail - see [`scrub`].
     pub detail: String,
+    /// When that run was last known to be alive (a bad shutdown only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_alive: Option<u64>,
 }
 
 /// Serialises writes to `crash-notes.json` against each other. A panic
@@ -130,6 +134,11 @@ fn now() -> u64 {
 /// same reason: a note that cannot be written is better lost than crashing
 /// the crash handler.
 pub fn record(source: &str, kind: &str, detail: &str) {
+    record_at(source, kind, detail, None);
+}
+
+/// [`record`], with when the app was last known to be running.
+fn record_at(source: &str, kind: &str, detail: &str, last_alive: Option<u64>) {
     let scrubbed = scrub(detail);
     logfile::log(&format!("[jarvis] {source} {kind}: {scrubbed}"));
     let Some(path) = notes_path() else { return };
@@ -140,12 +149,170 @@ pub fn record(source: &str, kind: &str, detail: &str) {
         source: source.to_string(),
         kind: kind.to_string(),
         detail: scrubbed,
+        last_alive,
     });
     if notes.len() > MAX_NOTES {
         let drop = notes.len() - MAX_NOTES;
         notes.drain(0..drop);
     }
     save(&path, &notes);
+}
+
+// ---------------------------------------------------------------------------
+// Did the last run close properly?
+// ---------------------------------------------------------------------------
+//
+// A native crash (a fail-fast inside the webview or a C library) runs no panic
+// hook, so it used to leave no note at all. A marker written at start and
+// removed on a normal exit catches it from the other side, on the next start.
+
+const SESSION_MARKER: &str = "session-running.txt";
+/// The fuller copy of both logs' last lines, beside the logs.
+const BAD_SHUTDOWN_FILE: &str = "last-bad-shutdown.txt";
+const SAVED_LINES: usize = 80;
+const NOTE_LINES: usize = 3;
+
+fn last_lines(path: &Path, n: usize) -> String {
+    let bytes = std::fs::read(path).unwrap_or_default();
+    let text = String::from_utf8_lossy(&bytes);
+    let lines: Vec<&str> = text.lines().collect();
+    lines[lines.len().saturating_sub(n)..].join("\n")
+}
+
+/// How often the marker's time is refreshed while the app runs.
+const BEAT: std::time::Duration = std::time::Duration::from_secs(60);
+/// Set on the way out, so a late beat cannot put the marker back.
+static CLOSING: AtomicBool = AtomicBool::new(false);
+
+/// The stop code and module Windows recorded, out of one "Application Error"
+/// event's XML.
+fn stop_code_from(xml: &str) -> Option<String> {
+    let field = |name: &str| {
+        let tag = format!("Name='{name}'>");
+        let from = xml.find(&tag)? + tag.len();
+        let len = xml[from..].find('<')?;
+        Some(&xml[from..from + len])
+    };
+    let code = field("ExceptionCode")?;
+    let what = match code {
+        "c0000374" => " (damaged memory)",
+        "c0000409" => " (the app stopped itself after an internal error)",
+        "c0000005" => " (it touched memory it may not)",
+        _ => "",
+    };
+    let module = field("ModuleName").unwrap_or("an unnamed part");
+    Some(format!("Windows recorded error {code}{what} in {module}."))
+}
+
+/// Windows' own record of this app crashing since `since`, when there is one.
+#[cfg(windows)]
+fn windows_stop_code(since: u64) -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    let millis = now().saturating_sub(since).saturating_add(120) * 1000;
+    let query = format!(
+        "/q:*[System[Provider[@Name='Application Error'] and EventID=1000 and \
+         TimeCreated[timediff(@SystemTime) <= {millis}]]] and \
+         *[EventData[Data='jarvis-desktop.exe']]"
+    );
+    let out = std::process::Command::new("wevtutil")
+        .args(["qe", "Application", &query, "/c:1", "/rd:true", "/f:xml"])
+        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+        .output()
+        .ok()?;
+    stop_code_from(&String::from_utf8_lossy(&out.stdout))
+}
+
+#[cfg(not(windows))]
+fn windows_stop_code(_since: u64) -> Option<String> {
+    None
+}
+
+/// Writes the marker. When one is already there the last run did not end
+/// normally: the last log lines are saved, and the note's words and the time
+/// that run was last known alive are returned.
+fn start_in(dir: &Path) -> Option<(String, Option<u64>)> {
+    let marker = dir.join(SESSION_MARKER);
+    let last_alive = std::fs::read_to_string(&marker)
+        .ok()
+        .and_then(|s| s.trim().parse::<u64>().ok());
+    let detail = marker.exists().then(|| {
+        let backend = dir.join("backend.log");
+        let desktop = dir.join("jarvis-desktop.log");
+        let saved = format!(
+            "--- backend.log ---\n{}\n\n--- jarvis-desktop.log ---\n{}\n",
+            last_lines(&backend, SAVED_LINES),
+            last_lines(&desktop, SAVED_LINES)
+        );
+        let _ = std::fs::write(dir.join(BAD_SHUTDOWN_FILE), scrub(&saved));
+        format!(
+            "It did not close properly last time (a crash, a forced close, Windows \
+             shutting down or the power going). Longer copy: {BAD_SHUTDOWN_FILE}. \
+             Last backend lines:\n{}",
+            last_lines(&backend, NOTE_LINES)
+        )
+    });
+    let _ = std::fs::write(&marker, now().to_string());
+    detail.map(|d| (d, last_alive))
+}
+
+/// Call once, right after `logfile::init` and before anything is logged.
+pub fn start_session() {
+    let Some(dir) = logfile::dir() else { return };
+    if let Some((mut detail, last_alive)) = start_in(&dir) {
+        if let Some(code) = last_alive.and_then(windows_stop_code) {
+            detail = format!("{code} {detail}");
+        }
+        record_at("desktop", "bad_shutdown", &detail, last_alive);
+    }
+    std::thread::spawn(move || loop {
+        std::thread::sleep(BEAT);
+        if CLOSING.load(Ordering::SeqCst) {
+            break;
+        }
+        let _ = std::fs::write(dir.join(SESSION_MARKER), now().to_string());
+    });
+}
+
+/// Call on every normal way out of the process.
+pub fn end_session() {
+    CLOSING.store(true, Ordering::SeqCst);
+    if let Some(dir) = logfile::dir() {
+        let _ = std::fs::remove_file(dir.join(SESSION_MARKER));
+    }
+}
+
+#[cfg(test)]
+mod session_tests {
+    use super::*;
+
+    #[test]
+    fn a_leftover_marker_is_a_bad_shutdown_and_a_removed_one_is_not() {
+        let dir = std::env::temp_dir().join(format!("atlas-session-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_file(dir.join(SESSION_MARKER));
+        std::fs::write(dir.join("backend.log"), "one\ntwo\nthree\nfour\n").unwrap();
+
+        assert_eq!(start_in(&dir), None);
+        let (detail, last_alive) = start_in(&dir).expect("the marker was left behind");
+        assert!(last_alive.is_some());
+        assert!(detail.ends_with("two\nthree\nfour"), "{detail}");
+        assert!(dir.join(BAD_SHUTDOWN_FILE).exists());
+
+        std::fs::remove_file(dir.join(SESSION_MARKER)).unwrap();
+        assert_eq!(start_in(&dir), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_windows_stop_code_is_read_from_the_event() {
+        let xml =
+            "<Data Name='ModuleName'>ntdll.dll</Data><Data Name='ExceptionCode'>c0000374</Data>";
+        assert_eq!(
+            stop_code_from(xml).as_deref(),
+            Some("Windows recorded error c0000374 (damaged memory) in ntdll.dll.")
+        );
+        assert_eq!(stop_code_from(""), None);
+    }
 }
 
 /// Installs a panic hook that records a scrubbed note and then still runs
@@ -718,6 +885,7 @@ mod tests {
             source: "desktop".into(),
             kind: "panic".into(),
             detail: "a real note".into(),
+            last_alive: None,
         }])
         .expect("json");
         std::fs::write(&path, &payload).expect("write");
@@ -758,6 +926,7 @@ mod tests {
                 source: "backend".into(),
                 kind: "crash".into(),
                 detail: format!("note {i}"),
+                last_alive: None,
             });
         }
         save(&path, &notes);
@@ -773,6 +942,7 @@ mod tests {
             source: "desktop".into(),
             kind: "panic".into(),
             detail: "the newest one".into(),
+            last_alive: None,
         });
         if trimmed.len() > MAX_NOTES {
             let drop = trimmed.len() - MAX_NOTES;

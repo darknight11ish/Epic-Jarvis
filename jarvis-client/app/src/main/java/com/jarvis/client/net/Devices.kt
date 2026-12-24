@@ -264,8 +264,8 @@ object Devices {
      * "LAST ACTIVE", NOT "LAST USED" (phone field test, 2026-10-29, REPORT.md
      * B6). The PC writes `last_seen` on ANY request the device makes, at most
      * once a minute (`jarvis_devices.wrap_token_ok` -> `_note_seen`), and this
-     * app's own background reads count - the model-lane poll alone is one every
-     * 90 seconds (`ModelWords.POLL_MS`). So the number is "when this phone last
+     * app's own background reads count (the approval check runs all day; the
+     * model check, every 90 seconds, only while the app is in sight). So the number is "when this phone last
      * checked in with the PC", and a phone sitting in a pocket with the app
      * open read "last used just now" beside a phone the owner had not touched.
      * The old wording claimed deliberate use, which the number cannot support.

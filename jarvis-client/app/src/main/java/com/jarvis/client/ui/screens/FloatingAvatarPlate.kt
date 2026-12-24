@@ -103,11 +103,9 @@ internal fun FloatingAvatarSection(
 private fun BubbleExplainer(onOpenBubbleSettings: () -> Unit) {
     val chrome = LocalChrome.current
     Text(
-        "Ties into the same notification \"Listen on this phone\" already shows: it " +
-            "gets a small floating circle you can drag around, that opens into a " +
-            "little Atlas window. Android also has its own switch for this, " +
-            "separate from Atlas's - \"Allow bubbles\" - and it can be off even " +
-            "when everything here is right.",
+        "A small floating circle you can drag around, which opens a little Atlas " +
+            "window. Android has its own switch for this too, \"Allow bubbles\", and it " +
+            "can be off even when everything here is right.",
         style = MaterialTheme.typography.bodySmall,
         color = chrome.textMid,
     )

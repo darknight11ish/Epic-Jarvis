@@ -238,6 +238,7 @@ if ($ancestry) {
 # answer is computed by the lifted function above and used by top-level code
 # that cannot be lifted without running an update.
 Assert-That ($text -match '\$where -eq ''dirty''') 'the updater builds on the new "dirty" answer'
+Assert-That ($text -match '\$where -eq ''published-ahead''') 'the updater acts on the "published-ahead" answer'
 Assert-That ($text -match 'has uncommitted') 'the updater says why a dirty folder is built instead'
 Assert-That ($text -match 'status --porcelain --untracked-files=no') 'the dirty check leaves untracked files out on purpose'
 # ...and the SAME shape from the other branch: behind the release with
@@ -324,6 +325,17 @@ try {
     Assert-Placement $repo $second 'same' 'the release commit with nothing changed is the release again'
 
     Assert-Placement $repo $first 'local-ahead' 'a release commit this folder has moved past: keep the local build, do not downgrade'
+
+    # Moved past the release only by what GitHub's main already has (the state
+    # right after `git pull`): nothing of the owner's to keep.
+    [void](Invoke-Git $repo @('update-ref', 'refs/remotes/origin/main', $second))
+    Assert-Placement $repo $first 'published-ahead' 'past the release with only published commits: install the signed release'
+    Set-Content -LiteralPath (Join-Path $repo 'a.txt') -Value 'uncommitted newer work'
+    Assert-Placement $repo $first 'local-ahead' '... but uncommitted work on it is still built'
+    [void](Invoke-Git $repo (@('reset', '-q', '--hard', 'HEAD')))
+    [void](Invoke-Git $repo @('update-ref', 'refs/remotes/origin/main', $first))
+    Assert-Placement $repo $first 'local-ahead' '... and so is a commit that is not on origin/main'
+    [void](Invoke-Git $repo @('update-ref', '-d', 'refs/remotes/origin/main'))
 
     # DEF-020's OTHER HALF (fixed on the same branch): the same data-loss shape
     # one branch over. A folder BEHIND the release is the ordinary update case

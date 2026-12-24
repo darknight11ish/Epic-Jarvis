@@ -156,6 +156,11 @@ HOSTS = (
     "nominatim.openstreetmap.org",
     "www.youtube.com",
     "www.google.com",
+    # one skill from an outside skill market (jarvis_skill_import.py,
+    # 2026-12-19): ClawHub's API, and GitHub's raw file host for the official
+    # Hermes skills (its API host is already above)
+    "clawhub.ai",
+    "raw.githubusercontent.com",
 )
 
 #: What a wired sender names. Kept as one constant so this file and its own
@@ -175,6 +180,8 @@ ALLOWED = {
         "search-address templates handed to one app on the owner's phone over adb; this PC never opens them",
     "jarvis-backend/jarvis_android_control.py":
         "the published base's copy of backend/jarvis_android_control.py (same templates, same reason)",
+    "backend/test_watch_along.py":
+        "a suite; the address is a video link handed to the link reader, and the fetch is a stand-in",
     "backend/test_android_control.py":
         "a suite; its addresses are expected strings compared with a built command and nothing is opened",
     # A SUITE (2026-12-05): its addresses are strings handed to the redirect
@@ -225,6 +232,41 @@ ALLOWED = {
         " jarvis_egress_gate.check_egress - the catalogue pass does not either -"
         " so it is listed for the egress lane. It opens no download socket: the"
         " pull is jarvis_models.install's own carded request",
+    "backend/jarvis_privacy_removal.py":
+        "the data-broker directory reader (one public JSON file on GitHub's raw"
+        " host) - found when raw.githubusercontent.com joined this census on"
+        " 2026-12-19; NOT wired by that change; listed for the next egress lane",
+    "backend/jarvis_conversation_review.py":
+        "opens the chat-review pull request through the GitHub sender, only after its"
+        " own tier-ask card that shows the whole file (2026-12-21); same standing as"
+        " jarvis_github.py",
+    "backend/jarvis_outside_log.py":
+        "host names used only to label rows of the \"What left this PC\" list; it opens"
+        " no connection of its own",
+    "backend/test_outside_log.py":
+        "test fixtures: host names fed to the outside log's labelling; the test connects"
+        " only to this PC",
+    "tools/gen_secret_rules.py":
+        "a desk-side generator a developer runs by hand to rebuild"
+        " backend/jarvis_secret_rules.py from gitleaks' public rules file; it is"
+        " not part of Atlas and never runs on the owner's PC (found when"
+        " raw.githubusercontent.com joined this census on 2026-12-19)",
+    "backend/jarvis_ollama_update.py":
+        "updating Ollama (2026-12-21): a GET to api.github.com for Ollama's newest"
+        " release only after the owner's card (or their own request), and the"
+        " installer download from GitHub only after the update_ollama card (tier"
+        " ask); nothing about the owner is sent; redirects are held to GitHub's"
+        " own hosts",
+    "backend/jarvis_skill_import.py":
+        "the outside skill-market reader (2026-12-19): every GET is made only after"
+        " its OWN carded action, skill_market_fetch (tier ask, refused at any other"
+        " tier), through jarvis_gate.check in code; it sends only a skill's public"
+        " name and version and no key, but it does not ask"
+        " jarvis_egress_gate.check_egress (that gate decides the cloud AI lanes"
+        " and their money caps), so it is listed for the egress lane",
+    "backend/test_skill_import.py":
+        "a suite; its addresses are fixture strings and every GET goes through a"
+        " replaced seam, so no socket is opened",
     "backend/jarvis_parking.py":
         "the parking reader (three map services) - NOT wired by this round; listed"
         " for the next egress lane",
@@ -320,6 +362,14 @@ ALLOWED = {
         " reached; it opens no socket",
     "backend/jarvis_tool_profiles.py":
         "names the host in the card text it shows the owner; it opens no socket",
+    "backend/jarvis_ai_news.py":
+        "names a suggested feed (the Hugging Face blog); it only GETs public"
+        " feeds and articles the owner approved, sends none of his data, asks"
+        " the gate as news_read and fetches through public_urlopen",
+    "jarvis-backend/jarvis_ai_news.py":
+        "the published base's copy of backend/jarvis_ai_news.py",
+    "backend/test_ai_news.py":
+        "the suite for the above; the address is a string in a fixture",
     "backend/jarvis_youtube.py":
         "builds and checks YouTube watch addresses; it opens no socket (the page"
         " itself is read by jarvis_readpage)",
@@ -476,6 +526,9 @@ ALLOWED = {
     "tools/gen_quiz_cloud_cases.py":
         "generates the recorded quiz-cloud cases; its host fields are fixture data"
         " and it opens no socket",
+    "tools/repair_live_backend_gaps.py":
+        "a desk-side repair tool: the address is in an action's rating sentence it"
+        " copies into jarvis_gate.py, and it opens no socket",
     "tools/gen_reach_cases.py":
         "generates the reach register's fixture rows; it opens no socket",
     "tools/gen_youtube_cases.py":

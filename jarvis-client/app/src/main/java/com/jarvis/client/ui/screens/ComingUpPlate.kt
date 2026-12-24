@@ -36,6 +36,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.net.AlsoOnPhone
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.Schedule
+import com.jarvis.client.net.ScheduleEdit
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Plate
 import com.jarvis.client.ui.parts.Quiet
@@ -120,6 +121,7 @@ internal fun ComingUpSection(
         noteFor = job
         noteText = job.note
     }
+    var editing by remember { mutableStateOf<Schedule.Job?>(null) }
     var clearing by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -222,6 +224,10 @@ internal fun ComingUpSection(
                 }
             },
         )
+    }
+
+    editing?.let { job ->
+        ScheduleEditDialog(job, canAct, onSaid = { said = it }, onClose = { editing = null })
     }
 
     UpcomingPlate(privateHidden = privateHidden, showPrivateBusy = showPrivateBusy,
@@ -328,13 +334,13 @@ internal fun ComingUpSection(
                                 color = chrome.textLo)
                             day.items.forEach {
                                 ScheduleRow(it, now - readAt, canAct && busyId == null,
-                                    onNote = openNote) { a -> act(it, a) }
+                                    onNote = openNote, onEdit = { editing = it }) { a -> act(it, a) }
                             }
                         }
                     } else {
                         todoItems.forEach {
                             ScheduleRow(it, now - readAt, canAct && busyId == null,
-                                carry = Schedule.carryOf(it), onNote = openNote) { a -> act(it, a) }
+                                carry = Schedule.carryOf(it), onNote = openNote, onEdit = { editing = it }) { a -> act(it, a) }
                         }
                     }
                     Gap(8)
@@ -373,7 +379,7 @@ internal fun ComingUpSection(
                         Text(part.title, style = MaterialTheme.typography.labelMedium, color = chrome.textMid)
                         part.items.forEach {
                             ScheduleRow(it, now - readAt, canAct && busyId == null,
-                                carry = Schedule.carryOf(it), onNote = openNote) { a -> act(it, a) }
+                                carry = Schedule.carryOf(it), onNote = openNote, onEdit = { editing = it }) { a -> act(it, a) }
                         }
                         if (!shown.hidden) {
                             Gap(6)
@@ -597,6 +603,9 @@ internal fun ScheduleRow(
     // changes the owner's reason for the item. Null where the surface does
     // not offer it.
     onNote: ((Schedule.Job) -> Unit)? = null,
+    // "Edit" (2026-12-23): opens the box that changes this row. Null where the
+    // surface does not offer it.
+    onEdit: ((Schedule.Job) -> Unit)? = null,
     onAct: (String) -> Unit,
 ) {
     val chrome = LocalChrome.current
@@ -634,6 +643,9 @@ internal fun ScheduleRow(
             val help = if (onHelp != null && job.state != "done") Schedule.helpWords(job) else ""
             if (help.isNotEmpty()) {
                 Quiet(Schedule.HELP_LABEL, enabled = enabled, onClick = { onHelp?.invoke(help) })
+            }
+            if (onEdit != null && ScheduleEdit.canEdit(job)) {
+                Quiet(ScheduleEdit.LABEL, enabled = enabled, onClick = { onEdit(job) })
             }
             if (onNote != null && Schedule.canNote(job)) {
                 Quiet(Schedule.NOTE_LABEL, enabled = enabled, onClick = { onNote(job) })

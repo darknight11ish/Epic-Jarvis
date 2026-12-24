@@ -37,7 +37,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from _where import require_shipped  # noqa: E402
 
-require_shipped("jarvis_quick.py")
+require_shipped("jarvis_quick.py", "jarvis_find_phone.py")
 import jarvis_quick as Q  # noqa: E402
 
 FAILED, PASSED = [], []
@@ -109,11 +109,11 @@ def t_the_report():
                        pc_version="0.2.700", phone_version="0.2.900")
     check("PC behind -> not fully, and offers ONE card",
           pc_behind.startswith("Not fully") and "0.2.701" in pc_behind
-          and "approval card" in pc_behind and "Platform checks" not in pc_behind, pc_behind)
+          and "approval card" in pc_behind and "update my phone" not in pc_behind, pc_behind)
     ph_behind = report(fetch=pc("0.2.700"), phone_fetch=phone("0.2.901"),
                        pc_version="0.2.700", phone_version="0.2.900")
-    check("phone behind -> says where the phone presses, never claims to push",
-          "Platform checks" in ph_behind and "Install" in ph_behind, ph_behind)
+    check("phone behind -> says what to say on the phone, never claims to push",
+          "update my phone" in ph_behind and "Android asks" in ph_behind, ph_behind)
     nophone = report(fetch=pc("0.2.700"), phone_fetch=phone("0.2.900"),
                      pc_version="0.2.700", phone_version="")
     check("an unknown phone is said, and is not 'fully up to date'",
@@ -160,9 +160,31 @@ def t_the_card():
 
 
 def t_the_phone_is_never_claimed():
-    got = Q._run_update_phone_start()
-    check("phone update says where to press and that nothing changed",
-          "Platform checks" in got.reply and "Nothing was changed" in got.reply, got.reply)
+    sent = []
+    got = Q._run_update_phone_start(offer=lambda: sent.append(1) or True)
+    check("one offer goes to the phone, and nothing is claimed installed",
+          len(sent) == 1 and "notification" in got.reply
+          and "Nothing has been installed" in got.reply, got.reply)
+    none = Q._run_update_phone_start(offer=lambda: False)
+    check("no offer sent is said plainly, with the way to do it on the phone",
+          "could not reach the phone" in none.reply and "Platform checks" in none.reply,
+          none.reply)
+
+    def boom():
+        raise RuntimeError("x")
+
+    err = Q._run_update_phone_start(offer=boom)
+    check("an exception is said, never raised", "could not reach the phone" in err.reply, err.reply)
+
+    import jarvis_find_phone as FP
+    events = []
+    ok = FP.offer_update(now=5.0, publish=lambda k, d: events.append((k, d)))
+    check("the offer is one event with no words",
+          ok and len(events) == 1 and events[0][0] == "phone_update_offer"
+          and sorted(events[0][1]) == ["at", "id"], str(events))
+    kt = (HERE.parent / "jarvis-client/app/src/main/java/com/jarvis/client/net/"
+          "PhoneAppUpdate.kt").read_text(encoding="utf-8")
+    check("the phone listens for that same event", f'"{FP.UPDATE_OFFER_EVENT}"' in kt)
 
 
 def t_the_pc_start_does_not_run_from_other_text():

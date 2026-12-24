@@ -1,5 +1,12 @@
 package com.jarvis.client.widget
 
+import androidx.glance.LocalSize
+import com.jarvis.client.widget.WidgetGlass.widgetGround
+import com.jarvis.client.service.ApprovalNotifier
+import androidx.glance.LocalContext
+import androidx.glance.appwidget.action.actionStartActivity as actionStartActivityIntent
+import androidx.compose.runtime.collectAsState
+import android.content.Intent
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.runtime.Composable
@@ -89,7 +96,15 @@ class ApprovalWidget : GlanceAppWidget() {
         // an uncaught exception in the update coroutine and the launcher
         // replaces the widget with "Problem loading widget".
         val ready = WidgetRuntime.start(context) && JarvisRuntime.isInitialized
-        val pending = if (ready) JarvisRuntime.pending.value else emptyList()
+        // Read INSIDE the composition (WidgetRedraw.kt says why).
+        provideContent { Content(ready) }
+    }
+
+    @Composable
+    private fun Content(ready: Boolean) {
+        val pending = if (ready) JarvisRuntime.pending.collectAsState().value else emptyList()
+        val link = if (ready) JarvisRuntime.link.collectAsState().value else LinkState.OFFLINE
+        val stale = !ready || JarvisRuntime.stale.collectAsState().value
         val paired = ready && JarvisRuntime.isPaired()
         // "Do we actually KNOW what is waiting?" - a different question from
         // "is the link up", and the one this widget has to answer honestly.
@@ -111,8 +126,8 @@ class ApprovalWidget : GlanceAppWidget() {
         val state = WidgetStates.approval(
             ready = ready,
             paired = paired,
-            connected = ready && JarvisRuntime.link.value == LinkState.CONNECTED,
-            stale = !ready || JarvisRuntime.stale.value,
+            connected = ready && link == LinkState.CONNECTED,
+            stale = stale,
             waiting = pending.size,
         )
         val extra = (pending.size - 1).coerceAtLeast(0)
@@ -120,30 +135,27 @@ class ApprovalWidget : GlanceAppWidget() {
         // short title shows. That is a rule about WORDS, not about buttons any
         // more - the card's own `denyOk` decides whether a denial acts here or
         // opens the app (owner, 2026-10-28, ApprovalWidgetRules).
-        val security = if (ready) JarvisRuntime.settings.security.value else null
+        val security = if (ready) JarvisRuntime.settings.security.collectAsState().value else null
         val hidden = ApprovalWidgetRules.hidden(
             settingsKnown = security != null,
             appLock = security?.appLock == true,
             privateLists = security?.privateLists == true,
         )
 
-        provideContent {
-            Box(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .background(Palette.Background)
-                    .cornerRadius(16.dp)
-                    .padding(12.dp),
-            ) {
-                when (state) {
-                    // `first()` is safe because CARD is only returned with a
-                    // non-empty queue (WidgetStates.approval).
-                    WidgetStates.Approval.CARD -> ActiveApproval(pending.first(), extra, hidden)
-                    WidgetStates.Approval.EMPTY -> EmptyState()
-                    else -> {
-                        val words = WidgetStates.approvalWords(state)
-                        MessageState(words.first, words.second)
-                    }
+        Box(
+            modifier = GlanceModifier
+                .fillMaxSize()
+                .widgetGround(Palette.Background, widgetGlass(), 16.dp)
+                .padding(WidgetFit.paddingDp(LocalSize.current.height.value).dp),
+        ) {
+            when (state) {
+                // `first()` is safe because CARD is only returned with a
+                // non-empty queue (WidgetStates.approval).
+                WidgetStates.Approval.CARD -> ActiveApproval(pending.first(), extra, hidden)
+                WidgetStates.Approval.EMPTY -> EmptyState()
+                else -> {
+                    val words = WidgetStates.approvalWords(state)
+                    MessageState(words.first, words.second)
                 }
             }
         }
@@ -155,7 +167,7 @@ class ApprovalWidget : GlanceAppWidget() {
     @Composable
     private fun EmptyState() {
         Row(
-            modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity<MainActivity>()),
+            modifier = GlanceModifier.fillMaxSize().clickable(openHome(LocalContext.current)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -175,7 +187,7 @@ class ApprovalWidget : GlanceAppWidget() {
     @Composable
     private fun MessageState(headline: String, sub: String) {
         Column(
-            modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity<MainActivity>()),
+            modifier = GlanceModifier.fillMaxSize().clickable(openHome(LocalContext.current)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -189,9 +201,12 @@ class ApprovalWidget : GlanceAppWidget() {
 
     @Composable
     private fun ActiveApproval(item: PendingItem, extra: Int, hidden: Boolean) {
+        val heightDp = LocalSize.current.height.value
+        val fontScale = LocalContext.current.resources.configuration.fontScale
+        val detailLines = WidgetFit.approvalDetailLines(heightDp, fontScale, hasMore = extra > 0)
         Column(modifier = GlanceModifier.fillMaxSize()) {
             Row(
-                modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity<MainActivity>()),
+                modifier = GlanceModifier.fillMaxWidth().clickable(openHome(LocalContext.current)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // The same label as every card (CardWords): the headline below
@@ -207,7 +222,7 @@ class ApprovalWidget : GlanceAppWidget() {
 
             Column(
                 modifier = GlanceModifier.defaultWeight().fillMaxWidth()
-                    .clickable(actionStartActivity<MainActivity>()),
+                    .clickable(openHome(LocalContext.current)),
             ) {
                 // `notice` first, `title`/`risk.why` only as the fallback -
                 // see ApprovalWidgetRules.cardTitle, which holds the order
@@ -229,10 +244,10 @@ class ApprovalWidget : GlanceAppWidget() {
                 Text(text = headline, maxLines = 1, style = TextStyle(
                     color = Palette.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 ))
-                if (detail.isNotBlank()) {
+                if (detail.isNotBlank() && detailLines > 0) {
                     Text(
                         text = detail,
-                        maxLines = 2,
+                        maxLines = detailLines,
                         style = TextStyle(color = Palette.TextMuted, fontSize = 11.sp),
                     )
                 }
@@ -286,7 +301,12 @@ class ApprovalWidget : GlanceAppWidget() {
                             // Approve opens the app - never a one-tap widget
                             // action. See the class doc for why this is not the
                             // retired app's shape.
-                            WidgetButton.REVIEW -> actionStartActivity<MainActivity>()
+                            WidgetButton.REVIEW -> actionStartActivityIntent(
+                                Intent(LocalContext.current, MainActivity::class.java)
+                                    .setAction(ApprovalNotifier.ACTION_OPEN_APPROVAL)
+                                    .putExtra(ApprovalNotifier.EXTRA_APPROVAL_ID, item.id)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                            )
                         },
                         modifier = GlanceModifier.defaultWeight(),
                     )

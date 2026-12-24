@@ -113,8 +113,10 @@ def t_every_level_appears_at_least_once():
 def t_every_pattern_name_is_unique_and_compiled():
     names = [name for name, _rx, _level in J.PATTERNS]
     check("every pattern name is unique", len(names) == len(set(names)), names)
-    check("the table has about fourteen entries, no more than a screenful",
-          10 <= len(names) <= 20, len(names))
+    # 22 since the 2026-12-21 safety hardening added eight kinds the attack
+    # suite got past the scanner.
+    check("the table stays about a screenful",
+          10 <= len(names) <= 25, len(names))
     bad = [n for n, rx, _l in J.PATTERNS
            if not isinstance(rx, re.Pattern)]
     check("every pattern is precompiled, not a string", not bad, bad)
@@ -283,7 +285,7 @@ def t_the_source_imports_nothing_from_jarvis_or_the_gate():
     src = (HERE / "jarvis_injection.py").read_text(encoding="utf-8")
     roots = _imported_roots(src)
     check("it imports only the standard library it needs",
-          roots <= {"re", "__future__", "unicodedata"}, sorted(roots))
+          roots <= {"re", "__future__", "unicodedata", "html"}, sorted(roots))
     gate = "jarvis" + "_gate"
     check(f"it imports nothing from {gate}", gate not in roots, sorted(roots))
     check("the control can fail: an import of the gate IS caught",

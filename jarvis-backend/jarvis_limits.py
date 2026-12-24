@@ -126,6 +126,39 @@ def _time_checked(value) -> str:
 
 
 # ---------------------------------------------------------------------------
+#   A line of words - the owner's own phrases (2026-12-13)
+# ---------------------------------------------------------------------------
+#: The kind a row of WORDS carries: one line of text the owner reads and edits
+#: as it is, the first being the owner's own words that start Atlas Live
+#: (`[live] start_words`, phrases separated by ";"). Like a clock time it is
+#: never a number, and like a clock time the CHECK belongs to the module that
+#: owns the value (`jarvis_live.check_start_words`), never a copy here. Neither
+#: direction loosens anything, so a words row asks no card.
+KIND_WORDS = "words"
+
+
+def _words_checked(limit, value) -> str:
+    """`value` as the owning module would store it, or a SettingsFileError."""
+    if limit.key != LIVE_START_WORDS:
+        raise SettingsFileError("That setting does not take words.")
+    try:
+        import jarvis_live as JL                           # noqa: PLC0415
+    except Exception:
+        raise SettingsFileError("The PC's Atlas does not have Atlas Live installed, "
+                                "so nothing was changed")
+    if not isinstance(value, str):
+        raise SettingsFileError("Send the words as text.")
+    try:
+        return JL.check_start_words(value)
+    except JL.StartWordsError as exc:
+        raise SettingsFileError(str(exc))
+
+
+#: The one words row so far.
+LIVE_START_WORDS = "live_start_words"
+
+
+# ---------------------------------------------------------------------------
 #   The one value that lives outside the settings file
 # ---------------------------------------------------------------------------
 #: The voice check passes a clip when its similarity to the owner's enrolled
@@ -313,10 +346,59 @@ class _VoiceBar:
                                     f"({exc}), so nothing was changed")
 
 
+#: "Live speed" (the owner's pick 5A, 2026-12-14): one choice that sets the
+#: Live rows below it at once. The number is the choice's id; 0 is "Custom" -
+#: the rows hold something no choice sets, because the owner changed one of
+#: them on its own, which he asked to stay possible.
+LIVE_SPEED_SOURCE = "live_speed"
+LIVE_SPEED_CUSTOM = 0
+#: id -> (name, {row key: value}). The voice on a graphics card is NOT in any of
+#: them: turning it on asks a card, and it is not timed on the owner's cards
+#: yet, so it stays its own switch (and its own Auto).
+LIVE_SPEEDS: dict = {
+    1: ("Fastest", {"live_finish_wait": 900, "live_smaller_model": True,
+                    "live_early_start": True}),
+    2: ("Balanced", {"live_finish_wait": 1500, "live_smaller_model": False,
+                     "live_early_start": True}),
+    3: ("Best answers", {"live_finish_wait": 2500, "live_smaller_model": False,
+                         "live_early_start": True}),
+}
+
+
+class _LiveSpeed:
+    """The "Live speed" row's value, made from the rows it sets.
+
+    Nothing is stored for this row itself: `read` looks at the three rows and
+    names the choice they match (or Custom), and `write` changes those rows
+    through `set_limit`, each the way its own Settings row would. So the
+    choice can never disagree with the rows, and a row changed on its own
+    simply makes this one read "Custom"."""
+
+    name = LIVE_SPEED_SOURCE
+    module = "jarvis_live"
+    owner = "jarvis_live.py"
+
+    def read(self) -> int:
+        now = {key: value_of(find(key)) for key in LIVE_SPEEDS[2][1]}
+        for sid, (_name, rows) in LIVE_SPEEDS.items():
+            if all(now.get(k) == v for k, v in rows.items()):
+                return sid
+        return LIVE_SPEED_CUSTOM
+
+    def check(self, value) -> None:
+        if value not in LIVE_SPEEDS:
+            raise SettingsFileError("Choose Fastest, Balanced or Best answers.")
+
+    def write(self, value) -> None:
+        self.check(value)
+        for key, want in LIVE_SPEEDS[value][1].items():
+            set_limit(key, want)
+
+
 #: The non-toml homes a row may name, by the name the row uses. A source is the
 #: ONLY thing that reads or writes that row's value, and a row naming one
 #: carries no `[table].key` at all.
-SOURCES: dict = {VOICE_BAR_SOURCE: _VoiceBar()}
+SOURCES: dict = {VOICE_BAR_SOURCE: _VoiceBar(), LIVE_SPEED_SOURCE: _LiveSpeed()}
 
 
 # ---------------------------------------------------------------------------
@@ -380,6 +462,18 @@ class Limit:
     #: every older row. A failure here never undoes the write: the value is in
     #: the file and is read at the latest when Atlas restarts.
     after: Optional[Callable[[], None]] = None
+    #: When set, the ONE value whose choosing is the loosening, whatever
+    #: direction the change comes from (2026-12-19, the model-pick mode:
+    #: only "pick by itself" lets Atlas do more; the other choices only ask
+    #: or stay quiet). None on every other row.
+    loosens_at: object = None
+
+    #: A NAME for each of `choices`, in the same order (2026-12-14, the owner's
+    #: "Quick, Balanced and Patient" and "Fastest, Balanced, Best answers").
+    #: Sent to both apps as the view's additive `labels`; an app that does not
+    #: know the field draws the numbers, as it always has. Empty on every older
+    #: row.
+    labels: tuple = ()
 
     @property
     def loosen_up(self) -> bool:
@@ -400,6 +494,8 @@ class Limit:
             # A clock time reads as itself. It is never turned into a number of
             # minutes: "1320" with no explanation is worse than no row at all.
             return f"{value}"
+        if self.kind == KIND_WORDS:
+            return f"{value}" if str(value or "").strip() else "none yet"
         return f"{_words(value)}{(' ' + self.unit) if self.unit else ''}"
 
 
@@ -407,6 +503,38 @@ def _ttl_says(v) -> str:
     return {1: "keep undo for an hour",
             24: "keep undo for a day",
             168: "keep undo for a week"}.get(int(v), f"keep undo for {int(v)} hours")
+
+
+def _pick_pin_says(v) -> str:
+    """Auto-pick's pin in the owner's words (jarvis_model_pick, 2026-12-13).
+    The sizes are the presets' own models now, so they follow a model change."""
+    import jarvis_model_pick as MP
+    return MP.pin_words(v)
+
+
+def _pick_mode_says(v) -> str:
+    """The model-pick mode in the owner's words (jarvis_model_pick, 2026-12-19)."""
+    import jarvis_model_pick as MP
+    return MP.mode_words(v)
+
+
+def _pick_every_says(v) -> str:
+    """Auto-pick's "switch every time" mode in the owner's words."""
+    import jarvis_model_pick as MP
+    return (f"back to {MP.quick_name()} on every quick request" if v
+            else f"back to {MP.quick_name()} after the return time")
+
+
+def _pick_move_up_says(v) -> str:
+    """What moves auto-pick up to the big model, in the owner's words."""
+    import jarvis_model_pick as MP
+    return MP.move_up_words(v)
+
+
+def _pick_idle_says(v) -> str:
+    """When auto-pick goes back to the quick model, in the owner's words."""
+    import jarvis_model_pick as MP
+    return MP.idle_words(v)
 
 
 def _wait_says(v) -> str:
@@ -418,6 +546,13 @@ def _wait_says(v) -> str:
     return {5: "wait 5 minutes", 15: "wait 15 minutes",
             30: "wait half an hour", 60: "wait up to an hour"}.get(
                 mins, f"wait {mins} minutes")
+
+
+def _nudges_says(v) -> str:
+    """How many suggestions Atlas may make on its own in a day, in words."""
+    return {0: "no suggestions of its own", 1: "at most one suggestion a day",
+            3: "a few suggestions a day (up to 3)"}.get(
+                int(v), f"up to {int(v)} suggestions a day")
 
 
 def _finish_pause_says(v) -> str:
@@ -444,6 +579,23 @@ def _reload_voice() -> None:
         jarvis_speech.reload_tts()
     except Exception:
         pass
+
+
+def _finish_wait_says(v) -> str:
+    """Quick / Balanced / Patient, with the length; any other length is the
+    precise row's own words (it was set there, or by asking)."""
+    name = {900: "Quick", 1500: "Balanced", 2500: "Patient"}.get(int(v))
+    return f"{name} ({_finish_pause_says(v)})" if name else f"Custom ({_finish_pause_says(v)})"
+
+
+def _live_speed_says(v) -> str:
+    row = LIVE_SPEEDS.get(int(v))
+    return row[0] if row else "Custom (you changed one of its settings on its own)"
+
+
+def _voice_auto_says(v) -> str:
+    return ("let Atlas use the graphics card for its voice when it was timed faster" if v
+            else "do not pick the graphics card for the voice by itself")
 
 
 def _live_idle_says(v) -> str:
@@ -751,6 +903,83 @@ LIMITS: tuple = (
           note="Off by default: a question that matches no tool gets a short list, "
                "which answers faster. On sends every allowed tool, which is slower "
                "but finds an unusual tool more often."),
+    # "Search, then book" (jarvis_web_tasks.py, 2026-12-20): a browser plan that
+    # ends in the click that sends a form may follow a web search or a web page
+    # in the same request - never a mail, a file or a note - and only on a site
+    # the owner or the search named. The form still waits on its own Submit
+    # card. Turning it ON is a loosening and asks one card; OFF is at once.
+    Limit("web_book_after_search", "web_tasks", "book_after_search",
+          "Fill in a form after a web search", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On lets one request like \"find the school and book "
+               "me in\" search the web and then fill in the form. Only after a web "
+               "search or a web page, never after a mail, a file or a note, and only "
+               "on a site you or the search named. The form still waits for your yes "
+               "on its own card.",
+          card_more="Atlas could then fill in a form on a website it found with a web "
+                    "search. The form itself still waits for your yes."),
+    # Logins for named websites (jarvis_web_tasks.py part 2, 2026-12-20): a
+    # browser plan may type a login the owner saved for that exact website, from
+    # this PC's keyring, after a first-use card per site. Turning it ON is a
+    # loosening and asks one card; OFF is at once and stops every saved login.
+    Limit("web_site_logins", "web_tasks", "site_logins",
+          "Logins for websites", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On lets Atlas sign in to a website you saved a login "
+               "for, typing it only on that website. The login is typed on your PC, "
+               "kept in Windows Credential Manager and never shown to the model. Atlas "
+               "asks once before it first uses each one. Say \"what website logins have "
+               "you saved\" to see them.",
+          card_more="Atlas could then type a login you saved, on that website only. It "
+                    "asks you once more before it first uses each one."),
+    # Tools that turn on by themselves for the task (jarvis_web_tasks.py part 3,
+    # 2026-12-20): a low-risk tool the owner's own words need is on for that
+    # request only; a tool that touches privacy asks the Tools page's own card.
+    # Turning it ON is a loosening and asks one card; OFF is at once.
+    Limit("web_auto_tools", "web_tasks", "auto_tools",
+          "Turn on the tools a request needs", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On, a request that needs a switched-off tool gets it: "
+               "searching or reading the web and other low-risk tools turn on for that "
+               "request only, and anything that touches your privacy (websites with your "
+               "sign-ins, mail, calendar, files, home, phone, messages, money) asks you "
+               "first. A yes keeps that tool on.",
+          card_more="Atlas could then turn on low-risk tools for one request by itself. "
+                    "Tools that touch your privacy still ask you first."),
+    # Watching a website job (jarvis_web_tasks.py part 4, 2026-12-20): a picture
+    # of the visible browser tab after every step, for the owner's own two apps,
+    # held in memory only. ON asks one card - a page can show the owner's own
+    # details - and OFF is at once.
+    Limit("web_live_view", "web_tasks", "live_view",
+          "Let me watch website jobs", "bool", False,
+          loosening="up", app="both",
+          note="Off by default. On, while Atlas works on a website, both apps can show a "
+               "picture of that browser tab after every step - open it to watch, or ignore "
+               "it. The picture goes only to your own phone and PC, is never shown to the "
+               "model or saved, and is gone when the job ends.",
+          card_more="Your phone and PC could then show pictures of the website Atlas is "
+                    "working on, which may show your own details."),
+    # Website jobs in the background (2026-12-20): the visible browser starts
+    # minimized. Only makes Atlas show less, so it asks nothing either way.
+    Limit("web_background", "web_tasks", "background",
+          "Run website jobs in the background", "bool", False,
+          app="both",
+          note="Off by default. On, the browser Atlas works in starts minimized, so a job "
+               "does not take over your PC's screen. Watch it in the live view, or open "
+               "the window from the taskbar. Applies the next time the browser starts."),
+    # Paying with a card the website saved (jarvis_web_tasks.py part 5, the
+    # owner's pick of 2026-12-20): at a payment page, the PAY card shows the
+    # total and Atlas clicks Pay only after a yes. Off, the page is handed back
+    # unpaid. ON is a loosening and asks one card; OFF is at once.
+    Limit("web_pay_saved_card", "web_tasks", "pay_saved_card",
+          "Pay with a card the website saved", "bool", False,
+          loosening="up", app="both",
+          note="Off by default: at a payment page Atlas stops and leaves the page open "
+               "for you to pay. On, Atlas shows you a card with the total and pays only "
+               "after your yes, with a card the website already saved. Atlas never sees "
+               "or types a card number.",
+          card_more="Atlas could then pay on a website, with a card that site saved, "
+                    "after a card showing you the total each time."),
     Limit("live_hold_words", "live", "hold_words",
           "Let me say \"hold on\" to pause Live's quiet timer", "bool", False,
           app="both", on_text="on", off_text="off",
@@ -771,6 +1000,34 @@ LIMITS: tuple = (
           app="both", on_text="on", off_text="off",
           note="Off by default. When on, Live says a short fixed sentence if it "
                "could not get an answer, instead of staying silent."),
+    # A PLAIN "HEY ATLAS" STARTS LIVE (the owner's choice of 2026-12-13, with a
+    # way back "in settings and through chat"). `[live].wake_alone_starts` is the
+    # key `jarvis_live.wake_alone_starts()` reads. ON by default; OFF is the
+    # older behaviour (a plain "Hey Atlas" listens for one sentence and goes
+    # back to waiting). Neither direction loosens anything, so no card: it only
+    # changes which words start Live. Live still starts only from a clip that
+    # passed the owner check and was long enough for a full check - the same
+    # bar "Hey Atlas, let's talk" already has - and the hands-free Live setting
+    # (button start only) still refuses it.
+    Limit("live_wake_alone_starts", "live", "wake_alone_starts",
+          "A plain \"Hey Atlas\" starts Atlas Live", "bool", True,
+          app="both", on_text="on", off_text="off",
+          note="On by default. When off, a plain \"Hey Atlas\" listens for one "
+               "sentence instead, and \"Hey Atlas, let's talk\" still starts "
+               "Live."),
+    # THE OWNER'S OWN WORDS THAT START LIVE (2026-12-13, the owner's "the
+    # ability to change it to other terms in settings and through chat"). A
+    # line of phrases separated by ";", said after "Hey Atlas" (or in the
+    # window after it, or with the talk button) - each one starts Live exactly
+    # as "let's talk" does, after the same owner check. The built-in phrases
+    # always work too. No card either way: a phrase only adds a sentence that
+    # starts Live on the owner's own checked voice; it lets nothing else in.
+    Limit(LIVE_START_WORDS, "live", "start_words",
+          "Your own words that start Atlas Live", KIND_WORDS, "",
+          app="both",
+          note="Say them after \"Hey Atlas\". Separate phrases with ; - for "
+               "example: let's chat; we need to talk. \"Let's talk\" always "
+               "works too. Up to 10 phrases, 2 to 8 words each."),
     # HOW LONG LIVE WAITS FOR YOU TO FINISH TALKING (2026-12-12, the owner's
     # "everything adjustable in settings"). `[live].max_pause_ms` was already
     # read by `jarvis_live.live_limits()` (500..4000, 1500 by default) and sent
@@ -787,6 +1044,34 @@ LIMITS: tuple = (
           note="When you pause in the middle of a sentence, Live waits up to "
                "this long before it answers. Shorter answers sooner but may cut "
                "you off; longer gives you time to think. 1.5 seconds by default.",
+          says=_finish_pause_says),
+    # LIVE SPEED (2026-12-19, the owner's "All three" after the 2026-12-18
+    # field test, where Live's delay ran 4.5 to 23 seconds and "eighteen times
+    # four point five, plus twelve" was cut into two questions).
+    # `[live].go_first` was already read by jarvis_live.background_waits() and
+    # shipped OFF with no screen; it is now a row, ON by default: while Live is
+    # on, the PC's own background model work (the learning pass, the job
+    # queue's tick) waits, because only one model call runs at a time and a
+    # spoken question must not queue behind it. Nothing is dropped - both run
+    # after Live ends - and neither direction lets Atlas do more.
+    Limit("live_goes_first", "live", "go_first",
+          "Background work waits while Atlas Live is on", "bool", True,
+          app="both",
+          note="On by default. While Live is on, Atlas's own background model "
+               "work (learning, queued jobs) waits until Live ends, so your "
+               "spoken question never waits behind it."),
+    # `[live].ask_after_ms`: how long a quiet moment after a sentence that
+    # SOUNDS finished must last before Live sends it. Both apps used a fixed
+    # 0.2 s, which cut "eighteen times four point five, plus twelve" after
+    # "four point five". 0.5 s by default; each answer starts that much later.
+    Limit("live_sentence_end_ms", "live", "ask_after_ms",
+          "How long Live waits after a sentence that sounds finished",
+          "int", 500, low=200, high=1500, step=100, app="both",
+          unit="milliseconds",
+          note="After you stop on a sentence that sounds finished, Live waits "
+               "this long before it answers. Shorter answers sooner but may cut "
+               "a sum or a list in two; longer gives you time to add \"plus "
+               "twelve\". Half a second by default.",
           says=_finish_pause_says),
     # THE VOICE ON A GRAPHICS CARD (2026-12-12). `[voice].tts_provider` -
     # "cuda" or "cpu" - is what `jarvis_speech._tts_provider()` already reads;
@@ -811,6 +1096,65 @@ LIMITS: tuple = (
           card_more="The voice then uses some of a graphics card's memory, which "
                     "the chat model may need.",
           says=_voice_card_says, after=_reload_voice),
+    # THE VOICE'S "AUTO" (the owner's pick 1A, 2026-12-14: "Auto, On or Off").
+    # `[voice] tts_auto`: with it on, `jarvis_speech._tts_provider()` uses a
+    # graphics card for the voice only when `tools/measure_tts_gpu.py --save`
+    # timed the card on THIS PC, saw it really used, and saw it faster. On
+    # (the row above) still means always and wins; both off is the processor.
+    # OFF by default until the owner's own timing exists; ON asks the same card
+    # the row above asks, for the same reason (a card's memory).
+    Limit("voice_graphics_card_auto", "voice", "tts_auto",
+          "Let Atlas pick the graphics card for its voice when it's faster",
+          "bool", False, loosening="up", app="both",
+          on_text="on", off_text="off",
+          note="Auto. Off by default. When on, the voice uses a graphics card only "
+               "after it has been timed on this PC and the card was faster; until "
+               "then it stays on the processor. \"Make Atlas's voice on a graphics "
+               "card\" above means always, and wins.",
+          card_more="The voice may then use some of a graphics card's memory, which "
+                    "the chat model may need.",
+          says=_voice_auto_says, after=_reload_voice),
+    # LIVE SPEED (the owner's picks 2A, 3B and 5A, 2026-12-14). Four rows:
+    #  - `live_finish_wait`: Quick, Balanced (today's 1.5 s) or Patient. The
+    #    SAME `[live].max_pause_ms` the precise row above writes; this row is the
+    #    three named choices, that one the exact length. A length set there that
+    #    is none of the three reads "Custom" here.
+    #  - `live_early_start`: start turning the owner's words into text while
+    #    Live waits to be sure he has finished (jarvis_speech._Draft). ON by
+    #    default - the owner's own choice, made knowing it was not yet measured
+    #    on his phone; the field-test page measures it.
+    #  - `live_smaller_model`: `[live] own_model`, the smaller, faster model in
+    #    Live (`[live] model`, qwen3:8b by default) instead of the chat's own.
+    #    OFF by default: the big model is the owner's default (2026-12-13).
+    #  - `live_speed`: the one choice that sets the three above (LIVE_SPEEDS).
+    # None of them loosens anything: Live must already be running, and none
+    # opens a microphone, reads or sends anything new.
+    Limit("live_speed", "", "", "Live speed", "int", 2,
+          choices=(1, 2, 3), labels=("Fastest", "Balanced", "Best answers"),
+          app="both", source=LIVE_SPEED_SOURCE,
+          note="Sets the three Live settings below at once. Fastest: quick pause and "
+               "the smaller model. Balanced: today's pause and the big model. Best "
+               "answers: a patient pause and the big model. Each can still be "
+               "changed on its own, and this then reads Custom.",
+          says=_live_speed_says),
+    Limit("live_finish_wait", "live", "max_pause_ms",
+          "How quickly Live answers after you pause",
+          "int", 1500, choices=(900, 1500, 2500),
+          labels=("Quick", "Balanced", "Patient"), app="both", unit="milliseconds",
+          note="Quick answers sooner but may cut you off when you stop to think. "
+               "Patient gives you more time. Balanced is today's 1.5 seconds.",
+          says=_finish_wait_says),
+    Limit("live_early_start", "live", "early_start",
+          "Start on your words before you've fully finished", "bool", True,
+          app="both",
+          note="On by default. While Live waits to be sure you've finished, it "
+               "starts turning your words into text, and throws that away if you "
+               "keep talking. It never answers or speaks early."),
+    Limit("live_smaller_model", "live", "own_model",
+          "Use the smaller, faster model in Live", "bool", False, app="both",
+          note="Off by default, so Live uses the same big model as chat. On answers "
+               "sooner with a smaller model, which can mean simpler answers, and "
+               "it loads a second model on a graphics card."),
 
     # `[initiative].gap_watch` - the checks between briefings (2026-12-13,
     # Boss's pick from the noticing-gaps review). ON by default because it is
@@ -823,6 +1167,83 @@ LIMITS: tuple = (
           note="A few times a day Atlas looks for dated to-dos still open after "
                "their time and adds one quiet line to your daily list. No sound, "
                "no pop-up, at most 3 a day, each said once."),
+    # MODEL AUTO-PICK (the owner's ask, 2026-12-13): the quick model (the
+    # Everyday preset's, the 9B when this was built) for quick requests, the
+    # big model (General's, the 26B) for multi-step tasks (jarvis_model_pick.py).
+    # The words below say "the quick model" and "the big model", and the `says`
+    # lines name the sizes from the presets' own models, so a model change in
+    # either preset (the owner picked Gemma 4 12B for Everyday) needs no edit.
+    # `[model_pick]`:
+    #   * `mode` is ONE setting (the owner's pick, 2026-12-19): 0 never ask or
+    #     switch, 1 always ask, 2 suggest only (the default), 3 pick by itself.
+    #     Only choosing 3 is a loosening (it moves the model without a card each
+    #     time), so only that asks ONE card under `raise_a_limit`; every other
+    #     change is at once. That card is the approval for the switches it
+    #     makes (jarvis_presets.apply_for_model_pick reads this row again
+    #     before each one).
+    #   * `pin` holds auto-pick on one model; `idle_minutes` says when it goes
+    #     back to the quick model (0 = on the next quick request). Neither loosens
+    #     anything: both only narrow or time what the approved switch does.
+    Limit("model_pick_mode", "model_pick", "mode",
+          "How Atlas picks between the quick model and the big model", "int", 2,
+          low=0, high=3, choices=(0, 1, 2, 3), loosening="up", loosens_at=3,
+          app="both",
+          note="One setting (the owner's pick, 2026-12-19). 2, suggest only (the "
+               "starting choice): before a multi-step task on the quick model Atlas "
+               "suggests the big model and switches only if you say so. 1, always "
+               "ask: it asks before every multi-step task. 3, pick by itself: "
+               "multi-step tasks move up to the big model (the General preset's) "
+               "and quick requests go back to the quick model (the Everyday "
+               "preset's) without a card each time; a switch reloads the model, "
+               "about 50 seconds for the 26B, and never during Atlas Live. 0: "
+               "Atlas never asks or switches, you pick by hand. Choosing 3 asks "
+               "one card.",
+          card_more="Atlas may then switch between the quick model and the big model by itself. "
+                    "Each switch pauses the answer while the model loads.",
+          says=_pick_mode_says),
+    Limit("model_pick_every_time", "model_pick", "every_time",
+          "Auto-pick: switch every time", "bool", False, app="both",
+          note="Off by default: the big model stays until the return time below has "
+               "passed. On: every quick request goes straight back to the quick model, so "
+               "each message gets its model but each change pauses the answer "
+               "while the model loads. Only one model is ever loaded at a time.",
+          says=_pick_every_says),
+    Limit("model_pick_pin", "model_pick", "pin",
+          "Auto-pick: pin a model", "int", 0, low=0, high=26,
+          choices=(0, 9, 26), app="both",
+          note="Let Atlas choose, or keep auto-pick on the quick model or the big model.",
+          says=_pick_pin_says),
+    Limit("model_pick_idle_minutes", "model_pick", "idle_minutes",
+          "Auto-pick: back to the quick model after", "int", 10, low=0, high=120,
+          choices=(0, 5, 10, 30, 60), app="both", unit="minutes",
+          note="How long the big model stays after your last request before a quick "
+               "request goes back to the quick model. 0 switches back on the very next "
+               "quick request.",
+          says=_pick_idle_says),
+    # What counts as hard enough to move up (the owner's "with flexibility and
+    # preferences I can choose", 2026-12-14). It only changes which messages
+    # the approved switch is used for, so neither direction asks.
+    Limit("model_pick_move_up", "model_pick", "move_up",
+          "Auto-pick: what moves up to the big model", "int", 2, low=1, high=3,
+          choices=(1, 2, 3), app="both",
+          note="2, the usual: two or more asks in one message, a plan, research "
+               "or a comparison, or a message over 60 words. 1: only tasks that "
+               "are plainly several steps. 3: also longer writing, summaries and "
+               "reviews, and messages over 30 words. Suggestions use the same rule.",
+          says=_pick_move_up_says),
+    # KEEP THE NEXT MODEL READY IN MEMORY (the owner's pick, 2026-12-14,
+    # jarvis_swap_warm.py): after a preset loads, the file of the model most
+    # likely next is read into Windows' file cache, so that swap reads memory
+    # instead of the disk. It never loads a model (his rule: one model at a
+    # time, ever) and nothing leaves the PC, so neither direction asks.
+    Limit("swap_warm", "swap_warm", "enabled",
+          "Keep the next model ready in memory", "bool", True, app="both",
+          note="On by default. After a model loads, Atlas reads the file of the model "
+               "you are most likely to switch to next into the PC's normal memory, "
+               "without loading it, so that switch reads memory instead of the disk. "
+               "Only one model ever runs. Windows gives that memory back to any "
+               "program that needs it, and Atlas skips it when free memory is low. "
+               "How many seconds it saves on your PC is not measured yet."),
     # `[jobs].max_jobs_per_tick` - how much Atlas gets on with at once.
     # Nothing leaves the PC and nothing is spent, so neither direction asks.
     Limit("jobs_per_tick", "jobs", "max_jobs_per_tick", "Jobs at once",
@@ -933,6 +1354,21 @@ LIMITS: tuple = (
           unit="uses per action",
           note="How many times one GitHub action may run inside one trusted "
                "window. 20 by default; 30 is the most the code will accept."),
+    # `[nudges].per_day` - THE ONE LIMIT ON ATLAS'S OWN SUGGESTIONS (2026-12-12,
+    # the owner's "build all of it but make sure it doesn't become annoying").
+    # Every offer Atlas makes by itself already goes through jarvis_backoff
+    # (a few waiting at most, none mid-chat, a "no" keeps it quiet for days);
+    # this is the daily cap on top, read by `jarvis_backoff.daily_cap()`. It
+    # never touches what the owner set up: their own reminders, alarms and
+    # timers always go off. FEWER is never a loosening and MORE lets Atlas
+    # start nothing it could not already offer, so neither direction asks.
+    Limit("nudges_per_day", "nudges", "per_day",
+          "Suggestions Atlas makes on its own", "int", 1,
+          low=0, high=3, choices=(0, 1, 3), loosening="none", app="both",
+          note="Everything Atlas offers by itself, counted together: a question "
+               "about a new feature, a tool that fits, a card about its memory. "
+               "Your own reminders and alarms always go off.",
+          says=_nudges_says),
 ) + _notify_rows() + _STANDBY_ROWS
 
 
@@ -980,6 +1416,11 @@ def value_of(limit: Limit):
                 # shallower of the two and the one that frees no card.
                 return str(raw).strip().lower() == limit.on_text.strip().lower()
             return raw is True or str(raw).strip().lower() in ("true", "1", "on", "yes")
+        if limit.kind == KIND_WORDS:
+            # Through the owning module's own check: a hand-edited line it
+            # would refuse reads as the default (no phrases), which is also
+            # what jarvis_live.own_start_phrases() then uses.
+            return _words_checked(limit, "" if raw is None else str(raw))
         if limit.kind == KIND_TIME:
             # Read through the owning module's own check, so a hand-edited
             # "quiet_start = maybe" shows the owner the default rather than a
@@ -1011,6 +1452,8 @@ def _coerced(limit: Limit, value):
         # No low/high and no choices: a clock time is checked by SHAPE, by the
         # module that owns the value. See KIND_TIME.
         return _time_checked(value)
+    if limit.kind == KIND_WORDS:
+        return _words_checked(limit, value)
     try:
         number = int(float(str(value).strip())) if limit.kind == "int" else float(str(value).strip())
     except (TypeError, ValueError):
@@ -1037,7 +1480,9 @@ def _is_loosening(limit: Limit, now, want) -> bool:
     number IN FORCE, never from anything the caller sends."""
     if limit.loosening == "none":
         return False
-    if limit.kind == KIND_TIME:
+    if limit.loosens_at is not None:
+        return want == limit.loosens_at and now != limit.loosens_at
+    if limit.kind in (KIND_TIME, KIND_WORDS):
         # Neither direction loosens anything: which hours the PC is quiet in
         # does not let Atlas do more, spend more or reach further. `none`
         # above is the only setting this row may carry, and this is the second
@@ -1055,10 +1500,12 @@ def _literal(limit: Limit, value) -> str:
         if limit.on_text:
             return '"{}"'.format(limit.on_text if value else (limit.off_text or "quiet"))
         return "true" if value else "false"
-    if limit.kind == KIND_TIME:
+    if limit.kind in (KIND_TIME, KIND_WORDS):
         # A QUOTED string, so what the file holds is what the owner reads and
         # what the owning module parses - never a bare 22:00 TOML would read as
-        # something else.
+        # something else. A words value never holds a quote, a backslash or a
+        # "#" (jarvis_live.check_start_words refuses them), so it needs no
+        # escaping and cannot end the line early.
         return '"{}"'.format(value)
     return _words(value)
 
@@ -1084,6 +1531,8 @@ def _change_words(limit: Limit, value) -> str:
         return "on" if value else "off"
     if limit.kind == KIND_TIME:
         return str(value)
+    if limit.kind == KIND_WORDS:
+        return f"\"{value}\"" if str(value or "").strip() else "none"
     return _words(value)
 
 
@@ -1263,6 +1712,8 @@ def _done_words(limit: Limit, value) -> str:
     sentence needs the state after the title ("... is now on"), not repeated."""
     if limit.kind == "bool":
         return f"{limit.title}: {'on' if value else 'off'}."
+    if limit.kind == KIND_WORDS:
+        return f"{limit.title}: {limit.words(value)}."
     return f"{limit.title} is now {limit.words(value)}."
 
 
@@ -1341,8 +1792,14 @@ def view(*, app: Optional[str] = None) -> dict:
                      # one tap of the apps' -/+ moves this row. A screen that
                      # ignores it steps by one, which is what every row but the
                      # Live idle window wants anyway.
-                     "step": limit.step})
-    return {"ok": True, "available": True, "limits": rows}
+                     "step": limit.step,
+                     # ADDITIVE, 2026-12-14: a name for each choice, in the
+                     # order of `choices`, or [] when the numbers are the names.
+                     "labels": list(limit.labels)})
+    # "Be quiet for an hour" (2026-12-22): when it ends, or null. Beside the
+    # rows, not in them - it is not a setting and it ends by itself.
+    until = NP.quiet_until() if NP is not None else None
+    return {"ok": True, "available": True, "limits": rows, "quiet_until": until}
 
 
 def change(body, *, peer=None, local=None) -> tuple:
@@ -1381,6 +1838,8 @@ def change(body, *, peer=None, local=None) -> tuple:
         out = set_limit(key, want)
     except SettingsFileError as exc:
         return 400, {"ok": False, "error": str(exc)}
+    if key == NOTIFY_QUIET_ON and not want and NP is not None:
+        NP.quiet_end()      # "turn off quiet hours" also ends "quiet for an hour"
     if not said:
         said = _done_words(limit, out["to"])
     return 200, {"ok": True, "key": key, "changed": out.get("changed", True),

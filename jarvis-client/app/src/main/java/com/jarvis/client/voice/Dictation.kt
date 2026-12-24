@@ -16,7 +16,11 @@ import com.jarvis.client.net.JarvisApi
  */
 sealed interface Dictated {
     /** The words to put in the box. Never blank. */
-    data class Words(val text: String) : Dictated
+    data class Words(
+        val text: String,
+        val lead: String = "",
+        val words: List<HeardWord> = emptyList(),
+    ) : Dictated
 
     /** Nothing to put in the box; [why] is one plain sentence to show. */
     data class Nothing(val why: String) : Dictated
@@ -61,7 +65,10 @@ object Dictation {
     /** One finished clip to the PC to be written down (shared by dictation and voice drafts). */
     suspend fun send(api: JarvisApi, wav: ByteArray): Dictated =
         when (val r = api.utterance(wav, JarvisApi.SOURCE_DICTATE)) {
-            is ApiResult.Failed -> Dictated.Nothing("Could not reach the desktop to hear that.")
-            is ApiResult.Ok -> read(r.value.available, r.value.ok, r.value.text, r.value.reason)
+            is ApiResult.Failed -> Dictated.Nothing(UploadWords.forError(r.error))
+            is ApiResult.Ok -> when (val got = read(r.value.available, r.value.ok, r.value.text, r.value.reason)) {
+                is Dictated.Words -> got.copy(lead = r.value.lead, words = r.value.words)
+                is Dictated.Nothing -> got
+            }
         }
 }

@@ -1205,6 +1205,17 @@ def _claim_free_name(folder: str, name: str) -> str:
     return ""
 
 
+def _virus_scan(path: str) -> dict:
+    """Windows Defender's answer about a file that just arrived (2026-12-21).
+    Never changes whether the save succeeded."""
+    try:
+        import jarvis_defender
+        return jarvis_defender.scan(path)
+    except Exception:                                  # noqa: BLE001 - said
+        return {"status": "unavailable",
+                "said": "It was not checked for viruses."}
+
+
 def _land(entry: dict, part: str) -> tuple:
     """(the landed path, "") or (None, why). The one write into the owner's folder."""
     folder = str(entry["into"])
@@ -1337,9 +1348,11 @@ def request_finish(body, *, launch: Optional[Callable[[dict], tuple]] = None) ->
         _UP.pop(str(uid), None)
     _remove_tree(staging)
     _audit("upload.saved", {"purpose": "document"})
+    checked = _virus_scan(final)
     return 200, {"ok": True, "saved": True, "name": os.path.basename(final),
                  "folder": folder, "sub": SUB, "size": received,
-                 "said": SAVED.format(folder=folder, sub=SUB)}
+                 "virus_scan": checked["status"],
+                 "said": SAVED.format(folder=folder, sub=SUB) + " " + checked["said"]}
 
 
 # --------------------------------------------------------------------------

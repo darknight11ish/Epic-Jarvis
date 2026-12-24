@@ -1,0 +1,106 @@
+// WHERE THINGS SIT on each animal, for wear_tail.sksl. One block an animal.
+//
+// Sizes are in the head's own frame (h) or the neck's (q: x across, y up the
+// neck, z back), so what is worn turns, tilts and breathes with the animal.
+// wSkull is the head a hat is shaped over: the animal's own, or the part of it
+// a hat covers. wHide is everything of the head that can stand in front.
+//
+// W_TOP the skull's highest point; W_BRIM and W_TILT where a hat's edge runs
+// (lower at the back); W_SIDE, W_EARY, W_BANDZ where headphones sit; W_EYE the
+// middle of an eye and how big a lens is; W_OFF how far lenses stand off the
+// face; W_NY how high up the body a scarf goes; W_U one size for all of it.
+//@for shared
+// (The same for every animal.)
+uniform float3 uSway;     // how far the loose ends trail behind the head's movement
+uniform float uWear;      // 0 taken off .. 1 on
+//@for redpanda
+const float W_TOP = 0.71; const float W_BRIM = 0.52; const float W_TILT = 0.30; const float W_U = 1.0; const float W_LOFT = 0.10;
+const float W_SIDE = 0.475; const float W_EARY = 0.33; const float W_BANDZ = -0.09;
+const float3 W_EYE = float3(0.158, 0.395, 0.118); const float W_OFF = 0.040; const float W_NY = 0.520;
+const float W_S = HEAD_S; const float3 W_C = float3(0.0, 0.42, 0.0); const float W_R = 0.88;
+float wSkull(float3 h) { return sdEllipsoid(h - float3(0.0, 0.34, 0.0), float3(0.45, 0.37, 0.39)); }
+float wHide(float3 h) { return min(min(smin(partHead(h), partEars(h), 0.05), partNose(h)), partEyes(h)); }
+float3 wNeck(float3 p) { return toBody(p); }
+float wTorso(float3 q) { return partTorso(q); }
+float wBody(float3 p, float t) { return min(t, partArms(p)); }
+//@for cat
+const float W_TOP = 0.70; const float W_BRIM = 0.52; const float W_TILT = 0.30; const float W_U = 1.0; const float W_LOFT = 0.10;
+const float W_SIDE = 0.475; const float W_EARY = 0.33; const float W_BANDZ = -0.09;
+const float3 W_EYE = float3(0.158, 0.395, 0.118); const float W_OFF = 0.040; const float W_NY = 0.520;
+const float W_S = HEAD_S; const float3 W_C = float3(0.0, 0.42, 0.0); const float W_R = 0.88;
+float wSkull(float3 h) { return sdEllipsoid(h - float3(0.0, 0.34, 0.0), float3(0.45, 0.36, 0.38)); }
+float wHide(float3 h) { return min(min(smin(partHead(h), partEars(h), 0.04), partNose(h)), partEyes(h)); }
+float3 wNeck(float3 p) { return toBody(p); }
+float wTorso(float3 q) { return partTorso(q); }
+float wBody(float3 p, float t) { return min(t, partArms(p)); }
+//@for penguin
+const float W_TOP = 0.705; const float W_BRIM = 0.53; const float W_TILT = 0.30; const float W_U = 0.95; const float W_LOFT = 0.10;
+const float W_SIDE = 0.435; const float W_EARY = 0.35; const float W_BANDZ = -0.02;
+const float3 W_EYE = float3(0.150, 0.390, 0.112); const float W_OFF = 0.040; const float W_NY = 0.540;
+const float W_S = HEAD_S; const float3 W_C = float3(0.0, 0.42, 0.0); const float W_R = 0.86;
+float wSkull(float3 h) { return sdEllipsoid(h - float3(0.0, 0.36, 0.0), float3(0.41, 0.345, 0.37)); }
+float wHide(float3 h) { return min(min(partHead(h), partNose(h)), partEyes(h)); }
+float3 wNeck(float3 p) { return toBody(p); }
+float wTorso(float3 q) { return partTorso(q); }
+float wBody(float3 p, float t) { return min(t, partArms(p)); }
+//@for axolotl
+const float W_TOP = 0.680; const float W_BRIM = 0.510; const float W_TILT = 0.26; const float W_U = 0.90; const float W_LOFT = 0.10;
+const float W_SIDE = 0.455; const float W_EARY = 0.33; const float W_BANDZ = -0.06;
+const float3 W_EYE = float3(0.215, 0.375, 0.110); const float W_OFF = 0.040; const float W_NY = 0.545;
+const float W_S = HEAD_S; const float3 W_C = float3(0.0, 0.40, 0.0); const float W_R = 0.86;
+float wSkull(float3 h) { return sdEllipsoid(h - float3(0.0, 0.35, 0.0), float3(0.425, 0.330, 0.375)); }
+float wHide(float3 h) { return min(smin(partHead(h), partEars(h), 0.04), partEyes(h)); }
+float3 wNeck(float3 p) { return toBody(p); }
+float wTorso(float3 q) { return partTorso(q); }
+float wBody(float3 p, float t) { return min(t, partArms(p)); }
+//@for dragon
+const float W_TOP = 0.70; const float W_BRIM = 0.52; const float W_TILT = 0.30; const float W_U = 1.0; const float W_LOFT = 0.10;
+const float W_SIDE = 0.460; const float W_EARY = 0.30; const float W_BANDZ = -0.09;
+const float3 W_EYE = float3(0.165, 0.390, 0.118); const float W_OFF = 0.040; const float W_NY = 0.520;
+const float W_S = HEAD_S; const float3 W_C = float3(0.0, 0.42, 0.0); const float W_R = 0.88;
+float wSkull(float3 h) { return sdEllipsoid(h - float3(0.0, 0.34, 0.0), float3(0.44, 0.36, 0.38)); }
+float wHide(float3 h) { return min(min(smin(partHead(h), partEars(h), 0.04), partNose(h)), partEyes(h)); }
+float3 wNeck(float3 p) { return toBody(p); }
+float wTorso(float3 q) { return partTorso(q); }
+float wBody(float3 p, float t) { return min(t, partArms(p)); }
+//@for monkey
+const float W_TOP = 0.705; const float W_BRIM = 0.545; const float W_TILT = 0.30; const float W_U = 0.82; const float W_LOFT = 0.13;
+const float W_SIDE = 0.375; const float W_EARY = 0.36; const float W_BANDZ = -0.06;
+const float3 W_EYE = float3(0.118, 0.400, 0.092); const float W_OFF = 0.034; const float W_NY = 0.150;
+const float W_S = HEAD_S; const float3 W_C = float3(0.0, 0.42, 0.0); const float W_R = 0.82;
+float wSkull(float3 h) { return sdEllipsoid(h - float3(0.0, 0.38, 0.0), float3(0.350, 0.325, 0.315)); }
+float wHide(float3 h) { return min(min(smin(partHead(h), partEars(h), 0.04), partNose(h)), partEyes(h)); }
+float3 wNeck(float3 p) { return toBody(p); }
+float wTorso(float3 q) { return partTorso(q); }
+float wBody(float3 p, float t) { return min(t, partArms(p)); }
+//@for pygmyowl
+const float W_TOP = 0.71; const float W_BRIM = 0.545; const float W_TILT = 0.30; const float W_U = 1.0; const float W_LOFT = 0.10;
+const float W_SIDE = 0.500; const float W_EARY = 0.31; const float W_BANDZ = 0.0;
+const float3 W_EYE = float3(0.165, 0.330, 0.142); const float W_OFF = 0.036; const float W_NY = 0.600;
+const float W_S = 1.0; const float3 W_C = float3(0.0, 0.40, 0.0); const float W_R = 0.90;
+float wSkull(float3 h) { return partHead(h); }
+float wHide(float3 h) { return min(min(partHead(h), partEyes(h)), partBeak(h)); }
+float3 wNeck(float3 p) { return toBody(p); }
+float wTorso(float3 q) { return partBody(q); }
+float wBody(float3 p, float t) { return min(t, partWings(toBody(p))); }
+//@for seaotter
+const float W_TOP = 0.23; const float W_BRIM = 0.125; const float W_TILT = 0.30; const float W_U = 0.58; const float W_LOFT = 0.06;
+const float W_SIDE = 0.262; const float W_EARY = 0.01; const float W_BANDZ = 0.0;
+const float3 W_EYE = float3(0.095, 0.060, 0.070); const float W_OFF = 0.026; const float W_NY = 0.300;
+const float W_S = 1.0; const float3 W_C = float3(0.0, 0.06, 0.0); const float W_R = 0.56;
+float wSkull(float3 h) { return sdEllipsoid(h, float3(0.25, 0.23, 0.23)); }
+float wHide(float3 h) { return min(min(partHead(h), partNose(h)), partEyes(h)); }
+float3 wNeck(float3 p) { float3 b = toBody(p); return float3(-b.z, -b.x, -b.y); }
+float wTorso(float3 q) { return sdCapsule(q, float3(0.0, 0.34, 0.0), float3(0.0, -0.38, 0.02), 0.25 * uBreath); }
+float wBody(float3 p, float t) { return min(min(t, partArms(p)), waterAt(p)); }
+//@for robot
+const float W_TOP = 0.735; const float W_BRIM = 0.560; const float W_TILT = 0.24; const float W_U = 1.0; const float W_LOFT = 0.07;
+const float W_SIDE = 0.660; const float W_EARY = 0.30; const float W_BANDZ = 0.02;
+const float3 W_EYE = float3(0.170, 0.315, 0.118); const float W_OFF = 0.036; const float W_NY = 0.215;
+const float W_S = 1.0; const float3 W_C = float3(0.0, 0.42, 0.0); const float W_R = 0.94;
+float wSkull(float3 h) { return partHead(h); }
+float wHide(float3 h) { return min(min(partHead(h), partPods(h)), partFins(h)); }
+float3 wNeck(float3 p) { return toBody(p); }
+float wTorso(float3 q) { return partBody(q); }
+float wBody(float3 p, float t) { return min(t, partArms(p)); }
+//@done

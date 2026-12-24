@@ -100,6 +100,7 @@ import jarvis_feature_guide as FG  # noqa: E402
 import jarvis_quick as Q  # noqa: E402
 import jarvis_settings_registry as R  # noqa: E402
 import jarvis_settings_registry as _chat_card_R  # noqa: E402
+import test_rows_manifest as ROWS  # noqa: E402
 # 2026-12-15: a setting change asked for in chat shows a card first (the
 # owner's decision, decisions.d/2026-12-15-setting-change-cards.md). This suite
 # checks what happens once that card is approved, so the card answers yes
@@ -1099,8 +1100,10 @@ def t_settings_gaps_are_real_named_and_owned():
     # recorded gap, with the same owner.
     # 2026-12-11: the vault organizer's switch joined the registry the same way
     # (ONE card, no Settings card yet), so it is the third recorded gap.
-    check("the only Settings gaps recorded today are the radar's, the product check's and the vault organizer's, on purpose",
-          set(FG.SETTINGS_GAPS) == {"price-radar", "product-check", "vault-organizer"},
+    # 2026-12-12: call recording's three switches joined the registry the same
+    # way (ONE card each, no Settings card yet), so it is the fourth gap.
+    check("the only Settings gaps recorded today are the radar's, the product check's, the vault organizer's and call recording's, on purpose",
+          set(FG.SETTINGS_GAPS) == {"price-radar", "product-check", "vault-organizer", "call-recording"},
           sorted(FG.SETTINGS_GAPS))
     for fid, gap in FG.SETTINGS_GAPS.items():
         row = by_id.get(fid)
@@ -1569,8 +1572,10 @@ def t_a_phone_only_row_is_never_changed_on_this_pc():
     # (`phone-settings-backup`, PR #1233) is the phone-only card that seals THIS
     # phone's settings into a password-locked file, with no backend route and no
     # PC counterpart, so it carries the PC-Only label too.
-    check("...the six phone controls are the PC-Only-labelled ones",
-          len(settings_rows) == 6, [r["id"] for r in settings_rows])
+    # FIVE since 2026-12-20: picture in picture changes by asking now (the
+    # settings review), so it carries the typed label.
+    check("...the five phone controls are the PC-Only-labelled ones",
+          len(settings_rows) == 5, [r["id"] for r in settings_rows])
     # Each names its OWN path and says what is true of the PC, in both the change
     # sentence and the whole answer. The PC's side is read from the row's own
     # `surface_reason`: five of the six really have no PC control, and
@@ -1673,23 +1678,20 @@ BOTH_PC_ONLY_SENTENCES = {
 #: on. Each app keeps its own, so its sentence says that rather than claiming a
 #: shared document.
 BOTH_PHONE_WRITE_SENTENCES = {
-    "appearance": ("Its setting is in Settings, Appearance. On the phone, "
-                   "Appearance changes the same face and state colours and sends "
-                   "them to the PC; the theme itself stays on each device."),
-    # phone-floating joined on 2026-10-29 (the settings wrong-app audit's finding
-    # 6): its row is `surface: both` now, its PC half is the "Floating face"
-    # toggle inside Appearance, and the phone's own card turns its own bubble on.
-    # Each app keeps its own, so the shared-document sentence above would be
-    # wrong for it.
-    "phone-floating": ("Its setting is in Settings, Floating Atlas. On the phone, "
-                       "Settings, Floating Atlas turns that phone's own bubble on "
-                       "or off; the PC keeps its own floating face, in Appearance."),
+    # `appearance` and `phone-floating` left on 2026-12-20 (the settings
+    # review): each now changes by asking on the app that keeps it, so its row
+    # carries the typed label and its sentence names the phrase (see
+    # BOTH_TYPED_SENTENCES).
 }
 #: The both-apps row that is TYPED on the PC since this branch, and the exact
 #: sentence it now answers "how do I change it?" with - the phrase the contract's
 #: `adjust` list pins first, not an invented one.
 BOTH_TYPED_SENTENCES = {
     "faces": 'To change it, say "set the face to arc".',
+    # 2026-12-20 (the settings review): both change by asking now, applied by
+    # the app that keeps them.
+    "appearance": 'To change it, say "switch to the light theme".',
+    "phone-floating": 'To change it, say "turn on the floating bubble".',
 }
 #: Every both-apps row that is still PC-Only-labelled, exactly: the two PC-Only
 #: sentences above, plus the rows whose phone half really does change its own
@@ -1700,8 +1702,7 @@ BOTH_TYPED_SENTENCES = {
 #: the same reason phone-floating did: its `surface` said `desktop` while the
 #: phone really draws the read, so it is now a both-apps PC-Only-labelled row and
 #: its pinned sentence above says exactly that.
-BOTH_PC_ONLY_IDS = ("appearance", "chat-thread", "chatbot-money", "connection",
-                    "phone-floating")
+BOTH_PC_ONLY_IDS = ("chat-thread", "chatbot-money", "connection")
 #: The garble shape itself: a Settings path swallowed by " on this PC" in the same
 #: clause. It is what `settings_path_words()` produced when a prose `where` was
 #: split at its first comma and glued together.
@@ -1766,7 +1767,8 @@ def t_the_four_both_rows_name_the_pcs_setting_without_losing_the_phone():
     """
     both_pc = [row for row in SOURCE if row["surface"] == "both"
                and FG.label_for(row) == FG.LABEL_PC_ONLY]
-    check("exactly the five pinned rows are both-apps PC-Only settings",
+    # THREE since 2026-12-20: appearance and phone-floating change by asking now.
+    check("exactly the three pinned rows are both-apps PC-Only settings",
           sorted(r["id"] for r in both_pc) == list(BOTH_PC_ONLY_IDS),
           [r["id"] for r in both_pc])
     for fid, want in BOTH_PC_ONLY_SENTENCES.items():
@@ -1811,8 +1813,13 @@ def t_the_four_both_rows_name_the_pcs_setting_without_losing_the_phone():
         words = FG.explain_words(row)
         check(f"{fid}'s whole answer carries that sentence and both apps",
               want in words and "It is in both apps" in words, words[:200])
-        check(f"{fid} still names the phone's Appearance place",
-              "On the phone, Appearance" in words, words[:200])
+        # Each still names the phone's own place for it (2026-12-20: the two
+        # rows that joined name their own places, not faces' words).
+        phone_place = {"faces": "On the phone, Appearance",
+                       "appearance": "On the phone it is Settings, Appearance",
+                       "phone-floating": "Settings, Floating Atlas on the phone"}[fid]
+        check(f"{fid} still names the phone's own place",
+              phone_place in words, words[:200])
     # No BOTH-APPS row may carry the garble shape, in either the change sentence
     # or the whole explain answer. (A desktop-only row may still say "on this PC" -
     # that is true for it - but its place is never swallowed by that phrase.)
@@ -1887,8 +1894,8 @@ def t_a_phone_only_status_line_agrees_with_its_surface():
           list(FG.ALWAYS_ON_DISPLAY) == ["app-lock"], list(FG.ALWAYS_ON_DISPLAY))
     five = [row for row in phone
             if FG.label_for(row) in (FG.LABEL_PC_ONLY, FG.LABEL_SETTINGS_ONLY)]
-    check("...the six phone controls are the ones this rewording covers",
-          len(five) == 6, [r["id"] for r in five])
+    check("...the five phone controls are the ones this rewording covers",
+          len(five) == 5, [r["id"] for r in five])
     check("...and each says Phone-Only, with the phone's Settings named",
           all(FG.status_label(r) == FG.PHONE_ONLY_DISPLAY_LABEL for r in five),
           [FG.status_label(r) for r in five])
@@ -1936,14 +1943,27 @@ def t_a_config_only_row_reports_off_by_default_not_command_only():
           FG.CONFIG_ONLY_DISPLAY_LABEL ==
           "Off by default (config file only \u2014 no in-app switch yet)",
           FG.CONFIG_ONLY_DISPLAY_LABEL)
-    checked = FG.row_by_id("call-recording")
-    check("the call-recording row is a real catalogue row", checked is not None)
-    if checked is None:
+    # 2026-12-12: call recording LEFT this rule too - it gained three ONE-card
+    # switches by asking ("turn on call recording", keeping call audio and "I
+    # get consent myself"), so no catalogue row is config-only any more. The
+    # rule is kept, and proven on a made-up row built from a genuine
+    # Command-Only one, so a future config-only row still reads the sentence.
+    recording = FG.row_by_id("call-recording")
+    check("call recording no longer qualifies (it has real switches now, 2026-12-12)",
+          recording is not None and FG.config_only_row(recording) is False
+          and FG.status_label(recording) != FG.CONFIG_ONLY_DISPLAY_LABEL,
+          FG.status_label(recording) if recording else None)
+    base = FG.row_by_id("retirement")
+    check("the made-up row starts from a real Command-Only row",
+          base is not None and FG.label_for(base) == FG.LABEL_COMMAND_ONLY)
+    if base is None:
         return
-    check("...its own words say off by default, config line, no in-app switch",
-          "off by default" in (checked["where"] + checked["asks"]).lower()
-          and "[call_recording] enabled = true" in checked["where"]
-          and "no in-app switch" in checked["where"], checked["where"])
+    checked = dict(base)
+    checked["where"] = ("Off by default. Set [example] enabled = true in "
+                        "jarvis-framework.toml; there is no in-app switch yet.")
+    checked["asks"] = ""
+    check("...a row whose own words say off by default, config line, no in-app switch",
+          FG.label_for(checked) == FG.LABEL_COMMAND_ONLY, FG.label_for(checked))
     check("...so the row qualifies from its text, not from an id list",
           FG.config_only_row(checked) is True, checked["where"])
     check("...and its Status line is the new config-only sentence",
@@ -1953,16 +1973,10 @@ def t_a_config_only_row_reports_off_by_default_not_command_only():
           FG.status_label(checked) != FG.label_for(checked)
           and FG.label_for(checked) == FG.LABEL_COMMAND_ONLY,
           (FG.status_label(checked), FG.label_for(checked)))
-    said = str(FG.explain("call recording").get("words") or "")
-    check("...and the real 'tell me about' answer carries it",
-          f"Status: {FG.CONFIG_ONLY_DISPLAY_LABEL}." in said
+    said = FG.explain_words(checked)
+    check("...and its 'tell me about' words carry it",
+          FG.CONFIG_ONLY_DISPLAY_LABEL in said
           and FG.LABEL_COMMAND_ONLY not in said, said[:400])
-    changed = FG.change("call recording")
-    check("...and 'can I change it?' says the same thing",
-          changed.get("ok") and changed.get("label") ==
-          FG.CONFIG_ONLY_DISPLAY_LABEL
-          and f"Status: {FG.CONFIG_ONLY_DISPLAY_LABEL}." in
-          str(changed.get("words") or ""), changed.get("label"))
     # The radar LEFT this rule with its switch, and that is checked directly:
     # a row with a real switch must never be reworded "config file only".
     radar = FG.row_by_id("price-radar")
@@ -1983,8 +1997,8 @@ def t_a_config_only_row_reports_off_by_default_not_command_only():
           vault is not None and FG.config_only_row(vault) is False
           and FG.status_label(vault) != FG.CONFIG_ONLY_DISPLAY_LABEL,
           FG.status_label(vault) if vault else None)
-    check("the rule still finds a row (call recording is the one left)",
-          len(config_only) >= 1, [r["id"] for r in config_only])
+    check("no catalogue row is config-only today (call recording left on 2026-12-12)",
+          config_only == [], [r["id"] for r in config_only])
     check("every config-only row reads the new sentence",
           all(FG.status_label(row) == FG.CONFIG_ONLY_DISPLAY_LABEL
               for row in config_only),
@@ -2182,7 +2196,15 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
     # `talk_to_type`; the desktop draws it as a choice box, not a toggle).
     # 19 on 2026-12-11: the vault organizer's row joined (its switch is the
     # registry row `vault_organizer`; ONE card, no Settings card yet).
-    check("there are single-switch Switchable rows to check", len(single) == 19,
+    # 20 on 2026-12-19: Hands off, you take over joined (its switch is the
+    # registry row `hands_off_enabled`; at once both ways, the PC's card).
+    # 22 on 2026-12-20, when the twelve settings pull requests merged together:
+    # routines (`routines_enabled`) and how full is this chat
+    # (`chat_fullness_line`) joined, each one switch at once both ways.
+    # 22 on the merged tree: show me where to click joined (+1), and `manner`
+    # LEFT the single-switch set when its card gained more switches (-1).
+    # Measured, not chosen.
+    check("there are single-switch Switchable rows to check", len(single) == 22,
           len(single))
     R = FG._registry()
     real_keys = {b.key for b in getattr(R, "BOOL_SETTINGS", ())}
@@ -2218,8 +2240,15 @@ def t_the_card_sentence_is_only_where_a_card_really_is():
               FG.change_words(FG.row_by_id(fid)))
     # ...and the switch sentence itself is unchanged apart from the card half.
     check("the turn-on/off half of the sentence is untouched",
+          # Since 2026-12-12 the Manner card holds three switches (humour,
+          # "Match my style" and "Read the moment"), so it names them all and
+          # changes nothing unasked.
           FG.change_words(FG.row_by_id("manner")) == (
-              'To turn it on or off, say "turn on humour" or "turn off humour".'),
+              'It has more than one switch: "humour", "matching my style", '
+              '"reading the moment", "picking up where we left off", '
+              '"adjusting my wording when I correct it", "asking how things went". Say '
+              '"turn on <one of those>" for the one you mean; nothing changes '
+              'until you name one.'),
           FG.change_words(FG.row_by_id("manner")))
 
 
@@ -2691,8 +2720,9 @@ def t_a_named_choice_answers_state_and_how_to():
     # registry, not chosen.
     # 2026-12-13: `live_phone_open_apps` (where "open <app>" opens from Live on
     # the phone), the chat history row and the memory cap joined, so
-    # twenty-one -> twenty-four. Measured, not chosen.
-    check("twenty-three named-choice settings to answer (where Live opens apps, chat history, the memory cap, 2026-12-13; the second wake detector's row left 2026-12-20)", len(real) == 23, len(real))
+    # Which rows exist is pinned by name in test_rows_manifest.txt.
+    ok, why = ROWS.compare({"choice": [c.key for c in real]})
+    check("the named-choice settings are the manifest's", ok, why)
     # 1. The real rows are RESOLVED by their own key and their own name - no
     #    module is read for this half.
     for choice in real:

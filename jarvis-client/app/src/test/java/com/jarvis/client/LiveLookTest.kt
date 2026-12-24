@@ -82,6 +82,7 @@ class LiveLookTest {
             "onStopTalking = { JarvisRuntime.voice.stopSpeaking() }",
             "onCarryOn = { act { JarvisRuntime.liveCarryOn() } }",
             "onMoreTime = { act { JarvisRuntime.liveExtend(20) } }",
+            "onStopErrand = { act { JarvisRuntime.liveErrandStop() } }",
             "onOpenCards = onOpenCards",
             "onTrainVoice = onTrainVoice",
             "canStopTalking = phase == VoiceSession.Phase.SPEAKING && interrupt != LiveRules.INTERRUPT_OFF",
@@ -99,9 +100,15 @@ class LiveLookTest {
             "\"Show the card\"", "\"Carry on\"", "LiveRules.MORE_TIME", "\"Train my voice\"",
             "Provenance.sharedLine(shared)", "RoundAction(stop, emphasised = true, onClick = onEnd)",
             "RoundAction(mute, onClick = onMute)", "LiveRules.STOP_TALKING",
+            "LiveErrands.STOP",
         )) assertTrue("$needed must be on the screen, not under More", beforeMore.contains(needed))
         // And the way back to the classic layout is inside More.
         assertTrue(stage.substring(moreAt).contains("LiveFullScreen.USE_CLASSIC"))
+    }
+
+    @Test
+    fun `the card line never sits on the full-screen buttons`() {
+        assertTrue(stage.contains(".padding(bottom = bottomReserve)"))
     }
 
     @Test

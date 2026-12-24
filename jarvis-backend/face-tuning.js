@@ -27,6 +27,8 @@ export const FACE_TUNING_KEY = "jarvis.faceTuning";
  * (`QualityTier` in FaceBudget.kt) - tests/continuity.mjs holds all three
  * together. The lowest is "Lower", not "Battery saver": the phone already has
  * a Battery saver switch. Each note is the one-line cost of that level.
+ * Ultra is the PC's alone (spec `desktop_only_levels`, 2026-12-24): only ever
+ * picked by hand, and only the fifteen characters have a drawing for it.
  */
 export const QUALITIES = [
   { id: "low", label: "Lower",
@@ -37,6 +39,10 @@ export const QUALITIES = [
     note: "Sharp. A fair amount of work for the graphics chip." },
   { id: "max", label: "Maximum",
     note: "The sharpest edges. The most work for the graphics chip, and the most battery and heat." },
+  { id: "ultra", label: "Ultra",
+    note: "For a strong graphics card. The fifteen characters get smooth edges inside the picture as well as round it, "
+      + "and fuller shadows; the animals look as they do at Maximum. It is three to five times the work of Maximum, on "
+      + "the card that also runs your screen and some of Atlas's AI, so Auto adjust never picks it." },
 ];
 
 /** The frame-rate choices (spec `frame_rate.targets`). 30 and 90 joined on 2026-09-28. */
@@ -119,6 +125,22 @@ export function saveFaceTuning(value, storage = globalThis.localStorage) {
     /* private mode: it still applies to this window for this session */
   }
   return clean;
+}
+
+/**
+ * This computer's face settings as one short line for the chat request
+ * (`X-Jarvis-Face`, jarvis_surface.from_face_value), so "how sharp is the
+ * face?" is answered with what is really set here. Settings only, nothing
+ * about the owner.
+ */
+export function faceFacts(storage = globalThis.localStorage) {
+  const t = loadFaceTuning(storage);
+  let size = "medium";
+  try {
+    const stored = storage && storage.getItem("jarvis.face.size");
+    if (["small", "medium", "large"].includes(stored)) size = stored;
+  } catch (error) { /* no storage: the default */ }
+  return `q=${t.quality};f=${t.frameRate};s=${t.speed};a=${t.autoAdjust ? 1 : 0};z=${size}`;
 }
 
 /**

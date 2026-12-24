@@ -1,0 +1,7 @@
+{
+  "name": "mic-press",
+  "summary": "what the mic button does while Atlas is busy: GET/POST /api/mic-press (queue, stop or wait), one value for both apps; a chat change raises one card either way.",
+  "module": "jarvis_mic_press",
+  "install": "handler",
+  "stack_order": 164
+}

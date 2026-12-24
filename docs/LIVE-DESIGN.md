@@ -393,7 +393,7 @@ card to start"). It needs no approval card, and it does **not** need the
 | The **Stop / End** button (badge, tray, Live screen, notification) | Always works, even with App lock on |
 | **Stop everything** (the desktop key Alt+Shift+X, the phone's button) | Live registers a stopper, like "Watch with me" does (`jarvis_screen.py:143`, `:1032-1033`) |
 | Saying "bye", "that's all", "stop Live" | Must pass the owner check, like any command. Plain "stop" still only stops Atlas talking, for anyone, as today |
-| **Quiet for 90 seconds** after Atlas last spoke (proposed) | Long enough to think or fetch something; short enough that an open microphone is not forgotten. A soft end tone, and "Live ended - it was quiet" |
+| **Quiet for 90 seconds** after Jarvis last spoke (proposed) | Long enough to think or fetch something; short enough that an open microphone is not forgotten. A soft end tone, and "Live ended - it was quiet". The clock does not run while Atlas is still answering a question (at most 5 minutes) |
 | **The time limit**: 30 minutes by default; "give me twenty more minutes" extends it, never to more than 2 hours ahead | The same numbers as "Watch with me" (`jarvis_screen.py:115-117`). Atlas says once, 2 minutes before: "Two minutes left. To keep going, say: give me twenty more minutes." (long enough for the 2-second check) |
 | **PC:** Windows locks or sleeps, or App lock would ask again | As for "Watch with me". A lock the app cannot read pauses Live instead |
 | **Phone:** App lock would lock the app again, or the phone restarts | Live never restarts by itself |
@@ -896,6 +896,39 @@ faster real session from that helper.
 **Still unmeasured, said plainly:** the real Live end-to-end turn on the owner's
 PC and phone playback. The warm/cold stage numbers above are measured; the
 combined first-turn latency with all pre-warms is not.
+
+### 4.2 Live speed choices (2026-12-14)
+
+The owner asked for a faster Live with the trade-offs left to him, and picked
+(1A 2A 3B 4A 5A):
+
+* **One "Live speed" choice** (`live_speed`): Fastest, Balanced (default) or
+  Best answers. It sets three rows at once and reads back from them; changing
+  any one row alone makes it read Custom. Fastest = Quick pause, early start on,
+  the smaller Live model (`[live] own_model`); Balanced = today's 1.5 s pause,
+  early start on, the big model; Best answers = Patient pause, early start on,
+  the big model. None of the three asks a card.
+* **How long Live waits after a pause** (`live_finish_wait`): Quick 0.9 s,
+  Balanced 1.5 s, Patient 2.5 s. It writes the same `[live] max_pause_ms` as
+  the precise row, so either can be used.
+* **Start working early** (`live_early_start`, ON): when Smart Turn says the
+  owner sounds unfinished, the phone sends the clip so far as a
+  `source=live_draft` draft and keeps listening. If nothing more is said, the
+  phone sends that same clip and the PC already has its words. Only
+  speech-to-text runs early: no model, tool or speech, so nothing acts before
+  the real clip passes its checks. It saves roughly the speech-to-text time and
+  the upload (about 0.2-0.35 s), not half a second. The desktop does not send
+  drafts yet.
+* **The voice on the graphics card, Auto** (`voice_graphics_card_auto`, OFF):
+  when on, the card is used only if `tools/measure_tts_gpu.py --save` found on
+  this PC that the card was really used and faster, and the `+cuda` speech
+  library is installed. Turning it on asks the same card as the On row. The
+  speed presets leave the voice alone, because it asks a card and is not timed.
+* **Keeping the model loaded** needed no new row: the owner's PC keeps models
+  loaded (`OLLAMA_KEEP_ALIVE=-1`) and Live start warms the model, so a switch
+  would change nothing. The field test checks it instead.
+
+Field steps: `docs/field-tests/2026-12-14-live-speed.md`.
 
 ## 5. The camera
 

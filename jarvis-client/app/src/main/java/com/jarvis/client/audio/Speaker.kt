@@ -225,12 +225,20 @@ class Speaker(private val context: Context) {
 
     @Volatile private var leaveCall: (() -> Unit)? = null
 
-    /** Before a reply is spoken: play it as a voice call (see [voiceCall]). */
-    fun beginVoiceCall() {
-        if (voiceCall) return
-        voiceCall = true
-        leaveCall = enterCall()
-    }
+    /**
+     * Before a reply is spoken. NOT a voice call any more (the owner's choice,
+     * 2026-12-15): "I only want Atlas's speaking voice to be based on my
+     * phone volume". A voice call is set by the call volume, a second slider,
+     * so every answer now plays on the media volume, the same slider as
+     * music ([usage]). The cost, told to the owner and accepted: on the
+     * loudspeaker Android's echo canceller no longer has Atlas's voice on
+     * the call path, so "stop" or the owner's voice over a reply is heard
+     * less reliably (headphones: no echo, no difference). Kept as a call so
+     * the listeners stay unchanged; [voiceCall] stays false, so nothing
+     * takes Atlas's own playback for a phone call. [enterCall] is kept for
+     * if this is ever made a setting.
+     */
+    fun beginVoiceCall() = Unit
 
     /** After it: everything back as it was. Safe to call twice. */
     fun endVoiceCall() {
@@ -240,8 +248,15 @@ class Speaker(private val context: Context) {
         undo?.invoke()
     }
 
+    /**
+     * USAGE_MEDIA, so the media volume - the slider music uses - sets how
+     * loud every answer is (the owner's choice, 2026-12-15). It was
+     * USAGE_ASSISTANT, which Android 17 gives a volume slider of its own,
+     * and USAGE_VOICE_COMMUNICATION (the call volume) while the phone
+     * listened over a reply. Audio focus still dips music while Atlas talks.
+     */
     private fun usage(): Int =
-        if (voiceCall) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ASSISTANT
+        if (voiceCall) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_MEDIA
 
     /** Enters communication mode on the loudspeaker; returns how to undo it, or null. */
     private fun enterCall(): (() -> Unit)? {
@@ -304,6 +319,18 @@ class Speaker(private val context: Context) {
     fun duck(on: Boolean) {
         ducked = on
         runCatching { track?.setVolume(if (on) com.jarvis.client.voice.LiveRules.DUCK_VOLUME else 1f) }
+    }
+
+    /**
+     * The owner is recording a queued message: nothing is played while the
+     * microphone is open, so Atlas's own voice is not on the clip. Separate
+     * from [paused] on purpose - [arm] must not clear it, and it is not bounded
+     * by [PAUSE_HOLD_MAX_MS] (the recorder's own cap ends it).
+     */
+    @Volatile private var recordingHeld = false
+
+    fun holdForRecording(on: Boolean) {
+        recordingHeld = on
     }
 
     /** Holds the reply where it is (see [paused]). */
@@ -407,7 +434,7 @@ class Speaker(private val context: Context) {
 
         // Audio focus, asked for and given back. Without it Atlas spoke over
         // music and phone calls and was neither ducked nor paused by them:
-        // USAGE_ASSISTANT describes the stream to the mixer, it does not ask
+        // The usage describes the stream to the mixer, it does not ask
         // the other apps to make room. TRANSIENT_MAY_DUCK is the assistant
         // shape - music dips while he talks and comes back when he stops.
         // A refused request still plays; focus is a courtesy to other apps,
@@ -424,7 +451,7 @@ class Speaker(private val context: Context) {
             while (i < pcm.size && !cancelled) {
                 // Held while the PC checks an interruption: the track too, so
                 // what is already queued in it stops sounding at once.
-                if (paused) holdWhilePaused(out, playback)
+                if (paused || recordingHeld) holdWhilePaused(out, playback)
                 if (cancelled) break
                 val n = minOf(chunk, pcm.size - i)
                 // write() returns a NEGATIVE error code rather than throwing, so
@@ -472,7 +499,9 @@ class Speaker(private val context: Context) {
         // stops within VoiceFlow.WAIT_MAX_MS; if neither comes, the reply
         // carries on rather than holding the microphone shut for ever.
         val holdUntil = System.currentTimeMillis() + PAUSE_HOLD_MAX_MS
-        while (paused && !cancelled && System.currentTimeMillis() < holdUntil) delay(PAUSE_POLL_MS)
+        while (!cancelled && (recordingHeld || (paused && System.currentTimeMillis() < holdUntil))) {
+            delay(PAUSE_POLL_MS)
+        }
         paused = false
         if (!cancelled) {
             runCatching { out.play() }
@@ -485,7 +514,7 @@ class Speaker(private val context: Context) {
     private suspend fun drain(out: AudioTrack, frames: Int, playback: Playback) {
         var deadline = System.currentTimeMillis() + DRAIN_MAX_MS
         while (!cancelled && System.currentTimeMillis() < deadline) {
-            if (paused) {
+            if (paused || recordingHeld) {
                 // A pause during the tail: held, and the wait starts again after.
                 holdWhilePaused(out, playback)
                 deadline = System.currentTimeMillis() + DRAIN_MAX_MS
@@ -551,6 +580,7 @@ class Speaker(private val context: Context) {
      * the voice is unavailable, NOT fall back to the default engine.
      */
     suspend fun speakOnDevice(text: String): Boolean {
+        while (recordingHeld && !cancelled) delay(PAUSE_POLL_MS)
         if (text.isBlank()) return true
         // Refused rather than cleared, for the reason in [arm]: a cancel that
         // arrived while the previous sentence was playing must survive into

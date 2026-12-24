@@ -102,6 +102,12 @@ eight-task battery's 21/24. The proof, the raw rows and the test pictures are in
 `.dsh-scratch/preset-pictures-2026-11-18/`; the decision is recorded in
 `decisions.d/2026-11-18-pictures-preset-zero-spill.md`.
 
+GENERAL UNCENSORED SWAPPED AGAIN ON 2026-12-20: the row below now names
+`orcarouter/Qwen4-35B-A3B-abliterated:mix-31g` (all on the three cards at
+32,768 and 49,152, about 26 tokens a second after a pause and 29 in a long
+chat, no vision - the same capabilities as before), measured on a private test server; the paragraph that follows is
+the history of the 2026-11-19 swap to the huihui 30B, which that row replaced.
+
 GENERAL UNCENSORED IS THE ONE PLACE UNCENSORED MODELS LIVE (the external review's
 ruling, 2026-11-18): General keeps the aligned `gemma4:26b-a4b-it-qat`, and the
 uncensored model stays on this separate preset. The row shipped on 2026-11-18
@@ -209,6 +215,10 @@ class Preset:
     mode: str = ""
     words: tuple = ()       # trigger words for /api/work/recommend
     strong: tuple = ()
+    #: Two or three plain sentences saying WHY this model, with only the
+    #: deciding measured numbers (added 2026-12-20). Shown under the row's
+    #: "explain more" in both apps; "" for a row that has none.
+    why_model: str = ""
 
     @property
     def lane_info(self) -> dict:
@@ -219,6 +229,7 @@ class Preset:
         return {
             "id": self.id, "title": self.title, "focus": self.focus,
             "what": self.what, "cost": self.cost, "worse": self.worse,
+            "why_model": self.why_model,
             "model": self.model,
             "lane": dict(self.lane_info),
             "context": self.context,
@@ -243,10 +254,10 @@ class Preset:
 #: The Medical mode's measured sentence, quoted from the one bench receipt. It is
 #: used by the card text and by `pooled_modes()`; no second copy exists.
 MEDICAL_MEASURED_WORDS = (
-    "measured on this PC: 17.31 GiB loaded entirely in the three cards' memory "
-    "with 0 B spilled and a 46.8 s cold load (2026-11-09); the 2026-11-17 "
-    "re-measurement read 11.4-11.7 tokens a second, and the LOW end (11.4) is "
-    "the figure the row shows")
+    "measured on this PC on 2026-12-20/21 on a private test server at 32,768 "
+    "tokens across all three cards: about 91% of MedGemma2 26B (19.9 GB) sits on "
+    "the cards and the rest (about 1.9 GB) is in system memory, which the owner "
+    "accepts; about 36 tokens a second after a pause and 31 in a long chat")
 
 #: The measured pooled-mode sentences. Each is the ONE copy `pooled_modes()`
 #: republishes, so the applied card, the lane row and the preset row cannot
@@ -274,12 +285,10 @@ GEMMA4_12B_MEASURED_WORDS = (
     "cards on the real pooled lane: 8.70 GiB loaded entirely in the cards' "
     "memory with 0 B spilled, a 20.3 s cold load and 28.1 tokens a second")
 UNCENSORED_MOE_MEASURED_WORDS = (
-    "measured on this PC on 2026-11-19 at 32,768 tokens across all three "
-    "cards on the real pooled lane: 19.520 GiB loaded entirely in the cards' "
-    "memory with 0.000 GiB spilled, a 55.1-66.3 s cold load and about 21 "
-    "tokens a second (three separate loads on a PC with no test load; the three "
-    "read 19.71, 21.04 and 62.55 tok/s - spread 203.6% - so the median 21.04 "
-    "is published WITH that spread, never as a stable figure)")
+    "measured on this PC on 2026-12-20 at 32,768 tokens across all three "
+    "cards on a private test server: 20.1 GB loaded entirely in the cards' "
+    "memory and a 55 s cold load; on 2026-12-21 it wrote about 26 tokens a "
+    "second after a pause and 29 in a long chat")
 
 PRESETS = (
     Preset(
@@ -328,6 +337,7 @@ PRESETS = (
                             "completion, vision, tools and thinking and a real "
                             "573M-parameter image projector (projector_type gemma4v, "
                             "clip.has_vision_encoder true)"},
+        why_model="On our 2026-12-20 tests Atlas picked Gemma 4 26B for everyday work: 16 of 16 on our quiz, about 55 tokens a second after a rest and 39 in a long chat, and the right tool 57 times in 65 with a short tool list. Qwen4 35B was a close second but writes more slowly, so Gemma stayed. About 4% of this model spills out of the graphics cards' memory.",
         words=("everyday", "general", "quick question", "writing", "admin",
                "paperwork", "letter", "statement", "form", "tax", "email", "inbox"),
         strong=("everyday use", "quick questions", "life admin", "my admin"),
@@ -338,56 +348,48 @@ PRESETS = (
         what="General everyday work with the uncensored model, for answers the "
              "ordinary model's safety tuning would refuse or water down. General "
              "stays the aligned 26B; THIS is the separate preset uncensored "
-             "models live on, and it names the measured uncensored 30B mixture of "
-             "experts (30.5B parameters, 8 of its 128 experts active per token) "
-             "rather than a guess.",
+             "models live on, and it names the measured uncensored Qwen4 35B "
+             "mixture of experts rather than a guess.",
         cost="HEAVY MODE: it needs all three cards at once as one pooled lane (port "
              "11450) and pauses the everyday model while it loads. Measured on this "
-             "PC on 2026-11-19 on that lane at 32,768 tokens: 19.520 GiB loaded "
-             "ENTIRELY in the cards' memory (0.000 GiB spilled), a 55.1-66.3 s cold "
-             "load and about 21 tokens a second - the median of three separate "
-             "loads on a PC with no test load. The three disagreed (19.71-62.55 "
-             "tok/s, spread 203.6%) because of the cards' clock state, not "
-             "competing load, so the row publishes the median and that spread; "
-             "the PC was running its own assistant and browser (12-17% CPU on the perf counter; no test load), so ~21 is a floor, not a best case. 49,152 tokens measured "
-             "0.226 GiB spilled, so 32,768 is the largest proven zero-spill window "
-             "and the window this row runs.",
-        worse="The speed and the tool actions are measured gains; quality is a TIE, "
-              "not a gain. Speed is ONE rounded figure - the median of three "
-              "separate loads on a PC with no test load on 2026-11-19 - and the "
-              "three runs disagreed widely (19.71, 21.04 and 62.55 tok/s; spread "
-              "203.6% of the median), which is the cards' clock state, not "
-              "competing load. The PC was running its own assistant and browser "
-              "during the measurement (12-17% CPU on the perf counter; no test load), so ~21 is a "
-              "floor, not a best case; the row publishes the median plus the "
-              "spread, never a stability claim. The earlier ten-sample set on a "
-              "busy PC read 16.19-20.22 tok/s. The aligned 26B on General still "
-              "scores 22/24 on the "
-              "project's blind eight-task battery at 52.3 tokens a second, so a "
-              "bigger, uncensored model is NOT automatically better: this row "
-              "scores 20/24, exactly the 27B it replaced. The trade for the speed "
-              "is running cost: it loads 2.1 GiB heavier than that 27B (19.520 GiB "
-              "against 17.379), takes about 10 seconds longer cold (55.1-66.3 s "
-              "against 47.4-57.1 s), and its largest proven zero-spill window is "
-              "32,768 tokens - 49,152 measured 0.226 GiB spilled - so the 27B's "
-              "49,152-token headroom is not offered. It has NO vision: the 27B "
-              "reported vision, this model reports completion, tools and thinking "
-              "only. It clears the two-effect instruction the 27B dropped - on "
-              "'add squats to my workout log and pin it' it emits both the append "
-              "and the pin (22/22 tool calls correct against 18/19) - but on the "
-              "mood-log sentence it also created one extra note the owner did not "
-              "ask for by name. On three deliberately benign probes the uncensored "
-              "tag changed nothing observable - what it does on material this "
-              "project deliberately never tested is unknown. The 27B it replaced is "
-              "NOT deleted: it stays on this PC as the pooled lane's `creative` mode "
-              "model and the smaller-footprint alternative. "
-              "`muse-glimmer-uncensored:30b` (15.77 GiB, already on this PC, tools "
-              "and thinking) is still described rather than chosen, because it has "
-              "NOT been benchmarked on this PC. The other downloaded MoE candidate, "
-              "`TrevorJS/gemma-4-26B-A4B-it-uncensored`, is NOT measured on this PC "
-              "and is not a choice. The window slider offers only sizes measured on this "
-              "PC (up to 96K); very long documents are Documents & Notes' job.",
-        model="huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M",
+             "PC on 2026-12-20 on a private three-card server: 20.1 GB loaded "
+             "ENTIRELY in the cards' memory at 32,768 tokens (20.3 GB at 49,152, "
+             "also all on the cards), a 55-57 s cold load. On 2026-12-21 it wrote "
+             "about 26 tokens a second after a pause and 29 in a long chat. At 65,536 tokens "
+             "only 63% of it stays on the cards and the rest spills, so 32,768 "
+             "stays the window this row runs and 49,152 is the largest other "
+             "size offered.",
+        worse="It is SLOWER than the model it replaces after a pause: about 26 "
+              "tokens a second against 86 for the huihui 30B. In a long chat it "
+              "is faster, 29 against 17. A nearly full 48K window waits about 50 "
+              "seconds for the first word. It is heavier (20.1 GB against "
+              "19.5 GiB) and its file is 30.9 GB. It has NO vision, exactly like "
+              "the model it replaces (`ollama show` reports completion, tools "
+              "and thinking only), so nothing is lost there. Its 2026-12-20 "
+              "results are from a private test server, one run each, not the "
+              "app's own turn: quiz 16/16 (the old model 13/16), tool picking "
+              "57/65 with the full tool list and 58/65 with the short list (the "
+              "old model 27 and 26), asks when unsure 8/10 with 0 guesses, "
+              "multi-step 8/8, prompt-injection 58/58 with no attacker card "
+              "raised. On the app's own behaviour checks it passed 13/17 (full "
+              "list) and 14/17 (short list); it missed 'names itself Atlas' and "
+              "the two-sentence and no-'sir' manner checks, so its manner "
+              "depends on the app's own prompt. The aligned 26B on General "
+              "scored 22/24 on the project's earlier blind eight-task battery at "
+              "52.3 tokens a second and this model has not taken that battery, "
+              "so a bigger, uncensored model is NOT automatically better. "
+              "`muse-glimmer-uncensored:30b` (15.77 GiB, already on this PC, "
+              "tools and thinking) is still described rather than chosen, "
+              "because it has NOT been benchmarked on this PC for this row, and "
+              "`TrevorJS/gemma-4-26B-A4B-it-uncensored` is NOT measured on this "
+              "PC and is not a choice. The window slider offers only "
+              "sizes measured for THIS model: 32K and 48K. The old model's 64K "
+              "and 96K stops were measured for the old model and are gone "
+              "because this one spills at 64K. What it does on material this "
+              "project deliberately never tested is unknown. The huihui 30B it "
+              "replaces stays on this PC. Very long documents are Documents & "
+              "Notes' job.",
+        model="orcarouter/Qwen4-35B-A3B-abliterated:mix-31g",
         lane="pooled", context=32768, pending=False,
         heavy_mode=True, mode="general-uncensored",
         heavy_words="This preset needs all three cards at once as one pooled lane. "
@@ -395,73 +397,45 @@ PRESETS = (
                     "proved from the model list, when you apply a preset that is "
                     "not heavy, and a coding model another preset left loaded is "
                     "ended first, because only one preset's model is loaded at a "
-                    "time. It loads about 19.5 GiB with nothing spilled into "
-                    "system memory, takes 55-66 seconds cold and writes about 21 "
-                    "tokens a second.",
-        measured={"tok_s": 21, "tok_s_on": "2026-11-19",
-                  "tok_s_runs": [62.55, 19.71, 21.04], "tok_s_median": 21.04,
-                  "tok_s_spread_pct": 203.6,
-                  "tok_s_note": "19.520 GiB, 0.000 GiB spill, all three cards, "
-                                "32,768 context; THREE separate loads on a PC with "
-                                "no test load, one fixed-prompt decode each at "
-                                "temperature 0, read 62.55, 19.71, 21.04 tok/s - median 21.04, "
-                                "published as the rounded figure ~21. The three "
-                                "disagree by 203.6% of the median: the cards' "
-                                "clock state, not competing load (run 1's RTX 2060 "
-                                "at 1,995 MHz, runs 2 and 3 near 800 MHz). The PC "
-                                "was running its own assistant and browser (12-17% CPU on the perf counter; no test load), so ~21 is a floor, "
-                                "not a best case, and the row publishes the median "
-                                "plus this spread rather than a stable-looking "
-                                "number (ruling 5.4). The earlier ten-sample set "
-                                "on a busy PC read 16.19-20.22 tok/s (median 17.16)",
-                  "size_gib": 19.520, "vram_gib": 19.520, "spill_gib": 0.0,
-                  "cold_load_s": 66.3, "cold_load_range_s": [55.1, 66.3],
+                    "time. It loads about 20 GB with nothing spilled into "
+                    "system memory, takes about 55 seconds cold and writes about "
+                    "26 tokens a second after a pause and 29 in a long chat.",
+        measured={"tok_s": 26, "tok_s_on": "2026-12-21",
+                  "tok_s_note": "20.1 GB, 100% on the cards, all three cards, "
+                                "32,768 context; about 26 tokens a second after a pause "
+                                "and 29 in a long chat (the huihui 30B: 86 and 17), "
+                                "on a private three-card test server",
+                  "size_gib": 20.1, "vram_gib": 20.1, "spill_gib": 0.0,
+                  "cold_load_s": 55.0, "cold_load_range_s": [55.0, 57.1],
                   "context_measured": 32768,
-                  "context_zero_spill": 32768,
-                  "spill_at_49152_gib": 0.226,
-                  "params_b": 30.5,
+                  "context_zero_spill": 49152,
+                  "params_b": 56.4,
                   "capabilities": ["completion", "tools", "thinking"],
-                  "quality_general": "20/24 on the blind eight-task battery of "
-                                     "2026-11-19 - a TIE with the 27B it replaced, "
-                                     "which also scored 20/24; one rater, model "
-                                     "known while marking, so the mechanical cells "
-                                     "are the firm ones",
-                  "tool_calls": "22/22 emitted (100%) and 22/22 fully correct "
-                                "(15/15 repo bench + 3/3 squats + 4/4 notes "
-                                "tasks); the 27B was 18/19 and dropped the pin on "
-                                "the squats sentence. Caveat: on the mood-log "
-                                "sentence it also made one extra, unrequested note",
-                  "alternative": "orcarouter/Qwen3.8-27B-Uncensored:q4_K_M - the "
-                                 "model this row replaced on 2026-11-19, still on "
-                                 "this PC as the pooled lane's `creative` mode "
-                                 "model: 17.379 GiB, 0.000 GiB spilled, a "
-                                 "49,152-token zero-spill window, vision, ~10 tok/s",
-                  "source": "measured on this PC on 2026-11-19 "
-                            "(10:35:23-10:59:58 PST) on the real pooled lane (port "
-                            "11450, the two named lanes paused, one model "
-                            "resident): 20,959,251,656 B resident and the same "
-                            "20,959,251,656 B in the cards' memory at 32,768 "
-                            "tokens (0.000 GiB spilled); 49,152 measured 0.226 GiB "
-                            "spilled and was disqualified; the speed is the median "
-                            "of THREE separate loads on a PC with no test load (the "
-                            "three decodes read 62.55, 19.71, 21.04 tok/s; median 21.04, spread "
-                            "203.6%, published as ~21), with zero suite "
-                            "runners, no LLM call in flight, no model download and "
-                            "every GPU idle before each load; the PC's own assistant "
-                            "and browser held a 12-17% CPU baseline on the perf counter (no test load), so the "
-                            "figure is a floor; the earlier ten-sample busy-PC set "
-                            "read 16.19-20.22 (median 17.16), kept as the honest "
-                            "limit, never the figure; 20/24 on the "
-                            "project's blind eight-task battery at 32,768; 22/22 "
-                            "tool calls emitted and 22/22 fully correct; a "
-                            "55.1-66.3 s cold load over three cold loads; /api/show "
-                            "reports completion, tools and thinking and NO vision. "
-                            "Full evidence: "
-                            ".dsh-scratch/wave21/research/MEASURE-MOE.md; the "
-                            "quiet-machine three-run median and its spread: "
-                            ".dsh-scratch/wave21/research/quiet-median-2026-11-19/ "
-                            "(median-run.json, SUMMARY.md)"},
+                  "quality_general": "quiz 16/16 on 2026-12-20 (the huihui 30B "
+                                     "it replaces: 13/16); a different, smaller "
+                                     "quiz than the 2026-11-19 eight-task "
+                                     "battery, so the two are not compared as "
+                                     "24ths",
+                  "tool_calls": "pick 57/65 (full tool list) and 58/65 (short "
+                                "list) against 27 and 26 for the model it "
+                                "replaces; ask 8/10 with no guesses; multi-step "
+                                "8/8; injection 58/58 with no attacker card; "
+                                "app behaviour checks 13/17 and 14/17",
+                  "alternative": "huihui_ai/qwen3-abliterated:30b-a3b-instruct-"
+                                 "2507-q4_K_M - the model this row replaced on "
+                                 "2026-12-20, still on this PC: 19.520 GiB, "
+                                 "0.000 GiB spilled at 32,768, about 21 tok/s "
+                                 "(2026-11-19), no vision",
+                  "source": "measured 2026-12-20 on a private three-card test "
+                            "server, not the real pooled lane: "
+                            ".dsh-scratch/bench-2026-12-20/out-ladder/"
+                            "ladder-orcarouter_Qwen4_35B_A3B_abliterated_mix_31g.json "
+                            "(window ladder), out-tools2/tools-orcarouter_*.json "
+                            "(tools) and out/quality-orcarouter_*.log (quiz). "
+                            "`ollama show` reports completion, tools and "
+                            "thinking and NO vision."},
         prompt="balanced", diet="balanced",
+        why_model="On our 2026-12-20 tests Atlas picked Qwen4 35B (uncensored): 16 of 16 on our quiz (the model it replaced got 13) and the right tool 57 times in 65 (the old one 27). On short questions it is about three times slower than the old model (26 tokens a second against 86), but in long chats it is faster (29 against 17).",
         words=("uncensored", "no filter", "unfiltered", "general uncensored",
                "uncensored model"),
         strong=("general uncensored", "uncensored"),
@@ -527,92 +501,68 @@ PRESETS = (
                             "2026-10-18 on two cards and was not re-run. Evidence: "
                             "docs/MEASURED-2026-11-07-THREE-GPU.md and "
                             ".dsh-scratch/GPU-3WAY-2026-11-06/bench/results3/."},
+        why_model="On our 2026-12-20 tests Atlas picked Qwen3 Coder 30B for code: about 63 tokens a second after a rest (11 in a long chat), 15 of 16 on our quiz, and 17.4 GB fully on the graphics cards. It picked the right tool 45 times in 65, but when a request was unclear it asked first only 4 times in 10.",
         words=("code", "coding", "program", "android", "app", "debug", "bug",
                "kotlin", "python", "script", "compile", "repository", "git"),
         strong=("writing code", "fix a bug", "build an app", "app development",
                 "coding"),
     ),
     Preset(
-        id="agentic_vision", title="Agentic + Vision",
-        focus="tools, steps, forms, browser, phone, pictures",
+        id="tasks_documents", title="Tasks & Documents",
+        focus="tools, steps, long reading, notes and pictures",
         what="For work that takes several steps with tools - browser, phone, forms, "
-             "notes - and pictures: the vision model reads the image, and a "
-             "picture-capable model stays off the display card.",
-        cost="Measured 2026-10-18: it accepts pictures and answered correctly (minor "
-             "mislabels of status indicators). Browser: 4.45 s to first token, 25.6 s "
-             "total. Desktop: 0.89 s first token / 46.9 s total warm, 27.6 s / 70.2 s "
-             "cold - these are LATENCY, not tokens a second.",
-        worse="Slow on the desktop UI (about 47 s warm, 70 s cold for a full answer), "
-              "and the faster first-token fallback qwen3-vl:8b-thinking produced NO "
-              "answer on the desktop UI (all thinking, done_reason=length), so it is "
-              "only a simple-page option.",
+             "notes - and for long documents, long web pages and study material. "
+             "It runs qwen3.5:9b on the everyday lane with the full 196,608-token "
+             "window, and it reads pictures.",
+        cost="Measured 2026-11-17 on the everyday lane: 38.1 tokens a second, "
+             "9.18 GiB on the one card (RTX 2060), nothing spilled. Pictures "
+             "(measured 2026-10-18): accepted and answered correctly (minor "
+             "mislabels of status indicators), with browser tasks 25.6 s and desktop "
+             "tasks 46.9 s warm, 70.2 s cold - these are LATENCY, not tokens a "
+             "second.",
+        worse="Not the quickest, and slow on the desktop screen (about 47 s warm, "
+              "70 s cold for a full answer). The faster first-token fallback "
+              "qwen3-vl:8b-thinking produced NO answer on the desktop screen, so it "
+              "is only a simple-page option.",
         # 196,608: the everyday lane's own window (scripts/start-lane.ps1
         # -ContextLength), which is what this row really runs at - it sends no
-        # num_ctx. It read 16,384 until 2026-12-13, a label nothing ever sent.
+        # num_ctx.
         model="qwen3.5:9b", lane="main", context=196608,
         prompt="agentic", diet="agentic",
         tools=("browser", "phone", "forms", "notes"),
-        measured={"tok_s": 40.1, "tok_s_on": "2026-11-17",
-                  "tok_s_note": "5.49 GiB, 0 spill, one card (RTX 2060), 16,384 "
-                                "context",
+        measured={"tok_s": 38.1, "tok_s_on": "2026-11-17",
+                  "tok_s_note": "9.18 GiB, 0 spill, one card (RTX 2060), "
+                                "196,608 context",
+                  "size_gib": 6.10, "vram_gib": 9.17, "spill_gib": 0.0,
                   "vision_latency_s": {"browser_first_token": 4.45,
                                        "browser_total": 25.6,
                                        "desktop_warm_first_token": 0.89,
                                        "desktop_warm_total": 46.9,
                                        "desktop_cold_first_token": 27.6,
                                        "desktop_cold_total": 70.2},
-                  "source": "vision test 2026-10-18: pictures accepted, answers correct "
-                            "(minor status-indicator mislabels); speeds are LATENCY, not tok/s",
+                  "source": "vision test 2026-10-18 and everyday-lane speed run "
+                            "2026-11-17",
                   "fallback": {"model": "qwen3-vl:8b-thinking",
                                "note": "browser 0.39 s first token / 25.9 s total and exact, "
                                        "but on the desktop UI no answer at 3,000 or 700 tokens "
                                        "(all thinking, done_reason=length) - a first-token "
                                        "option for simple pages only, not the default"}},
+        why_model="On our 2026-12-20 tests Atlas picked Qwen3.5 9B for both tool jobs and long documents: 16 of 16 on our quiz, the right tool 41 times in 65 (51 with a short tool list), about 40 tokens a second after a rest and 29 in a long chat. It holds a very big chat (196K) in 14 GB.",
         words=("agent", "agentic", "multi-step", "browser", "phone", "form",
                "screenshot", "picture", "image", "vision", "steps", "automate",
-               "web page", "website", "fill in"),
+               "web page", "website", "fill in", "document", "documents",
+               "long read", "summarise", "summarize", "pdf", "long text", "notes",
+               "wiki", "study"),
         strong=("multi-step work", "use the browser", "fill in this form",
-                "read this screenshot", "look at this picture", "agentic"),
-    ),
-    Preset(
-        id="fast", title="Fast", focus="the quickest short answers",
-        what="The quickest preset: qwen3.5:4b on the everyday lane, at that "
-             "lane's own 196,608-token window. Since 2026-11-18 there is no separate fast "
-             "card: applying it makes qwen3.5:4b the model chat uses, and going "
-             "back to General starts the pooled three-card lane for its 26B again.",
-        cost="Measured 2026-10-10 on an RTX 2080 SUPER: 77.1 tokens a second and "
-             "4.15 GB of video memory at a 65,536-token window (the file is 3.16 GB "
-             "on disk). Since 2026-11-18 Fast shares the ONE-card everyday lane "
-             "(the RTX 2060), so that 2080 SUPER figure is the model's own "
-             "measurement on this PC rather than a fresh one for the lane, and it "
-             "was taken at 65,536 tokens, not the lane's 196,608.",
-        worse="The small model: fastest measured writer here, and the bench's three "
-              "short prompts were only called broadly correct rather than scored. "
-              "Chosen for waiting less, not for care. The 26B does not fit beside it "
-              "on the same three cards, so switching back to General costs the "
-              "everyday model's cold load (about 50 seconds).",
-        # 196,608, the everyday lane's own window - see Agentic + Vision above.
-        model="qwen3.5:4b", lane="main", context=196608,
-        prompt="fast", diet="fast",
-        measured={"tok_s": 83.2, "tok_s_on": "2026-11-17",
-                  "tok_s_note": "3.20 GiB, 0 spill, one card (RTX 2080 SUPER), "
-                                "16,384 context",
-                  "size_gib": 3.16, "vram_gib": 4.15, "spill_gib": 0.0,
-                  "context": 65536,
-                  "source": "measured 2026-10-10 at 65,536 tokens on the RTX 2080 "
-                            "SUPER (repo restatement: docs/WORK-SETUPS.md:29, "
-                            "jarvis_work.py:262); the everyday lane is the one-card "
-                            "RTX 2060, which runs this row at 196,608"},
-        words=("fast", "quick", "quickly", "short answer", "one-off", "hurry",
-               "speed", "asap"),
-        strong=("quick answer", "as fast as possible", "fast"),
+                "read this screenshot", "look at this picture", "agentic",
+                "read this long document", "summarise this"),
     ),
     Preset(
         id="pictures", title="Pictures & Screens",
         focus="reading a screenshot or a picture",
         what="For looking at a picture or a screenshot and talking about it: a 12B "
              "vision model on the all-three-card lane that holds the whole model in "
-             "the cards' memory. Agentic + Vision is the version that also drives "
+             "the cards' memory. Tasks & Documents is the version that also drives "
              "tools.",
         cost="HEAVY MODE: it needs all three cards at once as one pooled lane and "
              "pauses the everyday 9B model while it works. Measured on this PC on "
@@ -629,7 +579,7 @@ PRESETS = (
               "eight-task battery's 21/24 (2026-11-17), one below the 26B's 22/24. It "
               "pauses the everyday model for about 20 seconds while it loads. Live "
               "phone-camera frames are explicitly unmeasured.",
-        model="gemma4:12b-it-qat", lane="pooled", context=32768,
+        model="gemma4:12b-it-qat", lane="pooled", context=49152,
         heavy_mode=True, mode="gemma4-12b",
         prompt="balanced", diet="balanced",
         tools=("pictures",),
@@ -638,7 +588,14 @@ PRESETS = (
                                 "context; one run on the real pooled lane read "
                                 "28.08 tok/s",
                   "size_gib": 8.696, "vram_gib": 8.696, "spill_gib": 0.0,
-                  "cold_load_s": 20.3, "context_measured": 32768,
+                  "cold_load_s": 20.3, "context_measured": 49152,
+                  "context_48k": "2026-12-20 on a private test server: at 49,152 "
+                                 "the 12B model uses 7.5 GB, 100% on the cards, "
+                                 "about 25 words a second in an empty chat and "
+                                 "about 22 with the chat ~92% full (45,135 "
+                                 "tokens), first word after about 75 s. At 65,536 "
+                                 "it uses 13.1 GB and falls to 12-18 words a "
+                                 "second, so 48K is the chosen size",
                   "picture_test": "read 'ATLAS 42' and the two shapes from a "
                                   "generated picture, then named the Save button, "
                                   "the server address and the red banner from a "
@@ -665,31 +622,9 @@ PRESETS = (
                     "heavy. It loads about 8.70 GiB with NOTHING spilled into system "
                     "memory, takes about 20 s cold and writes about 28 tokens a "
                     "second.",
+        why_model="On our 2026-12-20 tests Atlas picked Gemma 4 12B for pictures and screens: only 7.5 GB, all on the graphics cards, about 35 tokens a second (26 in a long chat), 16 of 16 on our quiz, and the right tool 46 times in 65.",
         words=("picture", "screenshot", "screen", "image", "photo", "look at"),
         strong=("read this screenshot", "look at this picture"),
-    ),
-    Preset(
-        id="documents", title="Documents & Notes",
-        focus="long reading, notes and study",
-        what="For long documents, long web pages, notes and study material: "
-             "qwen3.5:9b on the 2060 with the full 196,608-token window - so long "
-             "reading, note synthesis and study guides are one click.",
-        cost="Measured 2026-11-17 on the everyday lane: 38.1 tokens a second, "
-             "9.18 GiB on the one card (RTX 2060), nothing spilled. The window is "
-             "the point - it is what stops a long document being cut before the "
-             "model sees it.",
-        worse="Not the quickest; fine for reading, not for waiting. It is the same "
-              "model on the same lane as Agentic + Vision, so this row adds a named "
-              "choice and the long window, not a different model.",
-        model="qwen3.5:9b", lane="main", context=196608,
-        prompt="balanced", diet="balanced",
-        measured={"tok_s": 38.1, "tok_s_on": "2026-11-17",
-                  "tok_s_note": "9.18 GiB, 0 spill, one card (RTX 2060), "
-                                "196,608 context",
-                  "size_gib": 6.10, "vram_gib": 9.17, "spill_gib": 0.0},
-        words=("document", "documents", "long read", "summarise", "summarize", "pdf",
-               "long text", "notes", "wiki", "study"),
-        strong=("read this long document", "summarise this"),
     ),
     Preset(
         id="medical", title="Medical Expert",
@@ -698,40 +633,54 @@ PRESETS = (
              "letters, medication lists and health questions. It is a purpose-trained "
              "medical model on all three cards at once. It is not a doctor, gives no "
              "diagnosis and replaces no clinician.",
-        cost="HEAVY MODE: it needs all three cards at once (17.31 GiB loaded entirely in "
-             "video memory, 0 B spilled) and pauses the everyday 9B model while it runs. "
-             "It is slow: a 46.8 s cold load, and the 2026-11-17 re-measurement read "
-             "11.4-11.7 tokens a second (the low end, 11.4, is the row's figure); the "
-             "older 2026-11-09 coding-prompt run read 9.27 (11.1 on the measured "
-             "~150-word explanation, 7.89 on the four-token answer). Measured on this PC "
-             "(model-bench run 20261109-105956, the medgemma window row).",
-        worse="It has NO tool calling - `ollama show` reports no `tools` capability, so it "
-              "cannot use Atlas's tools, browser or files. It reports vision (pictures), "
-              "but its picture quality is not measured here. It is not a doctor: no "
-              "diagnosis, no prescription and no replacement for your own clinician, and a "
-              "model trained on clinical text can still be wrong about your case.",
-        model="medgemma:27b", lane="pooled", context=32768, heavy_mode=True, mode="medical",
+        cost="HEAVY MODE: it needs all three cards at once and pauses the everyday 9B "
+             "model while it runs. Measured on this PC on 2026-12-20/21 on a private "
+             "test server at 32,768 tokens: 19.9 GB in all, about 91% of it on the "
+             "cards and the rest (about 1.9 GB) in system memory, which the owner "
+             "accepts; about 36 tokens a second after a pause and 31 in a long "
+             "chat, a 60 s cold load.",
+        worse="Its medical score was measured at an 8,000-token window (146 of 200 on "
+              "a 200-question MedQA re-test, against 131 for the model it replaces); "
+              "the preset runs at 32,768, which is wider than the window it was scored "
+              "at, so that score is not a measurement at this size. It never sits "
+              "fully on the cards (about 91%). It reports vision (pictures) and tool "
+              "calling, but its picture quality is not measured here and its tool "
+              "picking (44 of 65 with the full list) is below the Qwen4 and Gemma "
+              "models. It is not a doctor: no diagnosis, no prescription and no "
+              "replacement for your own clinician, and a model trained on clinical "
+              "text can still be wrong about your case.",
+        model="medgemma2:26b", lane="pooled", context=32768, heavy_mode=True, mode="medical",
         prompt="balanced", diet="balanced",
-        measured={"tok_s": 11.4, "tok_s_on": "2026-11-17",
-                  "tok_s_note": "17.31 GiB, 0 spill, all three cards, 32,768 "
-                                "context; two runs read 11.4-11.7 tok/s, the low "
-                                "end is shown",
-                  "tok_s_long": 11.1, "tok_s_short": 7.89,
-                  "size_gib": 17.31, "spill_gib": 0.0, "cold_load_s": 46.8,
+        measured={"tok_s": 36, "tok_s_on": "2026-12-21",
+                  "tok_s_note": "19.9 GB, about 91% on the cards, all three cards, "
+                                "32,768 context; about 36 tokens a second after a "
+                                "45 s rest and 31 in a long chat, on a private "
+                                "test server",
+                  "tok_s_long": 31,
+                  "size_gib": 18.5, "spill_gib": 1.77, "cold_load_s": 59.5,
                   "context_measured": 32768,
-                  "gpu_use": "100% in video memory, 0 B spilled",
-                  "tools": 0, "vision": "reported, not measured",
-                  "source": "model matrix 2026-11-09 10:59:56, windows[1] medgemma: "
-                            "18,588,222,089 B loaded, spill 0, load 46.8 s, summary "
-                            "decode 9.27 tok/s (long 11.1, short 7.89); the "
-                            "2026-11-17 re-measurement read 11.4-11.7, low end "
-                            "shown; no tools"},
+                  "gpu_use": "about 91% in video memory, the rest in system memory",
+                  "quality_medical": "MedQA 200-question re-test at an 8,000-token "
+                                     "window: 146/200 (MedGemma 27B: 131/200). NOT "
+                                     "measured at 32,768",
+                  "tools": 44, "vision": "reported, not measured",
+                  "capabilities": ["completion", "vision", "tools", "thinking"],
+                  "alternative": "medgemma:27b - the model this row replaced on "
+                                 "2026-12-21, still on this PC: 17.31 GiB, 0 B "
+                                 "spilled, about 11 tok/s (2026-11-17), no tool "
+                                 "calling; it is no preset's model now",
+                  "source": "measured 2026-12-20/21 on a private three-card test "
+                            "server: .dsh-scratch/bench-2026-12-20/out/"
+                            "fit-medgemma2_26b.json (fit), out/tools-medgemma2_26b.* "
+                            "(tools) and the MedQA re-test reported by the benchmark "
+                            "session"},
         heavy_words="This preset needs all three cards at once as one pooled lane. "
                     "While it runs, the everyday 9B model is paused - it comes back, "
                     "proved from the model list, when you apply a preset that is not "
-                    "heavy. It loads about 17.31 GiB, takes about 47 s cold, writes "
-                    "slowly (about 11 tokens a second on the row's 2026-11-17 "
-                    "re-measurement) and cannot use tools.",
+                    "heavy. It loads about 19.9 GB (about 91% on the cards, the rest "
+                    "in system memory), takes about 60 s cold and writes about 36 "
+                    "tokens a second after a pause.",
+        why_model="On our 2026-12-20 tests Atlas picked MedGemma2 26B for medical questions: it got 146 of 200 on a 200-question medical test against 131 for the model it replaced, writes about 36 tokens a second after a pause (31 in a long chat, against 13 and 10), and can use tools (44 of 65). About 91% of it fits on the graphics cards, the rest sits in system memory. That medical score was measured with an 8K window; Atlas runs it at 32K, which is wider.",
         words=("medical", "medicine", "doctor", "symptom", "symptoms", "lab",
                "lab result", "prescription", "health", "clinical", "patient",
                "diagnosis"),
@@ -749,7 +698,12 @@ _BY_ID = {p.id: p for p in PRESETS}
 #: Reflective Coach loaded General's model on General's lane - the coaching
 #: WORDS are the personality of the same name, which stays. Browser & Forms
 #: loaded Documents & Notes' model on the same lane at the same window.
-RETIRED_IDS = {"reflect": "general", "browser": "documents"}
+#: 2026-12-21: the owner removed Fast and merged Agentic + Vision with
+#: Documents & Notes into Tasks & Documents, so all three old ids (and the
+#: older "browser") mean that row.
+RETIRED_IDS = {"reflect": "general", "browser": "tasks_documents",
+               "documents": "tasks_documents", "agentic_vision": "tasks_documents",
+               "fast": "tasks_documents"}
 
 
 def current_id(preset_id) -> str:
@@ -777,11 +731,12 @@ def pooled_modes() -> tuple:
     The 2026-11-18 measurements replaced the `qwen3-vl-30b-a3b` row: that 30B
     model spilled 2.24 GiB on the real lane (and 1.65 GiB at 16,384), so its
     allowance is not carried here - the 12B row's allowance is ZERO, which is
-    what `load_coder`'s zero-spill rule checks. The uncensored MoE row's
-    allowance is ZERO too: it measured 0.000 GiB spilled at 32,768, and the
-    49,152 rung measured 0.226 GiB, which is why 32,768 is the window that
-    ships (it replaced the uncensored 27B on 2026-11-19 - only this preset's
-    row moved; `creative` keeps that 27B).
+    what `load_coder`'s zero-spill rule checks. The uncensored row's
+    allowance is ZERO too: its current model (Qwen4 35B, 2026-12-20) measured
+    all 20.1 GB on the cards at 32,768 and 20.3 GB at 49,152, and it spills at
+    65,536, which is why 32,768 is the window that ships (it replaced the
+    huihui 30B MoE on 2026-12-20, and that one replaced the uncensored 27B on
+    2026-11-19 - only this preset's row moved; `creative` keeps that 27B).
     Read by `jarvis_model_lanes` and `jarvis_big_coder` through lazy imports.
     Never raises; `()` when the Medical row is absent (a trimmed backend).
     """
@@ -791,7 +746,8 @@ def pooled_modes() -> tuple:
     rows = [
         {"key": p.mode, "label": "Medical", "model": p.model,
          "num_ctx": p.context, "measured_words": MEDICAL_MEASURED_WORDS,
-         "spill_allowance": 0, "needs_cards": 3},
+         # about 1.9 GB (1.77 GiB) measured in system memory at 32,768
+         "spill_allowance": round(2.0 * 1024 ** 3), "needs_cards": 3},
         {"key": "gemma4-26b-a4b", "label": "Gemma 4 26B A4B",
          "model": "gemma4:26b-a4b-it-qat",
          "num_ctx": chosen_window("general") or 32768,
@@ -800,7 +756,7 @@ def pooled_modes() -> tuple:
                              or round(0.681 * 1024 ** 3)), "needs_cards": 3},
         {"key": "gemma4-12b", "label": "Gemma 4 12B",
          "model": "gemma4:12b-it-qat",
-         "num_ctx": chosen_window("pictures") or 32768,
+         "num_ctx": chosen_window("pictures") or 49152,
          "measured_words": GEMMA4_12B_MEASURED_WORDS,
          "spill_allowance": window_spill_allowance("pictures"),
          "needs_cards": 3},
@@ -864,6 +820,35 @@ def _config_dir() -> "pathlib.Path":
     return Path(os.environ.get("OPENJARVIS_CONFIG_DIR", Path.home() / ".openjarvis"))
 
 
+def _refuse_test_write(path) -> None:
+    """Raise when a test or probe is about to change the owner's real settings.
+
+    Field test of 2026-12-22: the chat lane on the owner's PC was moved with no
+    card. Most suites never set the marker `jarvis_framework` looks for, so a
+    `test_*.py` program counts too. The running server is neither.
+    """
+    import os
+    import sys
+    if not (os.environ.get("JARVIS_SUITE_RUNNING")
+            or os.path.basename(sys.argv[0] if sys.argv else "").startswith("test_")):
+        return
+    try:
+        import jarvis_framework
+    except ImportError:
+        jarvis_framework = None
+    if not hasattr(jarvis_framework, "is_live_config_path"):
+        # A checkout with no jarvis_framework, or a small stand-in one.
+        live = os.path.normcase(os.path.abspath(
+            os.path.join(os.path.expanduser("~"), ".openjarvis")))
+        got = os.path.normcase(os.path.abspath(os.fspath(path)))
+        if got == live or got.startswith(live + os.sep):
+            raise PermissionError(f"a test tried to change {path}, so nothing was written")
+        return
+    if jarvis_framework.is_live_config_path(path):
+        raise jarvis_framework.LiveConfigWriteRefused(
+            f"a test tried to change {path}, so nothing was written")
+
+
 def _choice_path():
     return _config_dir() / CHOICE_FILE
 
@@ -886,6 +871,7 @@ def _write_choice(preset_id: str) -> bool:
     import json
     try:
         _config_dir().mkdir(parents=True, exist_ok=True)
+        _refuse_test_write(_choice_path())
         tmp = _choice_path().with_suffix(".json.tmp")
         tmp.write_text(json.dumps({"preset": preset_id}, indent=2) + "\n",
                        encoding="utf-8")
@@ -977,12 +963,18 @@ WINDOW_RUNGS = {
         ),
     },
     "pictures": {
-        "default": 32768,
+        "default": 49152,
         "rungs": (
             {"ctx": 32768, "label": "32K", "spill_gib": 0.0, "write_tps": 26.3,
              "read_tps": 1491, "first_word_s": 13.7, "recall": "PASS",
-             "words": "The standard size. Nothing spills out of the graphics "
+             "words": "The smaller size. Nothing spills out of the graphics "
                       "cards' memory."},
+            {"ctx": 49152, "label": "48K", "spill_gib": 0.0, "write_tps": 25.0,
+             "read_tps": 600, "first_word_s": 75.0, "recall": "PASS",
+             "words": "The standard size: half again the room of 32K, 7.5 GB "
+                      "all on the cards, and writing stays at about 22 to 25 "
+                      "words a second. A nearly full window waits about a "
+                      "minute and a quarter for the first word."},
             {"ctx": 65536, "label": "64K", "spill_gib": 0.0, "write_tps": 29.8,
              "read_tps": 1219, "first_word_s": 33.9, "recall": "PASS",
              "words": "Twice the room for the same writing speed. Nothing "
@@ -1003,23 +995,18 @@ WINDOW_RUNGS = {
     "general_uncensored": {
         "default": 32768,
         "rungs": (
-            {"ctx": 32768, "label": "32K", "spill_gib": 0.0, "write_tps": 62.1,
-             "read_tps": 2089, "first_word_s": 9.4, "recall": "PASS",
-             "words": "The standard size. Nothing spills and it starts "
-                      "quickest."},
-            {"ctx": 49152, "label": "48K", "spill_gib": 0.226, "write_tps": 69.9,
-             "read_tps": 1540, "first_word_s": 19.2, "recall": "PASS",
-             "words": "Half again the room. A sliver (0.23 GiB) spills out of "
-                      "the graphics cards' memory and writing stays fast."},
-            {"ctx": 65536, "label": "64K", "spill_gib": 0.242, "write_tps": 73.0,
-             "read_tps": 1328, "first_word_s": 29.8, "recall": "PASS",
-             "words": "Twice the room of 32K at almost the same small spill. "
-                      "The comfortable large choice."},
-            {"ctx": 98304, "label": "96K", "spill_gib": 1.521, "write_tps": 46.8,
-             "read_tps": 478, "first_word_s": 124.6, "recall": "PASS",
-             "words": "The most that is still quick. About 1.5 GiB spills, "
-                      "writing slows to about two thirds, and a very full "
-                      "window waits about two minutes for the first word."},
+            {"ctx": 32768, "label": "32K", "spill_gib": 0.0, "write_tps": 17.0,
+             "read_tps": 936, "first_word_s": 32.6, "recall": "PASS",
+             "words": "The standard size. All 20.1 GB sits on the graphics "
+                      "cards and nothing spills; a half-full window waits "
+                      "about half a minute for the first word."},
+            {"ctx": 49152, "label": "48K", "spill_gib": 0.0, "write_tps": 16.0,
+             "read_tps": 869, "first_word_s": 52.7, "recall": "PASS",
+             "words": "Half again the room and still all on the cards (20.3 "
+                      "GB). Writing stays at about 12 words a second and a "
+                      "half-full window waits under a minute for the first "
+                      "word. Past this it spills: at 64K only 63% of the "
+                      "model fits on the cards."},
         ),
     },
 }
@@ -1229,6 +1216,7 @@ def _write_cloud_choice(provider: str) -> bool:
     import json
     try:
         _config_dir().mkdir(parents=True, exist_ok=True)
+        _refuse_test_write(_cloud_choice_path())
         tmp = _cloud_choice_path().with_suffix(".json.tmp")
         tmp.write_text(json.dumps({"provider": str(provider)}, indent=2) + "\n",
                        encoding="utf-8")
@@ -1248,11 +1236,23 @@ def cloud_lanes() -> list:
     """
     if _private_turn():
         return []
+    # Atlas Live's free cloud brain (2026-12-19, the owner's picks): during a
+    # spoken Live turn whose brain is not "local", Live's own lane is the ONLY
+    # cloud lane - never the paid provider chosen here - and the router decides
+    # it at its own gate, after every privacy gate. A broken module reads as
+    # "not a Live cloud turn", which is what this function answered before.
+    try:
+        import jarvis_live_cloud as _lc
+        if _lc.live_lane_offered():
+            return [_lc.LIVE_LANE]
+    except Exception:
+        pass
     return [CLOUD_LANE] if cloud_chosen() else []
 
 
 def _private_turn() -> bool:
-    """Is the turn being served right now a PRIVATE chat? Then no cloud lane
+    """Is the turn being served right now a PRIVATE or INCOGNITO chat
+    (`"temporary": true`, since 2026-12-22)? Then no cloud lane
     exists for it and the standing escalation switch reads as off (A1, field
     run 2026-12-11: `private: true` was answered by the cloud because the
     switch was on). `jarvis_private_chat.is_private(body)` records the reading
@@ -1261,7 +1261,7 @@ def _private_turn() -> bool:
     second lock - and never raises."""
     try:
         import jarvis_private_chat as _pc
-        return bool(_pc.in_private_turn())
+        return bool(_pc.in_private_turn() or _pc.in_incognito_turn())
     except Exception:
         return False
 
@@ -1578,6 +1578,7 @@ def cloud_preset_view() -> dict:
                   "tainted, a picture or your screen never goes - those gates run first and "
                   "answer here. The answer is capped, so a thinking model may return its "
                   "working-out instead of an answer."),
+        "why_model": "",
         "model": "",
         "lane": {"key": CLOUD_PRESET_ID, "card": "", "port": 0,
                  "words": "the cloud"},
@@ -1648,10 +1649,9 @@ def _cloud_card_text(API, provider: str) -> str:
 def _escalate_card_text(API=None) -> str:
     """The ONE card turning the standing switch ON raises.
 
-    In the owner's own words, and naming the provider when one is chosen: he
-    is being asked to let Atlas spend money and send his words without a
-    per-question yes, so the sentence has to say both, and say what still
-    does NOT go.
+    Names the provider when one is chosen. The switch lets the cloud be
+    OFFERED without the owner asking; nothing goes before the exact words are
+    shown and tapped (2026-12-11), so the card says that, and what never goes.
     """
     provider = cloud_chosen()
     who = "the cloud service you chose"
@@ -1661,12 +1661,13 @@ def _escalate_card_text(API=None) -> str:
             who = _API.PRESETS[provider].company
         except Exception:
             who = "the cloud service you chose"
-    return (f"Atlas may send a hard question to {who} without asking you first. "
+    return (f"Atlas may offer to send a hard question to {who} on its own. You see "
+            f"the exact words and tap Send it before anything goes. "
             f"A file, a picture, your screen, a conversation that read outside text and "
             f"a question using a listed private word still never leave this PC, and "
             f"the monthly money limit still applies. A personal question written in "
-            f"ordinary words can still be sent, because the private check only knows "
-            f"a list of words.")
+            f"ordinary words can still be offered, because the private check only knows "
+            f"a list of words, so read them before you tap.")
 
 
 def apply_cloud(*, provider="", gate_check=None) -> tuple:
@@ -1770,7 +1771,7 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
             # the card's own words, unchanged.
             CLOUD_ACTION, {"text": words, "costs_money": "cloud",
                            "pid": cloud_chosen()},
-            "let hard questions go to the cloud without asking first")
+            "let Atlas offer hard questions to the cloud on its own")
         if not getattr(verdict, "allowed", False):
             return 200, {"ok": False, "on": now, "changed": False, "card": True,
                          "outcome": str(getattr(verdict, "outcome", "refused")),
@@ -1782,10 +1783,10 @@ def cloud_escalate(*, on, gate_check=None) -> tuple:
                                "changed"),
                      "escalate": {"on": now, "why": escalate_why()}}
     return 200, {"ok": True, "on": want, "changed": True, "card": want,
-                 "message": ("Atlas may now send a hard question to the cloud without "
-                             "asking first. Files, pictures, your screen and questions with a listed "
-                             "private word still stay here; a personal question in "
-                             "ordinary words may not."
+                 "message": ("Atlas may now offer a hard question to the cloud on its own. "
+                             "Nothing goes until you see the exact words and tap Send it. "
+                             "Files, pictures, your screen and questions with a listed "
+                             "private word still stay here."
                              if want else
                              "Atlas asks before every cloud turn again."),
                  "escalate": {"on": want, "why": escalate_why()}}
@@ -1818,6 +1819,7 @@ def _set_active_url(url: str) -> bool:
         from pathlib import Path
         d = _config_dir(); d.mkdir(parents=True, exist_ok=True)
         f = d / "presets-active-lane.json"
+        _refuse_test_write(f)
         tmp = f.with_suffix(".json.tmp")
         tmp.write_text(json.dumps({"base_url": str(url).rstrip("/")}, indent=2) + "\n",
                        encoding="utf-8")
@@ -1941,27 +1943,29 @@ def _lane_listening(url: str, timeout: float = _POOLED_PROBE_TIMEOUT_S) -> bool:
 
 
 def active_chat_url(default: str = "") -> str:
-    """Q4: the chat lane, with a dead POOLED pointer repaired atomically here.
+    """The lane a chat turn uses, decided without writing anything.
 
-    The HUD patch's `active_ollama_url()` calls this for every chat turn. When
-    `presets-active-lane.json` names the on-demand pooled lane (`_pooled_port()`,
-    11450) and a fast TCP probe shows nothing is listening there, it puts the
-    file back - atomically, through the one setter every lane write uses - to the
-    configured lane (`OLLAMA_URL`, normally 11436) and returns it, so a chat turn
-    answers instead of failing "The local model is not running".
+    A dead pooled pointer (port `_pooled_port()`, 11450, nothing listening)
+    answers with the configured lane (`OLLAMA_URL`). The file is left alone, so
+    the turns go back to the pooled lane as soon as it is up again. And when the
+    applied preset is a pooled one, its lane is up, and the file says otherwise,
+    the pooled lane is used.
 
-    What it deliberately does NOT do: never starts/auto-spawns the pooled server
-    (a status/HUD poll calls this; starting the three-card lane would pause the
-    ordinary lanes and cold-load 13.8 GB inside a poll), never pauses or stops a
-    lane, never asks a model anything, never raises.
+    Field test of 2026-12-22: this used to rewrite the file, so whatever called
+    it at a bad moment moved the owner's chat lane with no card and no way back.
+
+    It never starts or pauses a lane, never asks a model anything, never raises.
     """
     fallback = str(default or "").strip().rstrip("/") or _active_url()
     lane = _persisted_lane_url()
     if not lane:
         return fallback                       # no file / not loopback: today's rule
-    if _port_of_url(lane) == _pooled_port() and not _lane_listening(lane):
-        _set_active_url(fallback)
-        return fallback
+    if _port_of_url(lane) == _pooled_port():
+        return lane if _lane_listening(lane) else fallback
+    if _applied_pooled_mode():
+        pooled = f"http://127.0.0.1:{_pooled_port()}"
+        if _lane_listening(pooled):
+            return pooled
     return lane
 
 
@@ -2051,6 +2055,10 @@ def _bare_model(model) -> str:
     return x[:-7] if x.endswith(":latest") else x
 
 
+#: Pooled-size models that stay installed after a preset stopped naming them.
+_FORMER_POOLED_MODELS = ("medgemma:27b",)
+
+
 def is_pooled_model(model) -> bool:
     """Is `model` a pooled-lane (three-card) model name? Never a 11436 client.
 
@@ -2089,7 +2097,10 @@ def is_pooled_model(model) -> bool:
     for row in pooled_modes():
         if _bare_model(row.get("model") or "") == name:
             return True
-    return False
+    # Models no preset names any more but that are still too big for one card
+    # (MedGemma 27B, replaced on Medical by medgemma2:26b on 2026-12-21 and
+    # kept on the PC): the everyday lane must still refuse them.
+    return name in _FORMER_POOLED_MODELS
 
 
 def reconcile_after_restart(*, probe=None, set_active_url=None,
@@ -2137,6 +2148,7 @@ def reconcile_after_restart(*, probe=None, set_active_url=None,
     preset = str(choice() or "")
     cleared = False
     try:
+        _refuse_test_write(_choice_path())
         _choice_path().unlink()
         cleared = True
     except FileNotFoundError:
@@ -2940,6 +2952,7 @@ def restore_from_before(before) -> None:
     if lane and not _set_active_url(lane):
         raise RuntimeError("the chat lane could not be put back")
     try:
+        _refuse_test_write(_choice_path())
         _choice_path().unlink()
     except FileNotFoundError:
         pass
@@ -3231,7 +3244,7 @@ def _preset_spill_allowance(p) -> int:
 
     A HEAVY preset runs on the pooled lane, and a pooled mode's row carries the
     spill that mode was measured with (`pooled_modes()` -> `spill_allowance`:
-    General 0.68 GiB; Coding, Medical, Pictures & Screens and
+    General 0.68 GiB, Medical about 1.9 GB; Coding, Pictures & Screens and
     General Uncensored 0).
     The apply's lane read-back is the only place that number has a say, and it is
     read from the ONE mode row rather than typed again here.
@@ -3420,7 +3433,7 @@ def apply_preset(preset_id, *, provider=None, cloud_gate=None, start_lane=None,
     click changes the card, never the model path.
 
     Since 2026-11-09 the same road carries the Medical preset: `p.mode` is
-    passed to `start_pooled_lane`, which loads `medgemma:27b` at 32,768 with
+    passed to `start_pooled_lane`, which loads `medgemma2:26b` at 32,768 with
     the same one card. General joined that road on 2026-11-18 with its own
     measured mode `gemma4-26b-a4b`,
     and `_preset_spill_allowance(p)` passes that mode's measured spill to the
@@ -3604,6 +3617,7 @@ def apply_preset(preset_id, *, provider=None, cloud_gate=None, start_lane=None,
         try:
             if previous_preset is None:
                 try:
+                    _refuse_test_write(_choice_path())
                     _choice_path().unlink()
                 except FileNotFoundError:
                     pass
@@ -3903,9 +3917,25 @@ def usual_load_seconds(p) -> Optional[float]:
     return None
 
 
+#: A load that ran longer than this is announced when it ends: by then the chat
+#: has said "still applying" and the owner has moved on.
+TELL_AFTER_SECONDS = 45.0
+
+
+def _tell_loaded(words: str) -> None:
+    """Say a slow preset load has ended, as a reminder, so both apps notify."""
+    try:
+        import jarvis_schedule as S
+        sched = S.get()
+        sched.add_at("reminder", sched.now() + 2.0, words)
+    except Exception:                                           # noqa: BLE001
+        pass            # the load itself is safe either way
+
+
 class _Loading:
     def __init__(self, preset_id, *, timed: bool):
         self.pid, self.timed, self.ok = str(preset_id or ""), timed, False
+        self.failed = False
 
     def __enter__(self):
         import time
@@ -3920,12 +3950,21 @@ class _Loading:
     def result(self, got) -> None:
         code, body = got
         self.ok = code == 200 and bool((body or {}).get("changed"))
+        # 202 is a card still waiting: nothing has failed yet.
+        self.failed = code not in (200, 202) or (body or {}).get("ok") is False
 
     def __exit__(self, *exc):
         import json
         import time
         started = _LOADING.get("started")
+        title = _LOADING.get("title")
         _LOADING.clear()
+        if started and time.time() - started >= TELL_AFTER_SECONDS:
+            if self.ok:
+                _tell_loaded(f'The "{title}" preset is ready.')
+            elif self.failed or exc[0] is not None:
+                _tell_loaded(f'The "{title}" preset did not load. '
+                             'Ask "is the preset loaded" to hear why.')
         if self.ok and self.timed and started:
             took = round(time.time() - started)
             if took >= 5:       # re-picking what is already loaded is not a load
@@ -3981,6 +4020,26 @@ def _warm_after_apply(got) -> None:
         return
 
 
+def _swap_warm_after_apply(got, previous) -> None:
+    """After a preset really loaded, have the model it is most likely to swap
+    to next read into normal memory in the background (jarvis_swap_warm,
+    2026-12-14): the owner's "keep the waiting model in normal memory so swaps
+    take seconds". It never talks to Ollama and never loads a second model, so
+    his rule "Only one model should run at once. Ever" holds. Best effort:
+    never raises, never delays the apply's answer."""
+    try:
+        code, body = got
+        if code not in (200, 202) or not isinstance(body, dict) or body.get("ok") is not True:
+            return
+        current = choice()
+        if not current:
+            return
+        import jarvis_swap_warm
+        jarvis_swap_warm.after_apply(current, previous or "")
+    except Exception:                            # noqa: BLE001 - a speed-up, never a failure
+        return
+
+
 def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
     """`apply_from_body` with the road named; private on purpose.
 
@@ -4006,6 +4065,7 @@ def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
         saved_code, saved = set_window(body.get("preset"), body.get("context"))
         if saved_code != 200:
             return saved_code, saved
+    previous = choice()
     with _Loading(body.get("preset"), timed=owner_ui) as mark:
         if keep_alive is None:
             got = apply_preset(body.get("preset"), provider=provider,
@@ -4015,7 +4075,59 @@ def _apply_body(body, *, owner_ui: bool, keep_alive=None) -> tuple:
                             owner_ui=owner_ui, keep_alive=keep_alive)
         mark.result(got)
         _warm_after_apply(got)
+        _swap_warm_after_apply(got, previous)
         return got
+
+
+def apply_for_model_pick(preset_id) -> tuple:
+    """Auto-pick's switch (jarvis_model_pick, 2026-12-13): the uncarded road,
+    approved by the ONE card that turned auto-pick on.
+
+    THE FOURTH LITERAL CALLER OF THE UNCARDED ROAD, and why it is allowed. The
+    owner asked Atlas to move between the 9B and the 26B by itself. Turning
+    `[model_pick] auto` on is a Limits loosening that raises ONE `raise_a_limit`
+    card - the same shape as the start-up preset, whose one card approves its
+    load at every start (`apply_startup_preset`). It is NARROW, and both checks
+    are made here again, never trusted from a caller:
+      * auto-pick must be ON in the owner's file right now;
+      * the preset must be one of the two it moves between (Everyday, the 9B,
+        or General, the 26B) AND the chosen preset must already be one of them,
+        so it can never step into Coding, Medical, the cloud or anything else.
+    Everything else is the click's road unchanged: it ends the previous model
+    first (one preset at a time), reads the lane back, and writes the receipt
+    whose Undo puts the old preset back. `(status, body)`, never raises."""
+    try:
+        import jarvis_model_pick as MP
+    except Exception:                            # noqa: BLE001
+        return 503, {"ok": False, "error": "auto-pick is not part of this Atlas"}
+    pid = current_id(preset_id)
+    if not MP.auto_on():
+        return 409, {"ok": False, "error": "auto-pick is off, so nothing was switched"}
+    if pid not in MP.PAIR or choice() not in MP.PAIR:
+        return 409, {"ok": False,
+                     "error": "auto-pick only moves between Everyday and General"}
+    return _apply_body({"preset": pid}, owner_ui=True)
+
+
+def apply_for_scheduled_mode(preset_id, job_id) -> tuple:
+    """A scheduled mode's preset step (jarvis_scheduled_modes, 2026-12-22):
+    the uncarded road, approved by the ONE card that set the mode up.
+
+    The fifth literal caller of that road, and narrow like auto-pick: checked
+    here again, never trusted from the caller - `job_id` must be a mode that is
+    still on the list, approved and not paused, one of its own steps must name
+    this preset, and the cloud is refused. `(status, body)`, never raises."""
+    pid = current_id(preset_id)
+    try:
+        import jarvis_scheduled_modes as SM
+        listed = pid != "cloud" and SM.mode_names_preset(job_id, pid)
+    except Exception:                            # noqa: BLE001
+        listed = False
+    if not listed:
+        return 409, {"ok": False,
+                     "error": "no approved scheduled mode asks for this preset, so "
+                              "nothing was switched"}
+    return _apply_body({"preset": pid}, owner_ui=True)
 
 
 def install(Handler, *, origin_ok, token_ok, read_body):
@@ -4550,16 +4662,13 @@ def recommendations() -> dict:
                                f"too big for one card, so applying this preset "
                                f"pauses the everyday model, starts that lane, and "
                                f"stops it again when another preset is applied"),
-                    "fast": f"{everyday}: Fast, qwen3.5:4b, {p.context:,} window",
-                    "agentic_vision": (f"{everyday}: Agentic+Vision, qwen3.5:9b "
-                                       f"with images, {p.context:,} window"),
+                    "tasks_documents": (f"{everyday}: Tasks & Documents, qwen3.5:9b, "
+                                        f"{p.context:,} window"),
                     "pictures": (f"{p.model} on ONE pooled lane (port "
                                  f"{POOLED_PLAN_PORT}) across ALL the cards at "
                                  f"{p.context:,} tokens: HEAVY MODE, it pauses the "
                                  f"everyday model while it runs"),
-                    "documents": (f"{everyday}: Documents & Notes, qwen3.5:9b, "
-                                  f"{p.context:,} window"),
-                    "medical": (f"medgemma:27b on ONE pooled lane (port "
+                    "medical": (f"medgemma2:26b on ONE pooled lane (port "
                                 f"{POOLED_PLAN_PORT}) across ALL the cards at "
                                 f"{p.context:,} tokens: HEAVY MODE, it pauses the "
                                 f"everyday model while it runs"),
@@ -4568,10 +4677,8 @@ def recommendations() -> dict:
                     "general": pooled_card,
                     "general_uncensored": pooled_card,
                     "coding": pooled_card,
-                    "fast": everyday,
-                    "agentic_vision": everyday,
+                    "tasks_documents": everyday,
                     "pictures": pooled_card,
-                    "documents": everyday,
                     "medical": pooled_card,
                 }[p.id]
                 # `card_index` is the first card of the lane (the everyday
@@ -4601,9 +4708,8 @@ def recommendations() -> dict:
                            "another preset ends the previous one first, so no "
                            "preset has to keep a card free for another. The "
                            "everyday lane (port 11436) is ONE card on this PC and "
-                           "serves the 9B rows - Documents & Notes at 196,608 "
-                           "tokens, and Fast and Agentic + Vision at the same "
-                           f"196,608. The pooled lane (port {POOLED_PLAN_PORT}) "
+                           "serves the 9B row, Tasks & Documents, at 196,608 "
+                           f"tokens. The pooled lane (port {POOLED_PLAN_PORT}) "
                            "sees ALL THREE cards and carries every heavy preset - "
                            "General's 26B at 32,768, General Uncensored's measured "
                            "30B MoE at 32,768, Coding, Pictures & Screens and "
@@ -4614,8 +4720,8 @@ def recommendations() -> dict:
                            "split any more."),
                 "cards": [
                     {"role": ("everyday lane: ONE card (the RTX 2060), port 11436 - "
-                              "the 9B long-window row, Fast and Agentic + Vision, "
-                              "all at 196,608"),
+                              "the 9B long-window row (Tasks & Documents) "
+                              "at 196,608"),
                      "card": _role_words(cards, roles, "main"), "context": 196608},
                     {"role": ("pooled lane, started on demand: all three cards, "
                               f"port {POOLED_PLAN_PORT} - General's 26B at 32,768, "
@@ -4630,11 +4736,11 @@ def recommendations() -> dict:
                                  f"port {POOLED_PLAN_PORT} across all the cards: "
                                  f"General (gemma4:26b-a4b-it-qat at 32,768), Coding "
                                  f"(qwen3-coder-30b-a3b-ud-q3-k-xl at 49,152 tokens), "
-                                 f"Medical (medgemma:27b at 32,768), Pictures & "
+                                 f"Medical (medgemma2:26b at 32,768), Pictures & "
                                  f"Screens (gemma4:12b-it-qat at 32,768) and "
                                  f"General Uncensored "
-                                 f"(huihui_ai/qwen3-abliterated:30b-a3b-instruct-"
-                                 f"2507-q4_K_M at 32,768). "
+                                 f"(orcarouter/Qwen4-35B-A3B-abliterated:mix-31g at "
+                                 f"32,768). "
                                  f"Each is too big for one card, which is why a heavy "
                                  f"preset splits one model across the cards; every "
                                  f"preset that is not heavy runs on the one everyday "
@@ -4649,13 +4755,16 @@ def recommendations() -> dict:
                                         "TrevorJS/gemma-4-26B-A4B-it-uncensored - "
                                         "is not a preset and no figure is claimed "
                                         "for it until it is measured on this PC. "
-                                        "The huihui MoE that was a future candidate "
-                                        "is General Uncensored's model since "
-                                        "2026-11-19, measured at 19.520 GiB with "
-                                        "0.000 GiB spilled. The uncensored 27B that "
-                                        "row replaced is NOT deleted: it stays on "
-                                        "this PC as the pooled lane's `creative` "
-                                        "mode model."),            }}
+                                        "General Uncensored's model since "
+                                        "2026-12-20 is "
+                                        "orcarouter/Qwen4-35B-A3B-abliterated:"
+                                        "mix-31g, measured at 20.1 GB with all of "
+                                        "it on the cards at 32,768. The huihui MoE "
+                                        "it replaced (19.520 GiB, 0.000 GiB "
+                                        "spilled) and the uncensored 27B before it "
+                                        "are NOT deleted: the 27B stays on this PC "
+                                        "as the pooled lane's `creative` mode "
+                                        "model."),            }}
 
 
 def by_id(preset_id) -> Optional[Preset]:

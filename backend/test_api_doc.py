@@ -170,7 +170,11 @@ def table_rows(block: str, what: str, first_cell_starts=None) -> list:
 WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
          "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen",
          "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two", "twenty-three",
-         "twenty-four", "twenty-five")
+         "twenty-four", "twenty-five", "twenty-six", "twenty-seven", "twenty-eight",
+         "twenty-nine", "thirty", "thirty-one", "thirty-two", "thirty-three",
+         "thirty-four", "thirty-five", "thirty-six", "thirty-seven", "thirty-eight",
+         "thirty-nine", "forty", "forty-one", "forty-two", "forty-three", "forty-four",
+         "forty-five", "forty-six", "forty-seven", "forty-eight", "forty-nine", "fifty")
 
 
 def word(n: int) -> str:
@@ -329,9 +333,12 @@ def t_a_plain_repeat_really_needs_no_card():
               "(a card)" not in row, row.strip())
 
     plain = {name for name, k in SCHED.KINDS.items() if getattr(k, "plain_repeat", False)}
-    check("only alarm and reminder are plain_repeat - the rule the paragraph states",
-          plain == {"alarm", "reminder"},
-          f"jarvis_schedule says {sorted(plain)}")
+    listed = {n for n in plain if SCHED.KINDS[n].owner_listed}
+    check("of the repeats the owner can set, only alarm and reminder are plain_repeat "
+          "- the rule the paragraph states", listed == {"alarm", "reminder"},
+          f"jarvis_schedule says {sorted(listed)}")
+    check("... and the only hidden background jobs that are, are the two it names",
+          plain - listed <= {"self_review", "tidy"}, f"{sorted(plain - listed)}")
     check("... and both of them, so a repeat of either really is set up at once",
           {"alarm", "reminder"} <= set(SCHED.KINDS))
 

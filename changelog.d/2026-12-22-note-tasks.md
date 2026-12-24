@@ -1,0 +1,1 @@
+- **The to-dos inside your Obsidian notes:** ask "what is on my to-do list in my notes" and Atlas lists your unticked boxes, most pressing first; it can also look for to-dos written as ordinary sentences, and adds one to your to-do list only when you say its number.

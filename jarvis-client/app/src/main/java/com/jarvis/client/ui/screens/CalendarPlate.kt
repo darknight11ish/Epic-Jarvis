@@ -110,6 +110,7 @@ internal fun CalendarScreen(
     onBack: () -> Unit,
     /** Where the off state's button goes. Null when the screen cannot offer it. */
     onOpenSettings: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     val chrome = LocalChrome.current
     val accent = LocalAccent.current
@@ -181,7 +182,7 @@ internal fun CalendarScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(chrome.surface0)) {
+    Column(modifier.fillMaxSize().background(chrome.surface0)) {
         TopBar(Calendar.TITLE, onBack, trailing = { Quiet("Refresh", onClick = { reads += 1 }) })
 
         LazyVerticalGrid(

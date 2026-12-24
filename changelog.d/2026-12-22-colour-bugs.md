@@ -1,0 +1,1 @@
+- **Two colour fixes.** With the glass look on, a see-through desktop widget stays see-through. The phone's floating panel and status dot now use your theme's colours, including Daylight and High Contrast.

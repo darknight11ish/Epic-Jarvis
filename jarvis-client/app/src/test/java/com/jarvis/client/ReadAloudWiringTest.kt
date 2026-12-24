@@ -378,8 +378,13 @@ class ReadAloudWiringTest {
         assertTrue(
             "the stop is not guarded on a read actually playing, so a typed question " +
                 "sent over a spoken answer would cut the voice path's own speech",
-            send.contains("if (readingAloud.value) stopReadingAloud()") ||
-                send.contains("if (_readingAloud.value) stopReadingAloud()"),
+            send.contains("if (readingAloud.value && !keepReadingNow()) stopReadingAloud()"),
+        )
+        // "Keep reading aloud" (2026-12-22): only the owner's own switch, and
+        // only while a read is really playing, lets it carry on.
+        assertTrue(
+            "the keep-reading rule no longer asks the switch and a live read",
+            runtime.contains("settings.keepReading.value && _readingAloud.value"),
         )
     }
 

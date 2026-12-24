@@ -162,15 +162,15 @@ def t_pooled_profile_reads_the_modes_and_keeps_the_coding_default():
     # measured spill allowance (0 B for Medical), even without a big-coder
     # engine - and the big-coder module can resolve the same row by name.
     medical = L.pooled_profile("medical", engine=eng)
-    check("medical is the preset layer's medgemma:27b",
-          medical["model"] == "medgemma:27b")
+    check("medical is the preset layer's medgemma2:26b",
+          medical["model"] == "medgemma2:26b")
     check("medical's window is its measured 32,768",
           medical["num_ctx"] == 32768)
-    check("medical's measured spill allowance is 0 bytes",
-          medical["spill_allowance"] == 0)
+    check("medical's measured spill allowance is 2 GiB (1.9 GB measured)",
+          medical["spill_allowance"] == round(2.0 * 1024 ** 3))
     bare_medical = L.pooled_profile("medical", engine=Bare())
     check("... and the preset row needs no big-coder engine",
-          bare_medical["model"] == "medgemma:27b"
+          bare_medical["model"] == "medgemma2:26b"
           and bare_medical["num_ctx"] == 32768)
     check("the big-coder module resolves medical too",
           B.mode_profile("medical").key == "medical"
@@ -210,15 +210,15 @@ def t_starting_medical_loads_the_preset_rows_own_window_and_mode():
                                      tasks=lambda: [], mode="medical", by="test")
     check("a Medical start is accepted", code == 200, (code, body))
     check("the load asked for the preset row's own mode, 32,768 window and its "
-          "measured 0 B spill allowance",
+          "measured 1.9 GB spill allowance",
           eng.loaded.get("mode") == "medical"
           and eng.loaded.get("num_ctx") == 32768
-          and eng.loaded.get("allow_spill") == 0, eng.loaded)
+          and eng.loaded.get("allow_spill") == round(2.0 * 1024 ** 3), eng.loaded)
     check("the announcement is the preset row's own card",
           eng.card_kw.get("mode") == "medical"
           and eng.card_kw.get("num_ctx") == 32768, eng.card_kw)
     check("the answer names medgemma, the mode and the window",
-          body.get("mode") == "medical" and body.get("model") == "medgemma:27b"
+          body.get("mode") == "medical" and body.get("model") == "medgemma2:26b"
           and body.get("num_ctx") == 32768, body)
     check("the message says medical, never coding",
           "medical" in body["message"].lower()
@@ -334,7 +334,7 @@ def t_no_preset_default_is_changed():
           and B.mode_profile("creative").model
           == "orcarouter/Qwen3.8-27B-Uncensored:q4_K_M"
           and gu.model
-          == "huihui_ai/qwen3-abliterated:30b-a3b-instruct-2507-q4_K_M"
+          == "orcarouter/Qwen4-35B-A3B-abliterated:mix-31g"
           and gu.mode != "creative"
           and B.mode_profile(gu.mode).model == gu.model
           and gu.id not in B.MODE_KEYS,

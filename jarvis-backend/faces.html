@@ -30,8 +30,8 @@ button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
 h1,h2{font-family:var(--mach);margin:0;text-wrap:balance}
 h1{font-size:clamp(28px,4vw,44px);font-weight:700;letter-spacing:-.01em;line-height:1.04}
 h2{font-size:15px;font-weight:600;letter-spacing:.02em}
-.lbl{font-family:var(--mach);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--dimmer)}
-.mono{font-family:var(--mono);font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.lbl{font-family:var(--mach);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--dimmer)}
+.mono{font-family:var(--mono);font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
 
 header{padding-block:44px 22px;border-bottom:1px solid var(--line)}
 .lede{color:var(--dim);max-width:74ch;margin-top:14px}
@@ -52,7 +52,7 @@ header{padding-block:44px 22px;border-bottom:1px solid var(--line)}
 .deck-row:last-child{border-bottom:0}
 .chips{display:flex;gap:4px;flex-wrap:wrap}
 .chip{padding:6px 11px;border:1px solid var(--line);background:var(--plate2);
-      font-family:var(--mono);font-size:11px;color:var(--dim);white-space:nowrap}
+      font-family:var(--mono);font-size:12px;color:var(--dim);white-space:nowrap}
 .chip[aria-pressed="true"]{border-color:var(--pick);color:var(--pick);background:#0d1f28}
 .chip .sw{display:inline-block;width:8px;height:8px;margin-right:6px;vertical-align:-1px}
 .spacer{flex:1}
@@ -66,12 +66,12 @@ header{padding-block:44px 22px;border-bottom:1px solid var(--line)}
 /* palette */
 .pal{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;padding:10px 14px 14px}
 .pal .fam{display:grid;grid-template-rows:auto repeat(5,1fr);gap:3px}
-.pal .fam .fn{font-family:var(--mono);font-size:9px;color:var(--dimmer);
+.pal .fam .fn{font-family:var(--mono);font-size:12px;color:var(--dimmer);
               text-align:center;letter-spacing:.04em;margin-bottom:2px}
 .sw-btn{height:26px;border:1px solid rgba(255,255,255,.09);position:relative;padding:0}
 .sw-btn.on{border-color:#fff;box-shadow:0 0 0 1px #fff inset}
 .sw-btn .tick{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-              font-family:var(--mono);font-size:10px;color:#000;text-shadow:0 0 3px #fff}
+              font-family:var(--mono);font-size:12px;color:#000;text-shadow:0 0 3px #fff}
 .sw-btn.on .tick{display:flex}
 @media(max-width:720px){ .pal{grid-template-columns:repeat(5,1fr)} .sw-btn{height:30px} }
 
@@ -96,27 +96,29 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;
    would be cut off: draw it inside the picture instead. */
 .card canvas:focus-visible{outline:2px solid var(--pick);outline-offset:-3px}
 .card:focus-within{border-color:var(--line-hot)}
+.more-faces{display:flex;justify-content:center;margin-top:12px}
+.more-faces[hidden]{display:none}
 .meta{position:absolute;left:0;right:0;bottom:0;padding:7px 10px 9px;
       background:linear-gradient(180deg,transparent,rgba(0,0,0,.92) 40%);
       display:flex;flex-direction:column;gap:5px}
 .meta .top{display:flex;align-items:baseline;gap:7px}
-.nm{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.nm{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .tag{margin-left:auto;font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;
      border:1px solid currentColor;padding:1px 5px;opacity:.7}
 .sp{display:flex;align-items:center;gap:7px;color:var(--pick)}
-.sp .v{font-family:var(--mono);font-size:9.5px;color:rgba(255,255,255,.75);
+.sp .v{font-family:var(--mono);font-size:12px;color:rgba(255,255,255,.75);
        min-width:36px;text-align:right}
-.fps{position:absolute;top:7px;right:9px;font-family:var(--mono);font-size:9px;
+.fps{position:absolute;top:7px;right:9px;font-family:var(--mono);font-size:12px;
      color:rgba(255,255,255,.35)}
 
 /* ---------- export ---------- */
 .export{margin-top:26px;border:1px solid var(--line);background:var(--plate)}
 .export .hd{display:flex;gap:12px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 pre{margin:0;padding:14px;overflow:auto;max-height:340px;font-family:var(--mono);
-    font-size:11px;line-height:1.5;color:var(--dim);background:#06090d}
+    font-size:12px;line-height:1.5;color:var(--dim);background:#06090d}
 .tabs2{display:flex;gap:2px}
 .tabs2 button{padding:5px 10px;border:1px solid var(--line);background:var(--plate2);
-  font-family:var(--mono);font-size:10px;color:var(--dim)}
+  font-family:var(--mono);font-size:12px;color:var(--dim)}
 .tabs2 button[aria-pressed="true"]{border-color:var(--pick);color:var(--pick)}
 /* ---------- solo ---------- */
 #solo{position:fixed;inset:0;z-index:80;background:#000;display:flex;flex-direction:column}
@@ -129,12 +131,12 @@ footer{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);
        color:var(--dimmer);font-size:12px}
 /* ---------- picking a face, for a beginner (play test F1, 2026-09-28) ---------- */
 .skip{display:inline-block;margin-bottom:12px;padding:6px 11px;border:1px solid var(--line-hot);
-      color:var(--pick);font-family:var(--mono);font-size:11px;text-decoration:none}
+      color:var(--pick);font-family:var(--mono);font-size:12px;text-decoration:none}
 .solo-line{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap;
-           font-family:var(--mono);font-size:11px;color:var(--dim)}
+           font-family:var(--mono);font-size:12px;color:var(--dim)}
 .solo-line[hidden]{display:none}
 details.dev{margin-top:26px;color:var(--dimmer);font-size:12px}
-details.dev summary{cursor:pointer;font-family:var(--mono);font-size:11px;color:var(--dim)}
+details.dev summary{cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--dim)}
 /* ---------- display mode: the Widget, the HUD and the floating face --------
    These two rules MUST stay here, in the page's own <style>, and must not be
    built at run time by bootDisplay(). The app's CSP is rewritten by Tauri, which
@@ -147,8 +149,10 @@ details.dev summary{cursor:pointer;font-family:var(--mono);font-size:11px;color:
    html.display-mode so the editor, which sizes its tiles from `.card canvas`
    above, is not touched. */
 html.display-mode, html.display-mode body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}
-html.display-mode #display-canvas{display:block;width:100%;height:100%}
+html.display-mode #display-canvas{display:block;width:100%;height:100%;object-fit:contain}
+#face-crew{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 </style>
+<link rel="stylesheet" href="face-studio.css">
 
 <div class="wrap">
 <header>
@@ -157,8 +161,26 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
   <a class="skip" href="#grid" id="skip-to-faces">Skip to the faces</a>
   <div class="lbl"><span id="face-n">24</span> faces · 50 colours · 12 patterns</div>
   <h1>Choose Atlas's face</h1>
-  <p class="lede">Click a face to see it large, then press <b>Use this face</b>. It is saved at once, and <b>Undo</b> puts the old one back. A chosen face is worn by the widget's open panel and the HUD window on this PC, and by the phone. To change the colour and pattern Atlas shows for each thing it is doing, open <b>Fine-tune</b>; press <b>Save</b> after changing those.</p>
+  <p class="lede">Pick a face, dress it, give it a place and say how free it is to move. The picture on the left is live. Every change is saved at once. A face is worn by the widget's open panel and the HUD window on this PC, and by the phone.</p>
 </header>
+
+<div class="studio">
+<aside class="studio-see" aria-label="How it looks now">
+  <iframe id="studio-preview" title="Atlas's face, as it looks now"></iframe>
+  <div class="studio-name" id="studio-name"></div>
+  <div class="studio-why" id="studio-why" role="status"></div>
+  <div class="studio-ask" id="studio-ask" hidden>
+    <span id="studio-question"></span>
+    <div class="chips"><button class="chip" id="studio-yes" type="button">Yes, change it</button><button class="chip" id="studio-no" type="button">No, leave it</button></div>
+  </div>
+  <div class="chips" id="studio-states" role="group" aria-label="See it as"></div>
+  <div class="chips"><button class="chip" id="studio-trick" type="button">Do a trick</button></div>
+</aside>
+<div>
+<div class="studio-tabs" id="studio-tabs" role="tablist" aria-label="Face studio"></div>
+<div id="studio-panels">
+<div class="studio-panel" id="studio-face">
+<p>Click a face to see it large, then press <b>Use this face</b>. <b>Undo</b> puts the old one back. To change the colour and pattern Atlas shows for each thing it is doing, open <b>Fine-tune</b> and press <b>Save</b> after.</p>
 
 <details class="fine" id="fine-tune">
 <summary>Fine-tune <span>colours, patterns, quality and speed</span></summary>
@@ -205,7 +227,7 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
     <span class="mono" id="save-state" style="margin-left:10px;color:var(--dim)">—</span>
   </div>
   <div class="row" style="padding-top:0">
-    <span class="mono" style="color:var(--dimmer);font-size:11px">
+    <span class="mono" style="color:var(--dimmer);font-size:12px">
       Colours and patterns apply here — the tray icon follows them.
     </span>
     <span class="mono" id="scheme-read"></span>
@@ -217,6 +239,19 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
 </details>
 
 <div class="grid" id="grid"></div>
+<!-- "More faces" (the owner's pick of 2026-12-12): the faces the spec puts
+     away (faces[].archived) wait behind this one button, never removed. -->
+<div class="more-faces" id="more-faces-row" hidden>
+  <button class="chip" id="more-faces" type="button" aria-pressed="false"></button>
+</div>
+</div>
+</div>
+<div class="studio-bar" id="studio-bar" hidden>
+  <span id="studio-said" role="status"></span><span class="spacer"></span>
+  <button class="chip" id="studio-undo" type="button" hidden>Undo</button>
+</div>
+</div>
+</div>
 
 <div id="solo" hidden role="dialog" aria-modal="true" aria-labelledby="solo-name">
   <div class="solo-top">
@@ -262,7 +297,7 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
   <pre id="exout">—</pre>
 </div>
 
-<footer>Most faces are hand-written Canvas 2D; Nucleus, Membrane, Tokamak, the four animals and the robot are drawn by the graphics card through WebGL 2, and fall back to Canvas 2D when WebGL is missing or the card cannot keep up. No three.js, nothing fetched at runtime. Speed ranges differ per face because nine of these integrate their state every frame and cannot simply be handed a faster clock; those are sub-stepped instead.</footer>
+<footer>Most faces are hand-written Canvas 2D; Nucleus, Membrane, Tokamak, the eight animals and the robot are drawn by the graphics card through WebGL 2, and fall back to Canvas 2D when WebGL is missing or the card cannot keep up. No three.js, nothing fetched at runtime. Speed ranges differ per face because nine of these integrate their state every frame and cannot simply be handed a faster clock; those are sub-stepped instead.</footer>
 </details>
 </div>
 
@@ -273,10 +308,16 @@ html.display-mode #display-canvas{display:block;width:100%;height:100%}
 <script src="critter-otter.js"></script>
 <script src="critter-monkey.js"></script>
 <script src="critter-robot.js"></script>
+<script src="critter-cubs.js"></script>
+<script src="critter-council.js"></script>
+<script src="critter-music.js"></script>
 <script src="critters-gen.js"></script>
+<script src="critters-council-gen.js"></script>
 <script src="lipsync.js"></script>
 <script src="sky.js"></script>
 <script src="season.js"></script>
+<script src="face-scene.js"></script>
+<script src="critters-wear-gen.js"></script>
 <script>
 "use strict";
 // The spec is loaded from `faces-spec.js`, generated from
@@ -312,7 +353,11 @@ const DISPLAY_MODE = new URLSearchParams(location.search).get("mode") === "displ
  * `makeSurface`): an opaque context would flatten every see-through pixel to
  * black however carefully it was drawn.
  */
-const CLEAR_BG = DISPLAY_MODE && new URLSearchParams(location.search).get("clear") === "1";
+const FLOATING = DISPLAY_MODE && new URLSearchParams(location.search).get("clear") === "1";
+// The same while the face walks about its window (a message, below).
+let CLEAR_BG = FLOATING;
+// Fed by the window around it, which may let it out of its box later.
+const CAN_ROAM = DISPLAY_MODE && new URLSearchParams(location.search).get("feed") === "parent";
 
 /* ============================ shared maths ============================ */
 const STATES = ["idle","listening","thinking","speaking"];
@@ -625,7 +670,7 @@ const GPU = (() => {
   let par = null, tq = null, gen = 0, lostCount = 0;
   // When a program last finished building, so the watchdog can ignore the
   // frame (or two) that paid for it.
-  let builtAt = -1e9;
+  let builtAt = -1e9, maxPx = 0;
   // Per-surface timing records: pending timer queries, or one fence.
   const timing = new WeakMap();
   let timingNow = null;
@@ -837,6 +882,10 @@ const GPU = (() => {
     get timer(){ return tq ? "query" : gl && typeof gl.fenceSync === "function" ? "fence" : "none"; },
     get parallel(){ return !!par; },
     begin, end, poll,
+    /** How a program stands, asking for nothing: "ready", "building", "failed" or "" (never asked for). */
+    built(key){ const r = progs.get(key); return !progs.has(key) ? "" : !r ? "failed" : r.building ? "building" : "ready"; },
+    /** The widest picture this card can draw, 0 until there is a context. */
+    get maxPx(){ return gl ? (maxPx || (maxPx = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), ...gl.getParameter(gl.MAX_VIEWPORT_DIMS)))) : 0; },
     /* Render one full-screen pass and hand back the canvas to blit.
        set(gl, loc) uploads whatever uniforms the shader declares. */
     pass(key, fs, w, h, set){
@@ -1442,10 +1491,345 @@ let FACE_OPTS_READS = 0;
  * The owner's switches, shared with the phone and kept on the PC ("Animal
  * options"), as this computer keeps them (animal-shared.js) - read at the
  * end of this file together with Still. The defaults are the PC's. */
-const FACE_ANIMAL = { nods: true, focus_buddy: true, acks: true, petting: true, cute_moments: true, seasonal: false };
+const FACE_ANIMAL = { nods: true, focus_buddy: true, acks: true, petting: true, cute_moments: true, seasonal: false, dozing: false };
+/** "Doze in quiet hours" (the owner's pick of 2026-12-12): while the PC says
+ *  the face is dozing (FACE_ANIMAL.dozing - the switch on and the PC's clock
+ *  inside its quiet hours), a resting face shows standby: the animals fall
+ *  asleep with their Zs, the other faces dim. Any other state shows as it is,
+ *  so it wakes the moment anything happens; a focus session's buddy stays
+ *  awake. The same rule as animal-shared.js dozeState and the phone's
+ *  RestingFace.dozing. */
+function restShown(state){
+  const s = dozeShown(state);
+  return hangNap(s, performance.now() / 1000) ? "standby" : s;
+}
+function dozeShown(state){
+  return state === "idle" && FACE_ANIMAL.dozing && !LIVE_FOCUS ? "standby" : state;
+}
 function applyFaceAnimal(values){
   const v = values && typeof values === "object" ? values : {};
   for(const k of Object.keys(FACE_ANIMAL)) if(typeof v[k] === "boolean") FACE_ANIMAL[k] = v[k];
+  applyFaceExtras(v.extras);
+}
+/* WHAT IT WEARS, WHERE IT IS (the owner, 2026-12-22; jarvis_face_extras.py).
+ * The PC's own answer, kept with the switches above: every option (`v`), what
+ * shows now (`now`: the place and the thing worn, "Let Atlas choose" already
+ * worked out), the holidays of the coming year by date (`coming`) and the last
+ * trick asked for. Null until heard: the face alone, as before. */
+let FACE_EXTRAS = null;
+// The tap or "do a trick" being played: the n-th, and when it began; `pick` is
+// one asked for by name ("take a bow"), or -1 for the next in turn.
+const FACE_TRICK = { n: 0, at: -1e9, heard: null, pick: -1 };
+function faceTrick(pick){ FACE_TRICK.pick = Number.isInteger(pick) && pick >= 0 ? pick : -1; FACE_TRICK.n++; FACE_TRICK.at = performance.now() / 1000; }
+function applyFaceExtras(x){
+  FACE_EXTRAS = x && typeof x === "object" && x.v && x.now ? x : null;
+  const t = FACE_EXTRAS && FACE_EXTRAS.trick;
+  if(!t || typeof t.n !== "number") return;
+  // One asked for in chat: played once, and never an old one on opening.
+  if(FACE_TRICK.heard !== null && t.n !== FACE_TRICK.heard && Math.abs(Date.now() / 1000 - t.at) < 20) faceTrick(t.move);
+  FACE_TRICK.heard = t.n;
+}
+/** A date as the PC writes it, on this computer's own clock. */
+function ymd(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+/** What THIS animal shows now: {place, item, hol} - "" for none. */
+function faceLook(id){
+  const x = FACE_EXTRAS;
+  if(!x || typeof JarvisScene === "undefined") return { place: "", item: "", hol: "" };
+  const H = JarvisScene.H, h = (x.coming || {})[ymd(new Date())] || "", hol = H[h] ? h : "";
+  const place = x.now.place === "home" ? JarvisScene.HOME[id] : x.now.place;
+  let item = x.now.item === "own" ? (typeof JARVIS_WEAR !== "undefined" ? JARVIS_WEAR.own[id] : "") : x.now.item;
+  // (A serious character wears a wreath where an animal gets a paper hat,
+  // unless the owner picked the hat.)
+  const quiet = (i) => i === "party" && x.v.item !== "party" && councilTint(id, "leafcrown") ? "leafcrown" : i;
+  // A holiday dresses it, unless the owner picked something to wear: then
+  // that keeps its shape and takes the holiday's colours.
+  if(hol && (x.v.item === "none" || x.v.item === "atlas")) item = H[hol].wear;
+  return { place: JarvisScene.P[place] ? place : "", item: item && item !== "none" ? quiet(item) : "", hol };
+}
+/* THE FIFTEEN CHARACTERS (critter-council.js; the owner, 2026-12-24).
+ *
+ * Each has two drawings (critters-council-gen.js). The full one is this
+ * computer's; the small one is the phone's, and here the stand-in: on screen
+ * while the full one is being built, at Lower, on the grid's little cards,
+ * and for good if this card cannot build the full one. Ultra is the full one
+ * with a few lines swapped (gen_critters.py ULTRA).
+ *
+ * Two of the PC's options are theirs alone: the orb (off unless switched on)
+ * and, for the seven people, a skin tone. */
+const COUNCIL_SRC = new Map();
+function councilSource(id, kind){
+  const C = typeof JARVIS_COUNCIL === "undefined" ? null : JARVIS_COUNCIL, key = "council:" + id + ":" + kind;
+  if(!C || !C.small[id]) return null;
+  if(!COUNCIL_SRC.has(key)){
+    let t = kind === "small" ? C.small[id] : C.full[id];
+    if(kind === "ultra") for(const [a, b] of C.ultra) t = t.replace(a, () => b);
+    COUNCIL_SRC.set(key, kind === "small" ? t : C.head + t + C.main);
+  }
+  return [key, COUNCIL_SRC.get(key)];
+}
+/** Which drawings to try for this surface, best first; the last is always the small one. */
+function councilKinds(id, level, big){
+  if(!big || level === "low") return ["small"];
+  const at = (k) => GPU.built("council:" + id + ":" + k);
+  if(level === "ultra" && at("ultra") !== "failed") return at("full") === "ready" ? ["ultra", "full"] : ["ultra", "small"];
+  return at("full") === "failed" ? ["small"] : ["full", "small"];
+}
+/** The quiet colours a serious character wears a thing in, [dark, light], or null. */
+function councilTint(id, item){
+  const c = typeof JARVIS_WEAR === "undefined" ? null : JARVIS_WEAR.council;
+  return (c && c.tint[id] && c.tint[id][item]) || null;
+}
+/* Skin: "5w" (jarvis_face_extras.py: ten depths, each warm, neutral or cool)
+ * as the drawing's numbers. The light in the drawing brightens a surface,
+ * light ones most, so the lightest is given under half of its swatch and the
+ * deepest all of it (set by eye on five faces). Lips follow the tone, redder
+ * and deeper; palms are paler, most of all on deep skin. */
+const SKIN_TONES = ["#f3d8c6", "#ecc6ac", "#e2b190", "#d39b76", "#bd825d", "#a26b49", "#855439", "#69402b", "#4e2f21", "#382219"];
+const SKIN_UNDER = { w: [1.03, 1.0, .91], n: [1, 1, 1], c: [1.0, .955, 1.07] };
+function skinUniforms(own, tone){
+  const lin = (v) => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4), n = parseInt(tone, 10), under = SKIN_UNDER[String(tone).slice(-1)];
+  let skin = own.skin, lip = own.lip;
+  const picked = n >= 1 && n <= 10 && under;
+  if(picked){
+    const c = [1, 3, 5].map((i, j) => Math.min(255, Math.round(parseInt(SKIN_TONES[n - 1].slice(i, i + 2), 16) * under[j])) / 255);
+    skin = c.map((v, i) => lin(v) * (.46 + .56 * (n - 1) / 9) * (n < 4 ? [1.04, .97, .88][i] : 1));
+  }
+  const d = Math.max(0, Math.min(1, 1 - skin[0] / .5));
+  if(picked) lip = [skin[0] * (.80 + .22 * d) + .035, skin[1] * (.52 + .10 * d) + .006, skin[2] * (.62 + .22 * d) + .010];
+  return { uSkin: skin, uLip: lip, uPalmSkin: skin.map((v, i) => v + ([.42, .215, .150][i] - v) * (.10 + .42 * d)) };
+}
+/** Whether the surface being drawn is one that shows clothes: the face on its
+ *  own, not the twenty cards of the grid (each is a second picture to trace). */
+function wearsHere(s){ return DISPLAY_MODE || (typeof SOLO !== "undefined" && s === SOLO); }
+// Behind an animal: its place, then the holiday's garland. Moving things stop
+// where they are - and the holiday steps aside - for an approval, an error or
+// a serious moment; Still and reduced motion hold them too.
+function paintPlace(s, g, w, h, state){
+  // `lookAs`: one of the Face studio's small pictures, always dressed so.
+  const now = performance.now() / 1000, as = s.lookAs, L = as || faceLook(s.theme.id);
+  // A place nobody picked (it follows the day, or Atlas chose it) is for the face
+  // itself: the grid's cards stay plain, as the phone's do - and two dozen
+  // painted places are not kept in memory for them.
+  const spot = as || wearsHere(s) || !FACE_EXTRAS || FACE_EXTRAS.v.place !== "atlas" ? L.place : "";
+  const m = s.placeMem || (s.placeMem = { id: spot, r: spot ? 1 : 0, hol: as ? as.hol : "", hr: as && as.hol ? 1 : 0, clock: as ? 4 : now % 1e4, at: now,
+                                          worn: as ? as.item : "", wr: as && as.item ? 1 : 0 });
+  const dt = Math.min(0.25, Math.max(0, now - m.at)); m.at = now;
+  const grave = state === "approval" || state === "error" || faceSerious();
+  if(!(grave || FACE_STILL || CALM.matches || (FACE_EXTRAS && FACE_EXTRAS.v.place_moves === false))) m.clock += dt;
+  // One place fades out before the next fades in; the same for what is worn.
+  const step = (id, r, want, sec) => id !== want ? (r - dt / sec > 0 && id ? [id, r - dt / sec] : [want, 0]) : [id, want ? Math.min(1, r + dt / sec) : 0];
+  [m.id, m.r] = step(m.id, m.r, spot, 0.35);
+  [m.worn, m.wr] = step(m.worn, m.wr, as || wearsHere(s) ? L.item : "", 0.3);
+  if(m.hol !== L.hol){ m.hol = L.hol || m.hol; }
+  m.hr = L.hol && !grave ? Math.min(1, m.hr + dt / 0.8) : Math.max(0, m.hr - dt / 0.8);
+  s.view.wear = m.worn && m.wr > 0.01 ? { item: m.worn, r: m.wr, hol: L.hol, mem: m } : null;
+  if(!as) window.__faceLook = { place: m.id, item: m.worn, hol: L.hol, r: m.r, hr: m.hr, clock: m.clock };
+  // The floating face's own window shows the desktop, so no place there.
+  if(CLEAR_BG || typeof JarvisScene === "undefined") return;
+  const square = (k, a, draw) => { g.save(); g.globalAlpha = a; g.translate((w - k) / 2, (h - k) / 2); draw(k); g.restore(); };
+  if(m.id && m.r > 0){
+    const live = typeof JarvisSky !== "undefined" ? JarvisSky.liveInput(SKY_DOC, Date.now()) : null;
+    square(Math.max(w, h), m.r, (k) => {
+      JarvisScene.place(g, m.id, k, m.clock);
+      if(live) JarvisScene.sky(g, m.id, placeSky(live), k, m.clock);
+    });
+    SKY_UNDER = true;
+  }
+  if(m.hol && m.hr > 0){ square(Math.min(w, h), m.hr, (k) => JarvisScene.theme(g, m.hol, k, m.clock)); SKY_UNDER = true; }
+}
+/** The owner's own weather and hour, for a place that has a sky. */
+function placeSky(live){
+  const wx = live.weather || {}, hr = new Date().getHours();
+  return { weather: wx.snow >= 0.2 ? "snow" : wx.rain >= 0.2 ? "rain" : live.weather && wx.cloud < 0.35 ? "sun" : "",
+           hour: hr >= 21 || hr < 6 ? "night" : hr >= 17 ? "evening" : "daytime" };
+}
+// In front of it: what a holiday stands in the corners, a few drops or sparks
+// of a trick - dimmed with the face.
+function paintFront(s, g, w, h, state){
+  const m = s.placeMem;
+  if(!m || CLEAR_BG || typeof JarvisScene === "undefined") return;
+  const k = Math.min(w, h), v = s.view;
+  g.save(); g.globalAlpha = FACE_DIM; g.translate((w - k) / 2, (h - k) / 2);
+  if(m.id && m.r > 0.99){
+    const live = typeof JarvisSky !== "undefined" ? JarvisSky.liveInput(SKY_DOC, Date.now()) : null;
+    if(live) JarvisScene.sky(g, m.id, placeSky(live), k, m.clock, true);
+  }
+  if(v.point && state !== "approval" && state !== "error" && !FACE_STILL && !CALM.matches)
+    JarvisScene.over(g, s.theme.id, v.trick, { head: v.point }, k, performance.now() / 1000 % 1e4);
+  g.globalAlpha = FACE_DIM * m.hr;
+  if(m.hol && m.hr > 0) JarvisScene.theme(g, m.hol, k, m.clock, true);
+  g.restore();
+}
+/* LITTLE HELPERS, HANGING OUT AND "WATCH WITH ME" (the owner, 2026-12-22),
+ * in display mode only. The drawing is face-scene.js's, the phone's too.
+ *
+ * WATCH: what the window around this frame says about screen watching
+ * ("watching", "paused", "ended"), never what is on the screen - it is not
+ * told. The orb becomes a lens, wide open for the moment it answers a
+ * question; paused, the animal turns its back; near the end it holds up a
+ * small clock. The plain sign (watch-badge.html) is there all the same.
+ *
+ * HELPERS: shown in front of the face while Atlas works, and in the floating
+ * window for as long as "Hang out on my screen" says so. Never during an
+ * approval, an error or a serious moment.
+ *
+ * MINI AGENTS (2026-12-24): while a job runs, one small character for each real
+ * mini agent, in the state the PC last said (jarvis-link.js faceAgents), and the
+ * little helpers stand aside. They stay up during an approval, held still: the
+ * one raising its hand is what the card is about. Never during an error or a
+ * serious moment. "Mini agents at work": Lively, Calm (no movement) or Off. */
+let FACE_AGENTS = null, FACE_WATCH = null, IDLE_FROM = performance.now() / 1000, HANG_AT = performance.now() / 1000;
+const LIFE = { t: 0, at: 0, k: 0, back: 0, open: 0, soon: 0, crew: 0, work: -1e9, hide: 0, el: null, was: "", mini: null, still: false };
+// "Movement: Gentle" - how much of "Alive at rest" (critter-pose.js) is left.
+const LIFE_GENTLE = 0.5;
+const fxv = (id) => FACE_EXTRAS ? FACE_EXTRAS.v[id] : undefined;
+/** The floating window, while it is there to keep the owner company. */
+const hanging = () => FLOATING && fxv("hang") === true;
+/** "When nothing happens: Naps" - after three quiet minutes, hanging out. */
+function hangNap(state, now){
+  if(state !== "idle" || POINTER_ON) IDLE_FROM = now;
+  if(!hanging()) return false;
+  if(fxv("hang_idle") === "small" && state === "idle" && !FACE_STILL && now - Math.max(HANG_AT, FACE_TRICK.at) > 55){ HANG_AT = now + 20 * Math.random(); faceTrick(); }
+  return fxv("hang_idle") === "nap" && now - IDLE_FROM > 180;
+}
+function lifeStep(s, state){
+  const now = performance.now() / 1000, dt = Math.min(0.25, Math.max(0, now - LIFE.at)); LIFE.at = now;
+  const grave = state === "approval" || state === "error" || faceSerious(), held = FACE_STILL || CALM.matches;
+  if(!held) LIFE.t += dt;
+  const to = (key, want, sec) => { const d = dt / sec; LIFE[key] += Math.max(-d, Math.min(d, want - LIFE[key])); };
+  const w = fxv("watch_face") !== false && FACE_WATCH ? FACE_WATCH : { state: "off" };
+  const on = w.state === "watching", paused = w.state === "paused";
+  to("k", (on || paused) && !grave ? 1 : 0, 0.5);
+  to("back", paused && !grave && !held ? 1 : 0, 0.6);
+  to("open", paused ? 0 : on && state === "thinking" ? 0.8 : 0.42, 0.35);
+  to("soon", on && w.ending && !grave ? 1 : 0, 0.4);
+  if(state === "thinking") LIFE.work = now;
+  const n = Math.max(0, Math.min(3, Number(fxv("helpers")) || 0)), who = fxv("hang_who");
+  const stay = hanging() && (who === "helper" || who === "both"), alone = hanging() && who === "helper";
+  // (Not on the bar's forty pixels: nobody could see them.)
+  const mini = FACE_AGENTS && FACE_AGENTS.length && fxv("agents") !== "off" && state !== "error" && !faceSerious() ? FACE_AGENTS : null;
+  // The mini agents fade out before a little helper comes back.
+  const want = !FACE_EXTRAS || innerWidth < 90 ? 0 : mini ? 1 : !LIFE.mini && !grave && (n > 0 && now - LIFE.work < 4 || stay) ? 1 : 0;
+  to("crew", want, 0.4);
+  if(mini) LIFE.mini = mini; else if(LIFE.crew <= 0.01) LIFE.mini = null;
+  LIFE.still = held || grave || fxv("agents") === "gentle";
+  to("hide", alone && !grave ? 1 : 0, 0.4);
+  LIFE.n = stay ? Math.max(1, n) : n;
+  LIFE.working = now - LIFE.work < 4;
+  LIFE.nap = !LIFE.working && state === "standby";
+  s.view.turn = Math.PI * LIFE.back * LIFE.back * (3 - 2 * LIFE.back);
+  window.__faceLife = { k: LIFE.k, back: LIFE.back, open: LIFE.open, soon: LIFE.soon, crew: LIFE.crew > 0 && !LIFE.mini ? LIFE.n : 0, hide: LIFE.hide, agents: LIFE.crew > 0 && LIFE.mini ? LIFE.mini.map((a) => a.state) : [], still: LIFE.still };
+}
+/** Over the face: the lens and the clock on its picture, the helpers on theirs. */
+function lifeDraw(s, g, w, h){
+  if(typeof JarvisScene === "undefined") return;
+  const k = Math.min(w, h), o = s.view.orb, a = (1 - LIFE.back * 2);
+  g.save(); g.translate((w - k) / 2, (h - k) / 2);
+  if(o && LIFE.k > 0.02 && a > 0){
+    const robot = s.theme.id === "robot";   // it has no orb: the light on its chest
+    // A character with its orb put away: the lens is up beside its head.
+    const q = o.length > 3 && o[3] < 0 ? [0.84, 0.20] : JarvisScene.project(s.theme.id, robot ? [0, -0.42, -0.3] : o, s.view.yaw, s.view.pitch, s.view.zoom || 1);
+    if(s.view.frame && o[3] >= 0){ const [z, y] = s.view.frame; q[0] = .5 + (q[0] - .5) * z; q[1] = .5 + (q[1] - .5 + y / 2) * z; }
+    JarvisScene.lens(g, q[0] * k, q[1] * k, k * 0.06, LIFE.k * a, LIFE.open, LIFE.t);
+  }
+  JarvisScene.minutes(g, k, LIFE.soon, LIFE.t);
+  g.restore();
+  if(LIFE.crew <= 0.01){ if(LIFE.was && LIFE.el){ LIFE.was = ""; LIFE.el.innerHTML = ""; } return; }
+  if(!LIFE.el){
+    LIFE.el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    LIFE.el.id = "face-crew"; LIFE.el.setAttribute("viewBox", "0 0 400 400"); LIFE.el.setAttribute("aria-hidden", "true");
+    document.body.appendChild(LIFE.el);
+  }
+  const day = Math.floor(Date.now() / 864e5) % 6;
+  if(LIFE.mini){
+    const next = JarvisScene.agents(LIFE.t, LIFE.mini, LIFE.still);
+    LIFE.el.setAttribute("viewBox", "0 0 400 400"); LIFE.el.style.opacity = LIFE.crew.toFixed(2);
+    // Held still, the same picture is not written into the page sixty times a second.
+    if(next !== LIFE.was) LIFE.el.innerHTML = LIFE.was = next;
+    return;
+  }
+  LIFE.was = JarvisScene.crew(LIFE.t, LIFE.n, JarvisScene.KINDS[fxv("helper_kind")] ? fxv("helper_kind") : "mix", LIFE.working, day, LIFE.nap);
+  // One helper out by itself is drawn twice as big: there is nothing else to see.
+  LIFE.el.setAttribute("viewBox", LIFE.hide > 0.5 && LIFE.n === 1 ? "25 200 200 200" : "0 0 400 400");
+  LIFE.el.innerHTML = LIFE.was; LIFE.el.style.opacity = LIFE.crew.toFixed(2);
+}
+// The end of a scarf, a bell, a pompom: a soft spring behind the head.
+function wearSway(m, U){
+  const now = performance.now() / 1000, at = U.uHeadR1.map((v, i) => v * 0.6 + U.uNeck[i]);
+  let q = m.sway;
+  if(!q || now - q.t > 0.5){ m.sway = { t: now, p: at.slice(), v: [0, 0, 0] }; return [0, 0, 0]; }
+  let dt = now - q.t; q.t = now;
+  for(; dt > 0; dt -= 0.012){
+    const e = Math.min(dt, 0.012);
+    for(let i = 0; i < 3; i++){ q.v[i] += ((at[i] - q.p[i]) * 120 - q.v[i] * 9) * e; q.p[i] += q.v[i] * e; }
+  }
+  return at.map((v, i) => Math.max(-0.07, Math.min(0.07, (q.p[i] - v) * 0.8)));
+}
+/* MOVING TO YOUR MUSIC (critter-music.js; the owner, 2026-12-24: on unless
+ * switched off). The beat comes from the window around this frame, which asks
+ * Rust (face-music.js, music.rs): a speed and the time of a beat, never sound.
+ * Only the one face on its own dances, never the grid's cards.
+ *
+ * It rests - and says so, so nothing goes on listening - while the switch is
+ * off, under Still and reduced motion, in a serious moment, for an approval or
+ * an error, asleep, and while a video is watched together: then the face
+ * watches the video. While Atlas is busy, or you are in a focus session, only a
+ * foot keeps time. */
+const MUSIC = { heard: null, video: false, told: false, toldAt: -1e9, at: 0, clock: null, moves: null, now: "" };
+const MUSIC_BUSY = new Set(["listening", "thinking", "speaking"]);
+function musicMay(id, st){
+  const M = typeof CritterPose !== "undefined" && CritterPose.music;
+  if(!M || !M.HOW[id] || !DISPLAY_MODE || fxv("music_pc") !== true) return false;
+  return !FACE_STILL && !CALM.matches && !faceSerious() && !FACE_WATCH && !MUSIC.video && (st === "idle" || MUSIC_BUSY.has(st));
+}
+/** One step for the face on show: `held` says something else is playing (a trick, a stroke, a reaction). */
+function musicStep(id, st, held, ready){
+  const M = typeof CritterPose !== "undefined" && CritterPose.music, now = performance.now() / 1000;
+  if(!M || !M.HOW[id]) return null;
+  const dt = Math.min(0.25, Math.max(0, now - MUSIC.at)), may = musicMay(id, st);
+  if(now - MUSIC.at > 1 || !MUSIC.moves || MUSIC.id !== id){ MUSIC.moves = M.REST; MUSIC.clock = MUSIC.clock || M.START; MUSIC.id = id; }
+  MUSIC.at = now;
+  if(DISPLAY_MODE && window.parent !== window && (may !== MUSIC.told || may && now - MUSIC.toldAt > 2)){
+    MUSIC.told = may; MUSIC.toldAt = now;
+    try { window.parent.postMessage({ type: "jarvis-face-music-want", on: may }, location.origin); } catch(e) { /* no window around it */ }
+  }
+  const s = MUSIC.moves, still = s.tap + s.play + s.dance < 0.001, late = { none: 0, little: 0.12, more: 0.24 }[fxv("music_late")] || 0;
+  const r = MUSIC.heard && { ...MUSIC.heard, at: MUSIC.heard.at + late };
+  const c = MUSIC.clock = M.clockStep(MUSIC.clock, r, now, dt, still), m = M.beat(c.b, c.bpm, c.e), gentle = fxv("movement") === "gentle";
+  let want = "";
+  if(may && c.on && !held){
+    const pick = fxv("music_do");
+    want = pick === "tap" || pick === "play" || pick === "dance" ? pick : M.choose(id, c.b, gentle ? Math.min(c.e, 0.3) : c.e);
+    if(st !== "idle" || FACE_MOMENTS.focusOn) want = "tap";
+    // An instrument is only taken up once it can be drawn (ready also builds it).
+    if(M.HOW[id].inst && !ready() && want === "play") want = "tap";
+  }
+  MUSIC.moves = M.movesStep(s, id, m, dt, want, may ? 0.6 : 0.35);
+  MUSIC.now = want;
+  const w = MUSIC.moves, k = Math.max(w.tap, w.play, w.dance);
+  if(DISPLAY_MODE) window.__faceMusic = { may, on: c.on, want, bpm: c.bpm, b: c.b, k };   // for tests
+  return { moves: w, m, k, size: gentle ? 0.6 : 1 };
+}
+/** The instrument `inst` over this character, as wearSource() has a hat; built when first asked about. */
+function bandSource(id, full){
+  const W = typeof JARVIS_WEAR === "undefined" ? null : JARVIS_WEAR, inst = CritterPose.music.HOW[id].inst, key = "band:" + id + (full ? ":full" : "");
+  if(!W || !W.council || !W.council.band || !W.council.band[inst]) return null;
+  if(!WEAR_SRC.has(key)) WEAR_SRC.set(key, W.head + (full ? JARVIS_COUNCIL.full[id] : W.base[id]) + W.council.fit[id] + W.council.band[inst][full ? 1 : 0] + W.council.bandTail + W.main);
+  return [key, WEAR_SRC.get(key)];
+}
+const WEAR_SRC = new Map();
+/** One animal's one item as a whole shader (gen_critters.py wear_whole).
+ *  `full`: over a character's full drawing, so its hands hide the item right. */
+function wearSource(id, item, full){
+  const W = typeof JARVIS_WEAR === "undefined" ? null : JARVIS_WEAR, key = "wear:" + id + ":" + item + (full ? ":full" : "");
+  if(!W || !W.base[id] || !W.item[item]) return null;
+  if(!WEAR_SRC.has(key)){
+    const c = W.council, base = full ? JARVIS_COUNCIL.full[id] : W.base[id];
+    WEAR_SRC.set(key, W.head + (c && c.fit[id]
+      ? base + (c.fit[id + "." + item] || c.fit[id]) + (c.item[item] || W.item[item]) + c.tail
+      : base + W.item[item] + W.tail) + W.main);
+  }
+  return [key, WEAR_SRC.get(key)];
 }
 /* What has just happened, told by the window around this frame
  * (face-moments.js relays the event stream: an event reaches that window's
@@ -1453,7 +1837,14 @@ function applyFaceAnimal(values){
  * the pose is handed "seconds since", as it asks. A fact's nod is never
  * relayed while App lock or "Hide memory lists and chat history" is on -
  * the sender holds it back (the owner's rule). */
-const FACE_MOMENTS = { factAt: 0, glowAt: 0, ringAt: 0, focusOn: false, focusEndDue: 0 };
+const FACE_MOMENTS = { factAt: 0, glowAt: 0, ringAt: 0, focusOn: false, focusEndDue: 0,
+  // A video watched together: the fifteen characters' reaction (CritterPose.watchTell's
+  // record), and whether the last nod (1) and glow (2) above were that video's - the
+  // animals' answer, which a character with a reaction of its own leaves out.
+  watch: null, ackVideo: 0,
+  // What you are talking about (jarvis_chat_react.py): a laugh, a cheer or a softer look,
+  // until its moment comes (CritterPose.chatStep). Then it is `watch` too.
+  chat: null };
 // The closest two of each may come (the pose's own lengths): a second one
 // sooner is dropped rather than restarting the first half way through.
 const ACK_NOD_GAP_S = 1.2, ACK_GLOW_GAP_S = 1.8;
@@ -1463,18 +1854,38 @@ const FOCUS_END_WAIT_S = 60;
 // The other twenty faces' answer to the same moments (2026-12-12): one soft
 // ring from the middle (drawMomentRing), no closer together than this.
 const MOMENT_RING_GAP_S = 1.2;
+const CHAT_KINDS = ["laugh", "cheer", "soft"];
+/** Each frame of a character's: whether the chat's moment has come. */
+function stepChat(st, now){
+  const d = FACE_MOMENTS.chat;
+  if(!d) return;
+  const todo = CritterPose.chatStep(d, st, now);
+  if(todo === "wait") return;
+  FACE_MOMENTS.chat = null;
+  if(todo === "play") FACE_MOMENTS.watch = CritterPose.watchTell(FACE_MOMENTS.watch, now, d.kind, d.level, true);
+}
 function faceMoment(m){
   if(!m || typeof m !== "object") return;
   const now = performance.now();
+  const CP = typeof CritterPose !== "undefined" && CritterPose.WATCH ? CritterPose : null;
+  if(m.kind === "watch-end"){ if(CP) FACE_MOMENTS.watch = CP.watchEnd(FACE_MOMENTS.watch, now / 1000); return; }
+  if(m.kind === "chat"){
+    if(CP && CHAT_KINDS.includes(m.chat)) FACE_MOMENTS.chat = { kind: m.chat, level: m.level, at: now / 1000, quiet: -1, seen: false };
+    return;
+  }
+  const video = !!CP && CP.WATCH.kinds.includes(m.watch);
+  if(video) FACE_MOMENTS.watch = CP.watchTell(FACE_MOMENTS.watch, now / 1000, m.watch, m.level);
+  const by = (bit) => { FACE_MOMENTS.ackVideo = video ? FACE_MOMENTS.ackVideo | bit : FACE_MOMENTS.ackVideo & ~bit; };
   const nod = () => {
-    if(!FACE_MOMENTS.factAt || (now - FACE_MOMENTS.factAt) / 1000 >= ACK_NOD_GAP_S) FACE_MOMENTS.factAt = now;
+    if(!FACE_MOMENTS.factAt || (now - FACE_MOMENTS.factAt) / 1000 >= ACK_NOD_GAP_S){ FACE_MOMENTS.factAt = now; by(1); }
   };
   const glow = () => {
-    if(!FACE_MOMENTS.glowAt || (now - FACE_MOMENTS.glowAt) / 1000 >= ACK_GLOW_GAP_S) FACE_MOMENTS.glowAt = now;
+    if(!FACE_MOMENTS.glowAt || (now - FACE_MOMENTS.glowAt) / 1000 >= ACK_GLOW_GAP_S){ FACE_MOMENTS.glowAt = now; by(2); }
   };
   if(m.kind === "fact" || m.kind === "glow" || m.kind === "cheer"){
     if(!FACE_MOMENTS.ringAt || (now - FACE_MOMENTS.ringAt) / 1000 >= MOMENT_RING_GAP_S) FACE_MOMENTS.ringAt = now;
   }
+  if(m.kind === "video"){ MUSIC.video = m.on === true; return; }
   if(m.kind === "fact"){
     nod();
   } else if(m.kind === "glow"){
@@ -1530,6 +1941,11 @@ function petMove(touch, e, cv){
   p.x = (e.clientX - r.left) / half - 1;
   p.lx = e.clientX; p.lt = now; p.movedAt = now;
   return pettingNow(touch, now);
+}
+/** The press just ended was a tap: a trick, when the owner has them on. */
+function tapTrick(touch){
+  const p = touch && touch.pet;
+  if(p && p.down && !p.moved && performance.now() - p.downAt < 350 && FACE_EXTRAS && FACE_EXTRAS.v.tricks !== false) faceTrick();
 }
 function petUp(touch){ if(touch && touch.pet) touch.pet.down = false; }
 // THE SKY BEHIND THE ANIMALS (the owner's decisions of 2026-09-28, both off
@@ -1719,7 +2135,8 @@ function critterFace(o){
               acksR: FACE_ANIMAL.acks ? 1 : 0, pettingR: FACE_ANIMAL.petting ? 1 : 0,
               cuteR: FACE_ANIMAL.cute_moments ? 1 : 0, focusR: FACE_MOMENTS.focusOn ? 1 : 0,
               heard: null, phrase: null, phraseOn: false, ahead: null, lookahead: false,
-              attR: attentionWant(st, now) ? 1 : 0,
+              attR: attentionWant(st, now) ? 1 : 0, orbR: fxv("orb") === true ? 1 : 0,
+              fullR: fxv("movement") === "gentle" ? 0 : 1,
               petR: 0, petX: 0, petDir: 0, focusEndAt: 0 };
         this.mem.set(VIEW, m);
       }
@@ -1777,6 +2194,7 @@ function critterFace(o){
         if((now * 1000 - FACE_MOMENTS.focusEndDue) / 1000 <= FOCUS_END_WAIT_S) m.focusEndAt = now;
         FACE_MOMENTS.focusEndDue = 0;
       }
+      stepChat(st, now);
       // The pauses in the owner's talking (the microphone) while listening,
       // and in Atlas's real voice (the lip-sync track's own level) while
       // speaking. Both the levels as heard, not the face's enveloped ones:
@@ -1803,6 +2221,11 @@ function critterFace(o){
       m.phrase = st === "speaking" && m.phraseOn && !m.lookahead
         ? CritterPose.pauseStep(m.phrase, dt, realVoiceNow() ? HUD.voiceRaw : 0, PZ.PHRASE_QUIET, PZ.PHRASE_GAP)
         : age(m.phrase);
+      // A character's orb: taken up and put away over a third of a second.
+      m.orbR = ramp(m.orbR, fxv("orb") === true, snap ? 1 : dt / 0.35);
+      // The owner's Movement (Full or Gentle), eased like every other option; an
+      // older PC has no such option, and that is Full.
+      m.fullR = ramp(m.fullR, fxv("movement") !== "gentle", stored);
       // Fewer idle happenings while Atlas is not being used.
       m.attR = ramp(m.attR, attentionWant(st, now) > 0, dt / ATTENTION_EASE_S);
       // Being stroked: in over PET_IN_S, out over PET_OUT_S; where the hand is
@@ -1841,10 +2264,26 @@ function critterFace(o){
         else { o.phraseEnd = m.phrase ? m.phrase.ago : 1e9; o.phraseN = m.phrase ? m.phrase.n : 0; }
       }
       o.attention = e(m.attR);
+      o.life = LIFE_GENTLE + (1 - LIFE_GENTLE) * e(m.fullR);
+      if(this.council){ o.orb = e(m.orbR); o.worn = VIEW.wear ? VIEW.wear.item : ""; }
+      // Moving to your music, on the one face on show.
+      m.music = this.council && DISPLAY_MODE
+        ? musicStep(this.id, m.st, !!(VIEW.trick || m.petR > 0 || VIEW.react), () => this.bandReady()) : null;
+      if(m.music) o.music = m.music.k;
       if(FACE_MOMENTS.factAt) o.ackNod = now - FACE_MOMENTS.factAt / 1000;
       if(FACE_MOMENTS.glowAt) o.ackGlow = now - FACE_MOMENTS.glowAt / 1000;
+      if(FACE_MOMENTS.watch){
+        // (An animal's answer to a video is the nod and the glow above; to a chat, its own.)
+        const r = CritterPose.watchStep(FACE_MOMENTS.watch, now);
+        if(this.council || r.chat) o.watch = CritterPose.watchNow(r, now);
+        if(this.council) o.ackVideo = FACE_MOMENTS.ackVideo;
+      }
       if(m.focusEndAt) o.focusEnd = now - m.focusEndAt;
       if(FACE_SWITCH){ o.goodbye = FACE_SWITCH.goodbye; o.hello = FACE_SWITCH.hello; }
+      // A trick: a tap on it, or "do a trick" - the next of its own, in turn.
+      const sp = this.species, ago = now - FACE_TRICK.at, k = sp && sp.tricks ? (FACE_TRICK.pick < 0 ? FACE_TRICK.n : FACE_TRICK.pick) % sp.tricks.length : -1;
+      VIEW.trick = k >= 0 && ago < sp.trickLens[k] ? [k, ago] : null;
+      if(VIEW.trick){ o.trick = VIEW.trick; o.cute_moments = 1; }
       return o;
     },
     look(m){
@@ -1874,8 +2313,16 @@ function critterFace(o){
       m.opts = o;
       // For tests: what display mode's one face was last handed.
       if(DISPLAY_MODE) window.__faceOpts = o;
-      return this.species.pose(st, m.prev, this.since(m, st), t, amp, this.look(m),
-                              { past: m.past }, o);
+      const P = this.species.pose(st, m.prev, this.since(m, st), t, amp, this.look(m),
+                                  { past: m.past }, o), u = m.music;
+      return u ? CritterPose.music.groove(this.id, P, u.moves, u.m, { turn: u.moves.turn, notch: u.moves.notch, size: u.size }) : P;
+    },
+    /** Can its instrument be drawn now? Asking has it built, ahead of its turn. */
+    bandReady(){
+      const src = typeof GPU !== "undefined" && !GPU.dead && bandSource(this.id, VIEW.drawnFull === true);
+      if(!src) return false;
+      if(GPU.built(src[0]) === "") GPU.pass(src[0], src[1], 8, 8, () => {});
+      return GPU.built(src[0]) === "ready";
     },
     // How long the face has been in its state, as the pose and the frame
     // pacer are told it. Idle: how long it has RESTED, which a face that
@@ -1893,28 +2340,39 @@ function critterFace(o){
     gpu(g, w, h, t, st, amp, P){
       if(typeof GPU === "undefined" || GPU.dead || !GPUOK || !P) return false;
       if(typeof JARVIS_CRITTERS === "undefined") return false;
+      // Ultra is drawn only by the fifteen, alone on their surface, and not
+      // while the card has just shown it cannot keep up (gpuTrip).
+      const big = this.council && wearsHere(VIEW.owner);
+      const level = typeof FacePace !== "undefined" ? FacePace.drawnLevel(QNAME, big, VIEW.ultraHeld || 0, performance.now()) : "high";
       // How many pixels a side it is traced at: the level's share of the
       // screen's pixels (GPUPX), times its supersample - 2x2 at Maximum,
       // capped at FacePace.MAX_PX - and then drawn into the w-pixel canvas
       // below with high-quality smoothing, which averages the extra samples
       // down. uPx follows rw, so the soft outline is one TRACED pixel wide.
-      const rw = typeof FacePace !== "undefined" ? FacePace.tracePx(w, GPUPX, QNAME)
-                                                  : Math.max(96, Math.min(w, GPUPX));
+      // A character in a small frame is traced larger and its middle cut out
+      // (councilFrame): `fz` closer in, `fy` further up.
+      const [fz, fy] = this.frame(), wide = Math.round(w * fz);
+      const rw = typeof FacePace !== "undefined" ? FacePace.tracePx(wide, Math.round(GPUPX * fz), level, GPU.maxPx)
+                                                  : Math.max(96, Math.min(wide, GPUPX));
+      const blit = (pic) => fz === 1 ? g.drawImage(pic, 0, 0, w, h)
+        : g.drawImage(pic, rw / 2 * (1 - 1 / fz), rw / 2 * (1 - 1 / fz - fy), rw / fz, rw / fz, 0, 0, w, h);
       // For the readout under the full-size face (solo-read): traced / drawn.
       // One object per view, reused - not a new one every frame.
       const tr = VIEW.trace || (VIEW.trace = { px: 0, of: 0 });
-      tr.px = rw; tr.of = w;
+      tr.px = rw; tr.of = wide;
       // FACE_MOUTH: the mouth track of the voice being heard, or null (shut)
       // - see LIP-SYNC. The pose scales it by how much it is speaking.
-      const U = this.species.uniforms(P, FACE_MOUTH);
+      const U = big && this.species.fullUniforms ? this.species.fullUniforms(P, FACE_MOUTH) : this.species.uniforms(P, FACE_MOUTH);
+      if(this.skin) Object.assign(U, skinUniforms(this.skin, fxv("skin_" + this.id)));
+      VIEW.orb = U.uOrb;
       // The robot has no mouth: the same mouth track makes its eyes pulse
       // (its uniforms' uEyes2.w), so what it was handed is recorded the same.
       if(U.uMouth) window.__faceVoice.lastMouth = Array.from(U.uMouth);
       else if(this.species.mouth) window.__faceVoice.lastMouth = Array.from(this.species.mouth(P, FACE_MOUTH));
       const p = this.st[st];
       const bg = parseCol(this.swatch[0]), hot = parseCol(p.hot), cool = parseCol(p.glow);
-      if(!JARVIS_CRITTERS[this.id]) return false;
-      const out = GPU.pass(this.id, JARVIS_CRITTERS[this.id], rw, rw, (G, L) => {
+      if(!this.council && !JARVIS_CRITTERS[this.id]) return false;
+      const set = (G, L) => {
         for(const k in U){
           const v = U[k], l = L[k];
           if(!l) continue;
@@ -1932,7 +2390,7 @@ function critterFace(o){
         // all, so its uncovered part is left see-through for the same reason -
         // that is what lets the desktop show through the window.
         if(L.uSeeThrough) G.uniform1f(L.uSeeThrough, (SKY_UNDER || CLEAR_BG) ? 1 : 0);
-        G.uniform1f(L.uYaw, VIEW.yaw);
+        G.uniform1f(L.uYaw, VIEW.yaw + (VIEW.turn || 0));
         G.uniform1f(L.uPit, VIEW.pitch);
         G.uniform1f(L.uZoom, VIEW.zoom || 1);
         // Wrapped: PHASE grows for as long as the window is open, and a
@@ -1948,15 +2406,64 @@ function critterFace(o){
         // frame_rate.animals.no_shadow_below_px): measured on the face's own
         // device pixels, w, not the traced ones.
         if(L.uNoShadow) G.uniform1f(L.uNoShadow,
-          typeof FacePace !== "undefined" && FacePace.noShadow(w, QNAME) ? 1 : 0);
-      });
+          typeof FacePace !== "undefined" && FacePace.noShadow(wide, QNAME) ? 1 : 0);
+      };
+      let out = null, drawn = "";
+      if(!this.council) out = GPU.pass(this.id, JARVIS_CRITTERS[this.id], rw, rw, set);
+      else for(const kind of councilKinds(this.id, level, big)){
+        const c = councilSource(this.id, kind);
+        if(c && (out = GPU.pass(c[0], c[1], rw, rw, set))){ drawn = kind; break; }
+      }
+      VIEW.ultra = drawn === "ultra"; VIEW.drawnFull = drawn === "full" || drawn === "ultra";
+      if(DISPLAY_MODE) window.__faceDrawn = drawn || this.id;   // for tests
       if(!out) return false;
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-      g.drawImage(out, 0, 0, w, h);
+      blit(out);
+      // What it wears: a picture of its own over the first, with the same
+      // pose, camera and light (critters/wear/).
+      const wear = VIEW.wear, src = wear && wearSource(this.id, wear.item, drawn === "full" || drawn === "ultra");
+      if(src){
+        const quiet = councilTint(this.id, wear.item);   // its own thing keeps its own colours on a holiday
+        const hol = quiet && JARVIS_WEAR.own[this.id] === wear.item ? { a: quiet[0], b: quiet[1] }
+          : wear.hol && JarvisScene.H[wear.hol] || quiet && { a: quiet[0], b: quiet[1] }, tint = (c) => { const q = parseCol(c); return [q[0]/255, q[1]/255, q[2]/255]; };
+        const sway = wearSway(wear.mem, U);
+        const worn = GPU.pass(src[0], src[1], rw, rw, (G, L) => {
+          set(G, L);
+          if(L.uSeeThrough) G.uniform1f(L.uSeeThrough, 1);
+          G.uniform1f(L.uWear, wear.r * wear.r * (3 - 2 * wear.r));
+          if(L.uSway) G.uniform3f(L.uSway, sway[0], sway[1], sway[2]);
+          G.uniform1f(L.uTint, hol ? 1 : 0);
+          if(hol){ G.uniform3f(L.uTintA, ...tint(hol.a)); G.uniform3f(L.uTintB, ...tint(hol.b)); }
+        });
+        if(worn) blit(worn);
+        window.__faceWorn = worn ? src[0] : null;
+      }
+      // What it plays, over all of it the same way; it takes its place from the hands.
+      const mm = this.mem.get(VIEW), play = mm && mm.music ? mm.music.moves.play : 0;
+      const band = play > 0.35 && CritterPose.music.HOW[this.id].inst ? bandSource(this.id, VIEW.drawnFull) : null;
+      if(band && GPU.built(band[0]) === "ready"){
+        const shown = GPU.pass(band[0], band[1], rw, rw, (G, L) => {
+          set(G, L);
+          if(L.uSeeThrough) G.uniform1f(L.uSeeThrough, 1);
+          const k = Math.min(1, (play - 0.35) / 0.4);
+          G.uniform1f(L.uWear, k * k * (3 - 2 * k)); G.uniform1f(L.uTint, 0);
+        });
+        if(shown) blit(shown);
+        window.__faceBand = shown ? band[0] : null;
+      } else window.__faceBand = null;
       return true;
     },
+    // How close the frame is: only the characters come closer, when small.
+    frame(){
+      const s = VIEW.owner;
+      return this.council && s && s.css && CritterPose.councilFrame ? CritterPose.councilFrame(s.css) : [1, 0];
+    },
     draw(g, w, h, t, st, amp){
-      const P = this.pose(t, st, amp);
+      const P = this.pose(t, st, amp), [fz, fy] = this.frame();
+      VIEW.frame = [fz, fy];
+      VIEW.orb = null;
+      const at = this.species && this.species.point;
+      VIEW.point = P && at ? (x, y, z) => { const q = at(P, [x, y, z], { yaw: VIEW.yaw, pitch: VIEW.pitch, zoom: VIEW.zoom || 1 }); return [0.5 + q.x * fz / 2, 0.5 - (q.y - fy) * fz / 2]; } : null;
       // Whether one of its idle happenings is playing, for the frame pacer
       // (dueFrame, display mode's tick): at rest an animal is drawn 30 or 60
       // times a second, and at the full rate while a stretch or a scratch
@@ -1971,7 +2478,8 @@ function critterFace(o){
       const hushed = !!o && (o.focus * o.focus_buddy >= 0.99 || o.serious >= 0.99);
       VIEW.busy = !!(sp && m && (
         (sp.busy && !FACE_STILL && !CALM.matches && !hushed && sp.busy(st, t, this.since(m, st), o))
-        || (typeof CritterPose !== "undefined" && CritterPose.momentsBusy && CritterPose.momentsBusy(st, o))));
+        || (typeof CritterPose !== "undefined" && CritterPose.momentsBusy && CritterPose.momentsBusy(st, o))
+        || o && o.music > 0));
       // How opaque the face switch draws it (display mode's switchFace): 1
       // while the animal plays its own goodbye or hello; a gentle cross-fade
       // under Still, calm motion or a serious moment - and while waiting on
@@ -1991,7 +2499,11 @@ function critterFace(o){
       window.__faceVoice.lastMouth = Array.from(M);
       // No pose script (it failed to load): a still, neutral pose rather
       // than an empty square.
+      if(P && this.species.uniforms && LIFE.k > 0) VIEW.orb = this.species.uniforms(P, null).uOrb;
+      g.save();
+      if(fz !== 1){ g.translate(w / 2, h / 2); g.scale(fz, fz); g.translate(-w / 2, -h / 2 + fy * h / 2); }
       this.flat(g, w, h, st, P || this.restPose(st), M);
+      g.restore();
       this.dimOver(g, w, h, BG);
       this.drawZs(g, w, h, t, st, P);
     },
@@ -2019,6 +2531,8 @@ function critterFace(o){
       const Z = CritterPose.ZS;
       const list = CritterPose.zs(t, ov, m ? e(m.calmR) : (CALM.matches ? 1 : 0));
       const k = Math.min(w, h) / 2;
+      const [fz, fy] = this.frame();
+      if(fz !== 1) for(const z of list){ z[0] *= fz; z[1] = (z[1] - fy) * fz; z[2] *= fz; }
       // In a round window (the widget's circle) a z near the corner is cut
       // off by the edge. Pull each z's anchor toward the centre until the
       // whole letter (its half-diagonal, plus a little) is inside 0.94 of the
@@ -2082,6 +2596,100 @@ function critterFace(o){
   }, o);
 }
 
+// THE FOUR CUBS (2026-12-22). They sit on the red panda's skeleton
+// (critter-cubs.js), so one flat drawing serves all four when there is no
+// graphics card: the same body, in the animal's own colours, with its own
+// ears, wings, gills or beak.
+function cubFlat(id){
+  return function(g, w, h, st, P, M){
+    const F = typeof JarvisScene !== "undefined" && JarvisScene.FUR[id];
+    if(!P || !F) return;
+    M = M || [0, 0, 0];
+    const p = this.st[st], S = Math.min(w, h) / 2 * (VIEW.zoom || 1) / 1.08;
+    const X = x => w / 2 + (x + (P.posX || 0)) * S, Y = y => h / 2 - (y + (P.posY || 0) + 0.08) * S, R = r => r * S;
+    const ell = (x, y, rx, ry, col, rot) => { g.fillStyle = col; g.beginPath(); g.ellipse(X(x), Y(y), R(rx), R(ry), rot || 0, 0, TAU); g.fill(); };
+    const tri = (a, col) => { g.fillStyle = col; g.beginPath(); a.forEach((q, i) => i ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1]))); g.closePath(); g.fill(); };
+    const seat = -0.90 + P.bob, fan = (m) => m < 0 ? P.fanL || 0 : P.fanR || 0, bird = id === "penguin";
+    if(!bird) for(let i = 5; i >= 0; i--){ const k = i / 5, a = -0.6 + k * 2.2 + P.tailSwing * .4 * k;
+      ell(.40 + Math.cos(a) * .2, seat + .2 + Math.sin(a) * .18 + k * .1, .10 - k * .05, .10 - k * .04, i % 2 && id === "cat" ? F.d : F.f); }
+    for(const m of [-1, 1]){
+      if(id === "dragon") tri([[m * .2, seat + .5], [m * (.55 + .3 * fan(m)), seat + .75 + .35 * fan(m)], [m * (.6 + .3 * fan(m)), seat + .3]], F.d);
+      if(bird) ell(m * (.38 + .12 * fan(m)), seat + .34 + .12 * fan(m), .09, .25, F.f, m * (-.3 - .9 * fan(m)));
+    }
+    g.save(); g.shadowColor = rgba(p.glow, .9); g.shadowBlur = S * .09; ell(0, seat + .31, .37 * P.breath, .39, F.f); g.restore();
+    ell(0, seat + .27, .25, .29, F.m);
+    ell(-.19, seat + .02, .11, .07, bird ? "#f29b2e" : F.b); ell(.19, seat + .02, .11, .07, bird ? "#f29b2e" : F.b);
+    const ny = seat + .60, hs = 1.14, hy = ny + .36 * hs;
+    g.save();
+    g.translate(X(0), Y(ny)); g.rotate(P.headRoll); g.translate(-X(0), -Y(ny)); g.translate(R(P.headYaw * .25), -R(P.headPitch * .12));
+    for(const m of [-1, 1]){
+      if(id === "cat") tri([[m * .16, hy + .33], [m * .42, hy + .62], [m * .46, hy + .12]], F.f);
+      if(id === "dragon"){ tri([[m * .14, hy + .34], [m * .2, hy + .66], [m * .28, hy + .3]], F.m); tri([[m * .4, hy + .2], [m * .7, hy + .36], [m * .46, hy - .04]], F.d); }
+      if(id === "axolotl"){ g.strokeStyle = F.d; g.lineWidth = R(.07); g.lineCap = "round";
+        for(const [y0, y1] of [[.2, .42], [.06, .14], [-.08, -.12]]){ g.beginPath(); g.moveTo(X(m * .42), Y(hy + y0)); g.lineTo(X(m * (.70 + .08 * fan(m))), Y(hy + y1)); g.stroke(); } }
+    }
+    if(id === "axolotl") ell(0, hy - .01, .53 * hs, .41 * hs, F.f); else ell(0, hy, .49 * hs, .39 * hs, F.f);
+    if(bird){ ell(-.17, hy, .22, .24, F.m); ell(.17, hy, .22, .24, F.m); ell(0, hy - .14, .32, .18, F.m); }
+    else if(id !== "axolotl") ell(0, ny + .2 * hs, .22 * hs, .13 * hs, F.m);
+    if(bird) tri([[-.08, hy - .02], [.08, hy - .02], [0, hy - .13]], "#f29b2e");
+    else if(id !== "axolotl") ell(0, ny + .285 * hs, .05, .034, "#24120c");
+    for(const m of [-1, 1]){
+      const open = Math.max(.08, Math.min(1.2, m < 0 ? P.eyeL : P.eyeR)), ex = m * (id === "axolotl" ? .3 : .19) + .014 * P.lookX, ey = ny + (.4 + .012 * P.lookY) * hs;
+      ell(ex, ey, .075, .088 * open, "#0b0b0e"); if(open > .3) ell(ex - .022, ey + .03, .02, .02, "#ffffff");
+    }
+    // Shut, a small smile (a beak needs none).
+    if(M[0] <= .05 && !bird){ const wd = id === "axolotl" ? .11 : .05; g.strokeStyle = "#4a2a20"; g.lineWidth = R(.018); g.lineCap = "round";
+      g.beginPath(); g.moveTo(X(-wd), Y(ny + .19 * hs)); g.quadraticCurveTo(X(0), Y(ny + .11 * hs), X(wd), Y(ny + .19 * hs)); g.stroke(); }
+    if(M[0] > .05) ell(0, ny + .13 * hs, .057 * (1 + .5 * M[1] - .35 * M[2]), .057 * M[0], "#4a0d10");
+    g.restore();
+    const oy = seat + P.orbY, or = P.orbR, og = g.createRadialGradient(X(P.orbX), Y(oy), 0, X(P.orbX), Y(oy), R(or * 3.2));
+    og.addColorStop(0, rgba(p.hot, .55 * Math.min(1, P.orbGlow + .2))); og.addColorStop(1, rgba(p.hot, 0));
+    g.fillStyle = og; g.beginPath(); g.arc(X(P.orbX), Y(oy), R(or * 3.2), 0, TAU); g.fill();
+    ell(P.orbX, oy, or, or, lift(p.hot, .25));
+    if(!bird){ ell(P.pawLx, seat + P.pawLy, .08, .08, F.b); ell(P.pawRx, seat + P.pawRy, .08, .08, F.b); }
+  };
+}
+const CUB_REST = { bob:0, breath:1, tailSwing:0, headRoll:0, headYaw:0, headPitch:0, eyeL:1, eyeR:1, lookX:0, lookY:0,
+                   pawLx:-.15, pawLy:.3, pawRx:.15, pawRy:.3, orbX:0, orbY:.34, orbR:.095, orbGlow:.55, fanL:0, fanR:0 };
+// The fifteen characters: an animal in everything but its two drawings, its
+// orb and its skin (see COUNCIL_SRC above). Flat, a small standing figure in
+// its own colours.
+const COUNCIL_REST = { eyeL:1, eyeR:1, lookX:0, lookY:0, headYaw:0, headPitch:0, headRoll:0, Lx:-.2, Ly:.75, Rx:.2, Ry:.75, orb:0, ox:.2, oy:.95, x:0, y:0 };
+function councilFace(o){
+  return critterFace(Object.assign({ council: true, rest: COUNCIL_REST, flat: councilFlat(o.id), geo:"sphere-traced character" }, o));
+}
+function councilFlat(id){
+  return function(g, w, h, st, P, M){
+    const F = typeof JarvisScene !== "undefined" && JarvisScene.FUR[id];
+    if(!P || !F) return;
+    const p = this.st[st], S = Math.min(w, h) / 2 * (VIEW.zoom || 1) * .95, u = this.skin ? fxv("skin_" + id) : "";
+    const n = parseInt(u, 10), face = this.skin && n >= 1 ? SKIN_TONES[n - 1] : F.m;
+    const X = x => w / 2 + (x + (P.x || 0)) * S, Y = y => h / 2 - (y - .87 + (P.y || 0)) * S, R = r => Math.max(.5, r * S);
+    const ell = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(X(x), Y(y), R(rx), R(ry), 0, 0, TAU); g.fill(); };
+    const limb = (a, b, c, k) => { g.strokeStyle = c; g.lineWidth = R(k); g.lineCap = "round"; g.beginPath(); g.moveTo(X(a[0]), Y(a[1])); g.quadraticCurveTo(X((a[0] + b[0]) / 2 + Math.sign(a[0]) * .09), Y((a[1] + b[1]) / 2 - .05), X(b[0]), Y(b[1])); g.stroke(); };
+    ell(0, .02, .34, .045, "#00000066");
+    g.save(); g.shadowColor = rgba(p.glow, .9); g.shadowBlur = S * .08;
+    g.fillStyle = F.f; g.beginPath(); g.moveTo(X(-.20), Y(1.10)); g.quadraticCurveTo(X(0), Y(1.20), X(.20), Y(1.10));
+    g.quadraticCurveTo(X(.17), Y(.6), X(.23), Y(.04)); g.lineTo(X(-.23), Y(.04)); g.quadraticCurveTo(X(-.17), Y(.6), X(-.20), Y(1.10)); g.fill(); g.restore();
+    g.fillStyle = F.d; g.beginPath(); g.moveTo(X(-.05), Y(1.13)); g.lineTo(X(.05), Y(1.13)); g.lineTo(X(.02), Y(.5)); g.lineTo(X(-.02), Y(.5)); g.fill();
+    for(const m of [-1, 1]){ const hx = m < 0 ? P.Lx : P.Rx, hy = m < 0 ? P.Ly : P.Ry; limb([m * .2, 1.06], [hx, hy], F.f, .10); ell(hx, hy, .048, .052, face); }
+    g.save(); g.translate(X(0), Y(1.18)); g.rotate(P.headRoll || 0); g.translate(-X(0) + R(1) * (P.headYaw || 0) * .05, -Y(1.18) - R(1) * (P.headPitch || 0) * .05);
+    if(F.h) ell(0, 1.45, .205, .225, F.h);
+    ell(0, 1.40, .175, .205, face);
+    if(F.h){ g.fillStyle = F.h; g.beginPath(); g.ellipse(X(0), Y(1.47), R(.19), R(.15), 0, Math.PI, TAU); g.fill(); }
+    for(const m of [-1, 1]){
+      const open = Math.max(.08, Math.min(1.2, m < 0 ? P.eyeL : P.eyeR));
+      ell(m * .068 + .010 * (P.lookX || 0), 1.405 + .008 * (P.lookY || 0), .024, .028 * open, F.e || "#14161c");
+    }
+    if(M && M[0] > .05) ell(0, 1.30, .032 * (1 + .5 * M[1] - .35 * M[2]), .032 * M[0], "#3a0d10");
+    else { g.strokeStyle = "#00000077"; g.lineWidth = R(.011); g.lineCap = "round"; g.beginPath(); g.moveTo(X(-.03), Y(1.305)); g.quadraticCurveTo(X(0), Y(1.293), X(.03), Y(1.305)); g.stroke(); }
+    g.restore();
+    const on = Math.max(0, Math.min(1, P.orb || 0));
+    if(on > .02){ const r = .055 * on, og = g.createRadialGradient(X(P.ox), Y(P.oy), 0, X(P.ox), Y(P.oy), R(r * 3.2));
+      og.addColorStop(0, rgba(p.hot, .5)); og.addColorStop(1, rgba(p.hot, 0)); g.fillStyle = og; g.beginPath(); g.arc(X(P.ox), Y(P.oy), R(r * 3.2), 0, TAU); g.fill();
+      ell(P.ox, P.oy, r, r, lift(p.hot, .25)); }
+  };
+}
 const THEMES = [
 {
   id:"arc", name:"Arc", family:"core", tagline:"The classic, tightened", wave:1, dim:"2d",
@@ -4235,6 +4843,105 @@ critterFace({
     g.restore();
   }
 }),
+critterFace({
+  id:"cat", name:"Cat", tagline:"Soft paws, busy tail", rest: CUB_REST,
+  swatch:["#04060b","#ffb36b","#7a4a1d","#f3dcc0"],
+  spec:"A small tabby made of maths rather than a model file, ray-traced with soft shadows. It washes its face, kneads, bats at its orb, turns its tail-tip into a question mark and blinks slowly at you; now and then it crouches, wiggles and pounces, or tucks everything in and becomes a loaf. The orb it holds is the state colour and a real light on its fur.",
+  flat: cubFlat("cat")
+}),
+critterFace({
+  id:"penguin", name:"Penguin", tagline:"Keeps its orb on its feet", rest: CUB_REST,
+  swatch:["#04060b","#8fd0ff","#1b2f4a","#ffd98a"],
+  spec:"A round little penguin made of maths and ray-traced, smooth as a pebble. It keeps its glowing orb on its feet like an egg, lifts it in its flippers to think, waddles, flaps and hops, shakes itself dry and bows; now and then it toboggans on its belly or turns a slow circle with its flippers out.",
+  flat: cubFlat("penguin")
+}),
+critterFace({
+  id:"axolotl", name:"Axolotl", tagline:"Always afloat", rest: CUB_REST,
+  swatch:["#04060b","#ff9fb6","#8a2f55","#ffe1e6"],
+  spec:"A wide, smiling axolotl made of maths and ray-traced. It never sits: it hangs in water with its feathery gills rippling, flutters them, waves, wriggles and blows its orb up like a bubble; now and then it loops the loop or swims a lap round its space.",
+  flat: cubFlat("axolotl")
+}),
+critterFace({
+  id:"dragon", name:"Dragon", tagline:"Guards its treasure", rest: CUB_REST,
+  swatch:["#04060b","#7be0a8","#1d5a45","#ffe2a0"],
+  spec:"A small, friendly dragon made of maths and ray-traced: stubby horns, soft wings and a belly of pale scales. It stretches its wings, puffs a ring of its state's light from its nose, guards its orb like treasure and sometimes sneezes a spark; now and then it flies, or chases its own tail.",
+  flat: cubFlat("dragon")
+}),
+councilFace({
+  id:"steward", name:"Steward", tagline:"Keeps the house and the hours", skin: { skin: [0.4, 0.2, 0.125], lip: [0.36, 0.135, 0.105] },
+  swatch:["#04060b","#b98a4a","#1d2430","#d9c7a0"],
+  spec:"A steward made of maths rather than a model file, ray-traced with soft shadows: dark suit, deep green waistcoat, silver at the temples. Checks the hour, gives a small bow and straightens a cuff."
+}),
+councilFace({
+  id:"archivist", name:"Archivist", tagline:"Knows which page you mean", skin: { skin: [0.15, 0.06, 0.032], lip: [0.19, 0.05, 0.042] },
+  swatch:["#04060b","#c9973f","#1b1830","#e6d9b8"],
+  spec:"Keeper of every record, with round glasses and a book open in the hands. Opens the record, finds the line and looks at you over the glasses."
+}),
+councilFace({
+  id:"navigator", name:"Navigator", tagline:"Picks the heading", skin: { skin: [0.27, 0.122, 0.066], lip: [0.25, 0.085, 0.06] },
+  swatch:["#04060b","#7fb4ff","#20272f","#c9973f"],
+  spec:"Reads the sky and gets you there, the rings of a star chart turning round the hands. Charts the whole sky, watches the horizon and turns the rings."
+}),
+councilFace({
+  id:"oracle", name:"Oracle", tagline:"Older than the question",
+  swatch:["#04060b","#9fc0a0","#39433c","#c8cfbf"],
+  spec:"A figure of old stone with moss on it and smaller stones hanging about. Turns its stones, weighs two answers and settles its weight."
+}),
+councilFace({
+  id:"prism", name:"Prism", tagline:"Turns a question to the light",
+  swatch:["#04060b","#8fa8ff","#241f55","#e4e8ff"],
+  spec:"A tall being of crystal. It unfolds its ring, sends light through and lines up its facets."
+}),
+councilFace({
+  id:"knight", name:"Knight", tagline:"Never leaves the door",
+  swatch:["#04060b","#d9b25a","#2a2f38","#c3ccd6"],
+  spec:"Full plate, ray-traced, with a shield. Stands watch, raises the shield, salutes and checks the hall."
+}),
+councilFace({
+  id:"breakwater", name:"Breakwater", tagline:"Stands where the storm lands", skin: { skin: [0.165, 0.072, 0.04], lip: [0.175, 0.06, 0.05] },
+  swatch:["#04060b","#e08a4a","#16303c","#cfe4ee"],
+  spec:"A hero of storms, small bolts at the hands. Draws an arc, grounds the bolt and braces for it."
+}),
+councilFace({
+  id:"keystone", name:"Keystone", tagline:"Lifts it anyway", skin: { skin: [0.33, 0.165, 0.095], lip: [0.23, 0.092, 0.07] },
+  swatch:["#04060b","#d9a86a","#33302a","#e2d3b8"],
+  spec:"Older than most of the trouble. Lifts stones without touching them, turns down into up and lets them fall."
+}),
+councilFace({
+  id:"diver", name:"Diver", tagline:"Goes down for the answer",
+  swatch:["#04060b","#f0b45a","#0d2f3a","#c98f4a"],
+  spec:"A deep-sea suit with a lantern and a light behind the glass. Raises the lantern, taps the glass and lets go some air."
+}),
+councilFace({
+  id:"whiz", name:"Whiz", tagline:"It nearly works", skin: { skin: [0.24, 0.105, 0.052], lip: [0.2, 0.07, 0.05] },
+  swatch:["#04060b","#ff9f4a","#2b3a40","#ffd166"],
+  spec:"A cartoon inventor with big glasses. Scans the room, has an idea and gives it a tap."
+}),
+councilFace({
+  id:"moonherald", name:"Moon Herald", tagline:"Comes at night, with the news",
+  swatch:["#04060b","#b9a8ff","#1a1838","#f0ead0"],
+  spec:"A robed figure of the night out of a story nobody wrote down. Its crescent goes through its phases, its robe lights and the crescent turns."
+}),
+councilFace({
+  id:"rainmaker", name:"Rainmaker", tagline:"Read its mood from the weather",
+  swatch:["#04060b","#6fc7d8","#0f4a46","#f2c14e"],
+  spec:"A small cloud in a big coat. Opens its umbrella, has a small storm and clears right up."
+}),
+councilFace({
+  id:"headliner", name:"Headliner", tagline:"Every answer has a chorus", skin: { skin: [0.42, 0.205, 0.12], lip: [0.26, 0.04, 0.07] },
+  swatch:["#04060b","#ff4fa0","#1c1030","#8f7bff"],
+  spec:"A rock star with a tall crest. Takes a solo, plays one big chord and shakes the crest; keeps it down when you ask."
+}),
+councilFace({
+  id:"olympian", name:"Olympian", tagline:"Marble, mended with gold",
+  swatch:["#04060b","#ffb04a","#4a463c","#efe7d6"],
+  spec:"In the manner of the old Greek gods. Raises the fire, grounds the staff and shows its mending."
+}),
+councilFace({
+  id:"vanguard", name:"Vanguard", tagline:"Already knows how this turns out",
+  swatch:["#04060b","#33addb","#0d1f2a","#d9e6ec"],
+  spec:"A slim machine from a few hundred years on. Reads the room, opens its ring and spins it."
+}),
 ];
 
 /* ====================================================================== *
@@ -5127,7 +5834,7 @@ function speedToSlider(s, f){
 
 function makeSurface(theme, canvas, fpsEl){
   const f = FACE[theme.id];
-  return {
+  const s = {
     theme, f, canvas, fpsEl,
     // `alpha: false` everywhere but the floating face's own window: an opaque
     // context is what every other surface wants (the editor's tiles and the
@@ -5135,7 +5842,7 @@ function makeSurface(theme, canvas, fpsEl){
     // see-through (CLEAR_BG, floating.html) cannot simply stop filling its
     // background - an opaque context flattens every see-through pixel to
     // black. The flag is false in every other window, so nothing else changes.
-    ctx: canvas.getContext("2d", { alpha: CLEAR_BG }),
+    ctx: canvas.getContext("2d", { alpha: CLEAR_BG || CAN_ROAM }),
     view:{ yaw:0, pitch:0, zoom:1 },
     touch:{ x:0, y:0, on:0, hover:0, f:0 },
     speed:1, clock:0, last:0, vis:true,
@@ -5148,6 +5855,8 @@ function makeSurface(theme, canvas, fpsEl){
     // One flash governor per surface - see the module note on governedResolve.
     flashGov: newFlashGovernor(),
   };
+  s.view.owner = s;
+  return s;
 }
 
 /* ====================================================================== *
@@ -5226,6 +5935,15 @@ function gpuJudge(s, ms, now, fromCard){
    eight seconds; before this watchdog looked at the card at all, it never
    tripped. */
 function gpuTrip(s, now){
+  // Too much at Ultra: down to Maximum first, and Ultra again later - the
+  // flat drawing is only for a card that cannot keep up with that either.
+  if(s.view && s.view.ultra){
+    s.view.ultra = false; s.gpuSlow = 0; s.gpuMs = 0;
+    s.ultraTrips = (s.ultraTrips || 0) + 1;
+    s.view.ultraHeld = now + Math.min(GPU_RETRY_MAX_MS, GPU_RETRY_MS * Math.pow(2, s.ultraTrips - 1));
+    s.quietUntil = now + GPU_QUIET_MS;
+    return;
+  }
   s.gpuOk = false; s.gpuSlow = 0;
   s.gpuTrips = (s.gpuTrips || 0) + 1;
   s.gpuRetryAt = now + Math.min(GPU_RETRY_MAX_MS, GPU_RETRY_MS * Math.pow(2, s.gpuTrips - 1));
@@ -5259,7 +5977,10 @@ function isShaderFace(th){
 
 function sizeSurface(s){
   const r = s.canvas.getBoundingClientRect();
-  const css = Math.max(120, Math.round(r.width));
+  // The square that fits: a window that is not square shows the face whole in
+  // its middle (object-fit on #display-canvas), never stretched.
+  const side = Math.min(r.width, r.height) || r.width;
+  const css = Math.max(120, Math.round(side));
   // Resolution: device pixels times a supersample factor, then the browser
   // downsamples on display. This is the whole "boost resolution" lever - a
   // face drawn at 1.5x and shown at 1x has visibly cleaner arcs and edges.
@@ -5285,7 +6006,7 @@ function sizeSurface(s){
   // what the face can actually produce is what makes it look sharp.
   const px = Math.min(s.f.render.max_px || 1800, Math.round(css * scale));
   if(s.canvas.width !== px || s.canvas.height !== px){ s.canvas.width = px; s.canvas.height = px; }
-  s.w = px; s.h = px;
+  s.w = px; s.h = px; s.css = Math.round(side) || css;
   // What the screen can actually show. Note this uses the REAL device pixel
   // ratio, not the capped one above: the cap exists to stop CPU faces
   // supersampling themselves to death, and a phone at 2.75x genuinely has
@@ -5605,7 +6326,12 @@ function drawSurface(s, dt, state){
       g.fillRect(0,0,w,h);
     }
     // The sky behind an animal, when the owner has switched it on (paintSky).
-    if(th.family === "critter"){ paintSky(g, w, h); paintSeason(s, g, w, h, state); }
+    // A place of its own goes over the sky, and a holiday takes the season's turn.
+    if(th.family === "critter"){
+      if(s.lookAs) SKY_UNDER = false; else paintSky(g, w, h);
+      if(!s.lookAs && !faceLook(th.id).hol) paintSeason(s, g, w, h, state);
+      paintPlace(s, g, w, h, state);
+    }
     else SKY_UNDER = false;
   };
   if(!th.persistent) paintBg();
@@ -5736,6 +6462,7 @@ function drawSurface(s, dt, state){
     }
   });
   if(timed) GPU.end(GPU_TOUCHED);
+  if(th.family === "critter") paintFront(s, g, w, h, state);
   // What is drawn over an animal is dimmed like every other face's colours.
   const colO = dimsItself && FACE_DIM < 1
     ? { a: mix(BG, col.a, FACE_DIM), b: mix(BG, col.b, FACE_DIM) } : col;
@@ -5969,13 +6696,20 @@ function measureClock(dtMs){
   // answer that is discarded unless it exceeds a value that has already
   // stopped moving. Two full windows of samples is more than enough.
   if(CLOCK.settled) return;
-  CLOCK.samples.push(dtMs / CLOCK.stride);     // undo our own pacing
+  // One gap per screen refresh, drawn on or not: frame() measures before it
+  // skips. (Until 2026-12-24 this was divided by the stride as well, so a
+  // window that drew every second refresh read its screen as twice as fast,
+  // skipped more, and ran on to "958 Hz" and two frames a second.)
+  CLOCK.samples.push(dtMs);
   if(CLOCK.samples.length < 90) return;
   if(CLOCK.samples.length > 180){
     CLOCK.samples.shift();
     CLOCK.settled = true;
   }
   const hz = hzFrom(CLOCK.samples);
+  // Another screen (watchScreen): its rate may well be lower, so the first
+  // answer on it is taken whichever way it goes.
+  if(CLOCK.moved){ CLOCK.moved = false; if(hz && hz !== CLOCK.hz){ CLOCK.hz = hz; applyTarget(); } return; }
   // Upward only. If the panel turns out to be faster than the boot probe saw,
   // take it; if the scene is heavy, that is a frame-rate problem, not a
   // display-rate one, and the governor already handles it.
@@ -5991,9 +6725,28 @@ function measureClock(dtMs){
 /// and the setting says *reduce*, not *remove*. They are paced down to 10fps,
 /// which keeps every shape legible and cuts the work by roughly six sixths of
 /// a 60Hz budget.
-const CALM = typeof matchMedia === "function"
+const SYSTEM_CALM = typeof matchMedia === "function"
   ? matchMedia("(prefers-reduced-motion: reduce)")
   : { matches: false, addEventListener(){} };
+// Atlas's own Motion setting (motion.js, 2026-12-21) also calms the face: the
+// Calm and Still styles, or faces held still in Custom. This page is a plain
+// one, so it reads the same storage itself. It can only add calm.
+function motionCalmsFaces(){
+  try {
+    const m = JSON.parse(localStorage.getItem("jarvis.motion") || "null");
+    return m?.style === "calm" || m?.style === "still"
+      || (m?.style === "custom" && Array.isArray(m.off) && m.off.includes("faces"));
+  } catch { return false; }
+}
+const CALM = {
+  get matches(){ return SYSTEM_CALM.matches || motionCalmsFaces(); },
+  addEventListener(type, fn){
+    SYSTEM_CALM.addEventListener(type, fn);
+    globalThis.addEventListener?.("storage", (e) => {
+      if(e.key === null || e.key === "jarvis.motion") fn();
+    });
+  },
+};
 const CALM_HZ = 10;
 // An animal under reduced motion is not paced down to CALM_HZ: its pose is
 // already calmer (its option weights), and at 10 frames a second its slow,
@@ -6041,11 +6794,45 @@ function paintClock(){
     + (CAL.summary() ? ` · ${CAL.summary()}` : "");
 }
 
+/* A hidden or minimised window draws nothing (the app's draw_sleep.rs says so
+ * on the top page; this page may be a frame inside it). */
+function drawingAsleep(){
+  try{ return window.top.__jarvisAsleep === true; }catch(e){ return false; }
+}
+
+/* The screen this window is on: where it is, how big, and how many real pixels
+ * a CSS pixel is. Dragged to another monitor a window often keeps its size in
+ * CSS pixels, and then the browser sends no `resize` - so a face kept the old
+ * screen's resolution (blurred, or drawn four times too large) and its frame
+ * rate. Asked a few times a second by both frame loops: five numbers. */
+function screenKey(){
+  const c = globalThis.screen || {};
+  return [c.availLeft, c.availTop, c.width, c.height, globalThis.devicePixelRatio].join();
+}
+const SCREEN = { key: screenKey(), at: 0 };
+function screenMoved(now){
+  if(now - SCREEN.at < 200) return false;
+  SCREEN.at = now;
+  const key = screenKey(), was = SCREEN.key;
+  SCREEN.key = key;
+  return was !== key;
+}
+
 let rafId = null, prev = 0, lastDrawn = 0, vsync = 0;
 function frame(now){
+  if(drawingAsleep()){
+    prev = now;
+    rafId = requestAnimationFrame(frame);
+    return;
+  }
   FRAME_AT = performance.now();
   const raw = now - prev;
   prev = now;
+  if(screenMoved(now)){
+    CLOCK.samples.length = 0; CLOCK.settled = false; CLOCK.moved = true;
+    surfaces.forEach(sizeSurface);
+    if(SOLO && SOLO._fit) SOLO._fit();
+  }
   measureClock(raw);
   vsync++;
   // Pace to a whole divisor of the refresh rate. Skipped vsyncs cost nothing.
@@ -6437,7 +7224,7 @@ const APPROVAL_LOOKS = [
     detail: "Same colours as now. While Atlas waits for your yes, a clock ticks round the face.",
     approval: "amber-4", listening: "ember-4", clock: "tick" },
   { id: "green-approval", label: "Green for waiting",
-    detail: "Waiting on you turns green. Listening keeps its orange.",
+    detail: "Waiting on you turns green on the face. Cards and dots stay amber. Listening keeps its orange.",
     approval: "verdant-5", listening: "ember-4", clock: "sweep" },
   { id: "green-listening", label: "Green for listening",
     detail: "Listening turns green. Waiting on you keeps its amber.",
@@ -6523,6 +7310,9 @@ const TIERS = {
   medium: { ss: 1.5, detail: 1.0,  gpu: 0.80, post: true,  shaderSS: 1 },
   high:   { ss: 2,   detail: 1.4,  gpu: 1.00, post: true,  shaderSS: 1 },
   max:    { ss: 2,   detail: 2.0,  gpu: 1.00, post: true,  shaderSS: 2 },
+  // By hand only (FacePace.ULTRA): more samples and fuller shadows on the
+  // fifteen characters, Maximum on everything else.
+  ultra:  { ss: 2,   detail: 2.0,  gpu: 1.00, post: true,  shaderSS: 3 },
 };
 let QNAME = "medium", AUTO = true;
 function buildFps(){
@@ -6608,7 +7398,9 @@ let SOLO_OPENER = null;
 /** The card an arrow key moves to from `cv`, by where the cards actually sit
  *  (the grid reflows with the window, so the row length is measured). */
 function gridNeighbour(cv, key){
-  const all = [...document.querySelectorAll("#grid .card canvas[data-face]")];
+  // Only the cards on screen: a face waiting behind "More faces" is skipped.
+  const all = [...document.querySelectorAll("#grid .card canvas[data-face]")]
+    .filter(c => !c.closest(".card").hidden);
   const i = all.indexOf(cv);
   if(i < 0) return null;
   const top = all[0].getBoundingClientRect().top;
@@ -6619,11 +7411,44 @@ function gridNeighbour(cv, key){
           : key === "Home" ? 0 : key === "End" ? all.length - 1 : -1;
   return j >= 0 && j < all.length && j !== i ? all[j] : null;
 }
+/* ---------------------------- more faces ---------------------------- */
+/** "More faces" (the owner's pick of 2026-12-12, "fewer look-alike faces"):
+ *  a face the spec puts away (`faces[].archived` - Geodesic and Kirkwood, the
+ *  set audit's look-alikes of Fullerene and Orbit) has its card built like any
+ *  other but hidden until this is on. The face in use is shown whatever this
+ *  says, so nobody's own face can vanish. The HUD's faces panel
+ *  (`hud-presets.js` shownFaceRows) and the phone hide the same faces. */
+let MORE_FACES = false;
+function moreFacesWords(n, more){
+  if(more) return n === 1 ? "Hide the extra face" : `Hide the ${n} extra faces`;
+  return n === 1 ? "Show 1 more face" : `Show ${n} more faces`;
+}
+/** `worn` is the face in use (SOLO_FACE), passed in because buildGrid runs
+ *  before that `let` is reached. */
+function applyMoreFaces(worn){
+  let extra = 0;
+  document.querySelectorAll("#grid .card").forEach(card => {
+    const f = FACE[card.dataset.face];
+    const away = !!(f && f.archived === true) && card.dataset.face !== worn;
+    if(away) extra++;
+    const hide = away && !MORE_FACES;
+    if(card.hidden === hide) return;
+    card.hidden = hide;
+    // A card built while hidden was measured at no size: measure it again.
+    if(!hide) surfaces.forEach(s => { if(card.contains(s.canvas)) sizeSurface(s); });
+  });
+  const row = $("more-faces-row"), b = $("more-faces");
+  if(!row || !b) return;
+  row.hidden = extra === 0;
+  b.textContent = moreFacesWords(extra, MORE_FACES);
+  b.setAttribute("aria-pressed", String(MORE_FACES));
+}
 function buildGrid(){
   const grid = $("grid"); grid.innerHTML = "";
   SPEC.faces.forEach((f, idx) => {
     const th = THEME[f.id]; if(!th) return;
     const card = document.createElement("div"); card.className = "card";
+    card.dataset.face = f.id;
     const cv = document.createElement("canvas");
     // A card is a button as far as the keyboard and a screen reader are
     // concerned: it opens the face full screen, where "Use this face" is.
@@ -6712,6 +7537,8 @@ function buildGrid(){
       if(Math.hypot(e.clientX - dx0, e.clientY - dy0) < 6){ SOLO_OPENER = cv; openSolo(th); }
     });
   });
+
+  applyMoreFaces(null);
 
   // Only draw what is on screen. Twenty live canvases scrolling off the top
   // of a phone is the fastest way to cook the battery for nothing.
@@ -6836,7 +7663,7 @@ function openSolo(theme){
     SOLO.view.vyaw = Math.max(-4, Math.min(4, dyaw / ddt));
     lx = e.clientX; ly = e.clientY; lt = now;
   };
-  cv.onpointerup = cv.onpointerleave = () => { drag = false; SOLO.touch.f = 0; petUp(SOLO.touch); };
+  cv.onpointerup = cv.onpointerleave = (e) => { drag = false; SOLO.touch.f = 0; if(e.type === "pointerup") tapTrick(SOLO.touch); petUp(SOLO.touch); };
   cv.onwheel = e => { SOLO.view.zoom = Math.max(.45, Math.min(3,
       SOLO.view.zoom * (e.deltaY < 0 ? 1.1 : .91))); e.preventDefault(); };
   cv.ondblclick = () => { SOLO.view = { yaw:0, pitch:0, zoom:1 }; };
@@ -7431,6 +8258,8 @@ async function bootDisplay() {
   // The pointer being on the face counts as using Atlas (attentionWant).
   canvas.addEventListener("pointerenter", () => { POINTER_ON = true; });
   canvas.addEventListener("pointerleave", () => { POINTER_ON = false; });
+  // A tap that neither moved nor was held: one of its own tricks.
+  canvas.addEventListener("pointerup", () => tapTrick(surface.touch));
   for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) {
     canvas.addEventListener(end, () => petUp(surface.touch));
   }
@@ -7545,7 +8374,7 @@ async function bootDisplay() {
     // this frame always drew. Low and Medium deliberately do not: with the
     // floor they would cost the same as High and save nothing (FaceBudget.kt).
     surface.ss = tier === "low" ? 1 : tier === "medium" ? 1.5 : 2;
-    surface.detail = tier === "high" || tier === "max" ? Math.max(1.9, t.detail) : t.detail;
+    surface.detail = tier === "high" || tier === "max" || tier === "ultra" ? Math.max(1.9, t.detail) : t.detail;
     document.documentElement.setAttribute("data-face-quality", tier);
     fit();
   }
@@ -7622,12 +8451,18 @@ async function bootDisplay() {
   // draw so the face keeps its speed and moves in fewer, larger steps.
   // Read on every frame, so toggling the setting applies without a reload.
   let last = performance.now();
-  let owed = 0, lastDraw = -Infinity, vsync = 0;
+  let owed = 0, lastDraw = -Infinity, vsync = 0, moved = false;
   function tick(now) {
+    if (drawingAsleep()) {
+      last = now;
+      requestAnimationFrame(tick);
+      return;
+    }
     FRAME_AT = performance.now();
     const gap = now - last;
     owed += Math.max(0, gap / 1000);
     last = now;
+    if (screenMoved(now)) { fit(); gaps.length = 0; moved = true; }
     // Learn the display's rate from the first second of frames, as the
     // editor's probe does, so a 60 or 120 target lands on whole vsyncs.
     if (gaps.length < 60) {
@@ -7635,7 +8470,9 @@ async function bootDisplay() {
       if (gaps.length === 60) {
         hz = hzFrom(gaps) || 60;
         baseStride = TUNE.autoAdjust ? 1 : strideForRate(TUNE.frameRate);
-        stride = Math.max(stride, baseStride);
+        // (On another screen, the pick again: this one may be slower.)
+        stride = moved ? baseStride : Math.max(stride, baseStride);
+        moved = false;
       }
     }
     vsync++;
@@ -7651,7 +8488,7 @@ async function bootDisplay() {
     // not only on drawn ones - so a voice that starts while the face rests
     // at 2 or 15 a second turns it to speaking straight away.
     if (paced) lipStep();
-    const shownNow = lipState(LIVE_STATE);
+    const shownNow = restShown(lipState(LIVE_STATE));
     const rest = restFpsOf(surface, shownNow, TUNE.autoAdjust ? "auto" : TUNE.frameRate, headroom.on);
     // (A face switch playing is drawn at the full rate too.)
     const fresh = surface.fxState !== shownNow || (surface.fxAge || 0) < 0.6 || !!SWITCH.phase;
@@ -7666,15 +8503,20 @@ async function bootDisplay() {
       const t0 = performance.now();
       // (lipStep ran above.) The level every face moves with.
       stepAmp(dt);
-      const shown = lipState(LIVE_STATE);
+      const shown = restShown(lipState(LIVE_STATE));
       window.__faceVoice.lastState = shown;
       surface.offline = LIVE_OFFLINE;
       describe();
       // The watchdog's "slow" is measured against this loop's real budget.
       CLOCK.budget = 1000 / (hz / stride);
       stepSwitch();
-      drawSurface(surface, dt, shown);
+      lifeStep(surface, shown);
+      // Only a helper is out: the face itself is not drawn at all.
+      if (LIFE.hide > 0.99) surface.ctx.clearRect(0, 0, surface.w, surface.h);
+      else drawSurface(surface, dt, shown);
+      lifeDraw(surface, surface.ctx, surface.w, surface.h);
       switchOpacity();
+      if (LIFE.hide > 0) canvas.style.opacity = String((1 - LIFE.hide) * (Number(canvas.style.opacity) || 1));
       // Auto adjust judges the frame by whichever took longer: the script,
       // or the graphics card's own time for this face (a few frames old -
       // GPU WATCHDOG). The script alone reads well under a millisecond while
@@ -7701,7 +8543,15 @@ async function bootDisplay() {
       // What just happened, for the animals (face-moments.js): a fact saved,
       // a long answer ready, a focus session on or off.
       if (data && data.type === "jarvis-face-moment") { faceMoment(data); return; }
+      // The beat of what this PC plays (face-music.js): a speed and a time.
+      if (data && data.type === "jarvis-face-music") {
+        const now = performance.now() / 1000;
+        MUSIC.heard = data.bpm > 0 ? { bpm: data.bpm, at: now - data.ago, e: data.energy, heard: now } : null;
+        return;
+      }
       if (!data || data.type !== "jarvis-hud-face") return;
+      // The floating window was tapped: the drag strip over it kept the tap.
+      if (data.trick === true) { if (FACE_EXTRAS && FACE_EXTRAS.v.tricks !== false) faceTrick(); return; }
       // A state id this build of the spec does not know is ignored, not
       // guessed at: the face keeps showing the last state it was told.
       if (typeof data.state === "string" && known.has(data.state)) LIVE_STATE = data.state;
@@ -7713,6 +8563,10 @@ async function bootDisplay() {
       // A serious moment, if the embedding page passes the `wellbeing`
       // frame's `serious` on (section 38.1). Absent: unchanged.
       if (typeof data.serious === "boolean") setSerious(data.serious);
+      if (data.watch === null || (data.watch && typeof data.watch.state === "string")) FACE_WATCH = data.watch;
+      if (data.agents === null || Array.isArray(data.agents)) FACE_AGENTS = data.agents;
+      // Out of its box, walking about the window: no place behind it then.
+      if (typeof data.roaming === "boolean") CLEAR_BG = FLOATING || data.roaming;
       // How many things are waiting - banked's notches. Only a number counts.
       if (typeof data.waiting === "number" && data.waiting >= 0) HUD.waiting = data.waiting;
       if (data.appearance && typeof data.appearance === "object") {
@@ -7745,6 +8599,7 @@ async function bootDisplay() {
       // while Atlas cannot be reached, never "approval" while Approve is
       // blocked (rule 4), and banked's waiting count.
       const f = typeof faceSignal === "function" ? faceSignal(link) : { state: specState(link), offline: false, waiting: 0 };
+      FACE_WATCH = f.watch || null; FACE_AGENTS = f.agents || null;
       LIVE_STATE = f.state; LIVE_OFFLINE = f.offline; LIVE_FOCUS = f.focus === true; HUD.waiting = f.waiting;
     });
     start();
@@ -7863,6 +8718,10 @@ function syncFaceChoice() {
     if(cv.dataset.face === SOLO_FACE) cv.setAttribute("aria-current", "true");
     else cv.removeAttribute("aria-current");
   });
+  // The Face studio's preview and tabs are this face's (face-studio.js).
+  if(window.__studio) window.__studio.wornFace(SOLO_FACE);
+  // A put-away face that is in use stays on the grid.
+  applyMoreFaces(SOLO_FACE);
 }
 
 /**
@@ -8034,7 +8893,7 @@ function resetSoloChoice() {
    The PC decides whether to ask and says every word; this page shows them
    as they are and sends the answer. It can read only the question, never
    the voices list (voice_training.rs get_face_voice_offer). */
-const ANIMAL_FACES = ["redpanda", "pygmyowl", "seaotter", "monkey"];
+const ANIMAL_FACES = ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon"];
 const OFFER_HELD = "The connection to Atlas is catching up, so this waits until it does.";
 
 function hideOffer() {
@@ -8090,6 +8949,8 @@ async function answerOffer(answer) {
 // `bootDisplay()` above, against a page that no longer has any of these
 // elements — so none of this runs there.
 if (!DISPLAY_MODE) {
+  import("./face-studio.js").then((m) => { window.__studio = m; m.start(); syncFaceChoice(); })
+    .catch((error) => console.error("[faces] the Face studio could not start", error));
   $("save").onclick = saveAppearance;
 
   $("solo-use").onclick = async () => {
@@ -8123,6 +8984,10 @@ if (!DISPLAY_MODE) {
     SOLO_FACE = back;
     syncFaceChoice();
     await saveFace(true);
+  };
+  $("more-faces").onclick = () => {
+    MORE_FACES = !MORE_FACES;
+    applyMoreFaces(SOLO_FACE);
   };
   $("solo-offer-use").onclick = () => answerOffer("use");
   $("solo-offer-keep").onclick = () => answerOffer("keep");

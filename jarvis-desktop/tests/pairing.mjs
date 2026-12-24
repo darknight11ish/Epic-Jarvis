@@ -267,7 +267,10 @@ await check("CONTROL: the typed token goes to Windows Credential Manager", async
   const cargo = read("src-tauri/Cargo.toml");
   assert.match(cargo, /"Win32_Security_Credentials"/);
   const lib = read("src-tauri/src/lib.rs");
-  const setup = lib.slice(lib.indexOf(".setup(|app|"));
+  // The closure may be `move` (it takes the single-instance guard with it).
+  const start = lib.search(/\.setup\((?:move )?\|app\|/);
+  assert.ok(start > -1, "the setup block was not found");
+  const setup = lib.slice(start);
   const migrate = setup.indexOf("commands::migrate_plain_token(&handle)");
   const hud = setup.indexOf("build_hud_window(&handle)");
   assert.ok(migrate > -1 && migrate < hud, "the old plain-text token is not moved before the HUD reads it");

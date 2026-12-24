@@ -424,7 +424,7 @@ def the_two_new_pairs_follow_their_real_reads():
     """
     # -- row 11: the preset's own row and the chosen preset.
     for preset_id, phrase in (("coding", "what model and what card does the coding preset use"),
-                              ("fast", "what context window and speed does fast have")):
+                              ("general", "what context window and speed does general have")):
         row = next((p for p in PR.PRESETS if p.id == preset_id), None)
         check(f"the {preset_id} preset row exists to read", row is not None)
         reply = said(phrase)
@@ -439,18 +439,18 @@ def the_two_new_pairs_follow_their_real_reads():
     unknown = said("what model and what card does the bean preset use")
     check("an unknown preset is said to be unknown, with the real titles listed",
           "There is no preset called" in unknown
-          and "Coding" in unknown and "Fast" in unknown, unknown[:300])
+          and "Coding" in unknown and "Tasks & Documents" in unknown, unknown[:300])
     # The choice file moves the answer.
     path = Path(PR._choice_path())
     had = path.read_bytes() if path.is_file() else None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"preset": "coding"}), encoding="utf-8")
-        chosen = said("what model and what card does the fast preset use")
+        chosen = said("what model and what card does the general preset use")
         check("the pair answer names the preset chosen on this PC",
               "chosen right now" in chosen and '"Coding"' in chosen, chosen[:400])
-        path.write_text(json.dumps({"preset": "fast"}), encoding="utf-8")
-        now = said("what model and what card does the fast preset use")
+        path.write_text(json.dumps({"preset": "general"}), encoding="utf-8")
+        now = said("what model and what card does the general preset use")
         check("... and follows it when the choice file moves",
               "It is the preset chosen on this PC right now" in now, now[:400])
     finally:
@@ -960,10 +960,10 @@ def the_focus_preset_lists_every_preset_row():
         chosen = said("what is the focus preset")
         check("the chosen preset is the one the choice file names",
               'The one chosen on this PC right now is "Coding"' in chosen, chosen[-300:])
-        path.write_text(json.dumps({"preset": "fast"}), encoding="utf-8")
+        path.write_text(json.dumps({"preset": "general"}), encoding="utf-8")
         moved = said("what is the focus preset")
         check("... and the answer follows the file when it moves",
-              'The one chosen on this PC right now is "Fast"' in moved, moved[-300:])
+              'The one chosen on this PC right now is "General"' in moved, moved[-300:])
     finally:
         if had is None:
             path.unlink(missing_ok=True)

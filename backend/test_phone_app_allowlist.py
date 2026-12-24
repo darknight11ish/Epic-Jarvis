@@ -676,13 +676,17 @@ def t_the_patch_is_registered_and_has_no_gate_hunk():
     # schedule-upcoming.patch (2026-11-30) is the seventh: ONE hunk in
     # jarvis_hud.py (the read-only GET /api/schedule/upcoming), appended
     # immediately before the loader, and it touches no gate row.
+    # skill-header-nesting.patch (2026-12-15) is the eighth: six hunks, all
+    # in jarvis_skills.py (the SKILL.md header reader), registered right after
+    # skill-scan-wiring.patch as the last writer of that file; no gate row, no
+    # route.
     check("... with only the patches written after this one between it and "
           "the loader",
           "phone-apps.patch" in order
           and order[order.index("phone-apps.patch") + 1] == "bench.patch"
           and order[order.index("bench.patch") + 1:]
           == ["packs-tamper-on-load.patch", "skill-scan-wiring.patch",
-              "activity-turn-guard.patch", "local-model-guard.patch",
+              "skill-header-nesting.patch", "activity-turn-guard.patch", "local-model-guard.patch",
               "router-strikes.patch", "crisis-route.patch",
               "schedule-upcoming.patch", "plugin-loader.patch"],
           order[-5:])

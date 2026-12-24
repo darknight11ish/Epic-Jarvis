@@ -237,6 +237,31 @@ def hermes_root() -> Path:
     return Path(os.path.expanduser("~")) / ".hermes" / "skills"
 
 
+def private_skills(have=None) -> dict:
+    """The owner's private skills folder (2026-12-15, jarvis_private_addons.py):
+    where it is and which skill folders are in it, by NAME only.
+
+    A READ: nothing is scanned, copied or installed here. A private skill is
+    switched on through the same door as any folder on this PC - pick it under
+    "install from a folder" - so the scanner and the ONE card run exactly as
+    they do for every other skill, and the trust is never the folder's to set."""
+    try:
+        import jarvis_private_addons as PA
+        root = Path(PA.skills_dir())
+        names = PA._folders(root, "SKILL.md")
+    except Exception:                                   # noqa: BLE001
+        return {"available": False, "root": "", "skills": [],
+                "why": "Private add-ons are not set up on this PC yet."}
+    have = set(have or ())
+    return {
+        "available": root.is_dir(),
+        "root": str(root),
+        "skills": [{"folder": n, "installed": n in have} for n in names],
+        "how": ("To switch one on, choose install from a folder and pick it: the "
+                "same safety check and ONE approval card as any other skill."),
+    }
+
+
 def inert_line(n: int) -> str:
     """The one sentence, in the owner's words, for `n` files in scripts/."""
     return INERT_SENTENCE.format(n=max(0, int(n)))
@@ -304,6 +329,333 @@ def _parse(folder: Path, trust: str = "third_party"):
         return sk.parse_skill(Path(folder), trust=trust), ""
     except Exception as exc:                      # SkillError, and anything odd
         return None, str(exc)
+
+
+# --------------------------------------------------------------------------
+#   What a Hermes or OpenClaw skill says it needs, in plain words
+# --------------------------------------------------------------------------
+#
+# WHY (the owner, 2026-12-15: can Atlas use Hermes and OpenClaw skills?). The
+# SKILL.md format is shared, so a skill that is only instructions works here as
+# it is. A skill that WRAPS a program usually does not: OpenClaw lists what it
+# needs under `metadata.openclaw.requires` (also spelled `clawdbot` or
+# `clawdis`) - programs (`bins`, `anyBins`), keys (`env`, `primaryEnv`,
+# `envVars`), its own settings (`config`) and systems (`os`) - and often ships
+# `install` steps (brew, node, go, uv). Hermes says `platforms` and
+# `required_environment_variables`. This reads those words and puts them on the
+# card and the row, so the owner knows before saying yes.
+#
+# It READS and says. It never runs, installs or downloads anything: a program
+# is looked up on PATH with `shutil.which`, which only lists folders, and an
+# install step is named, never followed. Atlas never runs a skill's install
+# steps or its scripts/, and nothing here changes that. Every word it shows is
+# checked against a narrow pattern first - a program name, a key name, a
+# setting path - so a header cannot put a sentence of its own on the card
+# through these fields; anything that does not fit is counted, not shown.
+
+#: The three names OpenClaw's metadata block has had.
+_CLAW_KEYS = ("openclaw", "clawdbot", "clawdis")
+
+#: How many of each kind are named before "and N more".
+_NEEDS_MAX = 8
+
+_PROGRAM_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+\-]{0,63}$")
+_KEY_OK = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+_SETTING_OK = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,63}$")
+_KIND_OK = re.compile(r"^[a-z0-9][a-z0-9_\-]{0,15}$")
+
+#: A system's spellings, as the two formats write them, to the name shown.
+_SYSTEMS = {"darwin": "macOS", "macos": "macOS", "mac": "macOS", "osx": "macOS",
+            "linux": "Linux", "win32": "Windows", "windows": "Windows",
+            "win": "Windows"}
+
+
+def _this_system() -> str:
+    p = sys.platform
+    if p.startswith("win"):
+        return "Windows"
+    if p == "darwin":
+        return "macOS"
+    return "Linux" if p.startswith("linux") else p
+
+
+def _ci(d: Any, key: str) -> Any:
+    """`d[key]` with the key's case ignored (OpenClaw writes `anyBins`,
+    `primaryEnv`, `envVars`), or None."""
+    if not isinstance(d, dict):
+        return None
+    want = key.lower()
+    for k, v in d.items():
+        if str(k).lower() == want:
+            return v
+    return None
+
+
+def _as_list(value: Any) -> list:
+    """A header value as a list of strings: a list, a `[a, b]` flow list, a
+    comma or space separated string, or one word."""
+    if isinstance(value, list):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if text.startswith("[") and text.endswith("]"):
+            try:
+                got = json.loads(text)
+                if isinstance(got, list):
+                    return got
+            except ValueError:
+                pass
+            text = text[1:-1]
+        return [p.strip().strip("'\"") for p in re.split(r"[,\s]+", text) if p.strip()]
+    return []
+
+
+def _names(values: Any, ok: re.Pattern) -> tuple:
+    """(names that fit `ok`, in order, no repeats; how many did not fit)."""
+    out, bad = [], 0
+    for v in values or []:
+        if isinstance(v, dict):                 # `- name: X` (Hermes, envVars)
+            v = _ci(v, "name")
+        if isinstance(v, str) and v.lower().startswith("name:"):
+            v = v.split(":", 1)[1]              # a `- name: X` read as text
+        name = str(v or "").strip().strip("'\"") if isinstance(v, str) else ""
+        if not name:
+            continue
+        if ok.match(name):
+            if name not in out:
+                out.append(name)
+        else:
+            bad += 1
+    return out, bad
+
+
+def _claw_block(meta: Any) -> dict:
+    """OpenClaw's block from `metadata`: a nested dict, or the one-line JSON
+    its docs use. {} when there is none."""
+    if isinstance(meta, str) and meta.strip().startswith("{"):
+        try:
+            meta = json.loads(meta)
+        except ValueError:
+            return {}
+    for key in _CLAW_KEYS:
+        block = _ci(meta, key)
+        if isinstance(block, dict):
+            return block
+    return {}
+
+
+def skill_needs(fm: Any, scripts: int = 0, which=None) -> dict:
+    """What a skill's header says it needs, and why it may not work here.
+
+    `fm` is the header as `jarvis_skills._parse_frontmatter` reads it. `which`
+    is `shutil.which` unless a test passes its own. Returns the lists, plus
+    `expects` and `wont_work`: one sentence each in plain words, or "" when
+    there is nothing to say.
+    """
+    fm = fm if isinstance(fm, dict) else {}
+    which = which or shutil.which
+    claw = _claw_block(fm.get("metadata"))
+    req = _ci(claw, "requires")
+    req = req if isinstance(req, dict) else {}
+    hidden = 0
+
+    programs, n = _names(_as_list(_ci(req, "bins")), _PROGRAM_OK)
+    hidden += n
+    any_programs, n = _names(_as_list(_ci(req, "anyBins")), _PROGRAM_OK)
+    hidden += n
+    keys, n = _names(_as_list(_ci(req, "env"))
+                     + _as_list(_ci(claw, "primaryEnv"))
+                     + _as_list(_ci(claw, "envVars"))
+                     + _as_list(_ci(req, "envVars"))
+                     + _as_list(fm.get("required_environment_variables")),
+                     _KEY_OK)
+    hidden += n
+    settings, n = _names(_as_list(_ci(req, "config")), _SETTING_OK)
+    hidden += n
+    raw_os = (_as_list(_ci(claw, "os")) + _as_list(_ci(req, "os"))
+              + _as_list(fm.get("platforms")))
+    systems = []
+    for s in raw_os:
+        shown = _SYSTEMS.get(str(s).strip().lower()) if isinstance(s, str) else None
+        if shown and shown not in systems:
+            systems.append(shown)
+    install = _ci(claw, "install")
+    install = install if isinstance(install, list) else ([install] if isinstance(install, dict) else [])
+    kinds = []
+    for spec in install:
+        kind = str(_ci(spec, "kind") or _ci(spec, "id") or "").strip().lower() \
+            if isinstance(spec, dict) else ""
+        if kind and _KIND_OK.match(kind) and kind not in kinds:
+            kinds.append(kind)
+    steps = len(install)
+
+    here = _this_system()
+    missing = [p for p in programs if not which(p)]
+    any_missing = bool(any_programs) and not any(which(p) for p in any_programs)
+    system_ok = (here in systems) if systems else None
+
+    def _few(items: list) -> str:
+        shown = items[:_NEEDS_MAX]
+        more = len(items) - len(shown)
+        return ", ".join(shown) + (f" and {more} more" if more > 0 else "")
+
+    parts = []
+    if programs:
+        parts.append(("the program " if len(programs) == 1 else "the programs ")
+                     + _few(programs))
+    if any_programs:
+        parts.append("one of the programs " + _few(any_programs))
+    if keys:
+        parts.append(("the key " if len(keys) == 1 else "the keys ") + _few(keys))
+    if settings:
+        parts.append("the OpenClaw setting" + ("s " if len(settings) > 1 else " ")
+                     + _few(settings))
+    if systems:
+        parts.append(f"{' or '.join(systems)} (works on {here}? "
+                     f"{'yes' if system_ok else 'no'})")
+    expects = ("This skill expects: " + "; ".join(parts) + ".") if parts else ""
+
+    why = []
+    if missing:
+        why.append(("it needs the program " if len(missing) == 1 else
+                    "it needs the programs ") + _few(missing)
+                   + ", which this PC does not have on its PATH")
+    if any_missing:
+        why.append("it needs one of " + _few(any_programs)
+                   + ", and this PC has none of them on its PATH")
+    if system_ok is False:
+        why.append(f"it is made for {' and '.join(systems)}, not {here}")
+    if settings:
+        why.append("it needs OpenClaw's own settings, which Atlas does not have")
+    if steps:
+        why.append(f"it comes with {steps} install step(s)"
+                   + (f" ({', '.join(kinds[:_NEEDS_MAX])})" if kinds else "")
+                   + ", and Atlas never runs install steps")
+    if scripts:
+        why.append(f"the parts that use its {scripts} file(s) in scripts/ won't "
+                   f"work, because Atlas never runs them")
+    wont = ("Probably won't work here as it is: " + "; ".join(why) + ".") if why else ""
+
+    return {"programs": programs, "any_programs": any_programs, "keys": keys,
+            "settings": settings, "systems": systems, "this_system": here,
+            "system_ok": system_ok, "missing_programs": missing,
+            "install_steps": steps, "install_kinds": kinds,
+            "format": ("openclaw" if claw else
+                       "hermes" if (fm.get("platforms") or
+                                    fm.get("required_environment_variables") or
+                                    _ci(fm.get("metadata"), "hermes")) else ""),
+            "unreadable": hidden, "expects": expects, "wont_work": wont}
+
+
+def _needs_fields(needs: dict) -> dict:
+    """The three fields a row, a scan and a card answer carry."""
+    return {"requirements": needs, "expects": needs.get("expects", ""),
+            "wont_work": needs.get("wont_work", "")}
+
+
+def _header_of(folder: Optional[Path]) -> dict:
+    """A skill folder's header, read by the one parser. {} when it cannot be."""
+    sk = _sk()
+    text = _skill_text(folder)
+    if sk is None or not text:
+        return {}
+    try:
+        fm, _body = sk._parse_frontmatter(text)
+    except Exception:
+        return {}
+    return fm if isinstance(fm, dict) else {}
+
+
+def needs_of(folder: Optional[Path], scripts: int = 0) -> dict:
+    """`skill_needs` for a folder on this PC. Never raises."""
+    try:
+        return skill_needs(_header_of(folder), scripts=scripts)
+    except Exception:                                   # a header is untrusted
+        return skill_needs({}, scripts=scripts)
+
+
+# --- what a new skill can reach, in plain words (2026-12-21) -----------------
+_REACH = (
+    ("read", (("your files", r"\b(?:files?|folders?|documents?)\b"),
+              ("your email", r"\b(?:e-?mails?|inbox|gmail|outlook)\b"),
+              ("your calendar", r"\b(?:calendar|appointments?)\b"),
+              ("your notes", r"\b(?:notes?|obsidian|vault)\b"),
+              ("what you have saved about yourself", r"\bmemor(?:y|ies)\b"),
+              ("web pages", r"\b(?:web|website|browser|https?|url)\b"),
+              ("passwords or keys", r"\b(?:passwords?|api[_ -]?keys?|tokens?|credentials?)\b"))),
+    ("change", (("files", r"\b(?:write|edit|create|delete|remove|move|rename|save)\w*\b"
+                          r"[^\n.]{0,40}\bfiles?\b"),
+                ("your calendar or reminders", r"\b(?:add|create|change|delete)\w*\b"
+                                              r"[^\n.]{0,40}\b(?:event|appointment|reminder)s?\b"),
+                ("this PC (running commands)", r"\b(?:run|execute)\w*\b[^\n.]{0,40}"
+                                               r"\b(?:commands?|scripts?|powershell|shell)\b"),
+                ("smart home devices", r"\b(?:lights?|thermostat|home assistant)\b"))),
+    ("send", (("email", r"\bsend\w*\b[^\n.]{0,40}\be-?mails?\b"),
+              ("messages", r"\b(?:send|post|reply)\w*\b[^\n.]{0,40}\b(?:messages?|texts?|chat)\b"),
+              ("things to a website", r"\b(?:upload|post|submit|send)\w*\b[^\n.]{0,60}https?://"
+                                      r"|\b(?:upload|webhook)\b"))),
+)
+_REACH_WORDS = {"read": "Read", "change": "Change", "send": "Send"}
+
+
+def access_lines(text: str) -> list:
+    """What the skill's own words talk about reading, changing and sending.
+    A skill has no power of its own: it is instructions Atlas follows with its
+    own tools, and every change or send still asks. Never raises."""
+    lines = ["What it could read, change and send (from its own words - it has no power",
+             "of its own; Atlas uses its own tools, and every change or send still asks you):"]
+    text = str(text or "")[:200_000]
+    for kind, rows in _REACH:
+        hit = [name for name, rx in rows if re.search(rx, text, re.I)]
+        lines.append(f"  {_REACH_WORDS[kind]}: " + (", ".join(hit) if hit else "nothing mentioned"))
+    return lines
+
+
+def _skill_text(folder: Optional[Path]) -> str:
+    try:
+        return "\n".join(p.read_text(encoding="utf-8", errors="replace")[:100_000]
+                         for p in sorted(Path(folder).rglob("*.md"))[:20])
+    except Exception:
+        return ""
+
+
+def card_note(folder: Optional[Path], n: int, extra: str = "") -> str:
+    """The ONE card's own lines: the owner's scripts/ sentence, then what the
+    skill expects and why it may not work here, when it says. Text only - the
+    card is still the one `install()` raises, after the same scan."""
+    needs = needs_of(folder, scripts=n)
+    lines = [inert_line(n) + (extra or "")]
+    lines += [s for s in (needs["expects"], needs["wont_work"]) if s]
+    lines += access_lines(_skill_text(folder))
+    return "\n".join(lines)
+
+
+def _version_of(fm: dict) -> str:
+    v = fm.get("version")
+    if not isinstance(v, str):
+        v = _ci(_ci(fm.get("metadata"), "hermes"), "version") or ""
+    v = str(v).strip() if isinstance(v, str) else ""
+    return v if re.match(r"^[A-Za-z0-9][A-Za-z0-9._+\-]{0,31}$", v) else ""
+
+
+def _record_source(name: str, source: str, kind: str, fm: dict) -> None:
+    """Add where an install came from, and the version its header gives, to the
+    `skills.lock` row `install()` just wrote (its sha256 is already there).
+    Local paths only: there is no registry, no download and no update check.
+    A lock that cannot be written never fails the install - it is a record."""
+    try:
+        import jarvis_skill_hub as hub
+        rows = hub.read_lock()
+        row = dict(rows.get(name) or {})
+        if not row:
+            return
+        row["source_kind"] = kind
+        row["source_path"] = str(source or "")[:500]
+        row["version"] = _version_of(fm)
+        row["format"] = skill_needs(fm).get("format", "")
+        hub.write_lock([row])
+    except Exception:
+        return
 
 
 # --------------------------------------------------------------------------
@@ -469,6 +821,8 @@ def _row(name: str, row: dict, folder: Optional[Path], enabled: bool) -> dict:
         # train the owner to stop reading it.
         "inert": inert_line(n) if n else "",
         "parses": skill is not None,
+        **_needs_fields(needs_of(folder, scripts=n) if folder is not None
+                        else skill_needs({}, scripts=n)),
         "tampered": tampered,
         "tampered_files": tampered_files,
         "why": why if skill is None else (
@@ -618,6 +972,7 @@ def menu() -> dict:
                    (f"There is no {root} folder on this PC, so there are no "
                     f"Hermes skills to import. Nothing is downloaded."),
         },
+        "private": private_skills(have=seen | set(ix)),
         "sentence": INERT_SENTENCE,
         "note": ("Nothing here installs, turns a skill on or edits one without "
                  "ONE approval card you answer on this PC. Turning one off, and "
@@ -657,6 +1012,7 @@ def preview(folder: Path, trust: str = "third_party") -> dict:
         "inert": inert_line(n) if n else "",
         "question": inert_line(n),
         "needs_warnings": report["verdict"] == "review",
+        **_needs_fields(needs_of(folder, scripts=n)),
     }
 
 
@@ -759,13 +1115,25 @@ def install_source(body: dict) -> tuple:
             return (200 if out.get("ok") else 409), out
 
         n = len(_scripts_in(folder))
-        note = inert_line(n)
+        note = card_note(folder, n)
+        header = _header_of(folder)
         out = sk.install(folder, trust=trust,
                          accept_warnings=bool(body.get("accept_warnings")),
                          note=note)
         out["source"] = kind
         out["scripts"] = n
         out["inert"] = inert_line(n)
+        needs = skill_needs(header, scripts=n)
+        out["requirements"] = needs
+        out["expects"] = needs["expects"]
+        out["wont_work"] = needs["wont_work"]
+        if out.get("ok") and out.get("installed"):
+            # Where it came from, and the header's version, beside the sha256
+            # install() already recorded. A .zip's own path, not the throwaway
+            # folder it was unpacked into.
+            where = (str(body.get("path") or "") if kind in ("folder", "zip")
+                     else str(hermes_root() / str(body.get("hermes") or "")))
+            _record_source(str(out.get("skill") or ""), where, kind, header)
         if out.get("ok"):
             return 200, out
         if out.get("needs") == "accept_warnings":
@@ -964,8 +1332,8 @@ def set_state(body: dict) -> tuple:
     stored = (_read_off().get(name) or {}).get("row") or {}
     trust = str(stored.get("trust") or "third_party")
     n = len(_scripts_in(src))
-    note = (inert_line(n) + " Turning it back on lets the model read it again "
-            "from now on.")
+    note = card_note(src, n, " Turning it back on lets the model read it again "
+                             "from now on.")
     out = sk.install(src, trust=trust,
                      accept_warnings=bool(body.get("accept_warnings")),
                      note=note)
@@ -1078,9 +1446,9 @@ def edit(body: dict) -> tuple:
                                                 f"be written ({exc})"}
         before = (src / "SKILL.md").stat().st_size if (src / "SKILL.md").is_file() else 0
         n = len(_scripts_in(work))
-        note = (inert_line(n) + f" This REPLACES the SKILL.md of the installed "
-                                f"skill {name!r} ({before} -> "
-                                f"{len(text.encode('utf-8'))} bytes).")
+        note = card_note(work, n, f" This REPLACES the SKILL.md of the installed "
+                                  f"skill {name!r} ({before} -> "
+                                  f"{len(text.encode('utf-8'))} bytes).")
         out = sk.install(work, trust=trust,
                          accept_warnings=bool(body.get("accept_warnings")),
                          note=note)

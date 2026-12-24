@@ -36,8 +36,12 @@ export function canChat(m, ref) {
 /** The PC adds "needs about X MB and the configured budget is Y MB" to a spill
  *  warning even when X fits inside Y, which reads as a contradiction (found
  *  live, 2026-12-05). The sentence stays only when the model is over budget.
+ *  At 95% or more on the card the warning is noise, so it is "" and no
+ *  banner is drawn (field test of 2026-12-22).
  *  The phone does the same (ApiModels.kt offloadNote). */
 export function offloadNote(note) {
+  const share = /Only (\d+)% of the model/.exec(String(note || ""));
+  if (share && Number(share[1]) >= 95) return "";
   return String(note || "").replace(
     / The model needs about (\d+) MB and the configured budget is (\d+) MB\./,
     (all, need, budget) => (Number(need) <= Number(budget) ? "" : all));

@@ -362,7 +362,8 @@
    "no_answer": "There is no answer to compare with, so it is marked Again."
   },
   "key_label_model": "Answer key written by the model",
-  "spanish_notice": "Atlas cannot recognise a crisis message written in Spanish. If you are in danger, call or text 988, or 911."
+  "spanish_notice": "Atlas cannot recognise a crisis message written in Spanish. If you are in danger, call or text 988, or 911.",
+  "video_label": "From a video's captions"
  },
  "ratings": [
   "again",
@@ -383,7 +384,8 @@
      "kind": "recall",
      "level": null,
      "new": true,
-     "passage": "Chlorophyll absorbs sunlight."
+     "passage": "Chlorophyll absorbs sunlight.",
+     "source_label": null
     }
    ],
    "deck": {
@@ -541,7 +543,8 @@
     "passage": "Chlorophyll absorbs sunlight."
    },
    "key_label": null,
-   "ok": true
+   "ok": true,
+   "source_label": null
   },
   "review_card": {
    "card": {
@@ -595,6 +598,15 @@
     ],
     "title": "Plantas"
    }
+  },
+  "video_reveal": {
+   "back": {
+    "answer": "Overnight",
+    "passage": "Let the dough rest overnight."
+   },
+   "key_label": null,
+   "ok": true,
+   "source_label": "From a video's captions"
   }
  },
  "words": {
@@ -624,6 +636,7 @@
   "keep_cancel": "Cancel",
   "keep_finish": "Keep and finish",
   "keep_hidden": "Turn off Hide memory lists to keep questions",
+  "keep_video_note": "These questions come from a video's captions, which can be wrong. Check each one before you keep it.",
   "kept_many": "Kept 3 questions",
   "kept_one": "Kept 1 question",
   "key_label_model": "Answer key written by the model",

@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +24,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jarvis.client.JarvisRuntime
+import com.jarvis.client.net.ApiResult
+import com.jarvis.client.net.MiniAgents
 import com.jarvis.client.net.TaskProgress
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Kicker
@@ -34,6 +37,7 @@ import com.jarvis.client.ui.parts.Section
 import com.jarvis.client.ui.parts.liveStatus
 import com.jarvis.client.ui.theme.LocalChrome
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * "Task progress" on the Brain screen, under "What Atlas is doing" (the
@@ -47,8 +51,9 @@ import kotlinx.coroutines.delay
  * preset" line). The only timer here is a 30-second tick, while the plate is
  * on screen, so "5 min ago" does not go stale.
  *
- * It reads only: no button here stops, approves or changes anything. Pause
- * and Stop stay where they always were (the job list below, the stop button).
+ * It reads only, with one exception (2026-12-24): each mini agent at work has
+ * its own Stop, which ends only that one. Pause and Stop for everything else
+ * stay where they always were (the job list below, the stop button).
  *
  * Nothing is drawn when both lists are empty: the Brain screen leaves the
  * plate out then ([TaskProgress.Reading.isEmpty]).
@@ -83,6 +88,7 @@ internal fun TaskProgressSection() {
                         Gap(6)
                     }
                     NowRow(item)
+                    if (item.kind == MiniAgents.KIND) reading.agents.forEach { MiniAgentRow(it) }
                 }
             }
             if (reading.history.isNotEmpty()) {
@@ -116,6 +122,36 @@ internal fun TaskProgressSection() {
                     )
                 }
             }
+        }
+    }
+}
+
+/** One mini agent: what it is doing, and a Stop for that one alone. */
+@Composable
+private fun MiniAgentRow(row: MiniAgents.Row) {
+    val chrome = LocalChrome.current
+    val scope = rememberCoroutineScope()
+    var stopping by remember(row.n, row.canStop) { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            row.line,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (row.state == "needs_you" || row.state == "stuck") chrome.warnInk else chrome.textMid,
+            modifier = Modifier.weight(1f),
+        )
+        if (row.canStop) {
+            Quiet(
+                if (stopping) "Stopping" else "Stop",
+                modifier = Modifier.semantics { contentDescription = "Stop ${row.name}" },
+                enabled = !stopping,
+                onClick = {
+                    stopping = true
+                    scope.launch {
+                        // When it could not, JarvisRuntime has already said why, and Stop is offered again.
+                        if (JarvisRuntime.stopMiniAgent(row.n) is ApiResult.Failed) stopping = false
+                    }
+                },
+            )
         }
     }
 }

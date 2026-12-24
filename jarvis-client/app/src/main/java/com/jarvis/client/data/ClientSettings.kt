@@ -6,7 +6,7 @@ import androidx.core.content.edit
 import com.jarvis.client.net.ChatHistory
 import com.jarvis.client.net.HostSource
 import com.jarvis.client.voice.LiveRules
-import com.jarvis.client.voice.MicBargeIn
+import com.jarvis.client.voice.MicPress
 import com.jarvis.client.voice.PrivateAloud
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -138,28 +138,32 @@ class ClientSettings(context: Context) : HostSource {
         _heardSound.value = value
     }
 
-    private val _micBargeIn = MutableStateFlow(prefs.getBoolean(KEY_MIC_BARGE_IN, MicBargeIn.DEFAULT))
+    private val _keepReading = MutableStateFlow(prefs.getBoolean(KEY_KEEP_READING, false))
 
     /**
-     * "Stop speaking when I press the mic" ([MicBargeIn]): THIS PHONE'S OWN,
-     * **ON by default** - the owner's ask of 2026-11-13, *"when I use the top
-     * mic button ... and jarvis is still speaking out from a previous response,
-     * I want it to interrupt its response and process the new thing I said. also
-     * add this to the settings as a changeable Default"*.
-     *
-     * On, a press of the microphone while Atlas is speaking stops the reply at
-     * once (the stop word's own [com.jarvis.client.voice.VoiceSession.stopSpeaking])
-     * and starts listening for the next thing - the desktop's talk button
-     * behaviour. Off is the old behaviour: the press waits for the reply to
-     * finish. Nothing about it reaches the PC; the new words still go to the
-     * PC's own voice route exactly as before, and the phone transcribes
-     * nothing. A neighbouring phone-only switch, stored the same way.
+     * "When I send a new message, keep reading aloud" on this phone, OFF by
+     * default (the owner's ask, 2026-12-22). Off: a new typed message stops
+     * the reading. On: the reading runs to its end. Speaking by voice stops it
+     * either way. This phone's own; the desktop keeps reading already.
      */
-    val micBargeIn: StateFlow<Boolean> = _micBargeIn.asStateFlow()
+    val keepReading: StateFlow<Boolean> = _keepReading.asStateFlow()
 
-    fun setMicBargeIn(value: Boolean) {
-        prefs.edit { putBoolean(KEY_MIC_BARGE_IN, value) }
-        _micBargeIn.value = value
+    fun setKeepReading(value: Boolean) {
+        prefs.edit { putBoolean(KEY_KEEP_READING, value) }
+        _keepReading.value = value
+    }
+
+    private val _micPress = MutableStateFlow(MicPress.of(prefs.getString(KEY_MIC_PRESS, null)))
+
+    /**
+     * What a press of the mic does while Atlas is busy ([MicPress]) - THE PC'S
+     * ONE VALUE as this phone last heard it, so it is right while the PC is away.
+     */
+    val micPress: StateFlow<MicPress.Mode> = _micPress.asStateFlow()
+
+    fun setMicPress(value: MicPress.Mode) {
+        prefs.edit().putString(KEY_MIC_PRESS, value.id).apply()
+        _micPress.value = value
     }
 
     private val _readMemoriesAloud =
@@ -287,6 +291,22 @@ class ClientSettings(context: Context) : HostSource {
     fun setFloatingIconSize(size: FloatingIconSize) {
         prefs.edit { putString(KEY_FLOATING_ICON_SIZE, size.wire) }
         _floatingIconSize.value = size
+    }
+
+    private val _hangClosed = MutableStateFlow(prefs.getBoolean(KEY_HANG_CLOSED, false))
+
+    /**
+     * "Hang out on my screen" was turned off on THIS phone, from its own
+     * notification: the choice itself is shared with the PC and stays on
+     * there. Forgotten once the choice is turned off, so turning it on again
+     * brings the face back here too ([HangOut]).
+     */
+    val hangClosed: StateFlow<Boolean> = _hangClosed.asStateFlow()
+
+    fun setHangClosed(value: Boolean) {
+        if (_hangClosed.value == value) return
+        prefs.edit { putBoolean(KEY_HANG_CLOSED, value) }
+        _hangClosed.value = value
     }
 
     private val _floatingIconMotion = MutableStateFlow(prefs.getBoolean(KEY_FLOATING_ICON_MOTION, true))
@@ -501,6 +521,16 @@ class ClientSettings(context: Context) : HostSource {
         _security.value = value
     }
 
+    /** A one-time hint that has already been shown ("Show first time"). */
+    fun hintSeen(key: String): Boolean = prefs.getBoolean("hint_seen_$key", false)
+
+    fun markHintSeen(key: String) = prefs.edit { putBoolean("hint_seen_$key", true) }
+
+    /** The PC's offline mode as last heard (2026-12-22). */
+    var pcOfflineSeen: Boolean
+        get() = prefs.getBoolean("pc_offline_seen", false)
+        set(value) = prefs.edit { putBoolean("pc_offline_seen", value) }
+
     private val _updateChecks = MutableStateFlow(prefs.getBoolean(KEY_UPDATE_CHECKS, true))
 
     /**
@@ -602,10 +632,11 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_BARGE_IN = "barge_in"
         const val KEY_ONE_MOMENT = "one_moment"
         const val KEY_HEARD_SOUND = "heard_sound"
+        const val KEY_KEEP_READING = "keep_reading"
         const val KEY_HAPTIC_LEVEL = "haptic_level"
 
-        /** "Stop speaking when I press the mic" - NOT the retired `barge_in` key above. */
-        const val KEY_MIC_BARGE_IN = "mic_barge_in"
+        /** The last "Mic button while Atlas is busy" choice the PC told us. */
+        const val KEY_MIC_PRESS = "mic_press_mode"
 
         /** The owner's 2026-11-05 setting: off unless he turned it on. */
         const val KEY_READ_MEMORIES_ALOUD = "read_memories_aloud"
@@ -618,6 +649,7 @@ class ClientSettings(context: Context) : HostSource {
         const val KEY_KEEP_ALIVE_PENDING = "keep_alive_pending"
         const val KEY_FLOATING_AVATAR = "floating_avatar"
         const val KEY_FLOATING_ICON_SIZE = "floating_icon_size"
+        const val KEY_HANG_CLOSED = "hang_closed"
         const val KEY_FLOATING_ICON_MOTION = "floating_icon_motion"
         const val KEY_PIP_MODE = "pip_mode"
         const val KEY_ACTIVITY_PANEL = "activity_panel"

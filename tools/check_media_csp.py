@@ -98,6 +98,9 @@ RUNTIME_SOURCES = {
     ("main.js", "sayAside", "uri"): (
         "`speak_reply` again, for one fixed line said on its own",
         "src/voice.rs", "data:audio/wav;base64"),
+    ("read-mine.js", "playClip", "uri"): (
+        "`speak_reply` with `mine: \"say\"`, the same clip a spoken reply uses",
+        "src/voice.rs", "data:audio/wav;base64"),
     ("voice-panel.js", "playFromPc", "reply.audio"): (
         "the voice-sample reply, checked by the page for its `data:audio/` prefix",
         "src/voice_training.rs", "data:audio/wav;base64"),

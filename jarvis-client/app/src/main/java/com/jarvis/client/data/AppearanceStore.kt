@@ -1,5 +1,8 @@
 package com.jarvis.client.data
 
+import com.jarvis.client.ui.theme.MotionArea
+import com.jarvis.client.ui.theme.MotionChoice
+import com.jarvis.client.ui.theme.MotionStyle
 import android.content.Context
 import android.os.SystemClock
 import androidx.core.content.edit
@@ -42,6 +45,7 @@ class AppearanceStore(context: Context) {
 
     private val prefs = context.applicationContext
         .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val offers = OffersPrefs.of(context)
 
     private val _chrome = MutableStateFlow(Themes.byId(prefs.getString(KEY_THEME, null)))
     val chrome: StateFlow<Chrome> = _chrome.asStateFlow()
@@ -110,6 +114,7 @@ class AppearanceStore(context: Context) {
     fun setFaceSize(value: FaceSize) {
         prefs.edit { putString(KEY_FACE_SIZE, value.id) }
         _faceSize.value = value
+        tellFace()
     }
 
     private val _look = MutableStateFlow(loadLook())
@@ -130,7 +135,16 @@ class AppearanceStore(context: Context) {
     fun setLook(value: Look) {
         val clamped = value.clamped()
         prefs.edit { putString(KEY_LOOK, encodeLook(clamped)) }
+        val was = _look.value
         _look.value = clamped
+        // They set one of the extras themselves: Atlas has no need to ask about it.
+        offers.addChosen(
+            com.jarvis.client.net.Offers.extrasChanged(
+                glass = (was.glass == GlassPref.ON) to (clamped.glass == GlassPref.ON),
+                tabDots = was.tabDots to clamped.tabDots,
+                jobCard = was.jobCard to clamped.jobCard,
+            ),
+        )
     }
 
     /**
@@ -152,11 +166,17 @@ class AppearanceStore(context: Context) {
      */
     val faceTuning: StateFlow<FaceTuning> = _faceTuning.asStateFlow()
 
+    init { tellFace() }
+
+    /** What a question to the PC says this phone's face is set to ([com.jarvis.client.net.DeviceFacts.face]). */
+    private fun tellFace() = com.jarvis.client.net.DeviceFacts.setFace(_faceTuning.value.encode(), _faceSize.value.id)
+
     /** Clamped and saved. */
     fun setFaceTuning(value: FaceTuning) {
         val clamped = value.clamped()
         prefs.edit { putString(KEY_FACE_TUNING, clamped.encode()) }
         _faceTuning.value = clamped
+        tellFace()
     }
 
     private val _screenRate = MutableStateFlow(ScreenRate.decode(prefs.getString(ScreenRate.PREFS_KEY, null)))
@@ -590,12 +610,25 @@ class AppearanceStore(context: Context) {
         put("nav_always_shown", l.navAlwaysShown)
         put("glow", l.glow.toDouble())
         put("motion", l.motion.id)
+        put("motion_style", l.motionChoice.style.id)
+        put("motion_off", l.motionChoice.off.joinToString(",") { it.id })
         put("still_animal", l.stillAnimal)
         put("compact", l.compact)
         put("sharp", l.sharp)
         put("text_scale", l.textScale.toDouble())
+        put("text_font", l.textFont.id)
         put("edges", l.edges.id)
         put("transitions", l.transitions)
+        put("glass", l.glass.id)
+        put("glass_level", l.glassLevel.id)
+        put("toggle_style", l.toggleStyle.id)
+        put("needs_you_card", l.needsYouCard)
+        put("tab_dots", l.tabDots)
+        put("answer_thumbs", l.answerThumbs)
+        put("answer_steps", l.answerSteps)
+        put("answer_usage", l.answerUsage)
+        put("task_board", l.taskBoard)
+        put("job_card", l.jobCard)
         put("make_room_for_approvals", l.makeRoomForApprovals)
         put("shrink_while_typing", l.shrinkWhileTyping)
         put("follow_reply", l.followReply)
@@ -626,13 +659,31 @@ class AppearanceStore(context: Context) {
                 if (o.has("nav_always_shown")) o.optBoolean("nav_always_shown") else null,
             ),
             glow = f("glow", d.glow),
-            motion = MotionPref.byId(o.optString("motion")),
+            // A face kept on Calm before the one Motion setting (2026-12-21)
+            // moves to Custom with faces held still, so it stays calm.
+            motion = if (o.has("motion_style")) MotionPref.byId(o.optString("motion")) else MotionPref.FOLLOW,
+            motionChoice = motionChoiceFrom(
+                if (o.has("motion_style")) o.optString("motion_style") else null,
+                o.optString("motion_off"),
+                o.optString("motion"),
+            ),
             stillAnimal = b("still_animal", d.stillAnimal),
             compact = b("compact", d.compact),
             sharp = b("sharp", d.sharp),
             textScale = f("text_scale", d.textScale),
+            textFont = FontPref.byId(o.optString("text_font")),
             edges = EdgePref.byId(o.optString("edges")),
             transitions = b("transitions", d.transitions),
+            glass = if (o.has("glass")) GlassPref.byId(o.optString("glass")) else d.glass,
+            glassLevel = GlassLevel.byId(o.optString("glass_level")),
+            toggleStyle = SwitchStylePref.byId(o.optString("toggle_style")),
+            needsYouCard = b("needs_you_card", d.needsYouCard),
+            tabDots = b("tab_dots", d.tabDots),
+            answerThumbs = b("answer_thumbs", d.answerThumbs),
+            answerSteps = b("answer_steps", d.answerSteps),
+            answerUsage = b("answer_usage", d.answerUsage),
+            taskBoard = b("task_board", d.taskBoard),
+            jobCard = b("job_card", d.jobCard),
             makeRoomForApprovals = b("make_room_for_approvals", d.makeRoomForApprovals),
             shrinkWhileTyping = b("shrink_while_typing", d.shrinkWhileTyping),
             followReply = b("follow_reply", d.followReply),
@@ -749,6 +800,23 @@ enum class MotionPref(val id: String, val label: String) {
 }
 
 /**
+ * The stored Motion pick. With no `motion_style` yet, the old face-only Calm
+ * ([oldPref] "calm") becomes Custom with faces held still; anything else is
+ * Standard.
+ */
+fun motionChoiceFrom(style: String?, off: String?, oldPref: String?): MotionChoice {
+    if (style == null) {
+        return if (oldPref == MotionPref.CALM.id) {
+            MotionChoice(MotionStyle.CUSTOM, setOf(MotionArea.FACES))
+        } else {
+            MotionChoice()
+        }
+    }
+    val areas = off.orEmpty().split(",").mapNotNull { MotionArea.byId(it) }.toSet()
+    return MotionChoice(MotionStyle.byId(style), areas)
+}
+
+/**
  * Whether the face should run in calm motion (FaceView's `calmMotion`).
  *
  * One rule, read by both places that draw a face - Home and the Appearance
@@ -777,6 +845,81 @@ enum class EdgePref(val id: String, val label: String) {
 
     companion object {
         fun byId(id: String?): EdgePref = entries.firstOrNull { it.id == id } ?: HAIRLINE
+    }
+}
+
+/**
+ * How switches move (2026-12-20, the owner: "All, by importance"). The names
+ * match the theme's `SwitchStyle`, which says what each one does.
+ */
+enum class SwitchStylePref(val id: String, val label: String) {
+    IMPORTANCE("importance", "By importance"),
+    CHARGE("charge", "Charge up everywhere"),
+    DROP("drop", "Liquid drop everywhere"),
+    PLAIN("plain", "Plain"),
+    ;
+
+    companion object {
+        /** Anything unknown, or a record saved before this existed, is the default. */
+        fun byId(id: String?): SwitchStylePref = entries.firstOrNull { it.id == id } ?: IMPORTANCE
+    }
+}
+
+/**
+ * The glass look (2026-12-19, the owner: "I really like the glass widgets on
+ * ios. Can we integrate the full glass widgets as an option into atlas").
+ * On by default since 2026-12-24. On: the home screen widgets go see-through (floating things
+ * only, 2026-12-22). High Contrast keeps them solid whatever this says.
+ */
+enum class GlassPref(val id: String, val label: String) {
+    OFF("off", "Off"),
+    ON("on", "On"),
+    ;
+
+    companion object {
+        /**
+         * An older "full" or "lite" is On. Anything unknown is Off.
+         */
+        fun byId(id: String?): GlassPref =
+            if (id == "full" || id == "lite") ON else entries.firstOrNull { it.id == id } ?: OFF
+    }
+}
+
+/**
+ * How see-through the glass look is (2026-12-23). Medium unless picked. It
+ * only changes the widgets' tint; High Contrast keeps them solid anyway.
+ */
+enum class GlassLevel(val id: String, val label: String) {
+    LOW("low", "Low"),
+    MEDIUM("medium", "Medium"),
+    HIGH("high", "High"),
+    ;
+
+    /** One step [more] see-through, or less, stopping at the ends. */
+    fun step(more: Boolean): GlassLevel =
+        entries[(ordinal + if (more) 1 else -1).coerceIn(0, entries.lastIndex)]
+
+    companion object {
+        /** Anything unknown, or a record saved before this existed, is Medium. */
+        fun byId(id: String?): GlassLevel = entries.firstOrNull { it.id == id } ?: MEDIUM
+    }
+}
+
+/**
+ * The Font setting (2026-12-22): the phone's own font (Atlas's usual look
+ * here), or Atkinson Hyperlegible, made for easy reading.
+ */
+enum class FontPref(val id: String, val label: String) {
+    STANDARD("atlas", "Standard"),
+    EASY("easy", "Easy to read"),
+    ;
+
+    companion object {
+        /**
+         * "system" is the PC's word for its plain font; here that is the
+         * standard one. Anything unknown is Standard too.
+         */
+        fun byId(id: String?): FontPref = entries.firstOrNull { it.id == id } ?: STANDARD
     }
 }
 
@@ -822,6 +965,8 @@ data class Look(
      */
     val glow: Float = 1f,
     val motion: MotionPref = MotionPref.FOLLOW,
+    /** The one Motion setting, 2026-12-21. See [MotionChoice]. */
+    val motionChoice: MotionChoice = MotionChoice(),
     /**
      * "Keep the animal still" as this phone kept it before 2026-09-28's
      * "Animal options" made it shared with the desktop (kept on the PC now,
@@ -842,12 +987,52 @@ data class Look(
      * underneath whatever this is, so there is no separate "follow" value.
      */
     val textScale: Float = 1f,
+    /** The font. See [FontPref]. */
+    val textFont: FontPref = FontPref.STANDARD,
     val edges: EdgePref = EdgePref.HAIRLINE,
     /**
      * Screen changes fade and slide. Off when false - and also off whenever
      * the phone asks for less motion, whatever this says.
      */
     val transitions: Boolean = true,
+    /**
+     * The glass look. See [GlassPref]. This, [tabDots] and [jobCard] start on
+     * since 2026-12-24 (the owner: "default as on (especially the visual)").
+     * As with [navAlwaysShown], a phone that saved a look before keeps what
+     * the record says; it is asked once instead (net/Offers.kt).
+     */
+    val glass: GlassPref = GlassPref.ON,
+    /** How see-through the glass look is. See [GlassLevel]. */
+    val glassLevel: GlassLevel = GlassLevel.MEDIUM,
+    /** How switches move. See [SwitchStylePref]. */
+    val toggleStyle: SwitchStylePref = SwitchStylePref.IMPORTANCE,
+    /**
+     * The floating "Atlas needs you" card (2026-12-19, net/NeedsYouCard.kt):
+     * off by default; while on, it takes the place of the "Open the card" line.
+     */
+    val needsYouCard: Boolean = false,
+    /**
+     * Dots on Home's tabs row (2026-12-19, ui/TabDots.kt): a small dot on a
+     * tab while something there waits for you. On by default since 2026-12-24.
+     */
+    val tabDots: Boolean = true,
+    /**
+     * Thumbs under every answer (2026-12-19): the existing Right and Wrong
+     * marks as thumbs up and down right under the answer, not only in its
+     * menu. Off by default; the marks themselves are unchanged.
+     */
+    val answerThumbs: Boolean = false,
+    /**
+     * Steps under answers (2026-12-19, net/AnswerSteps.kt): a short
+     * checklist of the tools the answer used, by name. Off by default.
+     */
+    val answerSteps: Boolean = false,
+    /** Tokens and speed under the latest answer (net/AnswerUsage.kt). Off by default. */
+    val answerUsage: Boolean = false,
+    /** The task board (2026-12-19, net/TaskBoard.kt): lanes over Jobs. Off by default. */
+    val taskBoard: Boolean = false,
+    /** Job cards under answers (2026-12-19, net/JobCard.kt). On by default since 2026-12-24. */
+    val jobCard: Boolean = true,
 
     // Behaviour switches -----------------------------------------------------
     /**

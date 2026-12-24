@@ -182,6 +182,16 @@ float4 critter(float2 p) {
     float fuzz = mat.w > 0.0 ? 0.0 : clamp(1.0 + mat.w, 0.0, 1.0);
     float rimK = clamp(2.0 + mat.w, 0.0, 1.0);
     alb *= 1.0 + 0.06 * fuzz * felt(pos);
+//@fur
+    // An animal that brings its own hairs() is drawn with strands of fur: lighter
+    // and darker hairs, each catching the light its own way. (gen_critters.py
+    // leaves this block out for an animal without one, so it costs them nothing.)
+    float hr = hairs(id, pos);
+    float fk = fuzz * smoothstep(0.030, 0.008, uPx);
+    alb *= 1.0 + fk * (hr - 0.5) * 0.75;
+    float3 gr = float3(hairs(id, pos + float3(0.006, 0.0, 0.0)), hairs(id, pos + float3(0.0, 0.006, 0.0)), hr) - hr;
+    n = normalize(n - fk * 0.30 * (gr - n * dot(gr, n)));
+//@end
 
     // --- light ---
     float3 L = normalize(float3(-0.55, 0.75, -0.55));   // key: upper left, in front
@@ -234,6 +244,9 @@ float4 critter(float2 p) {
     col += rim * fres * (0.55 + 0.45 * fuzz) * 0.9 * rimK;
     // Fur sheen.
     col += keyCol * fres * fres * 0.10 * fuzz * sh;
+//@fur
+    col += (keyCol * 0.16 * hr * sh + rim * 0.9) * fk * hr * fres;
+//@end
 
     // Gloss: the eyes and nose catch the key light and the orb.
     if (gloss > 0.0) {

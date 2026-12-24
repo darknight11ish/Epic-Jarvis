@@ -94,6 +94,11 @@ FAILED, PASSED = [], []
 PACK = V.pack_kind()
 
 
+# The fifteen characters (2026-12-24), after the animals and the robot.
+CHARACTERS = ("steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone",
+              "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard")
+
+
 def face_sid(face: str) -> int:
     """The face's own voice, in the pack this PC has. 1/2/3/6/7 were v0.19's."""
     return V.K.sid_of(V.pack_kind(), V.FACE_VOICES[face]["speaker"])
@@ -113,6 +118,14 @@ def legacy_sid(sid: int) -> int:
 
 SKIPPED = []
 ASSETS = REPO / "jarvis-client" / "app" / "src" / "main" / "assets" / "wakeword"
+#: The old "Hey Atlas" head is a test file only: it left the APK 2026-12-22.
+OLD_HEAD = REPO / "jarvis-client" / "app" / "src" / "test" / "resources" / "wakeword" / "hey_jarvis_v0.1.onnx"
+
+
+def wake_file(name):
+    return OLD_HEAD if name == OLD_HEAD.name else ASSETS / name
+
+
 
 
 def check(name, cond, detail=""):
@@ -464,10 +477,8 @@ def t_face_voice_needs_an_animal_face():
     _show_face(d, "nucleus")
     check("a face that is not an animal: still the owner's own voice",
           V.face_voice() is None and V.builtin_voice()[2] == 0.0)
-    check("... and the line names the four animals and the robot",
-          "Monkey" in V.face_voice_view()["line"] and "Robot" in V.face_voice_view()["line"])
-    check("... the panda among them",
-          "Red Panda" in V.face_voice_view()["line"])
+    check("... and the line says which faces have one: an animal, or the Robot",
+          "Choose an animal or the Robot" in V.face_voice_view()["line"], V.face_voice_view()["line"])
     _show_face(d, ["redpanda"])
     check("a damaged face in appearance.json is no face", V.appearance_face() == "")
     check("GET /api/voice/voices carries it", V.status()["face_voice"] == V.face_voice_view())
@@ -697,7 +708,8 @@ def t_each_animal_keeps_its_own_answer():
     rows = {r["face"]: r["answer"] for r in out["face_voice"]["animals"]}
     check("... each animal's row carries its answer (null when never asked)",
           rows == {"redpanda": "keep", "pygmyowl": "use", "seaotter": None,
-                   "monkey": None, "robot": None}, rows)
+                   "monkey": None, "robot": None, "cat": None, "penguin": None,
+                   "axolotl": None, "dragon": None, **dict.fromkeys(CHARACTERS)}, rows)
     _show_face(d, "redpanda")
     check("... and the panda keeps the normal built-in voice, switch on or not",
           V.face_voice() is None and V.builtin_voice() == default_builtin(),
@@ -791,8 +803,9 @@ def t_each_animal_voice_can_be_changed():
                                                 "semitones": -1.5, "pace": "faster"})],
           (EVENTS, AUDIT))
     rows = {r["face"]: r for r in out["face_voice"]["animals"]}
-    check("the view lists all four animals and the robot, the panda marked changed",
-          list(rows) == ["redpanda", "pygmyowl", "seaotter", "monkey", "robot"] and rows["redpanda"]["changed"]
+    check("the view lists all eight animals, the robot and the fifteen characters, the panda marked changed",
+          list(rows) == ["redpanda", "pygmyowl", "seaotter", "monkey", "robot",
+                         "cat", "penguin", "axolotl", "dragon", *CHARACTERS] and rows["redpanda"]["changed"]
           and not rows["pygmyowl"]["changed"] and rows["redpanda"]["voice"] == "Sarah"
           and rows["redpanda"]["own"] == {"speaker": "af_bella", "semitones": 2.0, "pace": "normal"},
           rows)
@@ -1121,12 +1134,13 @@ def t_one_file_one_hash_both_apps():
     atlas file was ABSENT from the phone) while the phone heard only
     "hey Atlas"; docs/ARCHITECTURE.md section 8 records the change."""
     for name, info in W.KNOWN_FILES.items():
-        p = ASSETS / name
-        check(f"the phone's {name} is the pinned file", p.is_file() and sha(p) == info["sha256"])
+        p = wake_file(name)
+        check(f"this repository's {name} is the pinned file", p.is_file() and sha(p) == info["sha256"])
         check(f"{name}: publisher and licence recorded",
               info["publisher"] and "CC BY-NC-SA" in info["licence"])
-    check("the phone's spotter hears the atlas head, the only phrase since 2026-12-20",
-          W.PHONE_PHRASES == ("hey_atlas",), W.PHONE_PHRASES)
+    check("the phone carries the atlas head only, not the unused old one",
+          W.PHONE_PHRASES == ("hey_atlas",) and not (ASSETS / OLD_HEAD.name).exists(),
+          W.PHONE_PHRASES)
 
     info = W.KNOWN_FILES["hey_atlas.onnx"]
     here = REPO / "backend" / "wakeword" / "hey_atlas.onnx"
@@ -1155,7 +1169,7 @@ def t_one_file_one_hash_both_apps():
 def _wake_dir(with_candidate=True, commit=None, bad_hash=False, manifest=True):
     d = Path(tempfile.mkdtemp(prefix="wake-", dir=TMP))
     for n in ("melspectrogram.onnx", "embedding_model.onnx", "hey_jarvis_v0.1.onnx", "hey_atlas.onnx"):
-        shutil.copyfile(ASSETS / n, d / n)
+        shutil.copyfile(wake_file(n), d / n)
     if with_candidate:
         # Today's own head stands in for a trained candidate: the right shape.
         shutil.copyfile(ASSETS / "hey_atlas.onnx", d / W.CANDIDATE_FILE)

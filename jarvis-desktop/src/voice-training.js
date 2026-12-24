@@ -458,6 +458,29 @@ function freeHint(status, prompt) {
 }
 
 /**
+ * The wake sentences, one in each of the first three rounds: the phrase this
+ * PC answers to, then an ordinary request. The field test of 2026-12-12 found
+ * desktop training never recorded one, so the PC's own check of how the owner
+ * says the wake phrase (`jarvis_wakeword.build_verifier`, which needs at least
+ * two clips where its spotter hears the phrase) was never built from the
+ * desktop. The phone's training has always had four. The phrase is the one
+ * THIS PC is set to (`phraseOf`), because the check is built with this PC's
+ * own wake model; the plan's `wake_phrases` stay out of the read phrases.
+ */
+export const WAKE_TEMPLATES = Object.freeze([
+  "{p}, what's on my calendar today?",
+  "{p}, turn the lights down a little.",
+  "{p}, set a timer for ten minutes.",
+]);
+
+/** The round's wake sentence, as an item, or null past the third round. */
+export function wakeItem(status, index) {
+  const template = WAKE_TEMPLATES[index];
+  if (!template) return null;
+  return { kind: "wake", id: `wake-${index + 1}`, text: withPhrase(template, phraseOf(status)) };
+}
+
+/**
  * The clips each condition round records, as `{kind, id, text, focus?,
  * why?, seconds?, hint?}`. Each round carries its share of the twelve phrases and
  * one free-speech prompt each; the fourth condition repeats the opening
@@ -476,11 +499,16 @@ function buildRoundItems(plan, status) {
   });
   for (let i = 0; i < Math.min(3, n); i += 1) {
     const p = free[i];
-    if (!p) continue;
-    out[i].push({
-      kind: "free", id: p.id, text: p.text, why: p.why, seconds: p.seconds,
-      hint: freeHint(status, p),
-    });
+    if (p) {
+      out[i].push({
+        kind: "free", id: p.id, text: p.text, why: p.why, seconds: p.seconds,
+        hint: freeHint(status, p),
+      });
+    }
+    // Last, so a recording the PC named by its place in an earlier round
+    // (before the wake sentence existed) still names the same sentence.
+    const wake = wakeItem(status, i);
+    if (wake) out[i].push(wake);
   }
   if (n > 3) {
     // The fourth condition repeats the opening phrases: every phrase is
@@ -648,7 +676,8 @@ export function introLines(plan, status) {
     return lines;
   }
   const first = (Array.isArray(p.rounds) ? p.rounds : [])[0];
-  const readPer = first ? first.items.filter((it) => it.kind !== "free").length : 0;
+  const readPer = first ? first.items.filter((it) => it.kind === "read").length : 0;
+  const wakePer = first ? first.items.filter((it) => it.kind === "wake").length : 0;
   if (p.again) {
     lines.push("Record again the recordings your PC left out, so it knows your voice in those conditions too. They are added to what it already knows; nothing it had is deleted.");
   } else if (p.add) {
@@ -658,6 +687,10 @@ export function introLines(plan, status) {
     if (readPer) {
       const free = p.freeCount ? `, and the first ${Math.min(3, p.total)} also ask one prompt in your own words` : "";
       lines.push(`Each round records ${readPer} of the phrases${free}. The fourth condition repeats ${readPer} phrases for its own sub-print.`);
+    }
+    if (wakePer) {
+      const phrase = phraseOf(status);
+      lines.push(`The first ${Math.min(3, p.total)} rounds also have one sentence that starts with "${phrase}", so your PC learns how you say it.`);
     }
   }
   lines.push(...planLimitLines(p));
@@ -991,6 +1024,7 @@ const SETTING_NAME_TEMPLATES = {
   live_end: "when Atlas Live ends on this PC",
   talk_to_type: "talk-to-type",
   voice_id_model: "the voice-ID model",
+  wake_sensitivity: "how easily \"{p}\" wakes",
 };
 
 /** The choices, in the order they are shown, with plain words for each. */
@@ -1217,13 +1251,43 @@ export const VOICE_ID_MODEL = Object.freeze([
   },
 ]);
 
+/**
+ * How easily "Hey Atlas" wakes (2026-12-12, docs/JARVIS-API.md). The PC's
+ * `wake.sensitivity`; "normal" is the default. "Fewer false wakes" applies at
+ * once; "more sensitive" is the voice card, because it lets more sounds that
+ * are not the phrase start a turn. Your voice is still checked every time.
+ */
+const WAKE_SENSITIVITY_TEMPLATES = Object.freeze([
+  {
+    id: "fewer_false_wakes",
+    label: "Fewer false wakes",
+    detail: "Wakes only on a clear \"{p}\". Good for a noisy room or a TV; it may miss you a little more often.",
+  },
+  {
+    id: "normal",
+    label: "Normal",
+    isDefault: true,
+    detail: "The setting \"{p}\" was measured at.",
+  },
+  {
+    id: "more_sensitive",
+    label: "More sensitive",
+    detail: "Wakes on a quieter or farther \"{p}\", and more often by mistake. Your voice is still checked every time before anything is done.",
+  },
+]);
+
+export function wakeSensitivityChoices(phrase) {
+  return WAKE_SENSITIVITY_TEMPLATES.map((c) => ({ ...c, detail: withPhrase(c.detail, phrase) }));
+}
+
 function choiceWords(setting, value, phrase) {
   const list = setting === "strictness" ? STRICTNESS : setting === "privacy" ? PRIVACY
     : setting === "memory" ? MEMORY : setting === "sensitive_memory" ? SENSITIVE_MEMORY
       : setting === "hands_free" ? handsFree(phrase) : setting === "hands_free_screen" ? handsFreeScreen(phrase)
         : setting === "hands_free_live" ? handsFreeLive(phrase) : setting === "live_end" ? LIVE_END
           : setting === "talk_to_type" ? TALK_TO_TYPE
-            : setting === "voice_id_model" ? VOICE_ID_MODEL : [];
+            : setting === "voice_id_model" ? VOICE_ID_MODEL
+              : setting === "wake_sensitivity" ? wakeSensitivityChoices(phrase) : [];
   return list.find((c) => c.id === value) || null;
 }
 
@@ -1279,7 +1343,8 @@ export function currentSetting(status, setting) {
           : setting === "hands_free_live" ? view.handsFreeLive
             : setting === "live_end" ? view.liveEnd
               : setting === "talk_to_type" ? view.talkToType
-                  : setting === "voice_id_model" ? view.voiceIdModel : "";
+                  : setting === "voice_id_model" ? view.voiceIdModel
+                    : setting === "wake_sensitivity" ? view.wakeSensitivity : "";
 }
 
 /** Whether choosing `value` for `setting` loosens it (a card), by the server's rule.
@@ -1299,6 +1364,7 @@ export function loosens(setting, value, current = "") {
     || (setting === "hands_free" && value === "same_as_button")
     || (setting === "talk_to_type" && value === "on")
     || (setting === "voice_id_model" && value === "resnet221")
+    || (setting === "wake_sensitivity" && value === "more_sensitive")
     || (setting === "hands_free_screen" && value === "screen_aloud")
     || (setting === "live_end" && value === "live_end_windows_lock");
 }
@@ -1370,8 +1436,17 @@ export function settingsView(status) {
   const rawModel = s.voice_id_model !== undefined ? s.voice_id_model : gate.voice_id_model;
   const voiceIdModel = rawModel === undefined || rawModel === null || rawModel === ""
     ? "" : rawModel === "resnet221" ? "resnet221" : "titanet";
+  // Wake sensitivity (2026-12-12). "" from
+  // a PC that does not have it, and "" for "custom" (a threshold set by hand
+  // in the PC's settings file) - the row is not offered then, so a click can
+  // never overwrite a hand-set number.
+  // The status carries it as `wake.sensitivity`; a stage() answer as
+  // `gate.settings.wake_sensitivity`.
+  const rawSens = s.wake_sensitivity !== undefined ? s.wake_sensitivity : obj(obj(status).wake).sensitivity;
+  const wakeSensitivity = WAKE_SENSITIVITY_TEMPLATES.some((c) => c.id === rawSens) ? rawSens : "";
   return {
     voiceIdModel,
+    wakeSensitivity,
     strictness,
     privacy,
     memory,

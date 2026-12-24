@@ -659,7 +659,7 @@ def claims_human(text: str) -> bool:
 #: against the real list, so a change there is noticed.
 TOPICS_ALLOWED = (
     r"\be-?mails?\b", r"\bbank\w*\b", r"\binvoic\w*\b", r"\bfinanc\w*\b", r"\bfiles?\b",
-    r"\bcredit card\b", r"\btoken\b", r"\bcalendars?\b",
+    r"\bcredit cards?\b", r"\btoken\b", r"\bcalendars?\b",
 )
 #: What a support chat must never say whatever the card lists, on top of
 #: the rest of the chatbot mode's list.

@@ -145,6 +145,28 @@ body {
   margin-bottom: 16px;
 }
 
+/* "More settings" (settings-more.js). A search shows every match, so both
+   rules stand down while `body.searching`. */
+body.settings-short:not(.searching) [data-advanced],
+body.settings-short:not(.searching) [data-advanced-link],
+body.settings-short:not(.searching) .settings-jump-place:not(:has(a:not([data-advanced-link]):not([hidden]))),
+body.searching .settings-more { display: none !important; }
+
+.settings-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.settings-more-note {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+body:not(.settings-short) .settings-more-note { display: none; }
+
 .settings-jump-title {
   margin: 0 0 8px;
   font-size: var(--text-xs);
@@ -297,6 +319,25 @@ body {
   margin: 8px 0 0;
   font-size: var(--text-sm);
   color: var(--text);
+}
+
+/* The "Change it" row (settings-ask.js). While it shows, a sentence that
+   matches no card is not "nothing matches". */
+.settings-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+.settings-ask[hidden] {
+  display: none;
+}
+.settings-search.has-change .settings-search-none {
+  display: none;
 }
 
 .settings-search-none-back {
@@ -1336,9 +1377,14 @@ select:focus-visible {
    2026-10-08) draws the browser's own time input - the same control the
    Notifications card has always used - never "−/+" over a clock string. */
 .sc-gpu-time { font: inherit; margin-left: 8px; }
+.sc-gpu-words { font: inherit; margin-left: 8px; min-width: 16em; flex: 1 1 16em; }
 /* Lockdown: the state line, each note and the button sit on their own lines. */
 .af-lockdown > strong, .af-lockdown > .sc-gpu-role { display: block; margin-top: 4px; }
 .af-lockdown > .btn { margin-top: 8px; }
+.af-browser-choices { display: grid; gap: 8px; margin: 8px 0; }
+.af-browser-choice { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.af-browser-choice input { margin-top: 4px; }
+.af-browser-words { display: grid; gap: 2px; }
 
 /* "New — currently off" (the owner's ruling of 2026-11-06, Q7), at the top of
    the tools card. Deliberately quiet: one pill and the names, no banner, no
@@ -1668,6 +1714,19 @@ select:focus-visible {
   border-radius: 4px;
 }
 
+/* One phone switch per line (field test of 2026-12-22). */
+.dv-abilities {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dv-ability {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .dv-code {
   font-family: var(--font-mono);
   font-size: var(--text-lg);
@@ -1984,7 +2043,7 @@ select:focus-visible {
   border-radius: 8px;
 }
 
-/* Gentle tips sit at the end of the "How Atlas talks" card. */
-#ability-tips {
+/* "When Atlas speaks up" sits at the end of the "How Atlas talks" card. */
+#atlas-offers {
   margin-top: 16px;
 }

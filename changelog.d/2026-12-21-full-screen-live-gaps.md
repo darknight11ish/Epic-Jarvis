@@ -1,0 +1,1 @@
+- **Full-screen Atlas Live: fixes (2026-12-21).** On the phone, the "Open the card" line (and the floating needs-you card) no longer sits on top of End Live, the microphone and More. Full screen also gets what Classic already had: the Stop errand button, the answer timing line, the note under shared text, and the glass look on its panels.

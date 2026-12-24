@@ -1190,6 +1190,28 @@ def playbook_check_half(now: float, stop=None) -> str:
 
 _RUN_LOCK = threading.Lock()
 
+#: Extra gates on the NIGHT'S OWN look (added 2026-12-21, the self-review's
+#: idle rules). Each is `fn() -> str`: a plain reason, or "" for "carry on".
+#: HOLDS are asked before a look starts and keep it for the next hour's try;
+#: STOPS are asked between the look's own parts and end it there (what was
+#: done is kept, the day is not counted as looked). A gate that raises says
+#: "carry on": these only ever make the tidy wait, never make it do more.
+#: jarvis_review_modes registers its two (the PC is in use / input arrived);
+#: with none registered, the tidy behaves exactly as before.
+HOLDS: list = []
+STOPS: list = []
+
+
+def _gate(fns: list) -> str:
+    for fn in list(fns):
+        try:
+            why = fn()
+        except Exception:
+            why = ""
+        if why:
+            return str(why)
+    return ""
+
 
 def _backoff():
     try:
@@ -1199,8 +1221,22 @@ def _backoff():
         return None, None
 
 
+def _stopper(bo) -> Callable:
+    """True when the look should end now: the owner started chatting, or one
+    of the extra STOPS says so."""
+    def stop() -> bool:
+        try:
+            if bo is not None and bo.quiet_for() > 0:
+                return True
+        except Exception:
+            pass
+        return bool(_gate(STOPS))
+    return stop
+
+
 def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable] = None,
-              force: bool = False, worth_ask: Optional[Callable] = None) -> dict:
+              force: bool = False, worth_ask: Optional[Callable] = None,
+              asked: bool = False) -> dict:
     """One look: the "Still true?" cards, then "Which is true now?", then the
     "Check this?" double-check against the owner's own words, then "Said
     twice?", "Worth keeping?" and "Still worth keeping?", at most
@@ -1208,8 +1244,11 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
     the switch is on and the back-off allows (`force`, for tests, skips
     those three - never the cards-only rule). `worth_ask` stands in for the
     local model on "Worth keeping?" in tests; without it that look uses the
-    learner's own local model, or no model when `ask` was given. Never
-    raises."""
+    learner's own local model, or no model when `ask` was given. `asked`
+    (2026-12-21, the owner pressed "Run now" in the self-review): look now even
+    if today's look was done, without waiting for the back-off or the idle
+    gates - the owner is at the PC - but still only while the switch is on, still
+    within the five-card budget, still cards only. Never raises."""
     out = {"ran": False, "why": "", "until_cards": 0, "conflict_cards": 0, "words_cards": 0,
            "duplicate_cards": 0, "worth_cards": 0, "unused_cards": 0, "withdrawn": 0,
            "looked": 0, "asked": 0, "playbook_notes": 0, "playbook_check": ""}
@@ -1234,7 +1273,13 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
         store = store or M.store()
         with closing(store._connect()) as c:
             last = _last_look(c)
-        if not force and last is not None:
+        gated = not force and not asked
+        if gated:
+            held = _gate(HOLDS)
+            if held:
+                out["why"] = held
+                return out
+        if gated and last is not None:
             lt = time.localtime(now)
             today = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, _hour(), 0, 0, 0, 0, -1))
             if today > now:
@@ -1243,7 +1288,7 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
                 out["why"] = "already looked today"
                 return out
         bo, fp = _backoff()
-        if not force:
+        if gated:
             if bo is None:
                 out["why"] = "no back-off"
                 return out
@@ -1284,8 +1329,8 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
                         worth_ask = ollama_caller(url, model, schema=WORTH_SCHEMA)
             if ask is not None:
                 stop = None
-                if bo is not None and not force:
-                    stop = lambda: bo.quiet_for() > 0  # noqa: E731 - the owner started chatting
+                if gated:
+                    stop = _stopper(bo)
                 since = last if last is not None else now - FIRST_LOOK_DAYS * 86400.0
                 got = find_conflicts(store, ask, since=since, now=now, limit=budget, stop=stop)
                 out["conflict_cards"] = len(got["cards"])
@@ -1310,8 +1355,8 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
             # the same local model as the double-check, or none: then only the
             # no-model check runs, and the facts it cannot judge wait.
             stop = None
-            if bo is not None and not force:
-                stop = lambda: bo.quiet_for() > 0  # noqa: E731
+            if gated:
+                stop = _stopper(bo)
             wk = find_not_worth_keeping(store, worth_ask, now=now, limit=left, stop=stop)
             out["worth_cards"] = len(wk["cards"])
             out["looked"] += wk["looked"]
@@ -1331,7 +1376,7 @@ def run_night(*, now: Optional[float] = None, store=None, ask: Optional[Callable
         # the tool test runs in the background on this PC's own model and the
         # gate records its verdict. It stops at once if the owner comes back.
         out["playbook_check"] = playbook_check_half(
-            now, (lambda: bo.quiet_for() > 0) if (bo is not None and not force) else None)
+            now, _stopper(bo) if gated else None)
         if bo is not None and (out["until_cards"] or out["conflict_cards"]
                                or out["words_cards"] or out["duplicate_cards"]
                                or out["worth_cards"] or out["unused_cards"]):

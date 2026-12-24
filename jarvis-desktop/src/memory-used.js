@@ -146,6 +146,27 @@ export function missingLine(n) {
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const text = (v) => (typeof v === "string" ? v : "");
 
+/* "Act, then show me" (the owner's choice, 2026-12-22): an everyday correction
+ * is made at once. The new fact says what it was, with Undo
+ * (POST /api/memory/feedback {"kind": "undo_correction"}). The phone says the
+ * same words (MemoryFeedback.kt). */
+export const UNDO_CORRECTION = "undo_correction";
+export const UNDO_LABEL = "Undo";
+export const UNDO_TITLE = "Put the old fact back and stop using this one.";
+export const UNDO_DONE = "Undone. Atlas is back to the old fact.";
+
+/** `replaced` as the PC sends it -> {id, text, undo}, or null. */
+export function readReplaced(v) {
+  if (!v || typeof v !== "object" || !Number.isInteger(v.id)) return null;
+  const words = text(v.text).trim();
+  return words ? { id: v.id, text: words, undo: v.undo === true } : null;
+}
+
+/** "Updated. Was: The owner lives in York", or "". */
+export function replacedLine(f) {
+  return f && f.replaced ? `Updated. Was: ${f.replaced.text}` : "";
+}
+
 /**
  * `memory_used`'s answer, read.
  *
@@ -175,6 +196,8 @@ export function readUsed(answer) {
         // Topic controls: the fact's topic was switched off since the answer;
         // the PC sends no words for it (`left_out`).
         leftOut: f.left_out === true && !erasedAt,
+        // 2026-12-22: the fact this one corrected at once; absent for most.
+        ...(readReplaced(f.replaced) ? { replaced: readReplaced(f.replaced) } : {}),
       };
     });
   const missing = (available && Array.isArray(a.missing) ? a.missing : [])
@@ -201,6 +224,7 @@ export function rowActions(f) {
     // "Use memory only when it helps" (2026-12-06): the three small taps on a
     // fact that is in use (backend/rebuilt/jarvis_memory.py handle_feedback).
     feedback: Boolean(f && f.current && !f.erasedAt && !f.leftOut),
+    ...(f && f.current && !f.erasedAt && f.replaced && f.replaced.undo ? { undo: true } : {}),
   };
 }
 

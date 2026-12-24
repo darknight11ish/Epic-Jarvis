@@ -214,7 +214,7 @@ READ_ONLY_TOOLS = frozenset({
     # change nothing; its write and delete are in ACTING_TOOLS.
     "vault_read",
     "quiz_me",
-    "read_web_page", "read_web_pages", "propose_plan", "feature_guide",
+    "read_web_page", "read_web_pages", "web_archive", "propose_plan", "feature_guide",
     # goals_list (2026-11-02): it reads the owner's goals and their progress
     # back out of the store and changes nothing - the three goal WRITES are
     # in ACTING_TOOLS below.
@@ -276,6 +276,9 @@ READ_ONLY_TOOLS = frozenset({
     # with the reads. Their calls are rewritten into the member's own before
     # they run, so a step is still recorded under the member's name.
     "github_pr_read", "read_web", "atlas_abilities",
+    # "picture_look" (2026-12-15): zooms into, finds on or compares the
+    # pictures already in the chat, and changes nothing.
+    "picture_look",
 })
 
 #: The other half of the same classification (audit H4): every tool that can
@@ -300,6 +303,8 @@ ACTING_TOOLS = frozenset({
     # claimed "nothing was done" after it must be corrected exactly like a
     # settings change, not treated as a read.
     "github_mode",
+    # The plan card: a yes to it lets the listed GitHub writes run.
+    "github_plan",
     "draft_email", "home_control", "protect_from_jarvis", "run_data_script",
     "send_email",
     # "send_file_to_phone" (2026-10-31, Gemini Q7): ONE file from the PC's
@@ -648,6 +653,14 @@ CLAIMS_GITHUB_DONE = re.compile(
     r"(?:fix|commit|commits|changes|branch)\b", re.I)
 
 
+#: "I've drafted the goal in your Brain" with no tool run (field test
+#: 2026-12-22). Only when it names a place Atlas keeps it: a draft written
+#: out in the answer itself is honest.
+_CLAIMS_DRAFTED = re.compile(
+    _I_DID + r"drafted\s+(?:(?:an?|the|that|this|your|new)\s+)?(?:goal|project|plan)\b"
+    r"[^.!?\n]*\bin\s+your\s+(?:brain|goals?|projects?)\b", re.I)
+
+
 def sentence_claims_action(sentence: str) -> bool:
     """True when ONE sentence says an action was taken.
 
@@ -669,6 +682,7 @@ def sentence_claims_action(sentence: str) -> bool:
             or CLAIMS_SCHEDULE_DONE.search(sentence)
             or _PROPOSED_SCHEDULE.search(sentence)
             or CLAIMS_GITHUB_DONE.search(sentence)
+            or _CLAIMS_DRAFTED.search(sentence)
             or delegated
             or _passive_claim(sentence)):
         return False
@@ -876,7 +890,7 @@ _PROMISE_VERBS = (
     r"post|draft|switch|turn(?:\s+on|\s+off)?|enable|disable|cancel|quiz|"
     # 2026-12-15, the owner's chat: "I will now perform a web search." and the
     # turn ended. "perform" and "carry out" name an action as surely as "run".
-    r"perform|carry\s+out|escalate|forward|"
+    r"perform|carry\s+out|escalate|forward|raise(?=\s+an?\s+approval\s+card)|"
     r"go\s+through)")
 _PROMISE = re.compile(
     r"^\W*(?:(?:ok(?:ay)?|sure|alright|got\s+it)\W+)?"
@@ -1181,6 +1195,64 @@ _CLOUD_SENT = re.compile(
     r"is\s+ready)\b",
     re.I)
 
+#: The same claim made about the next moment: "I'll send this to the cloud to
+#: get a more detailed comparison" (field test 2026-12-23). Nothing does.
+_CLOUD_PROMISE = re.compile(
+    r"\b(?:i(?:'ll|\u2019ll| will|'m going to|\u2019m going to| am going to|'m about to)|let me)"
+    r"\s+(?:now\s+|first\s+|go\s+ahead\s+and\s+)?"
+    r"(?:send|forward|pass|hand|route|escalate)(?:ing)?\b[^.!?\n]{0,60}?\bto\s+"
+    + _CLOUD_PLACE + r"\b"
+    r"|\b(?:i(?:'ll|\u2019ll| will|'m going to| am going to)|let me)\s+escalate\s+"
+    r"(?:your|the|this|that)\b",
+    re.I)
+
+
+def _cloud_promise(sentence: str) -> bool:
+    """An unconditional "I'll send this to the cloud"; an offer is not one."""
+    return bool(_CLOUD_PROMISE.search(sentence)) \
+        and not re.search(r"\bif\b|\?\s*$", sentence, re.I) \
+        and not _CLOUD_NEGATED.search(sentence)
+
+
+def strip_cloud_promise(chunk: str) -> tuple:
+    """(`chunk` without any such sentence, how many were taken out)."""
+    taken = []
+
+    def drop(m):
+        if _cloud_promise(m.group(0)):
+            taken.append(1)
+            return ""
+        return m.group(0)
+
+    return _SENTENCE.sub(drop, str(chunk or "")), len(taken)
+
+
+#: "I calculated the percentage, answered your question about cats, and
+#: provided the current date." - a list of what the answer above just did (field
+#: test 2026-12-23). Only verbs about answering: "I added" and "I sent" are
+#: claims about actions and are judged elsewhere.
+_ANSWER_VERB = (r"(?:calculated|computed|worked\s+out|answered|provided|explained|"
+                r"gave|told|shared|addressed)")
+_TASK_RECAP = re.compile(
+    r"\s*(?:(?:so|in\s+short|in\s+summary|to\s+recap)[,:]?\s+)?"
+    r"(?:i(?:'ve|\u2019ve|\s+have)?\s+)" + _ANSWER_VERB +
+    r"\b[^.!?\n]*?(?:,|\band\b)\s*(?:then\s+|also\s+)?" + _ANSWER_VERB +
+    r"\b[^.!?\n]*[.!]?\s*", re.I)
+
+
+def strip_task_recap(chunk: str) -> tuple:
+    """(`chunk` without a sentence that only recaps the answer, how many)."""
+    taken = []
+
+    def drop(m):
+        if _TASK_RECAP.fullmatch(m.group(0)):
+            taken.append(1)
+            return ""
+        return m.group(0)
+
+    return _SENTENCE.sub(drop, str(chunk or "")), len(taken)
+
+
 #: A sentence that says it was NOT sent is not a claim that it was ("nothing
 #: was sent to the cloud", "I can't send it to DeepSeek") - this module's own
 #: correction line is one of these.
@@ -1205,6 +1277,8 @@ def cloud_send_claim(text: str, steps) -> bool:
             sentence = m.group(0).strip()
             if not sentence or _EARLIER.search(sentence) or _CLOUD_NEGATED.search(sentence):
                 continue
+            if _cloud_promise(sentence):
+                return True
             if _NOT_A_CLAIM.search(sentence) and not re.match(r"\s*when\b", sentence, re.I):
                 continue
             if _CLOUD_SENT.search(sentence):
@@ -1848,6 +1922,45 @@ def fabricated_reference_line(spoken: bool = False) -> str:
 # / checked / read ... the details / the pull request / the repo". Code, inline
 # code and quoted text are masked first, as above, and it never fires when a
 # GitHub tool really ran.
+# A licence stated, or a check reported, that nothing read (field test of
+# 2026-12-23: "Open WebUI is MIT licensed" - it is not; no file was read, and
+# three failed calls were reported as a check that confirmed it).
+_LICENCE_NAME = r"(?:MIT|Apache|AGPL|LGPL|GPL|BSD|MPL)(?:[- ]?v?\d(?:\.\d)?|-\d-clause)?"
+_LICENCE_CLAIM = re.compile(
+    r"\b(?:is|are|it['\u2019]?s|uses?|has|have)\s+(?:an?\s+|the\s+)?" + _LICENCE_NAME
+    + r"[- ]licen[cs]e"
+    r"|\b(?:licen[cs]ed|released|available|distributed|published)\s+under\s+"
+    r"(?:the\s+|an?\s+)?" + _LICENCE_NAME + r"\b"
+    r"|\blicen[cs]e\s+is\s+(?:the\s+|an?\s+)?" + _LICENCE_NAME + r"\b", re.I)
+#: A tool whose success means a project's own page or file was read.
+_READS_A_LICENCE = frozenset(("github_read_file", "github_scan", "read_web_page",
+                              "read_web_pages", "read_web"))
+_SAYS_CHECKED = re.compile(
+    r"\bI(?:['\u2019]ve| have)?\s+(?:just\s+)?(?:checked|verified|confirmed|looked (?:it )?up)\b"
+    r"|\b(?:tool|my|a|the)\s+check\s+(?:has\s+)?(?:confirm|show|verif)", re.I)
+UNCHECKED_LICENCE_LINE = (
+    "(Correction - I did not read that project's licence file, so I could not check its "
+    "licence. Do not rely on what I said: many licences carry extra conditions.)")
+FAILED_CHECK_LINE = (
+    "(Correction - the check I tried failed, so nothing I said here was verified.)")
+
+
+def unchecked_claim_line(text: str, steps=()) -> str:
+    """The correction for a licence nothing read, or a check that failed, or "".
+    Never raises."""
+    try:
+        said = _DOUBLE_QUOTED.sub(" ", _FENCED_CODE.sub(" ", str(text or "")))
+        ran = [s for s in (steps or ()) if isinstance(s, dict) and s.get("ran")]
+        worked = {str(s.get("tool") or "") for s in ran if s.get("ok") is not False}
+        if _LICENCE_CLAIM.search(said) and not worked & _READS_A_LICENCE:
+            return UNCHECKED_LICENCE_LINE
+        if ran and not worked and _SAYS_CHECKED.search(said):
+            return FAILED_CHECK_LINE
+    except Exception:                                        # noqa: BLE001
+        pass
+    return ""
+
+
 UNREAD_GITHUB_LINE = (
     "(Correction - I described GitHub work, but I did not look at GitHub in this "
     "answer, so treat what I said about it as unchecked.)")

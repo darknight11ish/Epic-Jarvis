@@ -113,6 +113,9 @@ export const EMAIL_SENDING = JSON.parse(fsSync.readFileSync(path.join(
 // cases (tools/gen_animal_cases.py).
 export const ANIMAL = JSON.parse(fsSync.readFileSync(path.join(
   path.dirname(fileURLToPath(import.meta.url)), "fixtures", "animal-cases.json"), "utf8"));
+// The Face studio's own answer (tools/gen_face_extras_cases.py).
+export const FACE_EXTRAS = JSON.parse(fsSync.readFileSync(path.join(
+  path.dirname(fileURLToPath(import.meta.url)), "fixtures", "face-extras.json"), "utf8"));
 export const FOLDERS = JSON.parse(fsSync.readFileSync(path.join(
   path.dirname(fileURLToPath(import.meta.url)), "fixtures", "folders-cases.json"),
   "utf8"));
@@ -610,8 +613,7 @@ export const UPDATE_BOTH = {
           "top of it." },
       { step: "desktop", state: "skipped", logDir: null, tail: "",
         detail: "Not installed. The backend step did not finish, so nothing was put on top " +
-          "of it. Fix what the log above says, then run this again - and Install on its own " +
-          "below still works if you only want the desktop half." },
+          "of it. Fix what the log above says, then press Update everything again." },
     ],
     updatedBoth: false,
     restartNeeded: true,
@@ -619,7 +621,7 @@ export const UPDATE_BOTH = {
 };
 
 export function bridge({ link, pending, attention, digest, telemetry, prefs, answer, brain, theme, hotkeys, refuse, update, found, installFails, restartFails, appearance, noRoute, decideFails, amendFails, appearanceFails, memoryRefuses, eraseNotClean, learningFloor, learningWaits, apiSettings, browserQr, tokenSaveRefuses, bindAddressRefuses, bindAddressRefusalMessage, baseRefusals, chatReplies, heard, captureFails, speakFails, autoListenFails, speakDelayMs, taskActionFails, taskNoteFails, vision, noteJobs, noteTargets, secondCard, bigModel, deep, voice, caps, security, vt, history, auto, profile, shared, about, appLock, hardware, schedule, briefing, emailSending, focus, goals, life, quiz, progress, decks, topics,
-  folders, animal, chatbot, support, historyImport, widgets, devices, screen, spending, retirement, youtube, invokeFails, updateBoth,
+  folders, animal, faceExtras, chatbot, support, historyImport, widgets, devices, screen, spending, retirement, youtube, invokeFails, updateBoth,
   // 2026-11-09: the one learning-fault banner's "Retry now". `answers` are
   // the PC's own replies in order (the last one repeats); `calls` records
   // every press. An answer's `fault` REPLACES the scenario's
@@ -676,6 +678,7 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
   // animal.rs: GET /api/animal's answer (a scenario's, else a PC nobody has
   // changed), changed by set_animal like the PC would.
   window.__animal = animal ? JSON.parse(JSON.stringify(animal)) : null;
+  window.__faceExtras = faceExtras ? JSON.parse(JSON.stringify(faceExtras)) : null;
   // tutorials.rs: the catalogue answer (`get_tutorials`) and the shared
   // questions (`get_faq`). Unset, both are the SHAPE the Rust returns with
   // nothing in them - the desktop's own half of the FAQ is local
@@ -873,7 +876,11 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
                 // at that point in the answer - a `step` event on the bus,
                 // say, or the link going stale - the other road into the
                 // window, interleaved the way the real app sees them.
-                if (chunk && typeof chunk === "object" && typeof chunk.emit === "string") {
+                // `{waitMs}` holds the answer open, for a scenario that acts
+                // while Atlas is still busy.
+                if (chunk && typeof chunk === "object" && typeof chunk.waitMs === "number") {
+                  await new Promise((r) => setTimeout(r, chunk.waitMs));
+                } else if (chunk && typeof chunk === "object" && typeof chunk.emit === "string") {
                   window.__emit(chunk.emit, chunk.payload);
                 } else {
                   onmessage(chunk);
@@ -951,6 +958,23 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
             for (const sw of a.switches) if (sw.id === key) sw.on = on;
             return { ok: true, said: `Done - ${key} ${on ? "on" : "off"}.`, changed: true, view: JSON.parse(JSON.stringify(a)) };
           }
+          // The Face studio (animal.rs): the PC's own answer on a fixed day
+          // (tests/fixtures/face-extras.json, given as `faceExtras`), and
+          // ONE change to it.
+          case "get_face_extras":
+            return window.__faceExtras ? JSON.parse(JSON.stringify(window.__faceExtras))
+              : { available: false, why: "Your PC's Atlas does not have the Face studio yet - run apply-patches.ps1 on the PC." };
+          case "set_face_extra": {
+            const [[key, value]] = Object.entries(args.change), fx = window.__faceExtras;
+            const opt = fx.options.find((o) => o.id === key);
+            if (opt) {
+              opt.value = value; fx.extras.v[key] = value;
+              if ((key === "item" || key === "place") && value !== "atlas") fx.extras.now[key] = value;
+            }
+            if (key === "trick") { fx.extras.trick = { n: fx.extras.trick.n + 1, at: Date.now() / 1000 }; }
+            if (key === "away_minutes") fx.extras.away_until = value ? Date.now() / 1000 + value * 60 : 0;
+            return { ok: true, said: `Done: ${key}.`, changed: true, view: JSON.parse(JSON.stringify(fx)) };
+          }
           case "migrate_animal_still":
             window.__calls.push(["__migratedStill"]);
             if (window.__animal) { window.__animal.values.still = true; return "sent"; }
@@ -996,7 +1020,9 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
     // status like the PC's own route.
     case "history_settings": {
       const action = String((args && args.action) || "read");
-      window.__historyCalls.push({ action, keepDays: args && args.keepDays });
+      window.__historyCalls.push(action === "undo"
+        ? { action, undoMinutes: args && args.undoMinutes }
+        : { action, keepDays: args && args.keepDays });
       if (action === "read") {
         window.__historyReads.push(1);
         const reads = window.__historySettings.reads;
@@ -1016,6 +1042,12 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
       if (action === "off") {
         window.__historySettings = { ...window.__historySettings, enabled: false,
           waiting: false, message: "Chat history is off. Nothing new is kept." };
+        return JSON.parse(JSON.stringify(window.__historySettings));
+      }
+      if (action === "undo") {
+        window.__historySettings = { ...window.__historySettings,
+          undo_minutes: Number(args && args.undoMinutes),
+          message: "A deleted chat now waits in Recently deleted for an hour." };
         return JSON.parse(JSON.stringify(window.__historySettings));
       }
       {
@@ -1102,6 +1134,8 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           case "stop_automatic_listening":
             window.__voiceCalls.push("auto-stop");
             return null;
+          case "get_mic_press":
+            return { mode: window.__micPress || "queue" };
           case "speak_reply":
             window.__voiceCalls.push(["speak", args.text]);
             if (window.__speakDelayMs) {
@@ -3554,6 +3588,12 @@ export function bridge({ link, pending, attention, digest, telemetry, prefs, ans
           // only); the bar reads it itself (chat_continue_open) - refused,
           // as Rust refuses, for a record that is not a chat or a Live
           // session, and while the private lists are hidden.
+          // "Needs input" (needs-input.js; get_needs_input): nothing waiting.
+          case "get_needs_input":
+            return { ok: true, items: [], count: 0, hidden: false, why: "" };
+          // "What left this PC" (outside-log.js; get_outside_log): an empty list.
+          case "get_outside_log":
+            return { ok: true, days: 7, items: [], cannot_see: [], bytes_out: 0, bytes_in: 0 };
           case "brain_continue_chat": {
             const h = window.__history;
             h.continued = h.continued || [];
@@ -4382,6 +4422,7 @@ export async function open(browser, base, file, data, viewport) {
     secondCard: { status: SECOND_CARD.one_card },
     appearance: { face: null, bindings: {}, updated: 0, source: "default", shared: false },
     animal: ANIMAL.view,
+    faceExtras: FACE_EXTRAS.view,
     ...data,
     // A scenario names only what it changes; the real POST answers stay.
     hardware: { status: HARDWARE.today_one_card,
@@ -4430,6 +4471,12 @@ export async function open(browser, base, file, data, viewport) {
         else localStorage.setItem(k, v);
       }
     }, data.storage);
+  }
+  // Settings opens short ("More settings", settings-more.js). A test is about
+  // a card, not about that button, so it opens the whole page unless it asks
+  // for the short one with `short: true`.
+  if (file.startsWith("settings.html") && !(data && data.short)) {
+    await page.addInitScript(() => sessionStorage.setItem("jarvis.settings.more", "1"));
   }
   await page.goto(`${base}/${file}`);
   await page.waitForTimeout(500);

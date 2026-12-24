@@ -113,6 +113,7 @@ RESEARCH          = "backend/jarvis_research.py"
 SEARCH            = "backend/jarvis_search.py"
 READPAGE          = "backend/jarvis_readpage.py"
 READPAGES         = "backend/jarvis_readpages.py"
+WEBARCHIVE        = "backend/jarvis_webarchive.py"
 CALENDAR          = "backend/jarvis_calendar.py"
 GOOGLE_CALENDAR   = "backend/jarvis_google_calendar.py"
 EMAIL             = "backend/jarvis_email.py"
@@ -143,6 +144,8 @@ CHAT_LOG          = "backend/jarvis_chat_log.py"
 CONNECT_ACCOUNT   = "backend/jarvis_connect_account.py"
 REA               = "backend/jarvis_rea.py"
 APPROVAL_POLICY   = "backend/jarvis_approval_policy.py"
+PICTURE_LOOK      = "backend/jarvis_picture_look.py"
+OCR               = "backend/jarvis_ocr.py"
 OWNER_CHECK       = "backend/jarvis_owner_check.py"
 BASE_GATE         = "jarvis-backend/jarvis_gate.py"
 NOTES_EDIT        = "backend/jarvis_notes_edit.py"
@@ -154,7 +157,7 @@ PLAN_STORE        = "backend/jarvis_projects.py"
 #: developer; `sources` cites the files above that the claim was checked against.
 
 #: The REAL place the six on-demand GitHub tools are switched on. The old hints
-#: said "Your own GitHub" in "Settings -> Tools" - there is no "Tools" heading
+#: said "Your own GitHub" in "Settings -> What asks first" - there is no "Tools" heading
 #: and no control with that name anywhere in either app: the string occurred
 #: only in these six hints and the test that pinned them (2026-11-07 audit,
 #: measured live). Since the owner's decision of 2026-11-04 every tool the AI
@@ -273,7 +276,7 @@ PROFILES: dict = {
             "here and needs my_files instead",
             "Reading only: it never writes, moves or deletes anything",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "my_files": "my_files finds a file in the folders the owner listed "
@@ -283,7 +286,7 @@ PROFILES: dict = {
                                   "file to the phone app after one card.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Reading files on this PC\" in Settings -> Tools "
+        "enable_hint": "Turn on \"Reading files on this PC\" in Settings -> What asks first "
                        "under \"Everyday helpers\" (it is an in-app switch). "
                        "Switching it on is one approval card plus Windows Hello.",
         "sources": [AGENT, ASKS_FIRST, REBUILT_FRAMEWORK],
@@ -350,7 +353,7 @@ PROFILES: dict = {
             "One command per call, with a timeout clamped between 1 and 120 "
             "seconds; only the tail of the output comes back",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "run_data_script": "shell_exec runs a real installed program; "
@@ -360,7 +363,7 @@ PROFILES: dict = {
                              "approved shell command clones or installs it.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Running commands on this PC\" in Settings -> Tools "
+        "enable_hint": "Turn on \"Running commands on this PC\" in Settings -> What asks first "
                        "under \"Raw and powerful\" (it is an in-app switch). Each "
                        "command still asks on its own card at the \"ask\" tier.",
         "sources": [AGENT, CHILD_ENV, REBUILT_FRAMEWORK, ASKS_FIRST],
@@ -389,7 +392,7 @@ PROFILES: dict = {
             "It runs the steps a person approved; it does not loop and decide "
             "what to click next on its own",
             "A program on the \"Protected from Atlas\" list is refused, and it "
-            "must be switched on in Settings -> Tools first (tier \"ask\")",
+            "must be switched on in Settings -> What asks first first (tier \"ask\")",
         ],
         "combines": {
             "browser_control": "Same one-card, named-element shape, but aimed at a "
@@ -401,7 +404,7 @@ PROFILES: dict = {
                             "plan card, with a risky step asking again.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Computer control\" in Settings -> Tools under \"Raw "
+        "enable_hint": "Turn on \"Computer control\" in Settings -> What asks first under \"Raw "
                        "and powerful\" (it is an in-app switch). Its tier is \"ask\", "
                        "so every plan still needs a person's yes.",
         "sources": [AGENT, UI_CONTROL, PROTECTION, ASKS_FIRST],
@@ -431,7 +434,7 @@ PROFILES: dict = {
             "Exactly one phone must be connected over adb; zero or several "
             "connected phones is a plain refusal, never a guess",
             "One card per plan, printed as the exact adb commands, and off until "
-            "the owner turns it on in Settings -> Tools",
+            "the owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "phone_apps": "phone_apps writes the allow-list control_phone obeys - "
@@ -441,7 +444,7 @@ PROFILES: dict = {
                                   "the Atlas phone app.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Phone control\" in Settings -> Tools under \"Raw "
+        "enable_hint": "Turn on \"Phone control\" in Settings -> What asks first under \"Raw "
                        "and powerful\" (it is an in-app switch), and add the apps you "
                        "allow to its phone-app list (or ask Atlas to add them). Its "
                        "tier is \"ask\".",
@@ -670,7 +673,7 @@ PROFILES: dict = {
         "limits": [
             "It never runs anything itself: every job is the matching pack or "
             "plugin tool, with that tool's own card and limits",
-            "A job whose own tool is switched off in Settings -> Tools is "
+            "A job whose own tool is switched off in Settings -> What asks first is "
             "refused, and nothing runs",
             "It is shown only while at least one of the six tools is on",
         ],
@@ -754,7 +757,7 @@ PROFILES: dict = {
             'goal_done': 'The done job is this tool.',
         },
         "tier": 'switchable',
-        "enable_hint": "Turn on the goal tools in Settings -> Tools.",
+        "enable_hint": "Turn on the goal tools in Settings -> What asks first.",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
 
@@ -803,7 +806,7 @@ PROFILES: dict = {
             'read_web_pages': 'The several_pages job is this tool.',
         },
         "tier": 'switchable',
-        "enable_hint": "Turn on reading web pages in Settings -> Tools.",
+        "enable_hint": "Turn on reading web pages in Settings -> What asks first.",
         "sources": [AGENT, READPAGE, ASKS_FIRST, REBUILT_FRAMEWORK],
     },
 
@@ -897,7 +900,7 @@ PROFILES: dict = {
         "touches": "network service, screen",
         "limits": [
             "It ships NOT offered, for two reasons: it must be switched on in "
-            "Settings -> Tools, AND either the second card's \"Browser control\" "
+            "Settings -> What asks first, AND either the second card's \"Browser control\" "
             "lane or the headless browser engine must be on",
             "One tab only: it stops if the page leaves the allowed sites or opens "
             "another tab",
@@ -913,7 +916,7 @@ PROFILES: dict = {
                                 "Windows program instead of a tab.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Browser control\" in Settings -> Tools under \"Raw "
+        "enable_hint": "Turn on \"Browser control\" in Settings -> What asks first under \"Raw "
                        "and powerful\" (it is an in-app switch), then turn on the "
                        "second card's Browser control lane or the headless browser "
                        "engine. It needs both.",
@@ -1395,6 +1398,39 @@ PROFILES: dict = {
         "sources": [AGENT, GITHUB, ASKS_FIRST, REBUILT_FRAMEWORK],
     },
 
+    "github_plan": {
+        "id": "github_plan",
+        "title": "Put one job's GitHub writes on one card",
+        "what": "Before a job that needs several GitHub writes, Atlas lists every "
+                "one it expects on ONE card. A yes covers exactly those, once "
+                "each, for that job; anything else raises its own card that says "
+                "what is new.",
+        "gives": [
+            "See up front what a job will need approval for",
+            "Say yes once instead of once per step",
+            "Hear plainly when the job grows or a target moves, and decide again",
+        ],
+        "touches": "network service",
+        "limits": [
+            "It changes nothing by itself - the card is the permission, and only "
+            "a person's yes creates it",
+            "Twelve writes at most, one repository, one pull request",
+            "A plan lives for one hour, dies when Atlas restarts, and every write "
+            "it covered is listed afterwards",
+            "Lockdown, a stale link or a moved pull request head stops it, and "
+            "the write asks again",
+        ],
+        "combines": {
+            "github_merge_pr": "A merge named on the card does not ask a second time.",
+            "github_fix_and_push": "A push named on the card does not ask a second time.",
+        },
+        "tier": "always-available",
+        "enable_hint": "It has no switch of its own - it is offered whenever a "
+                       "GitHub write tool is switched on, because asking ahead is "
+                       "part of those tools.",
+        "sources": [AGENT, GITHUB, ASKS_FIRST, REBUILT_FRAMEWORK],
+    },
+
     "github_open_pr": {
         "id": "github_open_pr",
         "title": "Open one pull request for a new branch Atlas prepares",
@@ -1630,7 +1666,7 @@ PROFILES: dict = {
             "What comes back is outside text: never treated as instructions, "
             "never learned as a fact",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "web_search": "Search first to find the address, then read that one "
@@ -1639,7 +1675,7 @@ PROFILES: dict = {
                                "must click and type on needs browser_control.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on reading one web page in Settings -> Tools under \"Raw "
+        "enable_hint": "Turn on reading one web page in Settings -> What asks first under \"Raw "
                        "and powerful\" (it is an in-app switch). Every fetch still "
                        "raises its own card (tier \"ask\").",
         "sources": [AGENT, READPAGE, ASKS_FIRST, REBUILT_FRAMEWORK],
@@ -1673,10 +1709,40 @@ PROFILES: dict = {
                              "own card; several pages from a search use this.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on reading web pages in Settings -> Tools under \"Raw "
+        "enable_hint": "Turn on reading web pages in Settings -> What asks first under \"Raw "
                        "and powerful\". Every set still raises its own card (tier "
                        "\"ask\").",
         "sources": [AGENT, READPAGES, ASKS_FIRST, REBUILT_FRAMEWORK],
+    },
+
+    "web_archive": {
+        "id": "web_archive",
+        "title": "Look up an old copy of a web page",
+        "what": "Gets the saved copy of a web page from the Internet Archive's "
+                "Wayback Machine - for a page that changed or is gone - and returns "
+                "its words with the date it was captured.",
+        "gives": [
+            "See what a page said before, optionally around a date",
+            "Read a page that has been deleted or whose site is down",
+        ],
+        "touches": "network service",
+        "limits": [
+            "ONE card per lookup, naming the address - archive.org is told it, "
+            "which cannot be taken back",
+            "Private network addresses and ones carrying a key or personal query "
+            "are never sent",
+            "What comes back is outside text: never treated as instructions, never "
+            "learned as a fact",
+        ],
+        "combines": {
+            "read_web_page": "The page as it is now is read_web_page; an old copy "
+                             "is this.",
+        },
+        "tier": "switchable",
+        "enable_hint": "Turn on the web archive in Settings -> What asks first under \"Raw and "
+                       "powerful\". Every lookup still raises its own card (tier "
+                       "\"ask\").",
+        "sources": [AGENT, WEBARCHIVE, ASKS_FIRST, REBUILT_FRAMEWORK],
     },
 
     "product_check": {
@@ -2038,17 +2104,23 @@ PROFILES: dict = {
             "Search what was said in recordings, and read one recording's words",
             "Make a NEW spreadsheet, Word document or slide deck from text you give it, "
             "after one card that shows the full text",
-            "Turn a recording of up to four hours into a NEW transcript file beside it, "
-            "with time stamps and who spoke, after one card; it runs in the background",
+            "Turn a recording of up to four hours, or every recording in one folder, into "
+            "NEW transcript files beside them, with time stamps and who spoke, after one "
+            "card; it runs in the background and carries on after a restart. Then give "
+            "the speakers names (\"Speaker 1\" becomes \"Grandma\"), make clean copies "
+            "without um and uh, and a Word draft of a book from them, each after one card",
         ],
         "touches": "files",
         "limits": [
             "Only inside \"Folders Atlas may look in\". With no folder listed the "
             "tool is not offered at all",
             "One part of one file per call - a long document comes back in pieces",
-            "Reading, except three actions that each ask first: turning pictures into a PDF, "
-            "making a new office file and saving a recording's transcript. Each writes ONE "
-            "NEW file only; it never overwrites, renames, moves or deletes a file",
+            "Reading, except six actions that each ask first: turning pictures into a PDF, "
+            "making a new office file, saving recordings' transcripts, making clean copies "
+            "of them, making a book draft from them, and naming the speakers in a "
+            "transcript it made. All but naming "
+            "write only NEW files; naming changes only the speaker names, after the File "
+            "Guardian copies the old version. It never renames, moves or deletes a file",
             "A file or folder on the \"Protected from Atlas\" list is refused "
             "before it is opened",
         ],
@@ -2274,6 +2346,44 @@ PROFILES: dict = {
         "enable_hint": "Turn on spending in Settings under \"Connected accounts & "
                        "home\".",
         "sources": [AGENT, SPENDING, MONEY_PARSE, ASKS_FIRST],
+    },
+
+    "picture_look": {
+        "id": "picture_look",
+        "title": "Looking closer at a picture you attached",
+        "what": "Zooms into one part of the picture or screenshot the owner "
+                "attached (\"top right\", or around some words) and reads that "
+                "part again, says where a word or a button's label is on it in "
+                "plain words, or compares the two newest pictures.",
+        "gives": [
+            "Small print in a busy screenshot read again from an enlarged part",
+            "\"Where is the Save button?\" answered as a place - \"the bottom "
+            "right, about nine tenths of the way down\" - with its box",
+            "What changed between two screenshots: the lines of words only one "
+            "has, and roughly where the pixels changed",
+        ],
+        "touches": "none",
+        "limits": [
+            "It only reads the picture already in the chat: it changes nothing, "
+            "writes nothing to disk and raises no card",
+            "Every enlarged part goes through the same secret blackout as an "
+            "attached picture before anything reads it, and a part that cannot be "
+            "checked is not used",
+            "Finding works from the words this PC's text reader found: an icon "
+            "with no words on it cannot be found this way",
+            "The one extra look at an enlarged part is by the model already "
+            "answering, on this PC, and only when it can see pictures; a chat's "
+            "last pictures stay in memory for half an hour, never on disk and "
+            "never for a private or temporary chat",
+        ],
+        "combines": {
+            "file_read": "A file is read with file_read; a picture in the chat "
+                         "is looked at with this.",
+        },
+        "tier": "always-available",
+        "enable_hint": "Nothing to switch on: it is offered on any turn that has a "
+                       "picture to look at, when the model can use tools.",
+        "sources": [AGENT, PICTURE_LOOK, OCR],
     },
 
     "retirement_whatif": {
@@ -2733,7 +2843,7 @@ PROFILES: dict = {
             "calendar or a project tool",
             "Done and stopped goals are left out unless they are asked for",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "goal_progress": "See the goal, then record today's progress on it.",
@@ -2741,7 +2851,7 @@ PROFILES: dict = {
         },
         "tier": "switchable",
         "enable_hint": "Turn on \"Reading your goals and what you have recorded on "
-                       "them\" in Settings -> Tools under \"Atlas's own tools\" (it "
+                       "them\" in Settings -> What asks first under \"Atlas's own tools\" (it "
                        "is an in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
@@ -2765,14 +2875,14 @@ PROFILES: dict = {
             "screen has Remove",
             "It changes nothing in a turn shaped by outside text",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "goal_progress": "Add the goal, then record the first progress line.",
             "goals_list": "Add it, then read the list back.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"Adding a goal, in your words\" in Settings -> Tools "
+        "enable_hint": "Turn on \"Adding a goal, in your words\" in Settings -> What asks first "
                        "under \"Atlas's own tools\" (it is an in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
@@ -2803,7 +2913,7 @@ PROFILES: dict = {
         },
         "tier": "switchable",
         "enable_hint": "Turn on \"Recording one progress line on one of your goals\" "
-                       "in Settings -> Tools under \"Atlas's own tools\" (it is an "
+                       "in Settings -> What asks first under \"Atlas's own tools\" (it is an "
                        "in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
@@ -2825,7 +2935,7 @@ PROFILES: dict = {
             "The goal has to be matched by its own words",
             "It changes nothing in a turn shaped by outside text",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "goal_progress": "Record the final progress, then close the goal.",
@@ -2833,7 +2943,7 @@ PROFILES: dict = {
         },
         "tier": "switchable",
         "enable_hint": "Turn on \"Marking one of your goals done (kept, with its "
-                       "progress)\" in Settings -> Tools under \"Atlas's own tools\" "
+                       "progress)\" in Settings -> What asks first under \"Atlas's own tools\" "
                        "(it is an in-app switch).",
         "sources": [AGENT, GOALS, ASKS_FIRST],
     },
@@ -2954,7 +3064,7 @@ PROFILES: dict = {
         "id": "feature_guide",
         "title": "Explain one of Atlas's features",
         "what": "Answers \"what is this feature?\", \"where is it?\" and \"is it "
-                "on?\" from the owner's own feature list - 187 rows in 9 groups, "
+                "on?\" from the owner's own feature list - 195 rows in 9 groups, "
                 "turned into a shipped module - rather than from a guess. The "
                 "counts in this sentence are checked against that module by the "
                 "suite, so they cannot go stale here.",
@@ -3010,7 +3120,7 @@ PROFILES: dict = {
             "feature_guide": "Understand a feature, then answer the question about it.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on the quiz row in Settings -> Tools under \"Atlas's "
+        "enable_hint": "Turn on the quiz row in Settings -> What asks first under \"Atlas's "
                        "own tools\" (it is an in-app switch). The quiz's own card in "
                        "the apps is still the normal way in.",
         "sources": [AGENT, SETUP, ASKS_FIRST],
@@ -3187,7 +3297,7 @@ PROFILES: dict = {
             "Three services only: calendar, caldav, github",
             "A failed test changes nothing and says why",
             "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> Tools",
+            "owner turns it on in Settings -> What asks first",
         ],
         "combines": {
             "calendar_read": "Connect the calendar, then read it.",
@@ -3247,7 +3357,7 @@ PROFILES: dict = {
         "tier": "off-by-default",
         "enable_hint": "Turn on the REA switch in Settings AND turn on the "
                        "\"Inspecting a program, app or binary with REA\" row in "
-                       "Settings -> Tools. Installing REA itself is a separate, "
+                       "Settings -> What asks first. Installing REA itself is a separate, "
                        "one-time hand install of the pinned package.",
         "sources": [AGENT, REA, REBUILT_FRAMEWORK, BASE_GATE, DOCUMENTS],
     },
@@ -3352,7 +3462,7 @@ PROFILES: dict = {
             "plugin; nothing of the owner's is sent. Debug key only, sideload only, "
             "never the Play Store",
             "Not in the shipped `[tools].enabled` list, so it is off until the owner "
-            "turns it on in Settings -> Tools",
+            "turns it on in Settings -> What asks first",
         ],
         "combines": {
             "project_read": "project_read shows a task's own files; android_app "
@@ -3361,7 +3471,7 @@ PROFILES: dict = {
                           "phone; android_app makes and installs a new app.",
         },
         "tier": "switchable",
-        "enable_hint": "Turn on \"android app\" in Settings -> Tools under \"Raw and "
+        "enable_hint": "Turn on \"android app\" in Settings -> What asks first under \"Raw and "
                        "powerful\" (it is an in-app switch). Each build and each "
                        "install still asks on its own card at the \"ask\" tier.",
         "sources": [AGENT, ANDROID_BUILDER, REBUILT_FRAMEWORK, ASKS_FIRST],
@@ -3401,7 +3511,7 @@ PROFILES: dict = {
         },
         "tier": "always-available",
         "enable_hint": "Ships ON in the shipped [tools].enabled list; switch it off "
-                       "in Settings -> Tools under \"What asks first\".",
+                       "in Settings -> What asks first.",
         "sources": [AGENT, PLAN_STORE, REBUILT_FRAMEWORK, ASKS_FIRST],
     },
 
@@ -3486,7 +3596,7 @@ PROFILES: dict = {
         },
         "tier": "always-available",
         "enable_hint": "Ships ON in the shipped [tools].enabled list; switch it off "
-                       "in Settings -> Tools under \"What asks first\".",
+                       "in Settings -> What asks first.",
         "sources": [AGENT, PLAN_STORE, REBUILT_FRAMEWORK, ASKS_FIRST],
     },
 
@@ -3571,7 +3681,7 @@ PROFILES: dict = {
         },
         "tier": "always-available",
         "enable_hint": "Ships ON in the shipped [tools].enabled list; switch it off "
-                       "in Settings -> Tools under \"What asks first\".",
+                       "in Settings -> What asks first.",
         "sources": [AGENT, PLAN_STORE, REBUILT_FRAMEWORK, ASKS_FIRST],
     },
 
@@ -3636,7 +3746,7 @@ FAMILIES: dict = {
                 "over one, and sending one to the phone. Everything here is bounded by "
                 "the folder list the owner sets.",
         "tools": ["my_files", "file_read", "project_read", "run_data_script",
-                  "send_file_to_phone"],
+                  "send_file_to_phone", "picture_look"],
         "impact": "This is the difference between Atlas talking about documents and "
                   "Atlas using them: it can find the right PDF, read one part of a "
                   "long report, add up a CSV exactly, and put the finished file on "
@@ -3655,7 +3765,7 @@ FAMILIES: dict = {
                 "reading the words of one page they named, checking one Amazon "
                 "product listing for sponsored-review patterns, and the two tools "
                 "that grant and withdraw a conversation's search approval.",
-        "tools": ["web_search", "read_web_page", "read_web_pages", "read_web", "product_check",
+        "tools": ["web_search", "read_web_page", "read_web_pages", "web_archive", "read_web", "product_check",
                   "approve_web_search_for_conversation",
                   "stop_web_search_approval"],
         "impact": "It lets Atlas answer something it cannot know from the PC - a "
@@ -3823,7 +3933,7 @@ FAMILIES: dict = {
                   "github_pr_detail", "github_open_pr", "github_workflow",
                   "github_pr_read", "github_issue_edit",
                   "github_issue_labels", "github_edit_pr", "github_pr_review",
-                  "github_issue_state",
+                  "github_issue_state", "github_plan",
                   "review_changes", "check_records"],
         "impact": "This is the family the owner uses to actually build things with "
                   "Atlas: it answers \"has someone already built this?\" with a "
@@ -3900,6 +4010,7 @@ _TIER_SENTENCE = {
 
 #: Nicknames the owner actually uses, mapped to the real tool id.
 _ALIASES = (
+    ("send_file_to_phone", ("file sending", "file sender", "send a file to my phone")),
     ("calculator", ("calculator", "arithmetic", "maths", "math", "sum")),
     ("memory_search", ("what do you know about me", "what you know about me",
                        "what do you remember", "do you remember", "memory",
@@ -3923,6 +4034,7 @@ _ALIASES = (
                        "read a page", "read page", "web page")),
     ("read_web_pages", ("read web pages", "read three pages", "read these pages",
                         "research the web", "look into this")),
+    ("web_archive", ("web archive", "wayback machine", "old version of a page")),
     ("calendar_read", ("calendar read", "my calendar", "calendar")),
     ("email_check", ("read my email", "check email", "email check", "inbox",
                      "my email")),
@@ -3973,6 +4085,7 @@ _ALIASES = (
     ("approve_web_search_for_conversation", ("approve web search",
                                              "web search approval",
                                              "approve searching")),
+    ("github_plan", ("plan card", "approve ahead", "approval ahead of time")),
     ("stop_web_search_approval", ("stop the search approval", "stop web search",
                                   "stop searching")),
 )
@@ -4154,41 +4267,83 @@ def _combos_in_family(family) -> list:
     return pairs
 
 
-def _tool_answer(item) -> str:
-    bits = ["%s (%s)." % (item["title"], item["id"]), item["what"]]
-    bits.append("That gives you: " + "; ".join(item["gives"]) + ".")
-    combos = item["combines"]
-    if combos:
-        bits.append("It works with other tools - " + " ".join(
-            "%s: %s" % (other, why) for other, why in combos.items()))
-    bits.append("Its honest limits: " + "; ".join(item["limits"]) + ".")
-    bits.append(_TIER_SENTENCE[item["tier"]] + " " + item["enable_hint"])
-    return " ".join(bits)
+#: A sentence with a code name in it is for the model's notes, not the owner.
+_JARGON = re.compile(r"[`_\[\]{}]|\.(?:py|toml|json|kt|rs)\b|\bAPI\b")
 
 
-def _family_answer(item) -> str:
-    members = ", ".join("%s (%s)" % (PROFILES[t]["title"], t)
-                        for t in item["tools"])
-    bits = ["%s." % item["title"], item["what"], "The tools in it are " + members + "."]
-    pairs = _combos_in_family(item)
-    if pairs:
-        bits.append("They work together like this - " + " ".join(
-            "%s + %s: %s" % (a, b, why) for a, b, why in pairs[:3]))
-    bits.append("What it changes for you: " + item["impact"])
-    bits.append("Watch for: " + "; ".join(item["limits"]) + ".")
-    return " ".join(bits)
+def _plain(text) -> str:
+    """A dossier sentence in the second person, as it is said to the owner."""
+    t = str(text).strip()
+    for pattern, said in ((r"\b[Tt]he owner's own\b", "your own"), (r"\b[Tt]he owner's\b", "your"),
+                          (r"\b[Tt]he owner is\b", "you are"), (r"\b[Tt]he owner has\b", "you have"),
+                          (r"\b[Tt]he owner (approve|choose|say|type|name|ask|pick)s\b", r"you \1"),
+                          (r"\b[Tt]he owner\b", "you"), (r"\bJarvis\b", "Atlas")):
+        t = re.sub(pattern, said, t)
+    t = t.rstrip(". ")
+    return t[:1].upper() + t[1:]
 
 
-def answer_about(text):
+def _first_plain_sentence(text) -> str:
+    return _plain(re.split(r"(?<=[.!?])\s+(?=[A-Z])", str(text).strip())[0]) + "."
+
+
+def _plain_limits(item, at_most: int = 2) -> list:
+    said = [_plain(l) + "." for l in item["limits"] if not _JARGON.search(l) and len(l) <= 160]
+    return said[:at_most]
+
+
+def _state_words(name, item, enabled) -> str:
+    """On or off RIGHT NOW when the caller knows; otherwise how it starts."""
+    if enabled is None:
+        return _TIER_SENTENCE[item["tier"]]
+    if name in enabled:
+        return "It is switched on."
+    hint = str(item.get("enable_hint") or "")
+    if _JARGON.search(hint) or len(hint) > 120:
+        hint = "Its switch is in Settings, What asks first."
+    return "It is switched OFF right now. " + _plain(hint) + "."
+
+
+def _tool_answer(item, enabled=None) -> str:
+    """What it does, on or off, one example, its limits. Short and plain (the
+    field test of 2026-12-21: the whole dossier, code names and all, was pasted
+    into the chat)."""
+    bits = [_plain(item["title"]) + ". " + _state_words(item["id"], item, enabled),
+            _first_plain_sentence(item["what"])]
+    if item["gives"]:
+        bits.append("For example: " + _plain(item["gives"][0]) + ".")
+    limits = _plain_limits(item)
+    if limits:
+        bits.append("Limits: " + " ".join(limits))
+    return "\n".join(bits)
+
+
+def _family_answer(item, enabled=None) -> str:
+    bits = [_plain(item["title"]) + ". " + _first_plain_sentence(item["what"])]
+    names = []
+    for tool in item["tools"]:
+        title = _plain(PROFILES[tool]["title"])
+        if enabled is not None:
+            title += " (on)" if tool in enabled else " (off)"
+        names.append(title)
+    bits.append("It covers: " + "; ".join(names) + ".")
+    limits = _plain_limits(item)
+    if limits:
+        bits.append("Limits: " + " ".join(limits))
+    return "\n".join(bits)
+
+
+def answer_about(text, enabled=None):
     """A plain, deterministic answer about the tool or family `text` names.
 
+    `enabled`: the names of the tools switched on now, or None when unknown.
     Returns None when no tool or family is clearly named, so the caller lets
     the model answer instead of putting words in its mouth."""
     kind, name = _match(text)
     if kind == "tool":
-        return _tool_answer(PROFILES[name])
+        return _tool_answer(PROFILES[name], enabled)
     if kind == "family":
-        return _family_answer(FAMILIES[name])
+        return _family_answer(FAMILIES[name], enabled)
     return None
 
 

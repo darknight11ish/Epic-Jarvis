@@ -128,7 +128,7 @@ def t_a_tool_question_answers_with_no_model():
               getattr(got, "name", None))
         res = Q.answer(text, sched=Sched(), now=NOW)
         check(f"... and answers in the dossier's own words",
-              res is not None and res.reply == TP.answer_about(text),
+              res is not None and res.reply == TP.answer_about(text, Q._tools_on_now()),
               "" if res is None else res.reply[:120])
         check(f"... on the no-model lane",
               res is not None and Q.route_fields(res)["quick"] == "tool_profile"

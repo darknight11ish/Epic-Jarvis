@@ -318,7 +318,10 @@ class WidgetStatesTest {
             val xml = moduleFile("src/main/res/xml/$name.xml").readText()
             val found = attribute.findAll(xml).associate { it.groupValues[1] to it.groupValues[2] }
             assertEquals("$name initialLayout", "@layout/widget_initial", found["initialLayout"])
-            assertEquals("$name previewLayout", "@layout/widget_initial", found["previewLayout"])
+            val preview = found["previewLayout"].orEmpty()
+            assertTrue("$name previewLayout", preview.startsWith("@layout/widget_preview_"))
+            val sample = moduleFile("src/main/res/layout/${preview.substringAfter('/')}.xml").readText()
+            assertFalse("$name preview must not be a spinner", sample.contains("<ProgressBar"))
         }
         val initial = moduleFile("src/main/res/layout/widget_initial.xml").readText()
         // The ELEMENT, not the word: the comment above it explains what a

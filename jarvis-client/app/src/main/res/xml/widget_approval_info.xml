@@ -29,7 +29,8 @@
      same reason. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_initial"
-    android:previewLayout="@layout/widget_initial"
+    android:previewLayout="@layout/widget_preview_approval"
+    android:previewImage="@drawable/widget_preview_approval"
     android:description="@string/widget_approval_desc"
     android:minWidth="260dp"
     android:minHeight="110dp"

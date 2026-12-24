@@ -59,6 +59,57 @@ for said, key, value in (
     ("resize the floating face to medium", "floating_size", "medium"),
     ("make the floating atlas bigger", "floating_size", "bigger"),
     ("turn on the floating bubble", "floating_bubble", True),
+    # The glass look, on both apps (2026-12-19).
+    ("turn on the glass look", "glass", "on"),
+    ("turn off the glass look", "glass", "off"),
+    ("set the glass look to lite", "glass", "on"),
+    ("set the glass look to full", "glass", "on"),
+    ("set the glass effect to on", "glass", "on"),
+    ("turn on frosted glass on this phone", "glass", "on"),
+    ("turn the glass look off", "glass", "off"),
+    # How switches move, on both apps (2026-12-20).
+    ("make my switches plain", "toggle_style", "plain"),
+    ("use the sparks everywhere", "toggle_style", "charge"),
+    ("use liquid drop everywhere", "toggle_style", "drop"),
+    ("set the switch animation to by importance", "toggle_style", "importance"),
+    ("change the toggle animation to charge up", "toggle_style", "charge"),
+    ("turn off switch animations", "toggle_style", "plain"),
+    ("turn on the switch animation", "toggle_style", "importance"),
+    ("make all my toggles liquid drop on this phone", "toggle_style", "drop"),
+    ("use sparks on all my switches", "toggle_style", "charge"),
+    # The one Motion setting (2026-12-21).
+    ("set motion to calm", "motion", "calm"),
+    ("turn off animations", "motion", "still"),
+    ("turn on animations", "motion", "standard"),
+    ("set animation style to liquid", "motion", "liquid"),
+    ("turn off face animations", "motion_faces", False),
+    ("turn off card animations", "motion_cards", False),
+    ("turn on tab animations", "motion_pages", True),
+    # The floating "Atlas needs you" card, on both apps (2026-12-19).
+    ("turn on the floating card", "needs_you_card", True),
+    ("turn off the needs you card", "needs_you_card", False),
+    ("turn on the mini preview on this phone", "needs_you_card", True),
+    ("turn the floating preview card on", "needs_you_card", True),
+    ("turn on tab dots", "tab_dots", True),
+    ("turn off the dots on the tabs", "tab_dots", False),
+    ("turn on thumbs under answers", "answer_thumbs", True),
+    ("turn the thumbs off", "answer_thumbs", False),
+    ("turn on steps under answers", "answer_steps", True),
+    ("turn off the step checklist", "answer_steps", False),
+    ("turn on tokens and speed under answers", "answer_usage", True),
+    ("turn off the token count", "answer_usage", False),
+    ("show tokens and speed under your answers", "answer_usage", True),
+    ("can you show tokens and speed under your answers", "answer_usage", True),
+    ("turn off steps under my answers", "answer_steps", False),
+    ("turn on the task board", "task_board", True),
+    ("turn off the kanban board", "task_board", False),
+    ("turn on job cards", "job_card", True),
+    ("turn the progress cards off", "job_card", False),
+    # The small visual extras together (2026-12-24).
+    ("turn on the visual extras", "visual_extras", True),
+    ("turn the visual extras off", "visual_extras", False),
+    ("turn on keep reading aloud", "keep_reading", True),
+    ("turn off keep reading aloud", "keep_reading", False),
 ):
     intent = Q.match(said)
     check(f"{said!r} is {key} {value}",
@@ -68,7 +119,8 @@ for said, other in (("turn on the kitchen light", "app_setting"),
                     ("turn off web search", "app_setting"),
                     ("hide the finance menu", "app_setting"),
                     ("make the face bigger", "app_setting"),
-                    ("make the text bigger", "app_setting")):
+                    ("make the text red", "app_setting"),
+                    ("make the text of my note bigger", "app_setting")):
     intent = Q.match(said)
     check(f"{said!r} is not an app setting", intent is None or intent.name != other)
 
@@ -109,6 +161,29 @@ check("turning the icon on says Android asks once to draw over other apps",
 _, res = run("turn on the small floating icon", "hud")
 check("the PC is told the small icon is the phone's, with nothing to apply",
       res is not None and res.app_setting is None and "phone app" in res.reply)
+_, res = run("turn on the glass look", "hud")
+check("glass on the PC is applied there, with the way back",
+      res is not None and res.app_setting == {"key": "glass", "value": "on"}
+      and "this computer" in res.reply and "off" in res.reply)
+_, res = run("turn on the floating card", "hud")
+check("the floating card on the PC is applied there and says it only opens cards",
+      res is not None and res.app_setting == {"key": "needs_you_card", "value": "on"}
+      and "only opens" in res.reply)
+_, res = run("set the glass look to lite", "phone")
+check("an old 'lite' on the phone means on, with the way back",
+      res is not None and res.app_setting == {"key": "glass", "value": "on"}
+      and "this phone" in res.reply and "off" in res.reply)
+
+
+_, res = run("make my switches plain", "hud")
+check("switch style on the PC is applied there, with the way back",
+      res is not None and res.app_setting == {"key": "toggle_style", "value": "plain"}
+      and "this computer" in res.reply and "by importance" in res.reply)
+for said in ("turn off the switches", "make the switches off", "turn off my switches",
+             "use the sparks"):
+    intent = Q.match(said)
+    check(f"{said!r} is not the switch animation",
+          intent is None or intent.f.get("key") != "toggle_style")
 
 
 # 4. The apps read exactly what the PC can send.
@@ -122,14 +197,14 @@ def sent(app):
 
 js = (REPO / "jarvis-desktop/src/app-settings-route.js").read_text(encoding="utf-8")
 block = js[js.index("export const PC_KEYS"):js.index("});", js.index("export const PC_KEYS"))]
-pc = {k: sorted(re.findall(r'"([a-z]+)"', v)) for k, v in re.findall(r"(\w+): \[([^\]]*)\]", block)}
+pc = {k: sorted(re.findall(r'"([a-z0-9_]+)"', v)) for k, v in re.findall(r"(\w+): \[([^\]]*)\]", block)}
 check("the PC app reads exactly the PC's keys and values", pc == sent(R.APP_PC))
 
 kt = (REPO / "jarvis-client/app/src/main/java/com/jarvis/client/net/AppSettingRoute.kt").read_text(encoding="utf-8")
 body = kt[kt.index("val PHONE_KEYS"):kt.index(")\n\n", kt.index("val PHONE_KEYS"))]
 phone = {}
 for k, v in re.findall(r'"(\w+)" to (ON_OFF|listOf\([^)]*\))', body):
-    phone[k] = ["off", "on"] if v == "ON_OFF" else sorted(re.findall(r'"([a-z]+)"', v))
+    phone[k] = ["off", "on"] if v == "ON_OFF" else sorted(re.findall(r'"([a-z0-9_]+)"', v))
 check("the phone reads exactly the phone's keys and values", phone == sent(R.APP_PHONE))
 
 print(f"{passed} passed, 0 skipped, {failed} failed")

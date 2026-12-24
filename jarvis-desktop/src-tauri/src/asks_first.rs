@@ -59,8 +59,11 @@ const VAULT_PATH: &str = "/api/vault/organizer/enabled";
 /// 13 on 2026-11-10 with `github_inspect`: the owner's "make GitHub reads
 /// card-free" decision, so the one action the four GitHub read tools share can
 /// be turned to don't-ask from the page (ONE card + Windows Hello; READS ONLY -
-/// nothing on GitHub changes).
-pub(crate) const SWITCHABLE: [&str; 13] = [
+/// nothing on GitHub changes). Grew to 15 on 2026-12-12 with the owner's phone
+/// trust levels: `phone_everyday` (open an app they named, or a media key) and
+/// `phone_screen_read` (read the screen of an app they named), then to 16 with
+/// `computer_read_named` (read a window they named on the PC; ships asking).
+pub(crate) const SWITCHABLE: [&str; 16] = [
     "calendar_read",
     "email_read",
     "notes_search",
@@ -74,7 +77,17 @@ pub(crate) const SWITCHABLE: [&str; 13] = [
     "create_logseq_page",
     "power_manage",
     "github_inspect",
+    "phone_everyday",
+    "phone_screen_read",
+    "computer_read_named",
 ];
+
+/// "Reading a website you named" (2026-12-12, `jarvis_asks_first.BROWSER_ACTION`):
+/// its own block with three choices, sent through the same route as a switch,
+/// as `{"action": BROWSER_ACTION, "mode": ...}`. "ask" is at once and never
+/// held; "app" and "file" raise one card on the PC (Windows Hello).
+pub(crate) const BROWSER_ACTION: &str = "browser_read_named";
+pub(crate) const BROWSER_MODES: [&str; 3] = ["ask", "app", "file"];
 
 /// Lockdown (2026-09-28, `jarvis_asks_first.LOCKDOWN`): not an action but
 /// every way out of the PC at once, sent through the same route and command
@@ -82,6 +95,10 @@ pub(crate) const SWITCHABLE: [&str; 13] = [
 /// Atlas ask more), `ask: false` asks for the ONE loosening card, with
 /// Windows Hello on the PC, that turns it off (held on a stale link).
 pub(crate) const LOCKDOWN: &str = "lockdown";
+
+/// Offline mode (2026-12-22, `jarvis_offline.py`): the same route as Lockdown.
+/// `ask: true` turns it on at once; `ask: false` asks for one approval card.
+pub(crate) const OFFLINE: &str = "offline";
 
 /// The master GROUP switch (2026-11-10, the owner's ruling): ONE switch that
 /// offers/removes the twenty union tools together, sent through the SAME
@@ -128,7 +145,7 @@ const ROW_SWITCHES: [&str; 2] = [GITHUB_TOOLS_GROUP, GITHUB_MODE];
 /// the 2026-10-31 tiered ruling is superseded). A DIFFERENT list
 /// from [`SWITCHABLE`], and desktop only. The four tools that are NOT here
 /// are the ones whose own switch decides them ([`TOOLS_NO_SWITCH`]).
-pub(crate) const TOOLS_SWITCHABLE: [&str; 92] = [
+pub(crate) const TOOLS_SWITCHABLE: [&str; 93] = [
     // Tier A (13)
     "calendar_read",
     "notes_search",
@@ -172,6 +189,7 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 92] = [
     "browser_control",
     "read_web_page",
     "read_web_pages",
+    "web_archive",
     "connect_account",
     "rea_investigate",
     "android_app",
@@ -265,7 +283,11 @@ pub(crate) const TOOLS_SWITCHABLE: [&str; 92] = [
 /// ride with `web_search`. Refusing them with "this PC does not know that name"
 /// would be false, so the PC's own explanation is sent before the request is
 /// made.
-pub(crate) const TOOLS_NO_SWITCH: [(&str, &str); 5] = [
+pub(crate) const TOOLS_NO_SWITCH: [(&str, &str); 6] = [
+    (
+        "github_plan",
+        "This one rides with the GitHub tools that can change something: when one of them is offered, the AI is offered this too, so it can ask for a whole job on one card. It has no switch of its own, so nothing was changed here.",
+    ),
     (
         "run_data_script",
         "The data and maths sandbox has its own switch: Settings, Data sandbox \
@@ -350,13 +372,45 @@ pub(crate) fn asks_first_answer(status: u16, body: &str) -> Result<serde_json::V
     Err(backend_refusal(status, body))
 }
 
+/// The body of the browser choice, or why not: only one of [`BROWSER_MODES`].
+pub(crate) fn browser_body(mode: &str) -> Result<serde_json::Value, String> {
+    if !BROWSER_MODES.contains(&mode) {
+        return Err("That is not one of the three choices, so nothing was changed.".to_string());
+    }
+    Ok(serde_json::json!({ "action": BROWSER_ACTION, "mode": mode }))
+}
+
 /// The body of one switch, or why not: only an action on [`SWITCHABLE`], or
 /// [`LOCKDOWN`].
 pub(crate) fn tier_body(action: &str, ask: bool) -> Result<serde_json::Value, String> {
-    if action != LOCKDOWN && !SWITCHABLE.contains(&action) {
+    if action != LOCKDOWN && action != OFFLINE && !SWITCHABLE.contains(&action) {
         return Err(NOT_ON_LIST.to_string());
     }
     Ok(serde_json::json!({ "action": action, "ask": ask }))
+}
+
+/// The three choices of "Allow, ask or block" (2026-12-19), the PC's own
+/// words for them (`jarvis_asks_first.CHOICES`).
+pub(crate) const CHOICES: [&str; 3] = ["allow", "ask", "block"];
+
+/// The body of one "Allow, ask or block" press, or why not. "allow" is the
+/// same loosening as [`tier_body`] with `ask: false`, so it is refused HERE for
+/// an action off [`SWITCHABLE`], exactly as before. "ask" and "block" only make
+/// Atlas ask more or do less, so any well-formed action name is sent and the PC
+/// decides (it refuses anything that is not a row of its page, and the few
+/// actions that cannot be blocked).
+pub(crate) fn choice_body(action: &str, choice: &str) -> Result<serde_json::Value, String> {
+    if !CHOICES.contains(&choice)
+        || action == LOCKDOWN
+        || action == OFFLINE
+        || !plausible_tool_name(action)
+    {
+        return Err(NOT_ON_LIST.to_string());
+    }
+    if choice == "allow" && !SWITCHABLE.contains(&action) {
+        return Err(NOT_ON_LIST.to_string());
+    }
+    Ok(serde_json::json!({ "action": action, "choice": choice }))
 }
 
 /// The body of one "offer this to the AI model" switch, or why not.
@@ -462,14 +516,81 @@ fn stale(app: &AppHandle) -> bool {
 /// "Ask me first" on ONE action of the short safe list. Stricter at once and
 /// never held; looser raises one card (Windows Hello on the PC) and is held
 /// on a stale link.
+///
+/// With `choice` ("Allow, ask or block", 2026-12-19) the body is
+/// [`choice_body`]'s instead, and `ask: false` then means "this press shows
+/// an approval card" (running freely, or unblocking), so it is held on a stale
+/// link the same way; "Never" and plain "Ask first" are never held.
 #[tauri::command]
 pub async fn set_asks_first(
     app: AppHandle,
     action: String,
     ask: bool,
+    choice: Option<String>,
 ) -> Result<serde_json::Value, String> {
-    let body = tier_body(&action, ask)?;
+    let body = match choice.as_deref() {
+        Some(c) => choice_body(&action, c)?,
+        None => tier_body(&action, ask)?,
+    };
     if held_on_stale(!ask) && stale(&app) {
+        return Err(STALE.to_string());
+    }
+    post(&app, TIER_PATH, body).await
+}
+
+/// "Remembering how to use an app" (2026-12-12, `jarvis_asks_first.APP_NOTES_ACTION`):
+/// three choices sent through the same route as a switch, as
+/// `{"action": APP_NOTES_ACTION, "mode": ...}`, or one saved note forgotten as
+/// `{"action": APP_NOTES_ACTION, "forget": id}`. "offer" and "off" are at once
+/// and never held; "auto" raises one card on the PC (Windows Hello).
+pub(crate) const APP_NOTES_ACTION: &str = "app_notes";
+pub(crate) const APP_NOTES_MODES: [&str; 3] = ["offer", "auto", "off"];
+
+/// The body of an app-notes change, or why not: exactly one of a mode from
+/// [`APP_NOTES_MODES`] or a note id to forget (letters, digits, `-` or `_`).
+pub(crate) fn app_notes_body(
+    mode: Option<&str>,
+    forget: Option<&str>,
+) -> Result<serde_json::Value, String> {
+    match (mode, forget) {
+        (Some(m), None) if APP_NOTES_MODES.contains(&m) => {
+            Ok(serde_json::json!({ "action": APP_NOTES_ACTION, "mode": m }))
+        }
+        (None, Some(id))
+            if !id.is_empty()
+                && id.len() <= 64
+                && id
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') =>
+        {
+            Ok(serde_json::json!({ "action": APP_NOTES_ACTION, "forget": id }))
+        }
+        _ => Err("That is not one of the three choices, so nothing was changed.".to_string()),
+    }
+}
+
+/// "Remembering how to use an app": "offer" or "off" at once, never held, and
+/// a Forget at once; "auto" raises ONE card on the PC (Windows Hello), so it is
+/// held on a stale link.
+#[tauri::command]
+pub async fn set_app_notes(
+    app: AppHandle,
+    mode: Option<String>,
+    forget: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let body = app_notes_body(mode.as_deref(), forget.as_deref())?;
+    if held_on_stale(mode.as_deref() == Some("auto")) && stale(&app) {
+        return Err(STALE.to_string());
+    }
+    post(&app, TIER_PATH, body).await
+}
+
+/// "Reading a website you named": "ask" at once, never held; "app" or "file"
+/// raises ONE card on the PC (Windows Hello), so it is held on a stale link.
+#[tauri::command]
+pub async fn set_browser_trust(app: AppHandle, mode: String) -> Result<serde_json::Value, String> {
+    let body = browser_body(&mode)?;
+    if held_on_stale(mode != "ask") && stale(&app) {
         return Err(STALE.to_string());
     }
     post(&app, TIER_PATH, body).await
@@ -553,13 +674,45 @@ pub async fn set_vault_organizer_enabled(
 #[cfg(test)]
 mod tests {
     use super::{
-        asks_first_answer, change_answer, held_on_stale, tier_body, tool_body, tools_many_body,
-        ASKS_FIRST_MISSING, GITHUB_MODE, GITHUB_TOOLS_GROUP, LOCKDOWN, NOT_ON_LIST, SWITCHABLE,
-        TOOLS_NOT_ON_LIST, TOOLS_NO_SWITCH, TOOLS_SWITCHABLE,
+        asks_first_answer, change_answer, choice_body, held_on_stale, tier_body, tool_body,
+        tools_many_body, ASKS_FIRST_MISSING, CHOICES, GITHUB_MODE, GITHUB_TOOLS_GROUP, LOCKDOWN,
+        NOT_ON_LIST, SWITCHABLE, TOOLS_NOT_ON_LIST, TOOLS_NO_SWITCH, TOOLS_SWITCHABLE,
     };
 
     /// The real answers, made by `tools/gen_asks_first_cases.py`.
     const CASES: &str = include_str!("../../tests/fixtures/asks-first-cases.json");
+
+    #[test]
+    fn a_choice_goes_in_its_own_body_and_running_freely_keeps_the_short_list() {
+        assert_eq!(
+            choice_body("send_email", "block").unwrap(),
+            serde_json::json!({ "action": "send_email", "choice": "block" })
+        );
+        assert_eq!(choice_body("send_email", "ask").unwrap()["choice"], "ask");
+        assert_eq!(
+            choice_body("send_email", "allow").unwrap_err(),
+            NOT_ON_LIST,
+            "running freely is still only the short safe list"
+        );
+        assert_eq!(
+            choice_body(SWITCHABLE[0], "allow").unwrap()["choice"],
+            "allow"
+        );
+        assert!(choice_body("send_email", "maybe").is_err());
+        assert!(
+            choice_body(LOCKDOWN, "block").is_err(),
+            "Lockdown has its own switch"
+        );
+        assert!(choice_body("Not A Name", "block").is_err());
+        let doc: serde_json::Value = serde_json::from_str(CASES).expect("asks-first-cases.json");
+        let words: Vec<&str> = doc["cases"]["pc_shipped"]["rules"]["choices"]
+            .as_array()
+            .expect("the PC names its choices")
+            .iter()
+            .map(|x| x.as_str().unwrap())
+            .collect();
+        assert_eq!(words, CHOICES.to_vec());
+    }
 
     #[test]
     fn several_tools_go_in_one_body_and_one_bad_name_refuses_the_lot() {
@@ -661,6 +814,35 @@ mod tests {
             assert_eq!(notes[name].as_str().unwrap(), note, "{name}");
         }
         assert_eq!(notes.len(), TOOLS_NO_SWITCH.len());
+    }
+
+    #[test]
+    fn the_app_notes_choice_and_its_forget_go_by_the_same_route() {
+        for mode in super::APP_NOTES_MODES {
+            let body = super::app_notes_body(Some(mode), None).unwrap();
+            assert_eq!(body["action"], super::APP_NOTES_ACTION);
+            assert_eq!(body["mode"], mode);
+        }
+        let body = super::app_notes_body(None, Some("a1b2c3d4e5f6")).unwrap();
+        assert_eq!(body["forget"], "a1b2c3d4e5f6");
+        assert!(super::app_notes_body(Some("always"), None).is_err());
+        assert!(super::app_notes_body(None, Some("../x")).is_err());
+        assert!(super::app_notes_body(None, Some("")).is_err());
+        assert!(super::app_notes_body(None, None).is_err());
+        assert!(super::app_notes_body(Some("off"), Some("a1")).is_err());
+    }
+
+    #[test]
+    fn the_browser_choice_goes_by_the_same_route_and_only_three_words_pass() {
+        for mode in super::BROWSER_MODES {
+            let body = super::browser_body(mode).unwrap();
+            assert_eq!(body["action"], super::BROWSER_ACTION);
+            assert_eq!(body["mode"], mode);
+        }
+        assert!(super::browser_body("always").is_err());
+        assert!(super::browser_body("").is_err());
+        assert!(!super::held_on_stale(false));
+        assert!(super::held_on_stale(true));
     }
 
     #[test]

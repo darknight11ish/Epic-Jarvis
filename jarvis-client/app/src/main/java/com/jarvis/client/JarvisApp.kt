@@ -49,6 +49,11 @@ class JarvisApp : Application() {
         // draws. Once per process; see GpuProbe.
         GpuProbe.start()
 
+        // Place reminders (2026-12-12): Android forgets proximity alerts when the
+        // app is updated, so the saved ones are handed back at every start.
+        // Nothing is asked and nothing leaves the phone.
+        runCatching { com.jarvis.client.service.PlaceAlerts.registerAll(this) }
+
         val manager = ContextCompat.getSystemService(this, NotificationManager::class.java)
             ?: return
 
@@ -157,6 +162,18 @@ class JarvisApp : Application() {
             },
         )
 
+        // "Atlas has a question for you" (2026-12-22): a sound, never a pop-up.
+        manager.createNotificationChannel(
+            NotificationChannel(
+                com.jarvis.client.service.ChoiceNotifier.CHANNEL_ID,
+                getString(R.string.channel_choices_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = getString(R.string.channel_choices_desc)
+                setShowBadge(true)
+            },
+        )
+
         // Finished background tasks (2026-12-12): LOW, so a task ending shows
         // in the shade without a sound or a pop-up. A new channel, because
         // Android never lets an app lower a channel it already made - these
@@ -201,6 +218,19 @@ class JarvisApp : Application() {
                 NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
                 description = getString(R.string.channel_quotes_desc)
+                setShowBadge(false)
+            },
+        )
+
+        // Day counters' milestone notes (2026-12-12): LOW, so a note sits in
+        // the shade without a sound. Its own channel so it can be silenced alone.
+        manager.createNotificationChannel(
+            NotificationChannel(
+                com.jarvis.client.service.CounterNotifier.CHANNEL_ID,
+                getString(R.string.channel_counters_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = getString(R.string.channel_counters_desc)
                 setShowBadge(false)
             },
         )

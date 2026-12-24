@@ -33,6 +33,13 @@
     <link rel="stylesheet" href="projects.css" />
     <link rel="stylesheet" href="forget-range.css" />
     <link rel="stylesheet" href="retirement.css" />
+    <link rel="stylesheet" href="needs-you-card.css" />
+    <link rel="stylesheet" href="switches.css" />
+    <script type="module" src="switches-on.js"></script>
+    <link rel="stylesheet" href="motion.css" />
+    <script type="module" src="motion-on.js"></script>
+    <link rel="stylesheet" href="font-choice.css" />
+    <script type="module" src="font-choice.js"></script>
   </head>
   <body>
     <div class="brain">
@@ -383,6 +390,12 @@
             <div class="card" id="models-card" data-menu-id="brain.model.models">
               <h2>Models</h2>
               <div id="models"></div>
+              <h3 class="subhead">Disk space</h3>
+              <p class="note">
+                How much disk each installed model takes. Removing one raises an
+                approval card first, and it can only be got back by downloading it again.
+              </p>
+              <div id="model-disk"></div>
             </div>
             <div class="card" id="resources-card" data-menu-id="brain.model.resources">
               <h2>Loaded now / Resources</h2>
@@ -641,6 +654,13 @@
               <h2>Chat history</h2>
               <div id="history-settings"></div>
             </div>
+            <!-- "Needs input" (needs-input.js; GET /api/needs-input): the chats
+                 where Atlas asked something and is waiting, answered right here. -->
+            <div class="card card-wide" id="needs-input-card">
+              <h2>Needs input</h2>
+              <p class="note" id="needs-input-note"></p>
+              <div id="needs-input"></div>
+            </div>
             <!-- Pinned messages (JARVIS-API.md section 18.8): one list of the
                  messages pinned in every chat, kept on the PC so the phone
                  shows the same list. Drawn by brain.js (paintMessagePins). -->
@@ -722,7 +742,7 @@
               <div id="chatbot-log"></div>
               <form id="chatbot-form" class="chatbot-form" autocomplete="off" novalidate hidden>
                 <label class="lbl chatbot-compare-toggle" id="chatbot-compare-toggle">
-                  <input id="chatbot-compare" type="checkbox">
+                  <input id="chatbot-compare" class="switch" type="checkbox">
                   Ask several and compare
                 </label>
                 <p class="note" id="chatbot-compare-detail" hidden>Atlas asks two or more chatbots the same goal, one after another, each in its own conversation under the same limits. One approval card lists every chatbot it will ask. At the end, one summary shows where they agree, where they disagree, and the sources each gave.</p>
@@ -847,6 +867,25 @@
                        placeholder="A habit, like Stretch for ten minutes" aria-label="A new habit, in your own words">
                 <button id="habits-new-add" class="btn small" type="submit">Add</button>
               </form>
+              <!-- Day counters (2026-12-12; day-counters.js, src-tauri/src/day_counters.rs,
+                   backend jarvis_day_counters.py): count up from a day or down to one.
+                   No score or streak word, no card. -->
+              <div id="day-counters">
+                <h3 class="subhead">Day counters</h3>
+                <p class="note">Count the days since something, or the days until something. You can also say "start a day counter for no soda" in chat.</p>
+                <div id="dc-list"></div>
+                <form id="dc-new-form" class="todo-form" autocomplete="off">
+                  <select id="dc-mode" class="field" aria-label="Kind of counter">
+                    <option value="since">Days since</option>
+                    <option value="until">Days until</option>
+                  </select>
+                  <input id="dc-name" class="field todo-text" type="text" maxlength="80"
+                         placeholder="A name, like No soda or Trip to Japan" aria-label="The counter's name">
+                  <input id="dc-date" class="field" type="date" aria-label="The day it counts from or to">
+                  <button id="dc-add" class="btn small" type="submit">Add counter</button>
+                </form>
+                <p class="note" id="dc-status" role="status" aria-live="polite"></p>
+              </div>
             </div>
             <div class="card card-wide" id="mood-card" data-menu-id="brain.work.mood">
               <h2>Mood</h2>
@@ -896,12 +935,12 @@
               </div>
               <div id="coming-up"></div>
               <h3 class="subhead">Tell me when</h3>
-              <p class="note" id="tellme-hint">Say or type "tell me when an email from Alex arrives", "tell me when the washing machine finishes", "tell me when a search for Kokoro voices shows something new", "tell me when the price on https://example.com/kettle drops below 25" or "tell me when CI fails on owner/repo" - add "urgently" to make it ring until you look. Setting one up asks once with an approval card; when it happens, Atlas only tells you. If a watch stops working, Atlas tells you once.</p>
+              <p class="note" id="tellme-hint">Say "tell me when an email from Alex arrives" or "tell me when the price on https://example.com/kettle drops below 25". Add "urgently" to make it ring until you look. It asks once with an approval card, then only tells you.</p>
               <h3 class="subhead">Reminder for next time</h3>
               <p class="note" id="next-time-hint">Say or type "remind me next time I talk about the dentist to ask about the bill". Atlas brings it up in the chat when your own words mention it - at most 3 times, a day apart at least - and it is gone after 90 days. No card; Delete stops it.</p>
               <h3 class="subhead">Reminders for your promises</h3>
               <label class="lbl" id="promise-toggle">
-                <input id="promise-on" type="checkbox" disabled>
+                <input id="promise-on" class="switch" type="checkbox" disabled>
                 <span id="promise-label">Offer a reminder when I promise something in chat</span>
               </label>
               <p class="note" id="promise-hint"></p>
@@ -965,6 +1004,7 @@
                 </div>
               </form>
               <div id="youtube-block" class="yt-block" data-menu-id="brain.work.quiz.youtube" data-menu-group="study" hidden></div>
+              <div id="watch-along-block" class="yt-block" data-menu-id="brain.work.quiz.watch" data-menu-group="study" hidden></div>
               <div id="quiz-run" aria-live="polite"></div>
             </div>
             <div class="card card-wide" id="decks-card" data-menu-id="brain.work.decks" data-menu-group="study">
@@ -1113,6 +1153,11 @@
               </p>
               <div id="content-risk"></div>
             </div>
+            <div class="card card-wide" id="trust-outside-card">
+              <h2>What left this PC</h2>
+              <p class="note" id="outside-log-note"></p>
+              <div id="outside-log"></div>
+            </div>
             <div class="card card-wide" id="trust-ledger-card" data-menu-id="brain.trust.ledger">
               <h2>Ledger</h2>
               <p class="note">
@@ -1160,7 +1205,7 @@
                     <input class="field" id="watch-language" spellcheck="false" />
                   </label>
                   <label class="lbl check">
-                    <input type="checkbox" id="watch-notify" />
+                    <input type="checkbox" class="switch" id="watch-notify" />
                     <span>Notify</span>
                   </label>
                 </div>

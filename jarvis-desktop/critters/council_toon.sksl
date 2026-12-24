@@ -1,0 +1,49 @@
+// The cartoon faces: big plain eyes, a bar of a brow and a rubber mouth,
+// painted once a pixel in material(). x0, y0: where an eye is; r: its half-size.
+float4 toonEyes(float4 o, float2 q, float x0, float y0, float2 r, float pupil, float front) {
+    float side = q.x < 0.0 ? -1.0 : 1.0;
+    float open = side < 0.0 ? uEyes.x : uEyes.y;
+    float px = max(uPx * 0.8, 0.0025);
+    float2 e = float2(q.x - side * x0, q.y - y0);
+    float d = (length(e / r) - 1.0) * min(r.x, r.y);
+    // The lid comes down flat, sloped by the mood.
+    float lid = e.y - r.y * (2.0 * open - 1.0) - uEyes.w * 0.9 * side * e.x * -1.0;
+    float shut = max(d, lid);
+    float2 g = e - float2(0.36 * r.x, 0.30 * r.y) * uLook;
+    float3 w = float3(0.68) * (0.78 + 0.22 * smoothstep(-1.0, 0.6, e.y / r.y));
+    w = mix(w, float3(0.006), 1.0 - smoothstep(-px, px, length(g) - pupil));
+    w = mix(w, float3(0.9), 1.0 - smoothstep(-px, px, length(g - float2(-0.34, 0.38) * pupil) - 0.30 * pupil));
+    float line = (1.0 - smoothstep(0.004, 0.004 + 1.5 * px, abs(d))) + (1.0 - smoothstep(0.006, 0.006 + 1.5 * px, abs(lid))) * step(d, 0.0);
+    // Shut, it is one curved line: no ring, no lid.
+    float gone = smoothstep(0.16, 0.05, open);
+    float nap = abs(e.y + 0.45 * r.y - 0.55 * r.y * sq(e.x / r.x)) - 0.0050;
+    line = mix(line, (1.0 - smoothstep(0.0, 1.5 * px, nap)) * step(abs(e.x), 0.92 * r.x), gone);
+    // Under the lid, the skin again, a little darker.
+    o = mix(o, float4(o.rgb * mix(0.86, 1.0, gone), o.w), (1.0 - smoothstep(-px, px, d)) * front);
+    o = mix(o, float4(w, 0.5), (1.0 - smoothstep(-px, px, shut)) * front * (1.0 - gone));
+    return mix(o, float4(float3(0.008), -0.8), clamp(line, 0.0, 1.0) * front);
+}
+float4 toonBrow(float4 o, float2 q, float x0, float y0, float w, float t, float3 ink, float front) {
+    float side = q.x < 0.0 ? -1.0 : 1.0;
+    float x = side * q.x - x0;
+    float y = q.y - y0 - 0.024 * uEyes.z + 1.1 * uEyes.w * x + 2.2 * x * x;
+    float d = length(float2(max(abs(x) - w, 0.0), y)) - t * (1.0 - 0.35 * x / w);
+    float px = max(uPx * 0.8, 0.0025);
+    return mix(o, float4(ink, 0.0), (1.0 - smoothstep(-px, px, d)) * front);
+}
+// A smile w wide and `up` deep, opening with the voice (or by `grin`).
+float4 toonMouth(float4 o, float2 q, float y0, float w, float up, float grin, float front) {
+    float px = max(uPx * 0.8, 0.0025);
+    float u = clamp(abs(q.x) / w, 0.0, 1.0);
+    float bend = up - 1.6 * w * max(uEyes.w, 0.0);
+    float y = q.y - y0 + bend * (1.0 - u * u);
+    float op = (0.11 * uFace.x + grin) * (1.0 - u * u) * w * 5.0;
+    float in0 = min(-y, y + op) ;
+    float body = smoothstep(-px, px, in0) * step(abs(q.x), w) * smoothstep(0.004, 0.012, op) * front;
+    float3 c = mix(float3(0.090, 0.008, 0.012), float3(0.420, 0.070, 0.080), smoothstep(0.45, 0.75, -y / max(op, 0.001)));
+    c = mix(c, float3(0.74, 0.72, 0.68), 1.0 - smoothstep(0.020, 0.024, -y));
+    o = mix(o, float4(c, -1.4), body);
+    float line = min(abs(y), op > 0.008 ? abs(y + op) : 1.0);
+    float e = length(float2(max(abs(q.x) - w, 0.0), line)) - 0.0042;
+    return mix(o, float4(float3(0.012, 0.004, 0.004), -0.8), (1.0 - smoothstep(-px, px, e)) * front);
+}

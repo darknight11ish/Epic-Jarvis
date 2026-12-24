@@ -201,9 +201,10 @@ def t_presets_and_models():
     # helper. Asking for one made this loop iterate ZERO rows and pass
     # trivially, and made the live "what can you change?" say "0 presets"
     # (Wave-8.2 deploy finding 1, 2026-11-07). It reads the real collection now.
+    # Six since Fast went and two 9B presets merged (2026-12-21).
     presets = list(getattr(P, "PRESETS", ()) or ())
     problems = []
-    if len(presets) < 8:
+    if len(presets) < 6:
         problems.append(("the preset collection is short", len(presets)))
     for row in presets:
         title = str(getattr(row, "title", "") or "").lower()
@@ -254,7 +255,7 @@ def t_awareness_answers_read_locally():
     chg = _ran("what can you change?", sched)
     # Wave-8.2 deploy finding 1 (2026-11-07): the live answer said "switch
     # between 0 presets" because the code asked for a `P.presets()` helper the
-    # module does not have. It must report the REAL collection - at least 8 rows,
+    # module does not have. It must report the REAL collection - at least 6 rows,
     # and the exact number /api/presets serves.
     real_presets = len(getattr(P, "PRESETS", ()) or ())
     check("the changeable overview names the settings and tools it can change",
@@ -263,7 +264,7 @@ def t_awareness_answers_read_locally():
           and "card" in chg.reply,
           None if chg is None else chg.reply[:200])
     check("... and reports the real preset count, never 0 (finding 1)",
-          chg is not None and real_presets >= 8
+          chg is not None and real_presets >= 6
           and f"between {real_presets} presets" in chg.reply
           and "between 0 presets" not in chg.reply,
           None if chg is None else (real_presets, chg.reply[:240]))

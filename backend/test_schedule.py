@@ -182,6 +182,15 @@ def wall(t):
 # --------------------------------------------------------------------------
 
 
+def t_a_test_never_uses_the_owners_schedule():
+    owners = Path(os.path.expanduser("~")) / ".openjarvis" / "schedule.db"
+    got = S._not_the_owners(owners)
+    check("a suite gets a temporary schedule instead of the real one",
+          got != owners and got.name == "schedule.db" and ".openjarvis" not in str(got), str(got))
+    other = Path(os.path.expanduser("~")) / "elsewhere" / "schedule.db"
+    check("any other folder is left alone", S._not_the_owners(other) == other)
+
+
 def t_next_run_in_london_across_both_clock_changes():
     if not use_tz("Europe/London"):
         return skip("no time.tzset here (Windows); the rules are the same")
@@ -655,7 +664,9 @@ NOT_OURS = [
     "check the oven", "wake me up when september ends",
     "I have to do my taxes", "what should I add to my list", "the timer on my oven is broken",
     "my alarm didn't go off this morning", "what's the best way to remember things",
-    "remind me to", "cancel", "add it to my to-do list",
+    "remind me to", "add it to my to-do list",
+    # "cancel" on its own left this list on 2026-12-21: the owner's ruling
+    # (decisions.d chat failures) makes it drop the request with a short reply.
     # "stop" is deliberately NOT here any more (2026-11-16): it is now the
     # stop-everything intent (jarvis_quick._STOP_EVERYTHING, the same action
     # the tray's "Stop everything" reaches). It must still never be a
@@ -675,6 +686,9 @@ NOT_OURS = [
 def t_the_grammar_knows_these():
     use_tz("Europe/London")
     now = local(2026, 9, 25, 12, 0)
+    got = Q.match("cancel", now)
+    check("'cancel' alone takes back or drops, never a new reminder",
+          got is not None and got.name == "undo", got and (got.name, got.f))
     for text, (name, fields) in OURS.items():
         got = Q.match(text, now)
         ok = got is not None and got.name == name and all(
@@ -1226,8 +1240,8 @@ def t_the_models_tools():
         def set_status(self, *_):
             pass
 
-    def call(name, args, watch):
-        convo = [{"role": "user", "content": "please sort this out"}]
+    def call(name, args, watch, words="please sort this out"):
+        convo = [{"role": "user", "content": words}]
         steps = []
         AG._one_call({"id": "c1", "function": {"name": name, "arguments": json.dumps(args)}},
                      list(AG.SCHEDULE_TOOLS), convo, steps, checker, None, Out(),
@@ -1243,7 +1257,7 @@ def t_the_models_tools():
         check("set_reminder once: no card", res.get("ok") is True and gated == [] and
               w.cards == [], res)
         res, _ = call("set_reminder", {"text": "pills", "repeat": {"every": "day", "at": "08:00"}},
-                      clean)
+                      clean, "remind me to take my pills every day at 8")
         check("set_reminder repeating: no card (2026-09-26), set up at once, and the model is "
               "told the next times", w.cards == [] and gated == [] and res.get("ok") is True
               and "Next: " in str(res.get("said")), (w.cards, gated, res))

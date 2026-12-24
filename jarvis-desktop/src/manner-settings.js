@@ -60,6 +60,16 @@ const mn = {
   customStatus: $("mn-custom-status"),
 };
 
+/** The personal touches' rows on this page (2026-12-12): the PC's touch id,
+ * its switch and its detail span. The PC's own list decides which are shown. */
+const TOUCH_ROWS = [
+  ["match_style", $("mn-match-style"), $("mn-match-style-detail")],
+  ["read_moment", $("mn-read-moment"), $("mn-read-moment-detail")],
+  ["pick_up", $("mn-pick-up"), $("mn-pick-up-detail")],
+  ["learn_corrections", $("mn-learn-corrections"), $("mn-learn-corrections-detail")],
+  ["follow_through", $("mn-follow-through"), $("mn-follow-through-detail")],
+];
+
 /** The personality half of the answer (personalities.js). */
 let persona = null;
 
@@ -137,6 +147,7 @@ function paint() {
   if (mn.humorTitle) mn.humorTitle.textContent = view.humorTitle;
   if (mn.humor) mn.humor.checked = view.humor;
   say(mn.humorDetail, view.humorDetail);
+  for (const [id, box, detail] of TOUCH_ROWS) paintTouch(box, detail, id);
   paintPersona();
   syncButtons();
 }
@@ -199,6 +210,45 @@ async function changeHumor(on) {
 
 if (mn.humor) {
   mn.humor.addEventListener("change", () => changeHumor(mn.humor.checked));
+}
+
+/** One personal touch's row (2026-12-12): its switch and the PC's own detail
+ * words. A PC that does not send the touch hides the row rather than showing a
+ * switch that would do nothing. */
+function paintTouch(box, detail, id) {
+  if (!box) return;
+  const t = (view.touches || []).find((x) => x.id === id);
+  const label = box.closest ? box.closest("label") : null;
+  if (label) label.hidden = !t;
+  if (!t) return;
+  box.checked = t.on;
+  say(detail, t.detail);
+}
+
+/** A personal touch, on or off: at once, it never asks first either way, the same
+ * /api/manner route through `set_manner`'s `switches` field. */
+async function changeTouch(id, on, box) {
+  if (busy) return;
+  busy = true;
+  syncButtons();
+  say(mn.status, "Sending…");
+  try {
+    const out = await invoke("set_manner", { switches: { [id]: on } });
+    const said = String((out && (out.said || out.error)) || "Done.");
+    say(mn.status, said, out && out.ok === false ? "bad" : "ok");
+    announce(said);
+  } catch (error) {
+    say(mn.status, problemWords(error), "bad");
+    announce(mn.status.textContent, "assertive");
+    if (box) box.checked = !on; // revert an optimistic flip
+  } finally {
+    busy = false;
+  }
+  await load();
+}
+
+for (const [id, box] of TOUCH_ROWS) {
+  if (box) box.addEventListener("change", () => changeTouch(id, box.checked, box));
 }
 
 onLink(() => syncButtons());

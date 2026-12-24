@@ -26,7 +26,10 @@ Run: py -3 -B backend/test_deploy_restart.py
 from __future__ import annotations
 
 import io
+import json
+import os
 import sys
+import tempfile
 import traceback
 import urllib.error
 from contextlib import contextmanager
@@ -524,6 +527,45 @@ def t_a_failed_lock_release_is_honest_and_never_a_fake_success():
     check("... and it names the lock as the reason, without claiming a restart",
           any("update lock could not be removed" in line for line in said)
           and any("NOT claimed" in line for line in said), said)
+
+
+def t_a_parents_lock_is_lifted_for_the_restart_and_given_back():
+    """2026-12-23: a phone-started update's helper holds the lock, so the tool
+    inherits it; the restart waited 180 s under it and failed a good update."""
+    with tempfile.TemporaryDirectory() as folder:
+        lock = Path(folder) / U.LOCK_NAME
+        parent = {"pid": os.getpid(), "started_at": 1000.0, "updated_at": 1000.0,
+                  "pace": "phone"}
+        lock.write_text(json.dumps(parent), encoding="utf-8")
+        seen = []
+
+        def restart(backend, *, say=print):
+            seen.append(lock.exists())
+            return 0
+
+        def locked(*args, **kwargs):
+            kwargs["outcome"]["carried"] = True
+            return 0
+
+        saved = (U.preflight, U.acquire_lock, U._update_locked)
+        U.preflight = lambda *a, **k: None
+        U.acquire_lock = lambda mode, *, path=None, now=None: {
+            "ok": False, "inherited": True, "lock": dict(parent), "pid": 4242}
+        U._update_locked = locked
+        try:
+            got = U.update("repo", "C:/fake/backend", "responsive",
+                           say=lambda line: None, lock_file=lock,
+                           pin=lambda repo, ref=None, say=print, installed="":
+                               _fake_pin(repo),
+                           restart=True, restart_fn=restart)
+        finally:
+            (U.preflight, U.acquire_lock, U._update_locked) = saved
+        check("the parent's lock is gone while the restart waits", seen == [False], seen)
+        check("... the run exits 0", got == 0, got)
+        back = json.loads(lock.read_text(encoding="utf-8")) if lock.exists() else {}
+        check("... and the lock is back in the parent's name",
+              back.get("pid") == parent["pid"] and back.get("started_at") == 1000.0,
+              back)
 
 
 def t_a_carried_update_restarts_the_backend():

@@ -194,6 +194,140 @@ def view() -> dict:
 
 
 # ---------------------------------------------------------------------------
+#   App notes: what Atlas learned about using an app (2026-12-12)
+# ---------------------------------------------------------------------------
+#
+# The owner's app-learning picks: "offer to save what it learned, one card each
+# time" (the default), "save it automatically with a Forget button", or "don't
+# remember". The CHOICE lives in jarvis_asks_first (APP_NOTES_ACTION); this is
+# only the store. A note is one short sentence about an app ON the owner's
+# list - "Search is the magnifier at the top; albums are under Library" -
+# shown back to the AI model the next time it uses that app, and listed in
+# both apps' Settings with a Forget. Never an address, a code or a key: a note
+# that looks like one is refused, because notes come from what Atlas saw on a
+# screen, not from the owner's own words.
+
+NOTES_FILE = "app_notes.json"
+MAX_NOTE = 200
+MAX_NOTES_PER_APP = 10
+_NOTE_LOCK = threading.RLock()
+_LINKISH = re.compile(r"(://|\bwww\.|\.(com|net|org|io|app|co)\b)", re.IGNORECASE)
+
+
+def notes_path() -> Path:
+    """app_notes.json in the Atlas settings folder."""
+    import jarvis_asks_first as AF
+    return AF._config_dir() / NOTES_FILE
+
+
+def read_notes() -> list:
+    """Every saved note, oldest first: [{"id", "app", "text", "saved", "how"}].
+    A missing or damaged file is an empty list, never an error."""
+    try:
+        doc = json.loads(notes_path().read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    rows = doc.get("notes") if isinstance(doc, dict) else None
+    out = []
+    for r in rows or ():
+        if (isinstance(r, dict) and isinstance(r.get("id"), str)
+                and isinstance(r.get("app"), str) and isinstance(r.get("text"), str)):
+            out.append({"id": r["id"], "app": r["app"], "text": r["text"][:MAX_NOTE],
+                        "saved": r.get("saved"), "how": str(r.get("how") or "")})
+    return out
+
+
+def notes_for(name: str) -> list:
+    """The note texts for one app, by its name on the list (case ignored)."""
+    want = str(name or "").strip().casefold()
+    return [r["text"] for r in read_notes() if r["app"].casefold() == want]
+
+
+def _write_notes(rows: list) -> None:
+    p = notes_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    _atomic_write(p, json.dumps({"notes": rows}, ensure_ascii=False).encode("utf-8"))
+
+
+def check_note(name, text, table: Optional[dict] = None) -> tuple:
+    """(name as listed, the note) or PhoneAppsError with the reason."""
+    name = _one(name).strip()
+    rows, _ignored = _rows(table if table is not None else _table())
+    listed = next((r["name"] for r in rows if r["name"].casefold() == name.casefold()), None)
+    if not listed:
+        raise PhoneAppsError(f"{name or 'that app'} is not on your phone's app list, so "
+                             "nothing was saved about it")
+    note = " ".join(_one(text).split())
+    if not note:
+        raise PhoneAppsError("say what was learned about the app - the note was empty")
+    if len(note) > MAX_NOTE:
+        raise PhoneAppsError(f"a note is at most {MAX_NOTE} characters - say it shorter")
+    if _LINKISH.search(note):
+        raise PhoneAppsError("a note never holds a web address, so it was not saved")
+    try:
+        import jarvis_scrub
+        if str(jarvis_scrub.scrub_text(note)) != note:
+            raise PhoneAppsError("that note looks like it holds a code, key or private "
+                                 "detail, so it was not saved")
+    except PhoneAppsError:
+        raise
+    except Exception:
+        raise PhoneAppsError("notes cannot be checked for secrets on this PC, so none "
+                             "was saved")
+    have = [r for r in read_notes() if r["app"].casefold() == listed.casefold()]
+    if any(r["text"].casefold() == note.casefold() for r in have):
+        raise PhoneAppsError("that note is already saved")
+    if len(have) >= MAX_NOTES_PER_APP:
+        raise PhoneAppsError(f"{listed} already has {MAX_NOTES_PER_APP} notes - forget one "
+                             "in Settings, What asks first, before saving another")
+    return listed, note
+
+
+def add_note(name, text, how: str) -> dict:
+    """Save one note after check_note passes again against the list as it is
+    now. `how` is "card" (the owner approved it) or "auto"."""
+    import time
+    import uuid
+    with _NOTE_LOCK:
+        listed, note = check_note(name, text)
+        rows = read_notes()
+        rows.append({"id": uuid.uuid4().hex[:12], "app": listed, "text": note,
+                     "saved": time.time(), "how": "auto" if how == "auto" else "card"})
+        _write_notes(rows)
+    _audit_note("app_notes.saved", listed, how)
+    return {"ok": True, "changed": True, "app": listed, "note": note,
+            "message": f"Saved for {listed}: {note}"}
+
+
+def forget_note(note_id) -> bool:
+    """Delete one note by its id. True when it was there."""
+    with _NOTE_LOCK:
+        rows = read_notes()
+        keep = [r for r in rows if r["id"] != str(note_id or "")]
+        if len(keep) == len(rows):
+            return False
+        gone = next(r for r in rows if r["id"] == str(note_id))
+        _write_notes(keep)
+    _audit_note("app_notes.forgotten", gone["app"], "")
+    return True
+
+
+def note_card_text(name: str, note: str) -> str:
+    return (f"Remember this about {name} on your phone?\n\n\"{note}\"\n\n"
+            "Atlas learned it while using the app. It is shown to Atlas the next time "
+            "it uses " + name + ", and listed in Settings, What asks first, where you "
+            "can forget it.")
+
+
+def _audit_note(event: str, name: str, how: str) -> None:
+    try:
+        import jarvis_framework as fw
+        fw.audit_log(event, {"app": name, "how": how})
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------------------
 #   What a line may be
 # ---------------------------------------------------------------------------
 def _one(value) -> str:

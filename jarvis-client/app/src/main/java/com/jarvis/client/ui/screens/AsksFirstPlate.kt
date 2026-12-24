@@ -1,8 +1,10 @@
 package com.jarvis.client.ui.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -49,6 +51,7 @@ internal fun AsksFirstSection(canAct: Boolean) {
     var readError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
+    var forgetting by remember { mutableStateOf<AsksFirst.AppNote?>(null) }
 
     // A card answered or raised - on either app - may have changed a tier or
     // the lights setting, so the queue changing reads it again, as the
@@ -105,6 +108,25 @@ internal fun AsksFirstSection(canAct: Boolean) {
                     color = if (err != null) chrome.warnInk else chrome.textLo,
                 )
                 else -> {
+                    // Offline mode (2026-12-22): on at once; off raises a card,
+                    // so it is held while the link is stale.
+                    v.offline?.let { o ->
+                        Gap(8)
+                        Text(o.label, style = MaterialTheme.typography.labelMedium,
+                            color = if (o.on) chrome.warnInk else chrome.textMid)
+                        Text(o.detail, style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo)
+                        Text(o.says, style = MaterialTheme.typography.bodySmall,
+                            color = if (o.on) chrome.warnInk else chrome.textMid)
+                        val extra = if (o.waiting) "Waiting for your yes on the approval card on your PC." else o.last
+                        if (extra.isNotEmpty()) {
+                            Text(extra, style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                        }
+                        Quiet(if (o.on) "Turn off offline mode" else "Turn on offline mode",
+                            color = chrome.warnInk, enabled = !busy && !(o.on && o.waiting),
+                            onClick = { change { JarvisRuntime.setOfflineMode(!o.on) } })
+                    }
                     // Lockdown (2026-09-28): on from here at once, never held
                     // on a stale link; off only on the PC (the lines say so).
                     val lv = AsksFirst.lockdownView(v.lockdown)
@@ -122,6 +144,89 @@ internal fun AsksFirstSection(canAct: Boolean) {
                             Quiet(AsksFirst.LOCKDOWN_ON_LABEL, color = chrome.warnInk, enabled = !busy,
                                 onClick = { change { JarvisRuntime.turnOnLockdown() } })
                         }
+                    }
+                    // "Reading a website you named" (2026-12-12): all three
+                    // choices with their pros and cons. "Always ask" is at
+                    // once; the other two raise one card, approved here with
+                    // the phone's fingerprint or PIN (2026-12-20).
+                    val b = v.browser
+                    val bv = AsksFirst.browserView(b)
+                    if (b != null && bv.show) {
+                        Gap(12)
+                        Text(b.label, style = MaterialTheme.typography.labelMedium,
+                            color = chrome.textMid)
+                        Text(b.detail, style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo)
+                        b.choices.forEach { c ->
+                            Gap(6)
+                            Text((if (c.id == b.mode) "● " else "○ ") + c.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (c.id == b.mode) chrome.textHi else chrome.textMid)
+                            Text("Pros: ${c.pros}", style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                            Text("Cons: ${c.cons}", style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                        }
+                        bv.lines.forEach {
+                            Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                        }
+                        bv.offers.forEach { c ->
+                            Quiet(c.label, enabled = !busy,
+                                onClick = { change { JarvisRuntime.browserChoose(c.id) } })
+                        }
+                    }
+                    // "Notes Atlas keeps about your apps" (2026-12-13): all
+                    // three choices ("auto" raises one card, approved here with
+                    // the phone's fingerprint or PIN, 2026-12-20), and each
+                    // saved note has a Forget behind "are you sure?".
+                    val n = v.appNotes
+                    val nv = AsksFirst.appNotesView(n)
+                    if (n != null && nv.show) {
+                        Gap(12)
+                        Text(n.label, style = MaterialTheme.typography.labelMedium,
+                            color = chrome.textMid)
+                        Text(n.detail, style = MaterialTheme.typography.labelSmall,
+                            color = chrome.textLo)
+                        n.choices.forEach { c ->
+                            Gap(6)
+                            Text((if (c.id == n.mode) "● " else "○ ") + c.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (c.id == n.mode) chrome.textHi else chrome.textMid)
+                            Text("Pros: ${c.pros}", style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                            Text("Cons: ${c.cons}", style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                        }
+                        nv.lines.forEach {
+                            Text(it, style = MaterialTheme.typography.labelSmall, color = chrome.textMid)
+                        }
+                        nv.offers.forEach { c ->
+                            Quiet(c.label, enabled = !busy,
+                                onClick = { change { JarvisRuntime.appNotesChoose(c.id) } })
+                        }
+                        n.notes.forEach { note ->
+                            Gap(6)
+                            Text(note.app, style = MaterialTheme.typography.titleSmall,
+                                color = chrome.textHi)
+                            Text(note.text, style = MaterialTheme.typography.bodySmall,
+                                color = chrome.textMid)
+                            Quiet("Forget", enabled = !busy, onClick = { forgetting = note })
+                        }
+                    }
+                    forgetting?.let { note ->
+                        AlertDialog(
+                            onDismissRequest = { forgetting = null },
+                            text = { Text(AsksFirst.appNotesForgetAsk(note.app)) },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    forgetting = null
+                                    change { JarvisRuntime.forgetAppNote(note.id) }
+                                }) { Text("Forget") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { forgetting = null }) { Text("Keep it") }
+                            },
+                        )
                     }
                     v.groups.forEach { g ->
                         Gap(12)

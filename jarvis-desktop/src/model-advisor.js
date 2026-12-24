@@ -1055,3 +1055,28 @@ export function recommenderText(panel) {
   if (when) lines.push(when);
   return lines.join("\n");
 }
+
+/**
+ * The one line about a model download in progress, from a `model` event's data
+ * (the phone's ModelDownload.kt follows the same rules). Returns the line to
+ * show now - `prev` when the event says nothing about it - or null for none.
+ * `words` are the PC's own sentence; only the percentage is built here.
+ */
+export function downloadLine(prev, data) {
+  const d = data && typeof data === "object" ? data : null;
+  const ref = d && typeof d.ref === "string" ? d.ref : "";
+  if (!ref) return prev;
+  if (d.download) {
+    const state = d.download.state;
+    if (state === "downloading") return { ref, text: `Downloading ${ref}…`, canContinue: false };
+    return d.words ? { ref, text: String(d.words), canContinue: state === "stopped" } : prev;
+  }
+  if (d.error) return { ref, text: `The download of ${ref} stopped: ${d.error}`, canContinue: false };
+  if (typeof d.pct !== "number") return prev;
+  const status = String(d.status || "");
+  if (status === "success") return null;
+  // The sentence that says why is already on screen; do not write over it.
+  if (status === "stopped" || status === "cancelled" || status.startsWith("reconnecting")) return prev;
+  const done = d.total > 0 ? ` ${Math.floor(d.pct)}%` : "";
+  return { ref, text: `Downloading ${ref}…${done}`, canContinue: false };
+}

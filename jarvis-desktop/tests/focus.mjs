@@ -137,7 +137,7 @@ await check("CONTROL: Rust holds what makes Atlas watch, fetches the line as sou
   const main = read("src/main.js");
   assert.match(main, /listen\("focus-callout", \(event\) => playFocusCallout\(event\.payload\)\);/);
   const pf = main.slice(main.indexOf("function playFocusCallout("));
-  assert.match(pf.slice(0, pf.indexOf("\n}\n")), /if \(jarvisTalking\(\) \|\| focusAudio\) return;/);
+  assert.match(pf.slice(0, pf.indexOf("\n}\n")), /if \(jarvisTalking\(\) \|\| focusAudio \|\| micSide\) return;/);
   const stop = main.slice(main.indexOf("function stopSpeaking() {"));
   assert.match(stop.slice(0, 80), /stopFocusCallout\(\);/, "\"stop\" does not silence a callout");
   // The commands: Brain and widget only; starting one is the Brain's alone.

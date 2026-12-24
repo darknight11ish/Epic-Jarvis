@@ -169,7 +169,8 @@ object ChatHistory {
     ): List<UserTurn> = buildList {
         if (!shared.isNullOrBlank()) add(UserTurn(shared, Provenance.SHARED))
         if (question.isNotBlank() || picture || file || isEmpty()) {
-            val own = provenance == Provenance.TYPED || provenance == Provenance.VOICE
+            val own = provenance == Provenance.TYPED || provenance == Provenance.VOICE ||
+                provenance == Provenance.SUGGESTION
             add(UserTurn(question, if (picture && own) Provenance.PICTURE_CAPTION else provenance))
         }
     }
@@ -382,6 +383,14 @@ object ChatHistory {
          * so an ordinary question is byte for byte the request it always was.
          */
         project: String? = null,
+        /**
+         * The quiet offer's tap (2026-12-12; [CloudOffer.quietLaneFromHeader]):
+         * the local answer that FAILED its quick check, sent as `local_answer`
+         * ONLY beside `cloud_yes`, so the PC re-checks it before an easy
+         * question may leave. The PC reads it for that check and sends it
+         * nowhere. Trimmed to [LOCAL_ANSWER_MAX_CHARS], the desktop's limit.
+         */
+        localAnswer: String? = null,
     ): String =
         buildJsonObject {
             put("messages", messages(window, asking, picture, interrupted, live, screen, file))
@@ -396,6 +405,7 @@ object ChatHistory {
             if (private) put(TemporaryChat.PRIVATE_FIELD, true)
             else if (temporary) put(TemporaryChat.FIELD, true)
             if (cloudYes) put("cloud_yes", true)
+            if (cloudYes && localAnswer != null) put("local_answer", localAnswer.take(LOCAL_ANSWER_MAX_CHARS))
             if (think) put(Thinking.ONE_SHOT, true)
             if (!project.isNullOrBlank()) put(ChatProject.FIELD, project)
         }.toString()
@@ -407,6 +417,10 @@ object ChatHistory {
     // desktop's chat-history.js does the same, and both apps' tests hold
     // them to tools/gen_history_cases.py's worked examples
     // (contract/history-cases.json).
+
+    /** The most of a failed local answer the quiet offer's tap sends back
+     *  (2026-12-12) - the desktop's `LOCAL_ANSWER_MAX_CHARS`, the same number. */
+    const val LOCAL_ANSWER_MAX_CHARS = 16_000
 
     /** A new conversation starts after this long with nothing said. This is the
      *  DEFAULT and stays the default: a missing or unreadable stored choice
@@ -695,7 +709,8 @@ object ChatHistory {
         return (t - minOf(t, w)).coerceAtLeast(0)
     }
 
-    private val KNOWN = setOf("typed", "voice", "shared", "clipboard", "pasted", "picture_caption")
+    private val KNOWN =
+        setOf("typed", "voice", "shared", "clipboard", "pasted", "picture_caption", "suggestion")
 
     /**
      * "Continue this chat": the kept messages of a History conversation

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-face-extras"
+description = "Enables the get_face_extras command without any pre-configured scope."
+commands.allow = ["get_face_extras"]
+
+[[permission]]
+identifier = "deny-get-face-extras"
+description = "Denies the get_face_extras command without any pre-configured scope."
+commands.deny = ["get_face_extras"]

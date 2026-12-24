@@ -52,10 +52,14 @@ THE RULES IT KEEPS
   * A crisis answer gets the chat's help wording and nothing else: no mark, no
     next question, nothing kept.
   * Nothing is written to disk and nothing is learned from a quiz. The one thing
-    kept here is the id of the quiz being asked, in memory, gone with the quiz.
+    kept here is the id of the quiz being asked, in memory, gone with the quiz -
+    and the text behind the last one, in memory, so notes can be made from it. The
+    captions of a video watched together go soon after it stops (video_ended).
 """
 from __future__ import annotations
 
+import threading
+import time
 from typing import Any, Optional
 
 MAX_NOTES = 3
@@ -85,6 +89,18 @@ _STATE: dict = {"qid": None, "rid": None}
 #: The words behind the last quiz or lesson, so "save study notes" can be offered at
 #: its end. In memory only; a new start replaces it, a video or topic start empties it.
 _LAST_SOURCE: dict = {}
+
+#: When a video watched together stops, the captions in _LAST_SOURCE go too (jarvis_watch_along
+#: says "dropped when you stop"): at once, or - so notes can still be asked for - this long
+#: after the stop, or after the quiz or lesson that is still open ends, and never past the most.
+NOTES_HOLD_S = 600.0
+NOTES_HOLD_MOST_S = 3600.0
+_HOLD: dict = {"until": 0.0, "most": 0.0, "timer": None}
+
+#: The answered questions of the last VIDEO quiz, so "keep questions 1 and 3" still works
+#: once the quiz has ended. In memory only, for KEEP_S; a new quiz empties it.
+_ENDED: dict = {"cards": [], "at": 0.0}
+KEEP_S = 1800.0
 
 _LEVEL_WORDS = {"got_it": "Got it.", "partly": "Partly.", "not_yet": "Not yet."}
 
@@ -127,6 +143,16 @@ def reset() -> None:
     _STATE["lesson_args"] = None
 
 
+def video_cards() -> list:
+    """The answered questions of the open video quiz, or of the one that just ended."""
+    if _STATE.get("qid"):
+        try:
+            return _quiz().answered_cards(_STATE["qid"])
+        except Exception:  # noqa: BLE001 - closed, or an older jarvis_quiz
+            return []
+    return list(_ENDED["cards"]) if time.monotonic() - _ENDED["at"] < KEEP_S else []
+
+
 def _fail(why: str, **more: Any) -> dict:
     return {"ok": False, "say": why, "why": why, **more}
 
@@ -167,11 +193,61 @@ def _count(args: dict) -> int:
     return {"quick": 3, "normal": 5, "deep": 10}[_length(args)]
 
 
-def _remember(title: str, text: str, tainted: bool = False) -> None:
+def _remember(title: str, text: str, tainted: bool = False, video: bool = False) -> None:
+    """`video`: the captions of a video being watched together, which go when it stops."""
     _LAST_SOURCE.clear()
+    _HOLD.update(until=0.0, most=0.0)
     if text and str(text).strip():
         _LAST_SOURCE.update(title=str(title or "your text")[:120], text=str(text),
-                            tainted=bool(tainted))
+                            tainted=bool(tainted), video=bool(video))
+
+
+def lesson_open() -> bool:
+    try:
+        return bool(_tutor().status().get("open"))
+    except Exception:  # noqa: BLE001 - no tutor module: quizzes work as before
+        return False
+
+
+def video_held() -> bool:
+    """Is a STOPPED video's text still here, for notes?"""
+    return bool(_LAST_SOURCE.get("video")) and _HOLD["until"] > 0
+
+
+def video_ended(hold: bool = True) -> bool:
+    """The video that was watched together has stopped. Its captions are dropped now, or held
+    a short while when nothing was made into notes yet. True: held."""
+    if not _LAST_SOURCE.get("video"):
+        return False
+    if not hold or _LAST_SOURCE.get("noted"):
+        _remember("", "")
+        return False
+    now = time.monotonic()
+    _HOLD.update(until=now + NOTES_HOLD_S, most=now + NOTES_HOLD_MOST_S)
+    _hold_again()
+    return True
+
+
+def _hold_again() -> None:
+    t = threading.Timer(30.0, hold_tick)
+    t.daemon = True
+    _HOLD["timer"] = t
+    t.start()
+
+
+def hold_tick(again: bool = True) -> None:
+    """Every half minute while a stopped video's captions are held: drop them when it is time."""
+    if threading.current_thread() is not _HOLD["timer"] and again:
+        return                                          # an older one, already replaced
+    if not video_held():
+        return
+    now = time.monotonic()
+    if _STATE.get("qid") or lesson_open():              # still learning from it
+        _HOLD["until"] = min(_HOLD["most"], now + NOTES_HOLD_S)
+    if now >= _HOLD["until"]:
+        _remember("", "")
+    elif again:
+        _hold_again()
 
 
 def _offer(out: dict) -> dict:
@@ -202,18 +278,21 @@ def notes(args: Optional[dict] = None) -> dict:
     if not out.get("ok"):
         return _fail(str(out.get("message") or "I could not make notes."),
                      error=str(out.get("reason") or ""), dropped=out.get("dropped_count", 0))
-    kept, dropped = out["kept_count"], out["dropped_count"]
+    kept, dropped, tainted = out["kept_count"], out["dropped_count"], _LAST_SOURCE.get("tainted")
     said = f"I made {kept} study note{'s' if kept != 1 else ''}, each with a quote I found in the text."
     if dropped:
         said += f" I left out {dropped} I could not find a quote for."
     said += " To save them I will ask for your approval first."
     if not out.get("covered_all", True):
         said += " The text was long, so they cover the first part."
+    _LAST_SOURCE["noted"] = True
+    if video_held():
+        _remember("", "")                               # what they were held for is done
     res = {"ok": True, "notes_id": out["proposal_id"], "path": out["suggested_path"],
            "title": out["title"], "kept": kept, "dropped": dropped,
            "preview": out["markdown_preview"], "say": said,
            "next": "Next: create the note with the vault writer, passing this id as the study notes id."}
-    if _LAST_SOURCE.get("tainted"):
+    if tainted:
         res["outside_text"] = True
     return res
 
@@ -249,6 +328,7 @@ def _first_question(quiz_view: dict, intro: str) -> dict:
     """The reply for a quiz that is open: its id and the first question."""
     _STATE["qid"] = quiz_view.get("id")
     _STATE["rid"] = None
+    _ENDED.update(cards=[], at=0.0)
     qs = list(quiz_view.get("questions") or [])
     total = len(qs)
     if not total:
@@ -421,6 +501,7 @@ def finish(args: Optional[dict] = None) -> dict:
     if not qid:
         return _fail(WORDS["no_quiz"])
     lead = str(args.get("_lead") or "").strip()
+    cards = video_cards() if qid == _STATE.get("qid") else []
     try:
         view = _quiz().show(qid)
         res = _quiz().finish(qid)
@@ -444,6 +525,9 @@ def finish(args: Optional[dict] = None) -> dict:
     if look:
         said += " Worth another look: " + "; ".join(
             f"question {x['n']}, {x['prompt']}" for x in look[:3]) + "."
+    if cards:
+        _ENDED.update(cards=cards, at=time.monotonic())
+        said += " To make study cards, say which to keep, like \"keep question 1\"."
     return _offer({"ok": True, "finished": True, "counts": counts, "total": total,
                    "again": look, "say": (lead + " " + said).strip()})
 
@@ -561,14 +645,10 @@ def run(args: dict) -> dict:
     # Teaching (2026-12-09): `mode: "teach"` starts a lesson; once one is open, answer,
     # skip, status and finish are the lesson's. A quiz cannot start over a lesson.
     mode = str(args.get("mode") or "").strip().lower()
-    lesson_open = False
-    try:
-        lesson_open = bool(_tutor().status().get("open"))
-    except Exception:  # noqa: BLE001 - no tutor module: quizzes work as before
-        pass
-    if mode == "teach" or (lesson_open and op != "start") or (_STATE.get("lrid") and not _STATE.get("qid") and op != "start"):
+    in_lesson = lesson_open()
+    if mode == "teach" or (in_lesson and op != "start") or (_STATE.get("lrid") and not _STATE.get("qid") and op != "start"):
         return _teach(args, op)
-    if lesson_open and op == "start":
+    if in_lesson and op == "start":
         return _fail("A lesson is open. Say stop to end it, then I can start a quiz.")
     return {"start": start, "answer": answer, "skip": skip,
             "status": status, "finish": finish, "notes": notes}[op](args)

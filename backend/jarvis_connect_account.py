@@ -53,7 +53,8 @@ WHAT IS NEVER DONE, AND EACH IS TESTED
     database, a log or the clipboard. The whole point of the store is that a
     value that cannot go in it is not kept at all.
   * Nothing is saved from the chat. The only writer is the card, answered on
-    this PC; the phone has no card to type into and no route to reach.
+    this PC or (since 2026-12-23) on a paired phone, which signs its answer
+    with its fingerprint or PIN - see jarvis_connect_account_wiring.py.
   * A verifier that fails is never reported as connected. "Saved, and GitHub
     accepted it" and "saved, but the link answered HTTP 404" are different
     sentences and the code cannot produce the first from the second.
@@ -543,6 +544,8 @@ def card_view(p: _Pending) -> dict:
         return _remove_view(p)
     if p.kind == "signin":
         return _signin_view(p)
+    if p.kind == "site_login":
+        return _site_login_view(p)
     svc = SERVICES[p.service_id]
     return {
         "kind": "connect_account",
@@ -557,9 +560,32 @@ def card_view(p: _Pending) -> dict:
         "agent_note_is_untrusted": True,
         "stores_where": "Windows Credential Manager, on this PC",
         "store_entries": list(targets(svc.id).values()),
-        "from_this_pc_only": True,
+        "from_this_pc_only": False,
         "expires_in_seconds": int(CARD_TTL_S),
     }
+
+
+#: The action name a phone signs when it answers one of these cards. It is not a
+#: gate action: nothing is queued in jarvis_gate. The card itself is the ask.
+SIGN_ACTION = "connect_account"
+
+
+def sign_row(card_id: str, *, clock: Callable[[], float] = time.time) -> Optional[dict]:
+    """The waiting card in the shape jarvis_devices' signed approvals read, or
+    None. The phone signs exactly these words (the service name and the card's
+    summary) with its fingerprint or PIN, so a card that changed no longer
+    matches. No value is in it, and none exists yet."""
+    cid = str(card_id or "")
+    with _LOCK:
+        _prune_locked(clock())
+        p = _PENDING.get(cid)
+    if p is None:
+        return None
+    view = card_view(p)
+    return {"id": cid, "action": SIGN_ACTION,
+            "notice": {"title": str(view.get("service_label") or "")},
+            "detail": {"text": str(view.get("summary") or "")},
+            "kind": view.get("kind")}
 
 
 def tier_of(action: str) -> str:
@@ -1258,6 +1284,8 @@ def save_card(card_id: str, values: object, *,
         return _confirm_remove(cid, p, values, now)
     if p.kind == "signin":
         return _confirm_signin(cid, p, values, now)
+    if p.kind == "site_login":
+        return _save_site_login(cid, p, values, now)
     svc = SERVICES[p.service_id]
     if (now - p.created) > CARD_TTL_S:
         cancel_card(cid)
@@ -1735,7 +1763,7 @@ def _remove_view(p: _Pending) -> dict:
         "agent_note_is_untrusted": True,
         "stores_where": "Windows Credential Manager, on this PC",
         "store_entries": list(plan["entries"]),
-        "from_this_pc_only": True,
+        "from_this_pc_only": False,
         "expires_in_seconds": int(CARD_TTL_S),
     }
 
@@ -1907,7 +1935,7 @@ def _signin_view(p: _Pending) -> dict:
         "agent_note_is_untrusted": True,
         "stores_where": "Windows Credential Manager, on this PC",
         "store_entries": [],
-        "from_this_pc_only": True,
+        "from_this_pc_only": False,
         "expires_in_seconds": int(CARD_TTL_S),
     }
 
@@ -2010,9 +2038,127 @@ __all__ = [
     "IMAP_TEST_TIMEOUT_S", "GMAIL_IMAP_HOST", "MAIL_ACTION", "MAIL_SERVICES",
     "ConnectAccountError", "ConnectAccountVoided", "Field", "Service", "SERVICES",
     "targets", "env_names", "service", "service_from_words", "clean_label",
-    "raise_card", "pending_cards", "cancel_card", "card_view", "save_card",
+    "raise_card", "pending_cards", "sign_row", "SIGN_ACTION", "cancel_card", "card_view", "save_card",
     "verify", "status", "status_of", "status_words", "reset_for_tests",
     "disconnect", "removability", "raise_remove_card", "removal_target_from_words",
     "forget_receipt", "SIGNINS", "raise_signin_card", "signin_ready", "signin_words", "tier_of", "tier_problem", "mail_domain",
     "mail_settings",
 ]
+
+
+# --------------------------------------------------------------------------
+#   A login for ONE named website (2026-12-20, jarvis_web_tasks.py part 2)
+# --------------------------------------------------------------------------
+#
+# The same card, the same host-only route and the same no-value discipline as
+# every service above, with the website's name as the service: the HUD draws
+# its two boxes from `fields` exactly as it draws a calendar's, and the save
+# goes to jarvis_web_tasks.store_login - Credential Manager, one entry per
+# half, and a non-secret index of which sites have one. Raised by a browser
+# plan that reached a page needing a login that is not saved (the plan waits
+# for it), or by "save a login for example.com". Refused while the switch
+# "Logins for websites" is off.
+
+SITE_LOGIN_PREFIX = "site_login:"
+
+
+def _site_login_domain(p: "_Pending") -> str:
+    return p.service_id[len(SITE_LOGIN_PREFIX):]
+
+
+def _site_login_view(p: "_Pending") -> dict:
+    import jarvis_web_tasks as WT
+    dom = _site_login_domain(p)
+    return {
+        "kind": "connect_account",
+        "card_id": p.card_id,
+        "service": p.service_id,
+        "service_label": f"A login for {dom}",
+        "summary": (f"Atlas will keep this login for {dom} only. It types it only on {dom} "
+                    "itself, and it never sees the password or puts it in the chat."),
+        "note": ("Typed here, on this PC, and kept in Windows Credential Manager. Atlas asks "
+                 "you once before it first uses it. Say \"forget my login for " + dom +
+                 "\" to remove it."),
+        "fields": [{"name": "username", "label": f"Username or email for {dom}",
+                    "kind": "username", "secret": False, "hint": ""},
+                   {"name": "password", "label": f"Password for {dom}",
+                    "kind": "password", "secret": True, "hint": ""}],
+        "agent_claimed_note": p.label,
+        "agent_note_is_untrusted": True,
+        "stores_where": "Windows Credential Manager, on this PC",
+        "store_entries": [WT.target(dom, "username"), WT.target(dom, "password")],
+        "from_this_pc_only": False,
+        "expires_in_seconds": int(CARD_TTL_S),
+    }
+
+
+def raise_site_login_card(domain: object, label: object = "", *,
+                          clock: Callable[[], float] = time.time) -> dict:
+    """Raise ONE "save a login for this website" card. Raising it saves nothing."""
+    import jarvis_web_tasks as WT
+    dom = WT.normal_domain(domain)
+    if not dom:
+        raise ConnectAccountError("That is not a website address Atlas can keep a login for.")
+    if not WT.site_logins_on():
+        raise ConnectAccountError(
+            "Logins for websites are switched off, so no login card was raised. Turn on "
+            "\"Logins for websites\" in Settings, Limits, or say \"turn on website logins\".")
+    sid = SITE_LOGIN_PREFIX + dom
+    now = clock()
+    with _LOCK:
+        _prune_locked(now)
+        for cid in [c for c, p in _PENDING.items() if p.service_id == sid]:
+            _PENDING.pop(cid, None)
+        if len(_PENDING) >= MAX_PENDING_CARDS:
+            raise ConnectAccountError(
+                "Too many cards are already waiting; finish or cancel one first.")
+        card_id = _CARD_ID_PREFIX + secrets.token_hex(12)
+        p = _Pending(card_id=card_id, service_id=sid, label=clean_label(label),
+                     created=now, kind="site_login")
+        _PENDING[card_id] = p
+    return card_view(p)
+
+
+def card_waiting(card_id: object, *, clock: Callable[[], float] = time.time) -> bool:
+    """Is this card still waiting for the owner? False once saved, cancelled or
+    expired."""
+    with _LOCK:
+        _prune_locked(clock())
+        return str(card_id or "") in _PENDING
+
+
+def _save_site_login(cid: str, p: "_Pending", values: object, now: float) -> dict:
+    import jarvis_web_tasks as WT
+    dom = _site_login_domain(p)
+    if (now - p.created) > CARD_TTL_S:
+        cancel_card(cid)
+        raise ConnectAccountVoided("That card expired; nothing was saved.")
+    if not isinstance(values, dict) or set(map(str, values)) != {"username", "password"}:
+        raise ConnectAccountError("That card only takes a username and a password; "
+                                  "nothing was saved.")
+    user, pw = values.get("username"), values.get("password")
+    for label, text in (("username", user), ("password", pw)):
+        if not isinstance(text, str) or not text.strip():
+            raise ConnectAccountError(f"The {label} box is empty; nothing was saved.")
+        if len(text) > MAX_VALUE_CHARS:
+            raise ConnectAccountError(f"The {label} is longer than {MAX_VALUE_CHARS} "
+                                      "characters; nothing was saved.")
+    with _LOCK:
+        if _PENDING.get(cid) is not p:
+            raise ConnectAccountVoided(
+                "That card is unknown, used or expired; nothing was saved.")
+        del _PENDING[cid]
+    try:
+        out = WT.store_login(dom, user, pw)
+    except ValueError as exc:
+        raise ConnectAccountError(str(exc)) from None
+    except Exception as exc:                # noqa: BLE001 - the store's own words, no value
+        raise ConnectAccountError(f"Windows Credential Manager did not save it "
+                                  f"({type(exc).__name__}); nothing was saved.") from None
+    return {"ok": True, "kind": "site_login", "service": p.service_id,
+            "service_label": f"A login for {dom}", "saved_to": out["saved_to"],
+            "verified": False,
+            "verify_words": (f"Atlas will ask you once before it first types it on "
+                             f"{dom}. It was not tested: Atlas cannot check a website's "
+                             "login without signing in."),
+            "still_wins": [], "needs_pc": True}

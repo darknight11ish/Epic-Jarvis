@@ -502,7 +502,10 @@ def t_no_merge_push_commit_close_surface_exists():
           # running nothing itself.
           sorted(n for n in AG.TOOLS if n.startswith("github_")) ==
           sorted(list(SIXTEEN_TOOLS) + ["github_search", "github_mode",
-                                        "github_pr_read", "github_issue_edit"]),
+                                        "github_pr_read", "github_issue_edit",
+                                        # the plan card (2026-12-23): one card
+                                        # listing the writes a job expects
+                                        "github_plan"]),
           sorted(n for n in AG.TOOLS if n.startswith("github_")))
     check("every merge/push tool is carded and can never be auto-approved",
           all(t in AG.NEEDS_A_PERSON and t in AG.GITHUB_ACTION_TOOLS

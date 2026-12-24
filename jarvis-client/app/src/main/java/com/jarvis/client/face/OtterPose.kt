@@ -47,6 +47,9 @@ import com.jarvis.client.face.CritterPose.gaze
 import com.jarvis.client.face.CritterPose.listenNod
 import com.jarvis.client.face.CritterPose.petOf
 import com.jarvis.client.face.CritterPose.phraseBeat
+import com.jarvis.client.face.CritterPose.above
+import com.jarvis.client.face.CritterPose.lifeOf
+import com.jarvis.client.face.CritterPose.settleAt
 import com.jarvis.client.face.CritterPose.variant
 import kotlin.math.PI
 import kotlin.math.floor
@@ -125,8 +128,10 @@ object OtterPose {
     private const val N_YAW = 24
     private const val N_ROLL = 25
     private const val N_BREATH = 26
+    // What moves while it rests (CritterPose, "Alive at rest").
+    private const val N_LIFE = 80
     /** How long each cute moment lasts: rolling over in the water, juggling its pebble from paw to paw. */
-    private val CUTE_LEN = floatArrayOf(6.8f, 6.5f)
+    internal val CUTE_LEN = floatArrayOf(6.8f, 6.5f)
 
     /** Whether one of its idle happenings is playing at clock [t] - the desktop's busy(state, t). */
     fun busy(state: FaceState, t: Float, since: Float? = null, opts: Opts? = null): Boolean =
@@ -155,7 +160,7 @@ object OtterPose {
     fun stateTargets(state: FaceState, t: Float, amp: Float, look: Look, since: Float = 1e9f, o0: Opts = Opts()): FloatArray {
         val o = o0.norm(t)
         // Idle: a focus session, and a cute moment while it plays, take the happenings away.
-        val cu = if (state == FaceState.IDLE) cuteAt(t, since, S_CUTE, CUTE_LEN) else NONE
+        val cu = if (state == FaceState.IDLE) cuteAt(t, since, S_CUTE, CUTE_LEN, o) else NONE
         val cw = if (cu[0] >= 0f) cuteOf(o) else 0f
         val fw = if (state == FaceState.IDLE) focusOf(o) else 0f
         val fp = fw * (1f - 0.6f * o.calm)   // the focus pose itself: smaller under calm (the happenings still go by fw)
@@ -411,6 +416,25 @@ object OtterPose {
         p[ROCK] += 0.025f * water * wave(t, 130f, 0.6f)
         val b = breathWave(t, breathK, N_BREATH) * (1f + 0.6f * deepBreath)
         p[BREATH] = 1f + 0.02f * breathDepth * b
+        // Alive at rest: the swell lifts it a little more and rolls it from side to
+        // side, its head end first and its feet after; its feet paddle lazily, and
+        // its paws turn the pebble.
+        val a = lifeOf(state, o)
+        if (a > 0f) {
+            val sw1 = breathWave(t, 150f, N_LIFE)
+            val sw2 = breathWave(t - 1.1f, 150f, N_LIFE)
+            val r = settleAt(t, N_LIFE + 2)
+            val late = breathWave(t - 0.35f, breathK, N_BREATH)
+            val k = noise(t, N_LIFE + 4, 2f)
+            p[BOB] += a * 0.020f * sw1; p[TILT] += a * 0.040f * sw2; p[ROCK] += a * 0.090f * r
+            p[HEAD_ROLL] -= a * 0.075f * settleAt(t - 0.5f, N_LIFE + 2); p[HEAD_YAW] += a * 0.07f * noise(t, N_LIFE + 7, 4f); p[HEAD_PITCH] += a * (0.024f * late - 0.045f * breathWave(t - 1.6f, 150f, N_LIFE))
+            p[BREATH] += a * 0.018f * b
+            p[PADDLE] += (1f - p[PADDLE]) * a * (0.20f + 0.42f * above(breathWave(t, 262f, N_LIFE + 5)) + 0.11f * noise(t, N_LIFE + 6, 2f)) // (into the room that is left: a stretch or a stroke paddles too)
+            p[PAW_LY] += a * (0.012f * late + 0.018f * k); p[PAW_RY] += a * (0.012f * late - 0.018f * k)
+            p[PAW_LX] += a * 0.026f * k; p[PAW_RX] -= a * 0.026f * k; p[PAW_LZ] -= a * 0.008f * k; p[PAW_RZ] -= a * 0.008f * k
+            p[ORB_Y] += a * 0.010f * late; p[ORB_X] += a * 0.008f * noise(t - 0.2f, N_LIFE + 4, 2f)
+            p[RIPPLE] += a * 0.0015f * (1f + sw1)
+        }
 
         val w = if (state == FaceState.STANDBY) 0f else clamp(look.w, 0f, 1f)
         if (w > 0f) {
@@ -539,6 +563,7 @@ object OtterPose {
     ).also { h ->
         // (rock is an angle: rolled right over, it settles the short way round.)
         h.cut[ROCK] = PI.toFloat()
+        h.chat = intArrayOf(HEAD_PITCH, HEAD_ROLL, BOB, EYE_L, EYE_R, -1, -1, -1, ORB_GLOW, -1, -1)
     }
 
     /** How much this pose is speaking, 0..1 - what [uniforms] scales the mouth by. */

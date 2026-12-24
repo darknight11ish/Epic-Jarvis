@@ -87,6 +87,9 @@ approval_timeout_seconds = 900
 # stopping one gives it less, so it is instant. Both go through the gate either way.
 docker_service_start = "ask"
 docker_service_stop = "auto"
+# "Start web search by itself" (the owner's choice of 2026-12-23): turning it on
+# is ONE card; after that the start needs none. Off is instant and has no line.
+docker_autostart_on = "ask"
 # A model-chosen WEB research search: egress with the owner's own search
 # words. "ask": it shipped "auto" until 2026-11-07 while a belt in
 # jarvis_agent.NEEDS_A_PERSON was the only guard, so the page and the file
@@ -164,10 +167,36 @@ job_page_read              = "ask"
 # `[deep_research] enabled` below.
 deep_research_search       = "ask"
 deep_research_read         = "ask"
+# OVERNIGHT RESEARCH (jarvis_overnight.py, 2026-12-15): ONE card per question,
+# raised when the owner asks ("tonight, research X"). It prints the question,
+# every set of search words and the provider; nothing is queued before the yes,
+# and that yes is the one capability frozen onto the night's job. Must stay
+# "ask": anything else and nothing is queued.
+overnight_research         = "ask"
+# MINI AGENTS (jarvis_helpers.py, 2026-12-19 and 2026-12-24): at most two cards
+# per job. The first prints every piece before any starts: helpers_start, or
+# helpers_start_web when a piece uses the web, with the exact search words.
+# helpers_read lists every web page before any is read. All must stay "ask".
+# The switch and the numbers are `[helpers]` below.
+helpers_start              = "ask"
+helpers_start_web          = "ask"
+helpers_read               = "ask"
+# BOOKING AND BUYING (jarvis_payments.py, 2026-12-12). payments_enable: turning
+# on a way of paying (phone pay, one-time cards, a saved card) or raising the
+# spending cap. purchase_page_read: reading the ONE shop page the owner typed.
+# purchase_approve: ONE card per purchase, with the shop, every item and the
+# price; any change needs a new card. All three must stay "ask": the module
+# refuses any other tier, so no standing rule can ever buy anything.
+payments_enable            = "ask"
+purchase_page_read         = "ask"
+purchase_approve           = "ask"
 # Up to THREE pages behind ONE card (jarvis_readpages.py, 2026-12-02): the card
 # lists every address in full and is raised BEFORE any fetch; only the listed
 # pages are fetched, and their words are outside text. Must stay "ask".
 read_web_pages             = "ask"
+# An old or deleted page from the Internet Archive (jarvis_webarchive.py): ONE
+# card per lookup, because archive.org is told the address. Must stay "ask".
+web_archive                = "ask"
 # The product check (jarvis_product_check.py, 2026-11-04; the owner's choice
 # "wire the existing product check"): ONE Amazon product page read in the
 # owner's own signed-in browser window, behind ONE card that names the address
@@ -386,6 +415,9 @@ github_pr_review          = "ask"
 # transfer or edit. It is also in NEEDS_A_PERSON, so a loosened line still
 # raises its card.
 github_issue_state        = "ask"
+# One card for a whole job, and trusted mode's opening card (2026-12-23).
+github_plan               = "ask"
+github_trusted_mode       = "ask"
 # Reading files: the file_read tool, and since 2026-09-26 the my_files tool
 # too (finding, searching and reading files ONLY in "Folders Atlas may look
 # in", which is empty until you add a folder on the PC with an approval
@@ -468,6 +500,22 @@ control_browser           = "ask"
 control_phone             = "ask"
 research_authenticated    = "ask"
 run_plan                  = "ask"
+# TRUST LEVELS FOR THE PHONE (the owner's picks, 2026-12-12). Neither is a
+# gate action: jarvis_agent.py reads each line before it decides whether a
+# control_phone plan needs its card. "auto" = no card for that kind of
+# harmless step; "ask" = a card, as before. Both show on the "What asks
+# first" page: tightening is instant from either app, loosening is one card
+# plus Windows Hello on the PC. Lockdown puts both back on their card.
+#   phone_everyday    - open an app on [phone_apps] that you named, search in
+#                       it, or press a play, pause, skip or volume key
+#   phone_screen_read - read the screen of an app you named, never a bank,
+#                       wallet, password, code, Settings, dialer or messages app
+phone_everyday            = "auto"
+phone_screen_read         = "auto"
+# computer_read_named - only READ steps in one window on this PC that you named,
+# never a money, password, mail or messages window. Ships "ask": change it in
+# "What asks first" (one card plus Windows Hello) or here by hand.
+computer_read_named       = "ask"
 # Loosening one line of this table from the desktop's "What asks first" page
 # (the owner's decision of 2026-09-26): one card, approved on this PC only,
 # with Windows Hello. Only calendar_read, email_read, notes_search,
@@ -799,6 +847,19 @@ obscura_enable = "ask"
 # anything else and the form is not sent at all (jarvis_form_review.py).
 browser_form_submit = "ask"
 
+# --- A saved website login, the first time it is used (2026-12-20) ---------
+# jarvis_web_tasks.py: Atlas types a login you saved only on that website, and
+# asks with this card once per website before the first time. Must stay "ask":
+# a looser line would type a login nobody was asked about.
+use_site_login = "ask"
+
+# --- Paying with a card the website saved (2026-12-20) ----------------------
+# jarvis_web_tasks.py: the PAY card - the site, the total read from the page,
+# the saved card the page shows, a picture and every word typed. One card per
+# payment; never "always allow". Must stay "ask": anything else and nothing is
+# paid at all.
+browser_pay_saved_card = "ask"
+
 # --- The wiki builder (Brain window or phone: "Add to wiki") -------------
 # Adding one document from <your vault>/Jarvis Wiki/Sources writes pages in
 # that Jarvis Wiki folder, on this PC, using the model on the second card -
@@ -846,6 +907,10 @@ learning_sensitive_enable = "ask"
 # turning it off never asks. Must stay "ask": jarvis_auto_learn.py refuses any
 # other tier rather than let a line here become your yes.
 learning_paraphrase_enable = "ask"
+# "A sent suggestion counts as your words" (2026-12-23, prompt coach). Off by
+# default. The coach wrote those words, so learning from them asks first.
+# Turning it off never asks. Must stay "ask".
+learning_suggestions_enable = "ask"
 # "Forget a time frame" (docs/JARVIS-API.md section 64, the owner's decision
 # of 2026-09-28): forgetting what Atlas learned, and deleting your chats,
 # from the days you chose - ONE card carrying their count and the days, with
@@ -1092,9 +1157,24 @@ office_create_file       = "ask"
 # 2026-12-12): one card per recording, then the work runs on this PC in the background.
 recording_transcript_write = "ask"
 
+# Giving names to the speakers in ONE transcript Atlas made (jarvis_transcripts.py
+# step 3, 2026-12-12): one card each; the old version is copied first.
+transcript_speaker_names = "ask"
+
+# Making a clean copy (no um, uh or stutters) of transcripts Atlas made
+# (jarvis_transcripts.py step 4, 2026-12-12): one card per transcript or folder.
+transcript_clean_write = "ask"
+
+# Making a Word draft of a book from the transcripts in one folder
+# (jarvis_transcripts.py step 5, 2026-12-12): one card per book.
+family_book_write = "ask"
+
 # Comparing the installed models, one after another (jarvis_model_compare.py, 2026-12-11):
 # one card naming the models, then the run. Nothing changes which model Atlas uses.
 model_compare_run        = "ask"
+# "Test this model" (jarvis_model_test.py, 2026-12-21): it unloads the model
+# Atlas is using while it measures one, so it is asked first.
+model_test_run           = "ask"
 
 # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in the trash
 # for good by hand (one card listing every item), and a SHORTER keep time (one
@@ -1112,6 +1192,34 @@ lock_private_file        = "ask"
 # or stated bounded subset, file list, tests, question); findings only, local
 # applies. Never loosened: a cloud send cannot be taken back.
 cloud_review             = "ask"
+
+# Importing ONE skill from an outside skill market (jarvis_skill_import.py,
+# 2026-12-19): ClawHub or the official Hermes skills. ONE card before this PC
+# downloads it to check it; nothing is installed or turned on by that card.
+# The module refuses any other tier. "never" switches imports off.
+skill_market_fetch       = "ask"
+
+# Removing a local model to free disk space (jarvis_model_disk.py, 2026-12-21).
+# ONE card naming every model, the space freed and the presets that lose their
+# model; it can only be undone by downloading again. The module refuses any
+# other tier. "never" switches removal off.
+remove_model             = "ask"
+
+# Updating Ollama, the program that runs the local models (jarvis_ollama_update.py,
+# 2026-12-21): ONE card before the official installer is downloaded, checked and
+# run. The module refuses any other tier. "never" switches updating off.
+update_ollama            = "ask"
+# Gemini's free Live voice (jarvis_live_gemini.py, 2026-12-19): one card
+# before the relay sends what the owner says in a Live session to Google;
+# how often is the owner's Live approval setting (each time, once per
+# session, or standing). Never loosened here: spoken words cannot be unsaid.
+live_cloud_voice         = "ask"
+
+# A tool's result for Live's free cloud brain (jarvis_live_cloud_tools.py,
+# 2026-12-19): one card per result, showing exactly the text that would leave,
+# only with Live's results setting on "any result, after a card". Never
+# loosened here: what is sent cannot be taken back.
+live_cloud_tool_result   = "ask"
 
 # Talking to Atlas changes what needs a card, what needs a second yes, and
 # what needs Windows Hello, one action and one thing at a time (2026-11-05,
@@ -1883,6 +1991,7 @@ stt_engine = "sherpa-onnx"
 # dictation_words = ["Atlas", "Tailscale", "cocoro=Kokoro"]   # your own words for talk-to-type: a plain word fixes its spelling and capitals when the model hears it one letter off (5+ letters); "heard=meant" replaces exactly what it tends to write. Also: say "new line", "new paragraph", "question mark", "exclamation point" or "full stop" while dictating.
 # tts_threads = 4                       # CPU threads for the voice (the same default)
 tts_provider = "cpu"                    # "cuda" makes the built-in voice on a graphics card. Needs the graphics card build of the speech library (sherpa-onnx "+cuda") and NVIDIA's CUDA files; without them it stays on the processor and says so. Off until timed (tools/measure_tts_gpu.py)
+tts_auto = "off"                        # Auto (2026-12-14): "on" uses a graphics card for the voice only once tools/measure_tts_gpu.py --save timed it on THIS PC and the card was faster. tts_provider = "cuda" still means always. Off until the owner's own timing exists
 # tts_speaker_id = 0                    # Kokoro voice, in the OLD numbering only: 0 = American female; 9 = British male (bm_george). Better: pick a voice by name in either app (Settings / Voices) - that choice wins over this line
 # tts_lang_british = "en-gb-x-rp"       # Kokoro v1.0 only: the espeak-ng voice the British voices (bf_*, bm_*) are asked for
 # vad_enabled = true                    # Silero VAD trims silence and drops clips with no speech
@@ -1901,6 +2010,8 @@ tts_provider = "cpu"                    # "cuda" makes the built-in voice on a g
 # The voice flow (jarvis_voice_flow.py, 2026-09-24). All on unless set false
 # here; the apps cannot change these, only use them or not.
 # barge_in_enabled = true               # while Atlas talks, YOUR voice (or "stop") stops it - never the TV, never its own voice; never transcribed
+# stop_word_ends_work = true            # a bare "stop" (no "Hey Atlas" first) also ends the running task and the answer being
+#                                       # written, not only the speech (2026-12-15). Never focus, Live or screen watching.
 # aec_barge_in = false                      # Slice F (2026-10-21): the reference-subtraction
 #                                       # barge-in PROTOTYPE - docs/DESIGN-VOICE-BARGE-IN.md.
 #                                       # Off until the owner's hardware measures it, and not
@@ -2491,9 +2602,11 @@ full_list_fallback = false
 # must be in [tools].enabled above (it is opt-in - a fresh install offers no tool
 # that can touch a phone), and its tier is [autonomy.tiers]'s
 # `control_phone = "ask"`, so every plan is still one approval card that prints
-# the exact adb command. Both files are re-read while Atlas runs, so an edit
-# here takes effect on the next message; a change to the CODE needs the
-# reconciled backend and a restart.
+# the exact adb command - except a plan that only opens an app below that you
+# named in your own words, searches in it, or presses a media or volume key:
+# that runs with no card (your choice, 2026-12-12), unless Lockdown is on.
+# Both files are re-read while Atlas runs, so an edit here takes effect on the
+# next message; a change to the CODE needs the reconciled backend and a restart.
 [phone_apps]
 
 # ------------------------------------------------------------------------
@@ -2609,6 +2722,11 @@ tool_limit = 8
 trust_window_s = 120
 trust_max_short_clips = 16
 max_pause_ms = 1500
+# How long a quiet moment after a sentence that SOUNDS finished must last before
+# Live sends it (MILLISECONDS, 200..1500). 500 since 2026-12-19: 200 cut
+# "eighteen times four point five, plus twelve" in two. Settings row
+# `live_sentence_end_ms`; both apps read it from Live's status.
+ask_after_ms = 500
 # How long Live keeps listening, after it last heard the owner or last spoke,
 # before it turns itself off (SECONDS). The owner can change it by asking ("make
 # Atlas Live wait three minutes") and in Settings on the PC or the phone; the
@@ -2623,6 +2741,15 @@ hold_words = "off"
 hold_s = 120
 think_hold_s = 0
 say_failures = "off"
+# A plain "Hey Atlas" starts Atlas Live (2026-12-13, the owner's choice). "off"
+# goes back to listening for one sentence. Settings row: live_wake_alone_starts.
+wake_alone_starts = "on"
+# Your own words that start Atlas Live, said after "Hey Atlas", separated by
+# ";" (for example: let's chat; we need to talk). The built-in "let's talk"
+# always works too. Up to 10 phrases, 2 to 8 words each. Settings > Limits
+# shows and changes this line, and so does asking Atlas ("add 'let's chat' to
+# my Live start words").
+start_words = ""
 # The persistent-stream switch (Slice G design, docs/DESIGN-PHONE-LIVE-STREAM.md,
 # 2026-10-21). OFF by default, and a missing key or a missing [live] table is
 # also OFF - never read as permission. This slice freezes the contract only:
@@ -2633,14 +2760,24 @@ say_failures = "off"
 # Windows-Hello-class check, the phone path on the phone with its own lock -
 # and OFF takes effect immediately from either side and closes any open stream.
 stream = false
-# "Live goes first" (2026-12-13, the Atlas Live research plan's step 2). OFF by
-# default, and a missing key is OFF. ON: while a Live session is on, the PC's
-# own background model work waits - the learning pass (it runs after 45 s of
+# "Live goes first" (2026-12-13, the Atlas Live research plan's step 2). ON by
+# default since 2026-12-19 (the owner's pick after the 2026-12-18 field test),
+# and a missing key is ON. ON: while a Live session is on, the PC's own
+# background model work waits - the learning pass (it runs after 45 s of
 # quiet, which a pause in Live is) and the background job queue's heartbeat
-# tick - so a spoken question never queues behind it. Only one model call
-# runs at a time on this PC. Nothing is dropped: both run after Live ends.
-# Not measured on the owner's PC yet, which is why it ships OFF.
-go_first = false
+# tick - so a spoken question never queues behind it. Only one model call runs
+# at a time on this PC. Nothing is dropped: both run after Live ends. Settings
+# row `live_goes_first`; false turns it off.
+go_first = true
+# "Start working early" (2026-12-14, the owner's pick 3B: ON by default). While
+# Live waits to be sure the owner has finished a sentence that sounds unfinished,
+# the phone sends the clip so far as a DRAFT; the PC turns it into words and
+# keeps them for up to 10 seconds. The real turn, when it is the same clip, uses
+# them; a longer clip (the owner carried on) throws them away unread. A draft
+# never answers, checks, acts, ends Live or speaks. Settings row:
+# live_early_start. Not measured on the owner's phone yet - the owner chose ON
+# knowing that; docs/field-tests/2026-12-14-live-speed.md measures it.
+early_start = true
 
 # ------------------------------------------------------------------------
 # APP CONTROL - the PC side of the phone's accessibility option (2026-10-19)
@@ -2823,6 +2960,11 @@ searxng_url = "http://127.0.0.1:8888"
 # (docs/CALL-RECORDING.md section 7 is the retention policy).
 [call_recording]
 enabled = false
+# A short summary and the to-dos people said, at the top of each call or
+# meeting note, made by the everyday model ON THIS PC after the words are
+# written down (2026-12-20). Nothing leaves this PC. Set false to keep notes to
+# the transcript alone.
+summary = true
 
 # ------------------------------------------------------------------------
 # HANDS-FREE MODE - cards are read out, and a spoken yes or no answers one
@@ -2891,6 +3033,48 @@ reply_apps = []
 enabled = "off"
 
 # ------------------------------------------------------------------------
+# JOBS ON A WEBSITE, START TO FINISH (2026-12-20, jarvis_web_tasks.py)
+# ------------------------------------------------------------------------
+# "Book a haircut at the school for next Wednesday", asked once. Each switch
+# here is a row in Settings, Limits on both apps, and can be changed by asking
+# in chat or Atlas Live. All are off on a fresh install. Paying for anything
+# is not part of these: a form that charges money stays yours to send.
+#
+# book_after_search: a browser plan that ends in the click that sends a form
+# may follow a web search or a web page in the same request (never a mail, a
+# file or a note), only on a site you or the search named. The form still
+# waits for your yes on its own Submit card. Turning it on asks one card.
+#
+# site_logins: a browser plan may type a login you saved for that exact
+# website (say "save a login for example.com", then type it on the card on
+# your PC). It is kept in Windows Credential Manager, never shown to the model,
+# and Atlas asks once before it first uses each one. Turning it on asks one card.
+#
+# auto_tools: a request that needs a switched-off tool gets it. Low-risk ones
+# (searching and reading the web, the calculator...) turn on for that request
+# only; anything that touches your privacy asks first, and a yes keeps that
+# tool on. Turning it on asks one card.
+#
+# live_view: while Atlas works on a website, both apps can show a picture of
+# that browser tab after every step, for your own phone and PC only, never
+# saved and gone when the job ends. Turning it on asks one card.
+#
+# background: the browser Atlas works in starts minimized, so a job does not
+# take over your screen. Applies the next time the browser starts.
+#
+# pay_saved_card: off, Atlas stops at a payment page and leaves it for you. On,
+# it shows you a card with the total and pays only after your yes, with a card
+# the website already saved. It never sees or types a card number. Turning it
+# on asks one card.
+[web_tasks]
+book_after_search = false
+site_logins = false
+auto_tools = false
+live_view = false
+background = false
+pay_saved_card = false
+
+# ------------------------------------------------------------------------
 # DEEP RESEARCH (jarvis_deep_research.py, 2026-12-12)
 #
 # "deep research: <question>" plans a few web searches on this PC, shows
@@ -2903,6 +3087,56 @@ enabled = "off"
 # ------------------------------------------------------------------------
 [deep_research]
 enabled = "on"
+
+# ------------------------------------------------------------------------
+# MINI AGENTS (jarvis_helpers.py, 2026-12-19 and 2026-12-24)
+#
+# "use mini agents: <job>" (or "use helpers: <job>") has your local model
+# split one long job into a few pieces. The first card lists every piece and
+# any search words before any starts; the second lists the web pages before
+# any is read. Each sees only its own piece (not your chats, memory or email)
+# and only reads; GitHub and file reads need no card, as today. They run one
+# after another on the model you already have loaded - no second model is ever
+# loaded. It stops while Lockdown is on or a chat is private. ON by default
+# (every job waits on its card); set enabled to "off" to turn it off.
+#
+#   max_helpers     how many pieces one job may be split into (2 to 5)
+#   helper_minutes  how long one may work, not counting time it waits for you (1 to 15)
+#   helper_rounds   how many tool rounds one may take (2 to 8)
+# ------------------------------------------------------------------------
+[helpers]
+enabled = "on"
+max_helpers = 3
+helper_minutes = 5
+helper_rounds = 4
+# PHOTO SEARCH (jarvis_photo_search.py, 2026-12-12)
+#
+# "Find photos of the dog at the lake." Name ONE folder of photos on this PC
+# (a full path, not a network share). "Index my photos" then has the Pictures
+# graphics-card lane describe each photo once, after the same safety door
+# every picture goes through (passwords, keys and card numbers painted
+# black; a photo that cannot be checked is skipped). The descriptions are
+# kept in photo-search-index.json in this settings folder; the photos are
+# never moved or changed, and nothing leaves this PC. OFF by default.
+# "Forget the photo index" deletes that file.
+# ------------------------------------------------------------------------
+[photo_search]
+enabled = "off"
+folder = ""
+
+# ------------------------------------------------------------------------
+# AUDIO EPISODES (jarvis_audio_episode.py, 2026-12-12)
+#
+# "Make an audio episode about how bees make honey", or "make an episode
+# from my research report". The everyday model on this PC writes a short
+# spoken script and Atlas's own voice reads it into ONE .wav file, saved
+# with its script (.txt) in the "episodes" folder inside this settings
+# folder, or in `folder` (a full path on this PC). Nothing leaves the PC and
+# no file is ever overwritten. On by default; "off" turns it off.
+# ------------------------------------------------------------------------
+[audio_episodes]
+enabled = "on"
+folder = ""
 
 # ------------------------------------------------------------------------
 # VOICESTUDIO - a separate voice program on this PC (owner-approved 2026-11-04)
@@ -2945,6 +3179,14 @@ enabled = false
 [grants]
 max_actions = 20
 
+# How many suggestions Atlas makes ON ITS OWN in a day (2026-12-12, the owner's
+# "make sure it doesn't become annoying"): 0 = none, 1 = one a day (the default since
+# 2026-12-24, the owner's pick), 3 = a few. Everything Atlas offers by itself - your
+# own reminders, alarms and timers always go off. jarvis_backoff reads it;
+# change it in Settings, by chat ("set suggestions to one a day") or in Live.
+[nudges]
+per_day = 1
+
 [learning]
 # Owner ruling 2026-12-11: new installs keep wrong answers saved as tests in a
 # private notebook on this PC (corrections.db). Never sent anywhere. An existing
@@ -2959,3 +3201,35 @@ keep_corrections = "on"
 # check by itself overnight (jarvis_learn_mistakes.py; "turn off the overnight
 # playbook check" stops it). "forget my playbook" erases them all.
 playbook = "on"
+
+# ------------------------------------------------------------------------
+# MODEL AUTO-PICK - the quick model for quick requests, the big model for
+# multi-step tasks. The quick model is whatever the Everyday preset runs (the
+# 9B when this was built) and the big one whatever General runs (the 26B), so
+# a model change in either preset carries over here by itself.
+# (2026-12-13, jarvis_model_pick.py). Both off by default. Settings, Limits
+# on the PC and the phone, or say "turn on auto-pick" / "turn on model
+# suggestions" in chat or Atlas Live. Turning auto on asks one card.
+# ------------------------------------------------------------------------
+[model_pick]
+mode = 2              # 0 = never ask or switch, 1 = always ask, 2 = suggest only (ask "this looks like a job for the 26B, switch?" now and then), 3 = pick by itself
+every_time = false   # true = back to the quick model on every quick request (ignores idle_minutes)
+pin = 0               # 0 = let Atlas choose, 9 = always the quick model (Everyday), 26 = always the big model (General)
+idle_minutes = 10    # back to the quick model after this long with no requests (0 = next quick one)
+move_up = 2          # what moves up: 1 = only clear multi-step tasks, 2 = the usual, 3 = more often (also longer writing)
+
+# ------------------------------------------------------------------------
+# KEEP THE NEXT MODEL READY IN MEMORY - faster swaps, still one model.
+# (2026-12-14, jarvis_swap_warm.py). After a preset loads, Atlas reads the
+# file of the model it will most likely switch to next (the one you just left,
+# or auto-pick's other model) into Windows' file cache, so that swap reads it
+# from memory instead of from the disk. It never asks Ollama to load anything:
+# only one model ever runs. Windows gives that memory back to any program that
+# needs it. Skipped when the file does not fit in free memory less reserve_gb.
+# Limits on the PC and the phone, or say "turn off keeping the next model ready".
+# ------------------------------------------------------------------------
+[swap_warm]
+enabled = true        # false = read nothing ahead of time
+reserve_gb = 8        # memory always kept back for everything else, in GB
+delay_s = 20          # seconds to wait after a preset loads before reading
+models_dir = ""       # Ollama's models folder; empty = OLLAMA_MODELS, else ~/.ollama/models

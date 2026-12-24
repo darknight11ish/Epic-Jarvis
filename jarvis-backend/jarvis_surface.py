@@ -80,6 +80,19 @@ _KNOWN = (PHONE, DESKTOP)
 #: The companion header the Android app sends with its own facts.
 DEVICE_HEADER = "X-Jarvis-Device"
 
+#: The asking app's own face settings (2026-12-24): sharpness, frame rate,
+#: speed, size, Auto adjust and, on the phone, the face's battery saver and
+#: whether it is kept lively rather than resting to save battery. They
+#: are kept on each device, so without this "how sharp is the face?" had no
+#: honest answer. The phone sends it beside its device line, the PC's windows
+#: with a chat question. The same rules as the device line: a fixed vocabulary,
+#: words only, never stored or logged.
+FACE_HEADER = "X-Jarvis-Face"
+_FACE_KEYS = {"q": ("quality", ("low", "medium", "high", "max", "ultra")),
+              "f": ("rate", ("auto", "30", "60", "90", "120", "max")),
+              "a": ("auto", ("0", "1")), "b": ("saver", ("0", "1")), "l": ("lively", ("0", "1")), "e": ("ear", ("0", "1")),
+              "z": ("size", ("small", "medium", "large", "extra_large", "full_screen", "hidden"))}
+
 #: Longest device line read at all. The app caps itself far below this; this cap
 #: is here so a broken or hostile caller cannot spend the model's window.
 MAX_DEVICE_CHARS = 240
@@ -149,7 +162,44 @@ def remember(headers) -> str:
     surface = from_headers(headers)
     set_current(surface)
     set_device(_device_header(headers))
+    set_face(_face_header(headers))
     return surface
+
+
+def _face_header(headers) -> str:
+    """The raw `X-Jarvis-Face` value, or "" - never raises."""
+    try:
+        value = headers.get(FACE_HEADER) if headers is not None else ""
+        return value if isinstance(value, str) else ""
+    except Exception:
+        return ""
+
+
+def from_face_value(value) -> dict:
+    """{"quality": "high", "rate": "auto", "speed": "0.5", ...} from a
+    `q=high;f=auto;s=0.5;a=1` line; only known keys with known values."""
+    out: dict = {}
+    if not isinstance(value, str) or len(value) > 120:
+        return out
+    for part in value.split(";"):
+        key, sep, word = part.strip().lower().partition("=")
+        if not sep:
+            continue
+        if key == "s" and re.fullmatch(r"[01](?:\.\d{1,4})?", word):
+            out["speed"] = word
+        elif key in _FACE_KEYS and word in _FACE_KEYS[key][1]:
+            out[_FACE_KEYS[key][0]] = word
+    return out
+
+
+def set_face(value) -> None:
+    """Set this thread's face settings (the tests' door, and `remember`'s)."""
+    _LOCAL.face = from_face_value(value)
+
+
+def face() -> dict:
+    """The asking app's own face settings, or {} when it sent none."""
+    return dict(getattr(_LOCAL, "face", None) or {})
 
 
 def set_current(surface) -> None:

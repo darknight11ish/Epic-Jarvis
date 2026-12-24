@@ -175,7 +175,7 @@ private fun FeatureCard(entry: Features.Entry) {
     Column(
         Modifier
             .fillMaxWidth()
-            .animateContentSize()
+            .animateContentSize(LocalMotion.current.size())
             .clip(LocalRadii.current.cardShape)
             .background(chrome.surface1)
             .semantics { stateDescription = if (open) "Expanded" else "Collapsed" }

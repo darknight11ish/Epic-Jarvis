@@ -503,6 +503,22 @@ def _base_gate_names():
                           if isinstance(v, ast.Constant) and isinstance(v.value, str)}
             elif target == "_NO_RULE_FROM_DENIAL":
                 names |= _strings_in(node.value)
+    # The rows the base adds in module-level `<table>.update({...})` blocks at
+    # the end of the file (the owner's ruling of 2026-11-14 puts every new base
+    # row there): the gate builds its tables with them at import, so they are
+    # names it resolves exactly like a row inside the literal - the same fold
+    # test_gate_tool_actions.py and test_def068_entry.py make.
+    for node in tree.body:
+        call = getattr(node, "value", None) if isinstance(node, ast.Expr) else None
+        if (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+                and call.func.attr == "update" and isinstance(call.func.value, ast.Name)
+                and call.func.value.id in ("_TOOL_ACTIONS", "_RISK") and call.args
+                and isinstance(call.args[0], ast.Dict)):
+            d = call.args[0]
+            names |= {k.value for k in d.keys
+                      if isinstance(k, ast.Constant) and isinstance(k.value, str)}
+            names |= {v.value for v in d.values
+                      if isinstance(v, ast.Constant) and isinstance(v.value, str)}
     return {n for n in names if _ACTION_NAME.match(n)}, ""
 
 

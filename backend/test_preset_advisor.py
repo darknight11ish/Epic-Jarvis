@@ -37,10 +37,8 @@ def row(pid, title, model, ctx, tok=None, pending=False):
 ROWS = [
     row("general", "General", "gemma4:26b-a4b-it-qat", 32768, 25.4),
     row("coding", "Coding", "qwen3-coder-30b", 49152, 40.3),
-    row("agentic_vision", "Agentic + Vision", "qwen3.5:9b", 16384, 40.1),
-    row("fast", "Fast", "qwen3.5:4b", 16384, 83.2),
+    row("tasks_documents", "Tasks & Documents", "qwen3.5:9b", 196608, 38.1),
     row("pictures", "Pictures & Screens", "gemma4:12b-it-qat", 32768, 28.1),
-    row("documents", "Documents & Notes", "qwen3.5:9b", 196608, 38.1),
     row("medical", "Medical Expert", "medgemma:27b", 32768, 11.4),
     row("cloud", "Cloud", "", 0),
 ]
@@ -79,25 +77,20 @@ check("a screenshot suggests Pictures & Screens", got.get("target") == "pictures
 got = adv("what do these lab results mean, my doctor sent them")
 check("a clinical question suggests Medical Expert", got.get("target") == "medical", got)
 long_text = "word " * 30000
-got = adv("summarise this: " + long_text, active="agentic_vision")
+got = adv("summarise this: " + long_text, active="general")
 check("a task too long for the window suggests the bigger one",
-      got.get("target") == "documents", got)
-check("a task that fits the window is not 'long'", not adv("summarise this note: hello", active="agentic_vision")["offered"])
-got = adv("quick, what is the capital of France")
-check("a quick one on the slow General suggests Fast, with both speeds",
-      got.get("target") == "fast" and "83.2" in got["why"] and "25.4" in got["why"], got)
-check("a quick one on an already-fast preset is left alone",
-      not adv("quick, what is the capital of France", active="agentic_vision")["offered"])
-got = adv("fill in this form on the website, then log in to my account, then download the receipt", active="fast")
-check("a tool job on Fast suggests Agentic + Vision", got.get("target") == "agentic_vision", got)
-check("the same job on General is left alone (General is not the small one)",
-      not adv("fill in this form on the website, then log in, then download the receipt")["offered"])
-got = adv("think carefully and double check: a bat and a ball cost 1.10", active="fast")
+      got.get("target") == "tasks_documents", got)
+check("a task that fits the window is not 'long'", not adv("summarise this note: hello", active="general")["offered"])
+# 2026-12-21: the Fast preset is gone, so "quickly" and "several steps with tools"
+# suggest nothing (General does tool jobs itself).
+check("a quick one suggests nothing now", not adv("quick, what is the capital of France")["offered"])
+check("a tool job suggests nothing now",
+      not adv("fill in this form on the website, then log in to my account, then download the receipt")["offered"])
+got = adv("think carefully and double check: a bat and a ball cost 1.10", active="tasks_documents")
 check("careful work on a small preset suggests General", got.get("target") == "general", got)
 check("careful work on General is left alone", not adv("think carefully and double check this")["offered"])
-check("the recorded model that is not a preset is mentioned, with nothing to switch to",
-      "Qwen4 uncensored scored best on tool picking (57/65)" in got["why"]
-      and "no preset runs it yet" in got["why"], got["why"])
+check("the recorded best model is not mentioned once a preset runs it",
+      "no preset runs it yet" not in got["why"], got["why"])
 
 # --- the rules it must never bend -------------------------------------------
 check("never suggests a pending preset",

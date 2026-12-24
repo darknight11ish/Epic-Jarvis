@@ -80,12 +80,9 @@ object AsksFirst {
     const val LOCKDOWN_ACTION = "lockdown"
     const val LOCKDOWN_LABEL = "Lockdown"
     const val LOCKDOWN_DETAIL =
-        "One tap makes every way out of this PC ask you first, or stop: web search and research, " +
-            "sending or saving email, reading your calendar, email and Home Assistant, your smart " +
-            "home, news feeds and \"tell me when\" watches, plug-in programs, cloud AI models, chatbot " +
-            "conversations, the online weather behind the animal and checking for tool updates. " +
-            "Turning it on is instant, from either app. Turning it off is " +
-            "on the PC only, with an approval card and Windows Hello."
+        "One tap stops anything leaving your PC without asking: web, email, calendar, " +
+        "smart home, news, cloud AI, chatbots, online weather and the rest. Turning it off needs an approval " +
+        "card and Windows Hello on the PC."
     const val LOCKDOWN_ON_SAYS =
         "Lockdown is on: everything that would leave this PC asks you first, and anything that " +
             "runs by itself (\"tell me when\", news, the briefing's calendar and email, chatbot " +
@@ -151,7 +148,147 @@ object AsksFirst {
         // read-only like every other loosening switch; turning it ON (stricter)
         // is the only direction it sends. READS ONLY - nothing on GitHub changes.
         "github_inspect",
+        // 2026-12-12, the owner's phone trust levels: opening an app they named
+        // or pressing a media key, and reading the screen of an app they named.
+        "phone_everyday", "phone_screen_read",
+        // Reading a window you named on the PC (ships asking).
+        "computer_read_named",
     )
+
+    /**
+     * "Reading a website you named" (2026-12-12, the owner's trust levels;
+     * `jarvis_asks_first.BROWSER_ACTION`): its own box with three choices, each
+     * with its pros and cons. "Always ask" is at once, never held. The other
+     * two raise ONE always-checked card, approved here with the phone's own
+     * fingerprint or PIN (the owner's pick, 2026-12-20), and are shut while
+     * Lockdown is on ([Browser.canLoosen] false).
+     */
+    const val BROWSER_ACTION = "browser_read_named"
+    val BROWSER_MODES = listOf("ask", "app", "file")
+    const val BROWSER_CARD =
+        "The other two choices take one approval card: approve it on your phone with your " +
+            "fingerprint or PIN, or on the PC with Windows Hello. \"Always ask\" works at once, from " +
+            "either app."
+    const val BROWSER_LOCKED =
+        "Lockdown is on, so Atlas can only ask before reading a website. Turn Lockdown off " +
+            "first to choose one of the other two."
+
+    data class BrowserChoice(val id: String, val label: String, val pros: String, val cons: String)
+
+    data class Browser(
+        val mode: String,
+        val on: Boolean,
+        val label: String,
+        val detail: String,
+        val why: String,
+        val choices: List<BrowserChoice>,
+        val fileHelp: String,
+        val waiting: String,
+        val last: String,
+        val canLoosen: Boolean = false,
+    )
+
+    /**
+     * The box on the phone: its lines, and the choices it offers as buttons -
+     * every choice but the current one, the looser two only while
+     * [Browser.canLoosen] and no card is already waiting.
+     */
+    data class BrowserView(val show: Boolean, val lines: List<String>, val offers: List<BrowserChoice>) {
+        val canAsk: Boolean get() = offers.any { it.id == "ask" }
+    }
+
+    fun browserView(b: Browser?): BrowserView {
+        if (b == null) return BrowserView(false, emptyList(), emptyList())
+        val lines = buildList {
+            if (b.why.isNotEmpty()) add(b.why.replaceFirstChar { it.uppercase() } + ".")
+            if (b.waiting.isNotEmpty()) add(b.waiting) else if (b.last.isNotEmpty()) add(b.last)
+            if (b.mode == "file") {
+                add(if (b.on) "Your settings file has the line, so it is on."
+                    else "It is off until you add the line yourself. ${b.fileHelp}")
+            }
+            add(if (b.canLoosen) BROWSER_CARD else BROWSER_LOCKED)
+        }
+        val offers = b.choices.filter { c ->
+            if (c.id == "ask") b.mode != "ask" || b.waiting.isNotEmpty()
+            else b.canLoosen && b.waiting.isEmpty() && c.id != b.mode
+        }
+        return BrowserView(true, lines, offers)
+    }
+
+    /** "Always ask": at once, never held. */
+    fun browserAskBody(): String = "{\"action\":\"$BROWSER_ACTION\",\"mode\":\"ask\"}"
+
+    /** Any of the three browser choices; null for anything else. */
+    fun browserModeBody(mode: String): String? =
+        if (mode in BROWSER_MODES) "{\"action\":\"$BROWSER_ACTION\",\"mode\":\"$mode\"}" else null
+
+    /**
+     * "Notes Atlas keeps about your apps" (2026-12-13;
+     * `jarvis_asks_first.APP_NOTES_ACTION`): three choices with their pros and
+     * cons, and the saved notes, each with a Forget. "offer", "off" and Forget
+     * ([appNotesForgetBody]) are at once, never held. "auto" raises ONE
+     * always-checked card, approved here with the phone's own fingerprint or
+     * PIN (the owner's pick, 2026-12-20), and is shut while Lockdown is on.
+     */
+    const val APP_NOTES_ACTION = "app_notes"
+    val APP_NOTES_MODES = listOf("offer", "auto", "off")
+    const val APP_NOTES_CARD =
+        "Saving automatically takes one approval card: approve it on your phone with your " +
+            "fingerprint or PIN, or on the PC with Windows Hello. The other two choices work at " +
+            "once, from either app."
+    const val APP_NOTES_LOCKED =
+        "Lockdown is on, so Atlas cannot save app notes by itself. Turn Lockdown off first to " +
+            "choose that."
+    const val APP_NOTES_NONE = "No app notes are saved yet."
+
+    fun appNotesForgetAsk(app: String): String =
+        "Forget this note about ${app.ifEmpty { "this app" }}? This cannot be undone."
+
+    private val NOTE_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
+
+    data class AppNote(val id: String, val app: String, val text: String, val how: String)
+
+    data class AppNotes(
+        val mode: String,
+        val label: String,
+        val detail: String,
+        val why: String,
+        val choices: List<BrowserChoice>,
+        val notes: List<AppNote>,
+        val waiting: String,
+        val last: String,
+        val canLoosen: Boolean = false,
+    )
+
+    /**
+     * The box on the phone: its lines, and the choices it offers as buttons -
+     * every choice but the current one, "auto" only while [AppNotes.canLoosen]
+     * and no card is already waiting.
+     */
+    data class AppNotesView(val show: Boolean, val lines: List<String>, val offers: List<BrowserChoice>)
+
+    fun appNotesView(n: AppNotes?): AppNotesView {
+        if (n == null) return AppNotesView(false, emptyList(), emptyList())
+        val lines = buildList {
+            if (n.why.isNotEmpty()) add(n.why.replaceFirstChar { it.uppercase() } + ".")
+            if (n.waiting.isNotEmpty()) add(n.waiting) else if (n.last.isNotEmpty()) add(n.last)
+            add(if (n.canLoosen) APP_NOTES_CARD else APP_NOTES_LOCKED)
+            if (n.notes.isEmpty()) add(APP_NOTES_NONE)
+        }
+        val offers = n.choices.filter { c ->
+            if (c.id == "auto") n.canLoosen && n.waiting.isEmpty() && n.mode != "auto"
+            else c.id != n.mode || n.waiting.isNotEmpty()
+        }
+        return AppNotesView(true, lines, offers)
+    }
+
+    /** An app-notes choice body: "offer", "auto" or "off"; null for anything else. */
+    fun appNotesModeBody(mode: String): String? =
+        if (mode in APP_NOTES_MODES) "{\"action\":\"$APP_NOTES_ACTION\",\"mode\":\"$mode\"}" else null
+
+    /** Forget one note. Null for an id the PC would not have given. */
+    fun appNotesForgetBody(id: String): String? =
+        if (NOTE_ID.matches(id)) "{\"action\":\"$APP_NOTES_ACTION\",\"forget\":\"$id\"}" else null
 
     data class Switch(val asks: Boolean, val canLoosen: Boolean)
 
@@ -305,6 +442,31 @@ object AsksFirst {
         else -> TOOLS_VAULT_OFF
     }
 
+    /** Offline mode (2026-12-22, `jarvis_offline.py`); null from an older PC. */
+    data class Offline(
+        val on: Boolean,
+        val waiting: Boolean,
+        val label: String,
+        val detail: String,
+        val says: String,
+        val last: String,
+    )
+
+    fun offline(o: JsonObject): Offline? {
+        val on = o.flag("on") ?: return null
+        return Offline(
+            on = on,
+            waiting = o.flag("waiting") == true,
+            label = o.text("label") ?: "Offline mode",
+            detail = o.text("detail") ?: "",
+            says = o.text("says") ?: if (on) "Offline mode is on." else "Offline mode is off.",
+            last = o.text("last") ?: "",
+        )
+    }
+
+    /** On at once; off raises one approval card on the PC. */
+    fun offlineBody(on: Boolean): String = "{\"action\":\"offline\",\"ask\":$on}"
+
     /** Lockdown's state, as the PC says it; null from a PC without it. */
     data class Lockdown(
         val on: Boolean,
@@ -324,7 +486,10 @@ object AsksFirst {
         val last: Last?,
         val lights: Lights?,
         val lockdown: Lockdown? = null,
+        val offline: Offline? = null,
         val tools: Tools? = null,
+        val browser: Browser? = null,
+        val appNotes: AppNotes? = null,
     )
 
     /** `GET /api/asks_first`, read - or null when it is not one (an older PC). */
@@ -349,7 +514,56 @@ object AsksFirst {
             last = l?.let { Last(it.text("outcome") ?: "", it.text("action") ?: "", it.text("message") ?: "") },
             lights = (body["lights"] as? JsonObject)?.let(::lights),
             lockdown = (body["lockdown"] as? JsonObject)?.let(::lockdown),
+            offline = (body["offline"] as? JsonObject)?.let(::offline),
             tools = (body["tools"] as? JsonObject)?.let(::tools),
+            browser = (body["browser"] as? JsonObject)?.let(::browser),
+            appNotes = (body["app_notes"] as? JsonObject)?.let(::appNotes),
+        )
+    }
+
+    private fun browser(o: JsonObject): Browser? {
+        val mode = o.text("mode")?.takeIf { it in BROWSER_MODES } ?: return null
+        val choices = (o["choices"] as? JsonArray)?.mapNotNull { el ->
+            val c = el as? JsonObject ?: return@mapNotNull null
+            val id = c.text("id")?.takeIf { it in BROWSER_MODES } ?: return@mapNotNull null
+            BrowserChoice(id, c.text("label") ?: "", c.text("pros") ?: "", c.text("cons") ?: "")
+        } ?: return null
+        return Browser(
+            mode = mode,
+            on = o.flag("on") == true,
+            label = o.text("label") ?: "",
+            detail = o.text("detail") ?: "",
+            why = o.text("why") ?: "",
+            choices = choices,
+            fileHelp = o.text("file_help") ?: "",
+            waiting = (o["waiting"] as? JsonObject)?.text("said") ?: "",
+            last = (o["last"] as? JsonObject)?.text("message") ?: "",
+            canLoosen = o.flag("can_loosen") == true,
+        )
+    }
+
+    private fun appNotes(o: JsonObject): AppNotes? {
+        val mode = o.text("mode")?.takeIf { it in APP_NOTES_MODES } ?: return null
+        val choices = (o["choices"] as? JsonArray)?.mapNotNull { el ->
+            val c = el as? JsonObject ?: return@mapNotNull null
+            val id = c.text("id")?.takeIf { it in APP_NOTES_MODES } ?: return@mapNotNull null
+            BrowserChoice(id, c.text("label") ?: "", c.text("pros") ?: "", c.text("cons") ?: "")
+        } ?: return null
+        val notes = (o["notes"] as? JsonArray)?.mapNotNull { el ->
+            val x = el as? JsonObject ?: return@mapNotNull null
+            val id = x.text("id")?.takeIf { NOTE_ID.matches(it) } ?: return@mapNotNull null
+            AppNote(id, x.text("app") ?: "", x.text("text") ?: "", x.text("how") ?: "")
+        } ?: emptyList()
+        return AppNotes(
+            mode = mode,
+            label = o.text("label") ?: "",
+            detail = o.text("detail") ?: "",
+            why = o.text("why") ?: "",
+            choices = choices,
+            notes = notes,
+            waiting = (o["waiting"] as? JsonObject)?.text("said") ?: "",
+            last = (o["last"] as? JsonObject)?.text("message") ?: "",
+            canLoosen = o.flag("can_loosen") == true,
         )
     }
 
@@ -395,6 +609,22 @@ object AsksFirst {
      * else (an older PC).
      */
     fun lockdownFrom(o: JsonObject?): Boolean? = o?.flag("on")
+
+    /** What Home says about trusted mode: the PC's own words. [open] is false
+     *  for the summary of a window that has ended. */
+    data class Trusted(val text: String, val open: Boolean)
+
+    /**
+     * The `trusted` event's data, or `trusted` in `/api/asks_first`
+     * (jarvis_trusted.py, 2026-12-23). Null when there is nothing to say:
+     * an older PC, or no window since it started.
+     */
+    fun trustedFrom(o: JsonObject?): Trusted? {
+        if (o == null) return null
+        val open = o.flag("on") == true
+        val text = o.text(if (open) "line" else "ended")
+        return if (text.isNullOrBlank()) null else Trusted(text, open)
+    }
 
     private fun tools(o: JsonObject): Tools? {
         val label = o.text("label") ?: return null

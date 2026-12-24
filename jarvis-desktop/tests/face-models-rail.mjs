@@ -412,9 +412,13 @@ await check("the door opens the one panel and says it is expanded", () => {
   assert.equal(panel.getAttribute("role"), "dialog");
   assert.equal(panel.getAttribute("aria-label"), "Atlas faces");
   const rows = panel.querySelectorAll(".hud-faces-item");
-  assert.equal(rows.length, FACES.length,
-    `the panel draws ${rows.length} rows where the spec has ${FACES.length}`);
-  assert.deepEqual(rows.map((row) => row.dataset.face), IDS,
+  // The put-away faces wait behind "More faces" (2026-12-12): the panel draws
+  // every OTHER face, in the spec's order.
+  const SHOWN = FACES.filter((face) => face.archived !== true || face.id === FACES[0].id)
+    .map((face) => face.id);
+  assert.equal(rows.length, SHOWN.length,
+    `the panel draws ${rows.length} rows where ${SHOWN.length} faces are not put away`);
+  assert.deepEqual(rows.map((row) => row.dataset.face), SHOWN,
     "the panel's rows are not the spec's faces in order");
   const marked = rows.filter((row) => row.getAttribute("aria-pressed") === "true");
   assert.equal(marked.length, 1, "the panel marks more than one face current");
@@ -446,6 +450,65 @@ await check("picking marks the face the shell says was saved - not the one click
     .filter((row) => row.getAttribute("aria-pressed") === "true");
   assert.deepEqual(after.map((row) => row.dataset.face), ["redpanda"],
     "the push did not move the mark to the face the shell saved");
+});
+
+await check("More faces: the put-away faces are one press away, and the worn one never hides", () => {
+  const AWAY = FACES.filter((face) => face.archived === true).map((face) => face.id);
+  // The owner's pick (2026-12-12): Geodesic and Kirkwood, the set audit's
+  // look-alikes, are put away in the spec - and nothing else is.
+  assert.deepEqual(AWAY.slice().sort(), ["geodesic", "kirkwood"],
+    "the spec does not put away exactly Geodesic and Kirkwood");
+  assert.deepEqual(SPEC.picker.archive_recommended.slice().sort(), AWAY.slice().sort(),
+    "the put-away faces are not the ones the picker block recommends");
+  const all = P.faceRows(SPEC, null);
+  assert.equal(all.length, FACES.length, "faceRows no longer lists every face");
+  assert.deepEqual(P.shownFaceRows(all, false).map((row) => row.id),
+    IDS.filter((id) => !AWAY.includes(id)), "the shown list does not leave out the put-away faces");
+  assert.deepEqual(P.shownFaceRows(all, true).map((row) => row.id), IDS,
+    "More faces does not show every face");
+  assert.equal(P.extraFaceCount(all), AWAY.length);
+  // Wearing a put-away face keeps it on the list, and it stops counting as extra.
+  const worn = P.faceRows(SPEC, { face: "kirkwood" });
+  assert.ok(P.shownFaceRows(worn, false).some((row) => row.id === "kirkwood" && row.current),
+    "the face in use vanished from the list because it is put away");
+  assert.equal(P.extraFaceCount(worn), AWAY.length - 1);
+  assert.equal(P.moreFacesWords(2, false), "Show 2 more faces");
+  assert.equal(P.moreFacesWords(2, true), "Hide the 2 extra faces");
+  assert.equal(P.moreFacesWords(1, false), "Show 1 more face");
+
+  // Driven: the toggle shows them, a second press hides them again.
+  const { doc, win, door } = harness();
+  const picker = P.mountFacePicker({ document: doc, window: win, spec: SPEC });
+  door.click();
+  const ids = () => picker.panel().querySelectorAll(".hud-faces-item").map((row) => row.dataset.face);
+  for (const id of AWAY) assert.equal(ids().includes(id), false, `${id} shows before More faces`);
+  const toggle = () => picker.panel().querySelectorAll(".hud-faces-more")[0];
+  assert.ok(toggle(), "there is no More faces button");
+  assert.equal(toggle().textContent, `Show ${AWAY.length} more faces`);
+  assert.equal(toggle().getAttribute("aria-pressed"), "false");
+  toggle().click();
+  assert.deepEqual(ids(), IDS, "More faces did not show every face, in order");
+  assert.equal(toggle().getAttribute("aria-pressed"), "true");
+  toggle().click();
+  for (const id of AWAY) assert.equal(ids().includes(id), false, `${id} still shows after hiding`);
+});
+
+/* The Faces window hides the same faces behind the same words. */
+await check("the Faces window puts the same faces away behind a More faces button", () => {
+  const facePage = readFileSync(join(SRC, "faces.html"), "utf8");
+  assert.match(facePage, /<button class="chip" id="more-faces" type="button" aria-pressed="false"><\/button>/,
+    "the Faces window has no More faces button");
+  assert.match(facePage, /const away = !!\(f && f\.archived === true\) && card\.dataset\.face !== worn;/,
+    "the Faces window does not hide a put-away face (or hides the one in use)");
+  assert.match(facePage, /applyMoreFaces\(SOLO_FACE\);\n\}/,
+    "choosing a face does not re-check which cards hide");
+  assert.match(facePage, /\.filter\(c => !c\.closest\("\.card"\)\.hidden\)/,
+    "the arrow keys still land on a hidden card");
+  // The same sentence as the HUD panel's, so the two windows read alike.
+  for (const words of ['`Hide the ${n} extra faces`', '`Show ${n} more faces`']) {
+    assert.ok(facePage.includes(words), `the Faces window does not say ${words}`);
+    assert.ok(presetsSrc.includes(words), `the HUD panel does not say ${words}`);
+  }
 });
 
 await check("Escape closes it and gives focus back to the icon", () => {

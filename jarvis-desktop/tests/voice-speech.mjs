@@ -103,6 +103,8 @@ await check("barge-in via push-to-talk stops a reply still queued or playing", a
     chatReplies: [[delta("One. "), delta("Two. "), delta("Three. ")]],
     speakDelayMs: 150, // slow enough to hold "One." in flight when we interrupt
   });
+  // As below: a press barges in only with the mic button set to stop.
+  await page.evaluate(() => { window.__micPress = "stop"; });
   await holdAndRelease(page);
   await page.waitForTimeout(60); // "One." is now mid-flight (speak_reply called, not yet resolved)
   // Barge in: hold the mic again, as if starting a new utterance.
@@ -202,6 +204,9 @@ await check("push-to-talk barge-in mutes the old answer even while it is still s
     chatReplies: [[delta("One. "), ...filler(300), delta("Two. "), delta("Three, the tail")]],
     speakDelayMs: 20,
   });
+  // A press barges in only with the mic button set to stop (2026-12-21); the
+  // default, queue, records a follow-up and lets the answer finish.
+  await page.evaluate(() => { window.__micPress = "stop"; });
   await holdAndRelease(page);
   await page.waitForTimeout(60);
   await page.hover("#mic");

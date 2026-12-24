@@ -116,11 +116,15 @@ import {
   setMuted,
   stopTask,
   followTheme,
+  currentZoom,
   followZoom,
+  setZoom,
   start as startLink,
 } from "./jarvis-link.js";
 import { startVoice, setVoiceMode, setLevel, attachSpeechSource } from "./voice.js";
 import { createReadAloudStop, readStillFresh } from "./read-aloud.js";
+import { fqCreate, FQ_WORDS } from "./follow-up-queue.js";
+import { decide as decideMicPress, modeOf as micModeOf, DEFAULT_MODE as MIC_DEFAULT_MODE } from "./mic-press.js";
 import {
   lookLine,
   markMessage,
@@ -132,6 +136,7 @@ import {
   DROP as LOOK_DROP,
   lookHeld,
 } from "./look-rules.js";
+import { createWatchStrip } from "./watch-along.js";
 import { followClip, trackFor } from "./face-voice.js";
 import { ignoreWhileTalking, loadBargeIn } from "./barge-in.js";
 import {
@@ -177,6 +182,7 @@ import {
 } from "./plain-errors.js";
 import {
   boxTagAfter,
+  coachedTag,
   CHAT_GONE,
   CHAT_GONE_KEY,
   commitExchange,
@@ -207,6 +213,7 @@ import {
   NEW_CONVERSATION,
   newConversationId,
   pairsAboveReadLine,
+  saveIdleNewChoice,
   sentProvenance,
   takeChatsGone,
   addToThread,
@@ -215,6 +222,15 @@ import {
   threadSummary,
   userMessage,
 } from "./chat-history.js";
+import {
+  CARRIED as FULLNESS_CARRIED,
+  SUMMARY_ASK as FULLNESS_SUMMARY_ASK,
+  fullnessView,
+  seededWindow,
+  switchOn as fullnessSwitchOn,
+  exchangesLimit as fullnessLimit,
+  DEFAULT_EXCHANGES as FULLNESS_DEFAULT,
+} from "./chat-fullness.js";
 import {
   fileNote,
   followNoteAnswer,
@@ -225,11 +241,15 @@ import {
 } from "./note-capture.js";
 // Where a spoken answer is cut into pieces - the same rule as the phone.
 import { nextSpeechPiece } from "./speech-pieces.js";
+import { createMineReader, stopOnStopEverything, READ_MINE } from "./read-mine.js";
 // Temporary chat and "Used in this answer" (2026-09-25) - answer-memory.js.
+import { createTapWords } from "./tap-words.js";
 import { createAnswerMemory, createTemporaryToggle } from "./answer-memory.js";
 import { CONTINUED_PRIVATE_OFF, PRIVATE_ENDED, createPrivateToggle } from "./private-chat.js";
 import { createProjectChat, createProjectOffer } from "./chat-project.js";
 import { createPromiseOffer } from "./promise-offer.js";
+import { createOffers } from "./offers.js";
+import { ANIMAL_FACES } from "./custom-voices.js";
 // One card on every screen, and what a spoken question hears about a card
 // (the creativity audit, 2026-09-25) - card-words.js.
 import { CARD_KICKER, CARD_TIMED_OUT, cardTitle, createCardVoice, isCardLine } from "./card-words.js";
@@ -271,10 +291,15 @@ import { mountFormReview } from "./form-review.js";
 // What a `step` event means, in words - shared with Brain's Live tab
 // (item 10, UI-AUDIT-2026-09-26.md).
 import { stepText } from "./step-words.js";
-import { DEVICE_CHANGES, stepTuning } from "./animal-shared.js";
+import { createStepRun, paintTaskSteps } from "./task-steps.js";
+import { DEVICE_CHANGES, LOOK_CHANGES, stepLook, stepTuning } from "./animal-shared.js";
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
-import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
+import { faceFacts, loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
+import { markLabels, thumbsOn } from "./answer-thumbs.js";
+import { addStep, finishSteps, paintSteps, stepsOn } from "./answer-steps.js";
+import { paintUsage, usageFromLine, usageOn } from "./answer-usage.js";
+import { cardFor, jobOn, paintJobCard } from "./job-card.js";
 import { saveOpenBarShown } from "./hud-window.js";
 import { askOnTheSide, planRunning, shouldAskOnTheSide, sideQuestionBusy } from "./task-progress.js";
 import {
@@ -344,6 +369,7 @@ import {
 // and writes the sentence; this draws it, with the one press that tells an
 // automatic restart apart from a deliberate stop.
 import { paintAutoNotice } from "./lane-auto.js";
+import { buttonsFromLine, buttonsFromBody, drawButtons } from "./answer-buttons.js";
 
 const TAURI = globalThis.__TAURI__;
 const IS_TAURI = Boolean(TAURI && TAURI.core && TAURI.core.invoke);
@@ -392,6 +418,9 @@ async function listen(event, handler) {
 
 const $ = (id) => document.getElementById(id);
 
+/** Set once the prompt coach is mounted (see "Coach this" below). */
+let coachBoxChanged = () => {};
+
 const dom = {
   root: document.documentElement,
   reactor: $("reactor"),
@@ -414,6 +443,9 @@ const dom = {
   // it is still how a chat the PC itself made temporary (a game) says so.
   temporaryStrip: $("temporary-strip"),
   lockdownStrip: $("lockdown-strip"),
+  trustedStrip: $("trusted-strip"),
+  trustedLine: $("trusted-line"),
+  trustedDismiss: $("trusted-dismiss"),
   temporaryLine: $("temporary-line"),
   temporaryRefused: $("temporary-refused"),
   private: $("private"),
@@ -425,6 +457,9 @@ const dom = {
   projectOfferLine: $("project-offer-line"),
   projectOfferYes: $("project-offer-yes"),
   projectOfferNo: $("project-offer-no"),
+  atlasOffer: $("atlas-offer"),
+  atlasOfferLine: $("atlas-offer-line"),
+  atlasOfferRow: $("atlas-offer-row"),
   promiseOffer: $("promise-offer"),
   promiseOfferLine: $("promise-offer-line"),
   promiseOfferYes: $("promise-offer-yes"),
@@ -437,9 +472,14 @@ const dom = {
   answerUsedList: $("answer-used-list"),
   answerMemoryNote: $("answer-memory-note"),
   answerSources: $("answer-sources"),
+  answerSteps: $("answer-steps"),
+  answerUsage: $("answer-usage"),
+  jobCard: $("job-card"),
   answerSourcesLine: $("answer-sources-line"),
   answerSourcesList: $("answer-sources-list"),
   answerCloudOffer: $("answer-cloud-offer"),
+  answerThinkAgain: $("answer-think-again"),
+  thinkAgainTry: $("think-again-try"),
   answerChoices: $("answer-choices"),
   cloudOfferTry: $("cloud-offer-try"),
   cloudOfferDismiss: $("cloud-offer-dismiss"),
@@ -452,6 +492,7 @@ const dom = {
   approvalOptionsWhy: $("approval-options-why"),
   offlineRetry: $("offline-retry"),
   mic: $("mic"),
+  micQueue: $("mic-queue"),
   dictate: $("dictate"),
   voiceAuto: $("voice-auto"),
   liveToggle: $("jarvis-live-toggle"),
@@ -609,6 +650,10 @@ const dom = {
   // the card; and the quiet line about the chat itself.
   earlierChats: $("earlier-chats"),
   chatNote: $("chat-note"),
+  // "How full is this chat" (2026-12-13, chat-fullness.js): the line under the
+  // chat once it is half full, and near the end "Start fresh with a summary".
+  chatFullness: $("chat-fullness"),
+  freshSummary: $("fresh-summary"),
   // "Carry on the last chat": beside the note that a new conversation began
   // after the owner's own quiet wait - 30 minutes by default (the second chat
   // audit, 2026-09-28; the wait is set in Settings, chat-history.js).
@@ -651,6 +696,12 @@ let clipboardDrawer = null;
 const state = {
   /** `idle` | `streaming` | `done` | `error` */
   phase: "idle",
+  /** Steps under answers (answer-steps.js): this answer's tool rows. */
+  answerSteps: [],
+  /** Tokens and speed (answer-usage.js): this answer's numbers, or null. */
+  answerUsage: null,
+  /** The job card (job-card.js): the last card seen for this answer, or null. */
+  jobCard: null,
   /** This turn was sent by voice, so its reply gets spoken back too - set
    *  right before `send()` from the push-to-talk flow, read once in
    *  `finishStream` and cleared there so a later TYPED turn stays silent. */
@@ -700,6 +751,12 @@ const state = {
    * wherever `conversation` above is emptied (closeCard).
    */
   conversationId: newConversationId(),
+  // "How full is this chat" (2026-12-13): the PC's switch, read on start and on
+  // focus (ON unless the PC says exactly false), and whether the turn in
+  // flight is the summary that "Start fresh with a summary" asked for.
+  fullnessOn: true,
+  fullnessLimit: FULLNESS_DEFAULT,
+  carrySummary: false,
   /** When the last answer of this conversation finished (ms) - a new
    *  conversation starts after the owner's own wait (chat-history.js
    *  `storedIdleNewMs()`, 30 quiet minutes by default; the owner's decision,
@@ -844,7 +901,19 @@ const state = {
   cloudOfferHeld: false,
   /** The kind a "yes for this session" would cover, or null (2026-12-19). */
   cloudSessionKind: null,
+  /** True when the offer is the QUIET one (2026-12-12): an easy question the
+   *  PC answered (gate "complexity", `offer_if_failed`), shown only if the
+   *  local answer fails its check. Its "Send it" sends that failed answer
+   *  back so the PC re-checks it before anything leaves. */
+  cloudOfferQuiet: false,
+  /** Was the answer on screen asked with thinking on (2026-12-12)? Then its
+   *  local second try is used up and "Think harder and try again" is not
+   *  offered again for it. */
+  lastThought: false,
   choices: [],
+  /** Buttons for the question this answer ends on (`: jarvis-buttons`,
+   *  answer-buttons.js), or null. */
+  answerButtons: null,
   /** The previous turn's `{ prompt, buffer }`, once a new one starts — one
    *  level of scrollback, shown folded in the card until dismissed. */
   previousAnswer: null,
@@ -966,6 +1035,7 @@ const projectOffer =
         load: () => invokeStrict("projects_read", {}),
         blocked: () => !IS_TAURI || Boolean(projectChat.pick) || privateChat.on,
         accept: (project) => projectChat.choose(project),
+        may: () => invokeStrict("offers_claim").catch(() => true),
         onChange: () => syncWindowHeight(),
       })
     : { consider() {}, reset() {}, hide() {} };
@@ -989,6 +1059,41 @@ const promiseOffer =
         onChange: () => syncWindowHeight(),
       })
     : { consider() {}, hide() {} };
+
+/**
+ * When Atlas speaks up by itself (offers.js): one quiet card a few seconds
+ * after an answer, at most one a day. The PC decides; a button only sends
+ * ordinary words, exactly as if they had been typed here.
+ */
+const glassShows = () => {
+  const root = document.documentElement;
+  return root.hasAttribute("data-glass") && root.getAttribute("data-theme") !== "high-contrast";
+};
+const offers =
+  IS_TAURI && dom.atlasOffer
+    ? createOffers({
+        box: dom.atlasOffer,
+        line: dom.atlasOfferLine,
+        row: dom.atlasOfferRow,
+        ask: ({ conversation, live, on, tipsOff }) =>
+          invokeStrict("offers_pause", { conversation, live, on, tipsOff }),
+        send: (words) => send(words, "typed"),
+        speak: (words) => sayAside(words),
+        moment: () => ({
+          conversation: privateChat.on || temporaryChat.on ? "" : state.conversationId || "",
+          live: liveOnHere(),
+          talking: jarvisTalking(),
+          typing: Boolean(dom.prompt.value.trim()),
+          busy: Boolean(state.inFlight || state.abort || state.approval),
+        }),
+        looks: () => [
+          ...(glassShows() ? ["glass"] : []),
+          ...(jobOn() && state.jobCard ? ["job_card"] : []),
+          ...(barFaceAlive ? ["face"] : []),
+        ],
+        onChange: () => syncWindowHeight(),
+      })
+    : { answered() {}, hide() {} };
 
 /**
  * "Used 2 memories" under the answer, and the temporary-chat notes. The
@@ -1114,9 +1219,9 @@ const formReview = dom.approvalPicture
  *  - "Send mine" hands back exactly what is in the box, unchanged, through the
  *    same `send()` the Enter key uses;
  *  - "Send the suggestion" puts the rewritten prompt in the box and sends
- *    that. Writing it marks the box "typed" - the words are a question for
- *    Atlas written for the owner to read and send, not something pasted in
- *    from elsewhere (chat-history.js `boxTagAfter`, which holds that rule).
+ *    that. The coach wrote those words, so the box is marked "suggestion",
+ *    never "typed" (chat-history.js `coachedTag`): nothing is learned from
+ *    them unless the owner turns that on in Settings.
  *
  * ... and one control that sends NOTHING: each issue's fix is also a chip
  * ("Add this"), which APPENDS that one clarification to the box - the owner's
@@ -1133,28 +1238,28 @@ const promptCoach = dom.coachPanel
     invoke: (command, args) => invokeStrict(command, args),
     boxText: () => dom.prompt.value,
     history: () => historyFor(state.thread),
-    sendMine: (text) => send(text, state.boxTag),
-    sendSuggestion: async (text) => {
+    // Both go the way Enter goes, so the box empties and the advice closes.
+    sendMine: () => submitCurrentPrompt(),
+    sendSuggestion: (text) => {
+      // The coach wrote these words, so they are never tagged as typed: the
+      // PC decides whether a "suggestion" counts as the owner's (off unless
+      // they turn it on), and pasted text stays pasted (chat-history.js).
+      state.boxTag = coachedTag(state.boxTag, state.thread);
       dom.prompt.value = text;
-      // A rewritten question is the owner's own typing, not a paste: it was
-      // written for them to read and send, and every rule about pasted words
-      // stays with words that really were pasted (chat-history.js).
-      state.boxTag = boxTagAfter("typed", "edit", text);
       state.historyIndex = null;
       autoGrowPrompt();
-      await send(text, state.boxTag);
+      submitCurrentPrompt();
     },
     // A fix chip: the owner's words stay, one clarification is added after
     // them, and NOTHING is sent. He reads the joined question and presses
-    // Send himself. The box is marked "typed" for the same reason the
-    // suggestion above is: these are words written for him to read, not a
-    // paste from outside.
+    // Send himself. The added words are the coach's, so the box is tagged the
+    // way a sent suggestion is, never "typed".
     addFix: (fix) => {
       const before = String(dom.prompt.value || "").trimEnd();
       const after = withClarification(before, fix);
       if (after === before) return;
+      state.boxTag = coachedTag(state.boxTag, state.thread);
       dom.prompt.value = after;
-      state.boxTag = boxTagAfter("typed", "edit", after);
       state.historyIndex = null;
       autoGrowPrompt();
       dom.prompt.focus();
@@ -1164,11 +1269,28 @@ const promptCoach = dom.coachPanel
     onChange: () => syncWindowHeight(),
   })
   : null;
+if (promptCoach) coachBoxChanged = () => promptCoach.boxChanged();
 
 /** Tools that ran (`step` events) and drops of the event stream, for the
  *  private-answer rule - fed below, where this window subscribes to the
  *  link (private-speech.js `createToolWatch`). */
 const toolWatch = createToolWatch();
+
+/** The step view's own memory of this run (task-steps.js). */
+const stepRun = createStepRun();
+
+/** Draws the step view. "Review" brings the waiting card into view. */
+function paintStepView() {
+  const card = state.approval ? cardTitle(state.approval) : null;
+  paintTaskSteps($("task-steps"), stepRun.view(card), stepRun.details(), () => {
+    if (!state.approval) return;
+    dom.approval.scrollIntoView({ block: "nearest" });
+    dom.approval.focus({ preventScroll: true });
+  });
+  // The steps already say it: not the same thing twice.
+  if (!$("task-steps").hidden) dom.progressLine.hidden = true;
+  syncWindowHeight();
+}
 
 /** Atlas Live's state in this bar (the Atlas Live section below). */
 const LIVE_ME = "desktop";
@@ -1349,7 +1471,11 @@ function commitWindowHeight() {
   if (!pendingHeight || Math.abs(pendingHeight - lastReportedHeight) < 2) return;
   lastReportedHeight = pendingHeight;
   lastResizeAt = performance.now();
-  invoke("resize_quickbar", { height: pendingHeight });
+  // Rust answers with the tallest this screen lets the bar be, so the page
+  // can scroll inside that instead of pushing its buttons off the screen.
+  Promise.resolve(invoke("resize_quickbar", { height: pendingHeight })).then((room) => {
+    if (room > 0) document.documentElement.style.setProperty("--screen-room", `${room}px`);
+  }).catch(() => {});
 }
 
 if (typeof ResizeObserver !== "undefined") {
@@ -1440,6 +1566,7 @@ function closeCard({ wasTemporary = temporaryChat.on, wasPrivate = privateChat.o
   // the owner just chose survives that restart.
   projectOffer.reset();
   promiseOffer.hide();
+  offers.hide();
   if (resetPrivate) {
     privateChat.offQuietly();
     projectChat.offQuietly();
@@ -1484,6 +1611,9 @@ function renderPreviousAnswer({ open = false } = {}) {
       escapeHtml(truncateForSummary(p.question, 400))}</p><div class="thread-a">${
       renderMarkdown(p.answer)}</div></section>`).join("")
     + (above > 0 && above >= pairs.length ? line : "");
+  dom.previousAnswerBody.querySelectorAll(".thread-q").forEach((p, i) => {
+    p.append(" ", mineButton(pairs[i].question, `thread:${i}`));
+  });
   if (open) scrollThreadToNewest();
 }
 
@@ -1522,6 +1652,25 @@ async function refreshThreadHidden() {
 
 /** "You: ..." above the answer: the question this answer is for. On screen
  *  only; the bar showed it only after the NEXT question (desktop audit). */
+/** "Read aloud" on the owner's own words, in the voice for their messages. A
+ *  button under the "You:" line and each earlier question (read-mine.js). */
+const mineReader = createMineReader({
+  invoke: (command, args) => invokeStrict(command, args),
+  beforeStart: () => stopSpeaking(),
+  onFail: (why) => showChatNote(why),
+});
+stopOnStopEverything(mineReader);
+
+function mineButton(question, key) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "read-mine";
+  btn.textContent = READ_MINE;
+  btn.addEventListener("click", () => mineReader.press(question, btn, key));
+  mineReader.adopt(btn, key);
+  return btn;
+}
+
 function paintYouLine(question) {
   if (!dom.youLine) return;
   const q = String(question || "").replace(/\s+/g, " ").trim();
@@ -1532,6 +1681,7 @@ function paintYouLine(question) {
   who.className = "thread-who";
   who.textContent = "You:";
   dom.youLine.append(who, document.createTextNode(` ${q.length > 240 ? `${q.slice(0, 239)}…` : q}`));
+  dom.youLine.append(" ", mineButton(String(question), "you"));
 }
 
 /** "Carry on the last chat": shown with the note that the owner's own quiet
@@ -1591,6 +1741,7 @@ function startFreshQuietly(line, { carryOn = null } = {}) {
   projectChat.offQuietly();
   projectOffer.reset();
   promiseOffer.hide();
+  offers.hide();
   renderPreviousAnswer();
   syncNewConversation();
   hideCarryOn();
@@ -1980,6 +2131,7 @@ function goToSettingsPlace(place) {
  */
 function applyFaceTuningFromRoute(route) {
   const change = route && typeof route.face_tuning === "string" ? route.face_tuning : "";
+  if (change && LOOK_CHANGES.includes(change)) return applyFaceLook(change);
   if (!change || !DEVICE_CHANGES.includes(change)) return "";
   const step = stepTuning(loadFaceTuning(), change);
   if (step.changed) saveFaceTuning(step.tuning);
@@ -1999,9 +2151,44 @@ function applyFaceTuningFromRoute(route) {
 function applyAppSettingFromRoute(route) {
   const change = parseAppSetting(route);
   if (!change) return;
-  applyAppSetting(change, { invoke: invokeStrict, saveHeard, saveOpenBarShown })
+  applyAppSetting(change, {
+    invoke: invokeStrict,
+    saveHeard,
+    saveOpenBarShown,
+    saveIdleNew: saveIdleNewChoice,
+    textSize: currentZoom,
+    // Every other window follows the saved size by itself; this one does not
+    // hear its own save, so its height is fitted again here.
+    setTextSize: (factor) => {
+      setZoom(factor);
+      requestAnimationFrame(() => requestAnimationFrame(() => syncWindowHeight()));
+    },
+  })
     .then((line) => { if (line) announce(line, "assertive"); })
     .catch(() => {});
+}
+
+/**
+ * "Make the face smaller", "slow the face down" (owner, 2026-12-12): the
+ * HUD's own size, kept under `jarvis.face.size` (hud-presets.js - the HUD
+ * follows the key's storage event), and this computer's "All speeds"
+ * (face-tuning.js), stepped by the PC's rule (animal-shared.js stepLook).
+ */
+function applyFaceLook(change) {
+  const tuning = loadFaceTuning();
+  let size = "medium";
+  try {
+    const stored = localStorage.getItem("jarvis.face.size");
+    if (["small", "medium", "large"].includes(stored)) size = stored;
+  } catch { /* no storage: Medium, the HUD's own default */ }
+  const step = stepLook({ size, speed: tuning.speed }, change);
+  if (step.look.size !== size) {
+    try { localStorage.setItem("jarvis.face.size", step.look.size); } catch { /* the look still answers */ }
+  }
+  if (step.look.speed !== tuning.speed) saveFaceTuning({ ...tuning, speed: step.look.speed });
+  const line = step.line.replace("{device}", "this computer");
+  if (line) announce(line);
+  return line;
 }
 
 /**
@@ -2023,6 +2210,15 @@ function cloudOfferFromRoute(route) {
   // offer may take a session yes (hard questions and second tries).
   state.cloudSessionKind = state.cloudOffer && route.session_ok === true
     && (route.kind === "question" || route.kind === "second_try") ? route.kind : null;
+  // The quiet offer (2026-12-12): an easy question the PC answered itself
+  // names a lane in `offer_if_failed`. paintCloudOffer() shows it only when
+  // the local answer then fails its check, and never as a held send.
+  state.cloudOfferQuiet = false;
+  if (!state.cloudOffer && route && route.gate === "complexity"
+      && typeof route.offer_if_failed === "string" && route.offer_if_failed) {
+    state.cloudOffer = route.offer_if_failed;
+    state.cloudOfferQuiet = true;
+  }
 }
 
 /**
@@ -2475,12 +2671,9 @@ function pictureNoticeWords(check) {
   const model = check.model ? ` (${check.model})` : "";
   if (check.vision === false) {
     return (
-      `Your current model${model} can't see pictures, so it would answer as if ` +
-      `the picture were not there. A picture model such as qwen2.5vl can be ` +
-      `installed later - it needs more graphics memory; your planned second ` +
-      `graphics card would help (once it is in, turn on Pictures in Settings, ` +
-      `under Second graphics card). The picture is never sent to an online model ` +
-      `instead. Send your words without it?`
+      `Your current model${model} can't see pictures. The Pictures & Screens preset ` +
+      `is made for them. The picture is never sent to an online model. ` +
+      `Send your words without it?`
     );
   }
   return (
@@ -3332,6 +3525,8 @@ function syncParkedBar() {
 
 /** Clears the gate. Called when it leaves the queue, however it left. */
 function closeApproval() {
+  // The mic list waited for this card; look again once it has closed.
+  setTimeout(drainMicQueue, 0);
   state.approval = null;
   liveCardShown(false);
   // Feasibility I110: no card left to watch. `openApproval`/`refreshApproval`
@@ -3554,6 +3749,7 @@ const READ_ONLY_CARDS = new Set([
   "read_logseq_page",
   "read_web_page",
   "read_web_pages",
+  "web_archive",
   "research_authenticated",
   "search_the_web",
   "web_research",
@@ -3965,6 +4161,13 @@ function consumeLine(rawLine) {
     // under this answer. Not the answer's words, so never appended.
     const tableId = tableIdFromLine(line);
     if (tableId && spendingView) spendingView.arrived(tableId);
+    // `: jarvis-buttons {json}`: buttons for the question the answer ends on,
+    // drawn once the answer is done (answer-buttons.js).
+    const buttons = buttonsFromLine(line);
+    if (buttons) state.answerButtons = buttons;
+    // `: jarvis-usage {json}`: token counts and speed, shown when done.
+    const usage = usageFromLine(line);
+    if (usage) state.answerUsage = usage;
     // `: jarvis-undo <id>`: a change this answer made, for its Undo button.
     const undoId = idFromLine(line);
     if (undoId && undoChangeView) undoChangeView.offer([undoId]);
@@ -3997,6 +4200,8 @@ function consumeLine(rawLine) {
   // A `stream: false` style body names its table as a top-level field.
   const bodyTable = tableIdFromBody(chunk);
   if (bodyTable && spendingView) spendingView.arrived(bodyTable);
+  const bodyButtons = buttonsFromBody(chunk);
+  if (bodyButtons) state.answerButtons = bodyButtons;
   // ...and the changes it made, for the Undo button.
   const bodyUndo = idsFromBody(chunk);
   if (bodyUndo.length && undoChangeView) undoChangeView.offer(bodyUndo);
@@ -4562,7 +4767,7 @@ dom.shell.addEventListener("drop", (e) => {
  * (JARVIS-API.md section 18). Anything else is sent as no tag, which the PC
  * treats as not the owner's own words.
  */
-async function send(promptText, provenance = "typed", { live: isLive = false, cloudYes = false } = {}) {
+async function send(promptText, provenance = "typed", { live: isLive = false, cloudYes = false, localAnswer = null, think = false } = {}) {
   const message = promptText.trim();
   if (!message) return;
   // A note prefix files the rest instead of asking anything - see fileFromBar.
@@ -4583,6 +4788,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   // `finishStream`, which is the single funnel every ending passes through.
   if (state.abort || state.inFlight) return;
   state.inFlight = message;
+  // The dictated words were sent with the box: their strip goes too.
+  if (provenance !== "voice") tapWords?.clear();
   hideChatNote();
   // A new conversation after the owner's own wait (Settings -> "A new
   // conversation starts after"; 30 quiet minutes by DEFAULT - the owner's
@@ -4628,10 +4835,15 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
       : null;
   renderPreviousAnswer();
   state.lastPrompt = message;
+  state.lastThought = Boolean(think);
   paintYouLine(message);
   // How it was asked, as given - so "Try again" under a failed answer sends
   // the same words with the same tag (a pasted question stays pasted).
   state.lastAsked = provenance;
+  state.lastLive = Boolean(isLive) && provenance === "voice";
+  // The tap on a Live question's cloud offer is still that Live question, even
+  // if Live has ended since: without the mark the PC would not use Live's brain.
+  if (cloudYes && state.lastLive) state.liveTurn = true;
 
   state.buffer = "";
   state.chunks = 0;
@@ -4641,12 +4853,22 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   state.turnId = null;
   state.turnMark = "none";
   paintAnswerMark();
+  // Steps under answers (answer-steps.js): a new question starts its own list.
+  state.answerSteps = [];
+  paintSteps(dom.answerSteps, [], false);
+  state.answerUsage = null;
+  paintUsage(dom.answerUsage, null, false);
+  // The job card (job-card.js): a new question has none until the PC says.
+  state.jobCard = null;
+  paintJobCard(dom.jobCard, null);
   // A new question starts with no cloud offer until the route header (if
   // any) says otherwise - the last answer's offer does not carry over.
   state.cloudOffer = null;
   state.cloudOfferHeld = false;
+  state.cloudOfferQuiet = false;
   paintCloudOffer();
   state.choices = [];
+  state.answerButtons = null;
   paintChoices();
   // ...and the last answer's spending table goes too (it is not kept).
   if (spendingView) spendingView.clear();
@@ -4768,6 +4990,9 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
     // device it knows.
     conversationId: state.conversationId,
     device: "desktop",
+    // This computer's own face settings, so "how sharp is the face?" has a
+    // true answer (face-tuning.js; stream_chat checks its shape).
+    faceFacts: faceFacts(),
     // A temporary chat (section 18.1): no memory used, nothing learned,
     // nothing kept. stream_chat sends it only to a PC that has one.
     temporary: temporaryChat.on,
@@ -4778,6 +5003,13 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
     // The chosen project (chat-project.js): only while one is chosen, and
     // never beside Incognito (`sent()` is null then).
     ...(projectChat.sent() ? { project: projectChat.sent().id } : {}),
+    // The quiet offer's tap (2026-12-12): the local answer that failed its
+    // check, sent back ONLY with cloudYes so the PC re-checks it before an
+    // easy question may leave. It is read on the PC and sent nowhere else.
+    ...(cloudYes && typeof localAnswer === "string" ? { localAnswer } : {}),
+    // "Think harder and try again" (2026-12-12): thinking for THIS one
+    // question on this PC (`think: true`, jarvis_thinking.asked_for_this_turn).
+    ...(think ? { think: true } : {}),
     // The owner's yes to "Try the cloud model" for THIS one question
     // (backend/cloud-say-yes.patch). stream_chat forwards it only when
     // true, the same rule it already follows for `temporary`.
@@ -4814,6 +5046,8 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
   privateChat.paint(false);
   // Offer a project if these words name one (never switches by itself).
   void projectOffer.consider(content);
+  // Whatever Atlas had brought up has had its chance.
+  offers.hide();
   // Offer a reminder if these typed words promise something on a day.
   promiseOffer.hide();
   void promiseOffer.consider(text, {
@@ -4856,6 +5090,16 @@ function paintAnswerMark() {
   const show = Boolean(state.turnId) && state.phase === "done" && !state.markUnavailable;
   dom.answerMark.hidden = !show;
   if (!show) return;
+  // Thumbs or words (answer-thumbs.js, 2026-12-19): the same two marks.
+  const labels = markLabels(thumbsOn());
+  const q = document.getElementById("answer-mark-q");
+  if (q) q.textContent = labels.question;
+  dom.markRight.textContent = labels.right;
+  dom.markWrong.textContent = labels.wrong;
+  for (const [button, name] of [[dom.markRight, labels.rightName], [dom.markWrong, labels.wrongName]]) {
+    if (name) button.setAttribute("aria-label", name);
+    else button.removeAttribute("aria-label");
+  }
   dom.markRight.setAttribute("aria-pressed", String(state.turnMark === "right"));
   dom.markWrong.setAttribute("aria-pressed", String(state.turnMark === "wrong"));
 }
@@ -4908,6 +5152,22 @@ function paintChoices() {
   if (!box) return;
   clearTimeout(choiceTimer);
   const list = state.phase === "done" ? state.choices || [] : [];
+  // No "which one?" question from the PC: the answer's own buttons, if it
+  // asked for any. A tap types words and sends them; it approves nothing.
+  if (!list.length && state.phase === "done" && state.answerButtons) {
+    const drawn = drawButtons(box, state.answerButtons, (words) => {
+      state.answerButtons = null;
+      paintChoices();
+      send(String(words), "typed");
+    }, document);
+    box.hidden = drawn === 0;
+    // The question card stays until the owner answers, skips or asks something
+    // else (2026-12-21): it is the question Atlas is waiting on, so it has no
+    // timer. The chats it belongs to are also listed under "Needs input".
+    box.classList.remove("answer-buttons-row");
+    return;
+  }
+  box.classList.remove("answer-buttons-row");
   box.replaceChildren(
     ...list.map((c) => {
       const b = document.createElement("button");
@@ -4943,6 +5203,12 @@ function paintCloudOffer() {
     || !answerVerdict(state.lastPrompt, state.buffer, "").ok;
   const show = Boolean(state.cloudOffer) && state.phase === "done" && worth;
   dom.answerCloudOffer.hidden = !show;
+  // The local second try (2026-12-12): under a FAILED answer, once.
+  if (dom.answerThinkAgain) {
+    dom.answerThinkAgain.hidden = !(state.phase === "done" && !state.lastThought
+      && !dom.answer.classList.contains("wellbeing-crisis")
+      && state.lastPrompt && !answerVerdict(state.lastPrompt, state.buffer, "").ok);
+  }
   if (!show && dom.cloudConfirm) dom.cloudConfirm.hidden = true;
 }
 
@@ -4974,10 +5240,14 @@ async function sendToCloudForSession() {
 function sendToCloud() {
   const again = state.lastPrompt;
   const asked = state.lastAsked || "typed";
+  // The quiet offer sends the failed local answer back for the PC's own
+  // re-check; an ordinary offer sends nothing extra, exactly as before.
+  const localAnswer = state.cloudOfferQuiet ? String(state.buffer || "") : null;
   state.cloudOffer = null;
   state.cloudOfferHeld = false;
+  state.cloudOfferQuiet = false;
   paintCloudOffer();
-  if (again) send(again, asked, { cloudYes: true });
+  if (again) send(again, asked, { cloudYes: true, localAnswer, live: Boolean(state.lastLive) });
 }
 
 /** "Cancel" on the card: nothing was sent; the offer is back. */
@@ -4992,6 +5262,15 @@ function dismissCloudOffer() {
   paintCloudOffer();
 }
 
+/** "Think harder and try again": the same question, this PC, thinking on. */
+function thinkAgain() {
+  const again = state.lastPrompt;
+  const asked = state.lastAsked || "typed";
+  if (dom.answerThinkAgain) dom.answerThinkAgain.hidden = true;
+  if (again) send(again, asked, { think: true });
+}
+
+if (dom.thinkAgainTry) dom.thinkAgainTry.addEventListener("click", thinkAgain);
 if (dom.cloudOfferTry) dom.cloudOfferTry.addEventListener("click", tryCloudModel);
 if (dom.cloudOfferDismiss) dom.cloudOfferDismiss.addEventListener("click", dismissCloudOffer);
 if (dom.cloudConfirmSend) dom.cloudConfirmSend.addEventListener("click", sendToCloud);
@@ -5001,6 +5280,7 @@ if (dom.cloudConfirmCancel) dom.cloudConfirmCancel.addEventListener("click", can
 function finishStream(phase, statusText) {
   state.abort = null;
   state.inFlight = null;
+  micQueueAfterAnswer(phase, statusText);
   dom.cursor.hidden = true;
   dom.stop.hidden = true;
 
@@ -5011,6 +5291,9 @@ function finishStream(phase, statusText) {
   // said.
   const question = state.turnQuestion;
   state.turnQuestion = null;
+  // "Start fresh with a summary" (chat-fullness.js): the summary, once it has
+  // really finished, is carried into a new chat below.
+  let carried = null;
   // Read before the empty-answer placeholder below: did an answer come back?
   // A failed turn's buffer holds the problem's own words (showProblem), not
   // an answer - the phone counts it the same way (its chat returns null).
@@ -5038,12 +5321,18 @@ function finishStream(phase, statusText) {
       state.buffer,
       state.turnProvenance
     );
+    carried = state.carrySummary && question === FULLNESS_SUMMARY_ASK ? state.buffer : null;
     state.thread = addToThread(state.thread, question, state.buffer);
     state.lastTurnAt = Date.now();
     // A note change left on its approval card: follow it, so this answer says
     // what really happened instead of "Waiting…" for ever.
     const noteJob = noteJobFromRoute(state.turnRoute);
     if (noteJob) followWaitingNote(noteJob, question, state.buffer);
+  }
+
+  if (state.carrySummary) {
+    state.carrySummary = false;
+    if (carried) carryIntoNewChat(carried);
   }
 
   // Stopped at the length limit: kept (it is what Atlas said), but the
@@ -5074,6 +5363,11 @@ function finishStream(phase, statusText) {
   updateStat();
   paint({ immediate: true });
   paintAnswerMark();
+  state.answerSteps = finishSteps(state.answerSteps);
+  paintSteps(dom.answerSteps, state.answerSteps, stepsOn());
+  paintUsage(dom.answerUsage, state.answerUsage, usageOn());
+  // A long answer's job card closes to "Done · took 48 s".
+  paintJobCard(dom.jobCard, null, jobOn() ? state.jobCard : null);
   // "Used 2 memories" on an answer that came back, and whether a temporary
   // one was confirmed (answer-memory.js).
   answerMemory.finish(phase !== "error");
@@ -5142,6 +5436,8 @@ function finishStream(phase, statusText) {
   liveTurnFinished(wasVoiceTurn && !sideTalk && phase !== "error" && !statusText);
 
   syncNewConversation();
+  // The answer is over: a few seconds from now Atlas may bring up one thing.
+  if (answered && !statusText && !sideTalk && !crisisTurn) offers.answered();
 
   // Release the pin so clicking away dismisses the bar again.
   setPinned(false, { silent: true });
@@ -5183,6 +5479,7 @@ async function followWaitingNote(jobId, question, waiting) {
  * while an answer is arriving (Stop is the control for that).
  */
 function syncNewConversation() {
+  syncFullness();
   if (!dom.newConversation) return;
   const n = state.conversation.length;
   dom.newConversation.hidden = n === 0 || Boolean(state.inFlight);
@@ -5193,12 +5490,58 @@ function syncNewConversation() {
 }
 
 /**
+ * "How full is this chat" (2026-12-13; chat-fullness.js): the line under the
+ * chat, from this window's own history. Not in an incognito or private chat's
+ * button, because starting fresh there would quietly end that mode.
+ */
+function syncFullness() {
+  if (!dom.chatFullness) return;
+  const view = fullnessView(state.conversation, state.fullnessOn, state.fullnessLimit);
+  dom.chatFullness.hidden = !view.line;
+  dom.chatFullness.textContent = view.line || "";
+  if (dom.freshSummary) {
+    dom.freshSummary.hidden =
+      !view.button || Boolean(state.inFlight) || temporaryChat.on || privateChat.on;
+  }
+}
+
+async function readFullnessSwitch() {
+  const answer = await invoke("get_chat_fullness");
+  state.fullnessOn = fullnessSwitchOn(answer);
+  state.fullnessLimit = fullnessLimit(answer);
+  syncFullness();
+}
+
+/** "Start fresh with a summary": asks for a short summary of this chat as an
+ *  ordinary turn (no provenance tag, so the PC never reads it as the owner's
+ *  own words), and finishStream carries the answer into a new chat. */
+function startFreshWithSummary() {
+  if (state.inFlight || state.abort || !state.conversation.length) return;
+  state.carrySummary = true;
+  send(FULLNESS_SUMMARY_ASK, null);
+}
+
+/** The summary came back: a new conversation, seeded with it as one pair. The
+ *  answer stays on screen; the old chat stays in History. */
+function carryIntoNewChat(summary) {
+  const seeded = seededWindow(summary);
+  if (!seeded.length) return;
+  startFreshQuietly(FULLNESS_CARRIED);
+  state.conversation = seeded;
+  syncNewConversation();
+}
+
+/**
  * Forgets the conversation and clears the card, leaving the window open for
  * a fresh question. Only this window's copy exists to forget; what Atlas
  * has learned is kept on the backend and is not touched.
  */
 function newConversation() {
   abortStream();
+  // A fresh conversation takes its waiting messages with it.
+  MQ.clear();
+  micPrivacy.clear();
+  paintMicQueue();
   state.turnQuestion = null;
   // closeCard empties the conversation itself, and says where the chat went
   // (it used to be emptied here first, so it never knew there had been one).
@@ -5213,6 +5556,72 @@ function newConversation() {
    Delete, "Erase the words" with its chat, or "Forget a time frame" - is
    left under CHAT_GONE_KEY: if it is the one this bar is in, its old turns
    must stop being sent, so a new conversation starts and the bar says so. */
+listen("continue-chat-reply", async (event) => {
+  // "Needs input" (2026-12-21): carry the chat on, then send the owner's
+  // answer as typed words. It approves nothing.
+  let got = null;
+  try { got = JSON.parse(event && event.payload); } catch { got = null; }
+  if (!got || typeof got.id !== "string" || typeof got.reply !== "string" || !got.reply.trim()) return;
+  await continueChat(got.id);
+  if (state.conversationId === got.id) send(got.reply.trim(), "typed");
+});
+
+/**
+ * A branch from the Brain's History (JARVIS-API section 18.12). Incognito:
+ * a new Incognito chat that already holds the picked messages. Cloud: a new
+ * chat with the exact words in the box, unsent - the owner reads them and
+ * sends, and the ordinary "what leaves" card and privacy gates then apply.
+ */
+async function openBranch(got) {
+  if (state.inFlight || state.abort || liveOnHere()) {
+    openCard("Busy");
+    showChatNote(state.inFlight || state.abort ? CONTINUE_BUSY : CONTINUE_LIVE);
+    return;
+  }
+  if (got.mode === "incognito") {
+    if (!privateChat.on) await privateChat.toggle();
+    // An older PC has no Incognito: nothing is carried into an ordinary chat.
+    if (!privateChat.on) return;
+    closeCard({ quiet: true, resetPrivate: false });
+    const turns = (Array.isArray(got.messages) ? got.messages : [])
+      .map((m) => ({ role: m.role, text: m.content, provenance: m.provenance }));
+    state.conversation = continueWindow(turns).window;
+    state.thread = state.conversation.slice();
+    openCard("Incognito branch");
+    renderPreviousAnswer({ open: true });
+    showChatNote("These messages came with you. Nothing here is saved, and it cannot be merged back.");
+  } else if (got.mode === "cloud" && typeof got.text === "string" && typeof got.id === "string") {
+    if (dom.prompt.value.trim()) {
+      openCard("Not branched");
+      showChatNote("The message box already has words in it. Send or clear them, then try again.");
+      return;
+    }
+    projectChat.offQuietly();
+    temporaryChat.offQuietly();
+    privateChat.offQuietly();
+    closeCard({ quiet: true });
+    state.conversation = [];
+    state.thread = [];
+    state.conversationId = got.id;
+    state.lastTurnAt = Date.now();
+    dom.prompt.value = got.text;
+    // Copied words are never learned as the owner's own.
+    state.boxTag = boxTagAfter(state.boxTag, "paste");
+    autoGrowPrompt();
+    openCard("Cloud chat");
+    showChatNote("Nothing has been sent. The box shows exactly what would go. Press Enter to send it. Follow-up questions do not carry these messages with them.");
+  }
+  syncNewConversation();
+  syncWindowHeight();
+  focusInput({ selectAll: false });
+}
+
+listen("branch-chat", (event) => {
+  let got = null;
+  try { got = JSON.parse(event && event.payload); } catch { got = null; }
+  if (got) openBranch(got);
+});
+
 listen("continue-chat", (event) => {
   const id = event && typeof event.payload === "string" ? event.payload : "";
   if (id) continueChat(id);
@@ -5281,6 +5690,8 @@ dom.reactor?.addEventListener("animationend", (event) => {
    The frame is sent only on a real change: `postMessage` across documents is
    cheap but this bar repaints on every event. */
 let barFaceSent = "";
+/** Whether the bar's face is an animal or a character (offers.js `looks`). */
+let barFaceAlive = false;
 
 function paintBarFace(link) {
   const frame = dom.reactorFace;
@@ -5293,6 +5704,8 @@ function paintBarFace(link) {
     focus: signal.focus === true,
     waiting: Number(signal.waiting) || 0,
     serious: signal.serious === true,
+    watch: signal.watch || null,
+    agents: signal.agents || null,
   };
   const key = JSON.stringify(message);
   if (key === barFaceSent) return;
@@ -5317,6 +5730,9 @@ function readBarFaceAppearance() {
     .then((appearance) => {
       const frame = dom.reactorFace;
       if (!frame || !frame.contentWindow || !appearance || typeof appearance !== "object") return;
+      // An animal or a character, not one of the older orbs: only those have the
+      // looks Atlas may ask about (offers.js).
+      barFaceAlive = ANIMAL_FACES.includes(appearance.face);
       frame.contentWindow.postMessage(
         { type: "jarvis-hud-face", appearance },
         location.origin,
@@ -5337,28 +5753,119 @@ dom.reactorFace?.addEventListener("load", () => {
   readBarFaceAppearance();
 });
 
+/* ── The mic while Atlas is busy (2026-12-21) ──────────────────────────────
+   The PC's one choice (mic-press.js): queue the message (the default), stop
+   speaking and listen, or do nothing. A queued clip goes through the SAME
+   command and checks as any push-to-talk; only what happens to its words
+   differs. The list has the HUD's rules (follow-up-queue.js). */
+let micMode = MIC_DEFAULT_MODE;
+const MQ = fqCreate();
+/** What the PC said about each queued message's privacy, by item id. */
+const micPrivacy = new Map();
+/** "queue" or "interrupt" while the clip being recorded is for the list. */
+let micSide = "";
+/** How many times Stop has ended an answer: a clip still being heard waits too. */
+let micStops = 0;
+
+/** Re-read the PC's choice. Never throws; the last one stands. */
+function refreshMicMode() {
+  if (!IS_TAURI) return;
+  invokeStrict("get_mic_press")
+    .then((got) => {
+      micMode = micModeOf(got && got.mode);
+    })
+    .catch(() => {});
+}
+
+/** An answer is arriving, being spoken, or a queued clip is still being heard. */
+function micBusy() {
+  return Boolean(state.inFlight || state.abort) || jarvisTalking();
+}
+
 async function startPushToTalk() {
   if (micRecording || state.autoListening) return;
-  // Barge-in: holding the mic to talk again is as clear a signal as this
-  // app gets that whatever Atlas was saying is done mattering right now.
-  noteCutOff();
-  stopSpeaking();
+  refreshMicMode();
+  const press = liveOnHere() ? "normal" : decideMicPress(micMode, micBusy());
+  if (press === "refused") {
+    announce("Still finishing the last one.", "assertive");
+    return;
+  }
+  micSide = press === "normal" ? "" : press;
+  if (press === "queue") {
+    // Atlas's own voice is held while the mic is open, so it is not on the
+    // clip. It carries on when the recording ends.
+    holdSpeechForRecording();
+    announce("Recording a message to send next.");
+  } else {
+    // Barge-in: holding the mic to talk again is as clear a signal as this
+    // app gets that whatever Atlas was saying is done mattering right now.
+    noteCutOff();
+    stopSpeaking();
+  }
   micRecording = true;
   dom.mic.setAttribute("aria-pressed", "true");
   // While the owner talks: what the PC allows now, and its "One moment."
   // clip, so both are here before the answer needs them.
-  refreshVoiceFlow();
+  if (!micSide) refreshVoiceFlow();
   try {
     await invokeStrict("start_voice_capture");
   } catch (error) {
     micRecording = false;
     dom.mic.setAttribute("aria-pressed", "false");
+    releaseSpeechHold();
     announce(String((error && error.message) || error), "assertive");
   }
 }
 
+function holdSpeechForRecording() {
+  speechPaused = true;
+  clearTimeout(pauseTimer);
+  stopMoment();
+  stopFocusCallout();
+  if (currentAudio) currentAudio.pause();
+}
+
+function releaseSpeechHold() {
+  if (micSide === "queue") resumeSpeaking();
+}
+
+/** The words of a clip, or "" after saying why there are none. */
+function wordsHeard(heard) {
+  if (heard.silent) {
+    // The PC's own microphone-recovery sentence (voice.rs, backend
+    // MIC_SILENT_WORDS): the DEVICE is deaf, not the owner's voice. Shown
+    // before the voice-check wording below, which would blame the owner.
+    announce(heard.reason || "Microphone is returning silence - check the mute switch or Windows input device.", "assertive");
+    return "";
+  }
+  if (!heard.available) {
+    announce(heard.reason || "Speech recognition is not available here.", "assertive");
+    return "";
+  }
+  if (heard.tooShort) {
+    // Refused before the voice check (docs/JARVIS-API.md section 16): the
+    // PC's own sentence says how much more to say. Not "that did not
+    // sound like you" - it was never checked.
+    announce(heard.reason || "That was too short to be sure it was you. Say a little more.", "assertive");
+    return "";
+  }
+  if (!heard.isOwner) {
+    // Deliberately vague rather than naming a score/threshold: the point
+    // is that a voice which is not the owner's never becomes text, not to
+    // explain how close it came.
+    announce("That did not sound like you, so nothing was sent.", "assertive");
+    return "";
+  }
+  const text = heard.text.trim();
+  if (!text) announce("Nothing was heard.");
+  return text;
+}
+
 async function stopPushToTalk() {
   if (!micRecording) return;
+  const side = micSide;
+  releaseSpeechHold();
+  micSide = "";
   micRecording = false;
   dom.mic.setAttribute("aria-pressed", "false");
   // The owner's turn is over: a small "I heard you" (voice-flow.js) and the
@@ -5367,42 +5874,19 @@ async function stopPushToTalk() {
   // pointer cancel (abandonPushToTalk, below) never played this either.
   playHeardSound();
   inhaleReactor();
+  const stopsBefore = micStops;
   try {
     const heard = await invokeStrict("stop_voice_capture");
-    if (heard.silent) {
-      // The PC's own microphone-recovery sentence (voice.rs, backend
-      // MIC_SILENT_WORDS): the DEVICE is deaf, not the owner's voice. Shown
-      // before the voice-check wording below, which would blame the owner.
-      announce(heard.reason || "Microphone is returning silence - check the mute switch or Windows input device.", "assertive");
-      return;
-    }
-    if (!heard.available) {
-      announce(heard.reason || "Speech recognition is not available here.", "assertive");
-      return;
-    }
-    if (heard.tooShort) {
-      // Refused before the voice check (docs/JARVIS-API.md section 16): the
-      // PC's own sentence says how much more to say. Not "that did not
-      // sound like you" - it was never checked.
-      announce(heard.reason || "That was too short to be sure it was you. Say a little more.", "assertive");
-      return;
-    }
-    if (!heard.isOwner) {
-      // Deliberately vague rather than naming a score/threshold: the point
-      // is that a voice which is not the owner's never becomes text, not to
-      // explain how close it came.
-      announce("That did not sound like you, so nothing was sent.", "assertive");
-      return;
-    }
-    const text = heard.text.trim();
-    if (!text) {
-      announce("Nothing was heard.");
+    const text = wordsHeard(heard);
+    if (!text) return;
+    if (side) {
+      queueSpoken(text, privacyFromHeard(heard), side, stopsBefore);
       return;
     }
     state.voiceTurn = true;
-  // This VOICE turn may be read aloud; the PC's own switch decides (a typed
-  // turn never gets here). Re-read before the answer starts arriving.
-  refreshReadAloud();
+    // This VOICE turn may be read aloud; the PC's own switch decides (a typed
+    // turn never gets here). Re-read before the answer starts arriving.
+    refreshReadAloud();
     state.voicePrivacy = privacyFromHeard(heard);
     // The PC's own speech route wrote these words (stop_voice_capture), so
     // they go as "voice"; the PC checks that against what it transcribed.
@@ -5418,9 +5902,115 @@ async function stopPushToTalk() {
  *  this app holds everywhere else. */
 function abandonPushToTalk() {
   if (!micRecording) return;
+  releaseSpeechHold();
+  micSide = "";
   micRecording = false;
   dom.mic.setAttribute("aria-pressed", "false");
   invoke("cancel_voice_capture");
+}
+
+/** A heard message joins the list; "stop and listen" sends it at once. */
+function queueSpoken(text, privacy, side, stopsBefore) {
+  const res = MQ.add(text, "voice");
+  if (res === "full") return announce(FQ_WORDS.full, "assertive");
+  if (res === "too-long") return announce(FQ_WORDS.tooLong, "assertive");
+  if (res !== "added") return;
+  const id = MQ.items[MQ.items.length - 1].id;
+  micPrivacy.set(id, privacy);
+  if (side === "interrupt") {
+    // Like "Send now": it goes next, and an answer still arriving is stopped.
+    MQ.jumpTo(id);
+    if (state.abort) abortStream();
+  } else if (stopsBefore !== micStops) {
+    MQ.holdFor("stopped");
+  }
+  paintMicQueue();
+  drainMicQueue();
+}
+
+/** Sends the next waiting message once nothing is going on. */
+function drainMicQueue() {
+  // A waiting approval card is not pushed off the screen by the next message,
+  // and an attached picture is not sent with someone else's words; both are
+  // followed by another go (closeApproval, or the next answer's end).
+  if (micRecording || micBusy() || state.approval || state.capture) return;
+  if (!MQ.items.length || !MQ.beginRun()) return;
+  const item = MQ.takeNext();
+  MQ.endRun();
+  paintMicQueue();
+  if (!item) return;
+  state.voiceTurn = true;
+  refreshReadAloud();
+  state.voicePrivacy = micPrivacy.get(item.id) || null;
+  micPrivacy.delete(item.id);
+  send(item.text, item.provenance);
+}
+
+/** An answer ended: Stop or a failure holds the list; else the next goes. */
+function micQueueAfterAnswer(phase, statusText) {
+  if (statusText) micStops += 1;
+  if (phase === "error") MQ.holdFor("failed");
+  else if (statusText) MQ.holdFor("stopped");
+  paintMicQueue();
+  setTimeout(drainMicQueue, 0);
+}
+
+// How many were waiting at the last paint: a new one is said aloud. The list
+// itself is no live region, because it is hidden while empty.
+let micQueueShown = 0;
+
+function paintMicQueue() {
+  const box = dom.micQueue;
+  if (!box) return;
+  if (MQ.items.length > micQueueShown) {
+    announce(`${FQ_WORDS.title} (${MQ.items.length})`);
+  }
+  micQueueShown = MQ.items.length;
+  box.textContent = "";
+  box.hidden = MQ.items.length === 0;
+  if (box.hidden) return;
+  const el = (tag, cls, words) => {
+    const n = document.createElement(tag);
+    n.className = cls;
+    if (words != null) n.textContent = words;
+    return n;
+  };
+  const button = (words, label, onClick) => {
+    const b = el("button", "text-button", words);
+    b.type = "button";
+    b.setAttribute("aria-label", label);
+    b.addEventListener("click", onClick);
+    return b;
+  };
+  box.appendChild(el("div", "fq-title", `${FQ_WORDS.title} (${MQ.items.length})`));
+  if (MQ.pause && FQ_WORDS.paused[MQ.pause]) {
+    box.appendChild(el("div", "fq-paused", FQ_WORDS.paused[MQ.pause]));
+  }
+  MQ.items.forEach((item, i) => {
+    const row = el("div", "fq-row");
+    row.appendChild(el("span", "fq-text", `${i + 1}. ${item.text}`));
+    row.appendChild(button("Send now", `Send waiting message ${i + 1} now`, () => {
+      if (!MQ.jumpTo(item.id)) return;
+      if (state.abort) abortStream();
+      stopSpeaking();
+      drainMicQueue();
+      paintMicQueue();
+    }));
+    row.appendChild(button("Remove", `Remove waiting message ${i + 1}`, () => {
+      MQ.remove(item.id);
+      micPrivacy.delete(item.id);
+      paintMicQueue();
+    }));
+    box.appendChild(row);
+  });
+  if (MQ.pause) {
+    box.appendChild(button("Send next", "Send the next waiting message", () => {
+      MQ.resume();
+      paintMicQueue();
+      drainMicQueue();
+    }));
+  }
+  box.appendChild(el("div", "fq-note", FQ_WORDS.notSaved));
 }
 
 /* ==========================================================================
@@ -5814,6 +6404,7 @@ async function drainSpeechQueue() {
       clipPlaying = false;
       speaking = false;
       syncLiveAnswer();
+      setTimeout(drainMicQueue, 0);
     }
   }
 }
@@ -5889,6 +6480,7 @@ async function playClip(dataUri, generation, text = "") {
  *  closes. The next `send()` lets Atlas speak again. */
 function stopSpeaking() {
   stopFocusCallout();
+  mineReader.stop();
   speechMuted = true;
   speechGeneration += 1;
   interrupt.replyEnded();
@@ -5945,7 +6537,7 @@ function stopFocusCallout() {
 function playFocusCallout(payload) {
   const uri = payload && typeof payload.uri === "string" ? payload.uri : "";
   if (!uri.startsWith("data:audio/wav;base64,")) return;
-  if (jarvisTalking() || focusAudio) return;
+  if (jarvisTalking() || focusAudio || micSide) return;
   if (focusStoppedAt && Date.now() - focusStoppedAt < FOCUS_STOP_QUIET_MS) return;
   const audio = new Audio(uri);
   focusAudio = audio;
@@ -5964,6 +6556,38 @@ function playFocusCallout(payload) {
 }
 
 listen("focus-callout", (event) => playFocusCallout(event.payload));
+
+// A meeting recorded on this PC (meeting.rs, 2026-12-20). The recorder says
+// what it is doing; the bar shows it. Red "Transcribing" with Stop only while
+// audio is really captured, and the PC's own last sentence for a while after.
+const MEETING_SIGN_WORDS = {
+  waiting: "Waiting for the approval card",
+  recording: "Transcribing",
+  finishing: "Turning the meeting into words",
+};
+let meetingSignTimer = null;
+function showMeetingSign(payload) {
+  const sign = document.getElementById("meeting-sign");
+  const words = document.getElementById("meeting-sign-words");
+  const stop = document.getElementById("meeting-stop");
+  if (!sign || !words || !stop || !payload) return;
+  const state = String(payload.state || "");
+  clearTimeout(meetingSignTimer);
+  sign.dataset.state = state;
+  sign.hidden = false;
+  stop.hidden = state !== "recording" && state !== "waiting";
+  words.textContent = MEETING_SIGN_WORDS[state] || String(payload.message || "");
+  const said = document.getElementById("meeting-said");
+  if (said) said.textContent = words.textContent;
+  if (state === "recording") sign.title = String(payload.message || "");
+  if (!MEETING_SIGN_WORDS[state]) {
+    meetingSignTimer = setTimeout(() => { sign.hidden = true; }, 12000);
+  }
+}
+listen("meeting-recording", (event) => showMeetingSign(event.payload));
+document.getElementById("meeting-stop")?.addEventListener("click", () => {
+  invoke("meeting_record", { action: "stop" });
+});
 
 /** Whether Atlas is talking: a clip is being made or played, or more are
  *  queued behind it. */
@@ -6180,6 +6804,15 @@ listen("voice-speech-started", () => {
   if (ignoreWhileTalking(loadBargeIn(), jarvisTalking())) return;
   noteCutOff();
   stopSpeaking();
+});
+
+// A spoken "stop" for which the PC also ended running work (2026-12-15,
+// `stopped_work`; voice.rs emits it after "voice-speech-started"): the answer
+// still arriving is cancelled too, as the Stop button does. The PC has
+// already stopped its tools and any running task.
+listen("voice-stopped-work", () => {
+  abortStream();
+  silenceStoppedAnswer();
 });
 
 /** "Hey Atlas" was heard at the start of what you are saying (voice.rs
@@ -6405,6 +7038,8 @@ async function dismiss() {
 function autoGrowPrompt() {
   dom.prompt.style.height = "auto";
   dom.prompt.style.height = `${Math.min(dom.prompt.scrollHeight, 56)}px`;
+  // Every change to the box comes through here: advice about old words closes.
+  coachBoxChanged();
   syncWindowHeight();
 }
 
@@ -6646,6 +7281,9 @@ document.addEventListener("keydown", (event) => {
 dom.stop.addEventListener("click", abortStream);
 
 if (dom.newConversation) dom.newConversation.addEventListener("click", newConversation);
+if (dom.freshSummary) dom.freshSummary.addEventListener("click", startFreshWithSummary);
+readFullnessSwitch();
+window.addEventListener("focus", readFullnessSwitch);
 if (dom.carryOnLast) {
   dom.carryOnLast.textContent = CARRY_ON_LAST;
   dom.carryOnLast.title = carryOnLastTitle(storedIdleNewMs());
@@ -6774,6 +7412,16 @@ dom.mic.addEventListener("keyup", (event) => {
    ========================================================================== */
 let dictating = false;
 
+/** The words of the last dictation as buttons, to fix a wrong one. */
+const tapWords = $("heard-words")
+  ? createTapWords({
+      root: $("heard-words"),
+      box: $("prompt"),
+      invoke: invokeStrict,
+      onChange: () => $("prompt").dispatchEvent(new Event("input", { bubbles: true })),
+    })
+  : null;
+
 /** How dictated words meet what is already typed. */
 function joinDictated(existing, words) {
   const w = String(words || "").trim();
@@ -6807,9 +7455,10 @@ async function toggleDictate() {
       }
       const text = String(heard.text || "").trim();
       if (!text) { announce("Nothing was heard."); return; }
-      $("input").value = joinDictated($("input").value, text);
-      $("input").dispatchEvent(new Event("input", { bubbles: true }));
-      $("input").focus();
+      $("prompt").value = joinDictated($("prompt").value, text);
+      $("prompt").dispatchEvent(new Event("input", { bubbles: true }));
+      $("prompt").focus();
+      tapWords?.show(heard);
     } catch (error) {
       announce(String((error && error.message) || error), "assertive");
     } finally {
@@ -7015,6 +7664,10 @@ listen("stop-everything", () => {
   // recording that no longer exists (Rust answers "not recording", which the
   // owner would see as an error). Same three lines as `abandonPushToTalk`,
   // which is the other way a held clip is thrown away.
+  micSide = "";
+  micStops += 1;
+  MQ.holdFor("stopped");
+  paintMicQueue();
   if (micRecording) {
     micRecording = false;
     dom.mic.setAttribute("aria-pressed", "false");
@@ -7067,6 +7720,19 @@ listen("screen-captured", (event) => {
   }
   autoGrowPrompt();
   focusInput();
+});
+
+// The Settings window's Change button (settings-ask.js): the owner's own typed
+// sentence, sent as ordinary chat so its answer and any card show here.
+listen("run-setting", (event) => {
+  const text = String(event.payload || "").trim();
+  if (!text) return;
+  if (state.abort || state.inFlight) {
+    showChatNote("Atlas is still answering. Press Change in Settings again once it is done.");
+    return;
+  }
+  pushPromptHistory(text);
+  send(text);
 });
 
 listen("quick-note-summon", (event) => {
@@ -7135,6 +7801,10 @@ window.addEventListener("focus", () => refreshNoteTargets());
 autoGrowPrompt();
 syncWindowHeight();
 refreshHealth();
+refreshMicMode();
+onEvent((frame) => {
+  if (frame && frame.kind === "mic_press") refreshMicMode();
+});
 // And asked again on the shared slow beat, because the one thing this window
 // shows that no event can report is whether the PC's own model is still
 // running. See `refreshHealth` and lane-warning.js.
@@ -7197,6 +7867,28 @@ clipboardDrawer = mountClipboardDrawer({
 });
 syncTaskControls();
 startVoice(dom.root);
+// Trusted mode (2026-12-23): the PC's own words. The summary of a window that
+// ended stays until the owner dismisses it.
+let trustedSeen = "";
+let trustedDismissed = "";
+function paintTrusted(link) {
+  if (!dom.trustedStrip) return;
+  const ended = link.trusted_ended || "";
+  trustedSeen = ended;
+  const text = link.trusted || (ended !== trustedDismissed ? ended : "");
+  const dismiss = !link.trusted && Boolean(text);
+  if (dom.trustedLine.textContent === text && dom.trustedStrip.hidden === !text) return;
+  dom.trustedLine.textContent = text;
+  dom.trustedStrip.hidden = !text;
+  dom.trustedDismiss.hidden = !dismiss;
+  syncWindowHeight();
+}
+dom.trustedDismiss?.addEventListener("click", () => {
+  trustedDismissed = trustedSeen;
+  dom.trustedStrip.hidden = true;
+  syncWindowHeight();
+});
+
 // Subscribed before the link starts, so the first state it reports counts.
 onLink((link) => {
   toolWatch.link(link);
@@ -7210,14 +7902,27 @@ onLink((link) => {
     dom.lockdownStrip.hidden = !link.lockdown;
     syncWindowHeight();
   }
+  paintTrusted(link);
   // Forget and Erase under "Used in this answer" are held on a stale link.
   answerMemory.linkChanged();
+});
+/* The job card (job-card.js): progress_box.rs sends the PC's own item for
+   the turn being worked on; it is drawn only while this bar's answer streams
+   and the owner turned job cards on. */
+listen("answer-work", (event) => {
+  if (state.phase !== "streaming" || !jobOn()) return;
+  const card = cardFor(event.payload);
+  if (!card) return;
+  state.jobCard = card;
+  paintJobCard(dom.jobCard, card);
 });
 onEvent((frame) => {
   toolWatch.event(frame);
   if (frame && frame.kind === "step") {
     recheckSpeech();
     maybeSayOneMoment(frame.data);
+    stepRun.step(frame.data, stepText(frame.data));
+    paintStepView();
     // Item 10 (UI-AUDIT-2026-09-26.md): the card used to feed a step only to
     // speech (above) and never to the screen, so it said "Working…" through
     // the whole of a tool call. Brain's Live tab already turns the same
@@ -7225,6 +7930,9 @@ onEvent((frame) => {
     // shows the same words here, not a word of its own.
     if (state.phase === "streaming" && !dom.card.hidden) {
       dom.cardStatusText.textContent = stepText(frame.data);
+      // Steps under answers (answer-steps.js): kept only while this bar's
+      // own answer streams, since a step carries no turn id.
+      state.answerSteps = addStep(state.answerSteps, frame.data);
     }
   }
   // A timer going off, said aloud while "Hey Atlas" listening is on - the
@@ -7605,6 +8313,10 @@ function liveSideTalk() {
   if (!state.liveTurn || !isSideTalk(state.buffer)) return false;
   const kept = live.keep;
   live.keep = null;
+  // Side talk is nobody's question: never offered to the cloud.
+  state.cloudOffer = null;
+  state.cloudOfferHeld = false;
+  state.cloudOfferQuiet = false;
   live.sideTalkUntil = Date.now() + LIVE_FLASH_MS;
   if (kept) {
     state.buffer = kept.buffer;
@@ -8140,6 +8852,10 @@ function screenTake(payload) {
 
 listen("screen-status", (event) => screenTake(event && event.payload));
 
+// Watching a video together (watch-along.js): the bar says so, with Stop, the
+// whole time - also when it was started on the phone.
+createWatchStrip({ root: $("watch-along-strip"), invoke, listen, announce });
+
 listen("screen-look", (event) => {
   const p = (event && event.payload) || {};
   if (p.closed === true) {
@@ -8399,6 +9115,8 @@ onLink((link) => {
   if (progressDetail) dom.progressLine.textContent = progressDetail;
 
   state.taskActivity = link.connected ? link.activity : "idle";
+  stepRun.link(state.taskActivity, link.activityDetail);
+  paintStepView();
   dom.taskControls.hidden = state.taskActivity !== "working" && state.taskActivity !== "paused";
   syncTaskControls();
   syncWindowHeight();
@@ -8415,6 +9133,8 @@ onQueue((queue) => {
 
   const open = queue.items.find((item) => !state.parked.has(item.id)) || null;
   syncParkedBar();
+  // After the card itself is opened or closed below.
+  queueMicrotask(paintStepView);
   if (!open) {
     if (state.approval) {
       // It left the queue: answered here, in the widget, on the phone, or it

@@ -335,6 +335,10 @@ def t_a_failed_scheduler_write_cannot_keep_a_done_claim():
         skip(f"the scripted-model harness could not be imported ({type(exc).__name__})")
         return
     import jarvis_agent as AG
+    import jarvis_confidence
+    # The "how sure" line (test_confidence.py's subject) is left out here:
+    # these checks compare the model's own answer exactly.
+    jarvis_confidence.after_answer = lambda *a, **k: ""
     import types
 
     class RefusingSched:
@@ -390,6 +394,10 @@ def t_a_model_that_keeps_its_words_is_left_alone():
         skip(f"the scripted-model harness could not be imported ({type(exc).__name__})")
         return
     import jarvis_agent as AG
+    import jarvis_confidence
+    # The "how sure" line (test_confidence.py's subject) is left out here:
+    # these checks compare the model's own answer exactly.
+    jarvis_confidence.after_answer = lambda *a, **k: ""
     import types
 
     class RefusingSched:

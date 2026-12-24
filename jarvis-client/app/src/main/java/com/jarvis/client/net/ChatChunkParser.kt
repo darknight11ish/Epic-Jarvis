@@ -76,6 +76,16 @@ object ChatChunkParser {
         data class Table(val id: String) : Result
 
         /**
+         * `: jarvis-buttons {json}` (backend/jarvis_answer_buttons.py,
+         * 2026-12-12): buttons for the question the answer ends on, sent
+         * just before the stream's last chunk. Not text, not a stop.
+         */
+        data class Buttons(val buttons: AnswerButtons.Buttons) : Result
+
+        /** `: jarvis-usage {json}`: token counts and speed ([AnswerUsage]). Never text. */
+        data class Usage(val usage: AnswerUsage.Usage) : Result
+
+        /**
          * `: jarvis-undo <receipt id>` - an SSE comment (jarvis_agent.py,
          * 2026-12-13) before the end of a turn that changed something: one
          * receipt the answer's Undo button may offer ([UndoChange.idFromLine]
@@ -152,6 +162,8 @@ object ChatChunkParser {
         if (line.startsWith(":")) {
             val word = STATUS.find(line)?.groupValues?.get(1)
             if (word != null) return Result.Status(word)
+            AnswerButtons.fromLine(line)?.let { return Result.Buttons(it) }
+            AnswerUsage.fromLine(line)?.let { return Result.Usage(it) }
             // A spending table's id (never text, never shown, never logged).
             val table = Spending.tableIdFromLine(line)
             if (table != null) return Result.Table(table)

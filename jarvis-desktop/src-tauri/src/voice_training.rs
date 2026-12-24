@@ -822,6 +822,14 @@ pub(crate) fn voice_setting(
         // applies at once.
         ("voice_id_model", "titanet") => Ok(("voice_id_model", "titanet", false)),
         ("voice_id_model", "resnet221") => Ok(("voice_id_model", "resnet221", true)),
+        // How easily "Hey Atlas" wakes (2026-12-12). "Fewer false wakes" and
+        // "normal" only narrow (or keep) what wakes it, so they apply at once;
+        // "more sensitive" lets more sounds start a turn, so it is the card.
+        ("wake_sensitivity", "fewer_false_wakes") => {
+            Ok(("wake_sensitivity", "fewer_false_wakes", false))
+        }
+        ("wake_sensitivity", "normal") => Ok(("wake_sensitivity", "normal", false)),
+        ("wake_sensitivity", "more_sensitive") => Ok(("wake_sensitivity", "more_sensitive", true)),
         _ => Err("That is not one of the voice settings.".to_string()),
     }
 }
@@ -1210,6 +1218,34 @@ pub async fn set_voice_speaker(app: AppHandle, speaker: String) -> Result<Value,
     voices_answer(status, &text)
 }
 
+/// "Voice for my messages": which voice reads the owner's own messages aloud
+/// (`GET /api/voice/voices` `mine`; `POST /api/read-aloud/mine`). `same` is
+/// Atlas's own voice. Same shape as [`set_voice_speaker`]: no card either way,
+/// held on a stale link (rule 4). The PC checks the id against its list.
+#[tauri::command]
+pub async fn set_voice_mine(app: AppHandle, voice: String) -> Result<Value, String> {
+    let voice = voice.trim().to_string();
+    let shape = !voice.is_empty()
+        && voice.len() <= 64
+        && voice
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_' || c == b'-');
+    if !shape {
+        return Err("Choose one of the listed voices.".to_string());
+    }
+    if stale(&app) {
+        return Err(HELD_STALE.to_string());
+    }
+    let (status, text) = post(
+        &app,
+        "/api/read-aloud/mine",
+        &json!({ "voice": voice }),
+        VOICES_TIMEOUT,
+    )
+    .await?;
+    voices_answer(status, &text)
+}
+
 /// "Voice follows the face": with an animal face showing, the built-in
 /// voice becomes that animal's (`GET /api/voice/voices` `face_voice`). Same
 /// shape as [`set_voice_speaker`]: no card either way, held on a stale link
@@ -1230,9 +1266,34 @@ pub async fn set_voice_face(app: AppHandle, enabled: bool) -> Result<Value, Stri
 }
 
 /// The animal faces with a voice of their own (`GET /api/voice/voices`
-/// `face_voice.animals`) - the four animals and the robot, which counts as
-/// one here as everywhere. Anything else is refused here, before it is sent.
-pub(crate) const ANIMALS: [&str; 5] = ["redpanda", "pygmyowl", "seaotter", "monkey", "robot"];
+/// `face_voice.animals`) - the eight animals, the robot and the fifteen
+/// characters, which count as animals here as everywhere. Anything else is refused here, before it is sent.
+pub(crate) const ANIMALS: [&str; 24] = [
+    "redpanda",
+    "pygmyowl",
+    "seaotter",
+    "monkey",
+    "robot",
+    "cat",
+    "penguin",
+    "axolotl",
+    "dragon",
+    "steward",
+    "archivist",
+    "navigator",
+    "oracle",
+    "prism",
+    "knight",
+    "breakwater",
+    "keystone",
+    "diver",
+    "whiz",
+    "moonherald",
+    "rainmaker",
+    "headliner",
+    "olympian",
+    "vanguard",
+];
 
 /// How far an animal's pitch may move, in semitones ("steps" on screen):
 /// 3 deeper to 4 higher, in half steps - the PC's own range
@@ -1242,9 +1303,11 @@ pub(crate) const PITCH_MAX: f64 = 4.0;
 
 fn animal_id(face: &str) -> Result<&'static str, String> {
     let face = face.trim();
-    ANIMALS.iter().copied().find(|a| *a == face).ok_or_else(|| {
-        "Choose the Red Panda, the Pygmy Owl, the Sea Otter, the Monkey or the Robot.".to_string()
-    })
+    ANIMALS
+        .iter()
+        .copied()
+        .find(|a| *a == face)
+        .ok_or_else(|| "Choose one of the animals or the Robot.".to_string())
 }
 
 /// `semitones` if it is a pitch the PC takes (in range, whole half steps).
@@ -2047,6 +2110,20 @@ mod tests {
         assert!(voice_setting("voice_id_model", "resnet293").is_err());
         assert!(voice_setting("wake_confirm", "both").is_err());
         assert!(voice_setting("wake_confirm", "one").is_err());
+        // Wake sensitivity (2026-12-12): only "more sensitive" is the card.
+        assert_eq!(
+            voice_setting("wake_sensitivity", "more_sensitive"),
+            Ok(("wake_sensitivity", "more_sensitive", true))
+        );
+        assert_eq!(
+            voice_setting("wake_sensitivity", "normal"),
+            Ok(("wake_sensitivity", "normal", false))
+        );
+        assert_eq!(
+            voice_setting("wake_sensitivity", "fewer_false_wakes"),
+            Ok(("wake_sensitivity", "fewer_false_wakes", false))
+        );
+        assert!(voice_setting("wake_sensitivity", "custom").is_err());
     }
 
     #[test]

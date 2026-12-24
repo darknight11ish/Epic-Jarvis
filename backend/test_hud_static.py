@@ -23,7 +23,7 @@ WHAT THIS SUITE PROVES, against the real published base HUD and the real page:
      markup: the page builds its iframe URL in JS
      (`faces.html?mode=display&feed=parent` in `jarvis_hud.html`), so
      `/faces.html` is seeded by name below and the scripts it loads - its
-     eleven `<script src>`s and the two modules its own inline script imports -
+     `<script src>`s and the two modules its own inline script imports -
      are followed exactly like the page's own (the owner's decision of
      2026-10-25: serve the real face page, Option A of the HUD screen walk).
   2. **Every PWA file is served today.** Slice 3a listed the ones the slices
@@ -231,7 +231,7 @@ def html_refs(url: str, filename: str) -> set:
 
     Same reference shapes as `page_refs()`: `<link href>`, `<script src>` and
     the local module imports of its inline script. Used for `faces.html`, the
-    browser HUD's face page, so the eleven scripts it loads are discovered
+    browser HUD's face page, so the scripts it loads are discovered
     rather than typed into a list here."""
     source = STATIC / filename
     if not source.is_file():
@@ -351,10 +351,10 @@ def t_the_whitelist_covers_everything_the_page_loads():
           face_refs and face_refs <= set(assets),
           "not whitelisted: " + ", ".join(sorted(face_refs - set(assets))))
     face_scripts = sorted(r for r in face_refs if r.endswith(".js"))
-    check("... and every script the face page loads is a key (fifteen of them: "
-          "the eleven <script src>s plus the two it imports - and one missing "
+    check("... and every script the face page loads is a key (its <script src>s, "
+          "those it imports and the Face studio's - and one missing "
           "means the page draws nothing)",
-          len(face_scripts) == 15, f"{len(face_scripts)} script(s): " + ", ".join(face_scripts))
+          len(face_scripts) == 22, f"{len(face_scripts)} script(s): " + ", ".join(face_scripts))
 
 
 def t_every_content_type_is_exact_and_every_file_is_flat():

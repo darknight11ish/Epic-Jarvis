@@ -71,12 +71,12 @@ export const LAYOUT_STACK = "stack";
  *  the colour every widget drew in before the look existed. */
 export const ACCENTS = {
   cyan: { label: "Cyan", hex: "#63F7FF" },
-  sky: { label: "Sky", hex: "#8CC9FF" },
-  violet: { label: "Violet", hex: "#BFA6FF" },
-  pink: { label: "Pink", hex: "#FF93C7" },
-  amber: { label: "Amber", hex: "#FFC661" },
-  lime: { label: "Lime", hex: "#B9E86B" },
-  orange: { label: "Orange", hex: "#FF9E5C" },
+  sky: { label: "Sky", hex: "#8FBBE3" },
+  violet: { label: "Violet", hex: "#ADA6E3" },
+  pink: { label: "Pink", hex: "#D49BC2" },
+  amber: { label: "Amber", hex: "#C4B492" },
+  lime: { label: "Lime", hex: "#A8CA8F" },
+  orange: { label: "Orange", hex: "#CEA286" },
   mono: { label: "Mono", hex: "#E6EEF7" },
 };
 
@@ -327,6 +327,10 @@ export function applyLook(box, look) {
   set("--board-accent", ACCENTS[chosen.accent].hex);
   set("--board-bg-a", cssAlpha(shade.alpha));
   set("--board-surface-a", cssAlpha(shade.surfaceAlpha));
+  // A see-through or high-contrast widget keeps that look under glass
+  // (glass.css leaves its panel alone), as the phone's widgets do.
+  const ownLook = chosen.shade !== "solid" || chosen.contrast !== "normal";
+  box.toggleAttribute?.("data-own-look", ownLook);
 }
 
 /** A shade's 0-255 byte as the 0-1 number CSS takes (`color-mix`), to three

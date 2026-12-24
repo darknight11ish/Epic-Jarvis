@@ -82,6 +82,18 @@ WHAT IT DOES NOT CLAIM
   * The box is Linux. Code that only runs on Windows cannot go in it.
   * It has not been driven on the owner's PC yet; see the field-test plan.
 
+PROJECT TESTS AND ATLAS'S OWN BUG FIXES (2026-12-23)
+
+The check stage of `jarvis_github.py` (the fix-and-push and open-a-pull-request
+flows) runs a repository's own checks: the pull request's code, or the code
+Atlas wrote. Those now run in a second box image (`test_image()`: Python, git and
+the same packages CI installs), built by the same `prepare`. The box is given a
+THROWAWAY copy of the scratch copy, made for that one run and deleted after it
+(`check_test_folder`), so code inside cannot plant a hook or a setting in the
+copy that is later pushed. Every other flag is the same as an Android build's.
+When the test box is not ready, the card says so in one plain sentence; the
+owner's mode decides what happens then, the same as for a build.
+
 Standard library only. It runs only the `docker` program.
 """
 from __future__ import annotations
@@ -105,6 +117,19 @@ BOX_REVISION = 1
 #: The pinned Java base. A dated, versioned tag - never `latest` - so it cannot
 #: change under the owner without a change to this file.
 BASE_IMAGE = "eclipse-temurin:17.0.21_9-jdk-noble"
+
+#: The test box: a pinned Python base, and the packages the `backend` job of
+#: `.github/workflows/ci.yml` installs (`backend/test_code_box.py` compares the
+#: two), so a suite that passes in CI can run here with no network.
+TEST_REVISION = 1
+TEST_BASE_IMAGE = "python:3.12.8-slim-bookworm"
+TEST_PACKAGES = ("numpy==2.5.3", "sherpa-onnx==1.13.8", "onnxruntime==1.30.0",
+                 "cryptography==50.0.1", "pyyaml==6.0.3", "pillow==13.0.0",
+                 "fsrs==6.3.2", "img2pdf==0.6.3", "pikepdf==10.13.0.post1",
+                 "sqlcipher3==0.6.5")
+#: The folder, inside `jarvis_github`'s scratch root, that holds one run's
+#: throwaway copy.
+TEST_FOLDER = ".box"
 
 #: Inside the box.
 WORKDIR = "/work"
@@ -171,6 +196,29 @@ COPY --chown=box:box warmup/ /tmp/warmup/
 RUN cd /tmp/warmup \\
  && java -cp gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain {ANDROID_TASK} \\
  && cd / && rm -rf /tmp/warmup
+WORKDIR {WORKDIR}
+"""
+
+
+def test_image() -> str:
+    """The ONE image a test run may use, named after its own recipe."""
+    return f"atlas-test-box:py3.12-r{TEST_REVISION}"
+
+
+TEST_DOCKERFILE = f"""\
+# The locked box for project tests and Atlas's own fixes (jarvis_code_box.py).
+# Built ON THIS PC by `python jarvis_code_box.py prepare`, never pulled.
+FROM {TEST_BASE_IMAGE}
+RUN apt-get update && apt-get install -y --no-install-recommends git \\
+ && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir --disable-pip-version-check \\
+    {" ".join(TEST_PACKAGES)}
+RUN useradd --create-home --uid 1000 box && mkdir -p {WORKDIR} && chown box:box {WORKDIR} \\
+ && git config --system --add safe.directory {WORKDIR} \\
+ && git config --system core.autocrlf input
+ENV PYTHONIOENCODING=utf-8 \\
+    PYTHONDONTWRITEBYTECODE=1
+USER box
 WORKDIR {WORKDIR}
 """
 
@@ -266,9 +314,10 @@ PREPARE_HINT = ("To set it up once, run this on the PC: "
                 "python jarvis_code_box.py prepare (in the backend folder)")
 
 
-def readiness() -> Ready:
+def readiness(tag: Optional[str] = None) -> Ready:
     """Docker present, its engine running Linux boxes, and the box's own image
-    on this PC. Each failure is one plain sentence. Nothing is downloaded."""
+    on this PC. Each failure is one plain sentence. Nothing is downloaded.
+    `tag` is the image asked about: the Android box's unless a test box."""
     if not shutil.which("docker"):
         return Ready(False, "Docker is not installed on this PC")
     code, out = _docker(["version", "--format", "{{.Server.Os}}"])
@@ -277,7 +326,7 @@ def readiness() -> Ready:
     if out.strip().lower() != "linux":
         return Ready(False, "Docker is set to Windows containers, and the box needs "
                             "Linux containers")
-    code, _ = _docker(["image", "inspect", "--format", "{{.Id}}", image()])
+    code, _ = _docker(["image", "inspect", "--format", "{{.Id}}", tag or image()])
     if code != 0:
         return Ready(False, "the box has not been prepared on this PC yet")
     return Ready(True)
@@ -319,10 +368,35 @@ def new_name() -> str:
     return "atlas-box-" + uuid.uuid4().hex[:12]
 
 
+def check_test_folder(folder: Path) -> Path:
+    """The ONE folder a test box may see: a throwaway copy made for one run,
+    directly inside `.box` in the GitHub tool's scratch root."""
+    import jarvis_github as G
+    folder = Path(folder)
+    if not folder.is_dir():
+        raise BoxRefused("that folder does not exist")
+    home = (Path(G.scratch_root()) / TEST_FOLDER).resolve()
+    if folder.resolve().parent != home or not re.fullmatch(r"atlas-box-[0-9a-f]{12}",
+                                                          folder.resolve().name):
+        raise BoxRefused("the test box may only see the throwaway copy made for this run")
+    if _BAD_PATH.search(str(folder.resolve())):
+        raise BoxRefused("that folder's name has a comma or a quote in it, which the box "
+                         "cannot be told safely")
+    return folder.resolve()
+
+
 def box_argv(folder: Path, inner: list, name: str) -> list:
     """THE boxed command. Every flag is fixed here; only the task folder, the
     run's name and the command inside vary, and each is checked."""
-    folder = check_folder(folder)
+    return _locked(check_folder(folder), inner, name, image())
+
+
+def test_box_argv(folder: Path, inner: list, name: str) -> list:
+    """The same locked command for a test run: the throwaway copy, the test image."""
+    return _locked(check_test_folder(folder), inner, name, test_image())
+
+
+def _locked(folder: Path, inner: list, name: str, tag: str) -> list:
     if not re.fullmatch(r"atlas-box-[0-9a-f]{12}", name or ""):
         raise BoxRefused("that is not a box name this module made")
     if not inner or not all(isinstance(a, str) for a in inner):
@@ -333,7 +407,7 @@ def box_argv(folder: Path, inner: list, name: str) -> list:
             "--name", name,
             "--mount", f"type=bind,source={folder},target={WORKDIR}",
             "--workdir", WORKDIR,
-            image()] + list(inner)
+            tag] + list(inner)
 
 
 def android_inner() -> list:
@@ -390,6 +464,30 @@ def android_choice(folder: Path) -> Choice:
                               f"{PREPARE_HINT}.")
 
 
+TEST_BOXED_LINE = ("The checks run inside Atlas's locked box: it sees only a throwaway "
+                   "copy of this folder, has no internet, and cannot touch the rest of "
+                   "your PC. Nothing is downloaded.")
+
+
+def tests_choice() -> Choice:
+    """Box or not, for one check run, and the words that say which. The same
+    mode setting as a build."""
+    chosen = mode()
+    if chosen == "off":
+        return Choice(False, line="The locked box is turned off in your settings, so these "
+                                  "checks run with your own Windows permissions.")
+    ready = readiness(test_image())
+    if ready.ready:
+        return Choice(True, line=TEST_BOXED_LINE)
+    if chosen == "box_only":
+        return Choice(False, refused=f"The locked box is not ready ({ready.why}), and your "
+                                     f"setting says to run code only inside it, so nothing "
+                                     f"was run. {PREPARE_HINT}.")
+    return Choice(False, line=f"The locked box is not ready ({ready.why}), so these checks "
+                              f"run with your own Windows permissions, as before. "
+                              f"{PREPARE_HINT}.")
+
+
 # --------------------------------------------------------------------------
 #   prepare - typed by the owner on the PC, never reached from anywhere else
 # --------------------------------------------------------------------------
@@ -423,32 +521,49 @@ def write_warmup(dest: Path) -> None:
     target.write_bytes(Path(jar).read_bytes())
 
 
+def _build(say: Callable[[str], None], tag: str, dockerfile: str,
+           fill: Callable[[Path], None]) -> bool:
+    with tempfile.TemporaryDirectory(prefix="atlas-code-box-") as tmp:
+        ctx = Path(tmp)
+        (ctx / "Dockerfile").write_text(dockerfile, encoding="utf-8")
+        fill(ctx)
+        exe = shutil.which("docker") or "docker"
+        done = subprocess.run([exe, "build", "--tag", tag, str(ctx)], env=_env())
+    if done.returncode != 0:
+        say(f"{tag} was not prepared: docker build failed (exit code "
+            f"{done.returncode}). Nothing else was changed.")
+        return False
+    return True
+
+
 def prepare(say: Callable[[str], None] = print) -> int:
-    """Builds the box's image on this PC. ONLY the command line calls this."""
+    """Builds the two box images on this PC. ONLY the command line calls this."""
     ready = readiness()
     if ready.why in ("Docker is not installed on this PC", "Docker is installed but not running",
                      "Docker is set to Windows containers, and the box needs Linux containers"):
         say("Cannot prepare the box: " + ready.why + ".")
         return 2
+    say("This downloads, once: the Python base image " + TEST_BASE_IMAGE + " from Docker "
+        "Hub, git from Debian and the test packages from PyPI. Nothing of yours is sent. "
+        "Building " + test_image() + " ...")
+    tests_ok = _build(say, test_image(), TEST_DOCKERFILE, lambda ctx: None)
+    if tests_ok:
+        say("The test box is ready. Project checks and Atlas's own fixes now run inside it.")
     licences = _licences()
     if licences is None:
-        say("Cannot prepare the box: your Android SDK has no accepted licences yet. "
-            "Accept them yourself first (Android Studio, or sdkmanager --licenses), "
-            "then run this again. Atlas never accepts a licence for you.")
+        say("Cannot prepare the box for Android builds: your Android SDK has no accepted "
+            "licences yet. Accept them yourself first (Android Studio, or sdkmanager "
+            "--licenses), then run this again. Atlas never accepts a licence for you.")
         return 2
     say("This downloads, once: the Java base image " + BASE_IMAGE + " from Docker Hub, "
         "Gradle from services.gradle.org, and the Android Gradle plugin and SDK parts "
         "from Google. Nothing of yours is sent. Building " + image() + " ...")
-    with tempfile.TemporaryDirectory(prefix="atlas-code-box-") as tmp:
-        ctx = Path(tmp)
-        (ctx / "Dockerfile").write_text(DOCKERFILE, encoding="utf-8")
+
+    def fill(ctx: Path) -> None:
         shutil.copytree(licences, ctx / "licenses")
         write_warmup(ctx / "warmup")
-        exe = shutil.which("docker") or "docker"
-        done = subprocess.run([exe, "build", "--tag", image(), str(ctx)], env=_env())
-    if done.returncode != 0:
-        say("The box was not prepared: docker build failed (exit code "
-            f"{done.returncode}). Nothing else was changed.")
+
+    if not _build(say, image(), DOCKERFILE, fill) or not tests_ok:
         return 1
     say("The box is ready. Android app builds now run inside it.")
     return 0

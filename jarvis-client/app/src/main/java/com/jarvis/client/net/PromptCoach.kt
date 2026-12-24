@@ -55,16 +55,10 @@ object PromptCoach {
     const val LABEL = "Prompt coach"
     const val HEADING = "Prompt coach"
     const val DETAIL =
-        "Off (the default): nothing is read and there is no Coach this button. " +
-            "On: a Coach this button appears beside the box where you type. Pressing it " +
-            "asks the model on your own PC what is missing from your question - a score, " +
-            "up to four gaps, and a rewritten version you can send instead of yours. It " +
-            "never sends anything by itself, it never changes your words unless you pick " +
-            "the rewritten one, and it is only ever advice: a low score does not stop you " +
-            "sending what you wrote. The model on this PC is small, so its advice is " +
-            "sometimes wrong and it misses things a bigger model would catch. Turning " +
-            "this on or off happens at once - no approval card, because nothing here " +
-            "leaves the PC and nothing is acted on."
+        "Off (the default): nothing is read and there is no Coach this button. On: " +
+        "Coach this suggests a better version of your question. It never sends or " +
+        "changes anything by itself. It runs on your PC with a small model, so its " +
+        "advice can be wrong. Switching it on or off needs no approval card."
     const val BUTTON = "Coach this"
     const val SEND_MINE = "Send mine"
     const val SEND_SUGGESTION = "Send the suggestion"
@@ -229,19 +223,6 @@ object PromptCoach {
     const val SUGGESTION_TITLE = "A rewrite you could send"
 
     /**
-     * The heading over the line that says which AI the question is headed for
-     * and what Atlas knows about that one (the owner's words, 2026-10-09).
-     * Ours, not the PC's - the PC sends the SENTENCE; these are the two
-     * headings it can sit under, and which one is used is decided by the PC's
-     * own `known`, never guessed here.
-     */
-    const val TARGET_TITLE = "The AI this is going to"
-    const val UNKNOWN_TITLE = "Atlas does not know this AI yet"
-
-    /** The line under the target's own sentence, naming where it came from. */
-    fun sourceLine(source: String): String = "What Atlas knows, from $source"
-
-    /**
      * While the model reads the question. The design says plainly that nobody
      * has measured how long a critique takes on the owner's PC, so this line
      * is the only promise made about speed: that something is happening.
@@ -294,6 +275,11 @@ object PromptCoach {
      */
     const val MAX_TURNS = 6
 
+    /** How long the phone waits for a critique. The PC itself waits 120 s for
+     *  its model (`TIMEOUT_SECONDS`), so this is a little longer - the same as
+     *  the desktop - and the PC's own sentence arrives before the phone gives up. */
+    const val WAIT_SECONDS = 150L
+
     /** Who said one earlier turn. The PC reads `who` as free text and only prints it. */
     const val OWNER = "owner"
     const val JARVIS = "jarvis"
@@ -326,8 +312,6 @@ object PromptCoach {
          * had before, rather than a picker with nothing in it.
          */
         val settings: List<Group> = emptyList(),
-        /** The AIs Atlas has notes for, so the card can say what it knows about. */
-        val targets: List<String> = emptyList(),
         /**
          * The route answered at all. False only when `GET /api/prompt/coach`
          * failed in a way that means this PC has no prompt coach
@@ -353,8 +337,6 @@ object PromptCoach {
             sendMine = body.text("send_mine") ?: SEND_MINE,
             sendSuggestion = body.text("send_suggestion") ?: SEND_SUGGESTION,
             settings = groups(body["settings"]),
-            targets = (body["targets"] as? JsonArray).orEmpty()
-                .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull },
         )
     }
 
@@ -375,7 +357,6 @@ object PromptCoach {
         sendMine = SEND_MINE,
         sendSuggestion = SEND_SUGGESTION,
         settings = emptyList(),
-        targets = emptyList(),
         routeKnown = false,
     )
 
@@ -451,6 +432,8 @@ object PromptCoach {
     fun coachBody(text: String, history: List<Turn>): String = JsonObject(
         mapOf(
             "text" to JsonPrimitive(text),
+            // Who is asking: "Quieter on the phone" applies only to this.
+            "platform" to JsonPrimitive("phone"),
             "history" to JsonArray(
                 history.map { t ->
                     JsonObject(mapOf("who" to JsonPrimitive(t.who), "text" to JsonPrimitive(t.text)))
@@ -463,29 +446,6 @@ object PromptCoach {
      * One gap: what is missing, why it matters, and the smallest fix.
      */
     data class Issue(val what: String, val why: String, val fix: String)
-
-    /**
-     * Which AI the question is headed for, and what Atlas knows about it.
-     *
-     * `known` false is the case the owner asked for in as many words: Atlas
-     * SAYS SO rather than guessing. [advice] is then the PC's own sentence -
-     * "Atlas does not know ... yet" - and [quirks] and [style] are empty, so
-     * no screen can show an invented claim about an AI Atlas has never heard
-     * of. For a known one, [checked] is the date those notes were last
-     * verified, and [stale] says the PC considers them old enough to warn
-     * about.
-     */
-    data class Target(
-        val known: Boolean,
-        val id: String,
-        val name: String,
-        val advice: String,
-        val quirks: List<String>,
-        val style: List<String>,
-        val checked: String,
-        val source: String,
-        val stale: Boolean,
-    )
 
     /**
      * The critique, exactly as the PC's `jarvis_prompt_coach.parse` hands it
@@ -516,8 +476,8 @@ object PromptCoach {
         val adviceGiven: Boolean = true,
         /** The PC's own line when [adviceGiven] is false; "" otherwise. */
         val said: String = "",
-        /** Which AI this was coached for, and what Atlas knows about it. */
-        val target: Target? = null,
+        /** Why no rewrite is offered, in the PC's words; "" otherwise. */
+        val suggestionNote: String = "",
     )
 
     /**
@@ -553,7 +513,6 @@ object PromptCoach {
             val s = (el as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()
             s?.takeIf { it.isNotEmpty() }
         }
-        val target = coach["target"] as? JsonObject
         return Critique(
             score = clamped,
             // Not "clear unless there are issues": the PC already made that
@@ -569,29 +528,9 @@ object PromptCoach {
             // absent `advice_given` is true, never false.
             adviceGiven = coach.flag("advice_given") != false,
             said = coach.text("said") ?: "",
-            target = target?.let {
-                Target(
-                    known = it.flag("known") == true,
-                    id = it.text("id") ?: "",
-                    name = it.text("name") ?: "",
-                    advice = it.text("advice") ?: "",
-                    quirks = it.strings("quirks"),
-                    style = it.strings("style"),
-                    checked = it.text("checked") ?: "",
-                    source = it.text("source") ?: "",
-                    stale = it.flag("stale") == true,
-                )
-            },
+            suggestionNote = coach.text("suggestion_note") ?: "",
         )
     }
-
-    /** The trimmed, non-empty strings of a JSON array field, or [] - the same
-     *  reading `missing` above gets, for the target's own two lists. */
-    private fun JsonObject.strings(key: String): List<String> =
-        (this[key] as? JsonArray).orEmpty().mapNotNull { el ->
-            (el as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()
-                ?.takeIf { it.isNotEmpty() }
-        }
 
     /** What the PC answered a `POST /api/prompt/coach`, kept whole ([classify]). */
     data class Reply(val code: Int, val body: JsonObject?)

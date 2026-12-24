@@ -19,7 +19,7 @@ builds the patch stack's stand-in for it (the same `backend/_stack.py` walk
 `test_appearance.py` uses) and installs it as the `jarvis_hud` module the
 registry looks for - exactly the module a running server is. Nothing here
 claims the owner's installed backend has the patch: `set_face`'s own
-"run apply-patches.ps1" answer is checked below, because that is the honest
+"too old" answer is checked below, because that is the honest
 answer on a PC that has not applied it yet.
 
 The six sentences the owner asked for are checked one by one, and so is the
@@ -286,7 +286,7 @@ def t_without_the_patch_it_says_so():
         else:
             sys.modules.pop("jarvis_hud", None)
     assert not out.ok, out
-    assert "apply-patches.ps1" in out.said, out.said
+    assert "too old to change the face" in out.said, out.said
     assert "Nothing was changed" in out.said, out.said
     assert "cannot read" in cannot_read.lower(), cannot_read
     assert "apply-patches.ps1" in cannot_read, cannot_read

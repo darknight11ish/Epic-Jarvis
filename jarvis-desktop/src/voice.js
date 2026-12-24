@@ -52,15 +52,22 @@ const BRIGHTNESS_LIFT = 0.18;
 const SPEAK_FLOOR = 0.18;
 /** `speech.fallback` — 4.2Hz syllables, a 220ms rest every 2.3s, after 0.5s of silence. */
 const FALLBACK_AFTER_S = 0.5;
+import { areaStill, readMotion } from "./motion.js";
+
 const SYLLABLE_HZ = 4.2;
 const REST_EVERY_S = 2.3;
 const REST_FOR_S = 0.22;
 
 /* ── State ───────────────────────────────────────────────────────────────── */
 
-const REDUCED = typeof matchMedia === "function"
+const SYSTEM_REDUCED = typeof matchMedia === "function"
   ? matchMedia("(prefers-reduced-motion: reduce)")
   : { matches: false, addEventListener() {} };
+/** Windows' own setting, or Atlas's Motion setting holding faces still. */
+const REDUCED = {
+  get matches() { return areaStill(readMotion(), "faces", SYSTEM_REDUCED.matches); },
+  addEventListener: (...args) => SYSTEM_REDUCED.addEventListener(...args),
+};
 
 const voice = {
   /** `null` | `"speaking"` | `"listening"`. Nothing runs when null. */

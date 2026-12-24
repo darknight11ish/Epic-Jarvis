@@ -66,14 +66,14 @@ object SettingsJump {
         "Voice, hands-free, Atlas Live, how replies sound, what is learned.",
         listOf(
             "voice", "handsfree", "live", "manner", "prompt-coach", "idle-new", "learning",
-            "setup-questionnaire",
+            "search-everywhere", "routines", "setup-questionnaire",
         ),
     )
     val ALLOWED = Group(
         "allowed", "What Atlas may do",
         "What asks first, web search, email, files, your screen.",
         listOf(
-            "asks-first", "reach", "app-control", "web-search", "browser-engine", "handoff",
+            "asks-first", "reach", "app-control", "web-search", "docker", "browser-engine", "handoff",
             "handoff-front", "email-sending", "folders", "files", "protection", "screen-look",
             "sandbox",
         ),
@@ -105,6 +105,23 @@ object SettingsJump {
     /** The headings, in the order the screen draws them. */
     val GROUPS: List<Group> = listOf(TALKING, ALLOWED, SAFETY, NOTIFICATIONS, LOOKS, REST)
 
+    /**
+     * Rows that wait behind "More settings" (the owner's choice, 2026-12-22):
+     * the everyday rows show first under each heading. Nothing is removed, a
+     * search shows every match, and a link to one of these opens the rest.
+     * The desktop's matching list is `settings-more.js`'s `ADVANCED`.
+     */
+    val ADVANCED: Set<String> = setOf(
+        "handsfree", "prompt-coach", "idle-new", "search-everywhere", "routines",
+        "reach", "app-control", "docker", "browser-engine", "handoff", "handoff-front", "email-sending",
+        "protection", "screen-look", "sandbox", "phone-backup",
+        "approval-cards", "edit-hud", "menu-visibility", "pip-mode", "quick-tiles", "screen-rate",
+        "limits", "all-features",
+    )
+
+    const val MORE = "More settings"
+    const val FEWER = "Fewer settings"
+
     /** The heading that holds the row [key], or null for a key that is no row. */
     fun groupOf(key: String): Group? = GROUPS.firstOrNull { key in it.rows }
 
@@ -127,6 +144,10 @@ object SettingsJump {
         Entry("A new conversation starts after", "idle-new"),
         // The two learning switches, the same ones Brain's Memory tab draws.
         Entry("Learning", "learning"),
+        // Which places one "search everywhere for ..." looks in (2026-12-13).
+        Entry("Search everywhere", "search-everywhere"),
+        // The routines saved by chat or Atlas Live, and their switch (2026-12-13).
+        Entry("Routines", "routines"),
         // The section's own heading (SettingsScreen.kt; JARVIS-API section 147).
         Entry("Personalize Atlas", "setup-questionnaire"),
         // ── What Atlas may do ──
@@ -136,6 +157,7 @@ object SettingsJump {
         // the owner fills in by hand), so the label is its own title.
         Entry("App control", "app-control"),
         Entry("Web search", "web-search"),
+        Entry("Docker", "docker"),
         Entry("Browser without a window", "browser-engine"),
         // The two captcha rows, in the desktop jump list's own words
         // (settings.html, `#handoff` and `#handoff-front`).

@@ -351,9 +351,11 @@ NOTE_EXTRA = {
         "It records the phone's microphone with the call on speaker (Android does "
         "not let an app record the call's own audio), keeps the audio on this PC, "
         "transcribes it here, and writes ONE new note through the notes editor's "
-        "own card. Nothing leaves this PC, every recording stays until you remove "
-        "it, and the feature itself is off until the settings file says on - there "
-        "is no app switch for turning it on."),
+        "own card. A meeting is recorded by Atlas on this PC instead - what the PC "
+        "plays together with the microphone - under the same card. Nothing leaves "
+        "this PC, every recording stays until you remove it, and the feature itself "
+        "is off until the settings file says on - there is no app switch for turning "
+        "it on."),
     "organize_obsidian_vault": (
         "It changes only notes inside the vault the owner named, under ONE card "
         "for the whole batch; nothing is deleted, and ONE Undo puts the vault "
@@ -392,6 +394,22 @@ NOTE_ROW = {
                            "new Joplin note, so a chat that has read outside text waits for "
                            "a card before it writes. Turning \"Ask me first\" on is what "
                            "makes it ask every time."),
+    "phone_everyday": ("Only on your own phone, only apps on your phone's app list that you "
+                       "named in your own words, and only opening one, searching in it, or a "
+                       "play, pause, skip or volume key. Never a bank, wallet, password, code, "
+                       "Settings, dialer or messages app, and never after Atlas read outside "
+                       "text in the chat. With \"Ask me first\" on, each of these waits for a "
+                       "card again."),
+    "phone_screen_read": ("A screenshot or the screen's text, only while an app you named is "
+                          "in front - never a bank, wallet, password, code, Settings, dialer "
+                          "or messages app. It comes to this PC and nowhere else. A chat that "
+                          "read a screen counts as having read outside text. With \"Ask me "
+                          "first\" on, every screen read waits for a card."),
+    "computer_read_named": ("Only reading, never a click or typing, in one window on this PC "
+                            "that you named in your own words. Never a window that looks like "
+                            "a bank, wallet, password manager, mail or messages app, and never "
+                            "after Atlas read outside text in the chat. It ships asking; with "
+                            "\"Ask me first\" off, these reads skip their card."),
     "power_manage": ("Nothing leaves this PC, and Quiet or Standby only make Atlas do less. "
                      "With \"Ask me first\" on, every change - the standby schedule's at its "
                      "start, and waking - waits for a card."),
@@ -455,6 +473,20 @@ LOOSE = {
     # changes. The twelve GitHub WRITES keep their own ask actions and did NOT
     # join this list.
     "github_inspect": "auto",
+    # Trust levels for the phone (the owner's picks, 2026-12-12). Neither is a
+    # gate action: jarvis_agent.py reads the line before it decides whether a
+    # control_phone plan needs its card (PHONE_WITHOUT_CARD). Both act only on
+    # the owner's own phone, on apps on their own list that they named, never
+    # in a bank, wallet, password, code, Settings, dialer or messages app, and
+    # Lockdown puts both back on their card. control_phone itself stays in
+    # HARD_LIMITS and MUST_ASK: every other phone step keeps its card.
+    "phone_everyday": "auto",
+    "phone_screen_read": "auto",
+    # Reading a window you named on this PC (2026-12-12). Ships "ask" in the
+    # settings file, so nothing changes until the owner loosens it here.
+    # jarvis_agent.py reads the line (COMPUTER_WITHOUT_CARD); control_computer
+    # itself keeps its card for every click and keystroke.
+    "computer_read_named": "auto",
 }
 SWITCHABLE = tuple(LOOSE)
 
@@ -522,7 +554,7 @@ TIER_B = (
 )
 TIER_C = (
     "shell_exec", "run_data_script", "control_computer", "control_phone",
-    "browser_control", "read_web_page", "read_web_pages", "connect_account", "rea_investigate",
+    "browser_control", "read_web_page", "read_web_pages", "web_archive", "connect_account", "rea_investigate",
     # The Android app builder's way in (DEF-068, 2026-11-14): "build" runs
     # Gradle, which runs other people's build code with the owner's own Windows
     # permissions, and "install" changes what is on the phone - the same class
@@ -644,7 +676,7 @@ CLOUD_RIDES_WITH_SETTINGS = ("cloud_escalation", "github_mode")
 #: this tuple for the same reason: the TOOLS page has no switch of its own for
 #: it. Its real switch is the mode's own row on "What asks first"
 #: (`set_github_mode`), which `test_asks_first.py` proves beside this.
-NOT_A_SWITCH = (("run_data_script", "product_check") + GRANT_ASK_TOOLS
+NOT_A_SWITCH = (("run_data_script", "product_check", "github_plan") + GRANT_ASK_TOOLS
                 + CLOUD_RIDES_WITH_SETTINGS)
 
 #: Every tool an app may switch ON - all of the model's own tools except the
@@ -811,7 +843,7 @@ GITHUB_TOOLS_GROUP_TITLE = "Offer GitHub tools to the AI model"
 #: The group row's one sentence, in the same words both apps draw.
 GITHUB_TOOLS_GROUP_WHAT = (
     "On: the AI model is offered all twenty tools in this group - the eighteen GitHub tools (the library search, five card-free reads and twelve carded writes) and both local review gates - and every use is still "
-    "decided by \"Ask me first\" as its own row says. Off: instantly, none of them is "
+    "decided by \"Ask me first\" as its own row says, or by a plan card or trusted hour you approved. Off: instantly, none of them is "
     "offered.")
 #: The group's own card title, and the sentence the last-answer line prints.
 GITHUB_TOOLS_GROUP_CARD_TITLE = "Offer ALL TWENTY GitHub and review tools to the AI model?"
@@ -883,8 +915,8 @@ GITHUB_MODE_WHERE = ("Settings, What asks first, on this PC - turning it on need
 #: The payload's own paragraph, drawn under the row.
 GITHUB_MODE_WHAT = (
     "On: the AI model is offered all twenty GitHub and review tools, a hard GitHub "
-    "question may go to the cloud service you chose without asking for that one "
-    "question, and in the chat you turned it on from the fix loop stops asking per "
+    "question is offered to the cloud service you chose (you see the exact words "
+    "and tap before it goes), and in the chat you turned it on from the fix loop stops asking per "
     "file it changes in a pull request's scratch copy. Merge, push, open a pull "
     "request, comment, re-run a workflow, create a repository, use a workflow, "
     "change labels, edit a pull request and post a review each keep their own card; "
@@ -898,21 +930,21 @@ GITHUB_MODE_CARD_TITLE = "Turn on full GitHub mode?"
 #: because only a chat has a conversation id to scope it to.
 GITHUB_MODE_ON = (
     "Full GitHub mode is on: the AI model is offered all twenty GitHub and review "
-    "tools, and a hard GitHub question may go to the cloud without asking for that "
-    "question.")
+    "tools, and a hard GitHub question is offered to the cloud, going only when you "
+    "tap Send it.")
 GITHUB_MODE_ON_CHAT = (
     " In THIS chat, the fix loop's file writes now ask once - this approval - "
     "instead of per file. It ends when you turn full GitHub mode off, when this "
     "chat ends, after 8 hours, or when Atlas restarts.")
 GITHUB_MODE_ON_NO_CHAT = (
     " The per-file approval was NOT given: turning the mode on from Settings offers "
-    "the tools and the cloud forwarding only, and the fix loop still asks you for "
+    "the tools and the cloud offer only, and the fix loop still asks you for "
     "each file. Turn it on from a chat to give that per-file approval there.")
 GITHUB_MODE_ON_NO_GRANT = (
     " The per-file approval could NOT be recorded by this backend, so the fix loop "
     "still asks you for each file; the mode itself is on.")
 GITHUB_MODE_OFF_WORDS = (
-    "Full GitHub mode is off: the standing cloud yes is gone, the per-file approval "
+    "Full GitHub mode is off: the standing cloud offer is gone, the per-file approval "
     "is gone, and a GitHub question stays on this PC until you say yes for it. The "
     "twenty tools may still be offered by the group's own switch - switch that off "
     "too if you want them hidden - and every card is back either way.")
@@ -922,7 +954,7 @@ GITHUB_MODE_PC_ONLY = (
 #: The last-answer line, keyed on the card's outcome (the group switch's own shape).
 GITHUB_MODE_LAST_WORDS = {
     "enabled": "Turned on. The AI model is offered the twenty GitHub and review tools, the "
-               "cloud may answer a hard GitHub question, and in that chat the fix loop asks "
+               "cloud is offered for a hard GitHub question, and in that chat the fix loop asks "
                "once instead of per file.",
     "disabled": "Turned off at once, with no card. Every card is back and a GitHub question "
                 "stays on this PC until you say yes for it.",
@@ -965,8 +997,8 @@ def _github_mode_card(with_chat: bool) -> str:
         "the eighteen GitHub tools and both local review gates. Every use is still "
         "decided by its own card, as each row of \"What asks first\" says.",
         "A hard GitHub question may then go to the cloud service you chose in the "
-        "Presets menu without asking you for that question. Only a GitHub-shaped one: "
-        "anything else still asks first, and every privacy rule still answers here.",
+        "Presets menu, after you are shown the exact words and tap Send it. Only a "
+        "GitHub-shaped one: every privacy rule still answers here.",
         per_file,
         "Merge, push, open a pull request, comment, re-run a workflow, create a "
         "repository, use a workflow, change labels, edit a pull request and post a "
@@ -1345,7 +1377,7 @@ HARD_LIMITS = frozenset({
     # would make "stop asking" cardless, which is the whole rule inverted.
     "change_approval_policy",
     "learning_auto_enable", "learning_sensitive_enable",
-    "learning_paraphrase_enable", "history_enable",
+    "learning_paraphrase_enable", "learning_suggestions_enable", "history_enable",
     "second_card_enable", "second_card_browser_enable", "second_card_combined_enable",
     "second_card_third_assign", "chat_card_pin", "screen_picture_enable", "obscura_enable",
     "big_model_enable", "custom_voice",
@@ -1372,13 +1404,22 @@ HARD_LIMITS = frozenset({
     # text; a looser line would hide the only consent for a file write, so never loosened.
     "office_create_file",
     # Turning a recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12): ONE card
-    # per recording; the module refuses any other tier, so the page never offers to loosen it.
+    # per recording or per folder; the module refuses any other tier, so the page never offers to loosen it.
     "recording_transcript_write",
     # Atlas's trash bin (jarvis_trash.py, 2026-12-13): deleting things in it for good (ONE card
     # listing every item) and a shorter keep time (ONE card naming what goes sooner). The module
     # refuses either at any tier but "ask", so the page never offers to loosen them.
     "trash_delete_for_good",
     "trash_keep_shorter",
+    # Naming the speakers in a transcript (jarvis_transcripts.py step 3, 2026-12-12): ONE card per
+    # transcript; the module refuses any other tier, so the page never offers to loosen it.
+    "transcript_speaker_names",
+    # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12): ONE card each;
+    # the module refuses any other tier, so the page never offers to loosen it.
+    "transcript_clean_write",
+    # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12): ONE card each;
+    # the module refuses any other tier, so the page never offers to loosen it.
+    "family_book_write",
     # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11): ONE card per change;
     # locking is stricter, but unlocking is looser and both ride the one action, so never loosened.
     "lock_private_file",
@@ -1395,6 +1436,13 @@ HARD_LIMITS = frozenset({
     # must never become a standing rule (jarvis_gate._NO_RULE_FROM_DENIAL).
     "app_build_android", "app_install_android",
     "run_plan", "phone_notifications_read", "browser_form_submit", "topic_loosen", "referee_tick",
+    # A saved website login's first use (jarvis_web_tasks.py, 2026-12-20): ONE
+    # card per site, ever; a looser line would type a login nobody was asked
+    # about, so it must stay "ask" and is never loosened from an app.
+    "use_site_login",
+    # The PAY card (jarvis_web_tasks.py part 5, 2026-12-20): one card per
+    # payment, never a standing yes.
+    "browser_pay_saved_card",
     "chat_tags_suggest_on", "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
@@ -1405,9 +1453,17 @@ HARD_LIMITS = frozenset({
     # page must name it - removing pairing rows must never become a standing
     # yes. It is a one-off action the owner starts from Settings, Devices.
     "devices_cleanup",
+    # Removing a model (jarvis_model_disk.py, 2026-12-21): it cannot be undone
+    # except by downloading again, and the module refuses any tier but "ask".
+    "remove_model",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
-    "cloud_review",
-    "read_web_page", "read_web_pages",
+    "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
+    "read_web_page", "read_web_pages", "web_archive",
+    # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
+    # module refuses any tier but "ask", so a card for it is always ONE card.
+    "skill_market_fetch",
+    # Replacing Ollama (jarvis_ollama_update.py, 2026-12-21): one card each time.
+    "update_ollama",
     # The owner's uncensored opt-ins (jarvis_optin_models.py, the owner's OWN
     # decision of 2026-10-10, Decision 5): both modules refuse any tier but
     # "ask", so turning either one on is always ONE card and this page has to
@@ -1446,7 +1502,7 @@ MUST_ASK = frozenset({
     "second_card_combined_enable", "second_card_third_assign", "chat_card_pin",
     "screen_picture_enable",
     "obscura_enable", "big_model_enable", "learning_enable", "learning_auto_enable", "learning_sensitive_enable",
-    "learning_paraphrase_enable", "history_enable",
+    "learning_paraphrase_enable", "learning_suggestions_enable", "history_enable",
     "custom_voice", "better_voice_enable", "change_own_config", "modify_own_code",
     "wiki_update", LOOSEN_ACTION, "watch_notifications_enable", ENABLE_TOOL_ACTION,
     # The card that loosens one of the three policy dimensions
@@ -1456,7 +1512,9 @@ MUST_ASK = frozenset({
     "change_approval_policy",
     "restore_backup", "check_tool_updates", "desktop_update", "run_plan",
     "phone_notifications_read",
-    "browser_form_submit", "topic_loosen", "referee_tick", "chat_tags_suggest_on", "chat_tag_suggest",
+    "browser_form_submit", "use_site_login", "browser_pay_saved_card", "topic_loosen",
+    "referee_tick", "chat_tags_suggest_on",
+    "chat_tag_suggest",
     "chatbot_session", "memory_forget_range", "conversation_clear",
     "history_purge",
     "storage_cleanup", "pair_device", "unretire_shared_key",
@@ -1466,8 +1524,12 @@ MUST_ASK = frozenset({
     "devices_cleanup",
     "app_build_android", "app_install_android",
     "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
-    "cloud_review",
-    "read_web_page", "read_web_pages",
+    "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
+    "read_web_page", "read_web_pages", "web_archive",
+    # One outside skill download (jarvis_skill_import.py, 2026-12-19): the
+    # module refuses any tier but "ask", so a card for it is always ONE card.
+    "skill_market_fetch",
+    "update_ollama",
     # The owner's uncensored opt-ins (2026-10-10, Decision 5): each module's
     # request() refuses a tier other than "ask" outright (503, no card), the
     # same shape phone_notifications_read already has.
@@ -1599,6 +1661,10 @@ GROUPS = (
                               # is in MUST_ASK and HARD_LIMITS as well.
                               "schedule_action"]),
     ("Your smart home", ["fixed:lights", "home_control"]),
+    # Trust levels for phone control (2026-12-12): the two kinds of harmless
+    # phone step the owner chose to run without a card, each its own switch.
+    ("Your phone", ["phone_everyday", "phone_screen_read"]),
+    ("Your PC", ["computer_read_named"]),
     # Projects (the owner's decision of 2026-09-28; jarvis_projects.py). Its
     # two cards are change_own_config cards, decided in the code; these rows
     # say so in plain words (the Projects feature audit, 2026-09-28).
@@ -1640,6 +1706,9 @@ GROUPS = (
                       # the actions, and the two TOOLS are switched in "Safety
                       # and sharing" below.
                       "grant_web_search_conversation", "revoke_web_search_grant",
+                      # The plan card for one job, and trusted mode's opening
+                      # card (2026-12-23; jarvis_trusted.py).
+                      "github_plan", "github_trusted_mode",
                       "web_search_enable", "web_research", "research_authenticated",
                       # The price and flight radar's ONE switch (jarvis_price_radar.py,
                       # 2026-11-27). A card can name it, so the page names it
@@ -1655,16 +1724,32 @@ GROUPS = (
                       "office_create_file",
                       # A recording into a NEW transcript file (jarvis_transcripts.py, 2026-12-12).
                       "recording_transcript_write",
+                      # Naming a transcript's speakers (jarvis_transcripts.py step 3, 2026-12-12).
+                      "transcript_speaker_names",
+                      # Making a clean copy of a transcript (jarvis_transcripts.py step 4, 2026-12-12).
+                      "transcript_clean_write",
+                      # Making a Word draft of a book from transcripts (jarvis_transcripts.py step 5, 2026-12-12).
+                      "family_book_write",
                       # Locking or unlocking a private file (jarvis_lock_card.py, 2026-12-11).
                       "lock_private_file",
                       # Undoing a tool update (jarvis_tool_updates.py, 2026-12-13).
                       "tool_update_undo",
-                      "control_browser", "browser_form_submit", "obscura_enable",
+                      "control_browser", "browser_form_submit", "use_site_login",
+                      "browser_pay_saved_card",
+                      "obscura_enable",
                       "post_to_external_service",
                       "open_public_tunnel",
-                      "news_read", "page_read", "read_web_page", "read_web_pages", "job_page_read",
+                      "news_read", "page_read", "read_web_page", "read_web_pages", "web_archive",
+                      "job_page_read",
                       # Deep research (jarvis_deep_research.py, 2026-12-12): two cards per report.
                       "deep_research_search", "deep_research_read",
+                      # Overnight research (jarvis_overnight.py, 2026-12-15): ONE card
+                      # names tonight's question; the search runs after it is approved.
+                      "overnight_research",
+                      # Mini agents (jarvis_helpers.py): two questions per job at most (2026-12-24).
+                      "helpers_start", "helpers_start_web", "helpers_read",
+                      # Booking and buying (jarvis_payments.py, 2026-12-12): one card each, always.
+                      "payments_enable", "purchase_page_read", "purchase_approve",
                       # The product check (jarvis_product_check.py, 2026-11-04):
                       # ONE PC-only card per Amazon product page, read once in
                       # the owner's own signed-in browser. A card can name it, so
@@ -1717,7 +1802,12 @@ GROUPS = (
                       "github_search_run", "github_search_run_authenticated",
                       "review_changes", "check_records",
                       "support_chat", "support_offer", "youtube_captions_read", "quiz_cloud_grade",
-                      "cloud_review",
+                      "cloud_review", "live_cloud_voice", "live_cloud_tool_result",
+                      # One outside skill download (jarvis_skill_import.py,
+                      # 2026-12-19): a card names it, so this page lists it.
+                      "skill_market_fetch",
+                      # Replacing Ollama (jarvis_ollama_update.py, 2026-12-21).
+                      "update_ollama",
                       # The hand-off's own setting (jarvis_handoff_mode.py, the owner's
                       # decision of 2026-10-08): keeping the live picture of one of the
                       # owner's own browser windows on offer for 15 minutes instead of
@@ -1745,13 +1835,14 @@ GROUPS = (
                                 "run_plan", "fixed:plugin_start", "fixed:plugin_use",
                                 "delete_file", "spend_money", "power_manage",
                                 "docker_service_start", "docker_service_stop",
+                                "docker_autostart_on",
                                 "app_merge_change", "pair_device", "unretire_shared_key",
                                 "register_approval_key",
                                 # Cleaning up the device list (Gemini's ruling
                                 # 5.6, 2026-11-21): the owner starts it with
                                 # the button in Settings, Devices; it always
                                 # asks, and the card lists the rows that go.
-                                "devices_cleanup",
+                                "devices_cleanup", "remove_model",
                                 # The app builder's last two steps (2026-10-30):
                                 # ONE card each, on this PC only, and the card
                                 # carries the exact command it will run.
@@ -1798,7 +1889,7 @@ GROUPS = (
                                 # so the page says "Always asks" honestly.
                                 "convert_images"]),
     ("AI models and graphics cards", ["browse_model_catalog", "download_model",
-                                      "switch_model", "rollback_model", "models_create", "model_compare_run",
+                                      "switch_model", "rollback_model", "models_create", "model_compare_run", "model_test_run",
                                       # The owner's uncensored opt-ins (2026-10-10,
                                       # Decision 5; jarvis_optin_models.py, JARVIS-API
                                       # section 125). Both sit here with the other model
@@ -1811,7 +1902,11 @@ GROUPS = (
                                       "second_card_enable", "second_card_browser_enable",
                                       "second_card_combined_enable", "second_card_third_assign",
                                       "chat_card_pin",
-                                      "screen_picture_enable", "big_model_enable"]),
+                                      "screen_picture_enable", "big_model_enable",
+                                      # Screen history (jarvis_screen_history.py, 2026-12-12):
+                                      # OFF by default; ON is ONE card, the module refuses any
+                                      # tier but "ask"; off, pause and delete need no card.
+                                      "screen_history_on"]),
     # Atlas Live (the owner's decision of 2026-09-28; jarvis_live.py): the
     # page promises every action, and starting Live is one (the review of
     # 2026-09-28). Decided in the code: no card, ever.
@@ -1823,7 +1918,7 @@ GROUPS = (
     ("Atlas's own settings, memory and voice", [
         "change_own_config", "stop_asking_before_every_web_search", "learning_enable",
         "learning_auto_enable", "learning_sensitive_enable",
-        "learning_paraphrase_enable", "history_enable",
+        "learning_paraphrase_enable", "learning_suggestions_enable", "history_enable",
         "memory_manage", "memory_forget_range", "conversation_clear",
         # Clearing old chats by date (jarvis_history_purge.py, 2026-11-04): it
         # deletes the chats in a range from this PC and erases the words of the
@@ -2231,18 +2326,29 @@ def _row(action: str, *, here: bool) -> dict:
     return row
 
 
+def _offline_status() -> Optional[dict]:
+    """Offline mode as the apps show it, or None on an older PC."""
+    try:
+        import jarvis_offline
+    except Exception:
+        return None
+    return jarvis_offline.status()
+
+
 def view(*, here: bool = False) -> dict:
     """GET /api/asks_first. `here`: the request comes from this PC, so the
     page may offer loosening."""
     groups, seen = [], set()
     for title, ids in GROUPS:
-        rows = [_row(a, here=here) for a in ids]
+        rows = [_with_rule(_row(a, here=here)) for a in ids]
         seen.update(ids)
         groups.append({"title": title, "rows": rows})
-    extra = sorted(a for a in _file_tiers() if a not in seen and a not in OLDER_NAMES)
+    # The browser choice has its own block ("browser" below), never a row.
+    extra = sorted(a for a in _file_tiers() if a not in seen and a not in OLDER_NAMES
+                   and a not in (BROWSER_ACTION, APP_NOTES_ACTION))
     if extra:
         # A line in the owner's file that no group names: shown, never hidden.
-        groups[-1]["rows"].extend(_row(a, here=here) for a in extra)
+        groups[-1]["rows"].extend(_with_rule(_row(a, here=here)) for a in extra)
     # What needs a second yes or Windows Hello, under the row it applies to
     # (jarvis_approval_policy.py, the owner's ask of 2026-11-05). Read-only:
     # both apps draw the row's own note field, so this reaches the desktop's
@@ -2262,7 +2368,11 @@ def view(*, here: bool = False) -> dict:
             "waiting": ({"action": pending["action"], "title": _title(pending["action"]),
                          "said": WAITING} if pending else None),
             "last": last, "lights": lights_status(), "tools": tools_status(here=here),
-            "lockdown": lockdown_status(here=here)}
+            "lockdown": lockdown_status(here=here), "offline": _offline_status(),
+            # Trusted mode's bar, in both apps (jarvis_trusted.status).
+            "trusted": _trusted_status(),
+            "browser": browser_status(here=here),
+            "app_notes": app_notes_status(here=here), "rules": rules_words()}
 
 
 # ---------------------------------------------------------------------------
@@ -2514,7 +2624,8 @@ def _from_this_pc(peer, local) -> bool:
         return False
 
 
-def _finish(pid: str, action: str, outcome: str, why: str = "") -> None:
+def _finish(pid: str, action: str, outcome: str, why: str = "",
+            words: Optional[dict] = None) -> None:
     with _L_LOCK:
         if _L_STATE["pending"].get("id") == pid:
             _L_STATE["pending"].clear()
@@ -2523,7 +2634,7 @@ def _finish(pid: str, action: str, outcome: str, why: str = "") -> None:
             return
         _L_STATE["last"].clear()
         _L_STATE["last"].update(outcome=outcome, action=action, why=why, at=time.time(),
-                                message=LOOSEN_LAST_WORDS.get(outcome, ""))
+                                message=(words or LOOSEN_LAST_WORDS).get(outcome, ""))
     _audit("asks_first.loosen.card", {"action": action, "outcome": outcome})
 
 
@@ -2587,10 +2698,27 @@ def request_tier(body, *, peer=None, local=None, gate: Optional[Callable] = None
     write = write or (lambda a, t: set_tier(a, t))
     armed = armed or _owner_check_armed
     classified = classified or _classified
+    if isinstance(body, dict) and "choice" in body:
+        # "Allow, ask or block" (2026-12-19): the same route, one more word.
+        return request_choice(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
+                              spawn=spawn, write=write, armed=armed, classified=classified,
+                              here=here)
+    if isinstance(body, dict) and body.get("action") == BROWSER_ACTION:
+        return request_browser(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
+                               spawn=spawn, armed=armed, here=here, write=write)
+    if isinstance(body, dict) and body.get("action") == APP_NOTES_ACTION:
+        return request_app_notes(body, peer=peer, local=local, gate=gate, tier_of=tier_of,
+                                 spawn=spawn, armed=armed, here=here)
     if not isinstance(body, dict) or not isinstance(body.get("ask"), bool) \
             or not isinstance(body.get("action"), str):
         return 400, {"ok": False, "error": 'need {"action": "<name>", "ask": true|false}'}
     action, ask = body["action"], body["ask"]
+    if action == "offline":
+        # Offline mode (2026-12-22, jarvis_offline.py): on at once, off with
+        # one card. Its own module keeps the setting and the block.
+        import jarvis_offline
+        jarvis_offline.install()
+        return jarvis_offline.request(ask, gate=gate, tier_of=tier_of, spawn=spawn)
     if action == LOCKDOWN:
         return request_lockdown(ask, peer=peer, local=local, gate=gate, tier_of=tier_of,
                                 spawn=spawn, armed=armed, here=here)
@@ -2682,16 +2810,10 @@ def _here(here: Optional[bool], peer, local) -> bool:
 # ---------------------------------------------------------------------------
 
 TOOLS_LABEL = "Let the AI use this"
-TOOLS_DETAIL = ("Whether the AI model is offered each ability at all - a separate thing "
-               "from whether it asks you first, above. Since 2026-11-04 EVERY ability "
-               "the AI can be offered has a switch here, the raw and everyday ones "
-               "included; a few are not switches because their own switch decides them, "
-               "and the page names those. Turning one on shows ONE approval card that "
-               "names that one ability: approve it on the PC with Windows Hello, or on "
-               "your phone with its own fingerprint or PIN. Turning it off is instant, "
-               "from either app. One master switch, \"Offer GitHub tools to the AI "
-               "model\", turns all twenty tools of that group - the GitHub tools and both "
-               "local review gates - on or off together; its own card says so, and every tool.")
+TOOLS_DETAIL = ("Which abilities the AI can use at all. This is separate from asking first, "
+                "above. Turning one on needs an approval card (Windows Hello, or your phone's "
+                "fingerprint). Turning it off is instant. \"Offer GitHub tools to the "
+                "AI model\" turns all twenty of them on or off together.")
 TOOLS_PC_ONLY = ("Offering a tool to the AI model can only be turned on from the PC (Settings, "
                  "What asks first). It takes one approval card - approve it on the PC with "
                  "Windows Hello, or on your phone with its own fingerprint or PIN.")
@@ -2723,6 +2845,10 @@ NO_SWITCH_NOTE = {
         "= true in jarvis-framework.toml. That line is what offers this tool, "
         "so a line in [tools].enabled would change nothing. Nothing was changed "
         "here."),
+    "github_plan": (
+        "This one rides with the GitHub tools that can change something: when one "
+        "of them is offered, the AI is offered this too, so it can ask for a whole "
+        "job on one card. It has no switch of its own, so nothing was changed here."),
     "approve_web_search_for_conversation": (
         "This one rides with Web search: with Web search offered, the AI is "
         "offered this too, and without it this tool could not search anyway. It "
@@ -4356,7 +4482,12 @@ LOCKDOWN_ACTIONS = frozenset({
     # sending, saving and tidying email
     "send_email", "draft_email", "tidy_inbox",
     # an address the owner typed, and GitHub watches
-    "news_read", "page_read", "read_web_page", "read_web_pages", "github_read", "youtube_captions_read", "quiz_cloud_grade",
+    "news_read", "page_read", "read_web_page", "read_web_pages", "web_archive", "github_read", "youtube_captions_read", "quiz_cloud_grade",
+    # an outside skill market (jarvis_skill_import.py, 2026-12-19): a download
+    # reaches clawhub.ai or GitHub, so Lockdown stops it
+    "skill_market_fetch",
+    # the official Ollama installer from GitHub (2026-12-21)
+    "update_ollama",
     # your own GitHub, on demand (2026-11-03): all four leave this PC through
     # api.github.com with the owner's token. They ship as "ask", so Lockdown
     # changes nothing today - they are here so that a line loosened to
@@ -4387,13 +4518,9 @@ LOCKDOWN_ACTIONS = frozenset({
 _LOCKDOWN_PREFIXES = ("mcp__",)
 
 LOCKDOWN_LABEL = "Lockdown"
-LOCKDOWN_DETAIL = ("One tap makes every way out of this PC ask you first, or stop: web search "
-                   "and research, sending or saving email, reading your calendar, email and "
-                   "Home Assistant, your smart home, news feeds and \"tell me when\" watches, "
-                   "plug-in programs, cloud AI models, chatbot conversations, the online "
-                   "weather behind the animal and checking for tool updates. Turning "
-                   "it on is instant, from either app. Turning it off is on the PC only, with "
-                   "an approval card and Windows Hello.")
+LOCKDOWN_DETAIL = ("One tap stops anything leaving your PC without asking: web, email, calendar, "
+                   "smart home, news, cloud AI, chatbots, online weather and the rest. Turning it off needs an approval "
+                   "card and Windows Hello on the PC.")
 LOCKDOWN_ON_SAYS = ("Lockdown is on: everything that would leave this PC asks you first, and "
                     "anything that runs by itself (\"tell me when\", news, the briefing's "
                     "calendar and email, chatbot conversations, the online weather) has "
@@ -4490,6 +4617,14 @@ def lockdown_setting() -> dict:
         _K_CACHE["key"] = key
         _K_CACHE["value"] = dict(value)
     return value
+
+
+def _trusted_status() -> dict:
+    try:
+        import jarvis_trusted
+        return jarvis_trusted.status()
+    except Exception:                                   # noqa: BLE001
+        return {"on": False, "line": "", "ended": "", "ended_at": ""}
 
 
 def lockdown_on() -> bool:
@@ -4679,6 +4814,7 @@ def request_lockdown(on, *, peer=None, local=None, gate: Optional[Callable] = No
                 return 500, {"ok": False,
                              "error": f"could not turn Lockdown on ({type(exc).__name__})"}
         _audit("asks_first.lockdown", {"on": True})
+        _reset_browser_for_lockdown()
         _publish_lockdown(True)
         _stop_running_ways_out()
         return 200, {"ok": True, "changed": True, "message": LOCKDOWN_DONE,
@@ -4716,8 +4852,1013 @@ def request_lockdown(on, *, peer=None, local=None, gate: Optional[Callable] = No
 
 
 # ---------------------------------------------------------------------------
+# BROWSER TRUST: reading a site you named without a card (the owner's trust
+# levels, 2026-12-12: "Build all of them with options and pros and cons
+# clearly listed"). Three choices, each with its pros and cons on the page:
+#
+#   "ask"  - Always ask (the default). Every browser plan shows a card. The
+#            settings-file line below is ignored, whatever it says.
+#   "app"  - Switched on in the app: ONE approval card (Windows Hello on the
+#            PC, or the phone's fingerprint or PIN). Choosing it writes the
+#            line below as "auto".
+#   "file" - Only while your settings file says so: the app never writes the
+#            line; you add `browser_read_named = "auto"` under
+#            [autonomy.tiers] in jarvis-framework.toml yourself, and taking it
+#            out (or choosing "Always ask") puts the card back.
+#
+# Even when it is on, only a plan that READS a site the owner named in their
+# own words, in a turn nothing from outside shaped, skips the card
+# (jarvis_browser_control.read_named_problem says exactly which). Clicking,
+# typing, forms, signing in, other sites and every bank, password manager,
+# webmail and health site still ask or stay refused.
+#
+#   * Moving to "ask" is at once, from either app, by chat or by voice, and it
+#     also writes the line back to "ask".
+#   * Moving to "app" or "file" loosens: ONE card of LOOSEN_ACTION, always
+#     checked (Windows Hello on the PC, or the phone's own signed fingerprint
+#     or PIN), asked for from either app (the owner's pick, 2026-12-20, in line
+#     with the 2026-12-13 "a phone may loosen with one card" change), and
+#     refused while Lockdown is on.
+#   * Turning Lockdown on RESETS it: the choice goes back to "ask" and the line
+#     is written back to "ask", so turning Lockdown off later does not bring
+#     it back by itself.
+#   * Kept in browser_trust.json in the Atlas settings folder:
+#     {"mode": "ask"|"app"|"file", "changed": epoch}. No file: "ask". A
+#     damaged file: "ask", and the page says why.
+# The choice travels on POST /api/asks_first/tier as
+# {"action": "browser_read_named", "mode": "<choice>"} - the route every
+# switch on this page already uses, so no new route is added.
+# ---------------------------------------------------------------------------
+
+BROWSER_ACTION = "browser_read_named"
+BROWSER_MODES = ("ask", "app", "file")
+BROWSER_LINE = 'browser_read_named = "auto"'
+BROWSER_LABEL = "Reading a website you named"
+BROWSER_DETAIL = ("Whether Atlas may open and read a website you named yourself - "
+                  "\"read the BBC's front page\" - without a card. Only reading: clicking, "
+                  "typing, forms and signing in always ask, and banks, password managers, "
+                  "email and health sites stay refused at every choice. After Atlas reads a "
+                  "page, the next step in that conversation asks again.")
+BROWSER_CHOICES = (
+    {"id": "ask", "label": "Always ask (recommended)",
+     "pros": "You see every website Atlas opens before it opens it. Nothing to set up.",
+     "cons": "One card each time, even for a page you just named."},
+    {"id": "app", "label": "Let me switch it on in the app",
+     "pros": "No card to read a site you named. Switched on with one approval card "
+             "(your phone's fingerprint or PIN, or Windows Hello on the PC); switching "
+             "back is instant from either app.",
+     "cons": "Atlas chooses the exact page on that site, and a page you never saw can "
+             "carry words meant to steer it (the next step then asks again)."},
+    {"id": "file", "label": "Only while my settings file says so",
+     "pros": "Two locks: one approval card, and then a line you add on the PC "
+             "to your settings file by hand. Nothing in an app or a chat can add the line.",
+     "cons": "Fiddly: you edit a text file on the PC. The same page risk as the choice "
+             "above once the line is there."},
+)
+BROWSER_WAITING = ("Waiting for your yes on the approval card: your phone's fingerprint or "
+                   "PIN, or Windows Hello on the PC.")
+#: Shown instead of the looser choices while they cannot be asked for (Lockdown).
+BROWSER_LOCKED = ("Lockdown is on, so Atlas can only ask before reading a website. Turn "
+                  "Lockdown off first to choose one of the other two.")
+#: What the looser choices take, said beside them on the phone.
+BROWSER_CARD = ("The other two choices take one approval card: approve it on your phone with "
+                "your fingerprint or PIN, or on the PC with Windows Hello. \"Always ask\" "
+                "works at once, from either app.")
+BROWSER_BAD = 'need {"action": "browser_read_named", "mode": "ask"|"app"|"file"}'
+BROWSER_FILE_SAYS = ("Add this line under [autonomy.tiers] in jarvis-framework.toml on the PC: "
+                     + BROWSER_LINE + ". Taking it out puts the card back.")
+BROWSER_LAST_WORDS = {
+    "chosen": "You approved the card, so the new choice is on.",
+    "denied": "The card was turned down, so nothing changed.",
+    "timed_out": "Nobody answered the card in time, so nothing changed.",
+    "refused": "Your PC's settings do not let this be approved, so nothing changed.",
+    "withdrawn": "You chose \"Always ask\" while the card waited, so approving it changed "
+                 "nothing.",
+    "failed": "It was approved, but the settings could not be saved, so nothing changed.",
+}
+_BROWSER_DAMAGED = ("the file that holds this choice is damaged, so Atlas always asks before "
+                    "opening a website")
+
+_B_LOCK = threading.Lock()
+_B_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}, "latest": {}}
+_B_SWITCH = threading.Lock()
+
+
+def browser_trust_path() -> Path:
+    """browser_trust.json in the Atlas settings folder (its own file, so the
+    lights setting's writer never wipes it)."""
+    return _config_dir() / "browser_trust.json"
+
+
+def browser_setting() -> dict:
+    """{"mode", "why"}. No file: "ask". Unreadable or damaged: "ask", and
+    `why` says so."""
+    try:
+        raw = browser_trust_path().read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return {"mode": "ask", "why": ""}
+    except OSError:
+        return {"mode": "ask", "why": _BROWSER_DAMAGED}
+    try:
+        doc = json.loads(raw)
+        mode = doc.get("mode") if isinstance(doc, dict) else None
+    except Exception:
+        mode = None
+    if mode not in BROWSER_MODES:
+        return {"mode": "ask", "why": _BROWSER_DAMAGED}
+    return {"mode": mode, "why": ""}
+
+
+def set_browser_mode(mode: str) -> dict:
+    if mode not in BROWSER_MODES:
+        raise ValueError(mode)
+    with _S_LOCK:
+        p = browser_trust_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps({"mode": mode, "changed": time.time()}), encoding="utf-8")
+        os.replace(tmp, p)
+    return dict(browser_setting(), ok=True)
+
+
+def browser_reads_without_card(*, tier_of: Optional[Callable[[str], str]] = None) -> bool:
+    """What jarvis_agent.py asks before a browser plan goes to the gate: has
+    the owner chosen to let a read of a named site skip its card? Fails to
+    False (a card) on any doubt, and always while Lockdown is on."""
+    try:
+        if lockdown_on():
+            return False
+        if browser_setting()["mode"] == "ask":
+            return False
+        return (tier_of or _tier)(BROWSER_ACTION) in ("auto", "notify")
+    except Exception:
+        return False
+
+
+def browser_status(*, here: bool = False) -> dict:
+    """The choice as both apps show it."""
+    st = browser_setting()
+    with _B_LOCK:
+        pending = dict(_B_STATE["pending"])
+        last = dict(_B_STATE["last"]) or None
+    try:
+        line = _file_tier(BROWSER_ACTION)
+    except Exception:
+        line = "ask"
+    return {"mode": st["mode"], "why": st["why"], "label": BROWSER_LABEL,
+            "detail": BROWSER_DETAIL, "choices": [dict(c) for c in BROWSER_CHOICES],
+            "on": browser_reads_without_card(), "file_says": line,
+            "file_line": BROWSER_LINE, "file_help": BROWSER_FILE_SAYS,
+            "waiting": ({"mode": pending["mode"], "said": BROWSER_WAITING}
+                        if pending else None),
+            "last": last, "can_loosen": _can_ask_looser()}
+
+
+def _browser_finish(pid: str, mode: str, outcome: str, why: str = "") -> None:
+    with _B_LOCK:
+        if _B_STATE["pending"].get("id") == pid:
+            _B_STATE["pending"].clear()
+        _B_STATE["withdrawn"].discard(pid)
+        if _B_STATE["latest"].get("id") not in (None, pid):
+            return
+        _B_STATE["last"].clear()
+        _B_STATE["last"].update(outcome=outcome, mode=mode, why=why, at=time.time(),
+                                message=BROWSER_LAST_WORDS.get(outcome, ""))
+    _audit("asks_first.browser.card", {"mode": mode, "outcome": outcome})
+
+
+def _browser_card(mode: str) -> str:
+    choice = next(c for c in BROWSER_CHOICES if c["id"] == mode)
+    lines = [f"Change \"{BROWSER_LABEL}\" to: {choice['label']}", "",
+             BROWSER_DETAIL, "", f"Good: {choice['pros']}", f"Watch out: {choice['cons']}"]
+    if mode == "file":
+        lines += ["", BROWSER_FILE_SAYS]
+    lines += ["", "\"Always ask\" puts the card back at once, from either app. Turning "
+                  "Lockdown on also puts it back."]
+    return "\n".join(lines)
+
+
+def _browser_decide(pid: str, mode: str, gate: Callable, tier_of: Callable,
+                    apply: Callable[[str], dict], write: Callable) -> None:
+    card = _browser_card(mode)
+    detail = {"text": card, "what": "read a website you named without a card",
+              "setting": BROWSER_ACTION, "to": mode, "leaves_this_pc": False}
+    try:
+        v = gate(LOOSEN_ACTION, detail, card)
+    except Exception as exc:
+        return _browser_finish(pid, mode, "refused",
+                               f"the approval gate failed ({type(exc).__name__})")
+    vtier = getattr(v, "tier", "unknown")
+    outcome = getattr(v, "outcome", None)
+    if vtier != "ask" or tier_of(LOOSEN_ACTION) != "ask":
+        return _browser_finish(pid, mode, "refused", f"the gate answered at tier {vtier!r}, "
+                                                     f"which is not a person saying yes")
+    if not _person_said_yes(v):
+        if outcome in ("denied", "timed_out"):
+            return _browser_finish(pid, mode, outcome)
+        return _browser_finish(pid, mode, "refused", str(getattr(v, "reason", "refused"))[:200])
+    with _B_SWITCH:
+        with _B_LOCK:
+            withdrawn = pid in _B_STATE["withdrawn"]
+        if withdrawn:
+            return _browser_finish(pid, mode, "withdrawn")
+        if lockdown_on():
+            return _browser_finish(pid, mode, "refused", LOCKDOWN_NO_LOOSEN)
+        try:
+            if mode == "app":
+                write(BROWSER_ACTION, "auto")
+            out = apply(mode) or {}
+        except Exception as exc:
+            return _browser_finish(pid, mode, "failed", str(exc)[:200] or type(exc).__name__)
+        if out.get("mode") != mode:
+            return _browser_finish(pid, mode, "failed", str(out.get("why") or ""))
+    _audit("asks_first.browser", {"mode": mode, "how": "loosened"})
+    _browser_finish(pid, mode, "chosen")
+
+
+def _browser_back_to_ask(write: Callable, apply: Callable[[str], dict]) -> None:
+    """Choice "ask", and the line written back to "ask" when it is looser. The
+    line is tightened only when the file has it: an absent line already asks."""
+    apply("ask")
+    try:
+        if _file_tier(BROWSER_ACTION) in ("auto", "notify"):
+            write(BROWSER_ACTION, "ask")
+    except TierFileError:
+        raise
+    except Exception:
+        pass
+
+
+def request_browser(body, *, peer=None, local=None, gate: Optional[Callable] = None,
+                    tier_of: Optional[Callable[[str], str]] = None,
+                    spawn: Optional[Callable] = None,
+                    apply: Optional[Callable[[str], dict]] = None,
+                    write: Optional[Callable] = None,
+                    armed: Optional[Callable[[], bool]] = None,
+                    here: Optional[bool] = None) -> tuple:
+    """POST /api/asks_first/tier {"action": "browser_read_named", "mode"}.
+    Also takes {"ask": true} (the page's own "Ask me first") as "ask".
+    (code, body)."""
+    gate = gate or _gate
+    tier_of = tier_of or _tier
+    spawn = spawn or _spawn
+    apply = apply or set_browser_mode
+    write = write or (lambda a, t: set_tier(a, t))
+    armed = armed or _owner_check_armed
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "error": BROWSER_BAD}
+    mode = body.get("mode")
+    if mode is None and body.get("ask") is True:
+        mode = "ask"
+    if mode not in BROWSER_MODES:
+        return 400, {"ok": False, "error": BROWSER_BAD}
+    is_here = _here(here, peer, local)
+    if mode == "ask":
+        # Stricter: at once, never a card, from anywhere.
+        with _B_SWITCH:
+            with _B_LOCK:
+                p = _B_STATE["pending"]
+                if p:
+                    _B_STATE["withdrawn"].add(p["id"])
+                    p.clear()
+            was = browser_setting()["mode"]
+            try:
+                _browser_back_to_ask(write, apply)
+            except TierFileError as exc:
+                return 409, {"ok": False, "error": str(exc) + "."}
+            except Exception as exc:
+                return 500, {"ok": False, "error": f"could not save it ({type(exc).__name__})"}
+        _audit("asks_first.browser", {"mode": "ask", "how": "stricter"})
+        return 200, {"ok": True, "changed": was != "ask",
+                     "browser": browser_status(here=is_here),
+                     "message": "Done - Atlas asks before opening any website."}
+    if lockdown_on():
+        return 409, {"ok": False, "error": LOCKDOWN_NO_LOOSEN, "lockdown": True}
+    if browser_setting()["mode"] == mode and (mode == "file" or browser_reads_without_card(
+            tier_of=tier_of)):
+        return 200, {"ok": True, "changed": False, "browser": browser_status(here=is_here),
+                     "message": "That is already the choice."}
+    if not armed():
+        return 503, {"ok": False, "error": NO_OWNER_CHECK}
+    t = tier_of(LOOSEN_ACTION)
+    if t != "ask":
+        return 503, {"ok": False, "error": (
+            f"{LOOSEN_ACTION} is tier {t!r} in jarvis-framework.toml; this choice needs a "
+            f"person to say yes, so it must be 'ask'")}
+    with _B_LOCK:
+        if _B_STATE["pending"]:
+            return 409, {"ok": False, "error": "A card for this choice is already waiting - "
+                                               "answer it first."}
+        pid = uuid.uuid4().hex
+        _B_STATE["pending"].update(id=pid, mode=mode, since=time.time())
+        _B_STATE["latest"]["id"] = pid
+    try:
+        spawn(lambda: _browser_decide(pid, mode, gate, tier_of, apply, write))
+    except Exception:
+        with _B_LOCK:
+            _B_STATE["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, {"ok": True, "waiting": True, "browser": browser_status(here=is_here),
+                 "message": _loosen_waiting(is_here)}
+
+
+def _reset_browser_for_lockdown() -> None:
+    """Lockdown ON resets the browser choice (see BROWSER TRUST above). Best
+    effort: browser_reads_without_card() is False under Lockdown anyway."""
+    with _B_SWITCH:
+        with _B_LOCK:
+            p = _B_STATE["pending"]
+            if p:
+                _B_STATE["withdrawn"].add(p["id"])
+                p.clear()
+        try:
+            if browser_setting()["mode"] != "ask" or _file_tier(BROWSER_ACTION) != "ask":
+                _browser_back_to_ask(lambda a, t: set_tier(a, t), set_browser_mode)
+                _audit("asks_first.browser", {"mode": "ask", "how": "lockdown"})
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------------------
+# APP NOTES: remembering how to use an app (the owner's app-learning picks,
+# 2026-12-12: "offer to save what it learned, one card each time (my pick),
+# save it automatically with a Forget button, or don't remember"). Three
+# choices on this page, each with its pros and cons:
+#
+#   "offer" - the default. Each note Atlas wants to keep is ONE approval card.
+#   "auto"  - saved with no card, each listed here with a Forget. Choosing it
+#             is ONE always-checked card of LOOSEN_ACTION (Windows Hello on
+#             the PC, or the phone's own signed fingerprint or PIN; either app
+#             may ask, 2026-12-20), because these notes come from what Atlas
+#             SAW on a screen - the one exception to "learn only from the
+#             owner's own words".
+#   "off"   - nothing is saved, and saved notes are not shown to the model.
+#
+# "offer" and "off" are at once from either app, by chat or by voice. A Forget
+# is at once from anywhere. Kept in app_notes_choice.json; the notes themselves
+# are jarvis_phone_apps' (app_notes.json). Same route as every switch here:
+# POST /api/asks_first/tier {"action": "app_notes", "mode"} or {"forget": id}.
+# ---------------------------------------------------------------------------
+
+APP_NOTES_ACTION = "app_notes"
+APP_NOTES_MODES = ("offer", "auto", "off")
+APP_NOTES_LABEL = "Remembering how to use an app"
+APP_NOTES_DETAIL = ("When Atlas works out how to use an app on your phone - where its search "
+                    "is, which tab holds your albums - it can keep a short note for next time. "
+                    "Only apps on your phone's app list, never an address, code or password, "
+                    "and every saved note is listed below with a Forget.")
+APP_NOTES_CHOICES = (
+    {"id": "offer", "label": "Offer to save, one card each time (recommended)",
+     "pros": "You read every note before it is kept, so nothing odd slips in.",
+     "cons": "One more card after Atlas learns something about an app."},
+    {"id": "auto", "label": "Save automatically, with a Forget button",
+     "pros": "No cards: Atlas gets better at your apps on its own. Switched on with one "
+             "approval card: your phone's fingerprint or PIN, or Windows Hello on the PC.",
+     "cons": "These notes come from what Atlas saw on a screen, not from your own words, "
+             "so an app or page could plant a misleading one. It is the one exception to "
+             "\"learn only from what you say\". Look over the list now and then."},
+    {"id": "off", "label": "Don't remember",
+     "pros": "Nothing about your apps is kept, and saved notes are not used.",
+     "cons": "Atlas works each app out from scratch every time."},
+)
+#: Shown instead of "auto" while it cannot be asked for (Lockdown).
+APP_NOTES_LOCKED = ("Lockdown is on, so Atlas cannot save app notes by itself. Turn Lockdown "
+                    "off first to choose that.")
+#: What "auto" takes, said beside it on the phone.
+APP_NOTES_CARD = ("Saving automatically takes one approval card: approve it on your phone with "
+                  "your fingerprint or PIN, or on the PC with Windows Hello. The other two "
+                  "choices work at once, from either app.")
+APP_NOTES_BAD = 'need {"action": "app_notes", "mode": "offer"|"auto"|"off"} or {"forget": id}'
+APP_NOTES_WAITING = ("Waiting for your yes on the approval card: your phone's fingerprint or "
+                     "PIN, or Windows Hello on the PC.")
+_APP_NOTES_DAMAGED = ("the file that holds this choice is damaged, so Atlas offers each note "
+                      "on a card")
+
+_N_LOCK = threading.Lock()
+_N_STATE: dict = {"pending": {}, "withdrawn": set(), "last": {}}
+
+
+def app_notes_choice_path() -> Path:
+    return _config_dir() / "app_notes_choice.json"
+
+
+def app_notes_setting() -> dict:
+    """{"mode", "why"}. No file: "offer". Damaged: "offer", and why."""
+    try:
+        doc = json.loads(app_notes_choice_path().read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"mode": "offer", "why": ""}
+    except Exception:
+        return {"mode": "offer", "why": _APP_NOTES_DAMAGED}
+    mode = doc.get("mode") if isinstance(doc, dict) else None
+    if mode not in APP_NOTES_MODES:
+        return {"mode": "offer", "why": _APP_NOTES_DAMAGED}
+    return {"mode": mode, "why": ""}
+
+
+def app_notes_mode() -> str:
+    """"offer", "auto" or "off" - what the agent asks before saving a note."""
+    try:
+        return app_notes_setting()["mode"]
+    except Exception:
+        return "offer"
+
+
+def set_app_notes_mode(mode: str) -> dict:
+    if mode not in APP_NOTES_MODES:
+        raise ValueError(mode)
+    with _S_LOCK:
+        p = app_notes_choice_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps({"mode": mode, "changed": time.time()}), encoding="utf-8")
+        os.replace(tmp, p)
+    return dict(app_notes_setting(), ok=True)
+
+
+def app_notes_status(*, here: bool = False) -> dict:
+    st = app_notes_setting()
+    try:
+        import jarvis_phone_apps as PA
+        notes = [{"id": r["id"], "app": r["app"], "text": r["text"], "how": r["how"]}
+                 for r in PA.read_notes()]
+    except Exception:
+        notes = []
+    with _N_LOCK:
+        pending = dict(_N_STATE["pending"])
+        last = dict(_N_STATE["last"]) or None
+    return {"mode": st["mode"], "why": st["why"], "label": APP_NOTES_LABEL,
+            "detail": APP_NOTES_DETAIL, "choices": [dict(c) for c in APP_NOTES_CHOICES],
+            "notes": notes,
+            "waiting": ({"mode": pending["mode"], "said": APP_NOTES_WAITING}
+                        if pending else None),
+            "last": last, "can_loosen": _can_ask_looser()}
+
+
+def _app_notes_finish(pid: str, mode: str, outcome: str, why: str = "") -> None:
+    with _N_LOCK:
+        if _N_STATE["pending"].get("id") == pid:
+            _N_STATE["pending"].clear()
+        _N_STATE["withdrawn"].discard(pid)
+        _N_STATE["last"].clear()
+        _N_STATE["last"].update(outcome=outcome, mode=mode, why=why, at=time.time(),
+                                message=BROWSER_LAST_WORDS.get(outcome, "").replace(
+                                    "\"Always ask\"", "another choice"))
+    _audit("asks_first.app_notes.card", {"mode": mode, "outcome": outcome})
+
+
+def _app_notes_decide(pid: str, mode: str, gate: Callable, tier_of: Callable,
+                      apply: Callable[[str], dict]) -> None:
+    choice = next(c for c in APP_NOTES_CHOICES if c["id"] == mode)
+    card = "\n".join([f"Change \"{APP_NOTES_LABEL}\" to: {choice['label']}", "",
+                      APP_NOTES_DETAIL, "", f"Good: {choice['pros']}",
+                      f"Watch out: {choice['cons']}", "",
+                      "Choosing \"Offer to save\" or \"Don't remember\" puts the cards back "
+                      "at once, from either app."])
+    detail = {"text": card, "what": "save app notes without a card",
+              "setting": APP_NOTES_ACTION, "to": mode, "leaves_this_pc": False}
+    try:
+        v = gate(LOOSEN_ACTION, detail, card)
+    except Exception as exc:
+        return _app_notes_finish(pid, mode, "refused",
+                                 f"the approval gate failed ({type(exc).__name__})")
+    if getattr(v, "tier", "unknown") != "ask" or tier_of(LOOSEN_ACTION) != "ask":
+        return _app_notes_finish(pid, mode, "refused", "not a person saying yes")
+    if not _person_said_yes(v):
+        outcome = getattr(v, "outcome", None)
+        if outcome in ("denied", "timed_out"):
+            return _app_notes_finish(pid, mode, outcome)
+        return _app_notes_finish(pid, mode, "refused",
+                                 str(getattr(v, "reason", "refused"))[:200])
+    with _N_LOCK:
+        withdrawn = pid in _N_STATE["withdrawn"]
+    if withdrawn:
+        return _app_notes_finish(pid, mode, "withdrawn")
+    try:
+        out = apply(mode) or {}
+    except Exception as exc:
+        return _app_notes_finish(pid, mode, "failed", str(exc)[:200] or type(exc).__name__)
+    if out.get("mode") != mode:
+        return _app_notes_finish(pid, mode, "failed", str(out.get("why") or ""))
+    _audit("asks_first.app_notes", {"mode": mode, "how": "loosened"})
+    _app_notes_finish(pid, mode, "chosen")
+
+
+def request_app_notes(body, *, peer=None, local=None, gate: Optional[Callable] = None,
+                      tier_of: Optional[Callable[[str], str]] = None,
+                      spawn: Optional[Callable] = None,
+                      apply: Optional[Callable[[str], dict]] = None,
+                      armed: Optional[Callable[[], bool]] = None,
+                      here: Optional[bool] = None) -> tuple:
+    """POST /api/asks_first/tier {"action": "app_notes", "mode"} or
+    {"action": "app_notes", "forget": "<note id>"}. (code, body)."""
+    gate = gate or _gate
+    tier_of = tier_of or _tier
+    spawn = spawn or _spawn
+    apply = apply or set_app_notes_mode
+    armed = armed or _owner_check_armed
+    if not isinstance(body, dict):
+        return 400, {"ok": False, "error": APP_NOTES_BAD}
+    is_here = _here(here, peer, local)
+    if "forget" in body:
+        note_id = body.get("forget")
+        if not isinstance(note_id, str) or not note_id.strip():
+            return 400, {"ok": False, "error": APP_NOTES_BAD}
+        try:
+            import jarvis_phone_apps as PA
+            gone = PA.forget_note(note_id.strip())
+        except Exception as exc:
+            return 500, {"ok": False, "error": f"could not forget it ({type(exc).__name__})"}
+        return (200, {"ok": True, "changed": gone, "app_notes": app_notes_status(here=is_here),
+                      "message": "Forgotten." if gone else "That note was already gone."})
+    mode = body.get("mode")
+    if mode is None and isinstance(body.get("ask"), bool):
+        mode = "offer" if body["ask"] else "auto"
+    if mode not in APP_NOTES_MODES:
+        return 400, {"ok": False, "error": APP_NOTES_BAD}
+    if mode in ("offer", "off"):
+        with _N_LOCK:
+            p = _N_STATE["pending"]
+            if p:
+                _N_STATE["withdrawn"].add(p["id"])
+                p.clear()
+        was = app_notes_setting()["mode"]
+        try:
+            apply(mode)
+        except Exception as exc:
+            return 500, {"ok": False, "error": f"could not save it ({type(exc).__name__})"}
+        _audit("asks_first.app_notes", {"mode": mode, "how": "stricter"})
+        return 200, {"ok": True, "changed": was != mode,
+                     "app_notes": app_notes_status(here=is_here),
+                     "message": ("Done - Atlas offers each app note on a card." if mode == "offer"
+                                 else "Done - Atlas will not remember how to use your apps.")}
+    if lockdown_on():
+        return 409, {"ok": False, "error": LOCKDOWN_NO_LOOSEN, "lockdown": True}
+    if app_notes_setting()["mode"] == "auto":
+        return 200, {"ok": True, "changed": False, "app_notes": app_notes_status(here=is_here),
+                     "message": "That is already the choice."}
+    if not armed():
+        return 503, {"ok": False, "error": NO_OWNER_CHECK}
+    t = tier_of(LOOSEN_ACTION)
+    if t != "ask":
+        return 503, {"ok": False, "error": (
+            f"{LOOSEN_ACTION} is tier {t!r} in jarvis-framework.toml; this choice needs a "
+            f"person to say yes, so it must be 'ask'")}
+    with _N_LOCK:
+        if _N_STATE["pending"]:
+            return 409, {"ok": False, "error": "A card for this choice is already waiting - "
+                                               "answer it first."}
+        pid = uuid.uuid4().hex
+        _N_STATE["pending"].update(id=pid, mode=mode, since=time.time())
+    try:
+        spawn(lambda: _app_notes_decide(pid, mode, gate, tier_of, apply))
+    except Exception:
+        with _N_LOCK:
+            _N_STATE["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, {"ok": True, "waiting": True, "app_notes": app_notes_status(here=is_here),
+                 "message": _loosen_waiting(is_here)}
+
+
+def _can_ask_looser() -> bool:
+    """`can_loosen` on the browser and app-notes blocks: either app may ask
+    for the looser choice (2026-12-20), except while Lockdown is on."""
+    try:
+        return not lockdown_on()
+    except Exception:                       # noqa: BLE001 - doubt keeps it shut
+        return False
+
+
+def _loosen_waiting(on_pc: bool) -> str:
+    """The waiting line for the browser and app-notes cards, in the words
+    request_tier uses for the same card."""
+    if on_pc:
+        return "Waiting for your approval. Approve the card on this PC - it asks Windows Hello."
+    return "Waiting for your approval. " + PHONE_APPROVES + "."
+
+
+# ---------------------------------------------------------------------------
 # Routes (asks-first.patch hands the request here)
 # ---------------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------------
+# Allow, ask or block - one choice per action, on one screen (2026-12-19)
+# ---------------------------------------------------------------------------
+#
+# THE OWNER'S ASK (2026-12-19, "Start all 5", item 5 of the competitor
+# research): "one simple screen to set each kind of action to run freely, ask
+# first, or never, copied from the big assistants. It sits on top of Atlas's
+# existing approval cards."
+#
+# It is a SCREEN, not a new permission model. Every choice is one line of
+# [autonomy.tiers] - the same line this page already writes - and the gate
+# still reads that line on every action:
+#   * "Run freely" (allow) is the loosening above, unchanged: the short safe
+#     list only (LOOSE), classified actions only, never while Lockdown is on,
+#     and ONE approval card (loosen_what_asks_first) that needs Windows Hello on
+#     the PC or the phone's own fingerprint or PIN. Nothing else can be set to
+#     run freely from an app, and the screen shows those rows LOCKED with the
+#     reason in plain words (it always asks; it spends money; it sends something
+#     off this PC; it drives a device; it is a hard limit; it is not classified;
+#     only the settings file can loosen it).
+#   * "Ask first" (ask) is stricter, so it is at once and never a card - for
+#     ANY action on the page, not only the short safe list, because it can only
+#     make Atlas ask more. The one exception is coming back from "Never": that
+#     lets Atlas do something it could not do at all, so it is ONE card, the
+#     same card action (loosen_what_asks_first) with its own words.
+#   * "Never" (block) is the strictest a line can be: the gate refuses a
+#     "never" action before any card, classified or not
+#     (jarvis_gate.check: "never" is left exactly as it is). So it is at once
+#     and never a card, from either app. A few actions can NOT be blocked,
+#     because they are how Atlas undoes, stops, narrows or approves things
+#     (NEVER_BLOCK) - blocking one would make Atlas harder to rein in, and
+#     blocking the loosening card's own action would leave no way back.
+#
+# ONE SHARED SETTING PER ACTION (the owner's pick of 2026-12-19, relayed with
+# the roadmap thread: "one shared setting per action, used by both the
+# allow/ask/block screen and the first-use question"). That setting is the
+# action's own [autonomy.tiers] line, and nothing else holds a copy of it:
+# this screen, the "What asks first" rows, a chat change
+# (jarvis_settings_registry.set_asks_first), the setup quiz and the first-use
+# question (jarvis_setup.apply, which PR #2200's jarvis_first_use calls) all
+# read the tier and write it through handle_tier() here - so an answer given
+# anywhere shows on the screen at once, and every loosening meets the same card.
+#
+# No new route, no new gate action, no new tier, no new card action: the body
+# of POST /api/asks_first/tier gains "choice", and GET /api/asks_first gains a
+# "rule" on every row plus the screen's words under "rules".
+
+RULES_TITLE = "Allow, ask or block"
+RULES_DETAIL = ("For each kind of action, choose whether Atlas runs it freely, asks you first, "
+                "or never does it. Asking first and blocking happen at once. Running freely, "
+                "or unblocking something, shows one approval card first. A lock means that "
+                "choice is not open here, and the line under it says why.")
+CHOICES = ("allow", "ask", "block")
+CHOICE_LABEL = {"allow": "Run freely", "ask": "Ask first", "block": "Never"}
+
+#: The actions that cannot be blocked: each is how Atlas undoes, stops,
+#: narrows or approves something. Every name is a row on the page (the tests
+#: hold it), and none of them can ever run freely through this screen either.
+NEVER_BLOCK = frozenset({
+    LOOSEN_ACTION,               # the card that unblocks - blocking it leaves no way back
+    ENABLE_TOOL_ACTION,          # the card behind every "let the AI use this" switch
+    "change_approval_policy",    # which cards need a second yes or Windows Hello
+    "register_approval_key",     # the phone's own fingerprint approvals
+    "undo_action",               # Undo
+    "rollback_model",            # the undo for a model switch
+    "tool_update_undo",          # the undo for a tool update
+    "agent_kill",                # stopping a helper that is running
+    "docker_service_stop",       # stopping a service
+    "lower_api_limit",           # making a limit tighter
+    "revoke_web_search_grant",   # taking a web-search grant back
+})
+
+#: The lines this repository ships as "never" (backend/rebuilt/jarvis-framework.toml;
+#: the tests hold the two equal). The screen never unblocks one: posting in
+#: public and opening a public tunnel are non-negotiables (CLAUDE.md, rule 2),
+#: and the two note deletions ship switched off on purpose. Only a hand edit of
+#: the settings file on the PC changes them - the rule this page always kept
+#: for a "never" line ("the app leaves it alone").
+SHIPPED_NEVER = frozenset({"post_to_external_service", "open_public_tunnel",
+                           "delete_joplin_note", "delete_logseq_page"})
+
+WHY_SHIPPED_NEVER = ("Atlas comes with this switched off on purpose, so only your settings "
+                     "file on the PC can switch it back on; this screen cannot.")
+WHY_LOCKED_FIXED = ("Atlas's own code decides this one, so there is no choice to make here. "
+                    "The line above says what it does.")
+WHY_LOCKED_LIGHTS = ("This has its own switch: \"Lights, plugs and fans without a card\" on the "
+                     "What asks first page.")
+WHY_NO_ALLOW_MONEY = "It spends money, so Atlas always asks you first."
+WHY_NO_ALLOW_OUT = ("It sends something off this PC to an outside service, so Atlas always "
+                    "asks you first.")
+WHY_NO_ALLOW_DEVICE = ("It drives a computer, phone, browser or home device, so it waits for "
+                       "your tap every time.")
+WHY_NO_ALLOW_ALWAYS = "Atlas always asks you first for this one, and no app can change that."
+WHY_NO_ALLOW_HARD = ("It deletes, sends or changes something that is hard to undo, so Atlas "
+                     "always asks you first.")
+WHY_NO_ALLOW_FILE = ("Only your settings file on the PC can let this run on its own; this "
+                     "screen cannot.")
+WHY_NO_ALLOW_NOT_CLASSIFIED = ("Atlas has not written down what this action can do yet, so it "
+                               "can never run on its own.")
+WHY_NO_BLOCK = ("Atlas uses this to undo, stop or approve things, so it cannot be blocked: "
+                "blocking it would make Atlas harder to rein in.")
+WHY_CARD_ALLOW = "Needs one approval card first."
+WHY_CARD_UNBLOCK = "Unblocking needs one approval card first."
+RULES_NOT_ON_PAGE = "That is not an action on this page, so nothing was changed."
+RULES_BAD_CHOICE = 'need {"action": "<name>", "choice": "allow" | "ask" | "block"}'
+BLOCKED_DONE = ("Done - Atlas will never do this now. Unblocking it takes one approval "
+                "card.")
+ALREADY_BLOCKED = "It is already blocked."
+ASK_DONE = "Done - it asks you first from now on."
+ALREADY_ASKS = "It already asks you first."
+
+UNBLOCK_LAST_WORDS = {
+    "unblocked": "You approved the card, so it is no longer blocked.",
+    "denied": "The card was turned down, so it stays blocked.",
+    "timed_out": "Nobody answered the card in time, so it stays blocked.",
+    "refused": "Your PC's settings do not let this be approved, so it stays blocked.",
+    "withdrawn": "You changed it again while the card waited, so approving it changed "
+                 "nothing.",
+    "failed": "It was approved, but the settings file could not be changed, so it stays "
+              "blocked.",
+}
+
+#: Device control and money, said apart from the generic "always asks".
+_DEVICE_ACTIONS = frozenset({"control_computer", "control_phone", "control_browser",
+                             "home_control", "browser_form_submit", "run_shell_on_host"})
+_MONEY_ACTIONS = frozenset({"spend_money"})
+#: Ways off this PC that Lockdown's list does not name (it covers the web and
+#: the outside accounts): sending, posting, and the cloud helpers.
+_OUT_ACTIONS = frozenset({"send_email", "post_to_external_service", "open_public_tunnel",
+                          "cloud_review", "quiz_cloud_grade", "cloud_escalation",
+                          "support_chat", "support_offer"})
+
+
+#: Why a choice is locked, said once for the screen: a row names the reason by
+#: its key, so the page's answer stays small (it is the same on every row).
+WHY = {
+    "fixed": WHY_LOCKED_FIXED,
+    "lights": WHY_LOCKED_LIGHTS,
+    "money": WHY_NO_ALLOW_MONEY,
+    "out": WHY_NO_ALLOW_OUT,
+    "device": WHY_NO_ALLOW_DEVICE,
+    "always": WHY_NO_ALLOW_ALWAYS,
+    "hard": WHY_NO_ALLOW_HARD,
+    "file": WHY_NO_ALLOW_FILE,
+    "not_classified": WHY_NO_ALLOW_NOT_CLASSIFIED,
+    "no_block": WHY_NO_BLOCK,
+    "shipped_never": WHY_SHIPPED_NEVER,
+    "lockdown": LOCKDOWN_NO_LOOSEN,
+}
+#: The line under a choice that is open but shows a card first.
+CARD_WORDS = {"allow": WHY_CARD_ALLOW, "ask": WHY_CARD_UNBLOCK}
+
+
+def rules_words() -> dict:
+    """The screen's own words, so both apps say what the PC says."""
+    return {"title": RULES_TITLE, "detail": RULES_DETAIL, "choices": list(CHOICES),
+            "labels": dict(CHOICE_LABEL), "why": dict(WHY), "card": dict(CARD_WORDS)}
+
+
+def _rule_actions() -> set:
+    """Every action this screen may change: the page's rows that have a tier
+    line (not the fixed rows), plus any line in the owner's file that no group
+    names - the same rows `view()` shows."""
+    out = {a for _, ids in GROUPS for a in ids if a not in FIXED and not a.startswith("fixed:")}
+    out.update(a for a in _file_tiers() if a not in OLDER_NAMES)
+    # These two have their own boxes, with their own three choices.
+    return out - {BROWSER_ACTION, APP_NOTES_ACTION}
+
+
+def _choice_of(tier: str) -> str:
+    return {"auto": "allow", "notify": "allow", "never": "block"}.get(tier, "ask")
+
+
+def why_no_allow(action: str, *, classified: Optional[Callable[[str], bool]] = None) -> str:
+    """The key in WHY for why `action` can never be set to run freely here, or ""
+    when it can (Lockdown aside, which passes and is said separately)."""
+    classified = classified or _classified
+    if action in _MONEY_ACTIONS:
+        return "money"
+    if action in _DEVICE_ACTIONS:
+        return "device"
+    if action in MUST_ASK or action in HARD_LIMITS:
+        if is_way_out(action) or action in _OUT_ACTIONS:
+            return "out"
+        return "always" if action in MUST_ASK else "hard"
+    if action not in LOOSE:
+        return "out" if (is_way_out(action) or action in _OUT_ACTIONS) else "file"
+    if not classified(action):
+        return "not_classified"
+    return ""
+
+
+def rule_for(row: dict, *, classified: Optional[Callable[[str], bool]] = None) -> dict:
+    """The allow / ask / block choice for one page row:
+    {"now": "allow"|"ask"|"block", "off": {choice: WHY key}, "card": [choices]},
+    or {"now": None, "fixed": WHY key} for a row Atlas's own code decides.
+    `off` lists only the locked choices; `card` the open ones that show one
+    approval card first. Pure apart from the tier and Lockdown, like the row."""
+    if row.get("fixed") or not row.get("action"):
+        return {"now": None, "fixed": "lights" if row.get("lights") else "fixed"}
+    action = row["action"]
+    tier = _file_tier(action) if row.get("lockdown") else str(row.get("tier") or "ask")
+    now = _choice_of(tier)
+    off, card = {}, []
+    no_allow = why_no_allow(action, classified=classified)
+    if not no_allow and now != "allow" and lockdown_on():
+        no_allow = "lockdown"
+    if no_allow:
+        # Said even when the file already runs it freely (a line set looser by
+        # hand): the screen would never set it, so it is never offered.
+        off["allow"] = no_allow
+    elif now != "allow":
+        card.append("allow")
+    if now == "block":
+        # Unblocking lets Atlas do something it could not do at all, so it is a
+        # loosening: one card, and not while Lockdown is on - and never for a
+        # line this repository ships as "never".
+        if action in SHIPPED_NEVER:
+            off["allow"] = off["ask"] = "shipped_never"
+            card = []
+        elif lockdown_on():
+            off["ask"] = "lockdown"
+        else:
+            card.append("ask")
+    if action in NEVER_BLOCK:
+        off["block"] = "no_block"
+    return {"now": now, "off": off, "card": card}
+
+
+def _with_rule(row: dict) -> dict:
+    try:
+        row["rule"] = rule_for(row)
+    except Exception:                         # noqa: BLE001 - the page must still draw
+        row["rule"] = {"now": None, "fixed": "fixed"}
+    return row
+
+
+def unblock_card(action: str, to: str) -> str:
+    """The card for "Never" -> "Ask first" or "Run freely". Like loosen_card()
+    it MUST NOT NAME A FILE THE GATE PROTECTS: it is the gate's prompt."""
+    phrase = _title(action)
+    phrase = phrase[:1].lower() + phrase[1:]
+    how = (", asking you first each time" if to == "ask"
+           else " without asking you first" + (" and tell you afterwards" if to == "notify"
+                                                else ""))
+    return "\n".join([
+        f"Let Atlas {phrase} again?",
+        "",
+        f"You blocked this. From now on Atlas may {phrase} again{how}. This changes one "
+        f"line of your settings file on this PC: {action} = \"{to}\". Nothing else in it "
+        f"changes.",
+        "",
+        "Approving it needs Windows Hello on this PC, or your phone's fingerprint. You can "
+        "block it again at any time from either app, and that is instant.",
+        "",
+        "If you did not just do this, say no.",
+        "",
+        "If you say no: nothing changes - it stays blocked.",
+    ])
+
+
+def _decide_unblock(pid: str, action: str, to: str, gate: Callable, tier_of: Callable,
+                    write: Callable) -> None:
+    card = unblock_card(action, to)
+    detail = {"text": card, "what": f"let Atlas {_title(action).lower()} again",
+              "setting": action, "to": to, "leaves_this_pc": False}
+    done = lambda outcome, why="": _finish(pid, action, outcome, why,  # noqa: E731
+                                           words=UNBLOCK_LAST_WORDS)
+    try:
+        v = gate(LOOSEN_ACTION, detail, card)
+    except Exception as exc:
+        return done("refused", f"the approval gate failed ({type(exc).__name__})")
+    vtier = getattr(v, "tier", "unknown")
+    outcome = getattr(v, "outcome", None)
+    if vtier != "ask" or tier_of(LOOSEN_ACTION) != "ask":
+        return done("refused", f"the gate answered at tier {vtier!r}, which is not a "
+                               f"person saying yes")
+    if not _person_said_yes(v):
+        if outcome in ("denied", "timed_out"):
+            return done(outcome)
+        return done("refused", str(getattr(v, "reason", "refused"))[:200])
+    with _L_SWITCH:
+        with _L_LOCK:
+            withdrawn = pid in _L_STATE["withdrawn"]
+        if withdrawn:
+            return done("withdrawn")
+        try:
+            write(action, to)
+        except TierFileError as exc:
+            return done("failed", str(exc))
+        except Exception as exc:
+            return done("failed", type(exc).__name__)
+    _audit("asks_first.tier", {"action": action, "to": to, "how": "unblocked"})
+    done("unblocked")
+
+
+def _withdraw_card_for(action: str) -> None:
+    """A waiting card for the same action is overtaken by a stricter press.
+    Caller holds _L_SWITCH."""
+    with _L_LOCK:
+        p = _L_STATE["pending"]
+        if p and p.get("action") == action:
+            _L_STATE["withdrawn"].add(p["id"])
+            p.clear()
+
+
+def request_choice(body, *, peer=None, local=None, gate: Optional[Callable] = None,
+                   tier_of: Optional[Callable[[str], str]] = None,
+                   spawn: Optional[Callable] = None, write: Optional[Callable] = None,
+                   armed: Optional[Callable[[], bool]] = None,
+                   classified: Optional[Callable[[str], bool]] = None,
+                   here: Optional[bool] = None) -> tuple:
+    """POST /api/asks_first/tier {"action", "choice": "allow"|"ask"|"block"}.
+    (code, body). The dependencies are injected exactly as for request_tier()."""
+    gate = gate or _gate
+    tier_of = tier_of or _tier
+    spawn = spawn or _spawn
+    write = write or (lambda a, t: set_tier(a, t))
+    armed = armed or _owner_check_armed
+    classified = classified or _classified
+    deps = dict(peer=peer, local=local, gate=gate, tier_of=tier_of, spawn=spawn, write=write,
+                armed=armed, classified=classified, here=here)
+    if not isinstance(body, dict) or not isinstance(body.get("action"), str) \
+            or body.get("choice") not in CHOICES:
+        return 400, {"ok": False, "error": RULES_BAD_CHOICE}
+    action, choice = body["action"], body["choice"]
+    if action not in _rule_actions():
+        return 403, {"ok": False, "error": RULES_NOT_ON_PAGE}
+    now_tier = tier_of(action)
+    if lockdown_on() and now_tier == "ask" and _file_tier(action) != "ask":
+        now_tier = _file_tier(action)      # Lockdown makes it ask for now, not for good
+    on_pc = _here(here, peer, local)
+
+    if choice == "block":
+        if action in NEVER_BLOCK:
+            return 403, {"ok": False, "error": WHY_NO_BLOCK}
+        with _L_SWITCH:
+            _withdraw_card_for(action)
+            if now_tier == "never":
+                return 200, {"ok": True, "changed": False, "view": view(here=on_pc),
+                             "message": ALREADY_BLOCKED}
+            try:
+                write(action, "never")
+            except TierFileError as exc:
+                return 409, {"ok": False, "error": str(exc) + "."}
+            except Exception as exc:
+                return 500, {"ok": False, "error": f"could not change it ({type(exc).__name__})"}
+        _audit("asks_first.tier", {"action": action, "to": "never", "how": "blocked"})
+        return 200, {"ok": True, "changed": True, "view": view(here=on_pc),
+                     "message": BLOCKED_DONE}
+
+    if now_tier == "never":
+        # Unblocking: to "ask", or straight to running freely - one card either way,
+        # and never while Lockdown is on (it lets Atlas do more).
+        if action in SHIPPED_NEVER:
+            return 403, {"ok": False, "error": WHY_SHIPPED_NEVER, "why": "shipped_never"}
+        if lockdown_on():
+            return 409, {"ok": False, "error": LOCKDOWN_NO_LOOSEN, "lockdown": True}
+        if choice == "allow":
+            no = why_no_allow(action, classified=classified)
+            if no:
+                return 403, {"ok": False, "error": WHY[no], "why": no}
+            to = LOOSE[action]
+        else:
+            to = "ask"
+        return _request_unblock(action, to, on_pc=on_pc, **deps)
+
+    if choice == "allow":
+        no = why_no_allow(action, classified=classified)
+        if no:
+            return 403, {"ok": False, "error": WHY[no], "why": no}
+        return request_tier({"action": action, "ask": False}, **deps)
+
+    # choice == "ask": stricter, at once, for any action on the page.
+    if action in LOOSE:
+        return request_tier({"action": action, "ask": True}, **deps)
+    with _L_SWITCH:
+        _withdraw_card_for(action)
+        if now_tier == "ask":
+            return 200, {"ok": True, "changed": False, "view": view(here=on_pc),
+                         "message": ALREADY_ASKS}
+        try:
+            write(action, "ask")
+        except TierFileError as exc:
+            return 409, {"ok": False, "error": str(exc) + "."}
+        except Exception as exc:
+            return 500, {"ok": False, "error": f"could not change it ({type(exc).__name__})"}
+    _audit("asks_first.tier", {"action": action, "to": "ask", "how": "stricter"})
+    return 200, {"ok": True, "changed": True, "view": view(here=on_pc), "message": ASK_DONE}
+
+
+def _request_unblock(action: str, to: str, *, on_pc: bool, gate, tier_of, spawn, write,
+                     armed, **_ignored) -> tuple:
+    if not armed():
+        return 503, {"ok": False, "error": NO_OWNER_CHECK}
+    t = tier_of(LOOSEN_ACTION)
+    if t != "ask":
+        return 503, {"ok": False, "error": (
+            f"{LOOSEN_ACTION} is tier {t!r} in your settings file; unblocking needs a "
+            f"person to say yes, so it must be 'ask'")}
+    with _L_LOCK:
+        if _L_STATE["pending"]:
+            return 409, {"ok": False, "error": "An approval card from this page is already "
+                                               "waiting - answer it first."}
+        pid = uuid.uuid4().hex
+        _L_STATE["pending"].update(id=pid, action=action, to=to, since=time.time())
+        _L_STATE["latest"]["id"] = pid
+    try:
+        spawn(lambda: _decide_unblock(pid, action, to, gate, tier_of, write))
+    except Exception:
+        with _L_LOCK:
+            _L_STATE["pending"].clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    where = (PHONE_APPROVES + "," if not on_pc
+             else "Approve the card on this PC - it asks Windows Hello -")
+    return 202, {"ok": True, "waiting": True, "view": view(here=on_pc),
+                 "message": f"Waiting for your approval. {where} and it is unblocked."}
 
 
 def handle_get(peer=None, local=None) -> tuple:
@@ -4744,7 +5885,7 @@ def handle_tools(body, peer=None, local=None) -> tuple:
 
 def _reset_for_tests() -> None:
     for st, lock in ((_L_STATE, _L_LOCK), (_LS_STATE, _LS_LOCK), (_T_STATE, _T_LOCK),
-                     (_K_STATE, _K_LOCK)):
+                     (_K_STATE, _K_LOCK), (_B_STATE, _B_LOCK), (_N_STATE, _N_LOCK)):
         with lock:
             for v in st.values():
                 v.clear()

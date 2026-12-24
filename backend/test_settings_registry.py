@@ -61,6 +61,7 @@ sys.path.append(str(HERE / "rebuilt"))
 import jarvis_quick as Q  # noqa: E402
 import jarvis_settings_registry as R  # noqa: E402
 import jarvis_settings_registry as _chat_card_R  # noqa: E402
+import test_rows_manifest as ROWS  # noqa: E402
 # 2026-12-15: a setting change asked for in chat shows a card first (the
 # owner's decision, decisions.d/2026-12-15-setting-change-cards.md). This suite
 # checks what happens once that card is approved, so the card answers yes
@@ -199,8 +200,19 @@ def t_sections_match_the_real_ui():
     kt = (REPO / "jarvis-client" / "app" / "src" / "main" / "java" / "com" / "jarvis" / "client"
           / "ui" / "screens" / "SettingsScreen.kt").read_text(encoding="utf-8")
     phone_keys = set(re.findall(r'item\(key\s*=\s*"([^"]+)"\)', kt))
+    # A section drawn INSIDE another card has an element id of its own there,
+    # not a card id: "chat-fullness" (2026-12-13) is a <div> in #idle-new.
+    # settings.js's applyPlace scrolls to any element id and unfolds the card
+    # round it, so the id is a real place all the same.
+    DESKTOP_INSIDE = {"chat-fullness": "idle-new"}
+    for inner, card in DESKTOP_INSIDE.items():
+        card_at = settings_html.find(f'id="{card}"')
+        inner_at = settings_html.find(f'id="{inner}"')
+        nxt = settings_html.find('<section class="card"', card_at + 1)
+        check(f"{inner!r} is an element inside the {card!r} card on settings.html",
+              card_at >= 0 and card_at < inner_at and (nxt < 0 or inner_at < nxt))
     desktop_missing = [s.id for s in R.SECTIONS if s.app in ("both", "desktop")
-                       and s.id not in desktop_ids]
+                       and s.id not in desktop_ids and s.id not in DESKTOP_INSIDE]
     check("every 'both'/'desktop' section is a real settings.html <section id>",
           not desktop_missing, desktop_missing)
     phone_missing = [s.id for s in R.SECTIONS if s.app in ("both", "phone")
@@ -216,7 +228,9 @@ def t_sections_match_the_real_ui():
     # never missing to begin with; anything else missing is a real drift.
     # "animal-options" (2026-09-28): on the phone the section is inside
     # Appearance, so it maps to the Appearance row (SETTINGS_ITEM_INDEX).
-    ALLOWED_NO_KEY = {"security", "appearance-card", "voice", "animal-options"}
+    # "chat-fullness" (2026-12-13) is drawn inside the idle-new item.
+    ALLOWED_NO_KEY = {"security", "appearance-card", "voice", "animal-options",
+                      "chat-fullness"}
     phone_missing = [i for i in phone_missing if i not in ALLOWED_NO_KEY]
     check("every 'both'/'phone' section (bar the appearance-card id spelling) "
           "is a real SettingsScreen.kt item key", not phone_missing, phone_missing)
@@ -534,7 +548,8 @@ def _check_settings_item_index(kt: str):
     # phone's own item key "appearance" (docs/JARVIS-API.md section 58.1's
     # own note on this one intentional name mismatch) - checked against
     # "appearance" instead of expecting the wire id to appear verbatim.
-    ALIAS = {"appearance-card": "appearance", "animal-options": "appearance"}
+    ALIAS = {"appearance-card": "appearance", "animal-options": "appearance",
+             "chat-fullness": "idle-new"}
     wrong = []
     for key, declared_i in declared.items():
         real_i = real_index.get(ALIAS.get(key, key))
@@ -1793,7 +1808,9 @@ def t_the_small_rule_is_the_shipped_list():
     of `is_small`."""
     import test_approval_contract as AC
     table = AC._risk_table()
-    live_only = {"web_research", "read_calendar", "read_files_readonly", "read_joplin_note"}
+    live_only = {"web_research", "read_calendar", "read_files_readonly", "read_joplin_note",
+                 # its row is the base's end-of-file block (2026-12-23), not a patch's
+                 "check_tool_updates"}
     for action in sorted(OC.SMALL_ACTIONS):
         row = table.get(action)
         if row is None:
@@ -1857,16 +1874,16 @@ def t_every_setting_reads_back_and_never_guesses():
 
     patched = _private_config_dirs()
     try:
-        check("twenty-three named-choice settings (ten voice-check rows joined 2026-12-02, "
-              "Live's where-apps-open row, chat history and the memory cap 2026-12-13; the "
-              "second wake detector's row left 2026-12-20)", len(R.CHOICE_SETTINGS) == 23,
-              len(R.CHOICE_SETTINGS))
+        # Which rows exist is pinned by name in test_rows_manifest.txt.
+        ok, why = ROWS.compare({"choice": [c.key for c in R.CHOICE_SETTINGS]})
+        check("the named-choice settings are the manifest's", ok, why)
         # 2026-12-12: the rest of Live's timings and switches joined the quiet
         # timeout (three lengths and three on/off rows), 1 -> 7.
         # 2026-12-15: the last fourteen Limits rows joined, so every row of the
         # Limits table can be changed by asking, 7 -> 21.
-        check("twenty-one number settings (every Limits row by asking, 2026-12-15)",
-              len(R.NUMBER_SETTINGS) == 21,
+        check("twenty-six number settings (every Limits row by asking, 2026-12-15; three "
+              "more when the twelve settings pull requests merged together, 2026-12-20; two Live speed rows)",
+              len(R.NUMBER_SETTINGS) == 26,
               len(R.NUMBER_SETTINGS))
         unreadable = []
         for choice in R.CHOICE_SETTINGS:

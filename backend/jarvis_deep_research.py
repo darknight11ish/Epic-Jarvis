@@ -48,6 +48,7 @@ web search switch (Settings, Web search) must be on too.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import threading
@@ -460,6 +461,17 @@ def _set(**kw) -> None:
         _CHAT.update(**kw)
 
 
+def _wait_online() -> None:
+    """Offline mode pauses the research here and carries on when it is off."""
+    try:
+        import jarvis_offline
+    except Exception:
+        return
+    if jarvis_offline.on():
+        _set(state="paused")
+        jarvis_offline.wait_until_online()
+
+
 def _work(question: str, deps: dict) -> None:
     gate, get, model, search = deps.get("gate"), deps.get("get"), deps.get("model"), deps.get("search")
     resolve = deps.get("resolve", True)
@@ -485,12 +497,21 @@ def _work(question: str, deps: dict) -> None:
             _set(state="refused", note="Nothing was searched: the first approval card was not approved"
                                        + (f" ({v['why']})." if v["why"] else "."))
             return
+        _wait_online()
         _set(state="searching")
-        results = []
+        results, worked, why = [], 0, ""
         for p in plans:
             out = (search or (lambda pl: JS.run(pl, approved=True)))(p)
             if isinstance(out, dict) and out.get("ok"):
+                worked += 1
                 results += list(out.get("results") or [])
+            elif isinstance(out, dict):
+                why = why or str(out.get("error") or "")
+        if not worked:
+            # Every search failed (no internet, say): that is not "nothing found".
+            _set(state="failed", note="The searches did not work, so there is no report. "
+                                      + (why or "Nothing came back."))
+            return
         urls, by_url = pick_pages(results, resolve=resolve)
         if not urls:
             _set(state="failed", note="The searches ran but found no web pages I could read safely, so "
@@ -502,6 +523,7 @@ def _work(question: str, deps: dict) -> None:
             _set(state="refused", note="The searches ran, but no page was read: the second approval card "
                                        "was not approved" + (f" ({v['why']})." if v["why"] else "."))
             return
+        _wait_online()
         _set(state="reading")
         sources, unread = [], 0
         for url in urls:
@@ -524,6 +546,30 @@ def _work(question: str, deps: dict) -> None:
         _set(state="failed", note=f"The research stopped with a problem ({type(exc).__name__}).")
 
 
+#: The four stretches of work, for the progress list. The two waits for a card
+#: are left out: the card has its own row there. No time left is guessed - the
+#: stretches are nothing alike.
+_STEPS = {"planning": (1, "planning the searches"), "searching": (2, "searching"),
+          "reading": (3, "reading pages"), "writing": (4, "writing the report")}
+
+
+def _listed_work(question: str, deps: dict) -> None:
+    def read():
+        with _LOCK:
+            state = _CHAT["state"]
+        if state not in _STEPS:
+            return None
+        step, words = _STEPS[state]
+        return {"step": step, "of": len(_STEPS), "title": f"Deep research: {words}"}
+    try:
+        import jarvis_task_control as TC
+        listed = TC.busy("deep_research", "Deep research", read=read, tell=True)
+    except Exception:                                         # noqa: BLE001
+        listed = contextlib.nullcontext()
+    with listed:
+        _work(question, deps)
+
+
 def chat_start(question, *, enabled_now: Optional[bool] = None, spawn: bool = True, **deps) -> str:
     """What to say when the owner asks for deep research. Nothing leaves the PC before card one."""
     if enabled_now is None:
@@ -540,11 +586,12 @@ def chat_start(question, *, enabled_now: Optional[bool] = None, spawn: bool = Tr
     if stop:
         return f"Nothing was searched: {stop}."
     with _LOCK:
-        if _CHAT["state"] in ("planning", "asking", "searching", "asking_pages", "reading", "writing"):
+        if _CHAT["state"] in ("planning", "asking", "searching", "asking_pages", "reading", "writing",
+                              "paused"):
             return "I am already working on a research report. Ask \"how is the research going?\"."
         _CHAT.update(state="planning", note="", report=None, question=q)
     if spawn:
-        threading.Thread(target=_work, args=(q, deps), daemon=True).start()
+        threading.Thread(target=_listed_work, args=(q, deps), daemon=True).start()
     else:
         _work(q, deps)
     return ("I will plan a few searches on this PC, then put an approval card in front of you that shows "
@@ -561,6 +608,9 @@ def chat_result() -> str:
         return "The first approval card, with the search words, is waiting for you. Nothing has been searched."
     if st == "asking_pages":
         return "The searches ran. The second approval card, listing the pages, is waiting for you. No page has been read."
+    if st == "paused":
+        return ("Offline mode is on, so the research is paused. It carries on when you turn "
+                "offline mode off.")
     if st == "searching":
         return "I am searching now. Ask again in a moment."
     if st == "reading":

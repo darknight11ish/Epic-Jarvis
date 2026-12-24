@@ -234,7 +234,11 @@ class NoSockets:
 
 def fresh_backoff(t=1_000_000.0, name="bo", mode=lambda: "active"):
     c = Clock(t)
-    return BO.Backoff(_TMP / f"{name}-{time.monotonic_ns()}.json", clock=c, mode=mode), c
+    # The daily cap and the quiet hours (2026-12-12) are proved on their own in
+    # test_nudge_limit.py; these checks are about the waiting and "no" rules,
+    # so neither may stand in their way here.
+    return BO.Backoff(_TMP / f"{name}-{time.monotonic_ns()}.json", clock=c, mode=mode,
+                      cap=lambda: 99, quiet=lambda now: False), c
 
 
 def t_fingerprints_are_stable():
@@ -457,8 +461,8 @@ def t_the_skill_offer_waits_for_the_owner_to_stop_chatting():
               len(offered) == 1 and offered[0][1] - start >= BO.QUIET_AFTER_CHAT, repr(offered))
         check("... counted as waiting while it was up, and closed after",
               offered and offered[0][2] == 1 and bo.status()["waiting"] == 0)
-        check("its own no is for good already (the ledger), so nothing is written here",
-              not bo.path.exists())
+        check("its own no is for good already (the ledger), so no \"no\" is written here",
+              not (json.loads(bo.path.read_text()).get("offers") if bo.path.exists() else None))
         for f in [BO.fingerprint("o", str(i)) for i in range(BO.MAX_WAITING)]:
             bo.opened(f)
         offered.clear()

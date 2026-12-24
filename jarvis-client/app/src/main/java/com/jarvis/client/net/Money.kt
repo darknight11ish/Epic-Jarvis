@@ -138,6 +138,9 @@ object Money {
         val price: Price?,
         /** The PC's own one-line summary for this service. */
         val line: String,
+        /** What the company's own terms say happens to what you send
+         *  (2026-12-12), the PC's sentence; empty when it has not read them. */
+        val privacy: String = "",
     )
 
     /** The whole answer, as the PC wrote it. */
@@ -236,6 +239,7 @@ object Money {
             cap = o.str("cap").orEmpty(),
             price = price(o["price"] as? JsonObject),
             line = line,
+            privacy = o.str("privacy").orEmpty(),
         )
     }
 

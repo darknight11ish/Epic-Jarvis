@@ -59,6 +59,10 @@ object CustomVoices {
     const val BETTER_PATH = "/api/voice/voices/better"
     const val SPEED_PATH = "/api/voice/voices/speed"
     const val SPEAKER_PATH = "/api/voice/voices/speaker"
+
+    /** "Voice for my messages": the voice that reads the owner's own words. */
+    const val MINE_PATH = "/api/read-aloud/mine"
+    const val MINE_TITLE = "Voice for my messages"
     const val FACE_PATH = "/api/voice/voices/face"
     const val ANIMAL_PATH = "/api/voice/voices/face_animal"
     const val ANIMAL_TRY_PATH = "/api/voice/voices/face_animal/try"
@@ -294,6 +298,8 @@ object CustomVoices {
         val speed: Speed? = null,
         /** Null on a PC too old to have the voice-choice setting: nothing is shown. */
         val speaker: Speaker? = null,
+        /** "Voice for my messages"; null on a PC too old to have it. */
+        val mine: Speaker? = null,
         /** Null on a PC too old to have "Voice follows the face": nothing is shown. */
         val faceVoice: FaceVoice? = null,
     ) {
@@ -401,6 +407,7 @@ object CustomVoices {
             },
             speed = o.obj("speed")?.let { parseSpeed(it) },
             speaker = o.obj("speaker")?.let { parseSpeaker(it) },
+            mine = o.obj("mine")?.let { parseMine(it) },
             faceVoice = o.obj("face_voice")?.let { parseFaceVoice(it) },
         )
     }
@@ -445,6 +452,26 @@ object CustomVoices {
             makeLine = sk.str("make_line"),
         )
     }
+
+    /** The `mine` block ("Voice for my messages"), or null on an older PC. */
+    private fun parseMine(m: JsonObject): Speaker? {
+        val choices = (m["choices"] as? JsonArray).orEmpty().mapNotNull { e ->
+            val c = e as? JsonObject ?: return@mapNotNull null
+            val id = c.str("id").ifBlank { return@mapNotNull null }
+            SpeakerChoice(id, c.str("label").ifBlank { return@mapNotNull null })
+        }
+        if (choices.isEmpty()) return null
+        return Speaker(
+            choice = m.str("choice"),
+            choices = choices,
+            title = m.str("title").ifBlank { MINE_TITLE },
+            detail = m.str("detail"),
+            note = m.str("note"),
+        )
+    }
+
+    /** `{"voice": "<id>"}` - "same", or one of the ids the PC offered. */
+    fun mineBody(id: String): String = "{\"voice\":" + JarvisApi.quote(id) + "}"
 
     /** The `face_voice` block, or null when it carries no on/off this phone can show. */
     private fun parseFaceVoice(fv: JsonObject): FaceVoice? {

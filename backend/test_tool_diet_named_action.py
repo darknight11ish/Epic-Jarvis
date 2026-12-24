@@ -60,6 +60,10 @@ from _where import require_shipped  # noqa: E402
 require_shipped("jarvis_agent.py")
 sys.path.append(str(HERE / "rebuilt"))
 import jarvis_agent as AG  # noqa: E402
+# The basic tools (jarvis_agent.BASIC_TOOLS, on every turn since 2026-12-22)
+# are left out here: this suite is about the picker and the carried list
+# underneath them. test_web_everyday.py covers the basic tools.
+AG.BASIC_TOOLS = ()
 
 FAILED, PASSED = [], []
 
@@ -274,7 +278,9 @@ ORDINARY = (
 
 
 def t_ordinary_questions_are_still_dieted():
-    catalogue = list(AG.TOOLS)
+    # picture_look (2026-12-15) is in a turn's list only when its chat holds a
+    # picture, and then it is always shown; these are questions with none.
+    catalogue = [n for n in AG.TOOLS if n not in getattr(AG, "RIDES_WITH_A_PICTURE", ())]
     for question, needed in ORDINARY:
         shown, _offer = turn_tools(question, catalogue)
         check(f"{question!r}: it still shows the tool it needs ({needed})",

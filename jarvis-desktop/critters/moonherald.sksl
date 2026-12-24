@@ -1,0 +1,151 @@
+// THE MOON HERALD - out of a story nobody wrote down. The full moon for a
+// face, a tall silver crescent standing behind it, and a robe that is the
+// night. Its face can go through its phases. The orb is a small star it leads.
+// uFx: x the phase (0 full, 1 all the way round), y the crescent's turn, z the robe's stars, w the crescent's size.
+const int MARCH_STEPS = 36;
+const float ID_ROBE = 1.0;
+const float ID_MOON = 2.0;
+const float ID_SILVER = 3.0;
+const float ID_HAND = 4.0;
+const float3 NIGHT = float3(0.012, 0.014, 0.070);
+const float3 MOON = float3(0.560, 0.530, 0.440);
+const float3 SILVER = float3(0.360, 0.390, 0.440);
+
+//@include council_frame.sksl
+//@include council_toon.sksl
+
+float partMoon(float3 c) {
+    float d = length(c - float3(0.0, 0.010, 0.0)) - 0.212;
+    // A few craters, a nose, a brow line.
+    d = carve(d, 0.034 - length(c - float3(0.115, 0.135, -0.115)), 0.02);
+    d = carve(d, 0.026 - length(c - float3(-0.150, -0.075, -0.130)), 0.015);
+    d = carve(d, 0.018 - length(c - float3(-0.075, 0.178, -0.095)), 0.012);
+    return melt(d, egg(c - float3(0.0, -0.012, -0.205), float3(50.0, 21.74, 38.46), 0.02), 0.035);
+}
+// The crescent behind: a disc with a disc taken out, points up.
+float partCrescent(float3 c) {
+    c -= float3(0.0, 0.050, 0.130);
+    float2 q = float2(cos(uFx.y) * c.x + sin(uFx.y) * c.y, cos(uFx.y) * c.y - sin(uFx.y) * c.x);
+    return carve(max(length(q) - 0.335 * uFx.w, 0.300 * uFx.w - length(q - float2(0.0, 0.105 * uFx.w))), abs(c.z) - 0.026, 0.012) * 0.92;
+}
+float partRobe(float3 b) {
+    float u = 1.0 - clamp(b.y * 1.0526, 0.0, 1.0);
+    float a = atan(b.x, b.z);
+    float d = (length(float2(b.x, 1.15 * b.z)) - 0.112 - 0.205 * u * u - 0.016 * u * sin(7.0 * a + 5.0 - 5.0 * u)) * 0.78;
+    // It ends in a ragged edge, like cloud, and does not touch the ground.
+    d = carve(d, max(0.060 + 0.030 * sin(5.0 * a + uTime * 1.3) - b.y, b.y - 1.02), 0.03);
+    d = melt(d, egg(b - float3(0.0, 1.010, 0.0), float3(5.556, 6.667, 8.0 - 0.512 * uFace.w), 0.125), 0.08);
+    // The mantle: a short cape with a stand-up edge.
+    return min(d, max(abs(length(float2(0.92 * b.x, 1.05 * b.z)) - 0.090 - 0.62 * max(1.215 - b.y, 0.0)) - 0.010, abs(b.y - 1.1075) - 0.1075) * 0.75);
+}
+float partArms(float3 b) {
+    // Long sleeves that open wide at the hand.
+    bool l = b.x < 0.0;
+    return melt(armAt(b, 0.054, 0.066), pole(b - (l ? uHandL : uHandR).xyz + 0.360 * (l ? uForeL : uForeR).xyz, -0.130, 0.0) - 0.040, 0.07);
+}
+float partHands(float3 b) { return handAt(b, 1.10); }
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(melt(partRobe(b), partArms(b), 0.02), partHands(b));
+    return min(min(d, min(partMoon(c), partCrescent(c))), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partRobe(b), partArms(b));
+    float id = ID_ROBE;
+    float d = partHands(b);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = partMoon(c);
+    if (d < best) { best = d; id = ID_MOON; }
+    d = partCrescent(c);
+    if (d < best) { best = d; id = ID_SILVER; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 1.010, 0.0), float3(5.882, 7.143, 8.696), 0.115), length(toHead(p) - HC) - 0.195), armAt(b, 0.054, 0.066));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.29 * uHeadR1 + 0.06 * uHeadR2, 0.38);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.90, 0.0)), 0.50);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.34, 0.0)), 0.44);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.15));
+}
+// How lit the moon's face is here: the shadow sweeps across with the phase.
+float phaseAt(float3 c) {
+    float a = 6.2831853 * uFx.x;
+    float3 l = float3(-sin(a), 0.0, -cos(a));
+    return mix(1.0, smoothstep(-0.05, 0.10, dot(normalize(c), l)), smoothstep(0.0, 0.03, min(uFx.x, 1.0 - uFx.x)));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_SILVER) return float4(SILVER, 0.95);
+    if (id == ID_HAND) return float4(MOON, -0.7);
+    if (id == ID_MOON) {
+        float sea = smoothstep(0.1, 0.7, 0.5 + 0.5 * sin(c.x * 15.0 + 2.0 * sin(c.y * 11.0)) * sin(c.y * 17.0 + 2.0 * c.x));
+        float4 o = float4(MOON * (1.0 - 0.20 * sea * smoothstep(0.04, 0.12, length(c.xy + float2(0.0, 0.02)))), -0.8);
+        float front = smoothstep(-0.06, -0.11, c.z);
+        // Calm eyes under heavy lids, and a small mouth.
+        float side = c.x < 0.0 ? -1.0 : 1.0;
+        float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+        float2 e = float2(side * c.x - 0.076, c.y - 0.012);
+        float arch = max(1.0 - sq(e.x / 0.047), 0.0);
+        float top = 0.028 * (1.5 * open - 0.5) * arch - 0.35 * uEyes.w * e.x;
+        float bot = -0.020 * arch;
+        top = max(top, bot);
+        float px = max(uPx * 0.8, 0.0025);
+        float in0 = min(top - e.y, e.y - bot);
+        float3 dark = float3(0.010, 0.016, 0.060);
+        o = mix(o, float4(dark, 0.9), smoothstep(-px, px, in0) * front * step(abs(e.x), 0.047));
+        float line = min(abs(e.y - top), abs(e.y - bot) + 0.0015);
+        o = mix(o, float4(dark, -0.8), (1.0 - smoothstep(0.003, 0.003 + 1.5 * px, line)) * step(abs(e.x), 0.050) * front);
+        // Lashes of light: two short strokes at the outer corner.
+        float br = length(float2(max(abs(e.x) - 0.036, 0.0), e.y - 0.058 - 0.016 * uEyes.z + 2.6 * e.x * e.x + 0.6 * uEyes.w * e.x)) - 0.0045;
+        o = mix(o, float4(MOON * 0.42, -0.8), (1.0 - smoothstep(-px, px, br)) * front);
+        o = toonMouth(o, c.xy, -0.098, 0.034, 0.008, 0.0, front);
+        o.rgb *= mix(float3(0.045, 0.055, 0.110), float3(1.0), phaseAt(c));
+        return o;
+    }
+    // Night-blue above, paling to dawn at the hem; a silver line on each edge.
+    float3 a = mix(float3(0.130, 0.090, 0.230), NIGHT, smoothstep(0.05, 0.62, b.y));
+    float arm = partArms(b);
+    if (partRobe(b) < arm) {
+        float m = 1.0 - smoothstep(0.007, 0.010, abs(b.y - 1.012));
+        m = max(m, 1.0 - smoothstep(0.006, 0.009, abs(b.y - 1.208)));
+        a = mix(a, SILVER, m);
+        return float4(a, 0.7 * m);
+    }
+    float cuff = wristAt(b);
+    float m = 1.0 - smoothstep(0.006, 0.009, abs(cuff - 0.055));
+    return float4(mix(a, SILVER, m), 0.7 * m);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_MOON) {
+        // Moonlight of its own, and a light in each eye.
+        float side = c.x < 0.0 ? -1.0 : 1.0;
+        float open = c.x < 0.0 ? uEyes.x : uEyes.y;
+        float2 e = float2(c.x - side * 0.076, c.y - 0.008) - float2(0.016, 0.007) * uLook;
+        float px = max(uPx, 0.0025);
+        float k = (1.0 - smoothstep(0.012 - px, 0.012 + px, length(e))) * smoothstep(0.35, 0.65, open) * step(c.z, -0.10);
+        return float3(0.10, 0.10, 0.09) * phaseAt(c) * smoothstep(0.0, 0.4, uFace.z) + mix(hot, float3(1.0), 0.3) * 1.2 * k * uFace.z;
+    }
+    if (id == ID_SILVER) return hot * 0.10 * uFace.z;
+    if (id == ID_ROBE) {
+        float3 b = toBody(pos);
+        float2 g = float2(atan(b.x, b.z) * 5.0, b.y * 12.0);
+        float2 i = floor(g);
+        float h = fract(sin(dot(i, float2(12.99, 78.23))) * 437.58);
+        float2 o = fract(g) - 0.5 - 0.30 * float2(cos(h * 40.0), sin(h * 40.0));
+        float tw = 0.55 + 0.45 * sin(uTime * 1.3 + h * 30.0);
+        float s = (1.0 - smoothstep(0.02, 0.05 + 0.07 * h, length(o * float2(0.75, 1.0)))) * step(0.35, h);
+        return mix(hot, float3(1.0), 0.55) * s * tw * (0.30 + 0.90 * uFx.z);
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.40); }

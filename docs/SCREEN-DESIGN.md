@@ -97,7 +97,9 @@ saved as a fact, sent to the internet, or treated as an instruction.
 - **Starting:** "watch with me" by voice or typing (answered by
   `jarvis_quick`, no model needed), a tray row, or an optional key
   (Alt+Shift+V, unbound by default).
-- **How often it looks:** never in the background. A cheap check once a
+- **How often it looks:** never in the background (one exception, off by
+  default: the timed looks in `docs/WATCH-TOGETHER-DESIGN.md`, which the owner
+  has to switch on with a card). A cheap check once a
   second (no picture) keeps the pause state current. A fresh picture is
   taken **when the owner starts a question** (talk key, "Hey Atlas",
   typing). If answers are slow, a later measured step may pre-read when the

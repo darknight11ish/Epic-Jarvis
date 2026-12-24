@@ -341,7 +341,7 @@ def t_the_look_is_a_closed_list():
     # Off the list is refused, and a refusal names the reason - it is never a
     # quiet fall back to some other colour.
     for key in ("accent", "shade", "contrast"):
-        for bad in ("Chartreuse", "chartreuse", "#BFA6FF", "", " ", "violet ",
+        for bad in ("Chartreuse", "chartreuse", "#ADA6E3", "", " ", "violet ",
                     " violet", "Violet", "grid", "<script>", None, True, False, 0, 3,
                     ["violet"], {"accent": "violet"}):
             why = refused({"name": "x", key: bad, "blocks": [{"type": "title", "text": "a"}]})
@@ -858,8 +858,56 @@ def t_the_apps_cases_are_up_to_date():
     check("the apps' widget cases are up to date", r.returncode == 0, r.stdout + r.stderr)
 
 
+def t_it_says_what_it_cannot_do():
+    """Never a made-up button or an empty box (field test, 2026-12-20)."""
+    def widget(*blocks):
+        return {"name": "x", "layout": "stack", "blocks": list(blocks)}
+
+    stop = {"type": "button", "action": "stop_everything"}
+    count = {"type": "number", "source": "approvals_count"}
+    obj, missing = W.honest(widget(stop), "a button that approves all waiting cards")
+    check("a button nobody asked for is dropped", obj["blocks"] == [] and missing)
+    obj, missing = W.honest(widget(stop), "a stop button")
+    check("an asked-for button is kept", obj["blocks"] == [stop] and missing == [])
+    _, missing = W.honest(widget(count), "approval count and an approve button")
+    check("a button left out is said", missing == [W.NO_SUCH_BUTTON])
+    obj, missing = W.honest(dict(widget(count), missing=["weather"]), "approvals and weather")
+    check("what the model could not do is taken out and kept",
+          "missing" not in obj and missing == ["weather"])
+    check("a heading alone shows nothing",
+          not W.shows_something(widget({"type": "title", "text": "Weather"})))
+
+
+def t_change_and_ideas():
+    """"Change my reminders widget to ..." and "suggest a widget" (2026-12-20)."""
+    s = "change my reminders widget to also show timers"
+    check("chat: a change", getattr(Q.match(s), "name", None) == "widget_change", Q.match(s))
+    check("chat: ideas", getattr(Q.match("suggest a widget"), "name", None) == "widget_ideas")
+    check("chat: a theme change is not a widget", getattr(Q.match("change my theme to daylight"),
+          "name", None) != "widget_change")
+    st = fresh_store()
+    base = {"name": "Reminders", "layout": "stack", "blocks": [
+        {"type": "list", "source": "reminders"}, {"type": "button", "action": "stop_everything"}]}
+    _, out = W.draft("reminders and a stop button", provenance="typed",
+                     ask=Asker(json.dumps(base)), st=st)
+    first, _ = st.keep(out["draft"]["id"])
+    more = dict(base, blocks=base["blocks"] + [{"type": "list", "source": "timers"}])
+    turn = [{"role": "user", "content": s, "provenance": "typed"}]
+    said = W.change_from_chat("reminders", s, messages=turn, ask=Asker(json.dumps(more)), st=st)
+    check("a change is only a preview", "to replace" in said and len(st.widgets()) == 1, said)
+    after, why = st.keep(st.drafts()[0]["id"])
+    check("Add replaces it, same id", why is None and after["id"] == first["id"]
+          and len(st.widgets()) == 1 and len(st.widgets()[0]["blocks"]) == 3, why)
+    check("a button it already had stays", any(x.get("action") == "stop_everything"
+          for x in after["blocks"]))
+    said = W.change_from_chat("weather", s, messages=turn, ask=Asker("{}"), st=st)
+    check("an unknown widget is not guessed", "don't know which widget" in said, said)
+    check("ideas name both ways in", "make me a widget" in W.ideas() and "change my" in W.ideas())
+
+
 if __name__ == "__main__":
     for fn in (t_the_apps_cases_are_up_to_date, t_on_the_menu_is_kept, t_off_the_menu_is_refused, t_the_buttons_are_the_tile_actions,
+               t_it_says_what_it_cannot_do, t_change_and_ideas,
                t_text_is_cleaned, t_raw_json_is_strict, t_the_arrangement_is_a_closed_list,
                t_the_look_is_a_closed_list,
                t_drafts_from_own_words_only,

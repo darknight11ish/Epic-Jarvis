@@ -183,6 +183,12 @@ def _blocked_reason() -> Optional[str]:
             return f"power mode is {mode}"
     except Exception:
         pass
+    try:
+        import jarvis_notify_prefs
+        if jarvis_notify_prefs.quiet_until() is not None:
+            return "you asked for quiet time"
+    except Exception:
+        pass
     if _session_locked():
         return "the session is locked"
     return None

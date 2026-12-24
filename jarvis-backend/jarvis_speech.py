@@ -204,7 +204,7 @@ import threading
 import time
 import uuid
 import wave
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -799,14 +799,51 @@ TTS_GPU_FAILED = ("the voice could not be started on the graphics card, so it is
                   "processor")
 
 
+#: The voice's "Auto" (the owner's pick 1A, 2026-12-14): `[voice] tts_auto`.
+#: Auto uses the graphics card only when `tools/measure_tts_gpu.py --save` has
+#: written TTS_TIMING_FILE beside the voice files AND that file says the card
+#: was really used and was faster. Anything else - no file, an unreadable one,
+#: a slower card, a library without card support - keeps the processor and
+#: says why. `[voice] tts_provider = "cuda"` (the row "Make Atlas's voice on a
+#: graphics card") still means always, and wins over Auto.
+TTS_TIMING_FILE = "gpu-timing.json"
+TTS_AUTO_NOT_MEASURED = ("Auto is on, but the voice has not been timed on this PC's graphics "
+                         "card yet, so it is made on the processor")
+TTS_AUTO_SLOWER = ("Auto is on, and the graphics card was not faster when it was timed, so the "
+                   "voice is made on the processor")
+
+
+def _auto_on() -> bool:
+    return str(_cfg("tts_auto", "off") or "off").strip().lower() in ("on", "true", "1", "yes")
+
+
+def tts_timing() -> Optional[dict]:
+    """What `tools/measure_tts_gpu.py --save` wrote, or None. Read-only."""
+    try:
+        folder = Path(_sherpa_tts_paths()["model"]).parent
+        doc = json.loads((folder / TTS_TIMING_FILE).read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
 def _tts_provider() -> tuple:
     """("cpu" or "cuda", note). `[voice] tts_provider`, "cpu" unless it really
     says "cuda" (2026-12-05, OFF until timed). A speech library built without
     graphics card support would quietly use the processor, so that is checked
-    here and said. Which card it uses is the library's own choice (its first)."""
-    if str(_cfg("tts_provider", "cpu") or "cpu").strip().lower() != "cuda":
+    here and said. Which card it uses is the library's own choice (its first).
+    `[voice] tts_auto` (2026-12-14): the card only when it was timed faster."""
+    has_card = "+cuda" in str(getattr(sherpa_onnx, "__version__", ""))
+    if str(_cfg("tts_provider", "cpu") or "cpu").strip().lower() == "cuda":
+        return ("cuda", "") if has_card else ("cpu", TTS_NO_GPU_LIBRARY)
+    if not _auto_on():
         return "cpu", ""
-    if "+cuda" not in str(getattr(sherpa_onnx, "__version__", "")):
+    timed = tts_timing()
+    if not timed or not timed.get("card_used"):
+        return "cpu", TTS_AUTO_NOT_MEASURED
+    if timed.get("faster_on_card") is not True:
+        return "cpu", TTS_AUTO_SLOWER
+    if not has_card:
         return "cpu", TTS_NO_GPU_LIBRARY
     return "cuda", ""
 
@@ -826,7 +863,8 @@ def _build_tts_engine():
             lang=str(_cfg("tts_lang", "en-us") or "en-us"),
         )
         provider, note = _tts_provider()
-        asked = "cuda" if provider == "cuda" or note else "cpu"
+        asked = ("cuda" if provider == "cuda" or note in (TTS_NO_GPU_LIBRARY, TTS_GPU_FAILED)
+                 else "auto" if note else "cpu")
 
         def make(**extra):
             model_cfg = sherpa_onnx.OfflineTtsModelConfig(
@@ -1070,6 +1108,17 @@ def _write_wake(enabled: bool) -> Optional[str]:
     except OSError as exc:
         return f"{type(exc).__name__}: {exc}"
     return None
+
+
+def save_wake_sensitivity(path: Path, value: str) -> None:
+    """Writes "how easily Hey Atlas wakes" for jarvis_wakeword.set_sensitivity
+    (2026-12-12). The spotter module writes nothing itself, so its one saved
+    choice is written here, beside this module's own wake switch file. The
+    caller has already checked that `value` is one of the choices."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"value": value, "set_at": time.time()}), encoding="utf-8")
+    tmp.replace(path)
 
 
 def describe_wake_on() -> str:
@@ -1934,6 +1983,10 @@ def status() -> dict:
             **wake,
             "phrase": spotter.get("phrase", "hey_atlas"),
             "threshold": float(spotter.get("threshold", 0.5)),
+            # How easily it wakes (2026-12-12): "more_sensitive", "normal",
+            # "fewer_false_wakes", "custom" for a threshold set by hand in the
+            # settings file, or "" from a jarvis_wakeword.py older than it.
+            "sensitivity": str(spotter.get("sensitivity", "")),
             "awake_seconds": _awake_seconds(),
             # Whether THIS PC can hear its wake phrase in a clip (the desktop
             # app's listening needs it). The phone spots on its own.
@@ -2252,6 +2305,27 @@ def finish_dictation(text: str) -> str:
         return text
 
 
+def _tap_to_fix(cleaned: str) -> tuple:
+    """Dictation's last step (jarvis_voice_fixes.py): the owner's words from
+    Settings spelled their way, the learned fixes, and one row per word for the
+    app's tap-to-fix strip. Without that module, plain dictation."""
+    try:
+        import jarvis_voice_fixes
+    except Exception:
+        return finish_dictation(cleaned), "", []
+    own = _dictation_entries()
+    try:
+        added = jarvis_voice_fixes.view()["words"]
+    except Exception:
+        added = []
+    try:
+        text = apply_spoken_layout(apply_dictation_words(cleaned, own + added))
+    except Exception:
+        text = cleaned
+    return jarvis_voice_fixes.finish(
+        text, [e.split("=", 1)[-1].strip() for e in own])
+
+
 #: A clip longer than this (the VAD's speech span, which keeps 0.3 s either
 #: side - so about 1.4 s of words) is never a stop: "Hey Atlas, stop the
 #: timer" is a request, and goes through every check.
@@ -2299,6 +2373,43 @@ def _remember_said(text: str, mic: str = "") -> None:
     with _SAYS_LOCK:
         _RECENT_SAYS.append((now, text[:500], _norm_mic(mic)))
         del _RECENT_SAYS[:-20]
+
+
+#: `[voice] stop_word_ends_work` (default true, 2026-12-15): a bare "stop" -
+#: heard by the stop-word model, with no "Hey Atlas" first - also ends the
+#: running task and the answer being written, not only the speech. Turning it
+#: off only takes that away again: "stop" then silences speech, as before.
+STOP_ENDS_WORK_KEY = "stop_word_ends_work"
+
+
+def _stop_ends_work_on() -> bool:
+    v = _cfg(STOP_ENDS_WORK_KEY, True)
+    if isinstance(v, str):
+        return v.strip().lower() not in ("false", "off", "no", "0")
+    return v is not False
+
+
+def _stop_work(mic: str = "") -> dict:
+    """The fields a bare "stop" adds to its Heard: {} when nothing was running,
+    the switch is off, or this PC predates jarvis_stop_all.stop_work. Only
+    called once the stop word was heard AND the echo guard passed. Never
+    raises: a failure here must not lose the stop of the speech itself."""
+    if not _stop_ends_work_on():
+        return {}
+    try:
+        import jarvis_stop_all as SA
+    except Exception:
+        return {}
+    if not hasattr(SA, "stop_work"):
+        return {}
+    try:
+        if not SA.work_running():
+            return {}
+        out = SA.stop_work(by=f"{_norm_mic(mic) or 'a microphone'}, a spoken stop")
+    except Exception:
+        return {}
+    return {"stopped_work": bool(out.get("stopped")),
+            "stopped_said": str(out.get("message") or "")}
 
 
 #: F3 (the 2026-10-18 frontiers audit; landed 2026-10-20). Atlas's own
@@ -2389,6 +2500,13 @@ class Heard:
     #: just said the word itself, so it was NOT acted on. `reason` says so,
     #: in words an app can show as they are.
     stop_ignored: bool = False
+    #: A bare "stop" (no wake phrase needed) also ended Atlas's own work: the
+    #: running task and the answer being written (2026-12-15, the owner's
+    #: "always-on quick phrases"; jarvis_stop_all.stop_work). Never a focus
+    #: session, Live or screen watching. `stopped_said` is the PC's sentence,
+    #: for an app to show as it is. Additive: an older app ignores both.
+    stopped_work: bool = False
+    stopped_said: str = ""
     #: Since 2026-09-24 (the stricter voice check). The clip had less speech
     #: than a command needs (`min_seconds`, jarvis_voice.MIN_COMMAND_SECONDS)
     #: and was refused before any voice check - "say a little more".
@@ -2499,6 +2617,13 @@ class Heard:
     polished: bool = False
     rewrite: bool = False
     replaces_chars: int = 0
+    #: Dictation only (tap-to-fix, 2026-12-22, jarvis_voice_fixes.py): one row
+    #: per word of `text` - {"w", "after", "was", "suggest"} - with `lead`
+    #: being what comes before the first word, so `lead + w + after + ...` is
+    #: `text` exactly. `was` is what was heard where a learned fix changed it.
+    #: Empty for every other source; an older app ignores both.
+    lead: str = ""
+    words: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
         """What /api/voice/utterance sends back - assuming, as the desktop's
@@ -2605,6 +2730,13 @@ def _deciding_model(verdict, embedder) -> str:
     except Exception:
         pass
     return str(getattr(embedder, "name", "") or "")
+
+
+def _session_trusted(verdict) -> bool:
+    """Is this clip covered by an Atlas Live session the owner opened
+    (`_SessionTrusted`)? Enough for an ordinary remembered fact to be read
+    aloud; never enough for a private or sensitive one."""
+    return str(getattr(verdict, "mode", "") or "") == "session"
 
 
 def _really_checked(verdict, *, very: bool = False) -> bool:
@@ -2821,6 +2953,14 @@ def _live_phrase(text: str):
     except Exception:
         return None
 
+
+def _wake_alone_starts() -> bool:
+    if jarvis_live is None:
+        return False
+    try:
+        return bool(jarvis_live.wake_alone_starts())
+    except Exception:
+        return False
 
 def _live_errand(text: str) -> Optional[str]:
     """The job, when a Live sentence asks for an errand in so many words
@@ -3042,6 +3182,136 @@ class _EarlyStt:
         self._thread.join()
         self._text = ""
         self._error = None
+
+
+# --------------------------------------------------------------------------
+#   Start working early: a Live DRAFT (the owner's pick 3B, 2026-12-14)
+# --------------------------------------------------------------------------
+#: The source the phone sends a draft under (`?source=live_draft`). Only sent
+#: when Live's status says `limits.early_start` is on, so a PC older than this
+#: is never sent one.
+SOURCE_LIVE_DRAFT = "live_draft"
+#: How long a draft's words are kept waiting for the real turn. The app waits
+#: at most 4 s (`[live].max_pause_ms`' top), so 10 s is ample and nothing a
+#: draft made outlives it by more.
+DRAFT_KEEP_S = 10.0
+DRAFT_KEPT = "kept for a moment, in case you have finished"
+DRAFT_OFF = "starting early is switched off on this PC"
+DRAFT_NOT_NOW = "not while Live is paused for a voice check"
+DRAFT_NO_SPEECH = "no speech in that recording"
+
+
+class _Draft:
+    """The words of ONE Live draft, made while the app waits to be sure the
+    owner has finished, and kept for at most DRAFT_KEEP_S.
+
+    Why this keeps Opt 3.1's privacy rule (2026-10-20): the words are made
+    BESIDE nothing and USED only by `hear()`, for a clip of exactly the same
+    bytes, after that clip has passed everything a Live clip must pass - the
+    session's state, the voice check or the session's trust, the radio guard.
+    A clip that fails is `discard()`ed exactly as Opt 3.1's own words are. A
+    draft nobody claims - the owner carried on, so the real clip is longer and
+    different - is thrown away unread when the next clip arrives or when it
+    goes stale. The words are never returned by the draft's own request,
+    never logged, stored, learned from or sent to a model, and nothing but
+    this one slot holds them.
+
+    What a draft does NOT do, so nothing in it can act early: no voice check
+    and none of the session's trust steps, no Live phrase ("goodbye" in a
+    draft ends nothing), no history, no delay row, no model, no tool, no
+    sound. Those all run once, on the real clip, exactly as before.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._key = ""
+        self._at = 0.0
+        self._worker: Optional[_EarlyStt] = None
+
+    @staticmethod
+    def key(raw: bytes, mic: str) -> str:
+        import hashlib                                           # noqa: PLC0415
+        return f"{mic}:{hashlib.sha256(raw or b'').hexdigest()}"
+
+    def _drop(self, worker) -> None:
+        # Off the request's own thread: `discard()` waits for the worker, and
+        # a request must never wait on words it will not use.
+        if worker is None:
+            return
+        threading.Thread(target=worker.discard, name="jarvis-draft-drop",
+                         daemon=True).start()
+
+    def put(self, raw: bytes, mic: str, samples, sample_rate: int) -> None:
+        worker = _EarlyStt(samples, sample_rate)
+        with self._lock:
+            old, self._worker = self._worker, worker
+            self._key, self._at = self.key(raw, mic), time.monotonic()
+        self._drop(old)
+
+    def take(self, raw: bytes, mic: str) -> Optional[_EarlyStt]:
+        """The draft's worker when `raw` is the very clip the draft was made
+        from, else None - and the slot is emptied either way, so a draft is
+        used at most once and never kept past the next clip."""
+        with self._lock:
+            worker, key, at = self._worker, self._key, self._at
+            self._worker, self._key, self._at = None, "", 0.0
+        if worker is None:
+            return None
+        if key == self.key(raw, mic) and time.monotonic() - at <= DRAFT_KEEP_S:
+            return worker
+        self._drop(worker)
+        return None
+
+    def clear(self) -> None:
+        with self._lock:
+            worker, self._worker, self._key, self._at = self._worker, None, "", 0.0
+        self._drop(worker)
+
+    def held(self) -> bool:
+        """For the tests: is a draft waiting?"""
+        with self._lock:
+            return self._worker is not None
+
+
+_DRAFTS = _Draft()
+
+
+def _hear_draft(raw: bytes, mic: str) -> "Heard":
+    """POST /api/voice/utterance?source=live_draft: make the words of the clip
+    so far and keep them, answering with NO words at all. See `_Draft`."""
+    src = SOURCE_LIVE_DRAFT
+    try:
+        on = jarvis_live is not None and jarvis_live.early_start_on()
+    except Exception:
+        on = False
+    if not on:
+        return Heard(False, source=src, available=False, reason=DRAFT_OFF)
+    refused, check_only = _live_refusal(mic, src)
+    if refused is not None:
+        return refused
+    if check_only:
+        # A voice pause: the next clip is a real voice check, and nothing is
+        # turned into words before it passes.
+        return Heard(False, source=src, reason=DRAFT_NOT_NOW)
+    if _stt_engine() is None:
+        return Heard(False, source=src, available=False,
+                     reason="no speech-to-text model is installed here yet")
+    parsed = _read_wav(raw)
+    if parsed is None:
+        return Heard(False, source=src, available=False,
+                     reason="could not read that as a 16-bit PCM WAV clip")
+    samples, sample_rate = parsed
+    span = _speech_span(samples, sample_rate)
+    if span is None:
+        return Heard(False, source=src, reason=DRAFT_NO_SPEECH)
+    if span != "skip":
+        samples = samples[span[0]:span[1]]
+    try:
+        _DRAFTS.put(raw, mic, samples, sample_rate)
+    except Exception:
+        return Heard(False, source=src, available=False,
+                     reason="the words could not be started early")
+    return Heard(False, source=src, reason=DRAFT_KEPT)
 
 
 # --------------------------------------------------------------------------
@@ -3446,6 +3716,10 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
     # (the owner's request of 2026-11-02; the whole rule and its cost are in
     # the module docstring and in `_QuickMessage`).
     quick = _is_quick_message(source, mic)
+    if source == SOURCE_LIVE_DRAFT:
+        # Start working early (2026-12-14): words made and KEPT, never
+        # returned, and nothing else run. See `_Draft`.
+        return _hear_draft(raw, mic)
     if source == SOURCE_BARGE_IN:
         b = barge_in(raw, mic=mic)
         return Heard(False, source=source, available=bool(b.get("available")),
@@ -3542,7 +3816,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                                          f"reached the microphone, so it was ignored. Say "
                                          f"it again in {left} seconds, or press stop"))
                 return Heard(False, source=source, seconds=seconds, stop=True,
-                             reason="stop")
+                             reason="stop", **_stop_work(mic))
         if _take_awake(mic, spoke_for=seconds):
             via_window = True
         elif _question_open(mic):
@@ -3577,7 +3851,7 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         stop = jarvis_wakeword.spot_stop(samples, sample_rate)
         if stop.ran and stop.heard and _jarvis_said_stop(mic) is None:
             return Heard(False, source=source, seconds=seconds, stop=True, reason="stop",
-                         **_live_fields(mic))
+                         **_stop_work(mic), **_live_fields(mic))
 
     # F3: an automatic clip heard while Atlas's own sound (or its tail) can
     # still reach the microphone is not checked, not transcribed and not
@@ -3733,10 +4007,21 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
     #        worker still makes the words, and step 5 joins it as usual.
     early = None
     if not check_only and _stt_engine() is not None:
-        try:
-            early = _EarlyStt(samples, sample_rate)
-        except Exception:
-            early = None
+        # Start working early (2026-12-14): a Live clip that is the very clip
+        # the app sent as a draft a moment ago takes the draft's words, which
+        # are already made or nearly so. Used under exactly the rule Opt 3.1's
+        # own words are: only if this clip passes below, else discarded. Any
+        # other clip empties the slot, so a draft never outlives the turn.
+        if live:
+            try:
+                early = _DRAFTS.take(raw, mic)
+            except Exception:
+                early = None
+        if early is None:
+            try:
+                early = _EarlyStt(samples, sample_rate)
+            except Exception:
+                early = None
 
     if live_trust == "trusted":
         # The session's own verification covers this clip: no speaker model
@@ -3811,7 +4096,18 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                   # check (the owner's decision, 2026-09-24).
                   private_aloud=(_private_aloud() and _really_checked(verdict, very=True)
                                  and trusted),
-                  memory_aloud=_memory_aloud() and _really_checked(verdict) and trusted,
+                  # An ordinary remembered fact is read aloud in a Live session
+                  # the owner opened, even one whose trigger needed no voice
+                  # check (`_SessionTrusted`, mode "session"). The owner's
+                  # report of 2026-12-13: Live kept answering only "That answer
+                  # used things I remember, so it's on your screen" - "it should
+                  # just read it out loud unless I specify otherwise". The
+                  # "keep them on screen" setting (`_memory_aloud`) and the
+                  # hands-free trust still decide; a SENSITIVE fact (health,
+                  # money, passwords) still needs a real check below.
+                  memory_aloud=(_memory_aloud() and trusted
+                                and (_really_checked(verdict)
+                                     or _session_trusted(verdict))),
                   sensitive_aloud=(_sensitive_aloud() and _really_checked(verdict)
                                    and trusted),
                   # An answer about the screen is read aloud like a web
@@ -3990,6 +4286,9 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
                 return Heard(True, text=done["text"], engine=engine, reason=done["reason"],
                              polished=done["polished"], rewrite=done["rewrite"],
                              replaces_chars=done["replaces_chars"], **quiet)
+        if source == SOURCE_DICTATE:
+            typed, lead, words = _tap_to_fix(cleaned)
+            return Heard(True, text=typed, engine=engine, lead=lead, words=words, **quiet)
         return Heard(True, text=finish_dictation(cleaned), engine=engine, **quiet)
 
     if not wake or via_window:
@@ -4045,6 +4344,18 @@ def hear(raw: bytes, source: str = "push_to_talk", mic: str = "",
         offer = _offer_move(mic, engine, common)
         if offer is not None:
             return offer
+        # A plain "Hey Atlas" starts Atlas Live (the owner's choice of
+        # 2026-12-13; `[live] wake_alone_starts`, on by default). Only from a
+        # clip long enough for a full owner check - the bar "let's talk" has:
+        # a short one was let through as the wake path only (step 3b), so it
+        # still just opens the window. Refused (Live already on elsewhere, the
+        # hands-free Live setting, standby) or no device named: the window,
+        # as before, so a quick question still works.
+        if not short and _wake_alone_starts():
+            started = _live_start(mic)
+            if started is not None and started.get("ok"):
+                return _live_started(started, engine, True, common, mic=mic,
+                                     verdict=verdict)
         secs = _open_awake(mic)
         return Heard(True, text="", engine=engine, wake_heard=True, awake=True,
                      awake_seconds=secs, reason="listening", **common)
@@ -4129,6 +4440,51 @@ def say(text: str, mic: str = "") -> Optional[bytes]:
             mark.audio_ready((time.monotonic() - t0) * 1000.0)
         except Exception:
             pass
+    return wav
+
+
+def say_mine(text: str, mic: str = "", voices_module=None) -> Optional[bytes]:
+    """One of the owner's OWN messages, read aloud in the voice for their
+    messages (jarvis_voices.mine_voice; "Same as Atlas" by default). Like say(),
+    with two differences: passwords and codes the paste guard would hide are
+    hidden FIRST, so a secret is never spoken; and Atlas does not treat it as
+    something it said (no "asked a question" window, no Live quiet clock).
+    None: no voice on this PC, empty text, or the guard is missing."""
+    try:
+        import jarvis_paste_guard
+        text = jarvis_paste_guard.guard(str(text or ""))[0].strip()
+    except Exception:
+        return None  # never speak what could not be checked for secrets
+    if not text:
+        return None
+    _remember_said(text, mic)
+    _close_question()
+    V = _voices_mod(voices_module)
+    kind, what = ("same", None)
+    if V is not None and hasattr(V, "mine_voice") and not plain_voice_now(text):
+        kind, what = V.mine_voice()
+    samples, rate, mouth = None, 0, []
+    try:
+        if kind == "builtin":
+            engine = _tts_engine()
+            made = kokoro_speak(engine, text, what[0], what[1], 0.0, mouth=mouth) if engine else None
+            if made is not None:
+                samples, rate = made
+        elif kind == "custom":
+            got = V.speak(text, voice=what)
+            if got is not None and got.ok:
+                samples, rate = got.samples, got.sample_rate
+    except Exception:
+        samples = None
+    if samples is None:
+        mouth = []
+        samples, rate = _synthesise(text, mouth=mouth, plain=plain_voice_now(text))[:2]
+    if samples is None:
+        return None
+    _mark_speaking(mic, len(samples) / float(rate or 16000))
+    wav = _write_wav(samples, rate)
+    if mouth and mouth[0]:
+        wav = _mouth("add_chunk", wav, mouth[0]) or wav
     return wav
 
 

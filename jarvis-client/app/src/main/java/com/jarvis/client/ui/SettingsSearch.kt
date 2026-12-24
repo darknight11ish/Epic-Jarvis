@@ -157,7 +157,7 @@ object SettingsSearch {
             // typing them finds Voice - the 2026-10-13 rule that a switch is
             // findable by the words on it.
             label = "Train my voice; Voice check; Atlas's voice; Listen on this phone; " +
-                "Stop speaking when I press the mic; interrupt Atlas; barge in; " +
+                "Mic button while Atlas is busy; queue my message; stop speaking; interrupt Atlas; barge in; " +
                 "When you talk over Atlas in Live; Pause at once; Lower its voice first",
             quotes = listOf(
                 "Whether Atlas knows your voice, how strict that check is, and ",
@@ -206,18 +206,21 @@ object SettingsSearch {
         Row(
             key = "manner", title = "How Atlas talks",
             label = "Manner; plain answers; humour; thinking levels; deep thinking; " +
-                "anti-slop filter; em-dashes; gentle tips; tips; hints",
+                "anti-slop filter; em-dashes; gentle tips; tips; hints; when Atlas speaks up; suggestions; questions about new features; " +
+                "coaching; push dial; pause coaching; nudges",
             // Every quote must be the app's own words in a file the row names
             // (SettingsSearchTest holds this): the plate says "Anti-Slop
             // filter" and "Allow em-dashes (—)", and the label above carries
             // the lowercase spellings the search index needs.
             quotes = listOf(
                 "How Atlas talks", "Anti-Slop filter", "Allow em-dashes", "em-dashes",
-                "Gentle tips",
+                "When Atlas speaks up", "Pause all coaching",
             ),
             source = JUMP + listOf(
                 PLATES + "MannerPlate.kt", PLATES + "AntislopPlate.kt",
-                PLATES + "AbilityTipsPlate.kt", "net/AbilityTips.kt",
+                PLATES + "OffersPlate.kt", "net/Offers.kt",
+                // Coaching (2026-12-12) is drawn inside this row.
+                "net/Coaching.kt",
             ),
         ),
         Row(
@@ -231,9 +234,11 @@ object SettingsSearch {
             // CLIENT-SIDE choice saved on this phone only, so its heading is
             // ChatHistory's own constant.
             key = "idle-new", title = "A new conversation starts after",
-            label = "How long a chat can sit idle before the next message starts a new one",
-            quotes = listOf("A new conversation starts after"),
-            source = JUMP + listOf("net/ChatHistory.kt"),
+            // "Show how full the chat is" (2026-12-13) is drawn in the same
+            // item, so its switch is found here too (ChatFullness.SWITCH).
+            label = "How long a chat can sit idle before the next message starts a new one; how full is this chat",
+            quotes = listOf("A new conversation starts after", "Show how full the chat is"),
+            source = JUMP + listOf("net/ChatHistory.kt", "net/ChatFullness.kt"),
         ),
         Row(
             // "Learning" (2026-10-28, the settings audit's G1): the two
@@ -245,18 +250,40 @@ object SettingsSearch {
             key = "learning", title = "Learning",
             label = "Learning; background learning; learn automatically; learn by itself; " +
                 "remember; saved facts; sensitive topics; automatic learning; smart memory; " +
-                "skip passing questions; quieter recall; old trivia; facts said twice",
+                "skip passing questions; quieter recall; old trivia; facts said twice; " +
+                "self-review; review itself; suggestions",
             titles = listOf("Background learning"),
             // "Smart memory" (2026-12-13): the five switches drawn under this
             // card by SmartMemoryPlate.kt, whose title is SmartMemory.TITLE.
             quotes = listOf(
                 "never from web pages, emails, documents or notes. These are the same ",
-                "Smart memory",
+                "Smart memory", "Atlas reviews itself",
             ),
             source = listOf(
                 "ui/screens/LearningSettingsPlate.kt", "ui/screens/SmartMemoryPlate.kt",
-                "net/SmartMemory.kt",
+                "net/SmartMemory.kt", "ui/screens/SelfReviewPlate.kt", "net/SelfReview.kt",
             ),
+        ),
+        Row(
+            // "Search everywhere" (2026-12-13): which of the owner's own places
+            // one search looks in. The switches are the PC's own rows (their
+            // labels come from the PC), so only the note is quoted, from
+            // SearchEverywhere's own constant.
+            key = "search-everywhere", title = "Search everywhere",
+            label = "Search everywhere; search all my stuff; search everything at once; " +
+                "leave a place out of search everywhere",
+            quotes = listOf("looks through your old chats, saved facts, files and notes on your PC "),
+            source = JUMP + listOf("net/SearchEverywhere.kt", PLATES + "SearchEverywherePlate.kt"),
+        ),
+        Row(
+            // "Routines" (2026-12-13): the routines the owner saved by chat or
+            // Atlas Live and the "Run routines by name" switch. The note is
+            // quoted from Routines' own constant.
+            key = "routines", title = "Routines",
+            label = "Routines; routines settings; routines you say once; run routines by name; my routines; " +
+                "delete a routine",
+            quotes = listOf("later does each step in order, as if you typed it, and a step that "),
+            source = JUMP + listOf("net/Routines.kt", PLATES + "RoutinesPlate.kt"),
         ),
         Row(
             // "Personalize Atlas" (S2, 2026-10-20, renamed 2026-11-03;
@@ -278,9 +305,10 @@ object SettingsSearch {
         ),
         Row(
             key = "asks-first", title = "What asks first",
-            label = "Approval cards; ask me first; what needs your OK; lights without a card",
+            label = "Approval cards; ask me first; what needs your OK; lights without a card; " +
+                "allow, ask or block; run freely; never; block an action",
             quotes = listOf("What asks first"),
-            source = JUMP + listOf(PLATES + "AsksFirstPlate.kt"),
+            source = JUMP + listOf(PLATES + "AsksFirstPlate.kt", PLATES + "ActionRulesPlate.kt"),
         ),
         Row(
             key = "reach", title = "What Atlas can reach",
@@ -309,6 +337,12 @@ object SettingsSearch {
             label = "Search providers; SearXNG; DuckDuckGo; Exa; Tavily; Brave; DeepSeek; API keys",
             quotes = listOf("Web search"),
             source = JUMP + listOf(PLATES + "WebSearchPlate.kt"),
+        ),
+        Row(
+            key = "docker", title = "Docker",
+            label = "Containers; SearXNG; start web search by itself; code box",
+            quotes = listOf("Start web search by itself"),
+            source = JUMP + listOf(PLATES + "DockerPlate.kt", "net/Docker.kt"),
         ),
         Row(
             key = "browser-engine", title = "Browser without a window",
@@ -436,7 +470,8 @@ object SettingsSearch {
             // person would type for it ("approval key").
             label = "Paired devices; each device's own key; pair a phone; remove a device; " +
                 "signed approvals; approval key; turn on signed approvals; " +
-                "approve risky cards from this phone",
+                "approve risky cards from this phone; " +
+                "Apple Watch; iPhone health readings", // APPLE-WATCH-BRIDGE
             // The two buttons the card really draws (DevicesPlate.kt, whose
             // words are net/Devices.kt's own constants - the row names that
             // file for the same reason `browser-engine` names
@@ -494,7 +529,7 @@ object SettingsSearch {
         ),
         Row(
             key = "appearance", title = "Appearance",
-            label = "Theme; colours; face; animal options; sharpness; frame rate",
+            label = "Theme; colours; face; face studio; animal options; sharpness; frame rate",
             // The screen's own "More options" fold (AppearanceScreen.kt) plus
             // the face editor it draws (FaceEditor.kt). The device cards these
             // switches belong to are what makes "Follow the system" and
@@ -508,6 +543,9 @@ object SettingsSearch {
                 "Face editor",
                 "Auto adjust",
                 "Battery saver",
+                "Rest to save battery",
+                // The button on this card ("face studio" found nothing).
+                "Face studio",
             ),
             quotes = listOf(
                 "Theme, the reactor's face, the animal options, and how it all looks.",

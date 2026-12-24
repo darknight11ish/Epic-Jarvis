@@ -264,11 +264,12 @@ object HistoryView {
     // ------------------------------------------------------------- menu ---
 
     /** One row of the overflow menu, in drawing order. */
-    enum class Action { OPEN, PIN, MOVE, ARCHIVE, DELETE }
+    enum class Action { OPEN, PIN, RENAME, MERGE, UNMERGE, MOVE, ARCHIVE, DELETE }
 
     /**
-     * A row's overflow actions: Open, Pin/Unpin, Move to (only when the PC has
-     * tags), Archive/Unarchive (the owner's request of 2026-10-29) and Delete.
+     * A row's overflow actions: Open, Pin/Unpin, Rename (2026-12-12), Move to
+     * (only when the PC has tags), Archive/Unarchive (the owner's request of
+     * 2026-10-29) and Delete.
      * Empty while a "file it under" banner is up: there a tap on the row files
      * it, and an extra menu would be two meanings for one row.
      *
@@ -276,9 +277,14 @@ object HistoryView {
      * changes (Unarchive on an archived chat - [actionLabel]). Delete stays
      * last: it is the only one that cannot be undone, and it keeps its confirm.
      */
-    fun menu(tags: List<ChatTags.Tag>, filing: Boolean): List<Action> {
+    fun menu(tags: List<ChatTags.Tag>, filing: Boolean, row: ChatLog.Summary? = null): List<Action> {
         if (filing) return emptyList()
-        val out = mutableListOf(Action.OPEN, Action.PIN)
+        val out = mutableListOf(Action.OPEN, Action.PIN, Action.RENAME)
+        // Merge (2026-12-12) sits after Rename: a chat a merge made offers Undo
+        // merge, any other mergeable live chat offers Merge with…. Without a
+        // row (an older caller) neither is offered.
+        if (row != null && row.merged) out += Action.UNMERGE
+        else if (row != null && ChatLog.canMerge(row)) out += Action.MERGE
         if (tags.isNotEmpty()) out += Action.MOVE
         out += Action.ARCHIVE
         out += Action.DELETE
@@ -289,6 +295,9 @@ object HistoryView {
     fun actionLabel(action: Action, pinned: Boolean, archived: Boolean = false): String = when (action) {
         Action.OPEN -> OPEN
         Action.PIN -> if (pinned) UNPIN else PIN
+        Action.RENAME -> ChatLog.RENAME
+        Action.MERGE -> ChatLog.MERGE
+        Action.UNMERGE -> ChatLog.UNMERGE
         Action.MOVE -> ChatTags.MOVE_TO
         Action.ARCHIVE -> if (archived) ChatLog.UNARCHIVE else ChatLog.ARCHIVE
         Action.DELETE -> DELETE

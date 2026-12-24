@@ -545,8 +545,15 @@ def t_it_becomes_an_ordinary_outside_quiz():
     check("an answer is marked by the ordinary path", code == 200 and out["mark"]["level"] == "got_it"
           and out["mark"]["passage"] == P1 and out["quiz"]["provenance"] == "outside")
     code, out = Q.handle_post(f"/api/quiz/{q['id']}/finish", {"keep": {"cards": [{"n": 1, "answer": "chlorophyll"}]}})
-    check("finish with keep on outside quiz is refused", code == 400 and out.get("error") == "outside_keep_refused")
-    code, out = Q.handle_post(f"/api/quiz/{q['id']}/finish", {})
+    check("with no deck store, keeping a video's question says so and leaves the quiz open",
+          code == 503 and out.get("error") == "deck_unavailable")
+    kept = []
+    Q.configure(keep=lambda spec, cards: kept.append((spec, cards)) or len(cards))
+    code, out = Q.handle_post(f"/api/quiz/{q['id']}/finish",
+                              {"keep": {"new_deck": "Videos", "cards": [{"n": 1, "answer": "chlorophyll"}]}})
+    check("the question the owner ticked is kept, marked as from the video, and only that one",
+          code == 200 and out.get("kept") == 1 and len(kept[0][1]) == 1
+          and kept[0][1][0]["source"] == "youtube" and kept[0][1][0]["passage"] == P1, str(out))
     check("finish works and forgets the quiz", code == 200 and "summary" in out
           and Q.handle_get(f"/api/quiz/{q['id']}")[0] == 404)
     check("the request no longer holds a copy of the caption text",

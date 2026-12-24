@@ -82,7 +82,14 @@ object Skills {
     }
 
     /** A skill that is turned off: kept on the PC, not offered to the model. */
-    data class OffSkill(val name: String, val description: String?)
+    data class OffSkill(
+        val name: String,
+        val description: String?,
+        /** The PC's "This skill expects: ..." line, read from a Hermes or OpenClaw header. */
+        val expects: String? = null,
+        /** The PC's "Probably won't work here as it is: ..." line, when it has one. */
+        val wontWork: String? = null,
+    )
 
     /**
      * The turned-off skills from `GET /api/skills/menu`'s `off` list, or an
@@ -94,7 +101,7 @@ object Skills {
         return list.mapNotNull { el ->
             val o = el as? JsonObject ?: return@mapNotNull null
             val name = o.text("name") ?: return@mapNotNull null
-            OffSkill(name, o.text("description"))
+            OffSkill(name, o.text("description"), o.text("expects"), o.text("wont_work"))
         }
     }
 

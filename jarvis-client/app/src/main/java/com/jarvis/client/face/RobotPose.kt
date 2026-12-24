@@ -44,6 +44,8 @@ import com.jarvis.client.face.CritterPose.ry
 import com.jarvis.client.face.CritterPose.rz
 import com.jarvis.client.face.CritterPose.shift
 import com.jarvis.client.face.CritterPose.toward
+import com.jarvis.client.face.CritterPose.lifeOf
+import com.jarvis.client.face.CritterPose.settleAt
 import com.jarvis.client.face.CritterPose.variant
 import com.jarvis.client.face.CritterPose.varOf
 import com.jarvis.client.face.CritterPose.wave
@@ -137,8 +139,10 @@ object RobotPose {
     private const val N_YAW = 40
     private const val N_ROLL = 41
     private const val N_BREATH = 42
+    // What moves while it rests (CritterPose, "Alive at rest").
+    private const val N_LIFE = 96
     /** How long each cute moment lasts: the wave, polishing its visor. */
-    private val CUTE_LEN = floatArrayOf(3.3f, 3.2f)
+    internal val CUTE_LEN = floatArrayOf(3.3f, 3.2f)
 
     // Idle: 16-second slots, sixteen to a 256-second window (the desktop's notes).
     private const val SLOT = 16f
@@ -269,7 +273,7 @@ object RobotPose {
     fun stateTargets(state: FaceState, t: Float, amp: Float, look: Look, since: Float = 1e9f, o0: Opts = Opts()): FloatArray {
         val o = o0.norm(t)
         // Idle: a focus session, and a cute moment while it plays, take the happenings away.
-        val cu = if (state == FaceState.IDLE) cuteAt(t, since, S_CUTE, CUTE_LEN) else NONE
+        val cu = if (state == FaceState.IDLE) cuteAt(t, since, S_CUTE, CUTE_LEN, o) else NONE
         val cw = if (cu[0] >= 0f) cuteOf(o) else 0f
         val fw = if (state == FaceState.IDLE) focusOf(o) else 0f
         val fp = fw * (1f - 0.6f * o.calm)   // the focus pose itself: smaller under calm (the happenings still go by fw)
@@ -567,6 +571,27 @@ object RobotPose {
         p[POS_Y] += bobA * (1f - 0.4f * o.calm) * hb
         val trail = 0.25f * bobA * (1f - 0.4f * o.calm) * breathWave(t - 0.35f, bobK, N_BREATH) / 0.018f
         p[FIN_L] += 0.04f * trail; p[FIN_R] += 0.04f * trail
+        // Alive at rest: it drifts where it hovers and leans into the drift; its
+        // mittens and fins hang behind the movement, and its head stays level over it.
+        val a = lifeOf(state, o)
+        if (a > 0f) {
+            val s = settleAt(t, N_LIFE)
+            val sL = settleAt(t - 0.5f, N_LIFE)
+            val f = settleAt(t, N_LIFE + 1)
+            val fL = settleAt(t - 0.5f, N_LIFE + 1)
+            val hv = breathWave(t, bobK, N_BREATH)
+            val hL = breathWave(t - 0.55f, bobK, N_BREATH)
+            val hF = breathWave(t - 0.35f, bobK, N_BREATH)
+            // (Stroked, or working beside you, it keeps its distance: no nearer and no further.)
+            p[POS_Y] += a * 0.014f * hv; p[POS_X] += a * 0.034f * s; p[POS_Z] += a * (1f - pw) * (1f - focusOf(o)) * 0.030f * f
+            p[ROLL] += a * (0.080f * (sL - s) + 0.034f * s); p[PITCH] += a * 0.034f * f; p[YAW] += a * 0.09f * settleAt(t - 0.3f, N_LIFE + 2)
+            p[HEAD_ROLL] += a * (0.045f * noise(t, N_LIFE + 5, 8f) - 0.040f * sL); p[HEAD_PITCH] += a * 0.028f * fL
+            val arm = a * (1f - chin) * (1f - polish) * (1f - waveUp)
+            p[L_HY] += a * (0.044f * (hL - hv) + 0.022f * noise(t, N_LIFE + 3, 4f)); p[R_HY] += arm * (0.044f * (hL - hv) + 0.022f * noise(t, N_LIFE + 4, 4f))
+            p[L_HX] += a * (0.050f * (sL - s) - 0.016f * hF); p[R_HX] += arm * (0.050f * (sL - s) + 0.016f * hF)
+            p[L_HZ] += a * 0.050f * (fL - f); p[R_HZ] += arm * 0.050f * (fL - f)
+            p[FIN_L] += a * (0.10f * hF + 0.09f * (sL - s)); p[FIN_R] += a * (0.10f * hF - 0.09f * (sL - s))
+        }
 
         // The pointer: mostly with the eyes. Asleep, it does not follow.
         val lw = if (state == FaceState.STANDBY) 0f else clamp(look.w, 0f, 1f)
@@ -698,7 +723,7 @@ object RobotPose {
         intArrayOf(EYE_L, EYE_R, LOOK_X, LOOK_Y, GLEAM), intArrayOf(SPEAK), intArrayOf(HEAD_YAW, HEAD_PITCH, HEAD_ROLL),
         intArrayOf(L_HX, L_HY, L_HZ, R_HX, R_HY, R_HZ, FIN_GLOW),
         intArrayOf(FIN_L, FIN_R),
-    )
+    ).also { it.chat = intArrayOf(HEAD_PITCH, HEAD_ROLL, POS_Y, EYE_L, EYE_R, -1, -1, -1, GLOW, -1, HAPPY) }
 
     /** How much this pose is speaking, 0..1 - what [uniforms] scales the eyes' pulse by. */
     fun speakingWeight(p: FloatArray): Float = clamp(p[SPEAK], 0f, 1f)

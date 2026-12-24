@@ -2165,8 +2165,16 @@ def t_hooks_when_on():
     # digest and the request was no longer "whole". The claim here is only "the
     # whole history goes to the long_context lane", so the call pins an explicit
     # empty tool set and stays the same claim whatever tools exist.
-    sent = _turn(msgs, lane_for=lambda f: LANE14 if f == "long_context" else None,
-                 enabled=set())
+    # THE PERSONAL TOUCHES ARE OFF FOR THIS ONE CALL (2026-12-12). "Match my
+    # style" (on by default) puts a one-line per-turn note before a short
+    # newest message - this fixture's "and now?" is one. That note is a
+    # request-only wording hint, never history, so it says nothing about
+    # whether the HISTORY went whole; switching the touches off keeps this the
+    # same claim it always was. test_match_style.py owns the note itself.
+    import jarvis_manner as _MN
+    with mock.patch.object(_MN, "touch_enabled", lambda name: False):
+        sent = _turn(msgs, lane_for=lambda f: LANE14 if f == "long_context" else None,
+                     enabled=set())
     # THE HISTORY IS COMPARED CANONICALISED, NOT RAW (2026-10-15). Every
     # assistant message this fixture builds ends in a trailing space
     # (f"answer {i} " + "word " * 120), and jarvis_agent.tidy_assistant_whitespace

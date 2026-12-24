@@ -1821,6 +1821,77 @@ def plan(goal: str, window: str, requests: list,
         if_refused="nothing in this window changes; the goal is not attempted")
 
 
+# --------------------------------------------------------------------------
+#   "Reading a window you named" (the owner's trust levels, 2026-12-12)
+# --------------------------------------------------------------------------
+#
+# With the owner's own "What asks first" line `computer_read_named` set to
+# "auto" (it ships "ask"), jarvis_agent.py runs a control_computer plan with
+# no card when read_named_problem() below returns "". Only READ steps, in ONE
+# window whose name the owner wrote in their own words, never a window whose
+# title looks like a bank, wallet, password manager, mail or messages app,
+# and never in a turn something from outside shaped. Anything else: a card.
+
+MAX_READ_NAMED_STEPS = 20
+
+#: Words in a window title that keep its card whatever the line says. The
+#: hard denylist (denied_process_refusal) already refuses password managers
+#: and admin tools outright; this is the wider "read it only with a card" set.
+READ_NAMED_SENSITIVE = (
+    "bank", "banking", "wallet", "password", "passwords", "vault", "1password",
+    "bitwarden", "keepass", "lastpass", "dashlane", "mail", "email", "inbox",
+    "outlook", "gmail", "thunderbird", "messages", "messenger", "whatsapp",
+    "signal", "telegram", "discord", "slack", "teams", "paypal", "venmo",
+    "coinbase", "crypto", "credit", "tax", "taxes", "medical", "health",
+)
+
+
+def _title_words(text: str) -> list:
+    return re.findall(r"[a-z0-9]+", str(text or "").lower())
+
+
+def window_named(window: str, owner_words: str) -> bool:
+    """True when the owner's own words name this window: its whole title, or
+    a word of it of 3 or more letters, as a whole word."""
+    said = " " + " ".join(_title_words(owner_words)) + " "
+    title = _title_words(window)
+    if not title or not said.strip():
+        return False
+    if " " + " ".join(title) + " " in said:
+        return True
+    return any(len(w) >= 3 and not w.isdigit() and f" {w} " in said for w in title)
+
+
+def read_named_problem(p, owner_words: str, *, shaped: bool) -> str:
+    """"" when this plan may run with no card under `computer_read_named`,
+    else the reason it keeps its card. Reads nothing and sends nothing."""
+    if shaped:
+        return "something from outside shaped this turn"
+    if not str(owner_words or "").strip():
+        return "there are no words of yours in this turn to name a window"
+    steps = list(getattr(p, "steps", []) or [])
+    if getattr(p, "unmatched", None):
+        return "a requested step could not be matched"
+    if not steps or len(steps) > MAX_READ_NAMED_STEPS:
+        return "it is not 1 to %d steps" % MAX_READ_NAMED_STEPS
+    if any(getattr(s, "action", "") != "read" or getattr(s, "heavy", False)
+           for s in steps):
+        return "it does more than read"
+    window = str(getattr(p, "window", "") or "")
+    if any(str(getattr(s, "window", window)) != window for s in steps):
+        return "it reads more than one window"
+    try:
+        if is_jarvis_window(window) or denied_process_refusal(window):
+            return "that window is never driven"
+    except Exception:
+        return "the window could not be checked"
+    if any(w in READ_NAMED_SENSITIVE for w in _title_words(window)):
+        return "that window may hold money, passwords or messages"
+    if not window_named(window, owner_words):
+        return "you did not name that window"
+    return ""
+
+
 # The weight the CARD prints is the heavier of two: the steps the model
 # flagged, and the gate's own risk table - which classifies this whole
 # action as one that cannot be undone and leaves the machine (by its worst

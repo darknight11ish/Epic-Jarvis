@@ -114,6 +114,8 @@ object ModelLane {
     const val ASKING = "Asking your PC to start it\u2026"
 
     /** The line under the button while it is starting, when the PC sent none. */
+    const val MAX_COUNTED_S = 120.0
+
     const val STARTING_DETAIL = "Starting it now; this can take up to a minute."
 
     /** A read that never reached the PC. */
@@ -169,7 +171,9 @@ object ModelLane {
         val said = info?.message.orEmpty().trim()
         if (said.isNotEmpty()) return said
         val elapsed = info?.elapsedS
-        if (elapsed != null && elapsed > 0) {
+        // An old answer can outlive the PC (11,571 seconds was seen on 2026-12-21):
+        // past a couple of minutes the count says nothing true, so none is shown.
+        if (elapsed != null && elapsed > 0 && elapsed <= MAX_COUNTED_S) {
             val whole = Math.round(elapsed)
             return "It has been $whole second${if (whole == 1L) "" else "s"}; " +
                 "this can take up to a minute."

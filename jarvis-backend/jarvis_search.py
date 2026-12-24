@@ -135,6 +135,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import urllib.robotparser
 import uuid as _uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -352,11 +353,12 @@ def settings() -> dict:
         raw = settings_path().read_text(encoding="utf-8")
     except FileNotFoundError:
         return {"provider": DEFAULT_PROVIDER, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": False, "enabled": True, "why": ""}
+                "ask_every_time": False, "enabled": True, "archive": True,
+                "read_pages": True, "town": "", "why": ""}
     except OSError as exc:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": True, "enabled": True,
-                "why": f"the web search settings file could not be read "
+                "ask_every_time": True, "enabled": True, "archive": False, "read_pages": False,
+                "town": "", "why": f"the web search settings file could not be read "
                        f"({type(exc).__name__}), so Atlas searches nothing"}
     try:
         doc = json.loads(raw)
@@ -364,7 +366,8 @@ def settings() -> dict:
             raise ValueError
     except Exception:
         return {"provider": None, "searxng_url": DEFAULT_SEARXNG_URL,
-                "ask_every_time": True, "enabled": True, "why": _DAMAGED}
+                "ask_every_time": True, "enabled": True, "archive": False, "read_pages": False,
+                "town": "", "why": _DAMAGED}
     provider = doc.get("provider", DEFAULT_PROVIDER)
     url = doc.get("searxng_url", DEFAULT_SEARXNG_URL)
     ask = doc.get("ask_every_time", False)
@@ -381,8 +384,19 @@ def settings() -> dict:
     if not isinstance(enabled, bool):
         # Fails closed: a switch nobody can read is treated as off.
         enabled, why = False, why or _DAMAGED
+    # The web-archive switch (jarvis_webarchive.py) lives in the same file.
+    archive = doc.get("archive", True)
+    if not isinstance(archive, bool):
+        archive, why = False, why or _DAMAGED
+    # Opening the top result pages (read_top below) has its own switch here.
+    read_pages = doc.get("read_pages", True)
+    if not isinstance(read_pages, bool):
+        read_pages, why = False, why or _DAMAGED
+    # The owner's town, for "near me" searches. Anything odd reads as none.
+    town, problem = clean_town(doc.get("town", ""))
     return {"provider": provider, "searxng_url": url, "ask_every_time": ask,
-            "enabled": enabled, "why": why}
+            "enabled": enabled, "archive": archive, "read_pages": read_pages,
+            "town": "" if problem else town, "why": why}
 
 
 def _save(**changes) -> dict:
@@ -393,7 +407,10 @@ def _save(**changes) -> dict:
         new = {"provider": cur["provider"],
                "searxng_url": cur["searxng_url"],
                "ask_every_time": cur["ask_every_time"],
-               "enabled": cur["enabled"]}
+               "enabled": cur["enabled"],
+               "archive": cur["archive"],
+               "read_pages": cur["read_pages"],
+               "town": cur["town"]}
         new.update(changes)
         new["changed"] = time.time()
         p = settings_path()
@@ -783,6 +800,103 @@ def display_readiness(provider: Optional[str], s: Optional[dict] = None) -> tupl
 #   The plan - built locally, read by a person, sends nothing
 # --------------------------------------------------------------------------
 
+# --------------------------------------------------------------------------
+#   Does this question need the live web? (no model, no socket)
+# --------------------------------------------------------------------------
+#
+# The field test of 2026-12-22: "what time does costco close on Christmas eve"
+# was guessed, "find me a good deal on a 1tb ssd" looked in the owner's files,
+# and "whats new with android this week" read the calendar - because web search
+# was only offered when the words "web", "online", "latest" or "news" appeared.
+# jarvis_agent now offers the tool on every question; this says which questions
+# should also be told, in so many words, to use it.
+
+#: The owner's own things: a question about these is not a web question.
+_OWN_THINGS = re.compile(
+    r"\b(?:my|our)\s+(?:\w+\s+){0,2}(?:calendar|schedule|meetings?|appointments?|"
+    r"reminders?|timers?|alarms?|to-?do|list|notes?|files?|documents?|folders?|"
+    r"e-?mails?|inbox|messages?|memory|goals?|projects?|repo\w*|code|settings)\b"
+    r"|\bdid i\b|\bwhat did i\b|\bremind me\b|\bremember\b", re.I)
+
+_FRESH = tuple(re.compile(rx, re.I) for rx in (
+    # opening hours, open or closed on a day
+    r"\bwhat time (?:does|do|is|will)\b.*\b(?:open|close|closing|start|kick ?off|air)",
+    r"\b(?:opening|closing|store|holiday|business) hours\b",
+    r"\b(?:is|are|will)\b.{0,40}\b(?:open|closed)\b.{0,30}\b(?:today|tonight|tomorrow|"
+    r"christmas|thanksgiving|easter|new year|sunday|monday|holiday|now|late)\b",
+    # shopping and prices
+    r"\b(?:deals?|discounts?|on sale|sale on|cheapest|in stock)\b",
+    r"\bhow much (?:is|are|does|do|would|will)\b(?!.*\b(?:i|we) (?:owe|have|spent|paid)\b)",
+    r"\b(?:price|prices|cost) (?:of|for)\b|\b(?:best|good|top)\b.{0,30}\b(?:buy|for the money|under \$?\d)",
+    r"\bwhere (?:can|do) (?:i|we) (?:buy|get|order)\b",
+    r"\b(?:near me|nearby|closest|nearest)\b",
+    # news, scores, releases, what is current
+    r"\b(?:news|headlines|latest|newest|recent(?:ly)?|breaking)\b",
+    r"\bwhat(?:'?s| is| has)? (?:new|happening|going on)\b",
+    r"\bwho (?:won|is winning|leads)\b|\b(?:score|standings|box office)\b",
+    r"\bwhen (?:is|does|will|did)\b.{0,60}\b(?:come out|release|released|launch|start|air|drop)\b",
+    r"\b(?:is|are|has|have)\b.{0,40}\b(?:out yet|come out|been released|still alive)\b",
+    r"\b(?:release|announce[ds]?|launched?)\b.{0,20}\b(?:new|anything|yet)\b|\bdid\b.{0,30}\brelease\b",
+    r"\bweather\b|\bforecast\b|\b(?:will|is) it (?:rain|snow)\b",
+    r"\b(?:right now|these days|this (?:week|month|year)|today'?s)\b.{0,40}\b(?:price|rate|news|score|deal)",
+    r"\b(?:stock price|exchange rate|gas price|price of gas)\b",
+    # asked to look
+    r"\b(?:search|google|look (?:it |that |this )?up|look online|check online|find out online)\b",
+))
+
+
+#: A request to find something to buy. Field test of 2026-12-23: "find me a
+#: well reviewed charger on Amazon" searched the owner's files and then asked
+#: them to search Amazon themselves.
+_SHOPPING = tuple(re.compile(rx, re.I) for rx in (
+    r"\b(?:find|get|want|need|recommend|suggest|looking for|shop(?:ping)? for|search for|compare)\b"
+    r".{0,100}\b(?:on|from|at) (?:amazon|ebay|walmart|best ?buy|newegg|aliexpress)\b",
+    r"\b(?:well|highly|best|top)[- ](?:reviewed|rated)\b",
+    r"\bwhich\b.{0,60}\b(?:best|good) reviews\b",
+    r"\b(?:recommend|suggest)\b.{0,60}\b\d+(?:\.\d+)? ?(?:w|gb|tb|mah|hz|inch(?:es)?)\b",
+    r"\b(?:recommend|suggest|find)\b.{0,60}\bto buy\b",
+))
+
+
+def wants_shopping(text) -> bool:
+    """True when the owner is asking for something to buy. Never about their
+    own files, orders in their mail or memory."""
+    t = " ".join(str(text or "").replace("\u2019", "'").split())
+    if not t or _OWN_THINGS.search(t):
+        return False
+    return any(rx.search(t) for rx in _SHOPPING)
+
+
+#: A sum is for the calculator, though it may open with "how much is".
+_SUM = re.compile(r"\d\s*(?:divided by|times|plus|minus|multiplied by|percent of|"
+                  r"% of|[x*/+]\s*\d)", re.I)
+
+
+def wants_fresh(text) -> bool:
+    """True when the owner's words plainly need current information from the
+    web. Deliberately says False about their own calendar, notes, files, mail
+    and memory. Used only to nudge the model and to keep look-alike tools out
+    of the way; web search is offered either way, so a miss costs nothing more
+    than before."""
+    t = " ".join(str(text or "").replace("\u2019", "'").split())
+    if not t or _OWN_THINGS.search(t) or _SUM.search(t):
+        return False
+    return any(rx.search(t) for rx in _FRESH) or wants_shopping(t)
+
+
+_NEWSY = re.compile(
+    r"\b(?:news|headlines|latest|breaking|today|tonight|yesterday|last night|this week|"
+    r"who won|score|happening|announce[ds]?|released?)\b", re.I)
+
+
+def for_chat(p: "Plan", asked: str = "") -> "Plan":
+    """Mark a plan as one search for a chat answer. `asked` is the owner's own
+    question, so "latest" still counts when the model dropped it from the words."""
+    p.chat = True
+    p.news = bool(_NEWSY.search(p.query or "") or _NEWSY.search(asked or ""))
+    return p
+
+
 @dataclass
 class Plan:
     query: str
@@ -794,6 +908,15 @@ class Plan:
     state: str = ""          # the problem's code (STATES)
     offer: str = ""
     searxng_url: str = ""
+    #: A search made for a chat answer (not a watch or a report): the results
+    #: carry their site and date, no site takes more than two places, and a
+    #: question about something recent asks SearXNG's news search first.
+    chat: bool = False
+    news: bool = False
+    #: Filled in by the search itself (SearXNG only): short answers it offered,
+    #: and a sentence when engines failed and little came back.
+    facts: Optional[list] = None
+    thin: str = ""
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -1365,7 +1488,34 @@ def _clean(text, limit: int) -> str:
     return t if len(t) <= limit else t[:limit - 1].rstrip() + "…"
 
 
-def normalise(rows) -> list:
+_DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})")
+
+
+def site_of(url: str) -> str:
+    """"https://www.example.com/a" -> "example.com": what a person calls it."""
+    try:
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""
+    return host[4:] if host.startswith("www.") else host
+
+
+def per_site(results: list, keep: int = 2) -> list:
+    """At most `keep` results from one site, in order, and never the same page
+    twice: five links to one site are one source, not five."""
+    out, seen, count = [], set(), {}
+    for r in results:
+        key = r["url"].split("#")[0].rstrip("/").lower()
+        site = site_of(r["url"])
+        if key in seen or count.get(site, 0) >= keep:
+            continue
+        seen.add(key)
+        count[site] = count.get(site, 0) + 1
+        out.append(r)
+    return out
+
+
+def normalise(rows, limit: int = MAX_RESULTS) -> list:
     """At most MAX_RESULTS {title, url, snippet}; a row without an http(s)
     link is dropped (a javascript: or data: link is not a result)."""
     out = []
@@ -1386,8 +1536,12 @@ def normalise(rows) -> list:
         snippet = _clean(hl or r.get("content") or r.get("description") or r.get("body")
                          or r.get("snippet") or (str(r.get("text") or "")[:SNIPPET_CHARS * 4]),
                          SNIPPET_CHARS)
-        out.append({"title": title, "url": url, "snippet": snippet})
-        if len(out) >= MAX_RESULTS:
+        row = {"title": title, "url": url, "snippet": snippet}
+        when = _DATE.match(str(r.get("publishedDate") or r.get("date") or ""))
+        if when:
+            row["date"] = when.group(1)
+        out.append(row)
+        if len(out) >= limit:
             break
     return out
 
@@ -1433,6 +1587,32 @@ def _searxng_preflight(base: str) -> None:
         raise SearchError("not_running", _searxng_down_said(base)) from None
 
 
+#: How long to wait for a container Atlas just started to answer.
+AUTO_START_WAIT = 30.0
+
+
+def _auto_start_searxng(base: str) -> bool:
+    try:
+        import jarvis_docker
+        return jarvis_docker.auto_start(base) is True
+    except Exception:
+        return False
+
+
+def _wait_for_searxng(base: str) -> None:
+    """A just-started container takes a few seconds: ask again until it
+    answers, and give the same honest sentence if it never does."""
+    deadline = time.monotonic() + AUTO_START_WAIT
+    while True:
+        try:
+            _searxng_preflight(base)
+            return
+        except SearchError:
+            if time.monotonic() >= deadline:
+                raise
+        time.sleep(1.0)
+
+
 def _connection_failed(provider: str, exc: BaseException, where: str) -> SearchError:
     reason = getattr(exc, "reason", exc)
     if isinstance(reason, (TimeoutError,)) or "timed out" in str(reason).lower():
@@ -1473,14 +1653,11 @@ def _engines_down_said(failed: list) -> str:
             f"checks. Nothing was sent to another provider.")
 
 
-def _searxng(p: Plan) -> list:
-    base = (p.searxng_url or DEFAULT_SEARXNG_URL).rstrip("/")
-    # FIRST: is anything answering at that address? One request, one second.
-    # A cold Docker Desktop can accept the port and then say nothing; asking
-    # here turns that 15-second hang into the same honest sentence in about a
-    # second. A healthy SearXNG answers at once and the search is unchanged.
-    _searxng_preflight(base)
-    url = f"{base}/search?" + urllib.parse.urlencode({"q": p.query, "format": "json"})
+def _searxng_ask(p: Plan, base: str, category: str) -> dict:
+    params = {"q": p.query, "format": "json"}
+    if category:
+        params["categories"] = category
+    url = f"{base}/search?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"Accept": "application/json",
                                                "User-Agent": "atlas-search"})
     try:
@@ -1506,17 +1683,62 @@ def _searxng(p: Plan) -> list:
     doc = _json(body, "SearXNG")
     if not isinstance(doc, dict):
         raise SearchError("failed", "SearXNG answered, but not with search results.")
-    results = normalise(doc.get("results"))
-    if not results:
-        failed = _engines_that_failed(doc)
-        if failed:
-            # SearXNG ITSELF answered - and every search engine behind it failed.
-            # Returning the empty list here is the silent failure the owner
-            # actually hits: the answer reads as "nothing was found", when the
-            # truth is that nothing was successfully asked. Say which engines
-            # failed, so "the engines are configured" is never mistaken for
-            # "a search returns results".
-            raise SearchError("engines_down", _engines_down_said(failed))
+    return doc
+
+
+def _quick_facts(doc: dict) -> list:
+    """SearXNG's own short answers and info box, when it has one."""
+    out = []
+    for a in doc.get("answers") or []:
+        a = a.get("answer") if isinstance(a, dict) else a
+        if a:
+            out.append(_clean(a, SNIPPET_CHARS))
+    for box in doc.get("infoboxes") or []:
+        if isinstance(box, dict) and box.get("content"):
+            out.append(_clean(f"{box.get('infobox') or ''}: {box['content']}", SNIPPET_CHARS))
+    return out[:2]
+
+
+def _searxng(p: Plan) -> list:
+    base = (p.searxng_url or DEFAULT_SEARXNG_URL).rstrip("/")
+    # FIRST: is anything answering at that address? One request, one second.
+    # A cold Docker Desktop can accept the port and then say nothing; asking
+    # here turns that 15-second hang into the same honest sentence in about a
+    # second. A healthy SearXNG answers at once and the search is unchanged.
+    try:
+        _searxng_preflight(base)
+    except SearchError:
+        # "Start web search by itself" (the owner's choice of 2026-12-23):
+        # only if it is on, and only the container that answers this address.
+        if not _auto_start_searxng(base):
+            raise
+        _wait_for_searxng(base)
+    limit = MAX_RESULTS * 3 if p.chat else MAX_RESULTS
+    doc, results = {}, []
+    if p.news:
+        try:
+            doc = _searxng_ask(p, base, "news")
+            results = normalise(doc.get("results"), limit)
+        except SearchError:
+            results = []        # the ordinary search below says what is wrong
+    if len(results) < 3:
+        doc = _searxng_ask(p, base, "")
+        results = results + normalise(doc.get("results"), limit)
+    if p.chat:
+        results = per_site(results)
+    results = results[:MAX_RESULTS]
+    failed = _engines_that_failed(doc)
+    if not results and failed:
+        # SearXNG ITSELF answered - and every search engine behind it failed.
+        # Returning the empty list here is the silent failure the owner
+        # actually hits: the answer reads as "nothing was found", when the
+        # truth is that nothing was successfully asked. Say which engines
+        # failed, so "the engines are configured" is never mistaken for
+        # "a search returns results".
+        raise SearchError("engines_down", _engines_down_said(failed))
+    p.facts = _quick_facts(doc) if p.chat else []
+    p.thin = (f"Some search engines did not answer ({', '.join(failed[:3])}), so these "
+              f"results may be thin.") if p.chat and failed and len(results) < 3 else ""
     return results
 
 
@@ -1780,10 +2002,16 @@ def _duckduckgo(p: Plan) -> list:
                     "in a few minutes, or switch web search to another provider.")) from None
             if "timeout" in name.lower() or "timed out" in text:
                 raise SearchError("timeout", "DuckDuckGo did not answer in time.") from None
+            if any(w in text for w in ("connecterror", "connection", "dns", "resolve",
+                                       "unreachable", "error sending request")):
+                raise SearchError("failed", (
+                    "Atlas could not reach DuckDuckGo. Check the PC's internet "
+                    "connection.")) from None
             if "no results" in text:
                 raise SearchError("no_results", (
-                    "DuckDuckGo sent back no results. There may be none - or DuckDuckGo may "
-                    "be limiting searches from this PC for a while (it does not say which)."
+                    "DuckDuckGo sent back no results. There may be none, this PC may have no "
+                    "internet, or DuckDuckGo may be limiting searches from this PC for a "
+                    "while (it does not say which)."
                 )) from None
             raise SearchError("failed", f"The DuckDuckGo search failed ({name}). It can "
                                         f"break when DuckDuckGo changes its pages; "
@@ -1796,6 +2024,14 @@ def _duckduckgo(p: Plan) -> list:
 _PROVIDER_CALL = {"searxng": _searxng, "duckduckgo": _duckduckgo,
                   "exa": _exa, "tavily": _tavily, "brave": _brave,
                   "deepseek": _deepseek}
+
+
+def _offline_mode() -> bool:
+    try:
+        import jarvis_offline
+    except Exception:
+        return False
+    return jarvis_offline.on()
 
 
 def run(p: Plan, *, approved: bool = False) -> dict:
@@ -1812,6 +2048,10 @@ def run(p: Plan, *, approved: bool = False) -> dict:
     # The card said whether a key goes with the words; the provider and the
     # SearXNG address are the ones the card named. If settings changed in
     # between, this is not the plan that was allowed.
+    if _offline_mode():
+        # Before any provider: SearXNG on this PC would go out for us.
+        return {"ok": False, "state": "offline",
+                "error": "Offline mode is on, so Atlas did not search the web."}
     now = settings()
     if now.get("enabled", True) is not True:
         return {"ok": False, "state": "turned_off", "error": OFF_SAID}
@@ -1841,9 +2081,26 @@ def run(p: Plan, *, approved: bool = False) -> dict:
     record_test(p.provider, True, "works", len(results))
     out = {"ok": True, "provider": p.provider, "provider_label": p.label,
            "query": p.query, "results": results}
+    if p.chat:
+        for r in results:
+            r["site"] = site_of(r["url"])
+        out["today"] = time.strftime("%Y-%m-%d")
+        if p.facts:
+            out["quick_facts"] = p.facts
+        out["how_to_answer"] = HOW_TO_ANSWER
+        if p.thin:
+            out["note"] = p.thin
     if not results:
         out["note"] = f"{p.label} found nothing for those words."
     return out
+
+
+#: Sent with a chat search's results, beside them (not part of the outside
+#: text they carry).
+HOW_TO_ANSWER = ("Answer in one or two sentences first. Then list the sources you used, each "
+                 "as a markdown link [site](url) with its date if it has one. Say how sure you "
+                 "are: whether two or more sites agree, and if a result looks old. These are "
+                 "short snippets, not whole pages, so do not claim more than they say.")
 
 
 def tool_result(out: dict) -> dict:
@@ -1860,8 +2117,188 @@ def tool_result(out: dict) -> dict:
 
 
 # --------------------------------------------------------------------------
+#   Reading the top result pages (the owner, 2026-12-22: "Yes, by itself")
+# --------------------------------------------------------------------------
+# A snippet is rarely enough to answer. After a chat search the PC opens the
+# first READ_PAGES results, from different sites, with no card of their own.
+# Only addresses the search itself returned - never one the model wrote, never
+# a link found on a page. Same guards as "read me this page" (jarvis_readpage:
+# no private addresses, no sign-in, no cookies, nothing sent but the address),
+# plus the site's robots.txt. The words are outside text, like the snippets;
+# nothing is written to disk.
+
+READ_PAGES = 2
+READ_CHARS = 1500           # of each page
+READ_SECONDS = 8.0          # for both together; a slow page is left out
+
+#: Added to a search's card, when it has one.
+READ_CARD_LINE = (f"Atlas will also open up to {READ_PAGES} of the pages it finds, to "
+                  f"read them. Those websites will see this PC's address. Only the "
+                  f"page's address is sent to them.")
+
+
+def will_read_pages(s: Optional[dict] = None) -> bool:
+    """The owner's switch. Offline mode needs nothing here: it refuses the
+    search itself, so there are no results to open."""
+    s = s if s is not None else settings()
+    return s.get("read_pages") is True
+
+
+def _robots_allows(url: str, fetch) -> bool:
+    """The site's robots.txt. None there: allowed. The site refuses us the
+    file itself (401, 403): not allowed."""
+    parts = urllib.parse.urlsplit(url)
+    try:
+        body, _ = fetch(f"{parts.scheme}://{parts.netloc}/robots.txt")
+    except urllib.error.HTTPError as exc:
+        return exc.code not in (401, 403)
+    except Exception:
+        return True
+    rules = urllib.robotparser.RobotFileParser()
+    rules.parse(body.decode("utf-8", "replace").splitlines())
+    return rules.can_fetch("Atlas", url)
+
+
+def read_top(results, *, seconds: float = READ_SECONDS) -> list:
+    """[{title, url, text}] for the first READ_PAGES results from different
+    sites; a page that is refused, slow or empty is simply left out. Never
+    raises."""
+    try:
+        import jarvis_readpage as RP
+    except Exception:
+        return []
+    fetch = RP.DEPS.fetch or RP._default_fetch
+    chosen, hosts = [], set()
+    for r in results if isinstance(results, list) else []:
+        url = str(r.get("url") or "") if isinstance(r, dict) else ""
+        host = (urllib.parse.urlsplit(url).hostname or "").removeprefix("www.")
+        if not host or host in hosts:
+            continue
+        hosts.add(host)
+        chosen.append((url, str(r.get("title") or "")))
+        if len(chosen) == READ_PAGES:
+            break
+    got: dict = {}
+    until = time.monotonic() + seconds
+
+    def one(i: int, url: str, title: str) -> None:
+        try:
+            page = RP.prepare(url)
+            # Past the time allowed, nothing more is asked of the site.
+            if not _robots_allows(page.url, fetch) or time.monotonic() > until:
+                return
+            out = RP.run(page, chars=READ_CHARS)
+            if out.get("ok") and out.get("text"):
+                got[i] = {"title": title, "url": url, "text": out["text"]}
+        except Exception:
+            return
+
+    threads = [threading.Thread(target=one, args=(i, u, t), daemon=True)
+               for i, (u, t) in enumerate(chosen)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(max(0.0, until - time.monotonic()))
+    return [got[i] for i in sorted(got)]
+
+
+# --------------------------------------------------------------------------
+#   "Near me" (the owner, 2026-12-22: "Type it once")
+# --------------------------------------------------------------------------
+# The owner types a town once; it is kept in web-search.json and added to a
+# chat search only when their own newest message asks for something near
+# them. The search service sees it in those searches, and only those. Never in
+# a temporary (Incognito) chat. Never guessed from anything.
+
+TOWN_LABEL = "Your town"
+TOWN_DETAIL = ("Added to \"near me\" searches, so the search service you chose sees it in "
+               "those searches. Never added to other searches or in a temporary chat. Leave "
+               "it empty to remove it.")
+TOWN_MAX = 60
+_TOWN_OK = re.compile(r"(?:[^\W_]|[ ,.'\u2019-])+\Z")
+
+_NEAR_ME = re.compile(
+    r"\b(?:near\s?by|near\s+(?:me|us|here|my\s+(?:house|home|place))|around\s+(?:me|us|here)"
+    r"|close\s+(?:to\s+(?:me|us|here)|by)|in\s+my\s+(?:area|town|city|neighbou?rhood)"
+    r"|(?:nearest|closest)(?!\s+(?:to\s+(?!me\b|us\b|here\b)|match|thing|equivalent|relative"
+    r"|star|planet|galaxy)))\b", re.I)
+
+
+def clean_town(text) -> tuple:
+    """(town, "") or ("", why not). "" in is "" out: no town."""
+    if not isinstance(text, str):
+        return "", "the town must be text"
+    town = " ".join(text.split()).strip(" ,.")
+    if not town:
+        return "", ""
+    if len(town) > TOWN_MAX:
+        return "", f"that is longer than {TOWN_MAX} letters - just the town and state is enough"
+    if not _TOWN_OK.match(town):
+        return "", "use only letters, numbers, spaces, commas, full stops and hyphens"
+    return town, ""
+
+
+def set_town(text) -> tuple:
+    """Save, change or ("" ) remove the town. Immediate: the owner typed it."""
+    town, why = clean_town(text)
+    if why:
+        return 400, {"ok": False, "error": f"That town was not saved: {why}."}
+    try:
+        _save(town=town)
+    except Exception as exc:
+        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+    _audit("web_search.town", {"set": bool(town)})
+    said = (f"Saved. \"Near me\" searches will add {town}, so the search service will see it "
+            f"in those searches." if town else
+            "Removed. \"Near me\" searches no longer add a town.")
+    return 200, {"ok": True, "waiting": False, "said": said, **view()}
+
+
+def with_town(query, own_words: str, temporary: bool, s: Optional[dict] = None):
+    """`query` with the town in it, when the owner's own newest message
+    (`own_words`, "" for pasted or shared text) asks for something near them.
+    Otherwise `query` unchanged."""
+    if temporary or not isinstance(query, str) or not query.strip():
+        return query
+    if not own_words or not _NEAR_ME.search(own_words):
+        return query
+    town = (s if s is not None else settings()).get("town") or ""
+    first = town.split(",")[0].strip().lower()
+    if not first or re.search(rf"\b{re.escape(first)}\b", query.lower()):
+        return query
+    def put(m):
+        word = m.group(0)
+        if word.lower() in ("nearest", "closest"):
+            return word            # "nearest pharmacy": the town goes on the end
+        return "near " + town
+
+    said = _NEAR_ME.sub(put, query, count=1)
+    if said == query:
+        return f"{query.rstrip(' ?.!')} near {town}"
+    return said
+
+
+# --------------------------------------------------------------------------
 #   The apps: GET /api/search, POST /api/search/settings, /api/search/test
 # --------------------------------------------------------------------------
+
+def _archive_words() -> tuple:
+    import jarvis_webarchive as WA
+    return WA.SWITCH_LABEL, WA.SWITCH_DETAIL
+
+
+def set_archive(on: bool) -> tuple:
+    """The web-archive switch. Immediate both ways, no card: on only lets
+    jarvis_webarchive raise its own card before every single lookup."""
+    try:
+        _save(archive=bool(on))
+    except Exception as exc:
+        return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
+    _audit("web_search.archive", {"on": bool(on)})
+    said = ("Looking up old pages in the web archive is on. Every lookup still asks you."
+            if on else "Looking up old pages in the web archive is off.")
+    return 200, {"ok": True, "waiting": False, "said": said, **view()}
+
 
 def view() -> dict:
     s = settings()
@@ -1902,9 +2339,15 @@ def view() -> dict:
         "enabled_label": ENABLED_LABEL,
         "enabled_detail": ENABLED_DETAIL,
         **enable_card_state(),
+        "archive": s["archive"],
+        "archive_label": _archive_words()[0],
+        "archive_detail": _archive_words()[1],
         "ask_every_time": s["ask_every_time"],
         "ask_every_time_label": ASK_EVERY_TIME_LABEL,
         "ask_every_time_detail": ASK_EVERY_TIME_DETAIL,
+        "town": s["town"],
+        "town_label": TOWN_LABEL,
+        "town_detail": TOWN_DETAIL,
         "key_entry": KEY_ENTRY,
         "test_query": TEST_QUERY,
         **card_state(),
@@ -1922,15 +2365,25 @@ def handle_settings(body) -> tuple:
        {"ask_every_time": true}    immediate (stricter)
        {"ask_every_time": false}   202, ONE approval card (ACTION_ASK_LESS)
        {"enabled": false}          immediate (web search off)
-       {"enabled": true}           202, ONE approval card (ACTION_ENABLE)"""
+       {"enabled": true}           202, ONE approval card (ACTION_ENABLE)
+       {"archive": true|false}     immediate (the web-archive switch)
+       {"town": "name"}            immediate; "" removes it"""
     if not isinstance(body, dict):
         return 400, {"ok": False, "error": "the request must be a JSON object"}
-    keys = [k for k in ("provider", "searxng_url", "ask_every_time", "enabled") if k in body]
+    keys = [k for k in ("provider", "searxng_url", "ask_every_time", "enabled", "archive",
+                        "town")
+            if k in body]
     if len(keys) != 1:
         return 400, {"ok": False, "error": ('send exactly one of {"provider": ...}, '
                                             '{"searxng_url": ...}, {"ask_every_time": ...} '
-                                            'or {"enabled": ...}')}
+                                            '{"enabled": ...}, {"archive": ...} or {"town": ...}')}
     k = keys[0]
+    if k == "town":
+        return set_town(body["town"])
+    if k == "archive":
+        if not isinstance(body["archive"], bool):
+            return 400, {"ok": False, "error": "archive must be true or false"}
+        return set_archive(body["archive"])
     if k == "enabled":
         if not isinstance(body["enabled"], bool):
             return 400, {"ok": False, "error": "enabled must be true or false"}

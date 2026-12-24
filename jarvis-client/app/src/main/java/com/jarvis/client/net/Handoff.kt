@@ -72,6 +72,8 @@ object Handoff {
     const val MAY_REFUSE = "Some captchas refuse taps passed on from a phone this way. If it " +
         "keeps saying no, solve it on the PC instead."
     const val THEN_RESUME = "When it is done, press Resume. Resume asks with a card, as always."
+    /** For a tab of Atlas's own browser, which has no Resume button. */
+    const val THEN_BROWSER = "When it is done, ask Atlas to carry on."
     const val TYPE_LABEL = "Type into the page"
     const val TYPE_SEND = "Type it"
     const val KEYS_LABEL = "Keys"
@@ -196,6 +198,14 @@ object Handoff {
     private val HID = Regex("^ho_[0-9a-f]{16}$")
     private val CHAT_ID = Regex("^chat_[0-9a-f]{12}$")
     private val SUPPORT_ID = Regex("^sup_[0-9a-f]{12}$")
+    private val BROWSER_ID = Regex("^br_[0-9a-f]{8}$")
+
+    private fun validTarget(kind: String, id: String): Boolean = when (kind) {
+        "chatbot" -> CHAT_ID.matches(id)
+        "support" -> SUPPORT_ID.matches(id)
+        "browser" -> BROWSER_ID.matches(id)
+        else -> false
+    }
 
     fun validHid(h: String?): Boolean = h != null && HID.matches(h)
 
@@ -231,12 +241,7 @@ object Handoff {
         val id = o.text("id") ?: return null
         val reason = o.text("reason") ?: return null
         if (reason !in OWNER_CODES) return null
-        val idOk = when (kind) {
-            "chatbot" -> CHAT_ID.matches(id)
-            "support" -> SUPPORT_ID.matches(id)
-            else -> false
-        }
-        if (!idOk) return null
+        if (!validTarget(kind, id)) return null
         val active = o.text("active").orEmpty().takeIf { validHid(it) }.orEmpty()
         return Offer(kind, id, reason, o.text("site")?.takeIf { it.isNotBlank() } ?: "The website", active)
     }
@@ -259,8 +264,7 @@ object Handoff {
 
     /** `{"kind", "id"}`, or null for anything that is not a real session of the PC's shape. */
     fun startBody(o: Offer): String? {
-        val ok = (o.kind == "chatbot" && CHAT_ID.matches(o.id)) || (o.kind == "support" && SUPPORT_ID.matches(o.id))
-        return if (ok) "{\"kind\":\"${o.kind}\",\"id\":\"${o.id}\"}" else null
+        return if (validTarget(o.kind, o.id)) "{\"kind\":\"${o.kind}\",\"id\":\"${o.id}\"}" else null
     }
 
     /** One tap, as fractions of the picture (0..1), or null outside it. */

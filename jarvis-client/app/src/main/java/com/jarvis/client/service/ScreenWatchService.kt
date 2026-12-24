@@ -272,7 +272,8 @@ class ScreenWatchService : Service() {
         val before = ScreenWatch.decide(visible, never, category, screenIsOn(), null)
         if (before is ScreenWatch.Verdict.Refuse) return@withContext ScreenWatch.Grab("", null, before.said)
 
-        val bitmap = frame() ?: return@withContext ScreenWatch.Grab("", null, NO_PICTURE)
+        // The face over other apps steps out of the picture first.
+        val bitmap = AvatarOverlayService.withoutFace { frame() } ?: return@withContext ScreenWatch.Grab("", null, NO_PICTURE)
         try {
             val after = ScreenWatch.decide(
                 visible, never, category, screenIsOn(), ScreenWatch.looksBlack(sample(bitmap)),

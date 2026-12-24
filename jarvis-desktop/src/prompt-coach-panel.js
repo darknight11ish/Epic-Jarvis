@@ -79,6 +79,8 @@ export const WORDS = Object.freeze({
   missing: MISSING,
   coaching: "Reading your question…",
   close: "Close",
+  /** A critique with nothing to flag. The phone's CLEAR_LINE, word for word. */
+  clear: "Nothing missing that it could see. Send it.",
   /** Nothing in the box, so there is nothing to coach. The PC would say "That
    *  is too short to coach - write a little more and try again." after a model
    *  round trip; this says it without the round trip. */
@@ -151,6 +153,11 @@ export function readCritique(answer) {
     issues,
     missing,
     suggestion: typeof box.suggestion === "string" ? box.suggestion : "",
+    // "Only when weak" held the advice back: the PC's own sentence says so.
+    adviceGiven: box.advice_given !== false,
+    said: words(box.said),
+    // Why no rewrite is offered, in the PC's words.
+    suggestionNote: words(box.suggestion_note),
   };
 }
 
@@ -159,8 +166,8 @@ export function readCritique(answer) {
  * conversation so "it" and "that file" have something to point at.
  *
  * `turns` is the bar's own `state.thread`: `{ question, answer }` pairs, oldest
- * first (chat-history.js). A pair contributes its answer first and then its
- * question, and the whole list is cut to the NEWEST [`HISTORY_TURNS`] entries -
+ * first (chat-history.js). A pair contributes its question first and then its
+ * answer, and the whole list is cut to the NEWEST [`HISTORY_TURNS`] entries -
  * the same "the last few turns" the PC's `_turns` keeps. An answer that is
  * still streaming is not in `thread` and so is never handed over half-written.
  */
@@ -171,8 +178,8 @@ export function historyFor(turns, cap = HISTORY_TURNS) {
     if (!pair || typeof pair !== "object") continue;
     const answer = words(pair.answer);
     const question = words(pair.question);
-    if (answer) out.push({ who: "jarvis", text: answer });
     if (question) out.push({ who: "owner", text: question });
+    if (answer) out.push({ who: "jarvis", text: answer });
   }
   return out.slice(-cap);
 }
@@ -285,6 +292,10 @@ export function mountPromptCoach(buttonHost, box, {
   let held = null;      // { critique } - the answer on screen
   let why = "";         // the PC's own sentence, when it refused
   let busy = false;
+  // The words the advice on screen is about. When the box stops holding them,
+  // the advice is about a question the owner is no longer asking: it closes.
+  let coachedText = "";
+  let adding = false;
 
   function on() {
     return Boolean(view && view.available && view.on);
@@ -365,7 +376,14 @@ export function mountPromptCoach(buttonHost, box, {
             chip.title = issue.fix;
             chip.addEventListener("click", () => {
               if (busy || !on()) return;
-              addFix(issue.fix);
+              // This change is the panel's own, so the advice stays open.
+              adding = true;
+              try {
+                addFix(issue.fix);
+              } finally {
+                adding = false;
+              }
+              coachedText = String(boxText() || "");
               announce(`${WORDS.addFix}: ${issue.fix}`);
             });
             row.append(chip);
@@ -390,7 +408,8 @@ export function mountPromptCoach(buttonHost, box, {
         text.textContent = c.suggestion;
         suggestion.lines.append(text);
       }
-      note.textContent = "";
+      const quiet = !c.issues.length && !c.missing.length && (c.clear || !c.adviceGiven);
+      note.textContent = quiet ? (!c.adviceGiven && c.said) || WORDS.clear : c.suggestionNote;
       if (note.dataset) delete note.dataset.tone;
     }
     syncBusy();
@@ -444,6 +463,7 @@ export function mountPromptCoach(buttonHost, box, {
     busy = true;
     held = null;
     why = "";
+    coachedText = text;
     paint();
     note.textContent = WORDS.coaching;
     try {
@@ -467,6 +487,11 @@ export function mountPromptCoach(buttonHost, box, {
     } finally {
       busy = false;
     }
+    // Edited while the PC was reading it: this advice is about old words.
+    if (String(boxText() || "") !== coachedText) {
+      close();
+      return;
+    }
     paint();
     announce(held ? `${WORDS.score}: ${held.critique.score} ${WORDS.scoreOf}.` : why);
   }
@@ -475,6 +500,12 @@ export function mountPromptCoach(buttonHost, box, {
     busy = false;
     wipe();
     onChange();
+  }
+
+  /** main.js calls this whenever the words in the box change. */
+  function boxChanged() {
+    if (adding || busy || !(held || why)) return;
+    if (String(boxText() || "") !== coachedText) close();
   }
 
   mine.addEventListener("click", async () => {
@@ -526,6 +557,7 @@ export function mountPromptCoach(buttonHost, box, {
     refresh,
     coach,
     close,
+    boxChanged,
     /** For the tests: the panel and the button as drawn now. */
     view() {
       return {

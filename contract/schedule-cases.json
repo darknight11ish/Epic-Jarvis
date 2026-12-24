@@ -5,7 +5,7 @@
   "owner": "prompt-wiring (contract + checker only; surfaces are owned by their PRs)",
   "authority": {
     "module": "backend/jarvis_schedule.py",
-    "act": "Scheduler.act (one of pause, resume, delete, done, add_time, snooze, edit, move, reorder; refusals in plain words)",
+    "act": "Scheduler.act (one of pause, resume, delete, done, add_time, snooze, edit, move, reorder, stop; refusals in plain words)",
     "kinds": "Kind registry (register_kind) - S.KINDS after KIND_MODULES load, plus jarvis_goals.KIND = goal_checkin when Goals registers it",
     "states": "LISTED = active, paused, waiting; fired rows are shown under 'Just went off'; D-1 adds the ready_for_review marker to a to-do",
     "snooze": "S.SNOOZABLE = timer, alarm, reminder; S.SNOOZE_DEFAULT seconds",
@@ -18,7 +18,8 @@
       "snooze",
       "edit",
       "move",
-      "reorder"
+      "reorder",
+      "stop"
     ]
   },
   "shared": {
@@ -380,6 +381,10 @@
     "snooze": {
       "label": "Snooze 10 minutes",
       "seconds": 600
+    },
+    "stop": {
+      "label": "Stop",
+      "where": "the phone notification only; never a row button"
     }
   },
   "rules": {
@@ -637,6 +642,26 @@
         "fired": []
       }
     },
+    "mode": {
+      "listed": true,
+      "tag": "scheduled mode",
+      "snoozable": false,
+      "kind_module": "jarvis_scheduled_modes",
+      "states": {
+        "active": [
+          "pause",
+          "delete"
+        ],
+        "paused": [
+          "resume",
+          "delete"
+        ],
+        "waiting": [
+          "delete"
+        ],
+        "fired": []
+      }
+    },
     "review": {
       "listed": true,
       "tag": "card review",
@@ -669,6 +694,13 @@
       "tag": "focus session",
       "snoozable": false,
       "kind_module": "jarvis_focus",
+      "states": {}
+    },
+    "self_review": {
+      "listed": false,
+      "tag": "self-review",
+      "snoozable": false,
+      "kind_module": "jarvis_review_modes",
       "states": {}
     },
     "tidy": {

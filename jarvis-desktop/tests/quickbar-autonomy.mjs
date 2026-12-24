@@ -107,13 +107,16 @@ await check("a failed note leaves the gate answerable and does not clear the fie
 
 /* ── §3c: live progress ──────────────────────────────────────────────────── */
 
+// A numbered step is drawn by the step view (task-steps.js), so the bare line
+// is not said twice; any other sentence still uses the line.
 await check("progress text shows while Atlas reports working", async () => {
   const page = await quickbar({ pending: [], link: WORKING });
-  const text = await page.locator("#progress-line").innerText();
+  const text = await page.locator("#task-steps").innerText();
   const hidden = await page.locator("#progress-line").isHidden();
   await page.close();
-  assert.ok(!hidden);
-  assert.equal(text, "Step 1/2: reading the inbox");
+  assert.ok(hidden);
+  assert.match(text, /Step 1 of 2/);
+  assert.match(text, /Reading the inbox/);
 });
 
 await check("progress is hidden when idle, even if a stale detail string is still set", async () => {

@@ -24,6 +24,7 @@
     "chat-sources",
     "photo-reminder",
     "promise-offer",
+    "offers-pause",
     "inbox-tidy",
     "undo-change",
     "spending-table",
@@ -33,11 +34,14 @@
     "live",
     "live-hold",
     "screen-watch",
+    "watch-along",
     "model-lane",
     "clipboard-time-machine",
     "focus-presets",
     "read-aloud-read",
+    "mic-press-read",
     "bar-appearance",
-    "cloud-session-yes"
+    "cloud-session-yes",
+    "meeting-record"
   ]
 }

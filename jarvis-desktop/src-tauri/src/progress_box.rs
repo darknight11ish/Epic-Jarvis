@@ -148,6 +148,20 @@ fn preset_item(work: &[Value]) -> Value {
         .unwrap_or(Value::Null)
 }
 
+/// The one `now` item for a chat turn that is being worked on (`kind`
+/// "answer"), unless the PC marks it as the phone's turn - or null. The
+/// command bar draws it as the job card under its answer (job-card.js), only
+/// when the owner turned job cards on. Same item, same words.
+fn answer_item(work: &[Value]) -> Value {
+    work.iter()
+        .find(|item| {
+            item.get("kind").and_then(Value::as_str) == Some("answer")
+                && item.get("device").and_then(Value::as_str) != Some("phone")
+        })
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
 #[tauri::command]
 pub fn get_progress_box(app: AppHandle) -> bool {
     is_on(&app)
@@ -246,8 +260,11 @@ pub fn spawn(app: AppHandle) {
             crate::emit_quickbar(
                 &app,
                 crate::events::TASK_PROGRESS,
-                serde_json::json!({"now": all, "history": history(&task)}),
+                // The mini agents' names, states and fixed phrases (2026-12-24);
+                // null from an older PC, or with no job.
+                serde_json::json!({"now": all, "history": history(&task), "agents": task["agents"]}),
             );
+            crate::emit_quickbar(&app, crate::events::ANSWER_WORK, answer_item(&all));
             let wait = match decide(&all, is_on(&app), is_always(&app)) {
                 None => {
                     hide(&app);
@@ -283,6 +300,23 @@ mod tests {
         assert!(read_on(None));
         assert!(read_on(Some("not json")));
         assert!(!read_on(Some(r#"{"on":false}"#)));
+    }
+
+    #[test]
+    fn the_bar_gets_only_its_own_answer_item() {
+        let list = vec![
+            json!({"kind": "job", "title": "A background job"}),
+            json!({"kind": "answer", "title": "Thinking", "device": "phone"}),
+            json!({"kind": "answer", "title": "GitHub: merging", "device": "desktop"}),
+        ];
+        assert_eq!(answer_item(&list)["title"], "GitHub: merging");
+        assert!(
+            answer_item(&list[..2]).is_null(),
+            "the phone's turn is not the bar's"
+        );
+        let unmarked = vec![json!({"kind": "answer", "title": "Working"})];
+        assert_eq!(answer_item(&unmarked)["title"], "Working");
+        assert!(answer_item(&[]).is_null());
     }
 
     #[test]

@@ -159,11 +159,15 @@ WORDS.update({
     "accent_row_label": "Spanish letters",
     "review_all": "Review all decks",
     "per_deck_note": PER_DECK_NOTE,
+    # Keeping a video's questions (2026-12-23), above the ticks.
+    "keep_video_note": ("These questions come from a video's captions, which can be wrong. "
+                        "Check each one before you keep it."),
 })
 
 # Words the PC itself sends: taken from the backend, never typed a second time.
 PC_WORDS = {
     "key_label_model": _const("jarvis_decks.py", "KEY_LABEL"),
+    "video_label": _const("jarvis_decks.py", "VIDEO_LABEL"),
     "spanish_notice": _const("jarvis_quiz.py", "SPANISH_NOTICE"),
     # slice 22B: the four sentences grade_spoken_answer() can answer with
     "grade_words": _const("jarvis_decks.py", "GRADE_WORDS"),
@@ -295,6 +299,7 @@ SAMPLES = {'decks': {'ok': True,
                       'level': None,
                       'key_source': 'text',
                       'key_label': None,
+                      'source_label': None,
                       'new': True,
                       'due_day': None}]},
  'review_card': {'ok': True,
@@ -311,7 +316,8 @@ SAMPLES = {'decks': {'ok': True,
                  'run': {'done': 0, 'limit': 20}},
  'reveal': {'ok': True,
             'back': {'answer': 'Chlorophyll', 'passage': 'Chlorophyll absorbs sunlight.'},
-            'key_label': None},
+            'key_label': None,
+            'source_label': None},
  # slice 22B: the same reveal when a typed answer was sent - one additive "grade"
  'graded_reveal': {'ok': True,
                    'back': {'answer': 'Chlorophyll',
@@ -321,6 +327,11 @@ SAMPLES = {'decks': {'ok': True,
                              'label': 'Good',
                              'matched': True,
                              'words': PC_WORDS['grade_words']['Good']}},
+ # a card kept from a video's quiz (2026-12-23)
+ 'video_reveal': {'ok': True,
+                  'back': {'answer': 'Overnight', 'passage': 'Let the dough rest overnight.'},
+                  'key_label': None,
+                  'source_label': PC_WORDS['video_label']},
  'rate': {'ok': True,
           'ready': 2,
           'new_left': 1,

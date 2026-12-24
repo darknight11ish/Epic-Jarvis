@@ -44,6 +44,10 @@ export const WHOOGLE_WHY =
   "Not offered: its own README says it no longer returns results, since Google blocked searching without JavaScript in 2025.";
 export const DEFAULT_WHY =
   "SearXNG is the default because it costs nothing, needs no key or account, and runs on this PC, so no single search company keeps a record of your searches.";
+export const ARCHIVE_LABEL = "Look up old pages in the web archive";
+export const ARCHIVE_DETAIL =
+  "Lets Atlas get an old or deleted web page from the Internet Archive, and offer to when a page " +
+  "is gone. Every lookup asks you first, because it tells archive.org the address.";
 export const ENABLED_LABEL = "Web search";
 export const ENABLED_DETAIL =
   "On (the default): Atlas may search the web when it needs to, with the search you chose below. Off: Atlas searches nothing and the AI model is not offered the search at all. Turning it off is immediate; turning it back on asks you with an approval card.";
@@ -77,6 +81,11 @@ export const ADDRESS_NOTE =
   "This PC or your own network only (your home network, Tailscale or NordVPN Meshnet). Leave " +
   "it empty for this PC's http://127.0.0.1:8888.";
 export const ADDRESS_SAVE = "Save address";
+export const TOWN_LABEL = "Your town";
+export const TOWN_DETAIL =
+  "Added to \"near me\" searches, so the search service you chose sees it in those searches. " +
+  "Never added to other searches or in a temporary chat. Leave it empty to remove it.";
+export const TOWN_SAVE = "Save town";
 export const KEYS_TITLE = "Keys";
 export const KEY_SAVE = "Save key";
 export const KEY_FORGET = "Remove key";
@@ -136,6 +145,10 @@ export function readSearch(answer) {
     enabled: a.enabled !== false,
     enabledLabel: ENABLED_LABEL,
     enabledDetail: ENABLED_DETAIL,
+    // The web-archive switch. An older PC does not send it: the box is hidden.
+    archive: typeof a.archive === "boolean" ? a.archive : null,
+    archiveLabel: String(a.archive_label || ARCHIVE_LABEL),
+    archiveDetail: String(a.archive_detail || ARCHIVE_DETAIL),
     enableWaiting: a.enable_waiting === true,
     enableLast:
       a.enable_last && typeof a.enable_last === "object" ? String(a.enable_last.message || "") : "",
@@ -143,6 +156,10 @@ export function readSearch(answer) {
     askLabel: String(a.ask_every_time_label || ASK_LABEL),
     askDetail: String(a.ask_every_time_detail || ASK_DETAIL),
     keyEntry: String(a.key_entry || KEY_ENTRY),
+    // The town for "near me" searches. An older PC does not send it: hidden.
+    town: typeof a.town === "string" ? a.town : null,
+    townLabel: String(a.town_label || TOWN_LABEL),
+    townDetail: String(a.town_detail || TOWN_DETAIL),
     waiting: a.waiting === true,
     last: a.last && typeof a.last === "object" ? String(a.last.message || "") : "",
   };

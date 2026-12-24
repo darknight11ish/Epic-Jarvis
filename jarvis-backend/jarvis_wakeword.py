@@ -49,9 +49,10 @@ every read (`RETIRED_PHRASES`) - and it needs the shipped `hey_atlas.onnx`, whic
 every install has had since 2026-11-25. **The phone hears it too:**
 `jarvis-client/app/src/main/assets/wakeword/hey_atlas.onnx` is the same bytes,
 `OrtWakeModels.WAKE_FILE` names it, and the phone's own spotter runs the same
-front end on it. openWakeWord's `hey_jarvis_v0.1.onnx` stays in the APK only as
-the repository's one real copy of those bytes, which the two wake-word suites
-use to build a fake PC model folder; no phrase maps to it any more.
+front end on it. openWakeWord's `hey_jarvis_v0.1.onnx` is kept with the phone's
+TEST files (it left the APK on 2026-12-22) as the repository's one real copy of
+those bytes, which the two wake-word suites use to build a fake PC model folder;
+no phrase maps to it any more.
 
 THE OLD SPOKEN NAME IS NOT ACCEPTED (2026-12-20). The one-way legacy alias of
 2026-11-26, which let a transcript saying "Hey Atlas" wake a PC set to
@@ -189,16 +190,11 @@ PHRASE_MODELS = {
 RETIRED_PHRASES = {"hey_jarvis": "hey_atlas"}
 #: What the phrase is called on screen ("Hey Atlas").
 PHRASE_TITLES = {"hey_atlas": "Hey Atlas"}
-#: The phrases this PC can run. Both heads are on both surfaces since
-#: 2026-11-25 - the PC downloads both and the phone's APK carries both - so
-#: this is no longer a PC-only list.
+#: The phrases this PC can run.
 PC_PHRASES = ("hey_atlas",)
-#: The phrases whose model the phone's APK also carries (2026-11-25): BOTH.
-#: `OrtWakeModels.WAKE_FILE` names the atlas head, so that is the one the
-#: phone's spotter actually scores; openWakeWord's jarvis head is carried for
-#: the repository's own suites and for nothing the phone runs.
-#: docs/ARCHITECTURE.md section 8 records it, and test_voice_upgrades.py
-#: asserts every pinned file is in the phone's assets with the pinned hash.
+#: The phrases whose model the phone's APK also carries: the atlas head,
+#: which `OrtWakeModels.WAKE_FILE` names and the spotter scores.
+#: test_voice_upgrades.py checks every hash.
 PHONE_PHRASES = ("hey_atlas",)
 #: The phrase the shipped framework template sets, and the fallback for a
 #: config with no `wake_phrase` line. `hey_atlas` since 2026-11-25: the model
@@ -208,7 +204,8 @@ DEFAULT_PHRASE = "hey_atlas"
 
 #: Every wake-word file Atlas ships, with its SHA-256, publisher, version
 #: and licence. The SAME files are in the phone's APK
-#: (jarvis-client/app/src/main/assets/wakeword/) and on the PC (the install
+#: (jarvis-client/app/src/main/assets/wakeword/; the old jarvis head is in
+#: app/src/test/resources/wakeword/ instead) and on the PC (the install
 #: line in backend/README.md checks these hashes on download);
 #: test_voice_upgrades.py fails when the phone's copy, this table and the
 #: install line disagree - one file, one hash, both apps.
@@ -381,7 +378,91 @@ def phrase_title() -> str:
     return PHRASE_TITLES.get(p, p)
 
 
+#: "How easily Hey Atlas wakes" as the apps, chat and Live offer it
+#: (the Hey Atlas review, 2026-12-12). Before this the bar could only be
+#: changed by hand in `[voice] wake_threshold`. One threshold serves the PC
+#: and the phone (the phone reads it from /api/voice/status), so one choice
+#: changes both. Lower fires more easily: "more_sensitive" is the looser
+#: choice and is the one that raises an approval card
+#: (jarvis_voice_enroll mode "wake_sensitivity"); the other two apply at once.
+SENSITIVITY = {"more_sensitive": 0.35, "normal": 0.5, "fewer_false_wakes": 0.65}
+SENSITIVITY_TITLES = {"more_sensitive": "More sensitive", "normal": "Normal",
+                      "fewer_false_wakes": "Fewer false wakes"}
+SENSITIVITY_LOOSER = "more_sensitive"
+
+
+def _sensitivity_path() -> Path:
+    """Beside the wake switch's own state file (jarvis_speech._wake_state_path)."""
+    return _config_dir() / "voice" / "wake_sensitivity.json"
+
+
+def _chosen_sensitivity() -> str:
+    """The choice saved by the apps, chat or Live; "" when none was made."""
+    try:
+        doc = json.loads(_sensitivity_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    got = doc.get("value") if isinstance(doc, dict) else None
+    return got if got in SENSITIVITY else ""
+
+
+def sensitivity() -> str:
+    """The current choice: a saved one, or the name matching the threshold in
+    use, or "custom" when `[voice] wake_threshold` holds some other number."""
+    chosen = _chosen_sensitivity()
+    if chosen:
+        return chosen
+    t = threshold()
+    for name, value in SENSITIVITY.items():
+        if abs(t - value) < 1e-6:
+            return name
+    return "custom"
+
+
+def set_sensitivity(value: str) -> None:
+    """Saves the choice. ValueError for a name that is not a choice. The card
+    for the looser one is the caller's (jarvis_voice_enroll.stage_setting)."""
+    if value not in SENSITIVITY:
+        raise ValueError(f"not a wake sensitivity: {value!r}")
+    # The spotter writes nothing itself (test_wakeword's quiet check), so the
+    # one saved choice is written by jarvis_speech, the owner of the wake
+    # switch's file beside it.
+    import jarvis_speech
+    jarvis_speech.save_wake_sensitivity(_sensitivity_path(), value)
+
+
+class SensitivitySetting:
+    """The few names jarvis_voice_enroll.stage_setting reads from a settings
+    owner (`_CHOICES`, `LOOSER`, `settings()`, `is_loosening()`,
+    `set_setting()`), so the sensitivity goes through the SAME staging, card
+    and withdrawal rules as every other voice choice without a change to
+    jarvis_voice.py."""
+
+    KEY = "wake_sensitivity"
+    _CHOICES = {KEY: tuple(SENSITIVITY)}
+    LOOSER = {KEY: SENSITIVITY_LOOSER}
+    VERY_STRICT = ""
+
+    def settings(self) -> dict:
+        return {self.KEY: sensitivity()}
+
+    def is_loosening(self, key: str, value: str) -> bool:
+        return key == self.KEY and value == SENSITIVITY_LOOSER
+
+    def set_setting(self, key: str, value: str, approved: bool = False) -> None:
+        if key != self.KEY:
+            raise ValueError(f"not this setting: {key!r}")
+        if value == SENSITIVITY_LOOSER and not approved:
+            raise ValueError("more sensitive needs your approval first")
+        set_sensitivity(value)
+
+
 def threshold() -> float:
+    chosen = _chosen_sensitivity()
+    if chosen:
+        # The apps' / chat's choice wins over the hand-written number: it is
+        # the newer, explicit act, and the apps show it.
+        return SENSITIVITY[chosen]
     try:
         t = float(_cfg("wake_threshold", 0.5))
     except (TypeError, ValueError):
@@ -475,7 +556,7 @@ def status() -> dict:
         why = ""
     return {"available": not why, "engine": "openWakeWord (ONNX Runtime)",
             "phrase": phrase(), "title": PHRASE_TITLES.get(phrase(), phrase()),
-            "threshold": threshold(), "why": why,
+            "threshold": threshold(), "sensitivity": sensitivity(), "why": why,
             "model_dir": str(model_dir())}
 
 

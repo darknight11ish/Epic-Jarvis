@@ -54,6 +54,18 @@ It CANNOT, by construction, and this is the point of the module:
     `jarvis_child_env.inherited()` builds (the same allowlist the second Ollama
     and colibri get), so no token and no key goes with it.
 
+STARTING WEB SEARCH'S CONTAINER BY ITSELF (2026-12-23)
+
+The owner chose to let Atlas start SearXNG when a web search needs it, "with
+your approval set up once": ONE card (`docker_autostart_on`, tier "ask") turns
+the setting on, and after that `auto_start()` needs no card. Turning it off is
+immediate and asks nothing. The setting is OFF by default, and a missing or
+damaged file means off. `auto_start()` only ever runs `docker start` on the
+existing, listed, ours, not-privileged, loopback-only container whose pinned
+image is already on this PC - it never creates, pulls or runs anything, every
+refusal below applies to it, and Lockdown, or a tier line that is not "ask",
+stops it. This changes no other approval.
+
 WHAT ASKS FIRST
 
 Every start and every stop goes through the SAME gate as every other action
@@ -87,11 +99,13 @@ contents, no token.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import threading
 import time
 import uuid as _uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urlsplit
 
@@ -100,6 +114,9 @@ from urllib.parse import urlsplit
 #: instant. Both are put through the gate either way.
 ACTION_START = "docker_service_start"
 ACTION_STOP = "docker_service_stop"
+#: Turning on "start it by itself" - the one card that stands in for a start
+#: card from then on (the owner's choice of 2026-12-23).
+ACTION_AUTOSTART = "docker_autostart_on"
 
 #: The two routes both apps read and set this on. One GET (the list) and one
 #: POST (start or stop one service), so a new service needs no new route.
@@ -183,6 +200,16 @@ WORDS = {
                    "configured the way Atlas's list says, so Atlas will not "
                    "touch it: {problems}"),
     "stopped_by_owner": "You stopped {name} while the card waited, so approving it changes nothing.",
+    "auto_title": "Start web search by itself",
+    "auto_detail": ("When a web search needs SearXNG and it is stopped, Atlas starts it "
+                    "without asking again. Turning this on asks you once, with a card; "
+                    "turning it off is immediate. It only starts the container already on "
+                    "this PC, and never downloads or creates one."),
+    "auto_on": "On. Atlas starts SearXNG when a web search needs it.",
+    "auto_off": "Off. Atlas asks before starting SearXNG.",
+    "auto_waiting": "Waiting for your approval. Nothing changes until you approve the card.",
+    "auto_off_now": "Turned off. Atlas will not start SearXNG by itself.",
+    "auto_already": "It is already on.",
 }
 LAST_WORDS = {
     "on": "You approved the card, so {name} was started.",
@@ -406,6 +433,7 @@ def view() -> dict:
     if not ok:
         out["why"] = WORDS["no_docker"]
         out["detail"] = why
+    out["auto_start"] = auto_state()
     return out
 
 
@@ -543,6 +571,11 @@ def request(body: dict, *, gate: Optional[Callable] = None,
     body = body if isinstance(body, dict) else {}
     key = str(body.get("service") or "").strip().lower()
     action = str(body.get("action") or "").strip().lower()
+    if action in ("auto_on", "auto_off"):
+        # Works with Docker down: turning it off must never wait on anything.
+        if key not in ("", AUTO_SERVICE):
+            return 400, {"ok": False, "error": "Only web search can start by itself."}
+        return request_auto(action == "auto_on", gate=gate, tier_of=tier_of, spawn=spawn)
     spec = _BY_KEY.get(key)
     if spec is None:
         return 400, {"ok": False,
@@ -655,8 +688,212 @@ def state_of_cards() -> dict:
         return {"waiting": bool(_PENDING), "last": dict(_LAST) or None}
 
 
+# --------------------------------------------------------------------------
+#   "Start web search by itself": one card to turn it on, off is immediate
+# --------------------------------------------------------------------------
+
+#: The one service that may be started by itself.
+AUTO_SERVICE = "searxng"
+AUTO_LAST_WORDS = {
+    "on": "You approved the card, so Atlas will start SearXNG when a web search needs it.",
+    "denied": "The card was turned down, so it stays off.",
+    "timed_out": "Nobody answered the card in time, so it stays off.",
+    "refused": "Your PC's settings do not let this be approved, so it stays off.",
+    "withdrawn": "You turned it off while the card waited, so approving it changes nothing.",
+    "failed": "It was approved, but the setting could not be saved, so it stays off.",
+}
+_AUTO_PENDING: dict = {}      # {"id", "since"}
+_AUTO_WITHDRAWN: set = set()
+_AUTO_LAST: dict = {}
+_AUTO_START = threading.Lock()
+_AUTO_FILE = threading.Lock()
+
+
+def _config_dir() -> Path:
+    try:
+        import jarvis_framework as fw
+        where = getattr(fw, "CONFIG_DIR", None)
+        if where:
+            return Path(where)
+    except Exception:
+        pass
+    return Path(os.environ.get("OPENJARVIS_CONFIG_DIR")
+                or os.environ.get("JARVIS_CONFIG_DIR")
+                or (Path.home() / ".openjarvis"))
+
+
+def auto_path() -> Path:
+    return _config_dir() / "docker.json"
+
+
+def auto_on() -> bool:
+    """OFF unless the file says exactly `true`: a missing or damaged file is
+    off, because on is the direction that gives Atlas more."""
+    try:
+        doc = json.loads(auto_path().read_text(encoding="utf-8"))
+        return isinstance(doc, dict) and doc.get("auto_start") is True
+    except Exception:
+        return False
+
+
+def _save_auto(on: bool) -> None:
+    with _AUTO_FILE:
+        path = auto_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"auto_start": bool(on)}), encoding="utf-8")
+        os.replace(tmp, path)
+
+
+def auto_card_text(spec: Service) -> str:
+    return "\n".join([
+        "Let Atlas start web search by itself?",
+        "",
+        f"From now on, when a web search needs {spec.key.capitalize()} and it is stopped, "
+        f"Atlas starts the container \"{spec.container}\" without asking. You are asked "
+        f"only now. This also applies if you stopped it yourself: the next search starts "
+        f"it again.",
+        "",
+        f"It only starts that container, from the image {spec.image}, already on this PC. "
+        f"Atlas never downloads, creates or runs anything new, and it answers on "
+        f"{spec.host}:{spec.port}, this PC only. Searching still sends your search words "
+        f"to the search engines, under the same web search rules as before.",
+        "",
+        "Turn it off at any time in Settings, Docker: that is immediate.",
+        "",
+        "If you say no: nothing changes, and Atlas keeps asking before it starts it.",
+    ])
+
+
+def _auto_finish(pid: str, outcome: str, why: str = "") -> None:
+    with _LOCK:
+        if _AUTO_PENDING.get("id") == pid:
+            _AUTO_PENDING.clear()
+        _AUTO_WITHDRAWN.discard(pid)
+        _AUTO_LAST.clear()
+        _AUTO_LAST.update(outcome=outcome, why=why, at=time.time(),
+                          message=AUTO_LAST_WORDS.get(outcome, ""))
+    _audit("autostart_card", {"outcome": outcome})
+
+
+def _auto_decide(pid: str, spec: Service, gate: Callable,
+                 tier_of: Callable[[str], str]) -> None:
+    text = auto_card_text(spec)
+    try:
+        v = gate(ACTION_AUTOSTART, {"text": text, "service": spec.key,
+                                    "leaves_this_pc": False}, text)
+    except Exception as exc:
+        return _auto_finish(pid, "refused", f"the approval gate failed ({type(exc).__name__})")
+    vtier = getattr(v, "tier", "unknown")
+    allowed = getattr(v, "allowed", False) is True
+    outcome = getattr(v, "outcome", None)
+    if outcome is None:
+        outcome = "approved" if (allowed and vtier == "ask") else "refused"
+    if vtier != "ask" or tier_of(ACTION_AUTOSTART) != "ask":
+        return _auto_finish(pid, "refused", f"the gate answered at tier {vtier!r}")
+    if not (allowed and outcome == "approved"):
+        return _auto_finish(pid, outcome if outcome in ("denied", "timed_out") else "refused")
+    with _LOCK:
+        if pid in _AUTO_WITHDRAWN:
+            withdrawn = True
+        else:
+            withdrawn = False
+            try:
+                _save_auto(True)
+            except OSError:
+                pass
+    if withdrawn:
+        return _auto_finish(pid, "withdrawn")
+    _auto_finish(pid, "on" if auto_on() else "failed")
+
+
+def request_auto(on: bool, *, gate: Callable, tier_of: Callable[[str], str],
+                 spawn: Callable) -> tuple:
+    """Off: at once, no card, never held. On: ONE card."""
+    spec = _BY_KEY[AUTO_SERVICE]
+    if not on:
+        with _LOCK:
+            if _AUTO_PENDING:
+                _AUTO_WITHDRAWN.add(_AUTO_PENDING["id"])
+                _AUTO_PENDING.clear()
+            try:
+                _save_auto(False)
+            except OSError as exc:
+                return 503, {"ok": False, "error": f"it could not be saved ({type(exc).__name__})"}
+        _audit("autostart_off", {})
+        return 200, {"ok": True, "on": False, "waiting": False, "message": WORDS["auto_off_now"]}
+    if auto_on():
+        return 200, {"ok": True, "on": True, "waiting": False, "message": WORDS["auto_already"]}
+    tier = tier_of(ACTION_AUTOSTART)
+    if tier != "ask":
+        return 503, {"ok": False, "error": (
+            f"{ACTION_AUTOSTART} is tier {tier!r} in jarvis-framework.toml; this needs a "
+            f"person to say yes, so it must be 'ask'")}
+    with _LOCK:
+        if _AUTO_PENDING:
+            return 202, {"ok": True, "waiting": True, "on": False,
+                         "message": WORDS["auto_waiting"]}
+        pid = _uuid.uuid4().hex
+        _AUTO_PENDING.update(id=pid, since=time.time())
+    try:
+        spawn(lambda: _auto_decide(pid, spec, gate, tier_of))
+    except Exception:
+        with _LOCK:
+            _AUTO_PENDING.clear()
+        return 503, {"ok": False, "error": "could not raise the approval card"}
+    return 202, {"ok": True, "waiting": True, "on": False, "message": WORDS["auto_waiting"]}
+
+
+def auto_state() -> dict:
+    with _LOCK:
+        return {"on": auto_on(), "waiting": bool(_AUTO_PENDING),
+                "last": dict(_AUTO_LAST) or None}
+
+
+def _lockdown() -> bool:
+    try:
+        import jarvis_asks_first
+        return bool(jarvis_asks_first.lockdown_on())
+    except Exception:
+        return True
+
+
+def auto_start(url: str, *, tier_of: Optional[Callable[[str], str]] = None) -> bool:
+    """Start web search's container when a search found nothing answering at
+    `url`. True only when `docker start` ran and succeeded. Never raises, never
+    creates, pulls or runs: `docker start` on the listed container and nothing
+    else, and only for the address that container publishes."""
+    tier_of = tier_of or _tier
+    try:
+        spec = _BY_KEY[AUTO_SERVICE]
+        parts = urlsplit(str(url or ""))
+        if not (_loopback(parts.hostname) and parts.port == spec.port):
+            return False            # someone else's server, not this container
+        if not auto_on() or _lockdown():
+            return False
+        if tier_of(ACTION_START) != "ask" or tier_of(ACTION_AUTOSTART) != "ask":
+            return False            # the settings file no longer allows it
+        with _AUTO_START:
+            st = state(spec)
+            if not (st["present"] and st["ours"] and st.get("image_present")):
+                return False
+            if st["running"]:
+                return False
+            rc, _out, _err = _run_with(["start", spec.container])
+        if rc != 0:
+            _audit("autostart_failed", {"service": spec.key})
+            return False
+        _audit("autostart", {"service": spec.key})
+        return True
+    except Exception:
+        return False
+
+
 def _reset_for_tests() -> None:
     with _LOCK:
+        _AUTO_PENDING.clear()
+        _AUTO_WITHDRAWN.clear()
+        _AUTO_LAST.clear()
         _PENDING.clear()
         _WITHDRAWN.clear()
         _LAST.clear()

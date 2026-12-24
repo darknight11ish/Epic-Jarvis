@@ -1169,6 +1169,21 @@ def t_an_outside_tool_rides_the_same_top_k_diet():
           sel2)
 
 
+def t_late_words_and_short_names_are_not_dropped():
+    import jarvis_agent as AG
+
+    class FakeTool:
+        name = "mcp_repo__git_log"
+        description = ("Show a list of commits, with author and date, for any "
+                       "branch or file, in the order you want: newest first.")
+
+    words = [r.pattern.replace("\\b", "") for r in AG._outside_tool_hints(FakeTool())]
+    check("a short word from the tool's name is kept", "git" in words, words)
+    check("a word late in the alphabet is kept", "want" in words, words)
+    check("... and there are never more than the limit",
+          len(words) <= AG.OUTSIDE_HINT_WORDS, words)
+
+
 def t_there_is_no_approve_all_and_run_has_no_default():
     sig = inspect.signature(M.Bridge.run)
     check("run() has no default verdict",
@@ -1212,6 +1227,7 @@ if __name__ == "__main__":
                t_a_tool_return_latches_the_gate_taint,
                t_no_config_means_no_servers_and_no_spawn,
                t_an_outside_tool_rides_the_same_top_k_diet,
+               t_late_words_and_short_names_are_not_dropped,
                t_there_is_no_approve_all_and_run_has_no_default):
         print(f"\n--- {fn.__name__} ---")
         try:

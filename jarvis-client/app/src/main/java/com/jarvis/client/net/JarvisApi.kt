@@ -335,6 +335,12 @@ class JarvisApi(
         .callTimeout(20, TimeUnit.SECONDS)
         .build()
 
+    /** "Coach this" is one model call on the PC, which can take a minute or two. */
+    internal val coachCall: OkHttpClient = client.newBuilder()
+        .readTimeout(PromptCoach.WAIT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(PromptCoach.WAIT_SECONDS, TimeUnit.SECONDS)
+        .build()
+
     /**
      * The preset apply POST waits for the owner's ONE approval card. The
      * backend's default approval timeout is 900 s, so the call must outlast it
@@ -450,6 +456,8 @@ class JarvisApi(
         header(SURFACE_HEADER, SURFACE_VALUE)
         val device = DeviceFacts.headerValue()
         if (device.isNotEmpty()) header(DEVICE_HEADER, device)
+        val face = DeviceFacts.face
+        if (face.isNotEmpty()) header(FACE_HEADER, face)
         header("Accept", "application/json")
     }
 
@@ -613,6 +621,16 @@ class JarvisApi(
     suspend fun switchModel(ref: String): ApiResult<Unit> =
         postCard("/api/models/switch", """{"ref":${quote(ref)}}""")
 
+    /** `GET /api/models/disk` - each installed model's size on the PC. */
+    suspend fun modelDisk(): ApiResult<JsonObject> = probe(ModelDisk.DISK_PATH)
+
+    /**
+     * `POST /api/models/remove {"refs": [...]}` - raises ONE `remove_model`
+     * card; a success means the card is up, not that anything was removed.
+     */
+    suspend fun removeModel(ref: String): ApiResult<Unit> =
+        postCard(ModelDisk.REMOVE_PATH, """{"refs":[${quote(ref)}]}""")
+
     /** `POST /api/models/rollback {}` - tier `auto`, never waits. */
     suspend fun rollbackModel(): ApiResult<Unit> = postJson("/api/models/rollback", "{}")
 
@@ -667,6 +685,9 @@ class JarvisApi(
 
     suspend fun stopTask(): ApiResult<Unit> = postJson("/api/task/stop", "{}")
 
+    /** The same route, naming ONE mini agent: only that one stops ([MiniAgents.stopBody]). */
+    suspend fun stopMiniAgent(n: Int): ApiResult<Unit> = postJson("/api/task/stop", MiniAgents.stopBody(n))
+
     /**
      * The owner's "yes for this session" on a cloud offer (2026-12-19,
      * `backend/jarvis_cloud_kinds.py`, JARVIS-API "Cloud help by kind"): ONE
@@ -689,13 +710,16 @@ class JarvisApi(
      * "Stop everything" - `backend/jarvis_stop_all.py`. The PC's answer is
      * `{"ok", "stopped": [sentences], "problems", "message"}`; see
      * [StopEverything]. Never a card, never gated on a stale link.
+     * [body] is `{}` for Stop everything, or
+     * [com.jarvis.client.voice.SpokenStop.BODY] for the smaller stop a
+     * spoken "stop" asks for (2026-12-15).
      */
-    suspend fun stopEverything(): ApiResult<JsonObject> =
+    suspend fun stopEverything(body: String = "{}"): ApiResult<JsonObject> =
         withContext(Dispatchers.IO) {
             val target = url("/api/stop_all") ?: return@withContext ApiResult.Failed(
                 noAddress(),
             )
-            val body = "{}".toRequestBody("application/json".toMediaType())
+            val body = body.toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
                 shortCall.newCall(req).execute().use { resp ->
@@ -956,6 +980,18 @@ class JarvisApi(
     suspend fun trashChange(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(TrashSettings.PATH, body)
 
+    // ------------------------------------------ check-ins you write yourself ----
+
+    /** `GET /api/checkin-list`: the list, the switch and how often. A read. */
+    suspend fun checkinListView(): ApiResult<JsonObject> = probe(CheckinList.PATH)
+
+    /**
+     * ONE change to the check-in list ([CheckinList]'s bodies). Turning it ON raises
+     * ONE approval card on the PC (answer 202, waiting); every other change is at once.
+     */
+    suspend fun changeCheckinList(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(CheckinList.PATH, body)
+
     /** The learning switch - see [MemoryCounts]. ON answers 202 waiting while a card is up. */
     suspend fun setLearning(on: Boolean): ApiResult<DesktopWrite.Outcome> =
         postWrite(MemoryCounts.LEARNING_WRITE_PATH, MemoryCounts.learningBody(on))
@@ -1188,6 +1224,10 @@ class JarvisApi(
     suspend fun forgetFact(id: Long): ApiResult<JsonObject> =
         postForJob(AutoLearn.FORGET_PATH, AutoLearn.forgetBody(id))
 
+    /** `POST /api/memory/edit`: ONE fact reworded, the desktop's "Reword". */
+    suspend fun editFact(id: Long, text: String): ApiResult<JsonObject> =
+        postForJob(AutoLearn.EDIT_PATH, AutoLearn.editBody(id, text))
+
     /**
      * `POST /api/memory/erase`: "Erase the words" of ONE fact - its words
      * wiped from the PC for good, its dates kept (the owner's decision,
@@ -1300,6 +1340,16 @@ class JarvisApi(
     suspend fun promiseStatus(): ApiResult<JsonObject> = probe(PromiseOffer.PATH)
 
     /**
+     * When Atlas speaks up by itself ([Offers], 2026-12-24). `POST /api/offers`
+     * with `{"pause"}` asks, after an answer, whether there is one thing to
+     * bring up; with `{"claim"}` whether the phone's own project offer may show;
+     * with `{"questions"}` or `{"ideas"}` it is the switch. `GET` reads them.
+     */
+    suspend fun offers(body: String): ApiResult<JsonObject> = postObject(Offers.PATH, body)
+
+    suspend fun offersStatus(): ApiResult<JsonObject> = probe(Offers.PATH)
+
+    /**
      * `GET /api/ui/commands?device=phone`: the screen-layout commands chat has
      * left for THIS phone ([ChatLayout.parseCommands]). A read; a PC without
      * the route answers a failure, which the caller ignores.
@@ -1370,11 +1420,11 @@ class JarvisApi(
         }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
     }
 
-    /** A widget preview waits for the PC's AI model: it gets 40 seconds there. */
+    /** A widget preview waits for the PC's AI model: it gets 150 seconds there. */
     private val widgetDraftCall: OkHttpClient by lazy {
         client.newBuilder()
-            .readTimeout(60, TimeUnit.SECONDS)
-            .callTimeout(65, TimeUnit.SECONDS)
+            .readTimeout(170, TimeUnit.SECONDS)
+            .callTimeout(175, TimeUnit.SECONDS)
             .build()
     }
 
@@ -2109,6 +2159,22 @@ class JarvisApi(
     // impossible answer.
 
     /**
+     * `GET /api/docker/containers`: `{"docker", "services", "words", "why"}` -
+     * the containers on Atlas's OWN list (`backend/jarvis_docker.py`'s
+     * `SERVICES`), their state, and the PC's own sentences for the screen. A
+     * read: it starts nothing and changes nothing (docs/DOCKER-INTEGRATION-DESIGN.md).
+     */
+    suspend fun dockerContainers(): ApiResult<JsonObject> = probe(Docker.PATH_LIST)
+
+    /**
+     * One start or stop. A start answers 202 waiting while its approval card is
+     * up; a stop only ever makes Atlas do less, so it is immediate. Nothing but
+     * a body [Docker.body] made is sent.
+     */
+    suspend fun setDockerService(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Docker.PATH_SERVICE, body)
+
+    /**
      * ONE call whose status AND body come back whole, so a route that answers a
      * refusal with its own sentence keeps it: a 404 for a file whose ten minutes
      * passed, a 409 for a file that changed, a 416 for an offset past the end -
@@ -2686,14 +2752,57 @@ class JarvisApi(
     suspend fun messagePinPost(json: String): ApiResult<Pair<Int, JsonObject?>> =
         historyWrite(MessagePins.PIN_PATH, json)
 
+    /**
+     * `POST /api/conversations/rename` (2026-12-12): [json] is
+     * [ChatLog.renameBody], exactly `{"id", "title"}`. No card - it changes
+     * only the chat's name. Same rules as [historyPin] - the pairing token and
+     * `X-Jarvis-Client: hud`, and the token is never logged.
+     */
+    suspend fun historyRename(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.RENAME_PATH, json)
+
+    /** `POST /api/conversations/merge` and `/unmerge` (JARVIS-API section 18.10). */
+    suspend fun historyMerge(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.MERGE_PATH, json)
+
+    suspend fun historyUnmerge(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.UNMERGE_PATH, json)
+
+    /** Branch, merge back and undo (section 18.12). A merge-back summary waits
+     *  for the PC's model, so these may take longer than other writes. */
+    suspend fun branchWrite(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(path, json, shortCall.newBuilder()
+            .callTimeout(180, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(180, java.util.concurrent.TimeUnit.SECONDS).build())
+
+    /**
+     * `GET /api/conversations/deleted` (2026-12-13): the chats still inside
+     * the undo window, newest first, and `undo_minutes`. A read; it changes
+     * nothing. Same rules as every History call - the pairing token and
+     * `X-Jarvis-Client: hud`, and the token is never logged.
+     */
+    suspend fun historyDeleted(): ApiResult<JsonObject> = probe(ChatLog.DELETED_PATH)
+
+    /**
+     * `POST /api/conversations/restore` (2026-12-13): [json] is
+     * [ChatLog.restoreBody], exactly `{"id"}`. It brings one deleted chat back
+     * while its undo window is open. No card: it only undoes a delete.
+     */
+    suspend fun historyRestore(json: String): ApiResult<Pair<Int, JsonObject?>> =
+        historyWrite(ChatLog.RESTORE_PATH, json)
+
     /** One JSON POST to a History route, the answer whole (status and body), like [forkPost]. */
-    private suspend fun historyWrite(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
+    private suspend fun historyWrite(
+        path: String,
+        json: String,
+        client: okhttp3.OkHttpClient = shortCall,
+    ): ApiResult<Pair<Int, JsonObject?>> =
         withContext(Dispatchers.IO) {
             val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
             val body = json.toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
-                shortCall.newCall(req).execute().use { resp ->
+                client.newCall(req).execute().use { resp ->
                     val text = resp.body?.string().orEmpty()
                     val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
                     when {
@@ -2757,6 +2866,10 @@ class JarvisApi(
 
     /** How long conversations are kept. The whole answer comes back: it says how many went. */
     suspend fun setHistoryKeepDays(body: String): ApiResult<JsonObject> =
+        postForJob(ChatLog.SETTINGS_PATH, body)
+
+    /** The undo window for deleting a chat (`{"undo_minutes"}`, 2026-12-13). No card. */
+    suspend fun setHistoryUndoMinutes(body: String): ApiResult<JsonObject> =
         postForJob(ChatLog.SETTINGS_PATH, body)
 
     // ------------------------------------------------------------ power ----
@@ -2898,6 +3011,50 @@ class JarvisApi(
     suspend fun promptCoach(): ApiResult<JsonObject> = probe(PromptCoach.PATH)
 
     /**
+     * `GET /api/search-everywhere` - which of the four places one "search
+     * everywhere for ..." looks in ([SearchEverywhere.parse]). A read. A 404 is
+     * an older backend ([SearchEverywhere.missing]).
+     */
+    suspend fun searchEverywhere(): ApiResult<JsonObject> = probe(SearchEverywhere.PATH)
+
+    /**
+     * `POST /api/search-everywhere {"source", "on"}` - ONE place on or off
+     * ([SearchEverywhere.changeBody]). At once both ways, no card on the PC.
+     * Held on a stale link by the runtime.
+     */
+    suspend fun setSearchEverywhere(source: String, on: Boolean): ApiResult<DesktopWrite.Outcome> =
+        postWrite(SearchEverywhere.PATH, SearchEverywhere.changeBody(source, on))
+
+    /**
+     * `GET /api/routines` - the saved routines and the "Run routines by name"
+     * switch ([Routines.parse]). A read. A 404 is an older backend
+     * ([Routines.missing]).
+     */
+    suspend fun routines(): ApiResult<JsonObject> = probe(Routines.PATH)
+
+    /**
+     * `POST /api/routines` - the switch ([Routines.enabledBody]) or ONE delete
+     * ([Routines.deleteBody]). At once, no card on the PC. Held on a stale
+     * link by the runtime.
+     */
+    suspend fun setRoutines(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Routines.PATH, body)
+
+    /**
+     * `GET /api/chat-fullness` - the "Show how full the chat is" switch
+     * ([ChatFullness.switchOn]). A read. A 404 is an older backend
+     * ([ChatFullness.missing]).
+     */
+    suspend fun chatFullness(): ApiResult<JsonObject> = probe(ChatFullness.PATH)
+
+    /**
+     * `POST /api/chat-fullness` - the switch ([ChatFullness.enabledBody]). At
+     * once, no card on the PC. Held on a stale link by the runtime.
+     */
+    suspend fun setChatFullness(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(ChatFullness.PATH, body)
+
+    /**
      * `POST /api/prompt/coach/setting {"enabled": bool}` - the prompt coach
      * switch ([PromptCoach.enabledBody]). Either direction is at once and
      * raises no card on the PC: this reads only words the chat is about to
@@ -2944,7 +3101,7 @@ class JarvisApi(
                 .toRequestBody("application/json".toMediaType())
             val req = Request.Builder().url(target).post(body).authed().build()
             runCatching {
-                shortCall.newCall(req).execute().use { resp ->
+                coachCall.newCall(req).execute().use { resp ->
                     val text = resp.body?.string().orEmpty()
                     val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
                         .getOrNull()
@@ -3020,6 +3177,18 @@ class JarvisApi(
     }
 
     /**
+     * `POST /api/asks_first/tier {"action", "choice"}` - "Allow, ask or block"
+     * ([ActionRules], 2026-12-19). "block" and a plain "ask" are done at once;
+     * "allow" and unblocking are 202 while ONE approval card waits, which this
+     * phone approves with its own fingerprint or PIN.
+     */
+    suspend fun setActionRule(action: String, choice: String): ApiResult<DesktopWrite.Outcome> {
+        val body = ActionRules.body(action, choice)
+            ?: return ApiResult.Failed(ApiError.Unreachable("That cannot be changed from the phone."))
+        return postWrite(AsksFirst.TIER_PATH, body)
+    }
+
+    /**
      * `POST /api/asks_first/lights {"enabled"}` - "Lights, plugs and fans
      * without a card". OFF is done at once; ON is 202 while ONE approval card
      * waits on the PC.
@@ -3034,6 +3203,39 @@ class JarvisApi(
      */
     suspend fun lockdownOn(): ApiResult<DesktopWrite.Outcome> =
         postWrite(AsksFirst.TIER_PATH, AsksFirst.lockdownBody())
+
+    /**
+     * `POST /api/asks_first/tier {"action": "offline", "ask": on}` - offline
+     * mode on (at once) or off (one approval card).
+     */
+    suspend fun setOffline(on: Boolean): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, AsksFirst.offlineBody(on))
+
+    /**
+     * `POST /api/asks_first/tier {"action": "browser_read_named", "mode": "ask"}`
+     * - "Reading a website you named" back to "Always ask" (2026-12-12). At
+     * once, no card. The phone never sends a looser choice ([AsksFirst]).
+     */
+    suspend fun browserAlwaysAsk(): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, AsksFirst.browserAskBody())
+
+    /**
+     * `POST /api/asks_first/tier {"action": "browser_read_named", "mode"}` -
+     * one of the two looser choices (2026-12-20): the PC raises ONE
+     * always-checked card, approved here with the phone's own fingerprint or
+     * PIN. Only a body [AsksFirst.browserModeBody] made is sent.
+     */
+    suspend fun browserMode(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, body)
+
+    /**
+     * `POST /api/asks_first/tier {"action": "app_notes", "mode" | "forget"}`
+     * (2026-12-13). "offer", "off" and Forget are at once, no card; "auto"
+     * raises ONE always-checked card (2026-12-20). Only a body
+     * [AsksFirst.appNotesModeBody] or [AsksFirst.appNotesForgetBody] made is sent.
+     */
+    suspend fun appNotesWrite(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AsksFirst.TIER_PATH, body)
 
     /**
      * `POST /api/asks_first/tools {"tool": "github_mode", "enabled": false}` -
@@ -3452,6 +3654,26 @@ class JarvisApi(
     suspend fun setTutorSettings(body: String): ApiResult<DesktopWrite.Outcome> =
         postWrite(TutorSettings.PATH, body)
 
+    /** `GET /api/answer-buttons` (the answer button choices). A read. */
+    suspend fun answerButtonsSettings(): ApiResult<JsonObject> = probe(AnswerButtonsSettings.PATH)
+
+    /** `GET /api/needs-input`: the chats Atlas is waiting on ([NeedsInput]). A read. */
+    suspend fun needsInput(): ApiResult<JsonObject> = probe(NeedsInput.PATH)
+
+    /** `GET /api/outside-log?days=7`: what left the PC ([OutsideLog]). A read. */
+    suspend fun outsideLog(): ApiResult<JsonObject> = probe(OutsideLog.PATH + "?days=7")
+
+    /** ONE answer button choice: a body [AnswerButtonsSettings.body] made, never anything else. */
+    suspend fun setAnswerButtonsSettings(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(AnswerButtonsSettings.PATH, body)
+
+    /** `GET /api/coaching` (the push dial and the pause). A read. */
+    suspend fun coaching(): ApiResult<JsonObject> = probe(Coaching.PATH)
+
+    /** ONE coaching change: a body [Coaching] made, never anything else. */
+    suspend fun setCoaching(body: String): ApiResult<DesktopWrite.Outcome> =
+        postWrite(Coaching.PATH, body)
+
     /**
      * The choice. "Keep offering it" answers 202 waiting while its approval
      * card is up; "Stop early" is immediate, and withdraws a card still
@@ -3607,8 +3829,53 @@ class JarvisApi(
     // the POST carries ONE switch ([SmartMemory.body]) and the PC sends its
     // whole state back with its own sentence.
 
+    // Atlas Live's cloud and speak-up options (2026-12-19, jarvis_live_cloud.py):
+    // four settings under Settings -> Live. `probe` reads; the POST carries ONE
+    // change ([LiveCloud.body]) and rides [cardCall], because a change toward
+    // more cloud waits on the PC's approval card.
+
+    /** `GET /api/live/cloud` - the four settings, in the PC's own words. */
+    suspend fun liveCloud(): ApiResult<JsonObject> = probe(LiveCloud.PATH)
+
+    /** `POST /api/live/cloud` with ONE change made by [LiveCloud.body]. */
+    suspend fun liveCloudPost(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(LiveCloud.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                cardCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
     /** `GET /api/memory/smart` - the five switches, in the PC's own words. */
     suspend fun smartMemory(): ApiResult<JsonObject> = probe(SmartMemory.PATH)
+
+    /** `GET /api/self_review` - the suggestions and the ways to start it. */
+    suspend fun selfReview(): ApiResult<JsonObject> = probe(SelfReview.PATH)
+
+    /** `POST /api/self_review` with ONE action made by a [SelfReview] body. */
+    suspend fun selfReviewPost(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(SelfReview.PATH) ?: return@withContext ApiResult.Failed(noAddress())
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
 
     /** `POST /api/memory/smart` with ONE change made by [SmartMemory.body]. */
     suspend fun smartMemoryPost(json: String): ApiResult<JsonObject> =
@@ -3633,6 +3900,27 @@ class JarvisApi(
      * either way - it changes only how answers are worded. Nothing but a
      * body [Manner.body] made is sent.
      */
+    suspend fun confidence(): ApiResult<JsonObject> = probe(Confidence.PATH)
+
+    /** `POST /api/answer-style {"confidence"}`: one change, no card. */
+    suspend fun confidencePost(json: String): ApiResult<JsonObject> =
+        withContext(Dispatchers.IO) {
+            val target = url(Confidence.PATH) ?: return@withContext ApiResult.Failed(
+                noAddress(),
+            )
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            runCatching {
+                shortCall.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }
+                        .getOrNull()
+                    WebSearch.classifyPost(resp.code, obj)
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /** See [Manner]. */
     suspend fun mannerPost(json: String): ApiResult<JsonObject> =
         withContext(Dispatchers.IO) {
             val target = url(Manner.PATH) ?: return@withContext ApiResult.Failed(
@@ -3869,9 +4157,17 @@ class JarvisApi(
      * `POST /api/animal` with ONE change made by [AnimalOptions.body]. No card
      * either way - these only change how the animal moves.
      */
-    suspend fun animalPost(json: String): ApiResult<JsonObject> =
+    suspend fun animalPost(json: String): ApiResult<JsonObject> = facePost(AnimalOptions.PATH, json)
+
+    /** `GET /api/face-extras` - the Face studio's options and words ([FaceStudio.parse]). A read. 404: an older PC. */
+    suspend fun faceStudio(): ApiResult<JsonObject> = probe(FaceStudio.PATH)
+
+    /** `POST /api/face-extras` with ONE change made by [FaceStudio.body]. No card: only how the face looks. */
+    suspend fun faceStudioPost(json: String): ApiResult<JsonObject> = facePost(FaceStudio.PATH, json)
+
+    private suspend fun facePost(path: String, json: String): ApiResult<JsonObject> =
         withContext(Dispatchers.IO) {
-            val target = url(AnimalOptions.PATH) ?: return@withContext ApiResult.Failed(
+            val target = url(path) ?: return@withContext ApiResult.Failed(
                 noAddress(),
             )
             val body = json.toRequestBody("application/json".toMediaType())
@@ -4195,6 +4491,39 @@ class JarvisApi(
                             ApiResult.Failed(errorFor(it))
                         }
                     }
+                }
+            }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+        }
+
+    /** `GET /api/connect-account/pending`: the PC's waiting connect cards. No value is in them. */
+    suspend fun connectCards(): ApiResult<JsonObject> = probeKeeping503(ConnectAccount.PENDING_PATH)
+
+    /**
+     * One POST to the connect card's routes, status and body together. The
+     * save body carries what the owner typed, so neither it nor the answer is
+     * ever logged.
+     */
+    suspend fun connectPost(path: String, json: String): ApiResult<Pair<Int, JsonObject?>> =
+        withContext(Dispatchers.IO) {
+            if (path != ConnectAccount.CHALLENGE_PATH && path != ConnectAccount.SAVE_PATH &&
+                path != ConnectAccount.CANCEL_PATH
+            ) {
+                return@withContext ApiResult.Failed(ApiError.Malformed("not a connect route"))
+            }
+            val target = url(path) ?: return@withContext ApiResult.Failed(noAddress())
+            val body = json.toRequestBody("application/json".toMediaType())
+            val req = Request.Builder().url(target).post(body).authed().build()
+            // The save runs one real test on the PC (up to about half a minute).
+            val call = if (path == ConnectAccount.SAVE_PATH) {
+                shortCall.newBuilder().readTimeout(60, TimeUnit.SECONDS).callTimeout(75, TimeUnit.SECONDS).build()
+            } else {
+                shortCall
+            }
+            runCatching {
+                call.newCall(req).execute().use { resp ->
+                    val text = resp.body?.string().orEmpty()
+                    val obj = runCatching { JarvisJson.parseToJsonElement(text) as? JsonObject }.getOrNull()
+                    if (resp.code == 401) ApiResult.Failed(ApiError.BadToken) else ApiResult.Ok(resp.code to obj)
                 }
             }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
         }
@@ -4541,6 +4870,19 @@ class JarvisApi(
 
     // ------------------------------------------------------------ voice ----
 
+    /** The PC's "Mic button while Atlas is busy" choice (`GET /api/mic-press`). */
+    suspend fun micPress(): ApiResult<String> =
+        when (val r = probe("/api/mic-press")) {
+            is ApiResult.Ok -> ApiResult.Ok(
+                (r.value["mode"] as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty(),
+            )
+            is ApiResult.Failed -> r
+        }
+
+    /** A tap on the phone's own Settings: no card (`POST /api/mic-press`). */
+    suspend fun setMicPress(mode: String): ApiResult<Unit> =
+        postJson("/api/mic-press", "{\"mode\":\"$mode\"}")
+
     /**
      * Call before offering a microphone button. §4.1.
      *
@@ -4548,6 +4890,13 @@ class JarvisApi(
      * answer leaves the button hidden rather than showing one that posts audio
      * into a 404.
      */
+    /** Tap-to-fix's list, kept on the PC (docs/JARVIS-API.md). */
+    suspend fun voiceFixes(): ApiResult<JsonObject> = probe("/api/voice/fixes")
+
+    /** One change the owner tapped: the PC's status and its answer. */
+    suspend fun voiceFix(body: JsonObject): ApiResult<Pair<Int, JsonObject?>> =
+        postVoice("/api/voice/fixes", body.toString())
+
     suspend fun voiceStatus(): ApiResult<VoiceStatus> =
         voiceStatusRead().map { it.first }
 
@@ -4828,10 +5177,10 @@ class JarvisApi(
      * the voice path that is allowed to be missing. Null means "use your own
      * voice", and the caller does.
      */
-    suspend fun say(text: String): ApiResult<SaidAloud> = withContext(Dispatchers.IO) {
-        val target = url("/api/voice/say") ?: return@withContext ApiResult.Failed(
-            noAddress(),
-        )
+    suspend fun say(text: String, mine: Boolean = false): ApiResult<SaidAloud> = withContext(Dispatchers.IO) {
+        // `mine`: one of the owner's own messages, in the voice for them.
+        val target = (if (mine) url("/api/read-aloud/mine/say") else url("/api/voice/say"))
+            ?: return@withContext ApiResult.Failed(noAddress())
         val body = """{"text":${quote(text)}}""".toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url(target).post(body).authed()
             .header("Accept", "audio/wav")
@@ -4869,6 +5218,33 @@ class JarvisApi(
                 }
             }
         }.getOrElse { ApiResult.Failed(ApiError.Unreachable(it.readableMessage(), PlainErrors.networkKind(it))) }
+    }
+
+    /**
+     * One of the owner's own messages with any password or code hidden, asked
+     * of the PC BEFORE it is cut into pieces (`/api/read-aloud/mine/words`).
+     * Without the PC there is no check, so there is no reading either.
+     */
+    suspend fun mineWords(text: String): ApiResult<String> {
+        val target = url("/api/read-aloud/mine/words") ?: return ApiResult.Failed(noAddress())
+        return postVoice("/api/read-aloud/mine/words", """{"text":${quote(text)}}""").let { r ->
+            when (r) {
+                is ApiResult.Failed -> r
+                is ApiResult.Ok -> {
+                    val (code, body) = r.value
+                    val words = if (code == 200) {
+                        (body?.get("text") as? JsonPrimitive)?.contentOrNull
+                    } else {
+                        null
+                    }
+                    if (words == null) {
+                        ApiResult.Failed(ApiError.NotFound)
+                    } else {
+                        ApiResult.Ok(words)
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -5110,6 +5486,8 @@ class JarvisApi(
         file: AttachFile.Ready? = null,
         /** The project this chat belongs to ([ChatProject]); its id, or null. */
         project: String? = null,
+        /** See [ChatHistory.requestBody]'s own doc on `localAnswer`. */
+        localAnswer: String? = null,
     ): Call? {
         val target = url("/api/chat") ?: return null
         val body = ChatHistory.requestBody(
@@ -5117,6 +5495,7 @@ class JarvisApi(
             interrupted = interrupted, temporary = temporary, private = private,
             cloudYes = cloudYes, live = live,
             screen = screen, think = think, file = file, project = project,
+            localAnswer = localAnswer,
         )
             .toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url(target).post(body).authed().build()
@@ -5248,6 +5627,14 @@ class JarvisApi(
         /** An Atlas Live clip (docs/LIVE-DESIGN.md): no wake word, the voice checked first as ever. */
         const val SOURCE_LIVE = "live"
 
+        /**
+         * "Start working early" (2026-12-14): the Live clip so far, sent while
+         * the phone waits to be sure the owner has finished. The PC makes its
+         * words and KEEPS them; the answer carries no words and nothing is
+         * answered. Sent only when Live's status says `limits.early_start`.
+         */
+        const val SOURCE_LIVE_DRAFT = "live_draft"
+
         /** Atlas Live's one route: GET the session, POST start/stop/extend/resume/mute/unmute. */
         const val LIVE_PATH = "/api/voice/live"
 
@@ -5335,6 +5722,9 @@ class JarvisApi(
          * until [DeviceFacts.initialise] has run.
          */
         const val DEVICE_HEADER = "X-Jarvis-Device"
+
+        /** `X-Jarvis-Face` (2026-12-24): this phone's own face settings, [DeviceFacts.face]. */
+        const val FACE_HEADER = "X-Jarvis-Face"
 
         /** JSON-quotes and escapes, so a message body cannot break out of its field. */
         fun quote(s: String): String = JarvisJson.encodeToString(String.serializer(), s)

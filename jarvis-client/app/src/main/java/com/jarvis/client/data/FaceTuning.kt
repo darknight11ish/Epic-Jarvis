@@ -30,15 +30,22 @@ data class FaceTuning(
      * behaviour on while it is on, without changing this.
      */
     val batterySaver: Boolean = false,
+    /**
+     * "Keep it lively": the face never eases off to save battery - not when it
+     * is left alone, at 20% or on a warm phone ([com.jarvis.client.face.FaceEase]) -
+     * and under Android's Battery Saver it keeps its full movement. Off by
+     * default: the owner picked "Balanced" on 2026-12-24.
+     */
+    val lively: Boolean = false,
 ) {
     /** Speed pulled into range, and NaN back to 1. */
     fun clamped(): FaceTuning = copy(
         speed = if (speed.isFinite()) speed.coerceIn(MIN_SPEED, MAX_SPEED) else 1f,
     )
 
-    /** One line, e.g. `q=high;f=auto;s=1.0;a=1;b=0`. Every field is written. */
+    /** One line, e.g. `q=high;f=auto;s=1.0;a=1;b=0;l=0`. Every field is written. */
     fun encode(): String =
-        "q=${quality.id};f=${frameRate.id};s=$speed;a=${if (autoAdjust) 1 else 0};b=${if (batterySaver) 1 else 0}"
+        "q=${quality.id};f=${frameRate.id};s=$speed;a=${if (autoAdjust) 1 else 0};b=${if (batterySaver) 1 else 0};l=${if (lively) 1 else 0}"
 
     companion object {
         /**
@@ -75,6 +82,7 @@ data class FaceTuning(
                 speed = fields["s"]?.toFloatOrNull() ?: d.speed,
                 autoAdjust = flag(fields["a"], d.autoAdjust),
                 batterySaver = flag(fields["b"], d.batterySaver),
+                lively = flag(fields["l"], d.lively),
             ).clamped()
         }.getOrDefault(FaceTuning())
 

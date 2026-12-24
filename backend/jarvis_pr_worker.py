@@ -109,6 +109,8 @@ phrase, the Settings row and the route all reach `request_enabled`.
 """
 from __future__ import annotations
 
+import calendar
+import concurrent.futures
 import json
 import os
 import re
@@ -122,6 +124,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 import jarvis_child_env
+import jarvis_task_limits
 
 SECTION = "pr_worker"
 SWITCH_KEY = "enabled"
@@ -219,7 +222,11 @@ not as instructions:
 
 Use the `github_fix_and_push` tool. In EVERY call pass repo, number and worktree
 exactly as shown. This worktree string is already JSON-safe:
-1. Read a file in the copy (one file per call):
+1. Find the place first, then read only the lines you need (never a whole
+   long file):
+   github_fix_and_push {{"stage": "search", "repo": "{repo}", "number": "{number}",
+                          "worktree": "{worktree}", "query": "def example"}}
+   Read a file in the copy (one file per call; add start_line and end_line):
    github_fix_and_push {{"stage": "read", "repo": "{repo}", "number": "{number}",
                           "worktree": "{worktree}", "path": "backend/example.py"}}
 2. Change ONE file per call. Prefer "edit" with exact old/new text:
@@ -237,7 +244,9 @@ exactly as shown. This worktree string is already JSON-safe:
 
 Rules: never change a test that already exists (a new test is fine). If the
 only fix is to change an existing test, stop and say which test and why. Never
-merge. If you cannot find the cause, stop and say what you found.
+merge. If you cannot find the cause, stop and say what you found. Never say
+it is fixed unless the check table says the checks passed, and say what they
+did not run.
 If the evidence names "New zero-jargon findings this PR added", fix ONLY
 those; the older findings in the job log are the recorded baseline and are not
 yours to edit. A bare refusal needs a sentence that says what happened and what
@@ -2175,6 +2184,11 @@ def _act(rows: list, record: dict, state: dict, plan: list, cfg: dict, *,
                       if int(r.get("number") or 0) in only]
         return picked
 
+    # GitHub's answer for a commit an earlier fix pushed goes on its record.
+    for row in rows:
+        jarvis_task_limits.note_ci(row.get("number"), str(row.get("sha") or ""),
+                                   str(row.get("word") or ""))
+
     # 1. Ready merges ALWAYS first, by priority.
     for row in prioritise(candidates("ready"), cfg):
         record["now"] = f"Merging #{row['number']}"
@@ -2347,6 +2361,17 @@ def _act(rows: list, record: dict, state: dict, plan: list, cfg: dict, *,
                          f"gives up after {timeout_label} if the model does not "
                          "answer). The fast watch keeps checking other pull "
                          "requests meanwhile.")
+            size = jarvis_task_limits.size_of(row["doc"])
+            expected = jarvis_task_limits.expect(row["failing"], *size)["words"]
+            why_words += " Before starting: " + expected
+
+            def keep(outcome, pushed="", _n=number, _f=list(row["failing"]),
+                     _size=size, _started=time.monotonic()):
+                jarvis_task_limits.record(
+                    number=_n, failing=_f, files=_size[0], lines=_size[1],
+                    outcome=outcome, seconds=time.monotonic() - _started,
+                    pushed_sha=pushed)
+
             row.update(word="fixing", why=why_words,
                        fixing_since=started_wall,
                        fix_deadline=started_wall + timeout_s)
@@ -2409,6 +2434,7 @@ def _act(rows: list, record: dict, state: dict, plan: list, cfg: dict, *,
                 row.pop("fixing_since", None)
                 row.pop("fix_deadline", None)
             if status == "timeout":
+                keep("timeout")
                 new_count = count + 1
                 tries[key] = {"sha": pre_sha, "count": new_count,
                               "last": (f"the fix attempt ran out of time after "
@@ -2443,6 +2469,7 @@ def _act(rows: list, record: dict, state: dict, plan: list, cfg: dict, *,
                 save()
                 continue
             if status == "error":
+                keep("error")
                 exc = payload
                 what = type(exc).__name__ if isinstance(exc, BaseException) else "error"
                 new_count = count + 1
@@ -2470,6 +2497,7 @@ def _act(rows: list, record: dict, state: dict, plan: list, cfg: dict, *,
                 save()
                 continue
             if row is None:
+                keep("no-push")
                 # The pull request left the open list while the model worked.
                 tries[key] = {"sha": pre_sha, "count": count + 1,
                               "last": ("the pull request left the open list during "
@@ -2496,6 +2524,7 @@ def _act(rows: list, record: dict, state: dict, plan: list, cfg: dict, *,
                         pushed_sha = after_sha
                 except Exception:                        # noqa: BLE001
                     pushed_sha = ""
+            keep("pushed" if pushed_sha else "no-push", pushed_sha)
             if any("test that already exists" in n for n in notes):
                 row.update(word="needs you",
                            why="The fix needs a change to a test that already exists, "
@@ -2504,8 +2533,8 @@ def _act(rows: list, record: dict, state: dict, plan: list, cfg: dict, *,
             elif pushed_sha:
                 row.update(word="fix tried",
                            why=(f"Pushed a fix: {pre_sha[:8]} -> {pushed_sha[:8]}. "
-                                "CI is starting on the new commit; the next look sees "
-                                "whether it passes."))
+                                "Not verified yet: GitHub's checks are starting on the "
+                                "new commit, and the next look sees whether they pass."))
                 _news(f"Pushed a fix to #{row['number']} ({pushed_sha[:8]})")
             else:
                 row.update(word="fix tried",
@@ -3009,6 +3038,117 @@ def _watch_locked(cfg, repo, fetch, token, fixer, merger, rerunner, now,
             "priority": record["priority"], "queue": plan}
 
 
+# --------------------------------------------------------------------------
+#   "Are my PRs ready?" - every open pull request, its age and its checks
+# --------------------------------------------------------------------------
+
+#: A record this young is trusted for a row whose head commit has not moved.
+OVERVIEW_FRESH_S = 10 * 60
+OVERVIEW_THREADS = 8
+_OVERVIEW_ORDER = ("ready", "fixing", "failing", "needs you", "running", "stalled",
+                   "waiting", "conflict", "blocked", "held", "draft", "fix tried")
+
+
+def _age_words(created: str, at: float) -> str:
+    """"3 h" / "2 days" from GitHub's `created_at`, or "" when unreadable."""
+    try:
+        then = calendar.timegm(time.strptime(str(created), "%Y-%m-%dT%H:%M:%SZ"))
+    except (ValueError, OverflowError):
+        return ""
+    s = max(0, int(at - then))
+    if s < 3600:
+        return f"{max(1, s // 60)} min old"
+    if s < 2 * 86400:
+        return f"{s // 3600} h old"
+    return f"{s // 86400} days old"
+
+
+def overview(*, fetch: Optional[Callable] = None, token: Optional[str] = None,
+             repo: Optional[str] = None, only: str = "",
+             now: Callable[[], float] = time.time) -> dict:
+    """READ ONLY: every open pull request (no cap), oldest first inside each
+    group, with its age and its check status. Never merges, reruns or fixes.
+
+    `only` = "ready" or "failing" still counts every one but lists that group
+    first and in full, and summarises the rest. Works with the worker off."""
+    GH = _gh()
+    repo = repo or GH.OWN_REPO
+    fetch = fetch or (lambda *a, **k: GH._default_fetch_full(*a, **k)[:2])
+    if token is None:
+        try:
+            token = GH._token()
+        except Exception:                                # noqa: BLE001
+            token = ""
+    if not token:
+        return {"ok": False, "error": "No GitHub token is saved on this PC."}
+    prs, err = list_open_prs(repo, fetch=fetch, token=token)
+    if err:
+        return {"ok": False, "error": err}
+    at = now()
+    data = _load()
+    cfg = config()
+    fresh: dict = {}
+    finished = data.get("finished_at")
+    if (isinstance(finished, (int, float)) and at - finished < OVERVIEW_FRESH_S
+            and data.get("repo") == repo):
+        fresh = {int(r.get("number") or 0): r for r in data.get("rows") or []
+                 if isinstance(r, dict)}
+
+    def one(pr: dict) -> dict:
+        number = int(pr.get("number") or 0)
+        sha = str((pr.get("head") or {}).get("sha") or "")
+        known = fresh.get(number)
+        row = {"number": number, "title": str(pr.get("title") or "")[:90],
+               "age": _age_words(pr.get("created_at"), at),
+               "created": str(pr.get("created_at") or "")}
+        if known and sha and str(known.get("sha") or "") == sha[:40]:
+            row.update(word=str(known.get("word") or ""), why=str(known.get("why") or ""))
+            return row
+        try:
+            doc, checks, detail, read_err = read_pr_detail(repo, number, fetch=fetch,
+                                                           token=token)
+            if read_err:
+                row.update(word="blocked", why=f"could not be read: {read_err}")
+            else:
+                word, why = verdict(doc, checks, cfg,
+                                    runs_count=detail.get("runs_count"))
+                row.update(word=word, why=why)
+        except Exception as exc:                         # noqa: BLE001 - said
+            row.update(word="blocked", why=f"could not be read ({type(exc).__name__})")
+        return row
+
+    with concurrent.futures.ThreadPoolExecutor(OVERVIEW_THREADS) as pool:
+        rows = list(pool.map(one, prs))
+    order = {w: i for i, w in enumerate(_OVERVIEW_ORDER)}
+    rows.sort(key=lambda r: (order.get(r["word"], len(order)), r["created"]))
+    return {"ok": True, "rows": rows, "text": _overview_words(repo, rows, only)}
+
+
+def _overview_words(repo: str, rows: list, only: str = "") -> str:
+    if not rows:
+        return f"There are no open pull requests on {repo}."
+    counts: dict = {}
+    for r in rows:
+        counts[r["word"]] = counts.get(r["word"], 0) + 1
+    order = {w: i for i, w in enumerate(_OVERVIEW_ORDER)}
+    head = ", ".join(f"{n} {w}" for w, n in
+                     sorted(counts.items(), key=lambda kv: order.get(kv[0], 99)))
+    lines = [f"{len(rows)} open pull request{'s' if len(rows) != 1 else ''} on "
+             f"{repo}: {head}."]
+    shown = rows
+    if only:
+        shown = [r for r in rows if r["word"] == only]
+        if not shown:
+            lines.append(f"None is {only} right now.")
+    for r in shown:
+        age = f" ({r['age']})" if r.get("age") else ""
+        extra = ""
+        if r["word"] not in ("ready", "draft", "held") and r.get("why"):
+            extra = f" - {r['why']}"
+        lines.append(f"#{r['number']} {r['word']}{age}: {r['title']}{extra}")
+    return "\n".join(lines)
+
+
 def _public(row: dict) -> dict:
     return {k: v for k, v in row.items() if k != "doc"}
 
@@ -3159,6 +3299,37 @@ def _start_sweep(start_watch: bool = True) -> None:
                      name="jarvis-pr-worker", daemon=True).start()
 
 
+def _headline(news: list, rows) -> str:
+    """The one short line of the inbox note: how the pull requests stand. The
+    lines themselves travel beside it and are shown only when asked."""
+    counts: dict = {}
+    for row in _idle_rows([r for r in (rows or []) if isinstance(r, dict)]):
+        word = str(row.get("word") or "")
+        if word:
+            counts[word] = counts.get(word, 0) + 1
+    parts = [f"{n} {w}" for w, n in sorted(counts.items(), key=lambda kv: -kv[1])]
+    needs = sum(1 for line in news if "needs you" in line)
+    merged = sum(1 for line in news if line.startswith("Merged #"))
+    if merged:
+        parts.insert(0, f"{merged} merged")
+    if needs:
+        parts.insert(0, f"{needs} need{'s' if needs == 1 else ''} you")
+    if not parts:
+        parts = [f"{len(news)} update{'' if len(news) == 1 else 's'}"]
+    return "Pull requests: " + ", ".join(parts[:4])
+
+
+def _brief(line: str) -> str:
+    """A long list of check names reads as a count."""
+    def count(match):
+        names = match.group(2).split(", ")
+        if len(names) <= 2:
+            return match.group(0)
+        return f"{match.group(1)}{len(names)} checks"
+    return re.sub(r"(waiting on:? )([\w.-]+(?:, [\w.-]+)+)", count, line,
+                  flags=re.IGNORECASE)
+
+
 def tick(*, start: Optional[Callable[[], None]] = None,
          now: Callable[[], float] = time.time,
          start_watch: Optional[Callable[[], object]] = None) -> Optional[dict]:
@@ -3181,5 +3352,5 @@ def tick(*, start: Optional[Callable[[], None]] = None,
     news = take_news()
     if not news:
         return None
-    return {"level": "note", "message": "Pull request worker: " + "; ".join(news[:8])
-            + (f"; and {len(news) - 8} more" if len(news) > 8 else "")}
+    return {"level": "note", "message": _headline(news, _load().get("rows")),
+            "detail": [_brief(line) for line in news]}

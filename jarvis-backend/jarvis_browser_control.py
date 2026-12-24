@@ -206,9 +206,14 @@ on a real page raises `AttributeError: 'Page' object has no attribute
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
+import queue
 import re
+import secrets as _secrets
+import threading
+import time
 from dataclasses import dataclass, field, asdict, replace
 from html.parser import HTMLParser
 from pathlib import Path
@@ -794,7 +799,7 @@ def _elements_from_cdp(ax_nodes: list, snapshot: dict) -> tuple:
 
     Returns (elements, omitted): elements in page order, each
         {"role", "name", "text", "enabled", "interactive", "sensitive",
-         "password", "within_role", "within_name", "box"}
+         "password", "card", "within_role", "within_name", "box"}
     and how many were left out by the _MAX_ELEMENTS cap. An element is left
     out entirely (not just flagged) when it is not visible, or when
     something painted after it covers it completely - an element behind a
@@ -1047,6 +1052,9 @@ def _elements_from_cdp(ax_nodes: list, snapshot: dict) -> tuple:
             "interactive": bool(interactive),
             "sensitive": bool(sensitive),
             "password": input_type == "password",
+            # A payment card's own box (autocomplete="cc-..."), 2026-12-20:
+            # Atlas never types into one (plan(), _CARD_FIELD_NAME).
+            "card": autocomplete.startswith("cc-"),
             "within_role": within_role, "within_name": within_name,
             "box": ({"x": r.x1, "y": r.y1, "w": r.x2 - r.x1, "h": r.y2 - r.y1}
                     if r is not None else None),
@@ -1280,6 +1288,12 @@ _DOM_QUIET_JS = r"""
 })
 """
 
+#: A box for a payment card's number, expiry or security code, by its name -
+#: for a page that does not mark it with autocomplete="cc-..." (2026-12-20).
+_CARD_FIELD_NAME = re.compile(
+    r"\b(?:card ?number|credit card|debit card|cvv|cvc|cv2|security code|"
+    r"expir(?:y|ation)(?: date)?|exp\.? date|name on card)\b", re.I)
+
 _SENSITIVE_FIELD_JS = r"""
 (el) => {
   const type = (el.getAttribute && (el.getAttribute('type') || '')).toLowerCase();
@@ -1322,6 +1336,22 @@ _HEADLESS = False
 # Extra Playwright launch options, for the same live test (pointing at a
 # Chromium build that is not the one Playwright expects). Empty by default.
 _LAUNCH_OPTIONS: dict = {}
+
+
+def _launch_options() -> dict:
+    """`_LAUNCH_OPTIONS`, plus the background mode's start-minimized flag when
+    `[web_tasks] background` is on (jarvis_web_tasks.py part 4, 2026-12-20).
+    The window is still a real, visible window - only minimized - so the owner
+    can open it from the taskbar at any time."""
+    opts = dict(_LAUNCH_OPTIONS)
+    try:
+        import jarvis_web_tasks as WT
+        extra = WT.launch_args()
+    except Exception:
+        extra = []
+    if extra and not _HEADLESS:
+        opts["args"] = list(opts.get("args") or []) + extra
+    return opts
 
 # What the page did, per session, since the last read: dialogs, pop-ups,
 # downloads, crashes, navigations. Filled by listeners (_wire_page), emptied
@@ -1462,6 +1492,57 @@ def _make_guard(session: str):
     return guard
 
 
+# --------------------------------------------------------------------------
+#   One thread for the browser
+# --------------------------------------------------------------------------
+# Playwright's synchronous objects only work on the thread that made them.
+# Every call that touches the browser runs here, so a later tool call - and
+# "Solve it here", which answers from a web request - can use the same window.
+# test_browser_control_live.py turns this off: it reads page objects itself.
+_USE_THREAD = True
+_JOBS: "queue.Queue" = queue.Queue()
+_THREAD: Optional[threading.Thread] = None
+_THREAD_LOCK = threading.Lock()
+
+
+def _browser_loop() -> None:
+    while True:
+        fn, box, done = _JOBS.get()
+        try:
+            box["value"] = fn()
+        except BaseException as exc:  # handed back to the caller
+            box["error"] = exc
+        done.set()
+
+
+def _on_browser(fn: Callable, timeout: float = 180.0):
+    """`fn()` on the browser's own thread; its answer or its exception."""
+    global _THREAD
+    if not _USE_THREAD or threading.current_thread() is _THREAD:
+        return fn()
+    with _THREAD_LOCK:
+        if _THREAD is None or not _THREAD.is_alive():
+            _THREAD = threading.Thread(target=_browser_loop, name="jarvis-browser",
+                                       daemon=True)
+            _THREAD.start()
+    box: dict = {}
+    done = threading.Event()
+    _JOBS.put((fn, box, done))
+    if not done.wait(timeout):
+        raise TimeoutError("the browser window did not answer in time")
+    if "error" in box:
+        raise box["error"]
+    return box.get("value")
+
+
+def _browser_thread(fn: Callable) -> Callable:
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        return _on_browser(lambda: fn(*args, **kwargs))
+    return wrapper
+
+
+@_browser_thread
 def _arm_fence(session: str, allowed: Callable[[str], bool]) -> None:
     _fences[session] = allowed
     page = _sessions.get(session)
@@ -1474,6 +1555,7 @@ def _arm_fence(session: str, allowed: Callable[[str], bool]) -> None:
             pass
 
 
+@_browser_thread
 def _disarm_fence(session: str) -> None:
     _fences.pop(session, None)
     guard = _guards.pop(session, None)
@@ -1485,6 +1567,7 @@ def _disarm_fence(session: str) -> None:
             pass
 
 
+@_browser_thread
 def _page_for(session: str, *, create: bool):
     global _browser, _playwright
     if session in _sessions:
@@ -1494,7 +1577,7 @@ def _page_for(session: str, *, create: bool):
     if _browser is None:
         from playwright.sync_api import sync_playwright  # type: ignore
         _playwright = sync_playwright().start()
-        _browser = _playwright.chromium.launch(headless=_HEADLESS, **_LAUNCH_OPTIONS)
+        _browser = _playwright.chromium.launch(headless=_HEADLESS, **_launch_options())
     # One browser context per session: its own cookies, and downloads
     # refused at the browser level, not only by our listener.
     context = _browser.new_context(accept_downloads=False)
@@ -1506,6 +1589,7 @@ def _page_for(session: str, *, create: bool):
     return page
 
 
+@_browser_thread
 def close(session: Optional[str] = None) -> None:
     """Close one session's tab, or every open tab and the browser itself if
     `session` is omitted. Not called automatically by anything here - a
@@ -1627,6 +1711,7 @@ def _reader_page(session: str):
     return page
 
 
+@_browser_thread
 def read_page_html(session: str, url: str, *,
                    max_chars: int = _MAX_PAGE_HTML_CHARS,
                    timeout_ms: int = _NAV_TIMEOUT_MS) -> str:
@@ -1656,6 +1741,7 @@ def read_page_html(session: str, url: str, *,
     return html if isinstance(html, str) else ""
 
 
+@_browser_thread
 def open_page_for_owner(session: str, url: str, *,
                         timeout_ms: int = _NAV_TIMEOUT_MS) -> str:
     """Open ONE address and LEAVE IT ON SCREEN for the owner to use.
@@ -1698,6 +1784,7 @@ def _probe(page) -> list:
         return gone or [{"kind": "unresponsive"}]
 
 
+@_browser_thread
 def _default_read(session: str) -> dict:
     """The real page read, through CDP (see _elements_from_cdp). Lazily
     imports Playwright so this module loads fine with nothing installed,
@@ -1744,6 +1831,7 @@ def _default_read(session: str) -> dict:
             "omitted": omitted, "events": _drain(session)}
 
 
+@_browser_thread
 def _default_observe(session: str) -> dict:
     """The cheap look run() takes after every step: where the tab is and
     what it did - no element scan. The short wait also gives Playwright's
@@ -1811,6 +1899,7 @@ def _locate(page, step: "Step"):
     return locator
 
 
+@_browser_thread
 def _default_act(step: Step) -> Optional[str]:
     """Returns the read-back text for a "read"/"read_new"/"read_page" step,
     None for every other action - run() folds a non-None return into that
@@ -2116,11 +2205,22 @@ def plan(goal: str, session: str, requests: list, *,
             unmatched.append({**r, "reason": "a password, payment, or hidden field - "
                                               "its contents are never read back"})
             continue
+        if action == "type" and (e.get("card") or _CARD_FIELD_NAME.search(str(name or ""))):
+            # Paying with a card the SITE already saved is the only way Atlas
+            # pays (jarvis_web_tasks.py, the owner's pick of 2026-12-20): a card
+            # number, expiry or security code never passes through the model.
+            unmatched.append({**r, "value": "(withheld)",
+                              "reason": "a payment card's box - Atlas never types a card "
+                                        "number, expiry date or security code; it can only "
+                                        "pay with a card the website already saved"})
+            continue
         if action == "type" and e.get("password") and not secret_names:
             unmatched.append({**r, "value": "(withheld)",
                               "reason": "a password field only takes a <secret>name</secret> "
                                         "placeholder, so the real value never passes through "
-                                        "the model or this card"})
+                                        "the model or this card (a website's saved login: "
+                                        "<secret>site_username</secret> and "
+                                        "<secret>site_password</secret>)"})
             continue
         if action == "type" and secret_names:
             heavy = True
@@ -2713,7 +2813,10 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                 return stopped(f"before step {i} ({label}): {refusal} - stopping", i - 1,
                                code="sensitive_tab")
             challenge = _owner_challenge(current)
-            if challenge:
+            if not challenge:
+                _clear_waiting(step.session)
+            else:
+                _mark_waiting(step.session, challenge, str(current.get("url") or ""))
                 return stopped(f"before step {i} ({label}): the page is waiting for you "
                                f"({_challenge_words(challenge)}) - stopping rather than "
                                "acting on it", i - 1, code="needs_owner",
@@ -2795,6 +2898,7 @@ def _run_steps(p, getter, actor, looker, allowed, announce, checkpoint, secrets,
                            code="sensitive_tab")
         challenge = _owner_challenge(after)
         if challenge:
+            _mark_waiting(step.session, challenge, str(after.get("url") or ""))
             return stopped(f"after step {i} ({label}): the page is now waiting for you "
                            f"({_challenge_words(challenge)}) - stopping", i,
                            code="needs_owner",
@@ -3014,6 +3118,116 @@ def _site_refusal(urls) -> Optional[dict]:
                     "category": "sensitive_site", "what": f"a {category} site",
                     "why": why, "allowed_with_approval": False}
     return None
+
+
+# ---------------------------------------------------------------------------
+# READING A SITE YOU NAMED WITHOUT A CARD (the owner's trust levels,
+# 2026-12-12). jarvis_asks_first.browser_reads_without_card() says whether the
+# owner has chosen it at all (it ships off: every browser plan asks); this says
+# whether ONE plan qualifies. Every condition must hold, and any doubt is a
+# card - the plan then goes to the gate exactly as before:
+#   * nothing from outside shaped the turn (the caller passes `shaped`), and
+#     the owner's own words in it are not empty;
+#   * the plan is not refused, names nothing the page did not have, and has
+#     between 1 and MAX_READ_NAMED_STEPS steps;
+#   * every step only reads: going to a page, reading it, scrolling, or
+#     reading one part of it - never a click, a typed word or a choice, and
+#     never a step marked heavy, final or "ask first";
+#   * every address (where a step goes, and the page it runs on) is http or
+#     https, on a site the owner's own words name - "wikipedia" names
+#     en.wikipedia.org - and not a bank, password manager, webmail, health or
+#     any other sensitive site.
+# Clicks, typing, forms, signing in and every other site still ask, at every
+# level. Reading a page still counts as reading outside text, so the NEXT step
+# in that conversation asks again.
+# ---------------------------------------------------------------------------
+
+READ_NAMED_ACTIONS = ("navigate", "read_page", "scroll", "read", "read_new")
+MAX_READ_NAMED_STEPS = 10
+#: Second-level labels that sit under a two-letter country ending ("bbc.co.uk"):
+#: the name before them is the site's own name.
+_SECOND_LEVEL = frozenset({"co", "com", "org", "net", "ac", "gov", "edu"})
+
+
+def _whole(word: str, words: str) -> bool:
+    return bool(word) and re.search(r"(?<![\w.])" + re.escape(word) + r"(?![\w])",
+                                    words) is not None
+
+
+def site_named(url: str, owner_words: str) -> bool:
+    """True when the owner's own words name the site `url` is on: its whole
+    host ("en.wikipedia.org", with or without "www."), or the site's own name
+    ("wikipedia"), as whole words, ignoring case. A name that only appears
+    deeper in the address ("wikipedia.evil.example") never counts."""
+    try:
+        parts = urlparse(str(url or "").strip())
+    except ValueError:
+        return False
+    if parts.scheme not in _ALLOWED_SCHEMES or not parts.hostname:
+        return False
+    host = parts.hostname.casefold().rstrip(".")
+    if host.startswith("www."):
+        host = host[4:]
+    words = str(owner_words or "").casefold()
+    if _whole(host, words):
+        return True
+    labels = host.split(".")
+    if len(labels) < 2:
+        return False
+    if len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in _SECOND_LEVEL:
+        name = labels[-3]
+    else:
+        name = labels[-2]
+    return len(name) >= 3 and _whole(name, words)
+
+
+def _read_addresses(steps) -> list:
+    """The address each step really acts on: a navigate step's destination,
+    and for every other step the page it runs on - the last destination
+    before it in this plan, or (with none) the page plan() read it from. A
+    navigate step's starting page is left out: going somewhere takes nothing
+    from the page you were on."""
+    out, here = [], None
+    for st in steps:
+        if getattr(st, "action", "") == "navigate":
+            here = str(getattr(st, "value", "") or "").strip()
+            out.append(here)
+        else:
+            out.append(here if here is not None
+                       else str(getattr(st, "url", "") or "").strip())
+    return out
+
+
+def read_named_problem(p: "Plan", owner_words: str, *, shaped: str) -> str:
+    """"" when this browser plan may run WITHOUT a card, else the reason it
+    gets one (for the audit log). See the comment above for every condition."""
+    if shaped:
+        return "outside text shaped this turn"
+    if not str(owner_words or "").strip():
+        return "there are no words of yours in this turn"
+    if getattr(p, "refusal", None):
+        return "the plan is refused"
+    if getattr(p, "unmatched", None):
+        return "part of the plan named something the page did not have"
+    steps = list(getattr(p, "steps", None) or [])
+    if not steps:
+        return "there are no steps"
+    if len(steps) > MAX_READ_NAMED_STEPS:
+        return f"more than {MAX_READ_NAMED_STEPS} steps"
+    for st in steps:
+        if getattr(st, "action", "") not in READ_NAMED_ACTIONS:
+            return f"{getattr(st, 'action', '?')} is not only reading"
+        if (getattr(st, "heavy", False) or getattr(st, "final", False)
+                or getattr(st, "step_up_ask", "") or getattr(st, "element_token", "")):
+            return "a step is marked to ask"
+    for addr in _read_addresses(steps):
+        if not addr:
+            return "a step has no address"
+        if check_outright_refusal(addr) or _site_refusal([addr]) or _sensitive_category(addr):
+            return "a sensitive site"
+        if not site_named(addr, owner_words):
+            return "a site you did not name"
+    return ""
 
 
 def _tab_gate(tab_id, url) -> Optional[str]:
@@ -3248,6 +3462,7 @@ def _masked_value(e: dict) -> str:
     return _scrub_text(e.get("text"))
 
 
+@_browser_thread
 def _default_snapshot_read(session: str) -> dict:
     """The real read behind snapshot_dom(): `_default_read` plus the page's own
     main text, through the same _MAIN_CONTENT_JS and html_to_text a
@@ -3449,6 +3664,100 @@ def _owner_challenge(look: dict) -> str:
 
 def _challenge_words(code: str) -> str:
     return _PLAIN_CHALLENGE.get(str(code), "a check only you can pass")
+
+
+# --------------------------------------------------------------------------
+#   Tabs waiting for the owner, offered to "Solve it here" (jarvis_handoff)
+# --------------------------------------------------------------------------
+_WAITING: dict = {}          # session -> {"id", "code", "url", "at", "checked"}
+_WAITING_LOCK = threading.Lock()
+WAITING_TTL_S = 60 * 60.0
+_RECHECK_S = 3.0
+
+
+class _Window:
+    """One tab, in the shape jarvis_handoff.py asks of a window."""
+    chat_hosts: tuple = ()
+    sign_in_hosts: tuple = ()
+
+    def __init__(self, session: str):
+        self.session = session
+
+    def _call(self, fn: Callable, timeout: float):
+        return _on_browser(fn, timeout)
+
+    def _page_alive(self) -> bool:
+        page = _sessions.get(self.session)
+        try:
+            return page is not None and not page.is_closed()
+        except Exception:
+            return False
+
+    @property
+    def _page(self):
+        return _sessions.get(self.session)
+
+
+def _mark_waiting(session: str, code: str, url: str = "") -> None:
+    """A run stopped at a page only the owner may pass. Remember the tab and
+    let both apps hear of it. Atlas types and solves nothing."""
+    with _WAITING_LOCK:
+        row = _WAITING.get(session)
+        if row is None or row["code"] != code:
+            _WAITING[session] = {"id": "br_" + _secrets.token_hex(4), "code": code,
+                                 "url": url, "at": time.monotonic(), "checked": 0.0,
+                                 "window": _Window(session)}
+    try:
+        import jarvis_handoff as HO
+        HO.offer()
+    except Exception:
+        pass
+
+
+def _clear_waiting(session: str) -> None:
+    with _WAITING_LOCK:
+        _WAITING.pop(session, None)
+
+
+def _still_waiting(session: str, row: dict) -> bool:
+    """Looks again only when the tab's address changed: the owner is past it
+    when the new page asks nothing of them."""
+    def look():
+        page = _sessions.get(session)
+        if page is None or page.is_closed():
+            return False
+        if page.url == row["url"]:
+            return True
+        text = page.evaluate("() => document.body ? document.body.innerText : ''")
+        seen = {"url": page.url, "title": page.title(), "text": str(text or "")}
+        if not _owner_challenge(seen):
+            return False
+        row["url"] = page.url
+        return True
+    try:
+        return bool(_on_browser(look, 2.0))
+    except Exception:
+        return True    # busy or mid-navigation: ask again next time
+
+
+def waiting_for_owner() -> list:
+    """(id, session, host, code, window) for every tab waiting, oldest first."""
+    now = time.monotonic()
+    with _WAITING_LOCK:
+        rows = list(_WAITING.items())
+    out = []
+    for session, row in rows:
+        if session not in _sessions or now - row["at"] > WAITING_TTL_S:
+            _clear_waiting(session)
+            continue
+        if now - row["checked"] >= _RECHECK_S:
+            row["checked"] = now
+            if not _still_waiting(session, row):
+                _clear_waiting(session)
+                continue
+        out.append((row["id"], session, _tab_host(row["url"]) or "A website",
+                    row["code"], row["window"]))
+    return out
 
 
 def _handoff_info(tab_id: str, code: str, url: str = "") -> dict:

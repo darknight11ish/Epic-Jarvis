@@ -670,7 +670,12 @@ class Headroom {
  * choice that applies and whether there is headroom. Replaced, never
  * changed, so the frame loop can read it without a lock.
  */
-data class RestPace(val target: FrameRateTarget, val headroom: Boolean) {
+data class RestPace(
+    val target: FrameRateTarget,
+    val headroom: Boolean,
+    /** How far the face is easing off to save battery ([FaceEase]). */
+    val ease: Ease = Ease.FULL,
+) {
     companion object {
         val DEFAULT = RestPace(FrameRateTarget.AUTO, false)
     }
@@ -705,7 +710,8 @@ data class ResolvedBudget(
  * Who wins. In order:
  *  1. Battery saver - the owner's switch, or Android's own Battery Saver. Low
  *     detail, no glow, at most [SAVER_MAX_FPS], calm motion. Overrides
- *     everything else.
+ *     everything else - but for "Keep it lively", which keeps the movement
+ *     under ANDROID's Battery Saver, never under the owner's own switch.
  *  2. Auto adjust - the governor's tier and divisor, under a ceiling that heat
  *     lowers ([ceilingFor]), and that a software renderer lowers too
  *     ([SOFTWARE_AUTO_TOP]).
@@ -786,7 +792,7 @@ object FaceBudget {
                 stride = FramePacing.strideAtMost(hz, SAVER_MAX_FPS),
                 panelHz = hz,
                 post = false,
-                calm = true,
+                calm = t.batterySaver || !t.lively,
                 speed = min(t.speed, 1f),
                 governed = false,
                 saver = true,
@@ -899,6 +905,77 @@ object FaceQuality {
         recompute()
     }
 
+    // ---- Easing off to save battery (FaceEase) ------------------------------
+
+    @Volatile private var usedAt = 0L
+    @Volatile private var percent = 100
+    @Volatile private var charging = false
+    private var batteryAt = 0L
+    private var waiting = false
+
+    /** How far the face is easing off right now. */
+    @Volatile
+    var ease: Ease = Ease.FULL
+        private set
+
+    /** How the battery is asked for: MainActivity and the floating face's service set it; null reads as full. */
+    @Volatile
+    var battery: (() -> Pair<Int, Boolean>?)? = null
+
+    /** The owner touched Atlas or its face, or came back to the phone: lively again. [nowMs] is `SystemClock.uptimeMillis`. */
+    fun used(nowMs: Long) {
+        usedAt = nowMs
+    }
+
+    /**
+     * Asked by each live face before it draws, with what Atlas is doing and
+     * whether its voice is playing ([talks]). A few comparisons; the
+     * battery itself is asked for once in [BATTERY_EVERY_MS], and only while a
+     * face is being drawn, so there is no timer of its own to wake the phone.
+     */
+    fun easeNow(nowMs: Long, state: com.jarvis.client.FaceState, talks: Boolean): Ease {
+        val busy = talks || FaceEase.busy(state)
+        val waits = FaceEase.waiting(state)
+        if (busy || usedAt == 0L || (waits && !waiting)) usedAt = nowMs
+        waiting = waits
+        if (batteryAt == 0L || nowMs - batteryAt >= BATTERY_EVERY_MS) {
+            batteryAt = nowMs
+            val was = softened
+            runCatching { battery?.invoke() }.getOrNull()?.let { (p, c) -> percent = p; charging = c }
+            if (softened != was) recompute()
+        }
+        val now = FaceEase.level(tuning.lively && !tuning.batterySaver, busy, power, nowMs - usedAt, waits || ExtrasNow.keepingCompany())
+        if (now != ease) {
+            ease = now
+            ExtrasNow.ease = now
+            pace = restPaceFor(current)
+        }
+        return now
+    }
+
+    private val power get() = FacePower(percent, charging, heat, FaceBudget.saverOn(tuning, phoneSaver))
+
+    /** The heat level Auto adjust goes by: a low battery softens the picture as a warm phone does. */
+    private val softened: Int get() = if (power.low && !tuning.lively) max(heat, 1) else heat
+
+    /** For a test: as if nobody had touched it for [ms], with the battery read again. */
+    internal fun leftAloneFor(ms: Long, nowMs: Long) {
+        usedAt = nowMs - ms
+        batteryAt = 0L
+    }
+
+    private const val BATTERY_EVERY_MS = 30_000L
+
+    /**
+     * The phone's Battery Saver and heat alone, for the face over other apps:
+     * [configure] comes from the app's own screen, which hears nothing while
+     * another app is in front (Compose stops there).
+     */
+    fun power(phoneSaver: Boolean, heat: Int) = configure(tuning, phoneSaver, heat)
+
+    /** The owner's settings alone, for the same reason as [power]. */
+    fun tune(tuning: FaceTuning) = configure(tuning, phoneSaver, heat)
+
     /** The panel's refresh rate as the platform reports it. Snapped to a real rate. */
     fun setPanelHz(hz: Float) {
         val snapped = FramePacing.snapHz(hz)
@@ -962,7 +1039,7 @@ object FaceQuality {
             budgetMs = budgetMs,
             panelHz = c.panelHz,
             baseStride = FramePacing.strideFor(FrameRateTarget.AUTO, c.panelHz),
-            ceiling = FaceBudget.autoCeiling(heat, softwareGpu),
+            ceiling = FaceBudget.autoCeiling(softened, softwareGpu),
             animal = animal,
         )
         if (changed) recompute()
@@ -972,7 +1049,7 @@ object FaceQuality {
     private fun restPaceFor(b: ResolvedBudget): RestPace {
         val target = if (b.governed || b.saver) FrameRateTarget.AUTO else tuning.frameRate
         val p = pace
-        return if (p.target == target && p.headroom == headroom.on) p else RestPace(target, headroom.on)
+        return if (p.target == target && p.headroom == headroom.on && p.ease == ease) p else RestPace(target, headroom.on, ease)
     }
 
     // The Face editor's readout (fps, ms per frame, the animal's resolution).
@@ -1001,7 +1078,7 @@ object FaceQuality {
 
     private fun recompute() {
         val r = FaceBudget.resolve(
-            tuning, phoneSaver, heat, governor.tier, governor.extraStride, panelHz, softwareGpu,
+            tuning, phoneSaver, softened, governor.tier, governor.extraStride, panelHz, softwareGpu,
         )
         pace = restPaceFor(r)
         if (r == current) return

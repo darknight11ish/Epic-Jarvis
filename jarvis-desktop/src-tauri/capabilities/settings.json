@@ -28,6 +28,7 @@
     "onboarding-replay",
     "screen-never-look",
     "screen-picture",
+    "docker-containers",
     "handoff-mode",
     "handoff-front",
     "browser-engine",
@@ -39,6 +40,7 @@
     "calendar-settings",
     "learning-settings",
     "setup-questionnaire",
+    "voice-words",
     "voiceprint",
     "spending-settings",
     "pictures-settings",
@@ -48,7 +50,10 @@
     "core:webview:allow-set-webview-zoom",
     "read-aloud-read",
     "read-aloud-write",
+    "mic-press-read",
+    "mic-press-write",
     "wifi-reconnect-read",
-    "wifi-reconnect-write"
+    "wifi-reconnect-write",
+    "offers-switches"
   ]
 }

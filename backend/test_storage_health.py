@@ -587,6 +587,108 @@ def t_logs_and_snapshots_are_quarantined_not_deleted():
                               now=NOW + 61)["ok"] is False)
 
 
+def t_what_was_set_aside_can_be_emptied():
+    """2026-12-22: moving frees no space, so `set_aside` deletes what earlier
+    cleanups moved - behind the same plan and token, and nothing beside it."""
+    with tempfile.TemporaryDirectory() as raw:
+        world = build_world(Path(raw))
+        cats = ["logs", "old_deploy_snapshots"]
+        plan = H.plan_cleanup(cats, world["roots"], now=NOW)
+        moved = H.apply_cleanup(cats, plan["token"], now=NOW + 60)
+        run = Path(moved["quarantine_dir"])
+        base = run.parent
+        os.chmod(next(p for p in run.rglob("*.before-repair*")), 0o444)
+        # Things beside and inside that a cleanup did not make.
+        write(base / "my-own-folder" / "keep.txt", b"mine")
+        odd = base / "jarvis-quarantine--2026-01-02_030405"
+        write(odd / "logs" / "a.log", b"x")
+        write(odd / "notes-i-put-here.txt", b"mine")
+        linked = base / "jarvis-quarantine--2026-01-03_030405"
+        write(linked / "logs" / "a.log", b"x")
+        can_link = True
+        try:
+            (linked / "logs" / "way-out").symlink_to(world["outside"], target_is_directory=True)
+        except OSError:
+            can_link = False
+            SKIPPED.append("a link inside a set-aside folder (this PC cannot make links)")
+
+        check("it is offered, and never planned by default",
+              not H.CATEGORY_INFO["set_aside"]["default"]
+              and H.candidates(world["roots"])["set_aside"]["count"] == 3)
+        plan = H.plan_cleanup(["set_aside"], world["roots"], now=NOW + 100)
+        want = {str(run).lower()} | (set() if can_link else {str(linked).lower()})
+        check("only the folder a cleanup made is planned", plan_paths(plan) == want,
+              (plan_paths(plan), plan["refused"]))
+        whys = " | ".join(r["why"] for r in plan["refused"])
+        check("a folder holding something else is refused, with the reason",
+              "did not put there" in whys, whys)
+        if can_link:
+            check("a folder holding a link is refused", "link or junction" in whys, whys)
+        check("the card says delete, says it cannot be undone, and promises no copy",
+              "delete  {0}".format(run) in H.card_text(plan)
+              and "cannot be undone" in H.card_text(plan)
+              and "Moved files are kept" not in H.card_text(plan), H.card_text(plan))
+        saved = {n: (world["userdata"] / n).read_bytes() for n in ("memory.db", "history.db")}
+        check("without the card's token nothing goes",
+              H.apply_cleanup(["set_aside"], "x" * 32, now=NOW + 101)["ok"] is False
+              and run.is_dir())
+        done = H.apply_cleanup(["set_aside"], plan["token"], now=NOW + 101)
+        check("on the yes it is deleted and the space is counted as freed",
+              done["ok"] is True and not run.exists()
+              and done["freed_bytes"] >= moved["moved_bytes"], done)
+        check("nothing half deleted is left", not list(base.glob("*.deleting")))
+        check("everything else is still there",
+              (base / "my-own-folder" / "keep.txt").is_file()
+              and (odd / "notes-i-put-here.txt").is_file()
+              and (world["outside"] / "escape.pyc").is_file()
+              and all((world["userdata"] / n).read_bytes() == b for n, b in saved.items()))
+        for bad in (world["userdata"], world["userdata"] / "memory.db", base,
+                    base / "my-own-folder", run / "logs", world["live"]):
+            check("never: {0}".format(bad),
+                  H.check_path(str(bad), world["roots"], category="set_aside")[0] is False)
+
+
+def t_a_set_aside_folder_in_use_is_left_whole():
+    """Windows refuses to rename a folder with an open file in it: then nothing
+    in it is deleted, and it is counted as left alone."""
+    with tempfile.TemporaryDirectory() as raw:
+        world = build_world(Path(raw))
+        run = world["userdata"] / H.QUARANTINE_DIRNAME / "jarvis-quarantine--2026-01-02_030405"
+        write(run / "logs" / "a.log", b"x")
+        write(run / "logs" / "b.log", b"y")
+        plan = H.plan_cleanup(["set_aside"], world["roots"], now=NOW)
+        real = H.os.rename
+        H.os.rename = lambda *a, **k: (_ for _ in ()).throw(PermissionError("in use"))
+        try:
+            out = H.apply_cleanup(["set_aside"], plan["token"], now=NOW + 1)
+        finally:
+            H.os.rename = real
+        check("it is skipped and still whole",
+              len(out["skipped"]) == 1 and out["freed_bytes"] == 0
+              and len(list((run / "logs").iterdir())) == 2, out)
+        real = H.shutil.rmtree
+        H.shutil.rmtree = lambda *a, **k: (_ for _ in ()).throw(PermissionError("in use"))
+        plan = H.plan_cleanup(["set_aside"], world["roots"], now=NOW + 1)
+        try:
+            out = H.apply_cleanup(["set_aside"], plan["token"], now=NOW + 1)
+        finally:
+            H.shutil.rmtree = real
+        check("a delete that stops partway says so, and is never called left alone",
+              out["ok"] is False and not out["skipped"] and "ask again" in out["error"], out)
+        half = run.with_name(run.name + H.DELETING_SUFFIX)
+        plan = H.plan_cleanup(["set_aside"], world["roots"], now=NOW + 1)
+        check("and the next plan still finds what is left",
+              plan_paths(plan) == {str(half).lower()}, plan["refused"])
+        H._reset_for_tests()
+        half.rename(run)
+        write(run / "logs" / "c.log", b"z")
+        plan = H.plan_cleanup(["set_aside"], world["roots"], now=NOW + 2)
+        write(run / "logs" / "d.log", b"new")
+        out = H.apply_cleanup(["set_aside"], plan["token"], now=NOW + 3)
+        check("a folder that changed after the card is left alone",
+              out["ok"] is False and out["changed"] is True and run.is_dir(), out)
+
+
 def t_plan_expiry_and_changed_categories_refuse():
     with tempfile.TemporaryDirectory() as raw:
         world = build_world(Path(raw))
@@ -915,6 +1017,8 @@ def main():
                t_apply_pycache_deletes_exactly_the_plan,
                t_apply_stops_when_a_planned_file_changed,
                t_logs_and_snapshots_are_quarantined_not_deleted,
+               t_what_was_set_aside_can_be_emptied,
+               t_a_set_aside_folder_in_use_is_left_whole,
                t_plan_expiry_and_changed_categories_refuse,
                t_the_card_path_enforces_the_plan_expiry,
                t_the_cleanup_card_is_a_replacing_card,

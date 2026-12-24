@@ -1,58 +1,85 @@
 package com.jarvis.client.service
 
+import androidx.compose.ui.graphics.toArgb
 import android.animation.ValueAnimator
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.hardware.display.DisplayManager
 import android.os.IBinder
+import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import android.view.WindowInsets
 import android.view.WindowManager
-import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.jarvis.client.FaceState
 import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.LinkState
 import com.jarvis.client.MainActivity
 import com.jarvis.client.R
 import com.jarvis.client.data.ActivityPanelMode
+import com.jarvis.client.data.FLOATING_FPS
 import com.jarvis.client.data.FloatingAvatarMode
+import com.jarvis.client.data.FloatingClose
 import com.jarvis.client.data.FloatingIconSize
 import com.jarvis.client.data.FloatingMotion
+import com.jarvis.client.data.floatingInSight
 import com.jarvis.client.data.floatingMotion
+import com.jarvis.client.data.floatingScale
+import com.jarvis.client.data.HangOut
 import com.jarvis.client.data.PipPresence
 import com.jarvis.client.data.Security
 import com.jarvis.client.data.floatingAvatarShowsContent
+import com.jarvis.client.face.ExtrasNow
+import com.jarvis.client.face.FaceQuality
+import com.jarvis.client.face.FaceTuningAsked
 import com.jarvis.client.net.ActivityPanel
+import com.jarvis.client.net.AnimalOptions
+import com.jarvis.client.net.CardWords
 import com.jarvis.client.net.Steps
+import com.jarvis.client.net.TaskSteps
+import com.jarvis.client.platform.PowerWatch
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The Overlay path of "Floating Atlas" (`data/FloatingAvatar.kt`,
@@ -63,8 +90,9 @@ import kotlinx.coroutines.launch
  * badge for whether the PC is reachable, and, by dimming the whole avatar,
  * whether this phone is actually listening at all right now (see
  * [updateAvatar]) - and does exactly one thing on a tap: bring the real app
- * to the front. It cannot change a setting, approve a card, or read
- * anything out loud by itself - the microphone it answers to is
+ * to the front (holding it opens a small menu for its own size, movement and
+ * Turn off; dragging it to the Close circle turns it off). It cannot approve a
+ * card, or read anything out loud by itself - the microphone it answers to is
  * [WakeWordService]'s own "hey Atlas" listener, started and stopped from
  * the app's own Checks screen, never from here (rule 4, and CLAUDE.md's "a
  * client must not do speech-to-text": nothing here transcribes anything).
@@ -95,6 +123,20 @@ import kotlinx.coroutines.launch
  * clips, and it stays still when the owner turns motion off or Android's own
  * "Remove animations" is on.
  *
+ * "Hang out on my screen" (the owner, 2026-12-22; [HangOut], [FloatingFaceView]):
+ * while that is on, the window holds the face itself - or a small helper - and
+ * keeps the owner company with nothing running. One tap is one of its tricks
+ * and two open the app, as on Home. It steps aside for a full-screen app, while
+ * the screen is on a TV, for the pictures "Watch with me" takes, and while the
+ * app itself is in front; and it walks only when asked to, never while something
+ * waits for the owner. "Turn off" on its notification sends it away from this
+ * phone only.
+ *
+ * Battery (the owner, 2026-12-24): nothing here is drawn, moved or timed while
+ * nobody can see it - the screen off, the always-on display, the lock screen
+ * ([awake]) - and it hears Battery Saver, heat and the owner's own face settings
+ * itself, since the app's screen hears nothing while another app is in front.
+ *
  * App lock: the same rule the class doc of [floatingAvatarShowsContent]
  * explains - App lock does not change what this badge shows, matching the
  * desktop's own floating face (owner's decision, 2026-09-27, cross-cutting
@@ -112,15 +154,38 @@ class AvatarOverlayService : Service() {
     private var iconView: ImageView? = null
     private var shownSize: FloatingIconSize? = null
     private var shownMotion: FloatingMotion? = null
-    private var motion: ValueAnimator? = null
+    private var wantedMotion = FloatingMotion.STILL
+    private var motion: Job? = null
     private var looker: Job? = null
     private var dot: View? = null
+
+    // "Hang out on my screen" (data/HangOut.kt): the face itself in place of the icon.
+    private var faceView: FloatingFaceView? = null
+    private var out: Job? = null
+    /** The face is what this window shows now, not the icon. */
+    private var faceShown = false
+    /** Something in front must not be covered: a full-screen app, or the screen is on a TV. */
+    private var covering = false
+    private var shared = false
+    private var movedAt = -HangOut.LEFT_ALONE_MS
     private var avatarParams: WindowManager.LayoutParams? = null
 
     // The live activity panel over other apps (see the class doc).
     private var panelView: LinearLayout? = null
     private var panelWatcher: Job? = null
     private var pipUpNow = false
+
+    // The Close circle shown while the icon is dragged.
+    private var closeTarget: TextView? = null
+    /** The panel on screen is the hold-down menu. */
+    private var menuUp = false
+
+    /** The phone is awake and unlocked: a window over other apps can be seen ([floatingInSight]). */
+    private val awake = MutableStateFlow(true)
+    private var stopPower: (() -> Unit)? = null
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) = lookAwake()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -156,6 +221,27 @@ class AvatarOverlayService : Service() {
             return
         }
         _running.value = true
+        showing = this
+        // Battery Saver, heat and the owner's face settings, for the face out
+        // here. MainActivity passes the same on while the app is in front.
+        stopPower = PowerWatch.watch(this) { saver, heat -> FaceQuality.power(saver, heat) }
+        FaceQuality.battery = { PowerWatch.battery(applicationContext) }
+        ContextCompat.registerReceiver(
+            this, screen,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        lookAwake()
+        scope.launch { JarvisRuntime.appearance.faceTuning.collect { FaceQuality.tune(it) } }
+        // "Save battery with the face", said while another app is in front.
+        scope.launch {
+            combine(JarvisRuntime.chat.faceTuningChange, JarvisRuntime.inSight) { change, seen -> change.takeIf { !seen } }
+                .collect { if (it != null) FaceTuningAsked.apply(it) }
+        }
         watcher = scope.launch {
             combine(
                 JarvisRuntime.link,
@@ -173,6 +259,7 @@ class AvatarOverlayService : Service() {
                     updateAvatar(facts.link, facts.security, facts.listening, facts.pipUp)
                 }
         }
+        out = scope.launch { hangOut() }
         val settings = JarvisRuntime.settings
         looker = scope.launch {
             combine(
@@ -200,16 +287,7 @@ class AvatarOverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            // Bug audit 2026-09-27, finding #5: this used to only stop the
-            // service, so the setting still said Overlay - the next time
-            // MainActivity.onResume ran, its own LaunchedEffect saw Overlay
-            // still on and the permission still granted, and started this
-            // right back up. "Turn off" now really turns it off, with the
-            // exact call Settings' own Floating Atlas switch uses
-            // (MainActivity's onFloatingAvatarChange, wired to
-            // SettingsScreen).
-            JarvisRuntime.settings.setFloatingAvatar(FloatingAvatarMode.OFF)
-            stopSelf()
+            turnOff(byHand = intent.getBooleanExtra(EXTRA_BY_HAND, false))
             return START_NOT_STICKY
         }
         // No restart of its own - the same choice WakeWordService makes, and
@@ -220,13 +298,36 @@ class AvatarOverlayService : Service() {
         return START_NOT_STICKY
     }
 
+    /**
+     * Turns the floating icon off: the notification's "Turn off", the drag to
+     * the Close circle and the hold-down menu all come here.
+     */
+    private fun turnOff(byHand: Boolean) {
+        // By the owner's own hand: the hanging-out face also stays away from
+        // this phone until asked for again. The shared choice is not changed.
+        if (byHand && ExtrasNow.doc?.on("hang") == true) {
+            JarvisRuntime.settings.setHangClosed(true)
+        }
+        // Bug audit 2026-09-27, finding #5: the setting goes Off too, with the
+        // same call Settings' own switch uses - stopping the service alone let
+        // MainActivity start it again the next time the app was opened.
+        JarvisRuntime.settings.setFloatingAvatar(FloatingAvatarMode.OFF)
+        stopSelf()
+    }
+
     override fun onDestroy() {
         _running.value = false
+        showing = null
         watcher?.cancel()
         looker?.cancel()
+        out?.cancel()
         motion?.cancel()
         motion = null
+        if (stopPower != null) runCatching { unregisterReceiver(screen) }
+        stopPower?.invoke()
+        stopPower = null
         closePanel()
+        hideCloseTarget()
         scope.cancel()
         removeAvatarView()
         super.onDestroy()
@@ -252,12 +353,14 @@ class AvatarOverlayService : Service() {
         val badge = View(this).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(NEUTRAL_COLOR)
+                setColor(neutralColor)
             }
             visibility = View.INVISIBLE
         }
+        val face = FloatingFaceView(this).apply { visibility = View.GONE }
         val root = FrameLayout(this).apply {
             addView(icon, FrameLayout.LayoutParams(sizePx, sizePx))
+            addView(face, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(
                 badge,
                 FrameLayout.LayoutParams(dp(BADGE_SIZE_DP), dp(BADGE_SIZE_DP)).apply {
@@ -265,6 +368,7 @@ class AvatarOverlayService : Service() {
                 },
             )
         }
+        FloatingFaceView.slowScreen(icon)
         dot = badge
         iconView = icon
         shownSize = size
@@ -278,8 +382,11 @@ class AvatarOverlayService : Service() {
             // outside this small window passes straight through to the app
             // underneath, rather than this window swallowing the whole
             // screen's touches the way a modal dialog would.
+            // HARDWARE_ACCELERATED: the animals are drawn by a shader, which
+            // Android only runs on the graphics chip.
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -287,6 +394,16 @@ class AvatarOverlayService : Service() {
             y = dp(120)
         }
         root.setOnTouchListener(DragAndTap(layoutParams))
+        // For TalkBack, whose double tap is a click: it opens the app at once.
+        root.contentDescription = getString(R.string.avatar_overlay_open)
+        root.setOnClickListener { openApp() }
+        // Whether the app in front has the whole screen (a video, a game): it
+        // has hidden the status bar.
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            covering = !insets.isVisible(WindowInsets.Type.statusBars())
+            showOrHide()
+            insets
+        }
         avatarParams = layoutParams
         val added = runCatching { windowManager.addView(root, layoutParams) }
             .onFailure { Log.w(TAG, "could not add the overlay window", it) }
@@ -294,6 +411,7 @@ class AvatarOverlayService : Service() {
         // Only a window that was really added is remembered (and removed later).
         if (added) {
             avatarView = root
+            faceView = face
         } else {
             dot = null
             iconView = null
@@ -304,6 +422,7 @@ class AvatarOverlayService : Service() {
     private fun removeAvatarView() {
         val view = avatarView ?: return
         avatarView = null
+        faceView = null
         dot = null
         iconView = null
         runCatching { windowManager.removeView(view) }
@@ -336,28 +455,29 @@ class AvatarOverlayService : Service() {
         val badge = dot
         val bg = badge?.background as? GradientDrawable
         pipUpNow = pipUp
+        showOrHide()
         if (pipUp) {
-            view?.visibility = View.GONE
             closePanel()
             return
         }
-        view?.visibility = View.VISIBLE
         val showsContent = floatingAvatarShowsContent(security.appLock)
-        view?.alpha = if (showsContent && listening.on) FULL_ALPHA else DIM_ALPHA
+        // Only the icon: the face says how things are by itself, and it is
+        // there for company whether or not this phone listens.
+        iconView?.alpha = if (showsContent && listening.on) FULL_ALPHA else DIM_ALPHA
         if (badge == null || bg == null) return
         if (!showsContent) {
-            bg.setColor(NEUTRAL_COLOR)
+            bg.setColor(neutralColor)
             badge.visibility = View.INVISIBLE
             return
         }
         when (link) {
             LinkState.CONNECTED -> badge.visibility = View.INVISIBLE
             LinkState.RECONNECTING -> {
-                bg.setColor(WARN_COLOR)
+                bg.setColor(warnColor)
                 badge.visibility = View.VISIBLE
             }
             LinkState.OFFLINE -> {
-                bg.setColor(BAD_COLOR)
+                bg.setColor(badColor)
                 badge.visibility = View.VISIBLE
             }
         }
@@ -370,46 +490,216 @@ class AvatarOverlayService : Service() {
      */
     private fun resizeAvatar(size: FloatingIconSize) {
         if (size == shownSize) return
+        shownSize = size
+        fit()
+    }
+
+    /** The window as big as what is in it: the icon, or the whole animal. */
+    private fun fit() {
+        val size = shownSize ?: return
         val view = avatarView ?: return
         val icon = iconView ?: return
         val lp = avatarParams ?: return
         val px = dp(size.dp)
+        val menu = menuUp
         closePanel()
         icon.layoutParams = (icon.layoutParams as FrameLayout.LayoutParams).apply {
             width = px
             height = px
         }
-        lp.width = px
-        lp.height = px
-        val done = runCatching { windowManager.updateViewLayout(view, lp) }
+        val whole = if (faceShown) dp(HangOut.faceDp(size)) else px
+        lp.width = whole
+        lp.height = whole
+        runCatching { windowManager.updateViewLayout(view, lp) }
             .onFailure { Log.w(TAG, "could not resize the overlay window", it) }
-            .isSuccess
-        if (done) shownSize = size
+        // The menu's own Smaller and Bigger keep it open, beside the new size.
+        if (menu) openMenu()
     }
+
+    // ------------------------------------------------ hanging out (HangOut.kt)
+
+    /** Whether anyone could see it, asked again whenever the screen or the lock changes. */
+    private fun lookAwake() {
+        val on = getSystemService(PowerManager::class.java)?.isInteractive != false
+        val locked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+        val now = floatingInSight(on, locked)
+        if (awake.value == now) return
+        awake.value = now
+        // Unlocked: somebody is looking at it again.
+        if (now) FaceQuality.used(SystemClock.uptimeMillis())
+        showOrHide()
+    }
+
+    /** The face, the icon, or nothing at all. */
+    private fun showOrHide() {
+        val root = avatarView ?: return
+        val icon = JarvisRuntime.settings.floatingAvatar.value == FloatingAvatarMode.OVERLAY
+        // The face also steps aside for its own app, a full screen and a shared one.
+        val away = faceShown && (covering || shared || JarvisRuntime.inSight.value)
+        val show = !pipUpNow && awake.value && !away && !outOfPicture && (faceShown || icon)
+        root.visibility = if (show) View.VISIBLE else View.GONE
+        if (!show) closePanel()
+        moveIcon()
+    }
+
+    /** Swaps the icon for the face when it hangs out, and back. */
+    private fun dress(face: Boolean) {
+        if (face == faceShown) return
+        faceShown = face
+        faceView?.visibility = if (face) View.VISIBLE else View.GONE
+        iconView?.visibility = if (face) View.GONE else View.VISIBLE
+        closePanel()
+        fit()
+        showOrHide()
+    }
+
+    /** Where the window's corner may be: inside the screen, clear of the bars. */
+    private fun room(): HangOut.Room {
+        val m = windowManager.currentWindowMetrics
+        val bars = m.windowInsets.getInsetsIgnoringVisibility(
+            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+        )
+        val gap = dp(HangOut.MARGIN_DP)
+        val side = avatarParams?.width ?: 0
+        // The window's own zero is below the status bar and right of a side bar.
+        val r = (m.bounds.width() - bars.left - bars.right - side - gap).toDouble()
+        val b = (m.bounds.height() - bars.top - bars.bottom - side - gap).toDouble()
+        val g = gap.toDouble()
+        return HangOut.Room(g, g, maxOf(g, r), maxOf(g, b))
+    }
+
+    private fun put(at: Pair<Double, Double>) {
+        val view = avatarView ?: return
+        val lp = avatarParams ?: return
+        lp.x = at.first.toInt()
+        lp.y = at.second.toInt()
+        runCatching { windowManager.updateViewLayout(view, lp) }
+    }
+
+    private suspend fun hangOut() {
+        var corner = ""
+        var place = ""
+        var width = 0
+        var path = emptyList<Pair<Double, Double>>()
+        var here = 0.0 to 0.0
+        var looks = 0
+        var next = SystemClock.elapsedRealtime() + 40_000L
+        while (true) {
+            if (!awake.value) {
+                // Asleep in a pocket: no timer at all until the phone is unlocked.
+                path = emptyList()
+                // On the lock screen it also looks for itself now and then, in
+                // case Android's word that the phone was unlocked never came.
+                if (getSystemService(PowerManager::class.java)?.isInteractive == true) {
+                    withTimeoutOrNull(LOCKED_LOOK_MS) { awake.first { it } }
+                    lookAwake()
+                } else {
+                    awake.first { it }
+                }
+                continue
+            }
+            delay(if (path.isEmpty()) HANG_TICK_MS else WALK_STEP_MS)
+            val x = ExtrasNow.doc
+            val out = HangOut.wanted(x, JarvisRuntime.settings.hangClosed.value, System.currentTimeMillis()) &&
+                FloatingFaceView.faceNow() != null
+            dress(out)
+            if (out && path.isEmpty() && looks++ % 4 == 0) shared = onAnotherScreen()
+            showOrHide()
+            if (!out || x == null || avatarView?.visibility != View.VISIBLE) {
+                path = emptyList()
+                if (!out) corner = ""
+                continue
+            }
+            val now = SystemClock.elapsedRealtime()
+            val room = room()
+            val screen = resources.displayMetrics.widthPixels
+            if (x.pick("hang_corner") != corner || x.pick("hang_where") != place || screen != width) {
+                // Asked for a corner, or the phone was turned round.
+                corner = x.pick("hang_corner")
+                place = x.pick("hang_where")
+                width = screen
+                put(HangOut.cornerSpot(corner, room))
+                path = emptyList()
+                next = now + 40_000L
+            }
+            val state = JarvisRuntime.face.value
+            val grave = JarvisRuntime.faceSerious.value || JarvisRuntime.faceOffline.value ||
+                JarvisRuntime.pending.value.isNotEmpty() || state == FaceState.APPROVAL || state == FaceState.ERROR
+            val still = AnimalOptions.effectiveStill(
+                JarvisRuntime.appearance.animal.value,
+                JarvisRuntime.appearance.look.value.stillAnimal,
+                JarvisRuntime.appearance.animalMigrated.value,
+            )
+            val may = !grave && !still && panelView == null && JarvisRuntime.settings.floatingIconMotion.value &&
+                ValueAnimator.areAnimatorsEnabled() && now - movedAt > HangOut.LEFT_ALONE_MS
+            if (!may) {
+                path = emptyList()
+                continue
+            }
+            if (path.isEmpty()) {
+                if (now < next) continue
+                val lp = avatarParams ?: continue
+                here = lp.x.toDouble() to lp.y.toDouble()
+                path = HangOut.walk(place, here, room, Math.random(), Math.random())
+                next = now + ((if (place == "wander") 110_000L else 55_000L) * (1 + Math.random())).toLong()
+                continue
+            }
+            val to = path.first()
+            val dx = to.first - here.first
+            val dy = to.second - here.second
+            val far = kotlin.math.hypot(dx, dy)
+            val pace = maxOf(1.0, HangOut.SPEED_DP * resources.displayMetrics.density * WALK_STEP_MS / 1000.0)
+            if (far <= pace) {
+                here = to
+                path = path.drop(1)
+                next = maxOf(next, now + 30_000L)
+            } else {
+                here = here.first + dx / far * pace to here.second + dy / far * pace
+            }
+            put(here)
+        }
+    }
+
+    /**
+     * The screen is also on a TV or a projector. A screen RECORDING, or a
+     * screen shared in a call, is something Android tells no app about (its
+     * callback counts an app's own screens, never a window like this one), so
+     * the face can be seen in those - it shows nothing of the owner's.
+     */
+    private fun onAnotherScreen(): Boolean = getSystemService(DisplayManager::class.java)
+        ?.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)?.isNotEmpty() == true
 
     /** Starts, changes or stops the icon's motion ([FloatingMotion]). */
     private fun animateAvatar(move: FloatingMotion) {
+        if (move == wantedMotion) return
+        wantedMotion = move
+        moveIcon()
+    }
+
+    /**
+     * The icon's motion as it should be now: [wantedMotion] while the icon is
+     * what is on screen, and none behind the face or with the window hidden.
+     */
+    private fun moveIcon() {
+        val icon = iconView ?: return
+        val seen = !faceShown && avatarView?.visibility == View.VISIBLE
+        val move = if (seen) wantedMotion else FloatingMotion.STILL
         if (move == shownMotion) return
         shownMotion = move
         motion?.cancel()
         motion = null
-        val icon = iconView ?: return
-        if (move == FloatingMotion.STILL) {
-            icon.scaleX = 1f
-            icon.scaleY = 1f
-            return
+        fun size(f: Float) {
+            icon.scaleX = f
+            icon.scaleY = f
         }
-        motion = ValueAnimator.ofFloat(1f, move.low).apply {
-            duration = move.periodMs / 2
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            interpolator = AccelerateDecelerateInterpolator()
-            addUpdateListener {
-                val f = it.animatedValue as Float
-                icon.scaleX = f
-                icon.scaleY = f
+        size(1f)
+        if (move == FloatingMotion.STILL) return
+        motion = scope.launch {
+            val from = SystemClock.uptimeMillis()
+            while (true) {
+                delay(1000L / FLOATING_FPS)
+                size(floatingScale(move, SystemClock.uptimeMillis() - from))
             }
-            start()
         }
     }
 
@@ -426,7 +716,8 @@ class AvatarOverlayService : Service() {
     )
 
     /**
-     * Drag to move the window; a short, near-still touch is a tap instead,
+     * Drag to move the window, or onto the Close circle to turn it off; hold
+     * still for the small menu; a short, near-still touch is a tap instead,
      * which brings the real app to the front. The same distinction any
      * floating-icon feature needs, because [WindowManager]'s own touch
      * events give this class both a click and a drag on the same listener,
@@ -439,6 +730,17 @@ class AvatarOverlayService : Service() {
         private var startY = 0
         private var downAt = 0L
         private var dragged = false
+        private var lastTap = 0L
+        private var held = false
+        private var overClose = false
+        private var holder: View? = null
+        private val hold = Runnable {
+            val view = holder ?: return@Runnable
+            held = true
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            closePanel()
+            openMenu()
+        }
 
         override fun onTouch(v: View, event: MotionEvent): Boolean {
             when (event.action) {
@@ -449,6 +751,11 @@ class AvatarOverlayService : Service() {
                     startY = lp.y
                     downAt = System.currentTimeMillis()
                     dragged = false
+                    held = false
+                    overClose = false
+                    holder = v
+                    faceView?.touched()
+                    v.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -456,7 +763,9 @@ class AvatarOverlayService : Service() {
                     val dy = (event.rawY - downY).toInt()
                     if (!dragged && (abs(dx) > TAP_SLOP_PX || abs(dy) > TAP_SLOP_PX)) {
                         dragged = true
+                        v.removeCallbacks(hold)
                         closePanel()
+                        showCloseTarget()
                     }
                     if (dragged) {
                         lp.x = startX + dx
@@ -466,12 +775,42 @@ class AvatarOverlayService : Service() {
                         // `root`, not a child) - `updateViewLayout` must be
                         // called with that exact instance.
                         runCatching { windowManager.updateViewLayout(v, lp) }
+                        val over = overCloseTarget(event.rawX, event.rawY)
+                        if (over != overClose) {
+                            overClose = over
+                            if (over) v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            markCloseTarget(over)
+                        }
                     }
                     return true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     val quick = System.currentTimeMillis() - downAt < TAP_MAX_MS
-                    if (!dragged && quick && event.action == MotionEvent.ACTION_UP) onTap()
+                    v.removeCallbacks(hold)
+                    holder = null
+                    hideCloseTarget()
+                    if (dragged) movedAt = SystemClock.elapsedRealtime()
+                    if (dragged && overClose && event.action == MotionEvent.ACTION_UP) {
+                        Toast.makeText(this@AvatarOverlayService, CLOSED_WORDS, Toast.LENGTH_LONG).show()
+                        turnOff(byHand = true)
+                        return true
+                    }
+                    if (!dragged && !held && quick && event.action == MotionEvent.ACTION_UP) {
+                        // One tap is a trick and two open the app, as on Home;
+                        // with a run to show, one tap opens the panel.
+                        val at = SystemClock.elapsedRealtime()
+                        val second = at - lastTap < ViewConfiguration.getDoubleTapTimeout()
+                        val trick = faceShown && panelView == null && !panelFits() &&
+                            ExtrasNow.tapIsTrick(FloatingFaceView.character(), JarvisRuntime.face.value)
+                        faceView?.touched()
+                        if (trick && !second) {
+                            lastTap = at
+                            ExtrasNow.trick()
+                        } else {
+                            lastTap = 0L
+                            onTap()
+                        }
+                    }
                     return true
                 }
                 else -> return false
@@ -489,15 +828,20 @@ class AvatarOverlayService : Service() {
             closePanel()
             return
         }
-        val mode = JarvisRuntime.settings.activityPanel.value
-        if (ActivityPanel.tapOpensPanel(mode, JarvisRuntime.panelRun.value, System.currentTimeMillis())) {
-            openPanel()
-        } else {
-            openApp()
-        }
+        if (panelFits()) openPanel() else openApp()
     }
 
-    private fun openPanel() {
+    private fun panelFits(): Boolean = ActivityPanel.tapOpensPanel(
+        JarvisRuntime.settings.activityPanel.value,
+        JarvisRuntime.panelRun.value,
+        System.currentTimeMillis(),
+    )
+
+    /**
+     * The panel under the face. With [menu] it holds the hold-down menu's few
+     * look-only settings instead of the live activity lines.
+     */
+    private fun openPanel(menu: Boolean = false) {
         if (panelView != null || pipUpNow) return
         val anchor = avatarParams ?: return
         val metrics = resources.displayMetrics
@@ -506,8 +850,8 @@ class AvatarOverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
                 cornerRadius = dp(14).toFloat()
-                setColor(PANEL_COLOR)
-                setStroke(dp(1), EDGE_COLOR)
+                setColor(panelColor)
+                setStroke(dp(1), edgeColor)
             }
             setPadding(dp(14), dp(12), dp(14), dp(8))
             // The panel's body swallows a tap rather than passing it to the app
@@ -536,6 +880,11 @@ class AvatarOverlayService : Service() {
             .isSuccess
         if (!added) return
         panelView = panel
+        menuUp = menu
+        if (menu) {
+            drawMenu(panel)
+            return
+        }
         panelWatcher = scope.launch {
             while (true) {
                 if (!drawPanel(panel)) {
@@ -545,6 +894,103 @@ class AvatarOverlayService : Service() {
                 delay(PANEL_TICK_MS)
             }
         }
+    }
+
+    private fun openMenu() = openPanel(menu = true)
+
+    /**
+     * The hold-down menu (the owner's request of 2026-12-23): how big the icon
+     * is, whether it moves, open the app, turn it off. Looks only - nothing
+     * here touches security, the PC or a card.
+     */
+    private fun drawMenu(panel: LinearLayout) {
+        val settings = JarvisRuntime.settings
+        val size = settings.floatingIconSize.value
+        val moving = settings.floatingIconMotion.value
+        fun row(vararg buttons: View) = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            buttons.forEach { addView(it) }
+        }
+        panel.removeAllViews()
+        panel.addView(text("Size: ${size.label}", titleColor, 14f))
+        panel.addView(
+            row(
+                button("Smaller", titleColor) {
+                    size.step(-1)?.let { settings.setFloatingIconSize(it) }
+                },
+                button("Bigger", titleColor) {
+                    size.step(1)?.let { settings.setFloatingIconSize(it) }
+                },
+            ),
+        )
+        panel.addView(
+            row(
+                button(if (moving) "Movement: on" else "Movement: off", titleColor) {
+                    settings.setFloatingIconMotion(!moving)
+                    drawMenu(panel)
+                },
+            ),
+        )
+        panel.addView(
+            row(
+                button("Open Atlas", titleColor) {
+                    closePanel()
+                    openAppPlain()
+                },
+                button("Turn off", chrome.badInk.toArgb()) { turnOff(byHand = true) },
+                button("Close menu", bodyColor) { closePanel() },
+            ),
+        )
+    }
+
+    private fun showCloseTarget() {
+        if (closeTarget != null) return
+        val view = text("\u2715\nClose", titleColor, 14f).apply {
+            gravity = Gravity.CENTER
+        }
+        val px = dp(CLOSE_SIZE_DP)
+        val lp = WindowManager.LayoutParams(
+            px,
+            px,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            y = dp(CLOSE_FROM_BOTTOM_DP) - px / 2
+        }
+        val added = runCatching { windowManager.addView(view, lp) }
+            .onFailure { Log.w(TAG, "could not add the close circle", it) }
+            .isSuccess
+        if (!added) return
+        closeTarget = view
+        markCloseTarget(false)
+    }
+
+    private fun markCloseTarget(over: Boolean) {
+        val view = closeTarget ?: return
+        view.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(if (over) badColor else panelColor)
+            setStroke(dp(1), edgeColor)
+        }
+        view.scaleX = if (over) 1f else 0.85f
+        view.scaleY = if (over) 1f else 0.85f
+    }
+
+    /** Only while the circle is really on screen: no circle, no closing. */
+    private fun overCloseTarget(x: Float, y: Float): Boolean {
+        if (closeTarget == null) return false
+        val screen = windowManager.maximumWindowMetrics.bounds
+        return FloatingClose.over(x, y, screen.width(), screen.height(), dp(CLOSE_FROM_BOTTOM_DP), dp(CLOSE_REACH_DP))
+    }
+
+    private fun hideCloseTarget() {
+        val view = closeTarget ?: return
+        closeTarget = null
+        runCatching { windowManager.removeView(view) }
+            .onFailure { Log.w(TAG, "could not remove the close circle", it) }
     }
 
     /**
@@ -564,7 +1010,10 @@ class AvatarOverlayService : Service() {
         val chip = ActivityPanel.chip(activity, linkUp, pending.size, run, now)
         val locked = settings.security.value.appLock
         val running = run != null && run.endedMs == null
-        val lines = ActivityPanel.overlayLines(
+        val steps = TaskSteps.of(
+            JarvisRuntime.panelLog.value, run, activity, CardWords.waiting(pending)?.title, now,
+        )
+        val lines = if (steps != null) TaskSteps.overlayLines(chip, steps, locked) else ActivityPanel.overlayLines(
             chip = chip,
             current = ActivityPanel.current(activity, JarvisRuntime.activityDetail.value),
             rows = ActivityPanel.rows(JarvisRuntime.panelLog.value, running),
@@ -572,9 +1021,8 @@ class AvatarOverlayService : Service() {
             clock = { Steps.clock(it) },
         )
         panel.removeAllViews()
-        panel.addView(text(ActivityPanel.TITLE, TITLE_COLOR, 15f))
         lines.forEachIndexed { i, line ->
-            val view = text(line, if (i == 0) TITLE_COLOR else BODY_COLOR, if (i == 0) 14f else 13f)
+            val view = text(line, if (i == 0) titleColor else bodyColor, if (i == 0) 14f else 13f)
             // The status line is read out when it changes (Working, Waiting...).
             if (i == 0) view.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             panel.addView(view)
@@ -583,19 +1031,19 @@ class AvatarOverlayService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
         }
-        buttons.addView(button(if (pending.isNotEmpty()) "Open the card" else "Open Atlas", ACCENT_COLOR) {
+        buttons.addView(button(if (pending.isNotEmpty()) TaskSteps.REVIEW else "Open Atlas", titleColor) {
             closePanel()
             openAppPlain()
         })
         if (settings.activityPanelControls.value && ActivityPanel.busy(activity)) {
             if (activity == com.jarvis.client.Activity.PAUSED) {
-                buttons.addView(button("Resume", ACCENT_COLOR) { scope.launch { JarvisRuntime.resumeTask() } })
+                buttons.addView(button("Resume", titleColor) { scope.launch { JarvisRuntime.resumeTask() } })
             } else {
-                buttons.addView(button("Pause", ACCENT_COLOR) { scope.launch { JarvisRuntime.pauseTask() } })
+                buttons.addView(button("Pause", titleColor) { scope.launch { JarvisRuntime.pauseTask() } })
             }
-            buttons.addView(button("Stop", BAD_COLOR) { scope.launch { JarvisRuntime.stopFromPanel() } })
+            buttons.addView(button("Stop", chrome.badInk.toArgb()) { scope.launch { JarvisRuntime.stopFromPanel() } })
         }
-        buttons.addView(button("Close", BODY_COLOR) { closePanel() })
+        buttons.addView(button("Close", bodyColor) { closePanel() })
         panel.addView(buttons)
         return true
     }
@@ -624,6 +1072,7 @@ class AvatarOverlayService : Service() {
         panelWatcher = null
         val view = panelView ?: return
         panelView = null
+        menuUp = false
         runCatching { windowManager.removeView(view) }
             .onFailure { Log.w(TAG, "could not remove the activity panel", it) }
     }
@@ -658,7 +1107,7 @@ class AvatarOverlayService : Service() {
         val stop = PendingIntent.getService(
             this,
             0,
-            Intent(this, AvatarOverlayService::class.java).setAction(ACTION_STOP),
+            Intent(this, AvatarOverlayService::class.java).setAction(ACTION_STOP).putExtra(EXTRA_BY_HAND, true),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val open = PendingIntent.getActivity(
@@ -696,6 +1145,16 @@ class AvatarOverlayService : Service() {
         }
     }
 
+    /** The app's own theme, so the dot and the panel match the rest of Atlas. */
+    private val chrome get() = JarvisRuntime.appearance.chrome.value
+    private val neutralColor get() = chrome.textLo.toArgb()
+    private val warnColor get() = chrome.warnMark.toArgb()
+    private val badColor get() = chrome.badMark.toArgb()
+    private val panelColor get() = chrome.surface1.copy(alpha = PANEL_ALPHA).toArgb()
+    private val edgeColor get() = chrome.hairlineStrong.toArgb()
+    private val titleColor get() = chrome.textHi.toArgb()
+    private val bodyColor get() = chrome.textMid.toArgb()
+
     private fun dp(value: Int): Int = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP,
         value.toFloat(),
@@ -707,30 +1166,55 @@ class AvatarOverlayService : Service() {
         const val CHANNEL_ID = "jarvis_avatar_overlay"
         private const val NOTIFICATION_ID = NotificationIds.AVATAR_OVERLAY
         private const val ACTION_STOP = "com.jarvis.client.STOP_AVATAR_OVERLAY"
+        private const val EXTRA_BY_HAND = "by_hand"
+        private const val HANG_TICK_MS = 500L
+        private const val LOCKED_LOOK_MS = 2_000L
+        private const val WALK_STEP_MS = 33L
+        /** How long the picture for "Watch with me" waits for the face to be gone from the screen. */
+        private const val OUT_OF_PICTURE_MS = 120L
         private const val BADGE_SIZE_DP = 16
         private const val TAP_SLOP_PX = 24
         private const val TAP_MAX_MS = 300L
         private const val FULL_ALPHA = 1.0f
+        private const val CLOSE_SIZE_DP = 72
+        private const val CLOSE_FROM_BOTTOM_DP = 112
+        private const val CLOSE_REACH_DP = 80
+        private const val CLOSED_WORDS = "Floating icon turned off. Turn it on again in Atlas, in Settings."
         /** Dimmed, not hidden, while nothing is actually listening - still there to tap. */
         private const val DIM_ALPHA = 0.45f
-
-        private val NEUTRAL_COLOR = Color.parseColor("#93A6BA")
-        private val WARN_COLOR = Color.parseColor("#E7C76E")
-        private val BAD_COLOR = Color.parseColor("#EF6E6E")
 
         // The live activity panel over other apps.
         private const val PANEL_WIDTH_DP = 320
         private const val PANEL_TICK_MS = 1_000L
-        private val PANEL_COLOR = Color.parseColor("#F00B1018")
-        private val EDGE_COLOR = Color.parseColor("#2A3646")
-        private val TITLE_COLOR = Color.parseColor("#E8EEF5")
-        private val BODY_COLOR = Color.parseColor("#B4C2D1")
-        private val ACCENT_COLOR = Color.parseColor("#7CC4FF")
+        /** The panel lets a little of the app underneath through. */
+        private const val PANEL_ALPHA = 0.94f
 
         private val _running = MutableStateFlow(false)
 
         /** Whether the overlay window is up right now. */
         val running: StateFlow<Boolean> = _running.asStateFlow()
+
+        @Volatile private var outOfPicture = false
+        private var showing: AvatarOverlayService? = null
+
+        /**
+         * Runs [take] - one picture of the screen for a question - with this
+         * window off the screen, so Atlas's own face is never in its own
+         * picture. Nothing to do, and no wait, when it is not showing.
+         */
+        suspend fun <T> withoutFace(take: suspend () -> T): T {
+            val up = withContext(Dispatchers.Main) {
+                val s = showing?.takeIf { it.avatarView?.visibility == View.VISIBLE }
+                if (s != null) { outOfPicture = true; s.showOrHide() }
+                s
+            } ?: return take()
+            return try {
+                delay(OUT_OF_PICTURE_MS)
+                take()
+            } finally {
+                withContext(NonCancellable + Dispatchers.Main) { outOfPicture = false; up.showOrHide() }
+            }
+        }
 
         /** Only from [MainActivity]'s own `LaunchedEffect` - see the class doc. */
         fun start(context: Context) {

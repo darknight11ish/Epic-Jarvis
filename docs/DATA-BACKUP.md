@@ -278,6 +278,16 @@ made inconsistent by a running Atlas, and Atlas cannot be damaged by the
 snapshot: after the copy, the suite that proves this writes another row to the
 same live database and confirms it still commits.
 
+**Locked files (2026-12-23).** Atlas can lock `memory.db`, reminders, habits,
+mood, receipts and the corrections notebook. The weekly tool opens a locked file
+with its own key from Windows Credential Manager and writes a copy that is
+**still locked**. Before this, every weekly run after a lock was `-INCOMPLETE`
+and held no copy of the locked file. If the key or the lock library is missing,
+the file is copied unchecked and the run says INCOMPLETE. **An installed copy
+of the tool only gets this after `install` is run again** (last row below).
+`medical/health.db` and `privacy/tracker.db` now get the same consistent copy as
+the databases at the top level.
+
 ## Nothing is trusted: every snapshot is verified
 
 After the copy, every database is **opened again** and checked:
@@ -312,7 +322,8 @@ Settings, Backups (`C:\Users\alex\Documents\Jarvis Backups` on this PC), or
 | what exists, and when the next run is | `python "$env:LOCALAPPDATA\JarvisDataBackup\jarvis_data_backup.py" status` |
 | is this snapshot good? | `python "$env:LOCALAPPDATA\JarvisDataBackup\jarvis_data_backup.py" verify` |
 | put one back, into a spare folder | `python "$env:LOCALAPPDATA\JarvisDataBackup\jarvis_data_backup.py" restore --to-temp` |
-| set it up on another PC | `python "<a checkout>\tools\jarvis_data_backup.py" install --register-task` |
+| prove both kinds of backup really restore | `python "<a checkout>\tools\restore_drill.py"` (it asks for your `.jbak` recovery code; Enter skips it) |
+| set it up on another PC, or update the installed copy | `python "<a checkout>\tools\jarvis_data_backup.py" install --register-task` |
 
 ## The weekly timer
 
@@ -745,3 +756,54 @@ of them is this tool deciding for you.
   good.
 * The whole thing is one file, `tools/jarvis_data_backup.py`, and it is
   checked by `backend/test_data_backup.py` (123 checks, plus 1 skipped on a PC with one drive) on every push.
+
+## Private add-ons: your own skills and plug-ins, backed up, never on GitHub (2026-12-15)
+
+You asked for a place to add your own things to Atlas - plug-ins, skills, other
+work - that Atlas backs up and that never goes on GitHub. This is it.
+
+**Where to put them.** In the `private` folder inside Atlas's settings folder:
+
+```
+C:\Users\<you>\.openjarvis\private\
+    skills\<name>\SKILL.md          your own skills
+    plugins\<name>\plugin.json      your own plug-ins
+    plugins\<name>\<module>.py      ...and the one file each plug-in runs
+    anything else                     notes, scripts, files you keep with Atlas
+```
+
+Make the folder if it is not there yet. Ask Atlas **"where do my private add-ons
+go?"** or **"list my private add-ons"** on the PC or the phone, and it tells you
+the folder and what is in it (names and counts, never what the files say). If
+the folder ever sits inside a git checkout, that answer warns you.
+
+**How each one switches on, with no weaker checks than anything else.**
+
+* **A skill:** Settings, Skills, install from a folder, and pick it. It gets
+  the same safety scan and the same ONE approval card as any other skill. The
+  skills menu lists your private skills by name so they are easy to find.
+* **A plug-in:** it loads the next time Atlas starts, and the start-up list
+  marks it **(private)**. Its `.py` file must sit inside its own folder; it can
+  never stand in for a module Atlas ships, a plug-in that comes with Atlas
+  always answers its own requests first, and a `disabled` file in its folder
+  switches it off - the same as the plug-ins beside the program.
+
+**Backed up.** **Back up now** (Settings, Backups) carries the whole private
+folder - plus your installed skills, your turned-off skills and the plug-in
+folders, which no backup carried before - inside the same locked `.jbak` file.
+A restore puts them back. A folder too big for one backup (over 4,000 files or
+64 MiB) carries what fits and the rest is named in the backup's answer, never
+dropped quietly. The weekly snapshot (`tools/jarvis_data_backup.py`, above)
+already copies the whole settings folder, so it carries the private folder too.
+
+**Never on GitHub.** The folder is in your settings folder, outside every
+checkout of the code. As a second line, the repository ignores any copy of it
+that lands inside a checkout (`.openjarvis/`, `private/`, `jarvis_plugins/`, the
+skill side folders), and `tools/check_private_addons.py` fails the build if one
+is ever committed. The repository holds only the code that reads the folder -
+nothing you put in it.
+
+**Not done on your PC or phone yet.** Everything above is tested by
+`backend/test_private_addons.py` on a scratch folder; it has not been tried on
+your own PC.
+

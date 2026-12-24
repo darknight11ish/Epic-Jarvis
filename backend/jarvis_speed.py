@@ -50,9 +50,10 @@ which talks to Ollama and refuses outright unless Ollama's address is this
 machine. There is no upload, no leaderboard and no analytics, and there will
 not be - OpenJarvis has all three and they are exactly the part not taken.
 
-Rows are never deleted or rewritten. At roughly 250 bytes a row, a hundred
-answers a day is about 9 MB a year; reading only ever looks at the end of the
-file, so its size does not slow anything down.
+The file has a size limit (2026-12-22, the owner's yes): past `MAX_BYTES` the
+OLDEST rows are dropped until `KEEP_BYTES` are left. At roughly 250 bytes a row
+that keeps well over 30,000 answers, about a year at a hundred a day, and it is
+as far back as the longest report here ever reads. A row is never changed.
 
 Written fresh for Epic-Jarvis. The idea came from OpenJarvis's telemetry store
 and latency bench (Apache-2.0); no code was copied from either.
@@ -74,6 +75,11 @@ from typing import Callable, Iterable, Optional
 
 SCHEMA = 1
 FILE_NAME = "speed.jsonl"
+#: The size limit, and what is kept when it is reached. The gap between them
+#: means a trim happens once in thousands of answers, not on every one.
+#: KEEP_BYTES is what the token report reads (jarvis_quick, 8 MB).
+MAX_BYTES = 10 * 1024 * 1024
+KEEP_BYTES = 8 * 1024 * 1024
 
 #: The fields a row may carry, and nothing else. `_clean()` enforces it.
 #: There is deliberately no field that could hold text from a conversation.
@@ -192,7 +198,7 @@ def _median(xs: Iterable) -> Optional[float]:
 # ==========================================================================
 
 class SpeedLog:
-    """Append-only JSON lines. Never raises: a speed log that can break an
+    """JSON lines, added at the end, oldest dropped past `MAX_BYTES`. Never raises: a speed log that can break an
     answer is worse than no speed log."""
 
     _lock = threading.Lock()
@@ -212,9 +218,30 @@ class SpeedLog:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 with open(self.path, "a", encoding="utf-8") as f:
                     f.write(line)
+                    size = f.tell()
+                if size > MAX_BYTES:
+                    self._trim()
             return True
         except OSError:
             return False
+
+    def _trim(self) -> None:
+        """Keep the newest `KEEP_BYTES`, whole rows only. Written beside the file
+        and swapped in, so a power cut leaves the old file or the new one. A
+        trim that fails changes nothing and is tried again on the next row."""
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(-KEEP_BYTES, os.SEEK_END)
+                f.readline()                    # probably cut in half
+                kept = f.read()
+            tmp.write_bytes(kept)
+            os.replace(tmp, self.path)
+        except OSError:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
 
     def tail(self, n: int = 200, kind: Optional[str] = None,
              max_bytes: int = 512 * 1024) -> list:

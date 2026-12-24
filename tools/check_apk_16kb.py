@@ -2,7 +2,10 @@
 """Every native library in the Android APK must be loadable on a 16 KB page
 device (Android 15+).
 
-    python3 tools/check_apk_16kb.py [APK] [-v]
+    python3 tools/check_apk_16kb.py [APK] [-v] [--abi=NAME ...]
+
+`--abi=` says which ABIs this APK must carry (CI builds one APK per ABI);
+without it, both arm64-v8a and x86_64.
 
 Android 15 lets a device run with 16 KB memory pages. A shared object built
 for it must pass BOTH of these, and they are independent - a library can pass
@@ -230,7 +233,8 @@ def zip_layout_note(apk: str) -> str:
 
 def main(argv: list[str]) -> int:
     verbose = "-v" in argv
-    rest = [a for a in argv if a != "-v"]
+    wanted = tuple(a[len("--abi="):] for a in argv if a.startswith("--abi="))
+    rest = [a for a in argv if a != "-v" and not a.startswith("--abi=")]
     explicit = rest[0] if rest else None
 
     apk = find_apk(explicit)
@@ -287,7 +291,7 @@ def main(argv: list[str]) -> int:
                         f"memsz=0x{p['memsz']:<9x} align=0x{p['align']:x}"
                     )
 
-    missing = [a for a in EXPECTED_ABIS if a not in abis_seen]
+    missing = [a for a in wanted or EXPECTED_ABIS if a not in abis_seen]
     if missing:
         problems.append(
             f"no native library for {', '.join(missing)} - abiFilters in "

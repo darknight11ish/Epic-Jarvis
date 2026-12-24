@@ -36,6 +36,9 @@ object NotificationIds {
     // recorded - armed, then recording with the clock, then Stop.
     const val CALL_RECORD = 0x4A5A
 
+    // APPLE-WATCH-BRIDGE: the receiver's foreground-service notice.
+    const val APPLE_WATCH = 0x4A5B
+
     // Hands-free (2026-11-04): the service's own ongoing line, the card waiting
     // to be answered, and the one line about a text message. Three numbers,
     // never one: cancelling the card's notification must not take the
@@ -60,6 +63,9 @@ object NotificationIds {
     // taken yet, kept on this phone until it can be sent.
     const val CALL_RECORD_WAITING = 0x3204
 
+    /** "The conversation may be done", while a call is being recorded. */
+    const val CALL_RECORD_QUIET = 0x32F1
+
     // A background job that ENDED (2026-11-16): one notice per job, on the
     // reminders channel, tagged `job:<id>:<state>` so a replayed event
     // replaces its own notice instead of posting a second one. Its own number
@@ -70,6 +76,24 @@ object NotificationIds {
     // A quote from the owner's own list (2026-12-12, jarvis_quotes.py). One
     // notice that each new quote replaces, so a missed one never piles up.
     const val QUOTE = 0x3206
+    // A place reminder going off (2026-12-12, PlaceAlerts): tagged
+    // `place:<id>`, so each reminder has its own notice.
+    const val PLACE_REMINDER = 0x3209
+
+    // A call from an unknown number that Atlas silenced (2026-12-12,
+    // AtlasCallScreener): one notice, replaced by the next silenced call.
+    const val UNKNOWN_CALLER = 0x320A
+
+    // A day counter's milestone (2026-12-12, jarvis_day_counters.py), tagged
+    // `counter:<id>` so each counter keeps its own notice.
+    const val COUNTER = 0x3207
+
+    // "Update my phone" asked on the PC: the one notification whose tap starts
+    // this phone's own updater (net/PhoneAppUpdate.kt).
+    const val PHONE_UPDATE = 0x3208
+
+    // "Atlas has a question for you" (2026-12-22, ChoiceNotifier): one notice.
+    const val CHOICE = 0x320B
 
     // Approvals: one summary line, then one number per waiting card from FIRST up.
     const val APPROVAL_SUMMARY = 0x4AFF
@@ -84,6 +108,8 @@ object NotificationIds {
         "WAKE_WORD" to WAKE_WORD,
         "AVATAR_OVERLAY" to AVATAR_OVERLAY,
         "SCREEN_WATCH" to SCREEN_WATCH,
+        "APPLE_WATCH" to APPLE_WATCH, // APPLE-WATCH-BRIDGE
+        "PHONE_UPDATE" to PHONE_UPDATE,
         "READ_ALOUD" to READ_ALOUD,
         "CALL_RECORD" to CALL_RECORD,
         "HANDSFREE" to HANDSFREE,
@@ -95,8 +121,13 @@ object NotificationIds {
         "HANDOFF" to HANDOFF,
         "WAKE_RESUME" to WAKE_RESUME,
         "CALL_RECORD_WAITING" to CALL_RECORD_WAITING,
+        "CALL_RECORD_QUIET" to CALL_RECORD_QUIET,
         "JOB_DONE" to JOB_DONE,
         "QUOTE" to QUOTE,
+        "CHOICE" to CHOICE,
+        "COUNTER" to COUNTER,
+        "PLACE_REMINDER" to PLACE_REMINDER,
+        "UNKNOWN_CALLER" to UNKNOWN_CALLER,
         "APPROVAL_SUMMARY" to APPROVAL_SUMMARY,
         "APPROVAL_FIRST" to APPROVAL_FIRST,
     )

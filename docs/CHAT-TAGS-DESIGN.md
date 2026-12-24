@@ -170,14 +170,14 @@ ink on a tinted header, contrast 4.5:1 or better in both themes (checked):
 
 | slot | name | light ink | dark ink |
 |---|---|---|---|
-| 0 | blue | #1d4ed8 | #93b4ff |
-| 1 | green | #146c36 | #86e0a6 |
-| 2 | amber | #8a5300 | #f5c26b |
-| 3 | violet | #6d28d9 | #c4a8ff |
-| 4 | teal | #0f766e | #7adfd3 |
-| 5 | rose | #be123c | #ff9ab5 |
+| 0 | blue | #1d4ed8 | #93aee3 |
+| 1 | green | #146c36 | #8bc9ae |
+| 2 | amber | #8a5300 | #ceb78b |
+| 3 | violet | #6d28d9 | #b0a7e3 |
+| 4 | teal | #0f766e | #84c8c9 |
+| 5 | rose | #be123c | #d49fb7 |
 | 6 | slate | #475569 | #b6c2d1 |
-| 7 | orange | #b43a00 | #ffb385 |
+| 7 | orange | #b43a00 | #d4ae9a |
 
 The header tint is the ink at 12% (light) or 16% (dark) over the surface. The
 palette and icon list live in the shared fixture `history-cases.json`

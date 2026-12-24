@@ -151,7 +151,7 @@ class World:
                                  publish=lambda k, d: None)
         self.goals = G.Goals(_TMP / f"g{_N}.db", clock=self.clock, scheduler=self.sched,
                              bench_reader=self.read)
-        self.bo = BO.Backoff(_TMP / f"b{_N}.json", clock=self.clock, mode=lambda: mode)
+        self.bo = BO.Backoff(_TMP / f"b{_N}.json", clock=self.clock, mode=lambda: mode, cap=lambda: 3)
         self.mode = mode
         self.held = []           # cards whose answer has not come back yet
         os.environ["JARVIS_REFEREE_FILE"] = str(_TMP / f"r{_N}.json")
@@ -994,6 +994,10 @@ def t_the_patch_and_the_lists():
              # plugin-loader.patch, the last entry.
              "crisis-route.patch",
              "skill-scan-wiring.patch",
+             # skill-header-nesting.patch (2026-12-15): six hunks, ALL in
+             # jarvis_skills.py (the SKILL.md header reader) - no hunk in this
+             # file's target, so it rewrites nothing this patch wrote.
+             "skill-header-nesting.patch",
              # schedule-upcoming.patch (2026-11-30, PR-S2): ONE hunk in
              # jarvis_hud.py (GET /api/schedule/upcoming) and no hunk in
              # jarvis_gate.py at all, so it rewrites nothing this patch wrote.

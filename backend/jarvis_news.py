@@ -422,6 +422,13 @@ def read_news(*, deps: Optional[Deps] = None) -> dict:
         return {"key": "news", "title": TITLE, "state": "failed", "summary": st["why"],
                 "items": []}
     rows = st["feeds"]
+    try:
+        import jarvis_offline
+        if rows and jarvis_offline.on():
+            return {"key": "news", "title": TITLE, "state": "empty",
+                    "summary": "Paused: offline mode is on.", "items": []}
+    except ImportError:
+        pass
     if not rows:
         return {"key": "news", "title": TITLE, "state": "empty", "summary": EMPTY, "items": []}
     items, failed = [], 0

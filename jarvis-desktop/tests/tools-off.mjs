@@ -59,7 +59,8 @@ check("every formerly locked tool is a switch row with an ON switch", () => {
       `${id} can be switched on from the PC: ${JSON.stringify(tv)}`);
     assert.ok(TOOLS_SWITCHABLE.includes(id), `${id} is in the switchable list`);
   }
-  assert.equal(view.tools.items.length, 92,
+  // web_archive (2026-12-21) is the 93rd.
+  assert.equal(view.tools.items.length, 93,
     "87 switches, every tool the model can be offered (cancel_scheduled, the scheduling batch's carded cancellation, is the 84th; seven GitHub tools - the carded repository create added 2026-11-09 - the cardless project_read added the same day, wave 16's read-only PR cockpit, carded merge and carded fix-and-push, and wave 16E's local review packet and record check - send_text_message, the approval-policy row and four pack tools since 2026-11-05, plus wave 20's android_app builder)");
 });
 
@@ -73,7 +74,7 @@ check("the fixture really carries the name this PC does not know", () => {
   assert.ok(rows.every((r) => r.why.length > 20), "it carries the PC's plain reason");
   assert.ok(rows.every((r) => r.title && r.title !== r.id),
     "it is drawn with its human label, never the raw id");
-  assert.equal(view.tools.items.length, 92, "the switch rows are unchanged");
+  assert.equal(view.tools.items.length, 93, "the switch rows are unchanged");
   assert.ok(TOOLS_SWITCHABLE.includes("web_search"));
   assert.ok(!TOOLS_SWITCHABLE.includes("plugin_scan"));
 });
@@ -105,7 +106,7 @@ check("a PC with nothing else ON sends no extra and draws no extra rows", () => 
   const view = readAsksFirst(C.pc_shipped);
   assert.deepEqual(view.tools.extra, [], "no extra rows");
   assert.deepEqual(extraToolsView(view.tools), [], "nothing is drawn for them");
-  assert.equal(view.tools.items.length, 92);
+  assert.equal(view.tools.items.length, 93);
 });
 
 check("the page draws the extra rows and sends OFF through the same verb", () => {
@@ -142,7 +143,7 @@ check("Rust refuses ON only for a name the PC does not know, and sends every OFF
     "the two row ids that are not model tools are named, not special-cased one at a time");
   assert.match(rust, /TOOLS_NO_SWITCH\.iter\(\)\.find/,
     "a known tool with no switch of its own gets its own sentence, not 'does not know'");
-  assert.match(rust, /pub\(crate\) const TOOLS_NO_SWITCH: \[\(&str, &str\); 5\]/);
+  assert.match(rust, /pub\(crate\) const TOOLS_NO_SWITCH: \[\(&str, &str\); 6\]/);
   assert.doesNotMatch(rust, /TOOLS_TOML_ONLY_NOTE/,
     "the old 'not offered in-app by this slice' refusal is gone");
   // The Rust test names the new rule so it cannot be silently dropped.

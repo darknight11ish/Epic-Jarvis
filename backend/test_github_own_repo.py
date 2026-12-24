@@ -1063,32 +1063,26 @@ def t_ready_to_merge_on_the_owners_repository_reaches_the_fast_path():
 
     BEFORE THE FIX this sentence did not match `_GITHUB_MY_PRS`, so it fell to
     the model, which asked the owner for owner/name. It now reaches the
-    deterministic lane in the fast path's own shape and reads the PR cockpit -
-    the same per-pull-request merge state and checks the merge gate uses - with
-    the over-cap open list paged in, so every open PR is still named.
+    deterministic lane in the fast path's own shape and reads every open pull
+    request's own merge state and checks (the PR worker's read), so every one
+    is named (2026-12-21).
     """
     numbers = list(range(1390, 1400))
     prs = [{"number": n, "title": f"fix: thing {n}", "state": "open",
-            "body": "x" * 900_000,
+            "created_at": "2026-11-18T10:00:00Z",
             "mergeable": n == numbers[0],
             "mergeable_state": "clean" if n == numbers[0] else "blocked",
             "draft": False, "head": {"sha": f"{n:040x}", "ref": f"fix/{n}"},
             "base": {"ref": "main"}} for n in numbers]
-    whole = json.dumps(prs)
-    check("the fixture open list really is bigger than one read",
-          len(whole) > GH.MAX_READ_BYTES, len(whole))
     green = {"check_runs": [
         {"name": name, "status": "completed", "conclusion": "success"}
         for name in GH.REQUIRED_CHECKS]}
-    routes = [
-        ("per_page=5&page=1", (200, json.dumps(prs[:5]))),
-        ("per_page=5&page=2", (200, json.dumps(prs[5:]))),
-        ("&per_page=10", (200, whole))]
+    routes = [("per_page=100&page=1", (200, json.dumps(prs)))]
     for pr in prs:
         routes.append((f"/pulls/{pr['number']}", (200, json.dumps(pr))))
         routes.append((f"/commits/{pr['head']['sha']}/check-runs",
                        (200, json.dumps(green))))
-    fetch = _CappedFake(routes=routes)
+    fetch = FakeGitHub(routes=routes)
     question = "Which pull requests on Epic-Jarvis are ready to merge?"
     intent, reply = _quick(question, fetch)
     reply = reply or ""
@@ -1101,8 +1095,9 @@ def t_ready_to_merge_on_the_owners_repository_reaches_the_fast_path():
     missing = [n for n in numbers if f"#{n} " not in reply]
     check("... naming every open pull request, the cut list paged in",
           not missing, missing)
-    check("... the one GitHub says is clean is called merge-ready",
-          "merge-ready" in reply and f"#{numbers[0]} " in reply, reply[:300])
+    check("... the one GitHub says is clean is listed first, as ready",
+          f"#{numbers[0]} ready" in reply and "1 ready" in reply
+          and reply.index(f"#{numbers[0]} ") < reply.index(f"#{numbers[1]} "), reply[:300])
     check("... and it never asks the owner for owner/name",
           "owner/name" not in reply, reply[:300])
     check("... it reads the pull request's own state, as readiness needs",

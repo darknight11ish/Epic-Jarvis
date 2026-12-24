@@ -284,11 +284,11 @@ ASKS_FIRST_ACTIONS = ("calendar_read", "email_read", "notes_search", "home_read"
 #: (jarvis_asks_first.TOOLS_SWITCHABLE's actions).
 READING_TOOLS = ("calendar_read", "email_read", "notes_search", "home_read")
 
-#: The seven shared animal switches (jarvis_animal.SWITCHES).
+#: The eight shared animal switches (jarvis_animal.SWITCHES).
 ANIMAL_SWITCHES = ("still", "nods", "focus_buddy", "acks", "petting",
-                   "cute_moments", "seasonal")
+                   "cute_moments", "sleepy", "seasonal")
 
-#: The eight work presets, by the ids `jarvis_presets.PRESETS` uses. The answer
+#: The work presets, by the ids `jarvis_presets.PRESETS` uses. The answer
 #: to "what will you mostly use it for" only RECOMMENDS one; test_setup.py and
 #: test_setup_quiz.py fail if an id here leaves the preset table. Widened from
 #: five on 2026-11-03 (Wave B): the registry already lists all nine, and the
@@ -297,13 +297,13 @@ ANIMAL_SWITCHES = ("still", "nods", "focus_buddy", "acks", "petting",
 #: Browser & Forms left on 2026-11-30 as copies of other presets.
 PRESET_IDS = {"general": "General", "general_uncensored": "General Uncensored",
               "coding": "Coding", "medical": "Medical Expert",
-              "agentic_vision": "Agentic + Vision",
-              "fast": "Fast",
-              "pictures": "Pictures & Screens", "documents": "Documents & Notes"}
+              "tasks_documents": "Tasks & Documents",
+              "pictures": "Pictures & Screens"}
 
 #: Saved "what will you mostly use it for" answers whose preset was retired,
 #: and the answer that recommends its replacement.
-RETIRED_MAIN_USE = {"reflect": "general", "browser": "agentic"}
+RETIRED_MAIN_USE = {"reflect": "general", "browser": "agentic",
+                    "quick": "agentic", "documents": "agentic"}
 
 #: The seven sections of the quiz, in the order the card shows them:
 #: (id, title). A question's own `section` is one of these ids. The id is what
@@ -597,6 +597,8 @@ QUESTIONS: tuple = (
              "changes": (_animal("petting"),)},
             {"id": "cute_moments", "label": "Cute idle moments",
              "changes": (_animal("cute_moments"),)},
+            {"id": "sleepy", "label": "Doze in quiet hours",
+             "changes": (_animal("sleepy"),)},
             {"id": "seasonal", "label": "Seasonal touches",
              "changes": (_animal("seasonal"),)},
             {"id": "sky", "label": "Show the sun and moon behind the face",
@@ -615,24 +617,20 @@ QUESTIONS: tuple = (
         "options": (
             {"id": "general", "label": "Everyday questions, writing and life admin",
              "changes": ({"kind": "preset", "to": "general"},)},
-            {"id": "agentic", "label": "Browser-and-forms, multi-step work",
-             "changes": ({"kind": "preset", "to": "agentic_vision"},)},
+            {"id": "agentic", "label": "Tasks, documents and multi-step work",
+             "changes": ({"kind": "preset", "to": "tasks_documents"},)},
             {"id": "coding", "label": "Coding and long jobs with tools",
              "changes": ({"kind": "preset", "to": "coding"},)},
             {"id": "medical", "label": "Medical and clinical reading",
              "changes": ({"kind": "preset", "to": "medical"},)},
             {"id": "uncensored", "label": "Uncensored answers",
              "changes": ({"kind": "preset", "to": "general_uncensored"},)},
-            {"id": "quick", "label": "Quick, short answers",
-             "changes": ({"kind": "preset", "to": "fast"},)},
             # Widened to every built-in preset on 2026-11-03: the table above
             # had five of the nine, so four real answers could not be given;
             # Medical Expert joined on 2026-11-09. Still a RECOMMENDATION only -
             # plan() reports it and never applies it.
             {"id": "pictures", "label": "Making and reading pictures",
              "changes": ({"kind": "preset", "to": "pictures"},)},
-            {"id": "documents", "label": "Documents, notes and long writing",
-             "changes": ({"kind": "preset", "to": "documents"},)},
         ),
     },
     # ------------------------------------------------------------------
@@ -1136,6 +1134,13 @@ BOOL_CARDED = {
     "timeline_chats": "on",
     "timeline_habits": "on",
     "timeline_mood": "on",
+    # Call recording's three switches (2026-12-12): ON is ONE card, OFF instant.
+    "call_recording": "on",
+    "call_recording_keep_audio": "on",
+    "call_recording_consent": "on",
+
+    # The check-in list (2026-12-12): ON is one approval card, OFF is instant.
+    "checkin_list": "on",
 }
 
 #: Which DIRECTION of a named CHOICE raises its own existing card. EMPTY on
@@ -1219,6 +1224,7 @@ ANIMAL_LABELS = {
     "acks": "Small acknowledgements",
     "petting": "Petting",
     "cute_moments": "Cute idle moments",
+    "sleepy": "Doze in quiet hours",
     "seasonal": "Seasonal touches",
 }
 PROVIDER_LABELS = {

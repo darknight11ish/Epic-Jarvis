@@ -51,6 +51,22 @@ export const ACTION_LABELS = Object.freeze({
   // the chat, so neither is archived or deleted by being used. They are here
   // rather than in `hud-history.js` because this is the one table of row
   // words - the same reason every other row action's label lives here.
+  // A chat's own name, in the owner's words (2026-12-12, the owner: "dozens
+  // upon dozens of conversations"). A title used to be the first words said,
+  // forever; Rename changes only the name, never a message.
+  rename: "Rename",
+  save: "Save",
+  cancel: "Cancel",
+  // Merging (2026-12-12, the owner: "consolidate or merge them ... so they
+  // don't pile up but don't get erased accidently"). A merge makes ONE new
+  // chat and archives the originals; Undo merge puts them back.
+  merge: "Merge with…",
+  mergeGo: "Merge",
+  unmerge: "Undo merge",
+  // The undo window for deleting a chat (2026-12-13, the owner: "Undo window
+  // for deleting a chat: a setting"). A deleted chat waits in Recently
+  // deleted for 10 minutes or an hour, then is gone for good.
+  restore: "Restore",
   export: "Export as Markdown",
   copy: "Copy transcript",
   archive: "Archive",
@@ -68,7 +84,104 @@ export const ACTION_LABELS = Object.freeze({
  *  is the reversible one - the thing a row offers before the thing that cannot
  *  be undone. Export and Copy (2026-11-15) only read the chat, so they sit
  *  above Archive and change nothing about it. */
-export const ROW_ACTIONS = Object.freeze(["open", "pin", "move", "export", "copy", "archive", "delete"]);
+export const ROW_ACTIONS = Object.freeze(["open", "pin", "rename", "merge", "move", "export", "copy", "archive", "delete"]);
+
+/** The most characters a chat title may have: the PC's own limit
+ *  (`jarvis_chat_log.TITLE_CHARS`), checked again in Rust and on the PC. */
+export const TITLE_MAX = 80;
+
+/** The rename box's own words. */
+export const RENAME_LABEL = "New name for this chat";
+export const RENAME_BAD = "A title is 1 to 80 characters on one line.";
+
+/** Said after a chat was renamed: the old name, so it can be put back. */
+export function renameDone(title, was) {
+  const now = String(title || "");
+  const old = String(was || "");
+  return old && old !== now ? `Renamed to "${now}". It was "${old}".` : `Renamed to "${now}".`;
+}
+
+/** A title as it is sent: spaces folded and trimmed. `null` when it cannot be
+ *  one - empty, over 80 characters or holding a control character (a line
+ *  break included). */
+export function cleanTitle(value) {
+  if (typeof value !== "string" || /[\r\n]/.test(value)) return null;
+  const t = value.split(/\s+/).filter(Boolean).join(" ");
+  if (!t || [...t].length > TITLE_MAX) return null;
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f]/.test(t)) return null;
+  return t;
+}
+
+/** The merge box's own words, and how many other chats it offers. */
+export const MERGE_PICK = "Merge this chat with:";
+export const MERGE_NONE = "There is no other chat to merge this one with.";
+export const MERGE_CHOICES = 8;
+
+/** Can this chat be merged? Only the owner's own chats and Live sessions, and
+ *  never one kept as "A difficult moment" - the PC refuses the rest too. */
+export function canMerge(kind, title) {
+  return (kind === "chat" || kind === "live") && String(title || "") !== "A difficult moment";
+}
+
+/** The one question before a merge: what happens, and that nothing is lost. */
+export function mergeQuestion(title, other) {
+  return `Merge "${title || "(no title)"}" and "${other || "(no title)"}" into one new chat? ` +
+    "Both are archived, not deleted, and Undo merge puts them back.";
+}
+
+/** Said after a merge, and after an undo. */
+export function mergeDone(title) {
+  return `Merged into "${String(title || "")}". The original chats are under Archived.`;
+}
+export const UNMERGE_DONE = "Merge undone. The original chats are back where they were.";
+
+/** The undo window for deleting a chat (JARVIS-API section 18.11): the PC's
+ *  `undo_minutes`, 0 (off), 10 or 60, starting at 10. */
+export const UNDO_CHOICES = Object.freeze([
+  Object.freeze({ minutes: 10, label: "10 minutes" }),
+  Object.freeze({ minutes: 60, label: "1 hour" }),
+  Object.freeze({ minutes: 0, label: "Off (delete at once)" }),
+]);
+export const UNDO_DEFAULT = 10;
+
+/** The word for the list of chats still in their undo window. */
+export const RECENTLY_DELETED = "Recently deleted";
+
+/** The undo window as the PC said it, or the default for an older PC that did
+ *  not say (it deletes at once, but the HUD cannot know that until it asks). */
+export function undoMinutes(value) {
+  return value === 0 || value === 10 || value === 60 ? value : UNDO_DEFAULT;
+}
+
+/** The delete confirm's second sentence for this window. With the window off
+ *  it is the old "cannot be undone" sentence, word for word. */
+export function deleteRemoves(minutes) {
+  if (minutes !== 10 && minutes !== 60) return DELETE_REMOVES;
+  const span = minutes === 60 ? "an hour" : "10 minutes";
+  return `It is removed from your chats. For ${span} you can bring it back from ` +
+    "Recently deleted; after that it is gone for good.";
+}
+
+/** How long a chat in Recently deleted has left, in plain words. */
+export function timeLeft(seconds) {
+  const s = Math.max(0, Math.floor(Number(seconds) || 0));
+  if (s < 60) return "less than a minute left";
+  const m = Math.ceil(s / 60);
+  return m === 1 ? "1 minute left" : `${m} minutes left`;
+}
+
+/** Said after a deleted chat was brought back. */
+export function restoreDone(title) {
+  return `Restored "${String(title || "(no title)")}". It is back in your chats.`;
+}
+
+/** What Recently deleted says when it is empty, by the window. */
+export function deletedEmpty(minutes) {
+  return minutes === 0
+    ? "The undo window is off, so a deleted chat is gone at once. You can turn it on in Settings."
+    : "No chats were deleted recently.";
+}
 
 /** The word for the archived list, in both windows: the filter chip, the
  *  panel's heading and the "it is under Archived" sentence all say one word. */
@@ -123,10 +236,10 @@ export function labelFor(action, pinned, archived) {
 
 /** The Brain's whole confirm for deleting one chat, word for word: what is
  *  being deleted, that it cannot be undone, and what it does not forget. */
-export function deleteWords(title, note = "") {
+export function deleteWords(title, note = "", minutes = 0) {
   return (
     `${DELETE_QUESTION}\n\n${title || "(no title)"}\n\n` +
-    `${DELETE_REMOVES}\n\n${note || DELETE_KEEPS_FACTS}`
+    `${deleteRemoves(minutes)}\n\n${note || DELETE_KEEPS_FACTS}`
   );
 }
 
@@ -143,6 +256,18 @@ export function actArgs(action, id, value) {
     // One flag, both ways: true puts the chat away, false brings it back.
     if (value !== true && value !== false) return null;
     args.archived = value;
+  } else if (action === "rename") {
+    const title = cleanTitle(value);
+    if (title === null) return null;
+    args.title = title;
+  } else if (action === "merge") {
+    // The OTHER chat: a second, different id. Never a list - the HUD merges
+    // two at a time; a bigger merge is the phone's or the chat's.
+    const other = typeof value === "string" ? value : "";
+    if (!other || other === args.id) return null;
+    args.other = other;
+  } else if (action === "unmerge" || action === "restore") {
+    if (value !== null && value !== undefined) return null;
   } else if (action === "tag") {
     if (!(value === null || (typeof value === "number" && Number.isFinite(value) && value > 0))) {
       return null;
@@ -162,9 +287,11 @@ export function actArgs(action, id, value) {
 export function actBody(action, id, value) {
   const args = actArgs(action, id, value);
   if (!args) return null;
+  if (action === "merge") return { ids: [args.id, args.other] };
   const body = { id: args.id };
   if (action === "pin") body.pinned = args.pinned;
   if (action === "archive") body.archived = args.archived;
   if (action === "tag") body.tag_id = args.tag;
+  if (action === "rename") body.title = args.title;
   return body;
 }

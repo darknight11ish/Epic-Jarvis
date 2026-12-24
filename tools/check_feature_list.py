@@ -388,6 +388,10 @@ INTERNAL = {
 #: renamed there cannot be left behind in a `covers` list, and a feature cannot
 #: claim a lesson that does not exist.
 LESSON_EXEMPT = {
+    # When Atlas speaks up (2026-12-24): it explains itself when it asks.
+    "speaks-up": "one short question with its own buttons; \"why did you ask that?\" explains it, no steps to teach",
+    # Watching a video together (2026-12-23): its block and its one card say what to do.
+    "watch-together": "paste a link, press play and talk; its own block says each step, no lesson yet",
     "typing": "the box you type in; the app's own prompt field is the lesson",
     # Smart memory (2026-12-13): five Settings switches, each with its own
     # detail line, and the tidy questions explain themselves when they appear;
@@ -531,6 +535,10 @@ LESSON_UNCOVERED = {}
 #: the reason is empty. Closing a gap is therefore two edits in one commit: the
 #: lesson step, then the deletion of its line here.
 TEACHING_GAP = {
+    "chat-fullness": (
+        "records",
+        "teaches chat history, approvals, forgetting and the audit log; how "
+        "full a chat is, and starting fresh with a summary, is in no step"),
     "talk-to-type": (
         "how-it-talks",
         "teaches personality, voice, interrupting, the voice print and the "

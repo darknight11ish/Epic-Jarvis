@@ -93,12 +93,38 @@ def connect(path, timeout: float = 30) -> sqlite3.Connection:
         import jarvis_sealed_db as _sealed
     except Exception:                                      # noqa: BLE001 - optional
         _sealed = None
-    if _sealed is not None and _sealed.is_locked(path):
-        conn = _sealed.locked_connect(path, timeout=timeout)
-    else:
+    conn = _sealed.locked_connect(path, timeout=timeout) if _sealed is not None else None
+    if conn is None:
         conn = sqlite3.connect(path, timeout=timeout, factory=_ClosingConnection)
     apply_pragmas(conn)
     return conn
+
+
+def _open_locked(path, **kwargs):
+    """The keyed connection when `path` is a LOCKED file, else None.
+
+    `ensure_schema` and `session` ask here first (2026-12-22). They used to call
+    `sqlite3.connect` straight, so once the owner locked Habits, Mood notes,
+    Receipts or Corrections and the PC restarted, the first read failed with
+    "file is not a database" - the schema step runs once per process, which is
+    why locking looked fine until the next start.
+
+    Two limits, because a DAMAGED file looks exactly like a locked one (neither
+    starts with SQLite's header). Only a file that can be locked at all is asked
+    about, so a damaged calendar is still called damaged. And a locked file that
+    cannot be opened raises sqlite3's own error with the plain-words reason: it
+    is the class every store here already turns into a proper answer.
+    """
+    try:
+        import jarvis_sealed_db as _sealed
+    except Exception:                                      # noqa: BLE001 - optional
+        return None
+    if not _sealed.can_be_locked(path):
+        return None
+    try:
+        return _sealed.locked_connect(path, **kwargs)
+    except _sealed.Locked as exc:
+        raise sqlite3.DatabaseError(str(exc)) from exc
 
 
 # --------------------------------------------------------------------------
@@ -225,7 +251,11 @@ def ensure_schema(path, run) -> bool:
     with _INIT_LOCK:
         if key in _INITIALIZED_DB_PATHS:
             return False
-        conn = sqlite3.connect(os.fspath(path), timeout=30)
+        # A locked file's connection DOES close at the end of a `with c:`, so a
+        # callback for a lockable store must not use that block (none does).
+        conn = _open_locked(path, timeout=30)
+        if conn is None:
+            conn = sqlite3.connect(os.fspath(path), timeout=30)
         apply_pragmas(conn)
         try:
             run(conn)
@@ -315,7 +345,9 @@ def session(path, *, timeout: float = 30, isolation_level=_UNSET):
         kwargs = {"timeout": timeout}
         if isolation_level is not _UNSET:
             kwargs["isolation_level"] = isolation_level
-        conn = sqlite3.connect(os.fspath(path), **kwargs)
+        conn = _open_locked(path, **kwargs)
+        if conn is None:
+            conn = sqlite3.connect(os.fspath(path), **kwargs)
         apply_pragmas(conn)
         entry = [conn, 0]
         table[key] = entry

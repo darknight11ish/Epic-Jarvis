@@ -161,6 +161,14 @@ PHONE_LACKS = {
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
         "must_contain": '"voicestudio",',
     },
+    "settings.hands-off": {
+        "name": "Hands off, you take over",
+        "why": ("Hands off listens to the PC's own mouse and keyboard while Atlas clicks and "
+                "types in another program on the PC's own screen; the phone has no such job to "
+                "take over, and changes the switch by asking (ARCHITECTURE section 8)."),
+        "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
+        "must_contain": '"hands-off",',
+    },
     "settings.first-run": {
         "name": "Set up Atlas",
         "why": ("The first-run card is the page a new owner meets on the PC; the phone's first "
@@ -333,6 +341,14 @@ PHONE_LACKS = {
                 "(docs/ARCHITECTURE.md section 8, JARVIS-API section 204, Q4 2026-11-08)."),
         "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
         "must_contain": '"wifi-reconnect",',
+    },
+    "settings.show-where": {
+        "name": "Show me where to click",
+        "why": ("The outline is drawn on the PC's own screen, round a button in a program on "
+                "that PC, so the switch's card is the PC's only. The phone turns it on or off "
+                "by asking (2026-12-13, jarvis_show_where.py)."),
+        "where": "jarvis-client/app/src/main/java/com/jarvis/client/ui/OpenPlace.kt",
+        "must_contain": '"show-where",',
     },
 }
 

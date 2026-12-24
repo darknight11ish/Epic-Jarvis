@@ -19,7 +19,8 @@
      calendar or the two privacy switches change. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_initial"
-    android:previewLayout="@layout/widget_initial"
+    android:previewLayout="@layout/widget_preview_calendar"
+    android:previewImage="@drawable/widget_preview_calendar"
     android:description="@string/widget_calendar_desc"
     android:minWidth="250dp"
     android:minHeight="110dp"

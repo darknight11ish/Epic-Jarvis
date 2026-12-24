@@ -2782,6 +2782,8 @@ def _deploy_show(script: str):
     blobs = dict(NEW)
     blobs.update(_DEPLOY_BESIDE)
     blobs["other.patch"] = _DEPLOY_SHIFTED.encode()
+    # The desktop's Cargo.lock is a deploy row since 2026-12-20 (rust-crates.lock).
+    blobs["rust-crates.lock"] = b"# fixture cargo lock\n"
 
     def show(repo, ref, path):
         if path == "scripts/apply-patches.ps1":
@@ -4930,6 +4932,59 @@ def t_the_four_bounded_proof_phase_names_are_frozen():
           == "PROOF: Step 2/4 - instant API answers - 1 of 1",
           U.PROOF_STEP_SHAPE.format(step=2, steps=len(names), phase=names[1],
                                     done=1, total=1))
+
+
+def t_the_card_helper_s_own_child_passes_its_lock_and_nobody_else_does():
+    """The card update of 2026-12-16 refused itself: the helper held the lock and
+    its own child (helper -> PowerShell -> this tool) was told to wait for it."""
+    root = _make_root()
+    lock = root / "update-in-progress.lock"
+    child = ("import os, sys; sys.path.insert(0, sys.argv[1]); "
+             "import update_backend as U\n"
+             "try:\n"
+             "    got = U.acquire_lock('responsive', path=sys.argv[2])\n"
+             "    print('passed', got['ok'], got.get('inherited'))\n"
+             "except U.UpdateRefused:\n"
+             "    print('refused')\n")
+    # A middle process, as PowerShell is between the helper and this tool.
+    middle = ("import subprocess, sys\n"
+              "sys.exit(subprocess.call([sys.executable, '-c', sys.argv[1], "
+              "sys.argv[2], sys.argv[3]]))\n")
+
+    def run(env_value):
+        env = dict(os.environ)
+        env.pop(U.LOCK_BYPASS_ENV, None)
+        if env_value:
+            env[U.LOCK_BYPASS_ENV] = env_value
+        done = subprocess.run(
+            [sys.executable, "-c", middle, child, str(REPO / "tools"), str(lock)],
+            env=env, capture_output=True, text=True, timeout=60)
+        return (done.stdout + done.stderr).strip()
+
+    held = {"pid": os.getpid(), "started_at": time.time(),
+            "updated_at": time.time(), "pace": "phone"}
+    _write_lock_file(lock, **held)
+    said = run("1")
+    check("helper holds the lock, its grandchild runs under it",
+          said == "passed False True", said)
+    check("... and the helper's lock is left exactly as it was",
+          U.read_lock(lock).get("pid") == os.getpid(), U.read_lock(lock))
+    said = run("")
+    check("... without the variable it is still refused", said == "refused", said)
+
+    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        _write_lock_file(lock, **dict(held, pid=other.pid))
+        said = run("1")
+        check("an UNRELATED live holder refuses, whatever the variable says",
+              said == "refused", said)
+    finally:
+        other.kill()
+        other.wait()
+
+    check("a loop or an unknown parent is never an ancestor",
+          not U.is_ancestor(9, 1, parents={1: 2, 2: 1})
+          and not U.is_ancestor(9, 1, parents={}))
 
 
 if __name__ == "__main__":

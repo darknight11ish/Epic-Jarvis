@@ -30,6 +30,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIX = JSON.parse(fs.readFileSync(path.join(HERE, "fixtures", "animal-cases.json"), "utf8"));
 const A = await import("../src/animal-shared.js");
 const T = await import("../src/face-tuning.js");
+const SRC = path.join(HERE, "..", "src");
 
 const fails = [];
 const check = async (name, fn) => {
@@ -51,12 +52,36 @@ await check("the words around them are the PC's", () => {
   assert.equal(A.WORDS.missing, FIX.missing);
 });
 
-await check("the owner's defaults: nods, focus buddy, acks, petting and cute moments on; Still and seasonal off", () => {
-  assert.deepEqual({ ...A.DEFAULTS }, { still: false, nods: true, focus_buddy: true, acks: true, petting: true, cute_moments: true, seasonal: false });
+await check("the owner's defaults: nods, focus buddy, acks, petting and cute moments on, seasonal since 2026-12-24; Still off", () => {
+  assert.deepEqual({ ...A.DEFAULTS }, { still: false, nods: true, focus_buddy: true, acks: true, petting: true, cute_moments: true, sleepy: true, seasonal: true, dozing: false });
+});
+
+await check("dozing is the PC's to say: read, never a switch, and only a resting face dozes", () => {
+  assert.equal(A.SWITCHES.some((s) => s.id === "dozing"), false, "dozing became a switch");
+  assert.equal(A.normaliseAnimal({ dozing: true }).dozing, true);
+  assert.equal(A.normaliseAnimal({ dozing: "yes" }).dozing, false, "a non-boolean counted");
+  assert.equal(A.normaliseAnimal({}).dozing, false);
+  assert.equal(A.dozeState("idle", { dozing: true }), "standby");
+  assert.equal(A.dozeState("idle", { dozing: false }), "idle");
+  for (const st of ["listening", "thinking", "speaking", "approval", "error", "banked"]) {
+    assert.equal(A.dozeState(st, { dozing: true }), st, `${st} dozed`);
+  }
+  assert.equal(A.dozeState("idle", null), "idle");
+});
+
+await check("every face frame dozes by the same rule, after lip sync and never in a focus session", () => {
+  const page = fs.readFileSync(path.join(HERE, "..", "src", "faces.html"), "utf8");
+  assert.match(page, /const FACE_ANIMAL = \{[^}]*dozing: false \};/, "the face frame does not read dozing");
+  assert.match(page, /return state === "idle" && FACE_ANIMAL\.dozing && !LIVE_FOCUS \? "standby" : state;/,
+    "the face frame's doze rule is not animal-shared.js dozeState's");
+  // restShown is dozeShown plus the nap of a face left hanging out on screen.
+  assert.match(page, /function restShown\(state\)\{\s*const s = dozeShown\(state\);/, "the resting rule no longer dozes");
+  assert.equal((page.match(/restShown\(lipState\(LIVE_STATE\)\)/g) || []).length, 2,
+    "both places the drawn state is worked out must doze it (the rate and the frame)");
 });
 
 await check("stepTuning makes the PC's change for every face_tuning value, from every start", () => {
-  assert.deepEqual(A.DEVICE_CHANGES, FIX.device_changes);
+  assert.deepEqual(A.DEVICE_CHANGES.filter((c) => c !== "sharpness:ultra"), FIX.device_changes);
   for (const c of FIX.steps) {
     const got = A.stepTuning({ ...c.from, speed: 0.5 }, c.change);
     const three = { quality: got.tuning.quality, frameRate: got.tuning.frameRate, autoAdjust: got.tuning.autoAdjust };
@@ -68,9 +93,49 @@ await check("stepTuning makes the PC's change for every face_tuning value, from 
   assert.equal(A.stepTuning({}, "sparkles").changed, false, "an unknown change changed something");
 });
 
+await check("stepLook makes the PC's size and speed change for each app's ladder", () => {
+  assert.deepEqual(A.LOOK_CHANGES, FIX.look_changes);
+  assert.deepEqual(A.LOOK_SPEEDS, FIX.speeds);
+  assert.deepEqual(A.DESKTOP_SIZES, FIX.sizes.desktop.ladder);
+  assert.equal(A.DESKTOP_SIZE_DEFAULT, FIX.sizes.desktop.default);
+  assert.deepEqual(A.LOOK_SPEEDS.map(([sp]) => sp), T.SPEEDS, "the speeds are face-tuning.js's");
+  for (const c of FIX.look_steps) {
+    const ladder = FIX.sizes[c.app];
+    const got = A.stepLook(c.from, c.change, ladder.ladder, ladder.default);
+    assert.deepEqual(got.look, c.look, `${c.app} ${JSON.stringify(c.from)} + ${c.change}`);
+    assert.equal(got.changed, c.changed, `${c.change} changed`);
+    assert.equal(got.line, c.line, `${c.change} line`);
+  }
+  assert.equal(A.stepLook({}, "sharper").changed, false, "a sharpness change moved the size or speed");
+});
+
+await check("the HUD's sizes are hud-presets.js's, and every surface handles a look change", () => {
+  const presets = fs.readFileSync(path.join(SRC, "hud-presets.js"), "utf8");
+  assert.match(presets, /const FACE_SIZES = \["small", "medium", "large"\];/);
+  const hud = fs.readFileSync(path.join(SRC, "jarvis_hud.html"), "utf8");
+  assert.ok(hud.includes("a.LOOK_CHANGES.includes(change)"), "the HUD ignores size and speed by asking");
+  assert.ok(hud.includes('e.key === "jarvis.face.size"'), "the HUD does not follow a size changed elsewhere");
+  const main = fs.readFileSync(path.join(SRC, "main.js"), "utf8");
+  assert.ok(main.includes("LOOK_CHANGES.includes(change)"), "the Atlas bar ignores size and speed by asking");
+});
+
 await check("the sharpness and frame-rate words are face-tuning.js's", () => {
-  assert.deepEqual(FIX.view.device.sharpness, T.QUALITIES.map(({ id, label }) => ({ id, label })));
+  // Ultra is this computer's alone, picked here or asked for by its name: the PC's list, which the phone shares, stops at Maximum.
+  assert.deepEqual(FIX.view.device.sharpness, T.QUALITIES.filter((q) => q.id !== "ultra").map(({ id, label }) => ({ id, label })));
+  assert.equal(T.QUALITIES.at(-1).id, "ultra");
   assert.deepEqual(FIX.view.device.frame_rates, T.FRAME_RATES.map(({ id, label }) => ({ id, label })));
+});
+
+await check("Ultra is never stepped up to, and stepping down from it goes to Maximum", () => {
+  const at = (quality, autoAdjust = false) => ({ quality, frameRate: "60", autoAdjust });
+  assert.equal(A.stepTuning(at("max"), "sharper").tuning.quality, "max");
+  assert.equal(A.stepTuning(at("max"), "sharper").changed, false);
+  assert.equal(A.stepTuning(at("ultra"), "softer").tuning.quality, "max");
+  assert.equal(A.stepTuning(at("ultra"), "sharper").changed, false);
+  assert.equal(A.stepTuning(at("ultra"), "smoother").tuning.quality, "ultra", "a frame rate asked for keeps it");
+  assert.ok(A.DEVICE_CHANGES.includes("sharpness:ultra"), "\"use ultra\" is a change the PC may send");
+  const s = A.stepTuning(at("high", true), "sharpness:ultra");
+  assert.deepEqual([s.tuning.quality, s.tuning.autoAdjust, s.changed, s.line], ["ultra", false, true, "Sharpness on {device}: Ultra."]);
 });
 
 await check("Still: the PC's value, and an old 'on' until it has moved", () => {
@@ -143,10 +208,10 @@ if (!K) {
     const page = await K.open(browser, base, "settings.html", { link: { stale: true } }, { width: 820, height: 1400 });
     await page.waitForSelector("#animal-seasonal", { timeout: 15000 });
     const stale = await page.evaluate(() => ({
-      seasonalOn: document.getElementById("animal-seasonal").disabled,
+      stillOn: document.getElementById("animal-still").disabled,
       nodsOff: document.getElementById("animal-nods").disabled,
     }));
-    assert.equal(stale.seasonalOn, true, "turning seasonal ON was allowed on a stale link");
+    assert.equal(stale.stillOn, true, "turning Still ON was allowed on a stale link");
     assert.equal(stale.nodsOff, false, "turning nods OFF was held on a stale link");
     await page.locator("#animal-nods").uncheck();
     await page.waitForFunction(() => /nods/.test(document.getElementById("animal-status").textContent));

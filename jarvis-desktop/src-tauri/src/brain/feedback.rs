@@ -7,9 +7,12 @@
 //! * `wrong` - the fact is not true (the PC retires it, history kept);
 //! * `not_relevant` - not for a question like this one (`question` says which);
 //! * `quiet` - don't bring it up unless the question says a word of it
-//!   (`on` turns it on or off).
+//!   (`on` turns it on or off);
+//! * `undo_correction` - put back the fact this one corrected at once (the
+//!   owner's "act, then show me", 2026-12-22).
 //!
-//! No approval card: each tap can only make Atlas say LESS. Held while the
+//! No approval card: each tap can only make Atlas say LESS, or go back to what
+//! it knew before. Held while the
 //! event stream is stale (rule 4), like every memory write in this window,
 //! and one fact per call - there is no list form.
 //!
@@ -82,6 +85,7 @@ pub(crate) fn feedback_body(
             Some(serde_json::json!({ "id": id, "kind": "not_relevant", "question": q }))
         }
         "quiet" => Some(serde_json::json!({ "id": id, "kind": "quiet", "on": on.unwrap_or(true) })),
+        "undo_correction" => Some(serde_json::json!({ "id": id, "kind": "undo_correction" })),
         _ => None,
     }
 }
@@ -159,6 +163,10 @@ mod tests {
         assert_eq!(
             feedback_body(7, "quiet", None, None),
             Some(serde_json::json!({ "id": 7, "kind": "quiet", "on": true }))
+        );
+        assert_eq!(
+            feedback_body(7, "undo_correction", Some("ignored"), Some(true)),
+            Some(serde_json::json!({ "id": 7, "kind": "undo_correction" }))
         );
         assert_eq!(feedback_body(7, "erase", None, None), None);
     }

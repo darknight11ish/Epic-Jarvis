@@ -136,12 +136,9 @@ export const STANDBY_DEFAULT_END = "07:00";
  */
 export const TELLME_TITLE = "Tell me when";
 export const TELLME_HINT =
-  "Say or type \"tell me when an email from Alex arrives\", \"tell me when the washing " +
-  "machine finishes\", \"tell me when a search for Kokoro voices shows something new\", " +
-  "\"tell me when the price on https://example.com/kettle drops below 25\" or \"tell me when " +
-  "CI fails on owner/repo\" - add \"urgently\" to make it ring until you look. Setting one up " +
-  "asks once with an approval card; when it happens, Atlas only tells you. If a watch stops " +
-  "working, Atlas tells you once.";
+  "Say \"tell me when an email from Alex arrives\" or \"tell me when the price on " +
+  "https://example.com/kettle drops below 25\". Add \"urgently\" to make it ring " +
+  "until you look. It asks once with an approval card, then only tells you.";
 export const TELLME_LOCK_SCREEN = "Atlas: something you asked to be told about happened.";
 /**
  * A "tell me when" that cannot look (2026-09-28): the PC says `"state":
@@ -223,6 +220,9 @@ export const KIND_TAGS = Object.freeze({
   // A scheduled AI job (backend jarvis_ai_jobs.KIND, 2026-12-12): the row's
   // title is the owner's own request, so the tag only says what it is.
   ai_job: "AI job",
+  // A scheduled mode (backend jarvis_scheduled_modes.KIND): the row's title is
+  // the steps in the owner's own words.
+  mode: "scheduled mode",
 });
 
 /** A snoozed copy's tag ends with this ("alarm, snoozed"). */

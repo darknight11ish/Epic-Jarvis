@@ -1,0 +1,1 @@
+- **2026-12-22 — Cloud asking: privacy first, and one tap to send:** the owner chose to do both fixes with privacy first, and "Keep one tap": nothing is sent to the cloud without the owner seeing the exact words and tapping. So an ask typed in a message is held and shown, the tap on that card sends it, and more families of private sentence are kept on the PC.

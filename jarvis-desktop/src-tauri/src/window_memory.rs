@@ -126,6 +126,69 @@ fn clamp_restored_size(window: &WebviewWindow) {
     }
 }
 
+/// The smallest inner size each remembered window's builder asks for. Only used
+/// to fit a window to a small screen ([`fit_to_area`]).
+fn builder_minimum(label: &str) -> Option<(f64, f64)> {
+    match label {
+        SETTINGS_LABEL => Some((520.0, 480.0)),
+        BRAIN_LABEL => Some((880.0, 600.0)),
+        FACES_LABEL => Some((900.0, 620.0)),
+        other => minimum_inner(other),
+    }
+}
+
+/// Room taken by a window's title bar and borders, in logical pixels.
+const FRAME: (f64, f64) = (16.0, 40.0);
+
+/// A window's inner size and minimum, both made to fit inside `area` (the room
+/// a screen has for a window's inside). A minimum larger than the screen -
+/// 960x640 on a 1080p screen zoomed to 200% - otherwise leaves the bottom of
+/// the window, and its buttons, off the screen where they cannot be reached.
+/// Returns `(size, minimum)`. Pure.
+pub fn fit_to_area(
+    size: (f64, f64),
+    minimum: (f64, f64),
+    area: (f64, f64),
+) -> ((f64, f64), (f64, f64)) {
+    let min = (minimum.0.min(area.0), minimum.1.min(area.1));
+    let fitted = (size.0.min(area.0).max(min.0), size.1.min(area.1).max(min.1));
+    (fitted, min)
+}
+
+/// Applies [`fit_to_area`] to a freshly restored window, for the screen it is
+/// on. A maximised window already fits. Never fails.
+fn fit_to_screen(window: &WebviewWindow) {
+    let Some(minimum) = builder_minimum(window.label()) else {
+        return;
+    };
+    if window.is_maximized().unwrap_or(false) {
+        return;
+    }
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten());
+    let (Some(monitor), Ok(size)) = (monitor, window.inner_size()) else {
+        return;
+    };
+    let scale = monitor.scale_factor();
+    let work = monitor.work_area().size.to_logical::<f64>(scale);
+    let area = (work.width - FRAME.0, work.height - FRAME.1);
+    let now = size.to_logical::<f64>(scale);
+    let (fitted, min) = fit_to_area((now.width, now.height), minimum, area);
+    if min != minimum {
+        let _ = window.set_min_size(Some(LogicalSize::new(min.0, min.1)));
+    }
+    if fitted != (now.width, now.height)
+        && window
+            .set_size(LogicalSize::new(fitted.0, fitted.1))
+            .is_ok()
+    {
+        let _ = window.center();
+    }
+}
+
 /// How much of a title bar must be on a monitor for the window to be
 /// grabbable, in physical pixels: enough to put the mouse on and drag.
 const GRAB_WIDTH: i32 = 120;
@@ -203,6 +266,7 @@ pub fn restore(window: &WebviewWindow, shown: bool) {
         return;
     }
     clamp_restored_size(window);
+    fit_to_screen(window);
     keep_on_screen(window);
     if !shown && was_maximised(window) {
         if let Some(pending) = window.try_state::<PendingMaximize>() {
@@ -376,6 +440,21 @@ fn monitor_rect(m: &tauri::Monitor) -> Rect {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_window_larger_than_the_screen_is_made_to_fit() {
+        // 1080p at 200% zoom: about 944x460 of room.
+        let (size, min) = fit_to_area((1280.0, 820.0), (960.0, 640.0), (944.0, 460.0));
+        assert_eq!(size, (944.0, 460.0));
+        assert_eq!(min, (944.0, 460.0));
+    }
+
+    #[test]
+    fn a_window_that_fits_is_left_alone() {
+        let (size, min) = fit_to_area((1280.0, 820.0), (960.0, 640.0), (1904.0, 1000.0));
+        assert_eq!(size, (1280.0, 820.0));
+        assert_eq!(min, (960.0, 640.0));
+    }
 
     const SCREEN: Rect = Rect {
         x: 0,

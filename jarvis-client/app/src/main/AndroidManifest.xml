@@ -205,6 +205,29 @@
          open the app. BOOT_COMPLETED is itself an explicit FGS start exemption. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- APPLE-WATCH-BRIDGE (start: permissions). Writing health records into
+         Health Connect, for docs/APPLE-WATCH-BRIDGE.md. WRITE only: Atlas reads
+         nobody's health records. Declaring them grants nothing; Android asks
+         the owner only when he turns that switch on. -->
+    <uses-permission android:name="android.permission.health.WRITE_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.WRITE_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.WRITE_STEPS" />
+    <uses-permission android:name="android.permission.health.WRITE_DISTANCE" />
+    <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.WRITE_FLOORS_CLIMBED" />
+    <uses-permission android:name="android.permission.health.WRITE_OXYGEN_SATURATION" />
+    <uses-permission android:name="android.permission.health.WRITE_RESPIRATORY_RATE" />
+    <uses-permission android:name="android.permission.health.WRITE_SLEEP" />
+    <!-- APPLE-WATCH-BRIDGE (end: permissions) -->
+    <!-- Place reminders (2026-12-12; service/PlaceAlerts.kt). Asked only when
+         the owner saves the first one, never at launch. FINE to know the spot
+         to save; BACKGROUND ("Allow all the time") so Android can notice the
+         place while Atlas is closed, asked from its own button with the reason
+         beside it. The spot never leaves the phone. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
     <!-- Android 14+'s back-swipe preview. NavBackHandler already goes
          through Compose's own BackHandler, which supports predictive back
          the moment the platform is told this app wants it; without this
@@ -338,6 +361,42 @@
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+
+        </activity>
+
+        <!-- A Bluetooth headset's "voice command" press (owner, 2026-12-22).
+             Any app can send this, so it starts the microphone only when the
+             owner turned on the switch and voice/HeadsetStart.kt's conditions
+             hold. Unlocked, it only hands the press to MainActivity. Locked,
+             it may show one line over the lock screen while Live starts - its
+             own small screen, so no part of the app is ever shown there. -->
+        <activity
+            android:name=".HeadsetActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Black.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- "Ask Atlas" in the menu that appears when text is selected in
+             another app (owner, 2026-12-22). It only hands the words to the
+             normal share path below: held in the composer, outside text,
+             sent only when the owner taps Send. No permission, no window. -->
+        <activity
+            android:name=".assistant.AskAtlasActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/ask_atlas_selection"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <!-- "Talk about this in Live" (the Atlas Live extras, 2026-09-28):
@@ -357,6 +416,24 @@
             android:label="@string/share_to_live_label">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- "Rewrite with Atlas" (2026-12-12; net/RewriteText.kt): an entry in
+             every app's text-selection menu. The same MainActivity (an alias),
+             which holds the selected words as a Shared text chip with a
+             suggested question in the box. A selection is outside text like any
+             share: nothing is sent until the owner taps Send, it is tagged
+             "shared" and never learned from. No permission is needed. -->
+        <activity-alias
+            android:name=".RewriteWithAtlas"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:label="@string/rewrite_with_atlas_label">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
@@ -522,6 +599,29 @@
              system delivers to an app's own receivers regardless. Exporting it only
              ever let OTHER apps address this receiver directly, and all they could
              make it do is start the link - low impact, but free to close. -->
+        <!-- Place reminders (2026-12-12): Android's own proximity alert reaches
+             this through a PendingIntent the app made itself, so it needs no
+             export and no other app can address it. -->
+        <receiver
+            android:name=".service.PlaceAlertReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <!-- Unknown callers (2026-12-12): Android binds this only after the
+             owner gave Atlas the "Caller ID and spam" role on Android's own
+             screen, and then only for numbers not in the owner's contacts.
+             Exported because the system binds it, and guarded by the system's
+             own BIND_SCREENING_SERVICE permission, so no other app can. It
+             never answers, rejects or records a call. -->
+        <service
+            android:name=".service.AtlasCallScreener"
+            android:permission="android.permission.BIND_SCREENING_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".service.BootReceiver"
             android:enabled="true"
@@ -693,7 +793,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_board_info" />
+                android:resource="@xml/widget_board_info_2" />
         </receiver>
         <receiver
             android:name=".widget.JarvisBoardWidgetThreeReceiver"
@@ -704,7 +804,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_board_info" />
+                android:resource="@xml/widget_board_info_3" />
         </receiver>
         <receiver
             android:name=".widget.JarvisBoardWidgetFourReceiver"
@@ -715,7 +815,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_board_info" />
+                android:resource="@xml/widget_board_info_4" />
         </receiver>
         <receiver
             android:name=".widget.JarvisBoardWidgetFiveReceiver"
@@ -726,7 +826,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_board_info" />
+                android:resource="@xml/widget_board_info_5" />
         </receiver>
         <receiver
             android:name=".widget.JarvisBoardWidgetSixReceiver"
@@ -737,7 +837,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_board_info" />
+                android:resource="@xml/widget_board_info_6" />
         </receiver>
 
         <!-- "Atlas Calendar" (2026-10-29; widget/CalendarWidget.kt): today's
@@ -831,5 +931,42 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/send_file_paths" />
         </provider>
+
+        <!-- APPLE-WATCH-BRIDGE (start: components). -->
+        <!-- Holds port 8484 open for the iPhone's uploads, only while the
+             owner's own switch is on (off by default). -->
+        <service
+            android:name=".watch.WatchReceiverService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Receives health readings the owner's own iPhone sends over his private network, while his switch is on." />
+        </service>
+        <!-- Brings the receiver back after a restart, only if the switch is on. -->
+        <receiver
+            android:name=".watch.WatchBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name=".watch.WatchPrivacyActivity"
+            android:exported="false" />
+        <!-- Health Connect will not show its permission screen unless the app
+             has this page. Only Android itself can open it (the permission). -->
+        <activity-alias
+            android:name=".watch.WatchPrivacyAlias"
+            android:exported="true"
+            android:targetActivity=".watch.WatchPrivacyActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+        <!-- APPLE-WATCH-BRIDGE (end: components) -->
     </application>
 </manifest>

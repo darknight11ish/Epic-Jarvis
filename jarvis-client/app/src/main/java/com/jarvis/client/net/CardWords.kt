@@ -17,7 +17,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * title (backend/jarvis_card_words.py, served as each row's `notice.title`)
  * and every screen shows the same layout:
  *
- *     Needs your OK                     <- [KICKER]
+ *     Needs your yes                    <- [KICKER]
  *     Atlas wants to search the web    <- the title
  *     ...the rest of the card...
  *     [Deny]  [Approve]                 <- Deny left, Approve right ([BUTTONS])
@@ -32,7 +32,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 object CardWords {
     /** The small label above every card's title. */
-    const val KICKER = "Needs your OK"
+    const val KICKER = "Needs your yes"
 
     /** The two buttons, left to right, on every screen. */
     val BUTTONS = listOf("Deny", "Approve")

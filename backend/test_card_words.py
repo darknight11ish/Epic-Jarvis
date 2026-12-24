@@ -206,7 +206,7 @@ def t_the_spoken_lines_never_invite_a_spoken_yes():
     check("and no longer says 'until you say yes'",
           "until you say yes" not in _read("jarvis_quick.py"))
     check("the label and the button order",
-          W.KICKER == "Needs your OK" and W.BUTTONS == ("Deny", "Approve"))
+          W.KICKER == "Needs your yes" and W.BUTTONS == ("Deny", "Approve"))
 
 
 def t_the_file_both_apps_read_is_current():

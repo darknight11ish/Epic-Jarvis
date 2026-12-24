@@ -95,6 +95,31 @@ await check("every face and pattern in the spec has a card or a chip", async () 
   assert.deepEqual(got.patterns, spec.patterns.map((p) => p.id));
 });
 
+await check("a put-away face waits behind More faces, one press away", async () => {
+  // The owner's pick of 2026-12-12 ("fewer look-alike faces"): the faces the
+  // spec puts away keep their card, hidden until More faces is pressed.
+  const spec = JSON.parse(read("src/jarvis-visual-spec.json"));
+  const away = spec.faces.filter((f) => f.archived === true).map((f) => f.id);
+  assert.ok(away.length > 0, "the spec puts no face away, so this checks nothing");
+  const page = await open();
+  await page.waitForTimeout(1500);
+  const hiddenIds = () => page.evaluate(() => [...document.querySelectorAll("#grid .card")]
+    .filter((c) => c.hidden).map((c) => c.dataset.face));
+  const before = await hiddenIds();
+  const words = await page.locator("#more-faces").innerText();
+  await page.click("#more-faces");
+  const shown = await hiddenIds();
+  const pressed = await page.locator("#more-faces").getAttribute("aria-pressed");
+  await page.click("#more-faces");
+  const again = await hiddenIds();
+  await page.close();
+  assert.deepEqual(before.sort(), away.slice().sort(), "the hidden cards are not the put-away faces");
+  assert.equal(words, `Show ${away.length} more faces`);
+  assert.deepEqual(shown, [], "More faces left a card hidden");
+  assert.equal(pressed, "true");
+  assert.deepEqual(again.sort(), away.slice().sort(), "a second press did not put them away again");
+});
+
 /* ── The two defects it arrived with ─────────────────────────────────────── */
 
 await check("the page declares its encoding", async () => {
@@ -114,7 +139,8 @@ await check("nothing is fetched from the network", async () => {
   // stylesheet, so in the app it would have silently fallen back to system
   // fonts — the same bug already recorded for the HUD as entry 8.
   const html = read("src/faces.html");
-  assert.ok(!/https?:\/\//.test(html.replace(/<!--[\s\S]*?-->/g, "")),
+  // The SVG namespace is a name, not an address: nothing is fetched from it.
+  assert.ok(!/https?:\/\//.test(html.replace(/<!--[\s\S]*?-->/g, "").replace(/http:\/\/www\.w3\.org\/2000\/svg/g, "")),
     "the page still references a remote URL");
   assert.match(html, /fonts\/fonts\.css/, "it does not use the bundled fonts");
 });
@@ -140,6 +166,9 @@ await check("the faces are painted once they are on screen", async () => {
   const page = await open();
   await page.waitForFunction((n) => document.querySelectorAll("#grid canvas").length >= n,
     faces, { timeout: 30000 });
+  // The put-away faces (faces[].archived) wait behind "More faces": show them,
+  // so every card is scrolled past and checked.
+  await page.click("#more-faces");
   const got = await page.evaluate(async () => {
     const canvases = [...document.querySelectorAll("#grid canvas")];
     const seen = new Set();

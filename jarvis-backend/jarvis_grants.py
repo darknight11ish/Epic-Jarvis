@@ -1,11 +1,9 @@
 """jarvis_grants.py - the engine behind one plan card per job, and trusted mode.
 
-STATUS: THE ENGINE ONLY. Nothing imports this module yet and no call site reads
-it. The card, the chat sentences, the gate's one call and both apps' bar are a
-later pull request; this one exists so the rules below can be proved on their
-own, before anything can lean on them. The design it implements is
-`docs/PLAN-CARD-AND-TRUSTED-MODE.md` (PR #1303), the owner's decisions of
-2026-11-15 and 2026-11-16.
+STATUS: WIRED (2026-12-23). `jarvis_trusted.py` connects these rules to a real
+turn: the plan card, the chat sentences and the apps' bar. The design it
+implements is `docs/PLAN-CARD-AND-TRUSTED-MODE.md` (PR #1303), the owner's
+decisions of 2026-11-15 and 2026-11-16.
 
 THE TWO MODES, IN ONE BREATH EACH
   1. One plan card per job. The owner answers ONE card that names every write a
@@ -14,13 +12,13 @@ THE TWO MODES, IN ONE BREATH EACH
      data. A write the card did not name, or one whose target has moved, does
      not run: it raises a new card. A divergence voids the rest of the plan.
   2. Trusted mode. One card opens a window of at most sixty minutes during
-     which GitHub writes from a closed eleven-action allowlist run without a
+     which GitHub writes from a closed ten-action allowlist run without a
      card each. It is capped per action, dies on restart, expires on its own,
      is voided the moment the event stream goes stale, and never covers email,
      files, credentials or spending.
 
 THE NINE INVARIANTS, EACH ENFORCED IN CODE
-  1. GitHub only, from `TRUSTED_ALLOWLIST` - exactly eleven action names. Any
+  1. GitHub only, from `TRUSTED_ALLOWLIST` - exactly ten action names. Any
      other action is a card, even inside an open window; email, files,
      credentials and spending included.
   2. The nine standing banned verbs are refused before any grant is looked at,
@@ -256,7 +254,7 @@ GRANT_STORE_MAX = 200
 
 #: THE OWNER'S CAP, AND WHAT IT COUNTS. 20 USES PER ACTION PER SESSION, hard
 #: ceiling 30, and a caller asking for more is clamped - never honoured. It is
-#: a count of *uses*, not of action names: with an eleven-name allowlist a cap
+#: a count of *uses*, not of action names: with a ten-name allowlist a cap
 #: of 20 names could never be reached, so the per-use reading is the only one
 #: in which the number means anything. This constant is the DEFAULT and the
 #: engine's fallback; the owner changes the default through the setting below,
@@ -275,7 +273,7 @@ MAX_TRUSTED_ACTIONS_CEILING = 30
 SETTING_KEY = "trusted_actions"
 
 #: The exact GitHub write surface trusted mode may cover, in the owner's own
-#: shapes: comment, open_issue, rerun_workflow, create_repo, merge_pr,
+#: shapes: comment, open_issue, rerun_workflow, merge_pr,
 #: fix_and_push, open_pr, issue_labels, edit_pr, pr_review (never an APPROVE),
 #: issue_state. `github_workflow` and the fix flow's local `github_fix_write`
 #: are deliberately outside it - see GITHUB_WRITE_ACTIONS below.
@@ -284,7 +282,6 @@ TRUSTED_ALLOWLIST = frozenset(
         "github_comment",
         "github_open_issue",
         "github_rerun_workflow",
-        "github_create_repo",
         "github_merge_pr",
         "github_fix_and_push",
         "github_open_pr",
@@ -295,11 +292,18 @@ TRUSTED_ALLOWLIST = frozenset(
     }
 )
 
-#: Every GitHub write a PLAN may name: the eleven above plus the two that are
+#: Writes no window may ever cover, a plan or a trusted hour alike: each one
+#: raises its own card (the owner's decision, 2026-12-23, on creating
+#: repositories).
+ALWAYS_OWN_CARD = frozenset({"github_create_repo"})
+
+#: Every GitHub write the engine knows: the ten above, the one in
+#: ALWAYS_OWN_CARD, and the two that are
 #: real actions but outside the trusted window - `github_workflow` (cancel or
 #: re-run failed jobs) and `github_fix_write` (the fix flow's local write, which
 #: the design keeps carded while prepare and push are covered).
-GITHUB_WRITE_ACTIONS = TRUSTED_ALLOWLIST | {"github_workflow", "github_fix_write"}
+GITHUB_WRITE_ACTIONS = (TRUSTED_ALLOWLIST | ALWAYS_OWN_CARD
+                        | {"github_workflow", "github_fix_write"})
 
 #: The six card-free reads share the gate's one read action; a read changes
 #: nothing, so it needs no grant and is allowed on a stale stream's behalf only
@@ -402,8 +406,10 @@ _SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 #: leaves out what it changes is a blank cheque.
 _PLAN_REQUIRED: dict[str, tuple[str, ...]] = {
     "github_merge_pr": ("number", "head"),
-    "github_fix_and_push": ("branch",),
-    "github_fix_write": ("number", "file"),
+    # A pull request is named by its number, a new branch by its name, and one
+    # of the two is required (checked in `_target_for`).
+    "github_fix_and_push": (),
+    "github_fix_write": ("file",),
     "github_comment": ("number",),
     "github_open_issue": (),
     "github_rerun_workflow": ("number",),
@@ -422,7 +428,8 @@ _REQUIRED_REQUEST: dict[str, tuple[str, ...]] = {
     # The prepare stage of the fix flow names the pull request; the push stage
     # names the branch. `_target_for` accepts either and refuses neither.
     "github_fix_and_push": (),
-    "github_fix_write": ("number", "file"),
+    # A new branch's copy has no pull request number: see `_target_for`.
+    "github_fix_write": ("file",),
     "github_comment": ("number",),
     "github_open_issue": (),
     "github_rerun_workflow": ("number",),
@@ -932,7 +939,7 @@ class TrustedSession(Grant):
         unknown = self.allowed_writes - TRUSTED_ALLOWLIST
         if unknown:
             raise ValueError(
-                "trusted mode covers the eleven allowlisted GitHub writes only; "
+                "trusted mode covers the ten allowlisted GitHub writes only; "
                 f"it cannot name {', '.join(sorted(unknown))}"
             )
 
@@ -1445,7 +1452,7 @@ def _target_for(action: str, args: Mapping[str, Any]) -> Target | None:
             number=_number_from(args),
             branch=(
                 (_text(args.get("branch")) or _text(args.get("head_branch")) or None)
-                if action in _PUSH_ACTIONS
+                if action in _PUSH_ACTIONS or action == "github_fix_write"
                 else None
             ),
             file=_text(args.get("file")) or _text(args.get("path")) or None,
@@ -1458,7 +1465,7 @@ def _target_for(action: str, args: Mapping[str, Any]) -> Target | None:
             raise RequestError(
                 f"the request does not say {_FIELD_QUESTION.get(name, name)}"
             )
-    if action == "github_fix_and_push" and (
+    if action in ("github_fix_and_push", "github_fix_write") and (
         target.branch is None and target.number is None
     ):
         # Prepare names the pull request; push names the branch. One of the
@@ -1672,7 +1679,7 @@ def _trusted_decision(
             action,
             target,
             grant,
-            "Trusted mode covers only the eleven allowlisted GitHub writes; "
+            "Trusted mode covers only the ten allowlisted GitHub writes; "
             f"{action} is not one of them, so it needs its own card.",
             "The allowlist is the owner's exact ruling. A write outside it is "
             "carded even though it is a GitHub write, because trust named a "
@@ -1998,6 +2005,16 @@ def consult(
             "This is a read: it changes nothing, so it needs no grant.",
             "Reads are the one thing that cannot use a grant to change state; "
             "carding them would make Atlas slower without making it safer.",
+        )
+    if action in ALWAYS_OWN_CARD:
+        return _card(
+            action,
+            None,
+            grant,
+            "Creating a repository always raises its own card; no plan and no "
+            "trusted hour covers it.",
+            "The owner ruled that a new repository, which may be public, is "
+            "decided one at a time.",
         )
     try:
         target = _target_for(action, args)

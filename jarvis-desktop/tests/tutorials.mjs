@@ -176,9 +176,26 @@ check("the one number this page shows counts down, and is never a percentage", (
 
 check("a step writes back exactly what the route wants", () => {
   assert.deepEqual(T.progressBody(tutorial({ id: "intro" }), 2),
-    { id: "intro", state: "in_progress", step: 2 });
+    { id: "intro", state: "in_progress", step: 2, from: "pc" });
   assert.deepEqual(T.progressBody(tutorial({ id: "intro" }), 4, "done"),
-    { id: "intro", state: "done", step: 4 });
+    { id: "intro", state: "done", step: 4, from: "pc" });
+});
+
+check("the phone's part-read tutorials are offered here, at the same step", () => {
+  const cat = { tutorials: [
+    { id: "a", title: "Pairing", section: "phone", state: "in_progress", resume_at: 2, device: "phone", steps_total: 5 },
+    { id: "b", title: "Memory", section: "both", state: "in_progress", resume_at: 1, device: "pc", steps_total: 4 },
+    { id: "c", title: "Hotkeys", section: "pc", state: "done", resume_at: null, device: "phone", steps_total: 3 },
+    { id: "d", title: "Old", section: "pc", state: "in_progress", resume_at: 1, device: "", steps_total: 3 },
+  ] };
+  const got = T.pickUps(cat, "pc");
+  assert.deepEqual(got.map((t) => t.id), ["a"]);
+  assert.equal(T.pickUpWords(got[0]), "Started on your phone: Pairing, step 3 of 5.");
+});
+check("a tutorial for the other device says it can only be followed in words", () => {
+  assert.ok(T.followAlongNote({ section: "phone" }, "pc").includes("on your phone"));
+  assert.equal(T.followAlongNote({ section: "both" }, "pc"), "");
+  assert.equal(T.followAlongNote({ section: "pc" }, "pc"), "");
 });
 
 const FAQ = [

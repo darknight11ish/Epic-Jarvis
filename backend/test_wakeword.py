@@ -230,6 +230,9 @@ def t_the_transcript_check():
 
 #: The phone's assets: the three files both apps have always shared.
 ASSETS = HERE.parent / "jarvis-client" / "app" / "src" / "main" / "assets" / "wakeword"
+#: The old "Hey Atlas" head is a test file only: it left the APK 2026-12-22.
+OLD_HEAD = (HERE.parent / "jarvis-client" / "app" / "src" / "test" / "resources" / "wakeword"
+            / "hey_jarvis_v0.1.onnx")
 
 
 def t_two_phrases_one_front_end():
@@ -247,7 +250,7 @@ def t_two_phrases_one_front_end():
         d = W.model_dir()
         d.mkdir(parents=True, exist_ok=True)
         for n in ("melspectrogram.onnx", "embedding_model.onnx", "hey_jarvis_v0.1.onnx"):
-            shutil.copyfile(ASSETS / n, d / n)
+            shutil.copyfile(OLD_HEAD if n == OLD_HEAD.name else ASSETS / n, d / n)
 
         check("one phrase is mapped, to the shipped file (hey_jarvis retired 2026-12-20)",
               W.PHRASE_MODELS == {"hey_atlas": "hey_atlas.onnx"}, W.PHRASE_MODELS)

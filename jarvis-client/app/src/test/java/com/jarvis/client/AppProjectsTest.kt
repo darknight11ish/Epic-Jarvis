@@ -434,7 +434,7 @@ class AppProjectsTest {
         val widget = codeLines(files.first { it.name == "ApprovalWidget.kt" }).joinToString("\n")
         assertFalse(widget.contains("JarvisRuntime.decide"))
         assertFalse(widget.contains("approve = true"))
-        assertTrue(widget.contains("actionStartActivity<MainActivity>()"))
+        assertTrue("Review opens the card", widget.contains(".setAction(ApprovalNotifier.ACTION_OPEN_APPROVAL)"))
         // The notifier builds buttons, never a decision.
         val notifier = codeLines(files.first { it.name == "ApprovalNotifier.kt" }).joinToString("\n")
         assertFalse("ApprovalNotifier must not decide anything", deciding.containsMatchIn(notifier))

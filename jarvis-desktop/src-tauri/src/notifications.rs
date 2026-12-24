@@ -53,7 +53,7 @@
 //!   and once in this module's tests, which walk every minute of the day.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -92,7 +92,7 @@ pub struct NotificationPrefs {
     /// the morning: quiet hours hold it.
     ///
     /// `default` on the struct is what makes an older `notifications.json` (or
-    /// an older PC answering `/api/notifications` without the key) read as
+    /// an older PC answering without the row) read as
     /// **on**, which is the module's own rule: nothing stored must never mean
     /// nothing may notify. The answer reader is lenient on top of that for the
     /// same reason - see [`notifications_answer`].
@@ -204,6 +204,11 @@ pub enum Kind {
     /// for it and an unknown event string still falls to [`Kind::Other`]. It
     /// can wait for the owner to be awake, so quiet hours hold it.
     Setup,
+    /// An answer ended with things to pick from (`stream.rs` `toast_choice`).
+    /// Its switch is the PC's own ("Tell me when a choice is waiting", the
+    /// Face studio's little extras), which stops the event itself; it can
+    /// wait for the morning, so quiet hours hold it.
+    Choice,
     /// A toast with no switch of its own: a plain (non-urgent) "tell me
     /// when" match, a "tell me when" that cannot look, and the line a Snooze
     /// press is answered with. Nothing here turns it off, because Settings
@@ -234,13 +239,14 @@ impl Kind {
             "reminder" | "timer" | "todo" => Kind::Reminder,
             "briefing" => Kind::Briefing,
             "handoff" => Kind::Handoff,
+            "choice" => Kind::Choice,
             _ => Kind::Other,
         }
     }
 
     /// Whether quiet hours may hold this kind back.
     ///
-    /// FOUR kinds, named one by one on purpose - see the module doc. An
+    /// FIVE kinds, named one by one on purpose - see the module doc. An
     /// alarm is not one of them (the owner set it to ring), and neither is an
     /// approval (`Kind::Approval`), which must always reach him. A single
     /// change here - adding `| Kind::Alarm`, say - is the edit the module's
@@ -248,7 +254,7 @@ impl Kind {
     pub fn waits_for_quiet_hours(self) -> bool {
         matches!(
             self,
-            Kind::Reminder | Kind::Briefing | Kind::Handoff | Kind::Setup
+            Kind::Reminder | Kind::Briefing | Kind::Handoff | Kind::Setup | Kind::Choice
         )
     }
 }
@@ -285,7 +291,8 @@ pub fn verdict(prefs: &NotificationPrefs, kind: Kind, minutes: Option<u32>) -> V
         // The two with no switch. `Other`: Settings never offered to turn it
         // off. `Approval`: it must always reach the owner - there is no hour
         // and no combination of switches at which this may become false.
-        Kind::Other | Kind::Approval => true,
+        // `Choice`: switched off on the PC, before it is ever sent.
+        Kind::Other | Kind::Approval | Kind::Choice => true,
     };
     if !switched_on {
         // Absolute, and checked before quiet hours so an off switch stays
@@ -337,6 +344,10 @@ fn local_minutes() -> Option<u32> {
 pub struct NotificationState {
     prefs: Mutex<NotificationPrefs>,
     dirty: AtomicBool,
+    /// "Be quiet for an hour" (2026-12-22): when it ends, in seconds since
+    /// 1970, or 0. Apart from `prefs`, so the Settings page's own save cannot
+    /// clear it, and never written to disk: it ends by itself.
+    quiet_until: AtomicU64,
 }
 
 impl NotificationState {
@@ -407,8 +418,24 @@ pub fn load_notification_prefs(app: &AppHandle) -> NotificationPrefs {
 /// runs on the event stream and must not touch the disk per toast) and the
 /// OS's own local clock.
 pub fn may_post(app: &AppHandle, kind: Kind) -> bool {
-    let prefs = app.state::<NotificationState>().snapshot();
-    verdict(&prefs, kind, local_minutes()).shows()
+    let state = app.state::<NotificationState>();
+    if held_by_quiet_time(state.quiet_until.load(Ordering::Relaxed), now_secs(), kind) {
+        return false;
+    }
+    verdict(&state.snapshot(), kind, local_minutes()).shows()
+}
+
+/// "Be quiet for an hour": holds exactly the kinds quiet hours hold, so an
+/// alarm and an approval still come through, and stops at `until` by itself.
+fn held_by_quiet_time(until: u64, now: u64, kind: Kind) -> bool {
+    now < until && kind.waits_for_quiet_hours()
+}
+
+/// Seconds since 1970. A clock that cannot be read says "never quiet".
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(u64::MAX, |d| d.as_secs())
 }
 
 // ---------------------------------------------------------------------------
@@ -418,8 +445,11 @@ pub fn may_post(app: &AppHandle, kind: Kind) -> bool {
 /// The PC's own copy of the notification choices: the `[notifications]` section
 /// of `jarvis-framework.toml`, which the phone writes through the backend
 /// (the owner's decision, 2026-10-09: "the PC's notification choices must be
-/// changeable from the phone"). `GET /api/notifications` answers the same
-/// section back in this app's own `camelCase` names.
+/// changeable from the phone"). `GET /api/limits` carries the same section,
+/// one row per choice, and both apps' Settings already read it.
+///
+/// Until 2026-12-22 this asked for a route of its own, which the backend never
+/// had: every refresh was a 404, so the gap below was never really closed.
 ///
 /// THE GAP THIS CLOSES. Everything above reads `NotificationState`, which is
 /// filled once at startup from `notifications.json` and changed from then on
@@ -428,7 +458,7 @@ pub fn may_post(app: &AppHandle, kind: Kind) -> bool {
 /// and shown by both screens, while the toasts went on following the old values
 /// until somebody happened to open Settings -> Notifications. An alarm switched
 /// on from the phone did not ring; one switched off from the phone still rang.
-pub(crate) const NOTIFICATIONS_PATH: &str = "/api/notifications";
+pub(crate) const NOTIFICATIONS_PATH: &str = crate::limits::LIMITS_PATH;
 
 /// How long one refresh may take. The loop this rides on wakes every three
 /// seconds, so this is a ceiling on one attempt, not on the gap between them.
@@ -456,15 +486,20 @@ pub(crate) fn notifications_answer(status: u16, body: &str) -> Option<Notificati
         return None;
     }
     let value: serde_json::Value = serde_json::from_str(body).ok()?;
-    let node = value.get("notifications")?.as_object()?;
-    let flag = |name: &str| node.get(name)?.as_bool();
-    let clock = |name: &str| node.get(name)?.as_str().map(str::to_string);
+    let rows = value.get("limits")?.as_array()?;
+    let row = |name: &str| {
+        rows.iter()
+            .find(|r| r.get("key").and_then(|k| k.as_str()) == Some(name))?
+            .get("value")
+    };
+    let flag = |name: &str| row(name)?.as_bool();
+    let clock = |name: &str| row(name)?.as_str().map(str::to_string);
     Some(
         NotificationPrefs {
-            alarms: flag("alarms")?,
-            reminders: flag("reminders")?,
-            briefing: flag("briefing")?,
-            handoff: flag("handoff")?,
+            alarms: flag("notif_alarms")?,
+            reminders: flag("notif_reminders")?,
+            briefing: flag("notif_briefing")?,
+            handoff: flag("notif_handoff")?,
             // LENIENT, unlike the four above (Wave B, 2026-11-03). The `setup`
             // switch is new here, and a PC that has not been updated yet never
             // sends it. A required field would make every answer from that PC
@@ -473,12 +508,28 @@ pub(crate) fn notifications_answer(status: u16, body: &str) -> Option<Notificati
             // learns the key: the owner's own off choice would be discarded
             // every thirty seconds. An absent `setup` is the store's own
             // default, which is ON, not OFF.
-            setup: node.get("setup").and_then(|v| v.as_bool()).unwrap_or(true),
-            quiet_enabled: flag("quietEnabled")?,
-            quiet_start: clock("quietStart")?,
-            quiet_end: clock("quietEnd")?,
+            setup: flag("notif_setup").unwrap_or(true),
+            quiet_enabled: flag("notif_quiet_enabled")?,
+            quiet_start: clock("notif_quiet_start")?,
+            quiet_end: clock("notif_quiet_end")?,
         }
         .tidied(),
+    )
+}
+
+/// When "be quiet for an hour" ends, from the same answer; 0 when none runs.
+/// `None` means the answer could not be read, so what is known now stands.
+fn quiet_until_answer(status: u16, body: &str) -> Option<u64> {
+    if !(200..300).contains(&status) {
+        return None;
+    }
+    let value: serde_json::Value = serde_json::from_str(body).ok()?;
+    value.get("limits")?.as_array()?;
+    Some(
+        value
+            .get("quiet_until")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0),
     )
 }
 
@@ -548,6 +599,11 @@ pub(crate) async fn refresh_notification_prefs(app: AppHandle) {
     };
     let status = response.status().as_u16();
     let body = response.text().await.unwrap_or_default();
+    if let Some(until) = quiet_until_answer(status, &body) {
+        app.state::<NotificationState>()
+            .quiet_until
+            .store(until, Ordering::Relaxed);
+    }
     if let Some(remote) = notifications_answer(status, &body) {
         app.state::<NotificationState>().sync_from_remote(remote);
     }
@@ -763,7 +819,7 @@ mod tests {
     }
 
     #[test]
-    fn quiet_hours_hold_back_the_four_that_can_wait_and_nothing_else() {
+    fn quiet_hours_hold_back_the_five_that_can_wait_and_nothing_else() {
         let prefs = quiet();
         for minutes in every_minute() {
             let inside = !(7 * 60..22 * 60).contains(&minutes);
@@ -776,6 +832,8 @@ mod tests {
                 // the ruling Q4 refuses - `Kind::Other` would have posted it,
                 // which is why it is not `Kind::Other`.
                 Kind::Setup,
+                // A question at the end of an answer can wait too.
+                Kind::Choice,
             ] {
                 let want = if inside {
                     Verdict::QuietHours
@@ -906,7 +964,7 @@ mod tests {
 
     /// Wave B (2026-11-03): the new `setup` switch, on the wire and in the
     /// store. The one thing to get right is that an OLDER PC - one that answers
-    /// `/api/notifications` without the key, because it has not been updated -
+    /// `/api/limits` without the row, because it has not been updated -
     /// must read as ON rather than as "the owner switched it off": a required
     /// field would return `None` here, and `None` means "keep what we have"
     /// only for one cycle; a backend that never learns the key would discard
@@ -916,9 +974,9 @@ mod tests {
         // The owner's live body with `setup` absent - the shape an older PC
         // answers today.
         let older = backend(
-            r#"{"ok": true, "notifications": {"alarms": true, "reminders": true,
-                "briefing": true, "handoff": true, "quietEnabled": false,
-                "quietStart": "22:00", "quietEnd": "07:00"}}"#,
+            r#"{"ok": true, "notifications": {"notif_alarms": true, "notif_reminders": true,
+                "notif_briefing": true, "notif_handoff": true, "notif_quiet_enabled": false,
+                "notif_quiet_start": "22:00", "notif_quiet_end": "07:00"}}"#,
         )
         .expect("an older PC's answer is still an answer");
         assert!(
@@ -928,10 +986,10 @@ mod tests {
 
         // The new shape: the phone (or this PC) really switched it off.
         let off = backend(
-            r#"{"ok": true, "notifications": {"alarms": true, "reminders": true,
-                "briefing": true, "handoff": true, "setup": false,
-                "quietEnabled": false, "quietStart": "22:00",
-                "quietEnd": "07:00"}}"#,
+            r#"{"ok": true, "notifications": {"notif_alarms": true, "notif_reminders": true,
+                "notif_briefing": true, "notif_handoff": true, "notif_setup": false,
+                "notif_quiet_enabled": false, "notif_quiet_start": "22:00",
+                "notif_quiet_end": "07:00"}}"#,
         )
         .expect("the new answer");
         assert!(!off.setup);
@@ -944,10 +1002,10 @@ mod tests {
         }
         // A value that is not a bool is not a choice: the default stands.
         let wrong = backend(
-            r#"{"ok": true, "notifications": {"alarms": true, "reminders": true,
-                "briefing": true, "handoff": true, "setup": "yes",
-                "quietEnabled": false, "quietStart": "22:00",
-                "quietEnd": "07:00"}}"#,
+            r#"{"ok": true, "notifications": {"notif_alarms": true, "notif_reminders": true,
+                "notif_briefing": true, "notif_handoff": true, "notif_setup": "yes",
+                "notif_quiet_enabled": false, "notif_quiet_start": "22:00",
+                "notif_quiet_end": "07:00"}}"#,
         )
         .expect("the rest of the answer is readable");
         assert!(wrong.setup, "a non-boolean setup must not read as off");
@@ -1000,10 +1058,65 @@ mod tests {
     // -----------------------------------------------------------------------
 
     /// The backend's real answer for the owner's own settings, as
-    /// `GET /api/notifications` serves it. Every switch on and quiet hours off
+    /// `GET /api/limits` serves it. Every switch on and quiet hours off
     /// is what the shipped `jarvis-framework.toml` says.
     fn backend(body: &str) -> Option<NotificationPrefs> {
-        notifications_answer(200, body)
+        notifications_answer(200, &as_rows(body))
+    }
+
+    /// The choices as the PC really sends them: one row each in `limits`.
+    fn as_rows(body: &str) -> String {
+        let value: serde_json::Value = serde_json::from_str(body).unwrap();
+        let rows: Vec<serde_json::Value> = value["notifications"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(key, value)| serde_json::json!({"key": key, "value": value}))
+            .collect();
+        serde_json::json!({"ok": true, "limits": rows, "quiet_until": null}).to_string()
+    }
+
+    #[test]
+    fn the_choices_are_read_from_a_route_the_backend_has() {
+        // The route this used to ask for never existed, so every refresh was a 404.
+        assert_eq!(NOTIFICATIONS_PATH, "/api/limits");
+    }
+
+    #[test]
+    fn a_quiet_time_holds_what_quiet_hours_hold_and_ends_by_itself() {
+        for kind in [
+            Kind::Reminder,
+            Kind::Briefing,
+            Kind::Handoff,
+            Kind::Setup,
+            Kind::Choice,
+        ] {
+            assert!(held_by_quiet_time(1_000, 999, kind), "{kind:?}");
+            assert!(
+                !held_by_quiet_time(1_000, 1_000, kind),
+                "{kind:?} at the end"
+            );
+            assert!(
+                !held_by_quiet_time(0, 999, kind),
+                "{kind:?} with none running"
+            );
+        }
+        for kind in [Kind::Alarm, Kind::Approval, Kind::Other] {
+            assert!(
+                !held_by_quiet_time(1_000, 999, kind),
+                "{kind:?} always shows"
+            );
+        }
+        // Read from the PC's answer; an answer that cannot be read keeps what stands.
+        let body = r#"{"limits": [], "quiet_until": 1797900000}"#;
+        assert_eq!(quiet_until_answer(200, body), Some(1_797_900_000));
+        assert_eq!(
+            quiet_until_answer(200, r#"{"limits": [], "quiet_until": null}"#),
+            Some(0)
+        );
+        assert_eq!(quiet_until_answer(200, r#"{"limits": []}"#), Some(0));
+        assert_eq!(quiet_until_answer(200, "not json"), None);
+        assert_eq!(quiet_until_answer(404, body), None);
     }
 
     #[test]
@@ -1012,9 +1125,9 @@ mod tests {
         // changeable from the phone. The phone writes the settings file through
         // the backend; this is the desktop reading it back.
         let quiet_off_on_the_phone = backend(
-            r#"{"ok": true, "notifications": {"alarms": false, "reminders": true,
-                "briefing": true, "handoff": true, "quietEnabled": true,
-                "quietStart": "22:00", "quietEnd": "07:00"}}"#,
+            r#"{"ok": true, "notifications": {"notif_alarms": false, "notif_reminders": true,
+                "notif_briefing": true, "notif_handoff": true, "notif_quiet_enabled": true,
+                "notif_quiet_start": "22:00", "notif_quiet_end": "07:00"}}"#,
         )
         .expect("the PC's own answer");
         assert!(!quiet_off_on_the_phone.alarms);
@@ -1059,22 +1172,20 @@ mod tests {
         assert_eq!(notifications_answer(500, "{}"), None);
         assert_eq!(notifications_answer(200, "not json"), None);
         assert_eq!(notifications_answer(200, "{}"), None);
-        assert_eq!(notifications_answer(200, r#"{"notifications": {}}"#), None);
+        assert_eq!(backend(r#"{"notifications": {}}"#), None);
         assert_eq!(
-            notifications_answer(
-                200,
-                r#"{"notifications": {"alarms": "yes", "reminders": true, "briefing": true,
-                    "handoff": true, "quietEnabled": false, "quietStart": "22:00",
-                    "quietEnd": "07:00"}}"#
+            backend(
+                r#"{"notifications": {"notif_alarms": "yes", "notif_reminders": true, "notif_briefing": true,
+                    "notif_handoff": true, "notif_quiet_enabled": false, "notif_quiet_start": "22:00",
+                    "notif_quiet_end": "07:00"}}"#
             ),
             None,
             "a flag that is not a bool is not a choice"
         );
         assert_eq!(
-            notifications_answer(
-                200,
-                r#"{"notifications": {"alarms": true, "reminders": true, "briefing": true,
-                    "handoff": true, "quietEnabled": false}}"#
+            backend(
+                r#"{"notifications": {"notif_alarms": true, "notif_reminders": true, "notif_briefing": true,
+                    "notif_handoff": true, "notif_quiet_enabled": false}}"#
             ),
             None,
             "a missing clock is not a choice"
@@ -1125,7 +1236,7 @@ mod tests {
         );
         assert!(
             refresh.contains("NOTIFICATIONS_PATH") && refresh.contains(".get("),
-            "the refresh no longer asks the PC's own /api/notifications route"
+            "the refresh no longer asks the PC for its choices"
         );
         assert!(
             refresh.contains("sync_from_remote"),

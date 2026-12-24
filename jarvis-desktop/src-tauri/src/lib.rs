@@ -27,18 +27,37 @@ pub mod appearance;
 pub mod asks_first;
 pub mod attention;
 pub mod autostart;
+pub mod mic_press;
 pub mod read_aloud;
 // The typed answer's layout (2026-11-25; jarvis_answer_style.py, GET/POST
 // /api/answer-style): bullet points when an answer has several parts, always
 // bullets, or plain paragraphs. Settings window only; cardless both ways.
 pub mod answer_style;
+// Atlas Live's cloud and speak-up options (2026-12-19; jarvis_live_cloud.py,
+// GET/POST /api/live/cloud). Settings window only; toward more cloud the PC
+// raises its one card.
+pub mod live_cloud;
 // Smart memory's five switches (2026-12-13; jarvis_smart_memory.py, GET/POST
 // /api/memory/smart). Settings window only; cardless both ways.
 pub mod smart_memory;
+
+// The coaching dial and pause (2026-12-12; jarvis_coaching.py, GET/POST
+// /api/coaching): how hard Atlas nudges about habits and goals (off, gentle,
+// firm) and a pause for all coaching. Settings window only; cardless.
+pub mod coaching;
+// Atlas's self-review (2026-12-21; jarvis_review_runner.py, GET/POST
+// /api/self_review): suggestions only.
+pub mod self_review;
 // The "teach me" choices (2026-12-09; jarvis_tutor_prefs.py, GET/POST
 // /api/tutor-settings): piece size, hints before the answer, depth. Settings
 // window only; cardless both ways.
 pub mod tutor_settings;
+// The answer-button choices (2026-12-14; jarvis_answer_buttons.py, GET/POST
+// /api/answer-buttons). Settings window only; cardless both ways.
+pub mod answer_buttons_settings;
+// "What left this PC" (2026-12-21; jarvis_outside_log.py, GET /api/outside-log):
+// one read for the Brain's Trust tab. No card, no write.
+pub mod outside_log;
 // Lock private files (2026-12-11; jarvis_lock_card.py, GET/POST /api/lock): the
 // Settings line. Asks for a lock or unlock; the PC raises ONE approval card.
 pub mod lock_settings;
@@ -49,6 +68,13 @@ pub mod quotes_settings;
 // restore, keep times and delete for good. Deleting for good and a shorter keep
 // time raise ONE approval card on the PC.
 pub mod trash_settings;
+// Day counters (2026-12-12; jarvis_day_counters.py, /api/counters): the block in
+// Brain -> Work -> Habits. A read and ONE write to four fixed routes; cardless.
+pub mod day_counters;
+
+// Check-ins you write yourself (2026-12-12; jarvis_checkin_list.py, GET/POST
+// /api/checkin-list): the Settings card. Turning it ON asks for ONE approval card.
+pub mod checkin_list;
 // The auto Wi-Fi reconnect (2026-11-08; the owner's ask that it default on and be
 // changeable in Settings or chat): every 2 hours while this PC has no internet,
 // try a saved password-protected Wi-Fi network it already knows. Settings only,
@@ -78,14 +104,20 @@ pub mod cloud_kinds;
 pub mod commands;
 pub mod crash_notes;
 pub mod devices;
+pub mod docker;
+pub mod draw_sleep;
 pub mod email_sending;
 pub mod focus_presets;
 pub mod folders;
 pub mod frame_feed;
 pub mod handoff;
+// "Hands off, you take over" (2026-12-19): the Settings card's two commands;
+// the listening itself is the PC backend's (hands_off.rs).
+pub mod hands_off;
 // Hands-free mode (2026-11-04, JARVIS-API section 191): the one switch on its
 // Settings card. ON is one approval card answered in the app, OFF is immediate.
 pub mod handsfree;
+mod hangout;
 pub mod hardware;
 pub mod hotkeys;
 pub mod hud_calendar;
@@ -94,6 +126,8 @@ pub mod hud_nav;
 pub mod hud_proxy;
 pub mod hud_schedule;
 pub mod hud_secret_handoff;
+#[cfg(windows)]
+pub mod instance_guard;
 pub mod keep_awake;
 pub mod limits;
 pub mod live;
@@ -110,6 +144,15 @@ pub mod look;
 pub mod big_coder;
 pub mod history_settings;
 pub mod media_index;
+// Meetings recorded by Atlas on this PC (meeting.rs, 2026-12-20): what the PC
+// plays and the microphone, sent to the call recorder's own routes behind its
+// one card. Started only by the owner's words to Atlas on this PC.
+pub mod meeting;
+// "Move to your music": the beat of what this PC plays, for the characters
+// (docs/CRITTERS.md). beat.rs finds it; music.rs listens to the PC's own sound,
+// never a microphone, and only while a face that can dance keeps asking.
+pub mod beat;
+pub mod music;
 // Atlas's own calendar's ONE switch, for Settings (calendar_settings.rs;
 // 2026-10-30; JARVIS-API section 168): the phone has drawn this switch since
 // its own slice, and the desktop's calendar lives in the HUD, which has no
@@ -126,9 +169,19 @@ pub mod open_app;
 pub mod plain_errors;
 pub mod proctree;
 pub mod prompt_coach;
+// "How full is this chat" (2026-12-13): the switch for the line under the
+// chat (chat_fullness.rs). The line itself is drawn by the page.
+pub mod chat_fullness;
 pub mod protected;
 pub mod pyfind;
 pub mod reach;
+pub mod search_everywhere;
+pub mod setting_preview;
+
+pub mod routines;
+// "Show me where to click" (2026-12-13): the outline round one control, drawn
+// from the PC's `show_where` event, and the Settings switch (show_where.rs).
+pub mod show_where;
 // A reminder's own action (2026-10-27): the ONE command that opens what a
 // reminder points at, taking the job's id and nothing else (reminder_open.rs).
 pub mod model_windows;
@@ -167,7 +220,8 @@ pub mod update_progress;
 pub mod update_window;
 pub mod vision;
 pub mod voice;
-pub mod voice_flow;
+pub mod voice_fixes;
+mod voice_flow;
 pub mod voice_training;
 // "Write like me" (voiceprint.rs; PR #665, 2026-10-20): the samples and the
 // local ON/OFF switch under Settings -> "How Atlas talks", over the PC's own
@@ -195,6 +249,47 @@ pub const WIDGET_LABEL: &str = windows::WIDGET_LABEL;
 /// slow enough that the `nvidia-smi` spawn costs nothing in practice, and fast
 /// enough that a thermal spike is visible while it still matters.
 const TELEMETRY_INTERVAL: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// While the widget is COLLAPSED, `nvidia-smi` is started on every fifth sample
+/// only (15 seconds): all it shows then is one temperature. It was started
+/// every 3 seconds, about 28,800 times a day (2026-12-22). Expanded, every
+/// sample reads the cards, and so does the first sample after expanding.
+const COLLAPSED_GPU_EVERY: u32 = 5;
+
+/// Whether this sample starts `nvidia-smi`, or sends the last reading again.
+/// `since` is how many samples have been sent since the last real reading;
+/// `None` means there has not been one.
+fn gpu_read_is_due(expanded: bool, since: Option<u32>) -> bool {
+    match since {
+        None => true,
+        Some(n) => expanded || n + 1 >= COLLAPSED_GPU_EVERY,
+    }
+}
+
+#[cfg(test)]
+mod gpu_pace_tests {
+    use super::{gpu_read_is_due, COLLAPSED_GPU_EVERY};
+
+    #[test]
+    fn expanded_reads_every_time_and_collapsed_every_fifth() {
+        assert!(gpu_read_is_due(true, Some(0)));
+        assert!(
+            gpu_read_is_due(false, None),
+            "the first sample is a real one"
+        );
+        let mut since = None;
+        let mut reads = 0;
+        for _ in 0..(COLLAPSED_GPU_EVERY * 4) {
+            if gpu_read_is_due(false, since) {
+                reads += 1;
+                since = Some(0);
+            } else {
+                since = since.map(|n| n + 1);
+            }
+        }
+        assert_eq!(reads, 4);
+    }
+}
 
 /// Default Atlas orchestrator base. One value, defined in [`commands`], so a
 /// port change cannot be half-applied — and configuration overrides it at
@@ -289,6 +384,13 @@ pub mod events {
     /// (`progress_box.rs`), for its Tasks panel (`task-progress.js`). Nothing
     /// that receives it acts on anything.
     pub const TASK_PROGRESS: &str = "task-progress";
+    /// Payload: the PC's own `now` item for the chat turn being worked on
+    /// (`{kind: "answer", title, step?, of?, percent?, seconds, ...}`), unless
+    /// it is marked as the phone's, or null. Sent to the quickbar only, on
+    /// every beat of the progress reader, for the job card under its answer
+    /// (job-card.js, off by default). Words and times only; nothing that
+    /// receives it acts on anything.
+    pub const ANSWER_WORK: &str = "answer-work";
     /// Payload: none. Open the daily brief. Sent by the tray's waiting row and
     /// by the widget — the panel itself lives in the quickbar, because the HUD
     /// window is the backend's own page and not ours to add sections to.
@@ -337,6 +439,10 @@ pub mod events {
     /// still playing, this is the moment to stop it, before the finished
     /// utterance (`VOICE_HEARD`, above) is anywhere close to ready.
     pub const VOICE_SPEECH_STARTED: &str = "voice-speech-started";
+    /// Payload: none. A spoken "stop" for which the PC also ended running
+    /// work (2026-12-15, `stopped_work`): the quickbar cancels the answer it
+    /// is still receiving, as the Stop button does.
+    pub const VOICE_STOPPED_WORK: &str = "voice-stopped-work";
     /// Payload: none. The talk button is about to open the microphone
     /// ([`crate::voice::start_voice_capture`]). Sent to every window: an
     /// animal's "Try it" playing in Settings stops at once, so the owner's
@@ -438,6 +544,10 @@ pub mod events {
     /// page puts them in the box for the owner to read and send themselves -
     /// it never sends anything.
     pub const PREFILL_CHAT: &str = "prefill-chat";
+    /// Payload: one settings sentence (a string). Sent to the Atlas bar by
+    /// [`crate::setting_preview::apply_setting`], the Change button: the bar
+    /// sends it as ordinary chat.
+    pub const RUN_SETTING: &str = "run-setting";
 }
 
 /// Cancellation handle for the one chat stream the spotlight may have running.
@@ -704,6 +814,9 @@ fn spawn_telemetry_loop(app: AppHandle) {
         //: and then gets exactly one look - not one per tick.
         let launched = std::time::Instant::now();
         let mut offer_considered = false;
+        //: The last graphics card reading, and how many samples ago it was.
+        let mut last_gpus: Vec<commands::GpuSample> = Vec::new();
+        let mut since_gpu: Option<u32> = None;
 
         loop {
             tokio::time::sleep(TELEMETRY_INTERVAL).await;
@@ -760,8 +873,18 @@ fn spawn_telemetry_loop(app: AppHandle) {
             }
 
             if !windows::widget_is_visible(&app) {
+                // A reading from before it was hidden is old news.
+                since_gpu = None;
                 continue;
             }
+            let expanded = app.state::<windows::WidgetState>().snapshot().expanded;
+            let reuse = if gpu_read_is_due(expanded, since_gpu) {
+                since_gpu = Some(0);
+                None
+            } else {
+                since_gpu = since_gpu.map(|n| n + 1);
+                Some(last_gpus.clone())
+            };
 
             let lane = app
                 .state::<RouteState>()
@@ -777,13 +900,14 @@ fn spawn_telemetry_loop(app: AppHandle) {
             // the blocking pool. `System` moves in and back out again because
             // it is not `Sync`.
             let sampled = tokio::task::spawn_blocking(move || {
-                let value = commands::sample_telemetry(&mut system, lane);
+                let value = commands::sample_telemetry(&mut system, lane, reuse);
                 (system, value)
             })
             .await;
             let sample = match sampled {
                 Ok((returned, sample)) => {
                     system = returned;
+                    last_gpus.clone_from(&sample.gpus);
                     sample
                 }
                 Err(err) => {
@@ -791,6 +915,7 @@ fn spawn_telemetry_loop(app: AppHandle) {
                     // went with it, so start a fresh one for the next tick.
                     eprintln!("[jarvis] telemetry sampling failed: {err}");
                     system = telemetry_system();
+                    since_gpu = None;
                     continue;
                 }
             };
@@ -1033,6 +1158,19 @@ pub fn run() {
     // creation - all of it, above) leaves a note behind too. Never changes
     // what a panic does; see crash_notes.rs's own doc comment.
     crash_notes::install_panic_hook();
+    #[cfg(windows)]
+    if !autostart::restart_after_a_crash() {
+        logfile::log("[jarvis] Windows will not restart this app after a crash");
+    }
+
+    // The plugin below runs a second copy when the first holds its lock but has
+    // no window yet (or no longer). See instance_guard.rs.
+    let context = tauri::generate_context!();
+    #[cfg(windows)]
+    let Some(starting) = instance_guard::enter(&context.config().identifier) else {
+        eprintln!("[jarvis] another copy is running and did not answer; not starting a second");
+        return;
+    };
 
     let mut builder = tauri::Builder::default();
 
@@ -1374,6 +1512,8 @@ pub fn run() {
             brain::workout::brain_workout_log_delete,
             brain::workout::brain_workout_progress,
             brain::workout::brain_workout_ideas,
+            day_counters::get_day_counters,
+            day_counters::day_counters_change,
             brain::progress::brain_progress_activity,
             brain::progress::brain_progress_balance,
             brain::progress::brain_progress_balance_save,
@@ -1404,6 +1544,8 @@ pub fn run() {
             brain::youtube::brain_youtube_start,
             brain::youtube::brain_youtube_get,
             brain::youtube::brain_youtube_cancel,
+            brain::watch_along::watch_along_get,
+            brain::watch_along::watch_along_do,
             brain::retirement::brain_retirement_defaults,
             brain::retirement::brain_retirement_run,
             brain::decks::brain_decks,
@@ -1426,6 +1568,10 @@ pub fn run() {
             brain::topics::brain_topics_hidden,
             brain::photo_reminder::photo_scan,
             brain::photo_reminder::photo_add_reminder,
+            brain::offers::offers_pause,
+            brain::offers::offers_claim,
+            brain::offers::offers_status,
+            brain::offers::set_offers,
             brain::promise::promise_offer,
             brain::promise::promise_remind,
             brain::promise::promise_not_now,
@@ -1472,6 +1618,9 @@ pub fn run() {
             brain::history::brain_message_pin,
             brain::history::brain_history_tag_suggest,
             brain::history::brain_history_fork,
+            brain::history::brain_branch,
+            brain::history::brain_merge_back,
+            brain::history::brain_unmerge_back,
             brain::history::brain_continue_chat,
             brain::history::brain_fact_chat,
             brain::history::chat_continue_open,
@@ -1628,6 +1777,8 @@ pub fn run() {
             asks_first::get_asks_first,
             asks_first::set_asks_first,
             asks_first::set_lights_without_card,
+            asks_first::set_browser_trust,
+            asks_first::set_app_notes,
             asks_first::set_tool_enabled,
             asks_first::set_tools_enabled_many,
             asks_first::set_vault_organizer_enabled,
@@ -1639,6 +1790,39 @@ pub fn run() {
             // loosens no rule. Settings window only.
             prompt_coach::get_prompt_coach,
             prompt_coach::set_prompt_coach,
+            // Settings' "Search everywhere" (2026-12-13; backend
+            // jarvis_search_everywhere.py): which of the four places one
+            // "search everywhere for ..." looks in (a read), and ONE place on
+            // or off - at once in BOTH directions, no card and never held on a
+            // stale link: it only narrows which of the owner's own places an
+            // on-screen search reads. Settings window only.
+            search_everywhere::get_search_everywhere,
+            search_everywhere::set_search_everywhere,
+            setting_preview::preview_setting,
+            setting_preview::apply_setting,
+            // Settings' "Hands off, you take over" (2026-12-19; backend
+            // jarvis_hands_off.py): the switch and what happens after a
+            // takeover - at once, no card, never held on a stale link.
+            hands_off::get_hands_off,
+            hands_off::set_hands_off,
+            // Settings' "Routines" (2026-12-13; backend jarvis_routines.py):
+            // the routines the owner saved by chat or Atlas Live and the "Run
+            // routines by name" switch (a read), and the switch or ONE delete -
+            // at once, no card and never held on a stale link: every step still
+            // raises its own card when it runs. Settings window only.
+            routines::get_routines,
+            routines::set_routines,
+            // "How full is this chat" (2026-12-13; backend
+            // jarvis_chat_fullness.py): the switch for the line under the
+            // chat. The quickbar reads it; Settings reads and changes it - at
+            // once, no card and never held on a stale link.
+            chat_fullness::get_chat_fullness,
+            chat_fullness::set_chat_fullness,
+            // Settings' "Show me where to click" (2026-12-13; backend
+            // jarvis_show_where.py): the switch, read and changed - at once,
+            // no card and never held on a stale link. Settings window only.
+            show_where::get_show_where,
+            show_where::set_show_where,
             // Settings' "Anti-Slop filter" (2026-10-28, JARVIS-API section
             // 159): the whole state (a read) and ONE change - the master
             // switch, one scope, the During/After mode or a Liveliness dial.
@@ -1648,14 +1832,26 @@ pub fn run() {
             // Settings window only.
             antislop::get_antislop,
             antislop::set_antislop,
+            mic_press::get_mic_press,
+            mic_press::set_mic_press,
             read_aloud::get_read_aloud,
             read_aloud::set_read_aloud,
             answer_style::get_answer_style,
             answer_style::set_answer_style,
+            live_cloud::get_live_cloud,
+            live_cloud::set_live_cloud,
             smart_memory::get_smart_memory,
             smart_memory::set_smart_memory,
+            coaching::get_coaching,
+            coaching::set_coaching,
+            self_review::get_self_review,
+            self_review::self_review_do,
             tutor_settings::get_tutor_settings,
             tutor_settings::set_tutor_settings,
+            answer_buttons_settings::get_answer_buttons,
+            answer_buttons_settings::set_answer_buttons,
+            answer_buttons_settings::get_needs_input,
+            outside_log::get_outside_log,
             lock_settings::get_lock_settings,
             lock_settings::request_lock_change,
             quotes_settings::get_quotes,
@@ -1663,6 +1859,8 @@ pub fn run() {
             quotes_settings::quotes_change,
             trash_settings::get_trash,
             trash_settings::trash_change,
+            checkin_list::get_checkin_list,
+            checkin_list::change_checkin_list,
             // The auto Wi-Fi reconnect switch (2026-11-08): GET/POST
             // /api/wifi-reconnect through jarvis_wifi.py. A read and ONE change,
             // cardless in both directions: OFF stops the two-hourly attempt at
@@ -1770,6 +1968,8 @@ pub fn run() {
             sky::set_sky,
             animal::get_animal,
             animal::set_animal,
+            animal::get_face_extras,
+            animal::set_face_extra,
             animal::migrate_animal_still,
             appearance::get_appearance,
             appearance::set_appearance,
@@ -1895,6 +2095,7 @@ pub fn run() {
             // own decision of 2026-10-08): the choice, and the ONE approval card
             // (with Windows Hello, on this PC) that choosing "Keep offering it"
             // raises. Settings only.
+            docker::docker_containers,
             handoff::handoff_mode,
             // What a captcha does about the browser window it is blocking
             // (handoff.rs `handoff_front`; the owner's decision of 2026-10-09:
@@ -1924,6 +2125,12 @@ pub fn run() {
             // disclosure, turn it off at once, ask to turn it back on (ONE
             // normal approval card), and the one Delete of the stored words.
             media_index::media_index,
+            // Meetings on this PC (meeting.rs, 2026-12-20): the bar's Stop
+            // button and a read of whether one is running. Starting comes from
+            // the owner's words, through the PC's `meeting_record` event.
+            meeting::meeting_record,
+            // A speed and the time of a beat, for a face on show; never sound.
+            music::follow_music,
             // The to-do list's day carry-over (todo_carryover.rs; 2026-11-02;
             // JARVIS-API section 179). Settings only: no mode given reads the
             // mode in force and the two modes in the PC's own words; {"mode":
@@ -1964,6 +2171,8 @@ pub fn run() {
             // Interrupting by talking and "One moment." (voice_flow.rs).
             voice_flow::judge_barge_in,
             voice_flow::get_voice_flow,
+            voice_fixes::voice_fixes,
+            voice_fixes::voice_fix,
             voice_flow::get_voice_moment,
             voice::summon_push_to_talk,
             voice::hud_open_bar,
@@ -1993,6 +2202,7 @@ pub fn run() {
             voice_training::set_better_voice,
             voice_training::set_voice_speed,
             voice_training::set_voice_speaker,
+            voice_training::set_voice_mine,
             voice_training::set_voice_face,
             voice_training::set_voice_animal,
             voice_training::reset_voice_animal,
@@ -2142,14 +2352,20 @@ pub fn run() {
     });
 
     let app = builder
-        .setup(|app| {
+        .setup(move |app| {
+            // Every plugin is set up by now, the single-instance window included.
+            #[cfg(windows)]
+            starting.done();
             let handle = app.handle().clone();
 
             // FIRST, before anything that might fail. Until this runs, every
             // `logfile::log` is a no-op and a release build has no console, so
             // anything that goes wrong below would be lost exactly the way the
             // backend's startup errors used to be.
-            match logfile::init(&handle) {
+            let logs = logfile::init(&handle);
+            // Before the first line is logged, so the saved tail is the last run's.
+            crash_notes::start_session();
+            match logs {
                 // The commit is in this line because it is the ONE place the
                 // app says what it is, and `build.rs` already knows it (it is
                 // read at BUILD time, so it is the commit this binary really
@@ -2260,6 +2476,8 @@ pub fn run() {
                     eprintln!("[jarvis] the floating face could not be reopened: {err}");
                 }
             }
+            // "Hang out on my screen" (hangout.rs): off by default.
+            hangout::start(&handle);
 
             // The owner's notification switches, read from disk before the
             // first toast can be posted (notifications.rs). There is nothing
@@ -2279,6 +2497,9 @@ pub fn run() {
             if let Err(err) = tray::create_tray(&handle) {
                 eprintln!("[jarvis] tray icon unavailable: {err}");
             }
+
+            // Hidden and minimised windows stop drawing (draw_sleep.rs).
+            draw_sleep::start(handle.clone());
 
             // Build order step 4. Off unless switched on, and even then it
             // attaches to a backend that is already listening rather than
@@ -2474,7 +2695,7 @@ pub fn run() {
 
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("failed to build the Jarvis Desktop application");
 
     app.run(|app, event| match event {
@@ -2518,6 +2739,7 @@ pub fn run() {
             app.state::<windows::FloatingState>().flush(app);
             app.state::<notifications::NotificationState>().flush(app);
             sidecar::stop_on_exit(app);
+            crash_notes::end_session();
         }
 
         _ => {}
