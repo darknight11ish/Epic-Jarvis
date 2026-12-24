@@ -41,7 +41,9 @@ _ANIMALS = ("animal", "red panda", "panda", "pygmy owl", "owl", "sea otter", "ot
             "axolotl", "dragon")
 _PEOPLE = ("steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz",
            "moon herald", "rainmaker", "headliner", "olympian", "vanguard")
-_NAMED = r"(?:(?:the|my|your)\s+)?(?:" + "|".join((*_ANIMALS, *_PEOPLE)) + r"|(?:atlas(?:'s)?\s+)?face|avatar|character)"
+#: ("My face" is the owner's own, never Atlas's.)
+_NAMED = (r"(?:(?:(?:the|my|your)\s+)?(?:" + "|".join((*_ANIMALS, *_PEOPLE)) + r")"
+          r"|(?:(?:the|your)\s+)?(?:(?:atlas(?:'s)?\s+)?face|avatar|character))")
 #: ... or the one being talked to.
 _YOU = r"(?:you|yourself|" + _NAMED + r")"
 _BIT = r"(?:(?:just\s+)?(?:a\s+(?:little\s+|tiny\s+)?bit|a\s+little|a\s+touch|a\s+tad|slightly|somewhat|way|much|a\s+lot|even)\s+)?"

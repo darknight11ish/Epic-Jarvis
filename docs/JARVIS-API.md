@@ -46714,7 +46714,27 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   your home", "you choose the outfit", "why are you wearing that?", "turn off holiday
   looks", "hang out on my screen", "go away for an hour", "show two helpers",
   "do a trick", "turn off all the extras" (`jarvis_quick`, intent `face_extra`).
-- **Tests:** `backend/test_face_extras.py`; the two apps' copies of the rules are
+- **In everyday words, and reading it back** (2026-12-24, `jarvis_face_ask.py`),
+  typed and in Atlas Live alike. It is asked only when no other reader claimed
+  the sentence. Small steps ("move a bit less", "one more helper", "stay
+  still", "next face"); the calm state colors ("be green when you're
+  listening", "a bit darker", "go back to your normal colors": intent
+  `face_color`, saved through `_appearance_save` with its checks and its flash
+  limit, and undoable); and questions about any option, switch, color or device
+  setting ("how much do you move?", "what can you wear?", "what are your face
+  settings?": intent `face_tell`, which changes nothing). The colors for an
+  approval and an error, and flashing patterns, are left to the Faces window.
+  `change_setting` reaches every option by name too (`jarvis_agent._face_change`).
+- **Per device:** `face_tuning` in `X-Jarvis-Route` gained `auto:off`,
+  `size:max` and `size:min` (both apps) and, on the phone alone,
+  `battery_saver:on|off`, `glow:less|more`, `size:hidden` and `size:full`
+  (`jarvis_animal.PHONE_CHANGES`). Asked of the PC, those are answered in words.
+- **`X-Jarvis-Face`** (request): the asking app's own face settings as one
+  line, `q=high;f=auto;s=1;a=1;b=0;z=large` - sharpness, frame rate, speed,
+  Auto adjust, battery saver (phone) and size - so "how sharp is the face?" has
+  a true answer. A fixed vocabulary (`jarvis_surface.from_face_value`); anything
+  else is dropped. Without it the answer says the device did not tell it.
+- **Tests:** `backend/test_face_extras.py`, `backend/test_face_ask.py`; the two apps' copies of the rules are
   held equal by `tools/gen_face_extras_cases.py` and `tools/gen_face_scene.py`.
   **Not field-tested** (`docs/FIELD-TEST-FACES-2026-12-23.md`).
 

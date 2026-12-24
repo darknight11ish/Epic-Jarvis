@@ -328,7 +328,7 @@ check("not asked for: not changed", not AG._asked_for_change(Watch(), "outfit", 
 # ---- what is NOT about the face ----
 for text in ("move my meeting to friday", "move the card to done", "where are you", "calm down", "be quiet", "stop", "turn it down", "make it bigger", "slow down",
              "go home", "turn on battery saver", "what's my size", "change the background of my slides", "make the font bigger", "less", "stay awake",
-             "wear a coat tomorrow?", "turn blue", "what is the frame rate of this video", "stop the music", "hide", "be more gentle", "you're too stiff", "can you be a monkey?"):
+             "wear a coat tomorrow?", "turn blue", "what is the frame rate of this video", "stop the music", "hide", "be more gentle", "you're too stiff", "can you be a monkey?", "make my face sharper", "make my face bigger"):
     check(f"left alone: \"{text}\"", FA.hear(text) is None, FA.hear(text))
 long = "move " + "a bit " * 40 + "less"
 check("a long ramble is left to the model", FA.hear(long) is None)
