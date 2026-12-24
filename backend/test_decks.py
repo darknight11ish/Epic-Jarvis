@@ -1043,17 +1043,21 @@ def t_purity():
     # through: the scheduler's kind list, the locked backup (it saves the key
     # by name), and the Daily Pulse's study source, which only READS the
     # decks' own line and radar for the strip (merged #767, 2026-10-23). A
-    # model tool, a voice command or the learner still may not.
+    # model tool or the learner still may not. One voice command may, on the
+    # owner's choice of 2026-12-24: "keep questions 1 and 3" after a video's
+    # quiz. That only their own words do it, and only for a video's quiz, is tried
+    # out in test_watch_along_turn.py.
     allowed = {"jarvis_schedule.py", "jarvis_backup.py",
                "jarvis_pulse_sources.py",    # #767, 2026-10-23: read-only study source
+               "jarvis_watch_along.py",      # 2026-12-24: the owner names the questions to keep
                "jarvis_study_record.py"}     # 2026-12-02: the Study tab's record rides in study.db under the decks' key
-    check("no other module (no model tool, no voice command, no learner) reaches the decks: only the "
-          "scheduler's kind list, the locked backup (for its key's name), the Daily Pulse's read-only "
+    check("no other module (no model tool, no learner) reaches the decks: only a video quiz's \"keep "
+          "questions 1 and 3\", the scheduler's kind list, the locked backup (for its key's name), the Daily Pulse's read-only "
           "study source and the Study tab's own record (same file, same key) name it",
           set(hits) <= allowed, hits)
     tools = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in
                     (HERE / "jarvis_agent.py", HERE / "jarvis_quick.py", HERE / "jarvis_reach.py") if p.exists())
-    check("... and the model's tool list, the fast path and the 'what asks first' page know no deck action",
+    check("... and the model's tool list, the fast path's own code and the 'what asks first' page know no deck action",
           "jarvis_decks" not in tools and "/api/decks" not in tools)
     # the sealed words never reach the audit log or a print
     check("nothing in the module logs or prints", "print(" not in code and "audit_log" not in code and "logging" not in code)

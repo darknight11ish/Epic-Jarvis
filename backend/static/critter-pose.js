@@ -68,6 +68,8 @@
     "asleep",
     // The painted eyelid (uLid): how far down it is, and its slope.
     "lid", "lidSlope",
+    // The body turned a little way after the head ("Alive at rest").
+    "twist",
   ];
 
   // Where things rest, in the body's own frame (origin on the seat).
@@ -557,8 +559,12 @@
       // How much the owner is using Jarvis (2026-09-29): 1 (the default: as it
       // always was) or fewer idle happenings when 0. See happeningV.
       attention: o.attention == null ? 1 : w(o.attention),
+      life: o.life == null ? 1 : w(o.life),
       nodAt: at(o.ackNod), glowAt: at(o.ackGlow), focusEndAt: at(o.focusEnd),
       arrive: -1,
+      // The fifteen characters' own (critter-council.js): how much of the orb
+      // there is, and what is worn (its id).
+      orb: w(o.orb), worn: o.worn || "",
       _n: 1,
     };
   }
@@ -898,6 +904,68 @@
     return { n, due };
   }
 
+  /* ------------------------------------------------------------------ *
+   * Alive at rest (the owner, 2026-12-23: "I want a lot more fluidity ... the
+   * axolotl hardly moves the rest of its body at all ... more dynamic and
+   * living rather than just static without it being overwhelming or flashy").
+   *
+   * Measured before: at rest a body moved under 1 percent of the picture and
+   * its paws and feet went with it as one solid piece. So no new happenings
+   * here, and none more often - the parts that were rigid are let loose:
+   *
+   *  - breathing shows: the chest, then the arms, then the chin, each a little
+   *    after the one before;
+   *  - the weight settles from side to side and the head stays level over it;
+   *  - the body turns a little way after the head, half a second later;
+   *  - what hangs or floats (arms, feet, tail, gills, wings, fins) trails what
+   *    it hangs from, the ends last.
+   *
+   * lifeOf() is how much of it a state and the options allow. None at all
+   * under calm, serious or still, and none waiting on you, after something
+   * went wrong, dozing or asleep: those are exactly as they were. `life` is
+   * the host's (0..1, 1 unless given). Everything is made of noise() and
+   * breathWave(), so it is smooth, never on a beat, and pure.
+   * ------------------------------------------------------------------ */
+  const LIFE = { idle: 1, listening: 0.6, thinking: 0.7, speaking: 0.75 };
+  function lifeOf(state, o) { return o.life * (LIFE[state] || 0) * extras(o) * (1 - 0.5 * focusOf(o)); }
+  /** The weight settling from side to side (or front to back), about -1..1: over in two or three seconds, never still for long. */
+  function settleAt(t, seed) { return 1.45 * noise(t, seed, 4); }
+  /** The height of x above 0, rounded off at the corner: which foot the weight is off. */
+  function above(x) { return 0.5 * (x + Math.sqrt(x * x + 0.02)) - 0.07; }
+  /** Where the panda's look has its head turning, for the body to follow (stateTargets' own numbers). */
+  function headLook(state, t, o) {
+    if (state === "idle") return looks(t, S_GAZE, 1.5, 6, 0.35, 0.8, 0.25, 0, 0.08, 1.1, o)[2] * (1 - focusOf(o));
+    if (state === "thinking") return 0.6 * looks(t, S_GAZE, 1.8, 6, 0.55, 0.7, 0.2, 0.75, 0.05, 1.1, o)[2];
+    if (state === "speaking") return 0.6 * looks(t, S_GAZE, 1.8, 6, 0.65, 0.5, 0.18, 0, 0.06, 1.1, o)[2];
+    return 0;
+  }
+  // The seeds of it (noise(), breathWave()): eight for each kind of body.
+  const N_LIFE = 64;
+  /**
+   * The panda's, and the three cubs' that sit as it does. `a` is lifeOf, `b`
+   * and `late` the breath now and a third of a second ago.
+   */
+  function sitting(P, state, t, o, a, b, late) {
+    const s = settleAt(t, N_LIFE), sH = settleAt(t - 0.4, N_LIFE), f = settleAt(t, N_LIFE + 1), fH = settleAt(t - 0.4, N_LIFE + 1);
+    P.bodyRoll += a * 0.050 * s; P.headRoll += a * (0.055 * noise(t, N_LIFE + 11, 8) - 0.045 * sH);
+    P.lean += a * 0.034 * f; P.headPitch += a * (0.028 * fH + 0.022 * late);
+    P.breath += a * 0.022 * b; P.bob += a * 0.006 * b;
+    P.twist += a * (0.13 * headLook(state, t - 0.45, o) + 0.09 * noise(t, N_LIFE + 12, 8)); P.headYaw += a * 0.05 * noise(t, N_LIFE + 13, 4);
+    // The arms ride the breath, elbows out, and each finds its own place.
+    P.pawLx -= a * 0.014 * late; P.pawRx += a * 0.014 * late;
+    P.pawLy += a * (0.018 * late + 0.030 * noise(t - 0.3, N_LIFE + 2, 4)); P.pawRy += a * (0.018 * late + 0.030 * noise(t - 0.3, N_LIFE + 3, 4));
+    P.pawLz -= a * 0.020 * noise(t - 0.3, N_LIFE + 14, 4); P.pawRz -= a * 0.020 * noise(t - 0.3, N_LIFE + 15, 4);
+    P.orbY += a * 0.012 * late;
+    // The ears swing after the head, and turn a little by themselves.
+    P.earL += a * 0.10 * noise(t, N_LIFE + 4, 2); P.earR += a * 0.10 * noise(t, N_LIFE + 5, 2);
+    P.earTwL += a * 0.08 * (sH - s); P.earTwR += a * 0.08 * (sH - s);
+  }
+  /** Its tail: a slow wave running out to the tip, and swinging the other way to the body. `k` its size. */
+  function tailLife(P, t, k) {
+    const w = (d) => k * (0.26 * breathWave(t - d, 150, N_LIFE + 6) - 0.16 * settleAt(t - 0.5 - d, N_LIFE));
+    P.tailSwing += w(0); P.tail2 += w(0.3); P.tail3 += w(0.55); P.tail4 += w(0.8); P.tail5 += w(1.05);
+  }
+
   // The panda's own dice.
   const S_GAZE = 0, S_EVENT = 16, S_ROLL = 24, S_LEAN = 32, S_BEAT = 40, S_BLINK = 48;
   // ...and for the new behaviours: listening's and thinking's variants, the
@@ -1040,7 +1108,7 @@
       orbX: LAP.orb[0], orbY: LAP.orb[1], orbZ: LAP.orb[2], orbR: LAP.orb[3], orbGlow: 0.55,
       bodyRoll: 0, earTwL: 0, earTwR: 0, tail2: 0, tail3: 0, tail4: 0, tail5: 0,
       asleep: state === "standby" ? 1 : 0,
-      lid: 0, lidSlope: 0,
+      lid: 0, lidSlope: 0, twist: 0,
     };
     // 256 cycles a loop is one breath every 4 seconds.
     let breathK = 256, breathDepth = 1, blinkSlow = 1, blinks = true, turnBlink = 0;
@@ -1354,6 +1422,13 @@
     const b = breathWave(t, breathK, N_BREATH) * (1 + 0.6 * deepBreath);
     P.breath = 1 + 0.018 * breathDepth * b;
     P.bob = 0.007 * breathDepth * b + lift;
+    // Alive at rest. (The cubs and the fifteen characters lay their own on.)
+    const a = o.plain ? 0 : lifeOf(state, o) * (1 - hug);
+    if (a > 0) {
+      sitting(P, state, t, o, a, b, breathWave(t - 0.35, breathK, N_BREATH));
+      tailLife(P, t, a);
+      P.tailCurl -= 0.05 * a * (1 + noise(t, N_LIFE + 7, 8));
+    }
 
     // Following the pointer: mostly with the eyes. Asleep, it does not.
     const w = state === "standby" ? 0 : clamp(look.w || 0, 0, 1);
@@ -1717,6 +1792,8 @@
     // by slowBy() - the owl's floating orb does not doze off or wake with
     // the owl.
     const CUT = keys.map((k) => (halflives[k] && typeof halflives[k][2] === "number" ? halflives[k][2] : null));
+    // "short" in its place: an angle that settles whichever way round is shorter.
+    const SHORT = keys.map((k) => (halflives[k] && halflives[k][2] === "short" ? 1 : 0));
     const OWN = keys.map((k) => (halflives[k] && halflives[k][3] ? 1 : 0));
     // Past eight half-lives what is left is under a five-thousandth.
     const longest = 8 * Math.max(...HL);
@@ -1770,6 +1847,9 @@
         let v0 = ((on[0][key] - on[1][key]) - (nwA[key] - nwB[key])) / FD;
         if (CUT[j] !== null) {
           x0 = below(on[0][key], CUT[j]) - below(nwA[key], CUT[j]);
+          v0 = (turn(on[0][key] - on[1][key]) - turn(nwA[key] - nwB[key])) / FD;
+        } else if (SHORT[j]) {
+          x0 = turn(x0);
           v0 = (turn(on[0][key] - on[1][key]) - turn(nwA[key] - nwB[key])) / FD;
         }
         outA[key] = cur[key] + offset(x0, v0, hl, B[j], s);
@@ -1898,7 +1978,7 @@
     const bodyPos = [0, SEAT_Y + P.bob, 0];
     // Leaning forward tips the top of the body toward the camera (-z);
     // rolling tips it toward the viewer's right.
-    const B = mul(rz(-P.bodyRoll), rx(-P.lean));
+    const B = mul(ry(-(P.twist || 0)), mul(rz(-P.bodyRoll), rx(-P.lean)));
     const toWorld = (v) => add(bodyPos, apply(B, v));
 
     const neck = toWorld(NECK);
@@ -2000,7 +2080,7 @@
   // The panda's camera (redpanda.sksl): target x, y, z, distance, pitch.
   const CAM = [0, -0.08, 0, 3.35, 0];
   function overlay(P, view) {
-    const B = mul(rz(-P.bodyRoll), rx(-P.lean));
+    const B = mul(ry(-(P.twist || 0)), mul(rz(-P.bodyRoll), rx(-P.lean)));
     const bodyPos = [0, SEAT_Y + P.bob, 0];
     const at = add(bodyPos, apply(B, onHead(P, 0.3, 0.92, 0.0)));
     return overlayAt(P, at, CAM, view);
@@ -2129,6 +2209,7 @@
             listenNod, phraseBeat, ackNodOf, ackGlowOf, focusEndOf, variant, arrivalOf, cuteAt, cuteQuiet, fullTurn,
             cuteBusy, GESTURE_S, HELLO_S, GOODBYE_S,
             // The panda's own parts, which the four cubs are built on (critter-cubs.js).
+            lifeOf, settleAt, above, headLook, sitting, tailLife, N_LIFE, N_BREATH,
             extrasOf: extras, onHead, pandaWake: wakeSleep, pandaHalf: HALF, S_CUTE, S_EVENT },
   };
   root.CritterPose = api;

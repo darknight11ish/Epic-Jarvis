@@ -5769,7 +5769,7 @@ const reactor = (() => {
     const want = ready && visible ? url : "about:blank";
     const colours = JSON.stringify((appearance && appearance.bindings) || {});
     const key = want === "about:blank" ? want : want + "\n" + colours;
-    frame.classList.toggle("reactor-animal", ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon"].includes(face));
+    frame.classList.toggle("reactor-animal", ["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon", "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz", "moonherald", "rainmaker", "headliner", "olympian", "vanguard"].includes(face));
     if (key === shown) return;
     if (life) life.home();
     // Only the face changed, on a frame already showing one: tell it rather
@@ -9223,6 +9223,9 @@ async function send(){
 
   // `shownNode`: the bubble the finished answer is drawn in.
   let node = null, full = "", shownNode = null;
+  // This computer's own face settings, so "how sharp is the face?" has a true
+  // answer (face-tuning.js faceFacts; words only, read by jarvis_surface.py).
+  const faceFacts = await import("./face-tuning.js").then((t) => ({"X-Jarvis-Face": t.faceFacts()})).catch(() => ({}));
   try{
     const res = await jfetch("/api/chat", {
       method:"POST",
@@ -9230,7 +9233,7 @@ async function send(){
       // preflight, which a drive-by page cannot satisfy, so the proxy can
       // tell a real HUD request from one a visited website fired at
       // 127.0.0.1 while you had Jarvis running.
-      headers:{"Content-Type":"application/json", "X-Jarvis-Client":"hud"},
+      headers:Object.assign({"Content-Type":"application/json", "X-Jarvis-Client":"hud"}, faceFacts),
       body: JSON.stringify(body),
       signal: ctrl.signal
     });

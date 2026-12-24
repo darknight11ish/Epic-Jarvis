@@ -139,7 +139,9 @@ export function faceVoiceView(status) {
 
 /** The eight animal faces, and the robot (counted as one here as everywhere,
  *  2026-09-28), that have a voice of their own. */
-export const ANIMAL_FACES = Object.freeze(["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon"]);
+export const ANIMAL_FACES = Object.freeze(["redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon",
+  "steward", "archivist", "navigator", "oracle", "prism", "knight", "breakwater", "keystone", "diver", "whiz",
+  "moonherald", "rainmaker", "headliner", "olympian", "vanguard"]);
 
 /**
  * The one-time question the PC asks after an animal face is picked (the

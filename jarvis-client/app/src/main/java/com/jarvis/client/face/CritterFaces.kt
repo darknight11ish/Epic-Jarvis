@@ -83,6 +83,16 @@ abstract class CritterFace(
     /** Where a point of its head is in this frame's picture, 0..1 across and down; null: it does not say. */
     protected open fun headAt(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float): FloatArray? = null
 
+    /**
+     * How close the picture is, drawn [dp] wide: [zoom, how far up its middle
+     * moves]. Only the fifteen characters come closer, when they are small
+     * ([CouncilPose.frame]).
+     */
+    open fun framing(dp: Float): FloatArray = PLAIN_FRAME
+
+    /** Uniforms of its own that are not the pose's (the seven people's skin). */
+    protected open fun ownUniforms(x: ExtraFrame): Map<String, FloatArray> = emptyMap()
+
     /** What the host remembered at the last state changes (see [CritterPose.Hist]). */
     protected fun hist(f: FaceFrame) =
         CritterPose.Hist(prev2 = f.prevState2, gap = f.prevGap, prevAmp = f.prevAmp, prevAmp2 = f.prevAmp2, past = f.past)
@@ -94,8 +104,8 @@ abstract class CritterFace(
      * switch; see [CritterPose.Opts] and [AnimalFeed]).
      */
     protected fun opts(f: FaceFrame): CritterPose.Opts {
-        val o = f.behave.copy(calm = f.calmW, serious = f.seriousW, still = f.stillW)
         val x = f.extra
+        val o = f.behave.copy(calm = f.calmW, serious = f.seriousW, still = f.stillW, orb = x.orb, worn = x.item, life = x.life)
         // A trick asked for by hand plays even with the cute moments switched off.
         return if (x.trick < 0) o else o.copy(trick = x.trick, trickAgo = x.trickAgo, cute = 1f)
     }
@@ -258,21 +268,24 @@ abstract class CritterFace(
 
     /**
      * Where its orb is in this frame's picture, 0..1 across and down - the
-     * robot, which has none, the light on its chest. For the watching lens.
+     * robot, which has none, the light on its chest; a character holding none,
+     * a place beside its head. For the watching lens. [frame]: [framing].
      */
-    fun orbAt(f: FaceFrame, scene: SceneScript): List<Double>? {
+    fun orbAt(f: FaceFrame, scene: SceneScript, frame: FloatArray = PLAIN_FRAME): List<Double>? {
         val orb = if (id == "robot") floatArrayOf(0f, -0.42f, -0.3f) else uniformsOf(posed(f).pose, null)["uOrb"] ?: return null
+        if (orb.size > 3 && orb[3] < 0f) return listOf(0.84, 0.20)
         val at = scene.call("project", id, listOf(orb[0], orb[1], orb[2]), f.yaw, f.pitch, 1) as? List<*> ?: return null
-        return listOf(toNum(at[0]), toNum(at[1]))
+        val (z, up) = frame
+        return listOf(0.5 + (toNum(at[0]) - 0.5) * z, 0.5 + (toNum(at[1]) - 0.5) * z + up * z / 2)
     }
 
     /** [headAt] for this frame, as the scene asks for it (what flies off a trick). */
-    fun headIn(f: FaceFrame): Any = SceneScript.function { a ->
+    fun headIn(f: FaceFrame, frame: FloatArray = PLAIN_FRAME): Any = SceneScript.function { a ->
         headAt(posed(f).pose, toNum(a[0]).toFloat(), toNum(a[1]).toFloat(), toNum(a[2]).toFloat(), f.yaw, f.pitch)
-            ?.let { arrayListOf(0.5 + it[0] / 2.0, 0.5 - it[1] / 2.0) } ?: arrayListOf(0.5, 0.5)
+            ?.let { arrayListOf(0.5 + it[0] * frame[0] / 2.0, 0.5 - (it[1] - frame[1]) * frame[0] / 2.0) } ?: arrayListOf(0.5, 0.5)
     }
 
-    /** Whether [headIn] knows (the four cubs do). */
+    /** Whether [headIn] knows (the four cubs and the fifteen characters do). */
     fun tellsHead(f: FaceFrame): Boolean = headAt(posed(f).pose, 0f, 0f, 0f, 0f, 0f) != null
 
     private fun posed(f: FaceFrame): Posed {
@@ -289,11 +302,13 @@ abstract class CritterFace(
         val p = posed.pose
         // Standby's dim follows the pose nodding off and waking (DimRule.sleep).
         paint.colorFilter = filterFor(DimRule.sleep(f.awakeDim, posed.overlay[0]), ground)
-        val uniforms = uniformsOf(p, f.mouth)
+        val uniforms = uniformsOf(p, f.mouth) + ownUniforms(f.extra)
+        val frame = framing(4f * r / density)
+        val (near, up) = frame
         // What it wears: a second picture over the first, posed, turned and
         // lit the same (CritterWear). Null while there is none.
         val worn = CritterWear.ready(id, f.extra)
-        worn?.dress(f.extra, uniforms, paint.colorFilter)
+        worn?.dress(id, f.extra, uniforms, paint.colorFilter)
         // No soft shadow on a small face or at Lower (AnimalPace.noShadow):
         // the animal's square, 4r, is the desktop's canvas, in device pixels.
         val noShadow = if (AnimalPace.noShadow(4f * r, FaceQuality.current.tier)) 1f else 0f
@@ -317,10 +332,11 @@ abstract class CritterFace(
             s.setFloatUniform("uZoom", 1f)
             s.setFloatUniform("uTime", f.angle)
             s.setFloatUniform("uNoShadow", noShadow)
-            s.setFloatUniform("uCenter", x, y)
-            s.setFloatUniform("uR", u)
+            // Closer in and further up when a character is small: [framing].
+            s.setFloatUniform("uCenter", x, y + up * near * u)
+            s.setFloatUniform("uR", near * u)
             // One pixel of the picture, for the shader's feathered outline.
-            s.setFloatUniform("uPx", 1f / u)
+            s.setFloatUniform("uPx", 1f / (near * u))
         }
 
         // Same framing as Nucleus: the desktop's p = 1 is half its canvas,
@@ -340,7 +356,7 @@ abstract class CritterFace(
                 aim(worn.shader, cx, cy, 2f * r)
                 canvas.drawRect(cx - 2f * r, cy - 2f * r, cx + 2f * r, cy + 2f * r, worn.paint)
             }
-            drawZs(this, cx, cy, r, f, p)
+            drawZs(this, cx, cy, r, f, p, frame)
             return@with
         }
 
@@ -371,7 +387,7 @@ abstract class CritterFace(
         canvas.scale(1f / k, 1f / k)
         canvas.drawRenderNode(node)
         canvas.restore()
-        drawZs(this, cx, cy, r, f, p)
+        drawZs(this, cx, cy, r, f, p, frame)
     }
 
     // One path, reused: the Zs' three strokes, rebuilt per letter (main thread).
@@ -391,14 +407,14 @@ abstract class CritterFace(
      * desktop's. Calm motion is one still z. TalkBack hears nothing more:
      * the face already says it is on standby.
      */
-    private fun drawZs(scope: DrawScope, cx: Float, cy: Float, r: Float, f: FaceFrame, p: FloatArray) {
+    private fun drawZs(scope: DrawScope, cx: Float, cy: Float, r: Float, f: FaceFrame, p: FloatArray, frame: FloatArray) {
         if (f.zsW <= 0f || f.still) return
         // The frame's own overlay when [p] is its pose, copied: it is changed below.
         val ov = lastPosed?.takeIf { it.pose === p }?.overlay?.copyOf() ?: overlayOf(p, f.yaw, f.pitch)
         ov[0] *= f.zsW
         if (ov[0] <= 0.002f) return
         val zs = CritterPose.zs(f.t, ov, f.calmW)
-        val k = 2f * r
+        val k = 2f * r * frame[0]
         for (i in 0 until CritterPose.Zs.COUNT) {
             val a = zs[i * 5 + 3]
             if (a <= 0.004f) continue
@@ -411,7 +427,7 @@ abstract class CritterFace(
             val c = kotlin.math.cos(-tilt)
             val sn = kotlin.math.sin(-tilt)
             val px = cx + zs[i * 5] * k
-            val py = cy - zs[i * 5 + 1] * k
+            val py = cy - (zs[i * 5 + 1] - frame[1]) * k
             fun pt(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(px + x * c - y * sn, py + x * sn + y * c)
             zPath.reset()
             pt(-hw, -hh).let { zPath.moveTo(it.x, it.y) }
@@ -431,6 +447,8 @@ abstract class CritterFace(
         }
     }
 }
+
+private val PLAIN_FRAME = floatArrayOf(1f, 0f)
 
 /**
  * The size step the animals' offscreen pictures are rounded up to, in
@@ -577,10 +595,82 @@ object Dragon : CritterFace("dragon", "Dragon", CritterShaders.DRAGON) {
 }
 
 /**
- * Compiles every character face's shader (the eight animals and the robot) on the calling thread - meant for a
+ * One of the fifteen characters (the owner, 2026-12-24: "All fifteen"): the
+ * Steward to the Vanguard, drawn and dressed exactly as an animal is. Its
+ * poses are [CouncilPose]'s, and it differs in three small ways: it holds an
+ * orb only when the owner switches that on, the seven people take a skin tone
+ * ([SkinTone]; [skin] and [lip] are their own), and the picture comes closer
+ * when it is small.
+ */
+sealed class CouncilFace(
+    id: String, name: String, source: String,
+    private val pose: CouncilPose,
+    private val skin: FloatArray? = null,
+    private val lip: FloatArray? = null,
+) : CritterFace(id, name, source) {
+    override fun pose(f: FaceFrame) =
+        pose.pose(f.state, f.prevState, f.hitchPhase, f.t, f.amp, hist = hist(f), opts = opts(f))
+    override fun uniformsOf(p: FloatArray, mouth: FloatArray?) = pose.uniforms(p, mouth)
+    override fun overlayOf(p: FloatArray, yaw: Float, pitch: Float) = pose.overlay(p, yaw, pitch, 1f)
+    override fun busyAt(state: FaceState, t: Float) = pose.busy(state, t)
+    override fun busyAt(state: FaceState, t: Float, since: Float, opts: CritterPose.Opts) = pose.busy(state, t, since, opts)
+    override fun talkingAt(t: Float) = pose.gesturing(t)
+    override val trickLens get() = pose.lens
+    override fun headAt(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float) = pose.point(p, x, y, z, yaw, pitch)
+    override fun framing(dp: Float) = CouncilPose.frame(dp)
+    override fun ownUniforms(x: ExtraFrame) = if (skin == null || lip == null) emptyMap() else SkinTone.uniforms(skin, lip, x.skin)
+}
+
+/** Steward: keeps the house and the hours. */
+object Steward : CouncilFace("steward", "Steward", CritterShaders.STEWARD, StewardPose, skin = floatArrayOf(0.4f, 0.2f, 0.125f), lip = floatArrayOf(0.36f, 0.135f, 0.105f))
+
+/** Archivist: knows which page you mean. */
+object Archivist : CouncilFace("archivist", "Archivist", CritterShaders.ARCHIVIST, ArchivistPose, skin = floatArrayOf(0.15f, 0.06f, 0.032f), lip = floatArrayOf(0.19f, 0.05f, 0.042f))
+
+/** Navigator: picks the heading. */
+object Navigator : CouncilFace("navigator", "Navigator", CritterShaders.NAVIGATOR, NavigatorPose, skin = floatArrayOf(0.27f, 0.122f, 0.066f), lip = floatArrayOf(0.25f, 0.085f, 0.06f))
+
+/** Oracle: older than the question. */
+object Oracle : CouncilFace("oracle", "Oracle", CritterShaders.ORACLE, OraclePose)
+
+/** Prism: turns a question to the light. */
+object Prism : CouncilFace("prism", "Prism", CritterShaders.PRISM, PrismPose)
+
+/** Knight: never leaves the door. */
+object Knight : CouncilFace("knight", "Knight", CritterShaders.KNIGHT, KnightPose)
+
+/** Breakwater: stands where the storm lands. */
+object Breakwater : CouncilFace("breakwater", "Breakwater", CritterShaders.BREAKWATER, BreakwaterPose, skin = floatArrayOf(0.165f, 0.072f, 0.04f), lip = floatArrayOf(0.175f, 0.06f, 0.05f))
+
+/** Keystone: lifts it anyway. */
+object Keystone : CouncilFace("keystone", "Keystone", CritterShaders.KEYSTONE, KeystonePose, skin = floatArrayOf(0.33f, 0.165f, 0.095f), lip = floatArrayOf(0.23f, 0.092f, 0.07f))
+
+/** Diver: goes down for the answer. */
+object Diver : CouncilFace("diver", "Diver", CritterShaders.DIVER, DiverPose)
+
+/** Whiz: it nearly works. */
+object Whiz : CouncilFace("whiz", "Whiz", CritterShaders.WHIZ, WhizPose, skin = floatArrayOf(0.24f, 0.105f, 0.052f), lip = floatArrayOf(0.2f, 0.07f, 0.05f))
+
+/** Moon Herald: comes at night, with the news. */
+object MoonHerald : CouncilFace("moonherald", "Moon Herald", CritterShaders.MOON_HERALD, MoonHeraldPose)
+
+/** Rainmaker: read its mood from the weather. */
+object Rainmaker : CouncilFace("rainmaker", "Rainmaker", CritterShaders.RAINMAKER, RainmakerPose)
+
+/** Headliner: every answer has a chorus. */
+object Headliner : CouncilFace("headliner", "Headliner", CritterShaders.HEADLINER, HeadlinerPose, skin = floatArrayOf(0.42f, 0.205f, 0.12f), lip = floatArrayOf(0.26f, 0.04f, 0.07f))
+
+/** Olympian: marble, mended with gold. */
+object Olympian : CouncilFace("olympian", "Olympian", CritterShaders.OLYMPIAN, OlympianPose)
+
+/** Vanguard: already knows how this turns out. */
+object Vanguard : CouncilFace("vanguard", "Vanguard", CritterShaders.VANGUARD, VanguardPose)
+
+/**
+ * Compiles every character face's shader (the animals, the robot and the fifteen characters) on the calling thread - meant for a
  * background one ([kotlinx.coroutines.Dispatchers.Default]). Appearance
  * calls it when it opens: its picker draws a still of every face, and
- * compiling nine large shaders on the main thread the first time
+ * compiling all those large shaders on the main thread the first time
  * those stills are drawn cost the frame. Drawing is unchanged; each
  * animal's first draw just finds its shader already built.
  */
@@ -594,4 +684,5 @@ fun warmCritterShaders() {
     Penguin.warm()
     Axolotl.warm()
     Dragon.warm()
+    Faces.all.forEach { if (it is CouncilFace) it.warm() }
 }

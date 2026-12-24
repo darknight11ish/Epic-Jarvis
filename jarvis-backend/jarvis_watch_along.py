@@ -212,13 +212,47 @@ _AT_WORDS = re.compile(r"(?:(\d{1,2})\s*(?:hours?|hrs?|h)\b)?\s*(?:and\s+)?(?:(\
                        r"\s*(?:and\s+)?(?:(\d{1,4})\s*(?:seconds?|secs?|s)\b)?")
 
 
+_ONES = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+    "sixteen seventeen eighteen nineteen".split())}
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50}
+
+
+def _spoken_time(t: str) -> str:
+    """Said aloud, a time can arrive in words: "three twenty" -> "3:20", "three minutes
+    twenty" -> "3:20", "twelve minutes" -> "12 minutes". Anything else comes back as is."""
+    out: list = []
+    tens = False
+    for w in t.replace("-", " ").split():
+        if w in _TENS:
+            out.append(_TENS[w])
+        elif tens and 0 < _ONES.get(w, 0) < 10:
+            out[-1] += _ONES[w]
+        elif w in _ONES or w.isdigit():
+            out.append(_ONES[w] if w in _ONES else int(w))
+        elif w == "oh" and out:                          # "three oh five"
+            continue
+        else:
+            out.append(w)
+        tens = w in _TENS
+    if out[:1] in (["an"], ["a"]) and out[1:2] == ["hour"]:
+        out[0] = 1
+    if len(out) in (2, 3) and all(isinstance(x, int) for x in out) and all(x < 60 for x in out[1:]):
+        return ":".join([str(out[0])] + [f"{x:02d}" for x in out[1:]])
+    if len(out) == 3 and out[1] in ("minute", "minutes") and all(isinstance(x, int) for x in out[::2]):
+        out.append("seconds")
+    return " ".join(str(x) for x in out)
+
+
 def parse_time(text) -> Optional[float]:
-    """Seconds from "3:20", "1:02:05", "12 minutes 30 seconds"; None otherwise."""
+    """Seconds from "3:20", "1:02:05", "12 minutes 30 seconds", "three twenty"; None otherwise."""
     if isinstance(text, bool):
         return None
     if isinstance(text, (int, float)):
         return float(text) if 0 <= text < 360000 else None
     t = " ".join(str(text or "").lower().split())
+    if not _AT_COLON.fullmatch(t) and len(t) < 60:
+        t = _spoken_time(t)
     m = _AT_COLON.fullmatch(t)
     if not m:
         m = _AT_WORDS.fullmatch(t)
@@ -1190,7 +1224,11 @@ def set_option(key: str, value, *, gate: Optional[Callable] = None, tier_of: Opt
 #   Asked for in chat or in Atlas Live (jarvis_quick calls hear, then act)
 # --------------------------------------------------------------------------
 
+#: The messages a link may ride in on, beside the owner's own.
+_CARRIED = ("shared", "clipboard", "typed", "voice")
+
 _URL = re.compile(r"https?://\S+", re.I)
+_AWAKE = re.compile(r"^(?:(?:hey|ok|okay)\s+)?atlas[,\s]+", re.I)
 _V = r"(?:(?:this|the|that|a|an|my)\s+)?(?:youtube\s+)?(?:video|clip|lecture|tutorial|documentary)"
 _WITH = r"(?:\s+(?:along\s+)?with\s+me|\s+together|\s+along(?:\s+with\s+me)?)"
 _START_LINK = re.compile(r"(?:(?:let'?s|can\s+(?:you|we)|please|hey|i\s+want\s+to|help\s+me)\s+)*"
@@ -1231,6 +1269,23 @@ _ALL_OFF = re.compile(rf"(?:turn|switch)\s+off\s+{_WHOLE}|(?:turn|switch)\s+{_WH
 _ALL_ON = re.compile(rf"(?:turn|switch)\s+on\s+{_WHOLE}|(?:turn|switch)\s+{_WHOLE}\s+on", re.I)
 _LOAD = re.compile(r"how\s+(?:hard|much\s+work)\s+(?:is|are)\s+(?:the\s+)?(?:video\s+)?screen\s+looks?(?:\s+on\s+(?:my|the)\s+pc)?"
                    r"|how\s+much\s+(?:work|power)\s+(?:do|does)\s+(?:the\s+)?screen\s+looks?\s+(?:take|use)", re.I)
+#: Around a request, said or typed. Taken off before the sentence is read ("can you stop
+#: watching please" is "stop watching").
+_POLITE_FRONT = re.compile(r"^(?:(?:please|can\s+you|could\s+you|would\s+you|will\s+you|you\s+can|okay|ok|hey|now|and)[,\s]+)+", re.I)
+_POLITE_END = re.compile(r"(?:[,\s]+(?:please|now|for\s+me|thanks|thank\s+you))+$", re.I)
+_DONE = re.compile(rf"(?:i'?m|i\s+am|we'?re|we\s+are)\s+(?:done|finished)\s+(?:with\s+{_V}|watching(?:\s+{_V})?)", re.I)
+_STILL = re.compile(r"are\s+you\s+(?:still\s+)?(?:watching|following)(?:\s+(?:along|this|it|with\s+me))*", re.I)
+_THIS = rf"(?:this|that|it|{_V}|what\s+we(?:'ve)?\s+(?:just\s+)?watched)"
+_QUIZ_BARE = re.compile(rf"(?:(?:quiz|test)\s+me(?:\s+(?:on|about)\s+{_THIS})?"
+                        rf"|(?:give|make)\s+(?:me\s+)?a\s+quiz(?:\s+(?:on|about|from)\s+{_THIS})?"
+                        rf"|ask\s+me\s+(?:some\s+|a\s+few\s+)?questions\s+(?:on|about)\s+{_THIS})", re.I)
+_NOTES_BARE = re.compile(rf"(?:give|make|take|write)\s+(?:me\s+)?(?:some\s+|study\s+)*notes(?:\s+(?:on|about|from|of|for)\s+{_THIS})?", re.I)
+_CARD_WORD = r"(?:study\s+|review\s+|flash\s*)?cards?"
+_CARDS = re.compile(rf"(?:(?:make|give|create)\s+(?:me\s+)?(?:some\s+)?{_CARD_WORD}(?:\s+(?:from|on|about|of|for)\s+(?:{_SPAN}|{_THIS}))?"
+                    rf"|turn\s+{_THIS}\s+into\s+{_CARD_WORD})", re.I)
+#: "Keep questions one and three", "save question 2 as a study card", "keep all of them".
+_KEEP = re.compile(rf"(?:keep|save)\s+(?:(?P<all>all(?:\s+of)?(?:\s+(?:them|the\s+questions|those(?:\s+questions)?|these(?:\s+questions)?))?)"
+                   rf"|(?:questions?|numbers?)\s+(?P<ns>[\w\s,]+?))(?:\s+(?:as|in|to|into|for)\s+(?:a\s+|my\s+)?{_CARD_WORD})?", re.I)
 _NUM = {"few": 3, "five": 5, "ten": 10, "fifteen": 15, "twenty": 20, "thirty": 30}
 
 
@@ -1248,6 +1303,58 @@ def _span_of(m) -> dict:
     return {"span": "far"}
 
 
+def with_link(text, messages) -> str:
+    """"Watch this with me" said right after a YouTube link was shared to Atlas or sent on
+    its own: the sentence with that link in it. A link cannot be said aloud, so this is how
+    a video is started in Atlas Live. Only the message just before the owner's own is read,
+    only a YouTube link counts, and the card still asks. Anything else: the text as it was."""
+    said = str(text or "")
+    if _URL.search(said) or not isinstance(messages, list) or len(messages) < 2:
+        return said
+    s = _POLITE_END.sub("", _POLITE_FRONT.sub("", _AWAKE.sub("", said.strip(" .!?,"))))
+    if not (_START_LINK.fullmatch(s) or _START_BARE.fullmatch(s)):
+        return said
+    for m in reversed(messages[:-1]):
+        if not isinstance(m, dict) or m.get("role") == "assistant":
+            continue                                    # Atlas's own answer to the link
+        body = m.get("content")
+        if m.get("role") != "user" or m.get("provenance") not in _CARRIED or not isinstance(body, str):
+            break
+        links = [u.rstrip(".,!?)") for u in _URL.findall(body)]
+        own = m.get("provenance") in ("typed", "voice")
+        # Shared by the owner's own hand, and little more than the link itself (an app's Share
+        # adds a title at most). A page of shared text with a link in it is not an ask.
+        if len(links) == 1 and len(body) <= 300 and not (own and _URL.sub("", body).strip()):
+            try:
+                _youtube().parse_link(links[0])
+            except Exception:
+                break
+            return f"watch this with me {links[0]}"
+        break
+    return said
+
+
+def _quiz_cards():
+    """The open or just-finished video quiz, as jarvis_quiz_tool holds it, or None."""
+    try:
+        import jarvis_quiz_tool as QT
+        return QT if QT.video_cards() else None
+    except Exception:
+        return None
+
+
+def _question_numbers(words: str) -> Optional[list]:
+    ns = []
+    for w in re.sub(r"[,&]", " ", words.lower()).split():
+        if w in ("and", "question", "questions", "number", "numbers"):
+            continue
+        n = _ONES.get(w, int(w) if w.isdigit() else 0)
+        if not n:
+            return None
+        ns.append(n)
+    return sorted(set(ns)) or None
+
+
 def hear(text) -> Optional[dict]:
     """What a whole sentence asks of this feature, or None. Everything but starting and
     the switches is only ours while a video is on, so an ordinary "quiz me on the
@@ -1257,7 +1364,7 @@ def hear(text) -> Optional[dict]:
         return None
     url = _URL.search(raw)
     s = " ".join(_URL.sub(" ", raw).split()).strip(" .!?,:;-")
-    s = re.sub(r"^(?:(?:hey|ok|okay)\s+)?atlas[,\s]+", "", s, flags=re.I)
+    s = _AWAKE.sub("", s)
     if url:
         try:
             _youtube().parse_link(url.group(0).rstrip(".,!?)"))
@@ -1274,11 +1381,17 @@ def hear(text) -> Optional[dict]:
         return {"do": "load"}
     if _EYES_OFF.fullmatch(s) and (settings()["looks"] or _ASKING["on"]):
         return {"do": "eyes_off"}
+    s = _POLITE_END.sub("", _POLITE_FRONT.sub("", s, count=1))
+    m = _KEEP.fullmatch(s)
+    if m and _quiz_cards():
+        ns = None if m.group("all") else _question_numbers(m.group("ns"))
+        if m.group("all") or ns:
+            return {"do": "keep", "ns": ns}
     if ENGINE.state == "idle":
         return None
-    if _STOP.fullmatch(s):
+    if _STOP.fullmatch(s) or _DONE.fullmatch(s):
         return {"do": "stop"}
-    if _WHERE.fullmatch(s):
+    if _WHERE.fullmatch(s) or _STILL.fullmatch(s):
         return {"do": "where"}
     m = _AT.fullmatch(s)
     if m and parse_time(m.group("t")) is not None:
@@ -1291,6 +1404,11 @@ def hear(text) -> Optional[dict]:
         m = rx.fullmatch(s)
         if m:
             return {"do": "learn", "what": what, **_span_of(m)}
+    m = _CARDS.fullmatch(s)
+    if m:
+        return {"do": "learn", "what": "cards", **(_span_of(m) if any(m.groupdict().values()) else {"span": "far"})}
+    if _QUIZ_BARE.fullmatch(s) or _NOTES_BARE.fullmatch(s):
+        return {"do": "learn", "what": "quiz" if _QUIZ_BARE.fullmatch(s) else "notes", "span": "far"}
     return None
 
 
@@ -1308,13 +1426,42 @@ QUIZ_DOOR = (" To answer here in chat, turn on \"Quiz me\" in Settings, Tools. O
 LESSON_DOOR = "Lessons are switched off. Turn on \"Quiz me\" in Settings, Tools, then ask me again."
 
 
+CARDS_DOOR = ("To make study cards here in chat, turn on \"Quiz me\" in Settings, Tools. Or make a quiz on "
+              "the Quiz page and tick the questions to keep.")
+CARDS_FIRST = "I'll quiz you first. Then say which to keep, like \"keep questions 1 and 3\". "
+DECK = "From videos"
+
+
+def _keep(ns: Optional[list]) -> str:
+    """The questions the owner named, kept as study cards. Naming them is the pick, the same
+    as the ticks on the Quiz page; only questions they answered can be kept."""
+    QT = _quiz_cards()
+    if QT is None:
+        return "There's no video quiz to keep questions from."
+    have = {c["n"]: c for c in QT.video_cards()}
+    want = ns or sorted(have)
+    missing = [n for n in want if n not in have]
+    if missing:
+        return (f"I can only keep questions you've answered. Question {missing[0]} isn't one of them, "
+                "so I kept nothing.")
+    try:
+        import jarvis_decks as D
+        decks = D.get().list_decks()["decks"]
+        did = next((d["id"] for d in decks if d["name"].strip().lower() == DECK.lower()), None)
+        n = D.get().keep({"deck": did} if did else {"new_deck": DECK}, [have[k] for k in want])
+    except Exception as exc:                            # jarvis_decks.DeckError says it in plain words
+        return str(getattr(exc, "message", "") or "I couldn't save those study cards. Nothing was kept.")
+    return f"Kept {n} study card{'s' if n != 1 else ''} in your \"{DECK}\" deck."
+
+
 def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
         tier_of: Optional[Callable] = None) -> dict:
     """{"said", "read": bool (it quotes the captions)} for what `hear` found."""
     do = f.get("do")
     gate, tier_of = gate or _gate, tier_of or _tier
     if do == "how":
-        return {"said": "Send me the YouTube link with \"watch this with me\", and I'll follow along. I ask "
+        return {"said": "Send me the YouTube link with \"watch this with me\", and I'll follow along. In "
+                        "Atlas Live, share the video to Atlas first, then say \"watch this with me\". I ask "
                         "with a card first, because it reads the captions from YouTube."}
     if do == "start":
         out = ENGINE.start(f.get("url"), "phone" if phone else "pc")
@@ -1349,14 +1496,21 @@ def act(f: dict, *, phone: bool = False, gate: Optional[Callable] = None,
             pass
         return {"said": "I've stopped looking at your screen."
                         + (" I'm still following the video's captions." if ENGINE.state == "on" else "")}
+    if do == "keep":
+        return {"said": _keep(f.get("ns"))}
     if do == "set":
         return {"said": set_option(f["key"], f["value"], gate=gate, tier_of=tier_of)[1]["said"]}
     if do == "learn":
         door = _quiz_door_open()
         if f["what"] == "lesson" and not door:
             return {"said": LESSON_DOOR}
+        cards = f["what"] == "cards"                    # a quiz first: the owner picks which to keep
+        if cards and not door:
+            return {"said": CARDS_DOOR}
+        if cards:
+            f = dict(f, what="quiz")
         out = ENGINE.learn(f["what"], f.get("span", ""), f.get("minutes"))
-        said = out["said"]
+        said = (CARDS_FIRST if cards and out["ok"] else "") + out["said"]
         if out["ok"] and out.get("preview"):
             said = out["preview"].strip() + "\n\n" + said
         if out["ok"] and f["what"] == "quiz" and not door:

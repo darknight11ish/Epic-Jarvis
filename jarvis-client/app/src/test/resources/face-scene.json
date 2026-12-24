@@ -153,6 +153,278 @@
     588204
    ]
   ],
+  "study": [
+   [
+    438,
+    879019.55304,
+    660043
+   ],
+   [
+    143,
+    129180.491427,
+    604442
+   ],
+   [
+    143,
+    129101.164034,
+    604442
+   ]
+  ],
+  "archive": [
+   [
+    2172,
+    3498376.47658,
+    584569
+   ],
+   [
+    279,
+    259521.311784,
+    415911
+   ],
+   [
+    279,
+    259517.186192,
+    415911
+   ]
+  ],
+  "nightsea": [
+   [
+    1558,
+    2352543.07839,
+    489990
+   ],
+   [
+    420,
+    1407497.34493,
+    116290
+   ],
+   [
+    420,
+    1407944.12465,
+    116290
+   ]
+  ],
+  "stones": [
+   [
+    466,
+    860758.374197,
+    72385
+   ],
+   [
+    260,
+    288318.53512,
+    857460
+   ],
+   [
+    260,
+    289865.615705,
+    857460
+   ]
+  ],
+  "cavern": [
+   [
+    806,
+    8603.30774321,
+    737605
+   ],
+   [
+    72,
+    52529.6072014,
+    453941
+   ],
+   [
+    94,
+    88223.3093282,
+    900243
+   ]
+  ],
+  "hall": [
+   [
+    449,
+    952781.212268,
+    897724
+   ],
+   [
+    167,
+    85120.840692,
+    48345
+   ],
+   [
+    167,
+    85140.2809611,
+    48345
+   ]
+  ],
+  "wreck": [
+   [
+    373,
+    468341.115694,
+    893234
+   ],
+   [
+    192,
+    52355.5553685,
+    189731
+   ],
+   [
+    192,
+    52916.9864902,
+    189731
+   ]
+  ],
+  "skyline": [
+   [
+    381,
+    627134.333414,
+    624765
+   ],
+   [
+    120,
+    45844.14641,
+    775601
+   ],
+   [
+    120,
+    47421.4270942,
+    775601
+   ]
+  ],
+  "garage": [
+   [
+    343,
+    225734.67134,
+    78474
+   ],
+   [
+    105,
+    30172.3068429,
+    178035
+   ],
+   [
+    105,
+    30046.5092549,
+    757126
+   ]
+  ],
+  "cloudsea": [
+   [
+    1433,
+    2585350.25362,
+    636245
+   ],
+   [
+    81,
+    53472.363436,
+    239469
+   ],
+   [
+    81,
+    53432.4091569,
+    239469
+   ]
+  ],
+  "puddles": [
+   [
+    211,
+    322924.70638,
+    406408
+   ],
+   [
+    141,
+    145934.702379,
+    214167
+   ],
+   [
+    141,
+    149642.216276,
+    214167
+   ]
+  ],
+  "stage": [
+   [
+    381,
+    326905.530276,
+    964199
+   ],
+   [
+    113,
+    63064.418153,
+    154895
+   ],
+   [
+    113,
+    69313.3761111,
+    154895
+   ]
+  ],
+  "temple": [
+   [
+    475,
+    729699.20253,
+    870826
+   ],
+   [
+    181,
+    70597.7689012,
+    971119
+   ],
+   [
+    181,
+    70740.2712975,
+    971119
+   ]
+  ],
+  "orbital": [
+   [
+    1537,
+    2610625.79784,
+    926670
+   ],
+   [
+    85,
+    14303.6502543,
+    911920
+   ],
+   [
+    85,
+    12742.2042975,
+    854489
+   ]
+  ],
+  "seawall": [
+   [
+    530,
+    1529296.90439,
+    630914
+   ],
+   [
+    222,
+    168668.60065,
+    267653
+   ],
+   [
+    222,
+    169032.542115,
+    267653
+   ]
+  ],
+  "quarry": [
+   [
+    564,
+    857371.717941,
+    538282
+   ],
+   [
+    169,
+    95993.8853564,
+    579913
+   ],
+   [
+    169,
+    98239.3067756,
+    579913
+   ]
+  ],
   "library": [
    [
     749,
@@ -624,6 +896,66 @@
   "dragon": [
    0.6480299333555158,
    0.609896701965847
+  ],
+  "steward": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "archivist": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "navigator": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "oracle": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "prism": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "knight": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "diver": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "breakwater": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "keystone": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "whiz": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "moonherald": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "rainmaker": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "headliner": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "olympian": [
+   0.6520781541138565,
+   0.6257083176172772
+  ],
+  "vanguard": [
+   0.6520781541138565,
+   0.6257083176172772
   ]
  },
  "dates": {
@@ -853,6 +1185,36 @@
   "hug axolotl": "<path d=\"M46 13.799999999999999V34A12 12 0 0 1 34 46H12A12 12 0 0 1 0 34V26.569737969744764\" stroke=\"#e0406a\" stroke-width=\"6.5\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M22-10L36-24M25-1L42-6M23 8L38 14\" stroke=\"#e0406a\" stroke-width=\"6\" stroke-linecap=\"round\"/><g transform=\"scale(-1 1)\"><path d=\"M22-10L36-24M25-1L42-6M23 8L38 14\" stroke=\"#e0406a\" stroke-width=\"6\" stroke-linecap=\"round\"/></g><path d=\"M-28 1C-29-31 29-31 28 1C27 25-27 25-28 1\" fill=\"#f7a8b4\"/><path d=\"M-4 11q2 2.6 4 0q2 2.6 4 0\" stroke=\"#1d1009\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-14 -1q4 -5 8 0\" stroke=\"#1d1009\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M6 -1q4 -5 8 0\" stroke=\"#1d1009\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#f7a8b4\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#f7a8b4\" stroke=\"#00000044\" stroke-width=\".7\"/>",
   "wrap dragon": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M79.01816209560666,51.8874448188722A27 27 0 1 1 29.753720757607468,59.66495257078885\" stroke=\"#35b8a2\" stroke-width=\"8\" fill=\"none\" stroke-linecap=\"round\"/><path transform=\"translate(29.753720757607468,59.66495257078885) rotate(283.5841538874903)\" d=\"M-8 0L0-14L8 0Z\" fill=\"#e5893a\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M9-18L12-33L17-17Z\" fill=\"#f4dca0\"/><path d=\"M20-10L36-22L28 0Z\" fill=\"#e5893a\"/><g transform=\"scale(-1 1)\"><path d=\"M9-18L12-33L17-17Z\" fill=\"#f4dca0\"/><path d=\"M20-10L36-22L28 0Z\" fill=\"#e5893a\"/></g><path d=\"M-28 1C-29-31 29-31 28 1C27 25-27 25-28 1\" fill=\"#35b8a2\"/><ellipse cy=\"9\" rx=\"15\" ry=\"9\" fill=\"#f4dca0\"/><ellipse cx=\"0\" cy=\"6\" rx=\"4\" ry=\"2.8\" fill=\"#24120c\"/><path d=\"M-4 11q2 2.6 4 0q2 2.6 4 0\" stroke=\"#1d1009\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-14 -1q4 -5 8 0\" stroke=\"#1d1009\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M6 -1q4 -5 8 0\" stroke=\"#1d1009\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#35b8a2\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#35b8a2\" stroke=\"#0004\" stroke-width=\".8\"/>",
   "hug dragon": "<path d=\"M46 13.799999999999999V34A12 12 0 0 1 34 46H12A12 12 0 0 1 0 34V26.569737969744764\" stroke=\"#35b8a2\" stroke-width=\"6.5\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M9-18L12-33L17-17Z\" fill=\"#f4dca0\"/><path d=\"M20-10L36-22L28 0Z\" fill=\"#e5893a\"/><g transform=\"scale(-1 1)\"><path d=\"M9-18L12-33L17-17Z\" fill=\"#f4dca0\"/><path d=\"M20-10L36-22L28 0Z\" fill=\"#e5893a\"/></g><path d=\"M-28 1C-29-31 29-31 28 1C27 25-27 25-28 1\" fill=\"#35b8a2\"/><ellipse cy=\"9\" rx=\"15\" ry=\"9\" fill=\"#f4dca0\"/><ellipse cx=\"0\" cy=\"6\" rx=\"4\" ry=\"2.8\" fill=\"#24120c\"/><path d=\"M-4 11q2 2.6 4 0q2 2.6 4 0\" stroke=\"#1d1009\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-14 -1q4 -5 8 0\" stroke=\"#1d1009\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M6 -1q4 -5 8 0\" stroke=\"#1d1009\" stroke-width=\"2.4\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#35b8a2\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#35b8a2\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap steward": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#2a3040\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#b0202c\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#2a3040\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#b0202c\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#6b6e76\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#d39b76\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#6b6e76\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#d39b76\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#d39b76\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug steward": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#2a3040\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#2a3040\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#6b6e76\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#d39b76\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#6b6e76\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#d39b76\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#d39b76\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap archivist": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#3a3160\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#c9973f\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#3a3160\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#c9973f\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#1d1713\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#69402b\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#1d1713\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#69402b\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#69402b\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug archivist": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#3a3160\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#3a3160\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#1d1713\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#69402b\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#1d1713\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#69402b\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#69402b\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap navigator": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#6b4426\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#2f6fb0\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#6b4426\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#2f6fb0\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#2f6fb0\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#a26b49\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#2f6fb0\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#a26b49\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#a26b49\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug navigator": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#6b4426\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#6b4426\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#2f6fb0\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#a26b49\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#2f6fb0\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#a26b49\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#a26b49\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap oracle": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#7c877c\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#4c7a48\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#7c877c\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#4c7a48\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#5f6a60\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#a3aca0\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#5f6a60\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#4c7a48\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#e9f7ff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#e9f7ff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#8c978b\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#8c978b\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug oracle": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#7c877c\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#7c877c\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#5f6a60\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#a3aca0\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#5f6a60\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#4c7a48\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#e9f7ff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#e9f7ff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#8c978b\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#8c978b\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap prism": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#3f6fc0\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#a9dcff\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#3f6fc0\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#a9dcff\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#2f4fa0\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#5a92d8\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#2f4fa0\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#a9dcff\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#ffffff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#ffffff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#5a92d8\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#5a92d8\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug prism": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#3f6fc0\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#3f6fc0\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#2f4fa0\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#5a92d8\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#2f4fa0\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#a9dcff\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#ffffff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#ffffff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#5a92d8\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#5a92d8\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap knight": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#8d98a5\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#1f7a4a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#8d98a5\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#1f7a4a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#aab4bf\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#59636f\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#aab4bf\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#1f7a4a\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#ffe2a0\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#ffe2a0\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#aab4bf\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#aab4bf\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug knight": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#8d98a5\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#8d98a5\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#aab4bf\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#59636f\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#aab4bf\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#1f7a4a\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#ffe2a0\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#ffe2a0\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#aab4bf\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#aab4bf\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap breakwater": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#3a4656\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#e08a3a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#3a4656\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#e08a3a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#1b1411\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#69402b\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#1b1411\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#69402b\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#69402b\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug breakwater": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#3a4656\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#3a4656\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#1b1411\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#69402b\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#1b1411\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#69402b\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#69402b\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap keystone": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#6a5a48\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#d9a86a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#6a5a48\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#d9a86a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#b9b2a6\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#bd825d\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#b9b2a6\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#bd825d\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#bd825d\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug keystone": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#6a5a48\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#6a5a48\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#b9b2a6\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#bd825d\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#b9b2a6\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#bd825d\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#bd825d\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap diver": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#a9743c\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#5a3a1c\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#a9743c\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#5a3a1c\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#d29a52\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#123a48\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#d29a52\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#5a3a1c\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#ffe2a0\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#ffe2a0\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#7a5228\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#7a5228\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug diver": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#a9743c\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#a9743c\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#d29a52\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#123a48\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#d29a52\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#5a3a1c\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#ffe2a0\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#ffe2a0\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#7a5228\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#7a5228\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap whiz": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#ff9540\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#f4f6f6\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#ff9540\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#f4f6f6\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#3a2418\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#a26b49\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#3a2418\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#a26b49\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#a26b49\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug whiz": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#ff9540\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#ff9540\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#3a2418\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#a26b49\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#3a2418\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#a26b49\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#a26b49\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap moonherald": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#27327e\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#d8d4ea\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#27327e\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#d8d4ea\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#f0ecf8\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#d8d4e4\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#f0ecf8\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#d8d4ea\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#5a5c86\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#5a5c86\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#d8d4e4\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#d8d4e4\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug moonherald": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#27327e\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#27327e\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#f0ecf8\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#d8d4e4\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#f0ecf8\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#d8d4ea\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#5a5c86\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#5a5c86\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#d8d4e4\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#d8d4e4\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap rainmaker": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#f2c81e\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#e0408a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#f2c81e\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#e0408a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#c3d0da\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#dfe8ee\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#c3d0da\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#dfe8ee\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#dfe8ee\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug rainmaker": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#f2c81e\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#f2c81e\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#c3d0da\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#dfe8ee\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#c3d0da\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#dfe8ee\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#dfe8ee\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap headliner": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#24202e\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#d8303c\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#24202e\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#d8303c\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#d8307a\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#e2b190\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#d8307a\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#e2b190\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#e2b190\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug headliner": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#24202e\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#24202e\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#d8307a\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#e2b190\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#d8307a\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#00000088\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#1d1009\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#e2b190\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#e2b190\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap olympian": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#efe9da\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#d2a64a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#efe9da\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#d2a64a\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#d3cab6\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#e6dfcf\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#d3cab6\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#d2a64a\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#8a6a2a\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#8a6a2a\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#e6dfcf\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#e6dfcf\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug olympian": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#efe9da\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#efe9da\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#d3cab6\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#e6dfcf\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#d3cab6\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#d2a64a\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#8a6a2a\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#8a6a2a\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#e6dfcf\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#e6dfcf\" stroke=\"#00000044\" stroke-width=\".7\"/>",
+  "wrap vanguard": "<circle cx=\"56\" cy=\"66\" r=\"23\" fill=\"#ff9356\"/><path d=\"M56 76V57M48 65l8-8 8 8\" transform=\"translate(-1.2 -3)\" stroke=\"#2b150a\" stroke-width=\"3.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M38.78955227678537,45.196142445053695A27 27 0 0 0 38.48996150525768,86.55233689663154\" stroke=\"#1f7a82\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M37.514704297288,43.65511595950211A29 29 0 0 0 37.19292161675825,88.07473222230794\" stroke=\"#f2f6f7\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M73.21044772321463,45.196142445053695A27 27 0 0 1 73.51003849474232,86.55233689663154\" stroke=\"#1f7a82\" stroke-width=\"12\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M74.485295702712,43.65511595950211A29 29 0 0 1 74.80707838324176,88.07473222230794\" stroke=\"#f2f6f7\" stroke-width=\"4\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(56 27.65705150623219) rotate(-0.8999999999999999) scale(0.8608411022061659 0.8591597196097527)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#c6d0d6\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#0f1d26\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#c6d0d6\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#f2f6f7\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#7fe3ff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#7fe3ff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"43\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#b9c4cb\" stroke=\"#0004\" stroke-width=\".8\"/><ellipse cx=\"69\" cy=\"47.5\" rx=\"6\" ry=\"4.6\" fill=\"#b9c4cb\" stroke=\"#0004\" stroke-width=\".8\"/>",
+  "hug vanguard": "<path d=\"M12 0A12 12 0 0 0 0 12V28.86973796974476\" stroke=\"#1f7a82\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M34 0A12 12 0 0 1 46 12V26.330262030255234\" stroke=\"#1f7a82\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/><g transform=\"translate(23 -8.859248924119866) rotate(-0.8999999999999999) scale(.56)\"><path d=\"M-27 4C-31-35 31-35 27 4C27 18 21 22 17 23L-17 23C-21 22-27 18-27 4\" fill=\"#c6d0d6\"/><path d=\"M-21 -2C-21-20 21-20 21 -2C21 17 10 25 0 25C-10 25-21 17-21-2\" fill=\"#0f1d26\"/><path d=\"M-22-4C-18-25 18-25 22-4C12-13-10-14-22-4\" fill=\"#c6d0d6\"/><path d=\"M-4.5 13q4.5 3 9 0\" stroke=\"#f2f6f7\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M-12.1 1q3.6 -4.4 7.2 0\" stroke=\"#7fe3ff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/><path d=\"M4.9 1q3.6 -4.4 7.2 0\" stroke=\"#7fe3ff\" stroke-width=\"2.2\" fill=\"none\" stroke-linecap=\"round\"/></g><ellipse cx=\"12\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#b9c4cb\" stroke=\"#00000044\" stroke-width=\".7\"/><ellipse cx=\"34\" cy=\"1.9\" rx=\"4.2\" ry=\"3.2\" fill=\"#b9c4cb\" stroke=\"#00000044\" stroke-width=\".7\"/>",
   "crew": "<g transform=\"translate(98.4 392) scale(1.2)\"><g transform=\"scale(1 1)\"><g fill=\"#a8d672\" stroke=\"none\"><path d=\"M-6-7L-4.911393447109605-0.500\" stroke-width=\"4.6\" stroke=\"#a8d672\" stroke-linecap=\"round\"/><path d=\"M6-7L4.911393447109605-0.500\" stroke-width=\"4.6\" stroke=\"#a8d672\" stroke-linecap=\"round\"/><g transform=\"translate(0 -0.5660754075030053) rotate(-5)\"><path d=\"M-12-17Q-18 -22.61831322817125 -19 -31.413416805864703\" stroke-width=\"4.4\" fill=\"none\" stroke=\"#a8d672\" stroke-linecap=\"round\"/><path d=\"M12-17Q18 -23.353675140693813 19 -33.237114348920656\" stroke-width=\"4.4\" fill=\"none\" stroke=\"#a8d672\" stroke-linecap=\"round\"/><ellipse cy=\"-17\" rx=\"14.5\" ry=\"12.5\"/><path d=\"M-1.3-28V-34C-9-32-13-37-13-42C-6-43-1-40 0-35C1-41 6-45 13-44C13-37 8-33 1.3-34V-28Z\"/><ellipse cx=\"-6.2\" cy=\"-18\" rx=\"2.3\" ry=\"3.1\" fill=\"#2b150a\"/><ellipse cx=\"3.8\" cy=\"-18\" rx=\"2.3\" ry=\"3.1\" fill=\"#2b150a\"/><g transform=\"translate(0 -47)\"><path d=\"M-6-8H6V6H-6Z\" fill=\"#fff6e4\"/><path d=\"M-3-4H3M-3 0H3\" stroke=\"#00000066\" stroke-width=\"1.6\"/></g></g></g></g></g><g transform=\"translate(318.0 392) scale(1.2)\"><g transform=\"scale(1 1)\"><g fill=\"#7fc8f8\" stroke=\"none\"><path d=\"M-6-7L-6-0.500\" stroke-width=\"4.6\" stroke=\"#7fc8f8\" stroke-linecap=\"round\"/><path d=\"M6-7L6-0.500\" stroke-width=\"4.6\" stroke=\"#7fc8f8\" stroke-linecap=\"round\"/><g transform=\"translate(0 -0.22664108349184747) rotate(0)\"><path d=\"M-12-17Q-18 -14.75 -19 -11.9\" stroke-width=\"4.4\" fill=\"none\" stroke=\"#7fc8f8\" stroke-linecap=\"round\"/><path d=\"M12-17Q18 -14.75 19 -11.9\" stroke-width=\"4.4\" fill=\"none\" stroke=\"#7fc8f8\" stroke-linecap=\"round\"/><path d=\"M0-41C4-33 15-27 15-17A15 12.5 0 0 1-15-17C-15-27-4-33 0-41Z\"/><ellipse cx=\"-6\" cy=\"-18\" rx=\"2.3\" ry=\"3.1\" fill=\"#2b150a\"/><ellipse cx=\"4\" cy=\"-18\" rx=\"2.3\" ry=\"3.1\" fill=\"#2b150a\"/></g></g></g></g><g transform=\"translate(220.0 392) scale(1.2)\"><g transform=\"scale(1 1)\"><g fill=\"#ff9d6b\" stroke=\"none\"><path d=\"M-6-7L-6-0.500\" stroke-width=\"4.6\" stroke=\"#ff9d6b\" stroke-linecap=\"round\"/><path d=\"M6-7L6-0.500\" stroke-width=\"4.6\" stroke=\"#ff9d6b\" stroke-linecap=\"round\"/><g transform=\"translate(0 -0.22664108349184747) rotate(0)\"><path d=\"M-12-17Q-18 -16.706885840918687 -19 -16.753076885478347\" stroke-width=\"4.4\" fill=\"none\" stroke=\"#ff9d6b\" stroke-linecap=\"round\"/><path d=\"M12-17Q18 -15.477939901581443 19 -13.705290955921981\" stroke-width=\"4.4\" fill=\"none\" stroke=\"#ff9d6b\" stroke-linecap=\"round\"/><path d=\"M-15-12C-15-28-12-31-13-40L-5-32Q0-33 5-32L13-40C12-31 15-28 15-12Q15-5 8-5H-8Q-15-5-15-12Z\"/><ellipse cx=\"-6\" cy=\"-18\" rx=\"2.3\" ry=\"3.1\" fill=\"#2b150a\"/><ellipse cx=\"4\" cy=\"-18\" rx=\"2.3\" ry=\"3.1\" fill=\"#2b150a\"/></g></g></g></g>"
  },
  "pick": [],

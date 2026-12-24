@@ -2866,17 +2866,17 @@
   "type": "function",
   "function": {
    "name": "change_setting",
-   "description": "Call this tool when the owner asks you to change one of Atlas's own settings, in any words - do not ask first, just call it. Examples: \"turn on humour\", \"switch the prompt coach off\", \"enable web search\", \"turn on quiet hours\", \"turn on the GitHub tools\". \"setting\" is their words for it; \"value\" is on or off, or a named choice such as \"faster\". Its own result says what happened: a loosening waits for one approval card, cosmetic ones at once, and you never change it yourself; never say a setting changed when it did not.",
+   "description": "Call this tool when the owner asks you to change one of Atlas's own settings, in any words - do not ask first, just call it. Examples: \"turn on humour\", \"switch the prompt coach off\", \"enable web search\", \"turn on quiet hours\", \"turn on the GitHub tools\"; or its face's outfit, place, orb, skin. \"setting\" is their words for it; \"value\" is on or off, or a named choice such as \"faster\". Its own result says what happened: a loosening waits for one approval card, cosmetic ones at once, and you never change it yourself; never say a setting changed when it did not.",
    "parameters": {
     "type": "object",
     "properties": {
      "setting": {
       "type": "string",
-      "description": "the setting's name, in the owner's words"
+      "description": "its name, in their words"
      },
      "value": {
       "type": "string",
-      "description": "on or off, or the setting's own named choice"
+      "description": "on or off, or a named choice"
      }
     },
     "required": [

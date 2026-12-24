@@ -292,7 +292,7 @@ import { stepText } from "./step-words.js";
 import { createStepRun, paintTaskSteps } from "./task-steps.js";
 import { DEVICE_CHANGES, LOOK_CHANGES, stepLook, stepTuning } from "./animal-shared.js";
 import { answerVerdict, NOT_SENT } from "./cloud-check.js";
-import { loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
+import { faceFacts, loadFaceTuning, saveFaceTuning } from "./face-tuning.js";
 import { applyAppSetting, parseAppSetting } from "./app-settings-route.js";
 import { markLabels, thumbsOn } from "./answer-thumbs.js";
 import { addStep, finishSteps, paintSteps, stepsOn } from "./answer-steps.js";
@@ -4947,6 +4947,9 @@ async function send(promptText, provenance = "typed", { live: isLive = false, cl
     // device it knows.
     conversationId: state.conversationId,
     device: "desktop",
+    // This computer's own face settings, so "how sharp is the face?" has a
+    // true answer (face-tuning.js; stream_chat checks its shape).
+    faceFacts: faceFacts(),
     // A temporary chat (section 18.1): no memory used, nothing learned,
     // nothing kept. stream_chat sends it only to a PC that has one.
     temporary: temporaryChat.on,

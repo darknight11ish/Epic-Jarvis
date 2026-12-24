@@ -33,6 +33,15 @@
   ]).map((l) => Object.freeze(Object.assign({}, l)));
   const ORDER = LEVELS.map((l) => l.id);
 
+  /** Ultra: the PC's own level above Maximum, picked by hand only (spec
+   *  `desktop_only_levels`, 2026-12-24). Kept OUT of LEVELS and ORDER, so no
+   *  ladder, and nothing that walks the levels, can ever step up to it. */
+  const ULTRA = Object.freeze(Object.assign({}, (A.desktop_only_levels || [
+    { id: "ultra", label: "Ultra", desktop_scale: 1.0, desktop_supersample: 3, desktop_max_px: 4096 },
+  ])[0]));
+  /** Every level the PC offers, low to Ultra. */
+  const CHOICES = Object.freeze(LEVELS.concat([ULTRA]));
+
   /** The most pixels a side an animal is traced at on the desktop (2x2 on a big window). */
   const MAX_PX = A.desktop_max_px || 2400;
   /** Auto climbs to Maximum only while frames take under this share of their budget. */
@@ -175,17 +184,25 @@
   }
 
   /** One level's numbers, by stored id (anything unknown is High). */
-  function level(id) { return LEVELS.find((l) => l.id === id) || LEVELS[2]; }
+  function level(id) { return CHOICES.find((l) => l.id === id) || LEVELS[2]; }
+  /** The level a face is DRAWN at: Ultra is only for a face with an Ultra
+   *  drawing (`ultra`), and only while the card keeps up (`held` is when it
+   *  may be tried again); everything else draws Maximum. */
+  function drawnLevel(id, ultra, held, now) {
+    return id !== "ultra" ? id : ultra && !(now < held) ? "ultra" : "max";
+  }
 
   /**
    * How many pixels a side an animal is traced at: the level's share of the
    * `px` the face fills, times its supersample, and never more than MAX_PX.
    * `gpuPx` is what the page already works out for shader faces (device
-   * pixels times the level's scale).
+   * pixels times the level's scale). Ultra has a limit of its own, and never
+   * more than `cardMax`, the widest picture this card can draw.
    */
-  function tracePx(w, gpuPx, id) {
-    const base = Math.max(96, Math.min(w, gpuPx));
-    return Math.max(96, Math.min(MAX_PX, Math.round(base * (level(id).desktop_supersample || 1))));
+  function tracePx(w, gpuPx, id, cardMax) {
+    const base = Math.max(96, Math.min(w, gpuPx)), l = level(id);
+    const most = Math.min(l.desktop_max_px || MAX_PX, cardMax > 0 ? cardMax : Infinity);
+    return Math.max(96, Math.min(most, Math.round(base * (l.desktop_supersample || 1))));
   }
   /** Whether to skip the soft shadow: a face under NO_SHADOW_BELOW_PX, or Lower. */
   function noShadow(drawnPx, id) { return id === "low" || drawnPx < NO_SHADOW_BELOW_PX; }
@@ -200,10 +217,10 @@
   }
 
   const api = Object.freeze({
-    LEVELS, ORDER, MAX_PX, CLIMB_TO_MAX_BELOW, RAISE_RATE_BELOW, RAISE_QUALITY_BELOW, DOWNGRADE_ABOVE,
+    LEVELS, ORDER, ULTRA, CHOICES, MAX_PX, CLIMB_TO_MAX_BELOW, RAISE_RATE_BELOW, RAISE_QUALITY_BELOW, DOWNGRADE_ABOVE,
     MIN_FPS, NO_SHADOW_BELOW_PX, HOLD_FIRST_MS,
     strideNear, strideAtLeast, strideFor, restFps, makeHeadroom, ladder, rungOf, decide, makeHolds,
-    level, tracePx, noShadow, readout,
+    level, drawnLevel, tracePx, noShadow, readout,
   });
   root.FacePace = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

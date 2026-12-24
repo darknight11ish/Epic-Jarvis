@@ -42,7 +42,7 @@
           wave, bump, envAHR, happening, happeningV, thinGate, noise, breathWave, NONE4, playingV, chain, shift, gaze, looks, restingGaze, optsOf, mods, blinkAt,
           overlayAt, toward, eyesClose, TAU, NONE, ZERO2, AWAKE, focusOf, petOf, cuteOf, varOf, switchE,
           listenNod, phraseBeat, ackNodOf, ackGlowOf, focusEndOf, variant, cuteAt, cuteQuiet, cuteBusy,
-          HELLO_S, GOODBYE_S } = C.util;
+          HELLO_S, GOODBYE_S, lifeOf, settleAt } = C.util;
   const hash01 = C.hash01;
 
   const KEYS = [
@@ -76,6 +76,8 @@
   const S_VARY = 166;
   // ...and the robot's own seeds for the slow wander (critter-pose.js noise()): its talking sway and its hover.
   const N_YAW = 40, N_ROLL = 41, N_BREATH = 42;
+  // ...and for what moves while it rests (critter-pose.js "Alive at rest").
+  const N_LIFE = 96;
   // How long each cute moment lasts: the wave, polishing its visor.
   const CUTE_LEN = [3.3, 3.2];
 
@@ -547,6 +549,23 @@
     // Its fins trail the hover a moment behind (follow-through).
     const trail = 0.25 * bobA * (1 - 0.4 * o.calm) * breathWave(t - 0.35, bobK, N_BREATH) / 0.018;
     P.finL += 0.04 * trail; P.finR += 0.04 * trail;
+    // Alive at rest (critter-pose.js): it drifts where it hovers and leans into
+    // the drift; its mittens and fins hang behind the movement, as things that
+    // float do, and its head stays level over it. (Stroked, or working
+    // beside you, it keeps its distance: no nearer and no further.)
+    const a = lifeOf(state, o);
+    if (a > 0) {
+      const s = settleAt(t, N_LIFE), sL = settleAt(t - 0.5, N_LIFE), f = settleAt(t, N_LIFE + 1), fL = settleAt(t - 0.5, N_LIFE + 1);
+      const hv = breathWave(t, bobK, N_BREATH), hL = breathWave(t - 0.55, bobK, N_BREATH), hF = breathWave(t - 0.35, bobK, N_BREATH);
+      P.posY += a * 0.014 * hv; P.posX += a * 0.034 * s; P.posZ += a * (1 - pw) * (1 - focusOf(o)) * 0.030 * f;
+      P.roll += a * (0.080 * (sL - s) + 0.034 * s); P.pitch += a * 0.034 * f; P.yaw += a * 0.09 * settleAt(t - 0.3, N_LIFE + 2);
+      P.headRoll += a * (0.045 * noise(t, N_LIFE + 5, 8) - 0.040 * sL); P.headPitch += a * 0.028 * fL;
+      const arm = a * (1 - chin) * (1 - polish) * (1 - waveUp);
+      P.lHy += a * (0.044 * (hL - hv) + 0.022 * noise(t, N_LIFE + 3, 4)); P.rHy += arm * (0.044 * (hL - hv) + 0.022 * noise(t, N_LIFE + 4, 4));
+      P.lHx += a * (0.050 * (sL - s) - 0.016 * hF); P.rHx += arm * (0.050 * (sL - s) + 0.016 * hF);
+      P.lHz += a * 0.050 * (fL - f); P.rHz += arm * 0.050 * (fL - f);
+      P.finL += a * (0.10 * hF + 0.09 * (sL - s)); P.finR += a * (0.10 * hF - 0.09 * (sL - s));
+    }
 
     // Following the pointer: mostly with the eyes. Asleep, it does not.
     const lw = state === "standby" ? 0 : clamp(look.w || 0, 0, 1);

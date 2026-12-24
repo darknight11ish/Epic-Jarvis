@@ -46701,7 +46701,8 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   "plain"|"default"}`. The reply is `{ok, said | error, view, changed}`. No
   card: these only change how the face looks, and it can be undone.
 - **`extras`**, also carried as `animal.extras` in `GET /api/appearance`, is
-  `{v, now, coming, away_until, trick}`. `now` is what the face shows at this
+  `{v, now, coming, away_until, trick}`. `trick` is `{n, at, move?}`: `move` is
+  one asked for by name, counted from 0; without it, the next in turn. `now` is what the face shows at this
   moment (`place`, `item`, `why`, `holiday`, `ask`?); the apps put it aside for
   an approval, an error or a serious moment. A change rings the `appearance`
   event.
@@ -46714,7 +46715,38 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   your home", "you choose the outfit", "why are you wearing that?", "turn off holiday
   looks", "hang out on my screen", "go away for an hour", "show two helpers",
   "do a trick", "turn off all the extras" (`jarvis_quick`, intent `face_extra`).
-- **Tests:** `backend/test_face_extras.py`; the two apps' copies of the rules are
+  Since 2026-12-24 also "be the knight", "lose the orb", "a bit darker" (just
+  after a skin tone changed), "take a bow", "what can I change on the knight?";
+  the AI model reaches the same options with `change_setting`.
+- **In everyday words, and reading it back** (2026-12-24, `jarvis_face_ask.py`),
+  typed and in Atlas Live alike. It is asked only when no other reader claimed
+  the sentence. Small steps ("move a bit less", "one more helper", "stay
+  still", "next face"); the calm state colors ("be green when you're
+  listening", "a bit darker", "go back to your normal colors": intent
+  `face_color`, saved through `_appearance_save` with its checks and its flash
+  limit, and undoable); and questions about any option, switch, color or device
+  setting ("how much do you move?", "what can you wear?", "what are your face
+  settings?": intent `face_tell`, which changes nothing). The colors for an
+  approval and an error, and flashing patterns, are left to the Faces window.
+  `change_setting` reaches every option by name too (`jarvis_agent._face_change`).
+- **Per device:** `face_tuning` in `X-Jarvis-Route` gained `auto:off`,
+  `size:max` and `size:min` (both apps) and, on the phone alone,
+  `battery_saver:on|off`, `glow:less|more`, `size:hidden` and `size:full`
+  (`jarvis_animal.PHONE_CHANGES`). Asked of the PC, those are answered in words.
+  `size:small`, `size:medium`, `size:large` and `size:extra_large` are one size
+  by name; an app without that size takes its nearest.
+- **With no face named** (2026-12-24): a frame rate is only the face's, so "set
+  the frame rate to 120" and "60 fps" change it. A size or a refresh rate could
+  also be the text's or the phone screen's, so Atlas asks which ("make it
+  bigger", "set the size to large") and takes the answer. "It" is asked about
+  only when nothing was being talked about, and "quality" and "resolution" are
+  left to the model.
+- **`X-Jarvis-Face`** (request): the asking app's own face settings as one
+  line, `q=high;f=auto;s=1;a=1;b=0;z=large` - sharpness, frame rate, speed,
+  Auto adjust, battery saver (phone) and size - so "how sharp is the face?" has
+  a true answer. A fixed vocabulary (`jarvis_surface.from_face_value`); anything
+  else is dropped. Without it the answer says the device did not tell it.
+- **Tests:** `backend/test_face_extras.py`, `backend/test_face_ask.py`; the two apps' copies of the rules are
   held equal by `tools/gen_face_extras_cases.py` and `tools/gen_face_scene.py`.
   **Not field-tested** (`docs/FIELD-TEST-FACES-2026-12-23.md`).
 
@@ -46775,7 +46807,7 @@ changes it, at once, with no card. It is one change per request.
 
 **Event `watch_along`:** `{"state": "changed"|"ended", "on"}` is a doorbell. `{"state": "moment", "kind", "level": 1-3, "react": "fact"|"glow"|"cheer", "mood": "surprised"|"amused"|"thoughtful"|"tense"|""}` is a moment in the video; `kind` is `laugh`, `cheer`, `wow`, `tense`, `sad`, `think`, `question` or `music`. A replayed moment moves nothing. No event holds a caption.
 
-**In chat:** while a video is on, the owner's own question is given the last two minutes of captions and any earlier part it is about, as outside text, to the model on this PC only. A turn that had them counts as having read `follow_video` (like a web page): it is never learned from. By words, without the model: "watch this with me" and a link, "where are we in the video?", "I'm at 3:20", "save this moment", "quiz me on the last five minutes", "stop reacting to the video", "stop looking at my screen" (ends the timed looks too), "stop watching".
+**In chat:** while a video is on, the owner's own question is given the last two minutes of captions and any earlier part it is about, as outside text, to the model on this PC only. A turn that had them counts as having read `follow_video` (like a web page): it is never learned from. By words, without the model: "watch this with me" and a link, "where are we in the video?", "I'm at 3:20", "save this moment", "quiz me on the last five minutes", "stop reacting to the video", "stop looking at my screen" (ends the timed looks too), "stop watching". Typed and Live are the same route, so each works by voice. A link cannot be said aloud: "watch this with me" right after a message that is one YouTube link (shared, from the clipboard, or sent on its own) starts that video, with the same card. "Make study cards from this video" starts a quiz; "keep questions 1 and 3" (or "keep all of them") then puts those answered questions in the "From videos" deck, for half an hour after the quiz ends.
 
 **Study cards (the owner's choice of 2026-12-23):** the questions ticked after a video's quiz can be kept (section 102's `keep`); each card carries `source_label`. Other outside quizzes still answer 400 `outside_keep_refused`.
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generate both apps' copies of the animal faces from one source.
 
-Each face (red panda, pygmy owl, sea otter, monkey, robot) is drawn by one shader, built
+Each face (red panda, pygmy owl, sea otter, monkey, robot, the four cubs and
+the fifteen characters of critter-council.js) is drawn by one shader, built
 from three parts in `jarvis-desktop/critters/`: `common_head.sksl` (shared
 uniforms and helpers) + `<animal>.sksl` (its shapes and colours) +
 `common_tail.sksl` (the shared march, lighting, orb and soft outline). The
@@ -32,6 +33,12 @@ hosts read before handing the pose Jarvis's phrase ends:
     python3 tools/gen_critters.py --check  # exit 1 if any is out of date
 
 CI and `jarvis-desktop/tests/faces.mjs` run `--check`.
+
+The fifteen characters have TWO drawings each (the owner, 2026-12-24: "Give the
+less restrictions"): `critters/<id>.sksl`, made to fit Android's size limit, and
+`critters/full/<id>.sksl`, the fuller one only the PC draws. The PC gets both
+(`critters-council-gen.js`): the small one is on screen at once while the full
+one is being built, at the Lower level, and if a card cannot build the full one.
 """
 import json
 import re
@@ -45,11 +52,20 @@ CRITTERS = ROOT / "jarvis-desktop" / "critters"
 # shader constant on the phone. The desktop's copy is keyed by the face id.
 ANIMALS = [("redpanda", "RED_PANDA"), ("pygmyowl", "PYGMY_OWL"), ("seaotter", "SEA_OTTER"), ("monkey", "MONKEY"),
            ("robot", "ROBOT"), ("cat", "CAT"), ("penguin", "PENGUIN"), ("axolotl", "AXOLOTL"), ("dragon", "DRAGON")]
+# The fifteen characters (critter-council.js). In ANIMALS' form, and part of it
+# for everything that treats every drawn face alike.
+COUNCIL = [("steward", "STEWARD"), ("archivist", "ARCHIVIST"), ("navigator", "NAVIGATOR"), ("oracle", "ORACLE"),
+           ("prism", "PRISM"), ("knight", "KNIGHT"), ("breakwater", "BREAKWATER"), ("keystone", "KEYSTONE"),
+           ("diver", "DIVER"), ("whiz", "WHIZ"), ("moonherald", "MOON_HERALD"), ("rainmaker", "RAINMAKER"),
+           ("headliner", "HEADLINER"), ("olympian", "OLYMPIAN"), ("vanguard", "VANGUARD")]
+ANIMALS += COUNCIL
 # The pose code, in load order: critter-pose.js holds the shared helpers and
 # the panda; each other animal's file registers itself with it.
 POSE_JS = [ROOT / "jarvis-desktop" / "src" / f
-           for f in ("critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js", "critter-cubs.js")]
+           for f in ("critter-pose.js", "critter-owl.js", "critter-otter.js", "critter-monkey.js", "critter-robot.js", "critter-cubs.js", "critter-council.js")]
 OUT_JS = ROOT / "jarvis-desktop" / "src" / "critters-gen.js"
+# The fifteen characters' two drawings each, for the PC (see the top).
+OUT_COUNCIL_JS = ROOT / "jarvis-desktop" / "src" / "critters-council-gen.js"
 # What an animal wears (critters/wear/, 2026-12-22): a second, smaller shader laid
 # over the first. Its pieces, which each app joins when an item is first worn:
 # base[animal] + item[item] + tail. 54 whole shaders would be 2 MB of text.
@@ -57,7 +73,10 @@ OUT_WEAR_JS = ROOT / "jarvis-desktop" / "src" / "critters-wear-gen.js"
 OUT_WEAR_PHONE = (ROOT / "jarvis-client" / "app" / "src" / "main" / "assets" / "critter-wear.json")
 # The one thing only that animal can wear.
 OWN = {"redpanda": "leafcrown", "monkey": "garland", "pygmyowl": "gradcap", "seaotter": "starfish",
-       "robot": "propeller", "cat": "bell", "penguin": "bowtie", "axolotl": "lily", "dragon": "crown"}
+       "robot": "propeller", "cat": "bell", "penguin": "bowtie", "axolotl": "lily", "dragon": "crown",
+       "steward": "bowtie", "archivist": "gradcap", "navigator": "bell", "oracle": "garland", "prism": "starfish",
+       "knight": "crown", "breakwater": "crown", "keystone": "garland", "diver": "lily", "whiz": "propeller",
+       "moonherald": "starfish", "rainmaker": "bell", "headliner": "bowtie", "olympian": "garland", "vanguard": "bell"}
 OUT_KT = (ROOT / "jarvis-client" / "app" / "src" / "main" / "java" / "com" / "jarvis"
           / "client" / "face" / "CritterShaders.kt")
 OUT_GOLDEN = (ROOT / "jarvis-client" / "app" / "src" / "test" / "resources"
@@ -81,7 +100,10 @@ OUT_BUSY = OUT_GOLDEN.with_name("critter-busy-golden.json")
 # (CritterShaders.kt) always keeps the number in the .sksl, and
 # tools/shader_size.py measures that copy.
 DESKTOP_STEPS = {"redpanda": 64, "pygmyowl": 72, "seaotter": 96, "monkey": 64, "robot": 96,
-                 "cat": 64, "penguin": 72, "axolotl": 72, "dragon": 64}
+                 "cat": 64, "penguin": 72, "axolotl": 72, "dragon": 64,
+                 **{face_id: 72 for face_id, _ in COUNCIL}}
+# ...and the PC's fuller drawings of the fifteen (critters/full/).
+FULL_STEPS = 96
 MARCH_LINE = re.compile(r"const int MARCH_STEPS = (\d+);")
 
 GLSL_HEAD = """#version 300 es
@@ -167,6 +189,8 @@ LONG_T = (86400.25, 259200.375)
 
 def golden_cases(species):
     cases = []
+    council = [sp for sp in species if sp in {c for c, _ in COUNCIL}]
+    species = [sp for sp in species if sp not in council]
     for sp in species:
         for i, s in enumerate(STATES):
             for t in (0.0, 1.37, 4.43 + i * 0.11, 12.9):
@@ -294,6 +318,8 @@ def golden_cases(species):
                               {"state": "speaking", "gap": 0.4, "amp": 0.6},
                               {"state": "idle", "gap": 7.0, "amp": 0.0}]},
                           "opts": {"calm": 0.5}})
+        # The owner's Movement (`life`: 1 Full - every case above - and 0.5 Gentle).
+        cases.extend(life_cases(sp))
         # Where the sleeping Zs rise from, with the host's own camera turn and zoom.
         cases.append({"species": sp, "state": "standby", "prev": "standby", "since": 9.0, "t": 33.3, "amp": 0.0,
                       "look": {}, "view": {"yaw": 0.4, "pitch": -0.15, "zoom": 1.3}})
@@ -319,7 +345,79 @@ def golden_cases(species):
         for since in (0.1, 0.5, 1.5, 3.0):
             cases.append({"species": "pygmyowl", "state": "thinking", "prev": "idle", "since": since,
                           "t": 44.0 + since, "amp": 0.0, "look": {}, "hist": {"prevAmp": 0.0}})
+    for sp in council:
+        cases.extend(council_cases(sp))
     return cases
+
+
+def life_cases(sp):
+    """"Alive at rest" (critter-pose.js) on Gentle, part way to it and none at
+    all, in the four states it moves in; one it leaves alone; a change of
+    state; and a focus session."""
+    cases = []
+    for i, s in enumerate(("idle", "listening", "thinking", "speaking", "approval")):
+        for j, life in enumerate((0.5, 0.8, 0)):
+            cases.append({"species": sp, "state": s, "prev": s, "since": 50.0, "t": 240.3 + i * 7.1 + j * 2.3, "amp": 0.2,
+                          "look": {}, "opts": {"life": life}})
+    for t in (311.7, 377.4, 2051.9):
+        cases.append({"species": sp, "state": "idle", "prev": "idle", "since": 99.0, "t": t, "amp": 0.0,
+                      "look": {"x": 0.4, "y": 0.2, "w": 0.6}, "opts": {"life": 0.5}})
+    cases.append({"species": sp, "state": "thinking", "prev": "idle", "since": 0.2, "t": 260.2, "amp": 0.0,
+                  "look": {}, "hist": {"prevAmp": 0.0}, "opts": {"life": 0.5}})
+    cases.append({"species": sp, "state": "idle", "prev": "idle", "since": 99.0, "t": 283.5, "amp": 0.0,
+                  "look": {}, "opts": {"life": 0.5, "focus": 1}})
+    return cases
+
+
+def council_cases(sp):
+    """One of the fifteen characters (critter-council.js). Their nods, looks,
+    blinks, wake-ups and strokes are the panda's, whose own cases are above; so
+    these are the ones that are theirs: every state's posture with and without
+    the orb (and part way), each move at several moments and under the options,
+    what they wear, the settling of their hands and turning parts, a clock
+    days on, goodbye, and a few of the panda's movements on top."""
+    cases = []
+
+    def add(state, t, since=50.0, prev=None, amp=0.2, look=None, opts=None, hist=None, mouth=None, view=None):
+        c = {"species": sp, "state": state, "prev": prev or state, "since": since, "t": t, "amp": amp, "look": look or {}}
+        for k, v in (("opts", opts), ("hist", hist), ("mouth", mouth), ("view", view)):
+            if v is not None:
+                c[k] = v
+        cases.append(c)
+
+    voice = {"open": 0.7, "wide": 0.4, "round": 0.1}
+    for i, s in enumerate(STATES):
+        mouth = voice if s == "speaking" else None
+        add(s, 3.3 + i, mouth=mouth)
+        add(s, 47.9 + i * 0.7, opts={"orb": 1}, mouth=mouth)
+        add(s, 12.9 + i, look={"x": 0.5, "y": -0.3, "w": 0.7}, opts={"orb": 0.4, "calm": 0.5})
+    for t in LONG_T:
+        add("idle", t)
+        add("thinking", t, opts={"orb": 1})
+    for k in range(3):
+        for ago in (0.4, 1.15, 1.9, 2.7):
+            add("idle", 600.0 + ago, opts={"trick": [k, ago]})
+        add("idle", 601.4, opts={"trick": [k, 1.4], "orb": 1}, look={"x": 0.4, "y": 0.1, "w": 1})
+        add("idle", 601.4, opts={"trick": [k, 1.4], "calm": 0.5})
+    add("idle", 601.4, opts={"trick": [0, 1.4], "still": 1})
+    add("approval", 601.4, opts={"trick": [0, 1.4]})
+    # Settling: into thinking (a turning part finds the short way round), out
+    # of it, nodding off, and waking.
+    for since in (0.0, 0.1, 0.3, 0.8):
+        add("thinking", 40.0 + since, since=since, prev="idle", hist={"prevAmp": 0.0})
+        add("idle", 70.0 + since, since=since, prev="thinking", hist={"prevAmp": 0.0}, opts={"orb": 1})
+    add("standby", 141.5, since=1.5, prev="idle", hist={"past": [{"state": "idle", "gap": 20.0, "amp": 0.0}]})
+    add("idle", 120.8, since=0.8, prev="standby", hist={"past": [{"state": "standby", "gap": 9.0, "amp": 0.0},
+                                                                 {"state": "idle", "gap": 20.0, "amp": 0.0}]})
+    for worn in ("party", "leafcrown", "phones", "glasses", "crown"):
+        add("idle", 21.0, opts={"worn": worn})
+    for o in ({"still": 1}, {"serious": 1}, {"goodbye": 0.25}, {"goodbye": 0.7}, {"hello": 0.3}, {"pet": 1, "petX": 0.5},
+              {"focus": 1}, {"ackNod": 0.4, "ackGlow": 0.9}):
+        add("idle", 30.0, opts=o)
+    add("listening", 10.4, opts={"heard": 0.4, "heardN": 0})
+    add("speaking", 31.3, opts={"phraseDue": 0.0, "phraseN": 2}, mouth=voice)
+    add("standby", 33.3, since=9.0, amp=0.0, view={"yaw": 0.4, "pitch": -0.15, "zoom": 1.3})
+    return cases + life_cases(sp)
 
 
 # Where each animal's two cute idle moments start (clock, seconds): found by
@@ -645,7 +743,7 @@ process.stdout.write(JSON.stringify(out, null, 1) + '\n');
 """
 
 
-INCLUDE = re.compile(r"^//@include (\w+\.sksl)\n", re.M)
+INCLUDE = re.compile(r"^//@include ([\w/]+\.sksl)\n", re.M)
 FUR = re.compile(r"^//@fur\n(.*?)^//@end\n", re.M | re.S)
 
 
@@ -670,6 +768,64 @@ def animals():
     return out
 
 
+def tight(text):
+    """A shader's text without its comments and blank lines."""
+    return re.sub(r"\n\s*\n+", "\n", re.sub(r"[ \t]*//[^\n]*", "", text))
+
+
+# ULTRA (the PC's level above Maximum, 2026-12-24), for the fifteen's fuller
+# drawings only: swaps in the text of a full drawing, made by the PC when the
+# level is first used (faces.html councilSource) - kept as swaps so the file
+# does not carry every drawing twice. The shadow is cast by the whole figure,
+# hands, hair and props, in smaller steps; and where two parts meet, the
+# daylight and the light from the ground are shaded softly (five steps out
+# along the normal). The 3x3 samples a pixel are the host's (face-pace.js).
+ULTRA = [
+    ("""    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 10; i++) {
+        float h = mapLite(ro + rd * t);
+        res = min(res, 8.0 * h / t);
+        t += clamp(h, 0.04, 0.3);
+        if (res < 0.005 || t > 2.0) break;
+    }
+    return clamp(res, 0.0, 1.0);
+}
+""", """    float res = 1.0;
+    float t = 0.02;
+    for (int i = 0; i < 40; i++) {
+        float h = map(ro + rd * t);
+        res = min(res, 9.0 * h / t);
+        t += clamp(h * 0.8, 0.012, 0.16);
+        if (res < 0.004 || t > 2.2) break;
+    }
+    res = clamp(res, 0.0, 1.0);
+    return res * res * (3.0 - 2.0 * res);
+}
+float creaseShade(float3 p, float3 n) {
+    float o = 0.0;
+    float k = 1.0;
+    for (int i = 1; i < 6; i++) {
+        float e = 0.018 * float(i);
+        o += k * (e - map(p + n * e));
+        k *= 0.72;
+    }
+    return clamp(1.0 - 3.4 * o, 0.0, 1.0);
+}
+"""),
+    ("    float3 ol = uOrb.xyz - pos;\n",
+     "    float ao = uNoShadow > 0.5 ? 1.0 : mix(0.42, 1.0, creaseShade(pos, n));\n    float3 ol = uOrb.xyz - pos;\n"),
+    ("skyCol * (0.6 + 0.4 * n.y) +", "ao * skyCol * (0.6 + 0.4 * n.y) +"),
+    ("groundCol * (0.5 - 0.5 * n.y) +", "ao * groundCol * (0.5 - 0.5 * n.y) +"),
+]
+
+
+def full(face_id):
+    """The PC's fuller drawing of one of the fifteen."""
+    parts = [(CRITTERS / f).read_text(encoding="utf-8") for f in ("common_head.sksl", f"full/{face_id}.sksl", "common_tail.sksl")]
+    return whole(*parts)
+
+
 def wear():
     """What animals wear, in pieces: {base: {animal: ..}, item: {item: ..}, tail, own}."""
     d = CRITTERS / "wear"
@@ -677,31 +833,86 @@ def wear():
     def blocks(name, kind):
         text = (d / name).read_text(encoding="utf-8")
         return {m.group(1): m.group(2)
-                for m in re.finditer(r"^//@%s (\w+)\n(.*?)(?=^//@)" % kind, text, re.M | re.S)}
-
-    def tight(text):
-        return re.sub(r"\n\s*\n+", "\n", re.sub(r"[ \t]*//[^\n]*", "", text))
+                for m in re.finditer(r"^//@%s ([\w.]+)\n(.*?)(?=^//@)" % kind, text, re.M | re.S)}
 
     fits, items, lens = blocks("fits.sksl", "for"), blocks("items.sksl", "item"), blocks("lens.sksl", "lens")
     shared = fits.pop("shared")
     head = (CRITTERS / "common_head.sksl").read_text(encoding="utf-8")
     base = {}
+    council = {face_id for face_id, _ in COUNCIL}
     for face_id, _ in ANIMALS:
         src = INCLUDE.sub(lambda m: (CRITTERS / m.group(1)).read_text(encoding="utf-8"),
                           (CRITTERS / f"{face_id}.sksl").read_text(encoding="utf-8"))
-        base[face_id] = tight(head + "\n" + src + shared + fits[face_id])
+        base[face_id] = tight(head + "\n" + src + ("" if face_id in council else shared + fits[face_id]))
+    tail = (d / "wear_tail.sksl").read_text(encoding="utf-8")
+    fits2 = blocks("fits_council.sksl", "for")
+    shared2 = fits2.pop("shared")
     return {"base": base, "item": {i: tight(t + lens.get(i, lens["none"])) for i, t in items.items()},
-            "tail": tight((d / "wear_tail.sksl").read_text(encoding="utf-8")), "own": OWN}
+            "tail": tight(tail), "own": OWN, "council": council_wear(shared2, fits2, items, lens, tail, tight)}
+
+
+# The quieter colours a serious character's things are in (dark parts, light
+# parts): the same shapes the animals wear, dressed down. Its own thing's too.
+QUIET = {"beanie": ("#20262f", "#8d99a6"), "leafcrown": ("#6b4a12", "#d9ab4c"), "party": ("#1f2a44", "#c9a24a"),
+         "scarf": ("#1c2430", "#a9b3bd")}
+LIVELY = ("whiz", "rainmaker", "headliner")
+OWN_TINT = {"steward": ("#141418", "#2c2c34"), "archivist": ("#1b1830", "#c9973f"), "navigator": ("#20272f", "#c9973f"),
+            "oracle": ("#2c5a2a", "#7da05a"), "prism": ("#8fa8ff", "#ffffff"), "knight": ("#8a6a20", "#ffd76a"),
+            "breakwater": ("#5a2412", "#e08a4a"), "keystone": ("#3c4a2c", "#d9c9a0"), "diver": ("#7a2f3f", "#f0b8a0"),
+            "moonherald": ("#9fb0d8", "#ffffff"), "rainmaker": ("#0f4a46", "#d9ab4c"), "headliner": ("#141418", "#8f7bff"),
+            "olympian": ("#3c5a2c", "#b9a24a"), "vanguard": ("#07222c", "#ff8a4c")}
+
+
+def council_wear(shared, fits, items, lens, tail, tight):
+    """The same things on the fifteen characters. They stand on another frame
+    (council_frame.sksl), so the join has one more piece: base[id] + fit[id] (or
+    fit["id.item"]) + (item here, or the animals') + the tail here."""
+    def swap(text, old, new):
+        if text.count(old) != 1:
+            sys.exit(f"council_wear: expected once in the source: {old}")
+        return text.replace(old, new)
+
+    head = ("float3 wHeadAt(float3 p) { return (toHead(p) - HC) / W_S + float3(0.0, 0.34, 0.0); }\n"
+            "float3 wNeck(float3 p) { return toBody(p) / W_S; }\n"
+            "float wTorso(float3 q) { return wNeckAt(q * W_S) / W_S; }\n")
+    # (Glasses stand off the face; everything else goes over the hair as well.)
+    skull = ("float wSkull(float3 h) { float3 c = (h - float3(0.0, 0.34, 0.0)) * W_S; "
+             "return (ITEM_SHADE < 0.4 ? wFace(c) : wHat(c)) / W_S; }\n")
+    t = tail.replace("toHead(", "wHeadAt(")
+    t = swap(t, "float d = ITEM_ON_HEAD > 0.5 ? itemAt(h, S, q, T) * W_S : itemAt(h, S, q, T);", "float d = itemAt(h, S, q, T) * W_S;")
+    t = swap(t, "return float2(d, min(min(wHide(h) * W_S, wBody(p, T)), orbDist(p)));", "return float2(d, map(p));")
+    t = swap(t, "return ITEM_ON_HEAD > 0.5 ? itemAt(h, wSkull(h), q, 0.0) * W_S : itemAt(h, 0.0, q, wTorso(q));",
+             "return (ITEM_ON_HEAD > 0.5 ? itemAt(h, wSkull(h), q, 0.0) : itemAt(h, 0.0, q, wTorso(q))) * W_S;")
+    t = swap(t, "float3 c = uNeck + W_S * (W_C.x * uHeadR0 + W_C.y * uHeadR1 + W_C.z * uHeadR2);",
+             "float3 c = uNeck + (HC.y + 0.08 * W_S) * uHeadR1;")
+    t = swap(t, "sphereSpan(ro, rd, c, W_R)", "sphereSpan(ro, rd, c, W_S)")
+    t = swap(t, "sphereSpan(ro, rd, uNeck, 0.72)", "sphereSpan(ro, rd, uNeck - 0.12 * uBodyR1, 0.36)")
+    star = swap(items["starfish"], "normalize(float3(-0.60, 0.74, -0.34))", "normalize(float3(0.0, 0.50, -0.86))")
+    star = swap(star, "h - n * 0.236", "(h - float3(0.0, 0.34, 0.0) - n * W_STAR) * 0.72")
+    own_items = {"starfish": star + lens["none"], "glasses": items["glasses"] + lens["glasses"].replace("toHead(", "wHeadAt(")}
+    tints = {}
+    for face_id, _ in COUNCIL:
+        tints[face_id] = {} if face_id in LIVELY else {k: list(v) for k, v in QUIET.items()}
+        if face_id in OWN_TINT:
+            tints[face_id][OWN[face_id]] = list(OWN_TINT[face_id])
+    return {"fit": {k: tight(shared + v + head) for k, v in fits.items()},
+            "item": {k: tight(v) for k, v in own_items.items()}, "tail": tight(skull + t), "tint": tints}
 
 
 def wear_whole(w, animal, item, glsl):
     """One animal's one item as a whole shader: the join both apps make."""
     main = (GLSL_MAIN if glsl else AGSL_MAIN).replace("critter(p)", "wearing(p)")
-    return (GLSL_HEAD if glsl else "") + w["base"][animal] + w["item"][item] + w["tail"] + main
+    c = w["council"]
+    if animal in c["fit"]:
+        text = w["base"][animal] + (c["fit"].get(f"{animal}.{item}") or c["fit"][animal]) + (c["item"].get(item) or w["item"][item]) + c["tail"]
+    else:
+        text = w["base"][animal] + w["item"][item] + w["tail"]
+    return (GLSL_HEAD if glsl else "") + text + main
 
 
 def build():
-    js_rows, kt_rows = [], []
+    js_rows, kt_rows, small_rows, full_rows = [], [], [], []
+    council = {face_id for face_id, _ in COUNCIL}
     for face_id, const, body in animals():
         steps = DESKTOP_STEPS[face_id]
         if len(MARCH_LINE.findall(body)) != 1 or int(MARCH_LINE.search(body).group(1)) > steps:
@@ -712,7 +923,18 @@ def build():
         if '"""' in agsl or "$" in agsl:
             sys.exit(f"{face_id}: the shader must not contain a triple quote or a dollar sign: "
                      "both break a Kotlin raw string")
-        js_rows.append(f"  {face_id}: {json.dumps(glsl)},\n")
+        if face_id in council:
+            small_rows.append(f"  {face_id}: {json.dumps(tight(glsl))},\n")
+            big = full(face_id)
+            if len(MARCH_LINE.findall(big)) != 1:
+                sys.exit(f"full/{face_id}: needs exactly one 'const int MARCH_STEPS = N;'")
+            big = tight(MARCH_LINE.sub(f"const int MARCH_STEPS = {FULL_STEPS};", big))
+            for old, _new in ULTRA:
+                if big.count(old) != 1:
+                    sys.exit(f"full/{face_id}: ULTRA expects this once: {old[:60]!r}")
+            full_rows.append(f"  {face_id}: " + json.dumps(big) + ",\n")
+        else:
+            js_rows.append(f"  {face_id}: {json.dumps(glsl)},\n")
         kt_rows.append(f'    const val {const} = """{agsl}"""\n')
 
     js = (
@@ -721,6 +943,16 @@ def build():
         "window.JARVIS_CRITTERS = Object.freeze({\n"
         + "".join(js_rows) +
         "});\n"
+    )
+    js_council = (
+        "// GENERATED by tools/gen_critters.py from jarvis-desktop/critters/*.sksl and critters/full/*.sksl.\n"
+        "// Do not edit: edit the .sksl and re-run `python3 tools/gen_critters.py`.\n"
+        "// Each of the fifteen characters twice: `small`, the phone's drawing, whole; and\n"
+        "// `full`, the PC's own, which is head + full[id] + main (critter(p) as the animals').\n"
+        "// `ultra`: [old, new] text swaps that make a full one the Ultra level's.\n"
+        "window.JARVIS_COUNCIL = Object.freeze({\n"
+        f" head: {json.dumps(GLSL_HEAD)},\n main: {json.dumps(GLSL_MAIN)},\n ultra: {json.dumps(ULTRA)},\n"
+        " small: {\n" + "".join(small_rows) + " },\n full: {\n" + "".join(full_rows) + " },\n});\n"
     )
     kt = (
         "// GENERATED by tools/gen_critters.py from jarvis-desktop/critters/*.sksl.\n"
@@ -750,7 +982,7 @@ def build():
     drift = subprocess.run(["node", "-e", DRIFT_NODE, *pose_files],
                            input=json.dumps({"times": DRIFT_TIMES, "ahead": AHEAD_STEPS}),
                            capture_output=True, text=True, check=True)
-    return {OUT_JS: js, OUT_WEAR_JS: js_wear, OUT_WEAR_PHONE: phone_wear, OUT_KT: kt, OUT_GOLDEN: res.stdout, OUT_ZS: zs.stdout, OUT_BUSY: busy.stdout, OUT_DRIFT: drift.stdout}
+    return {OUT_JS: js, OUT_COUNCIL_JS: js_council, OUT_WEAR_JS: js_wear, OUT_WEAR_PHONE: phone_wear, OUT_KT: kt, OUT_GOLDEN: res.stdout, OUT_ZS: zs.stdout, OUT_BUSY: busy.stdout, OUT_DRIFT: drift.stdout}
 
 
 def main():

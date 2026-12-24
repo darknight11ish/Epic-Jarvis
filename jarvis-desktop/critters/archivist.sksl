@@ -1,0 +1,160 @@
+// THE ARCHIVIST - a tall keeper of records in a long indigo robe, silver hair
+// pinned up, round brass spectacles, a bound book in both hands. The orb
+// hangs over the page and lights it.
+// uFx: x how far the book is open, y how high the book is held, z how
+// strongly the lines of light rise off the page, w the knot of hair (0 under a
+// hat; 2 takes the spectacles off, for another pair).
+const int MARCH_STEPS = 36;
+const float ID_ROBE = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_BRASS = 4.0;
+const float ID_BOOK = 5.0;
+const float ID_HAND = 6.0;
+const float3 ROBE = float3(0.026, 0.018, 0.088);
+const float3 BRASS = float3(0.360, 0.165, 0.030);
+const float3 HAIR = float3(0.340, 0.355, 0.400);
+const float3 COVER = float3(0.110, 0.013, 0.018);
+
+//@include council_frame.sksl
+//@include council_human.sksl
+
+float partRobe(float3 b) {
+    float u = 1.0 - clamp(b.y * 1.282, 0.0, 1.0);
+    float d = (length(float2(b.x, b.z * 1.22)) - 0.150 - 0.150 * u * u - 0.012 * u * sin(9.0 * atan(b.x, b.z))) * 0.80;
+    d = carve(max(d, 0.012 - b.y), b.y - 0.95, 0.12);
+    d = melt(d, egg(b - float3(0.0, 0.985, 0.0), float3(5.0, 5.13, 7.4 - 0.43 * uFace.w), 0.140), 0.10);
+    // The high collar.
+    return melt(d, pole(b - float3(0.0, 0.0, 0.015), 1.12, 1.235) - 0.082, 0.05);
+}
+// Wide sleeves, wider at the wrist.
+float partArms(float3 b) { return armAt(b, 0.066, 0.074); }
+float partHands(float3 b) { return handAt(b, 1.15); }
+float partHair(float3 c) {
+    float d = carve(egg(c - float3(0.0, 0.022, 0.020), float3(5.10, 4.505, 4.81), 0.205), 0.04 - 0.62 * c.y - 0.78 * c.z, 0.02);
+    float k = min(uFx.w, 1.0);
+    return melt(d, length(c - float3(0.0, 0.125 + 0.10 * k, 0.085)) - 0.033 - 0.049 * k, 0.025);
+}
+float partSpecs(float3 c) {
+    if (uFx.w > 1.5) return 9.0;   // (another pair is worn)
+    float x = abs(c.x);
+    // Two rings, the bridge, and the arms back to the ears.
+    float d = length(float2(length(float2(x - 0.076, c.y - 0.006)) - 0.056, c.z + 0.212 - 0.9 * x * x)) - 0.0062;
+    d = min(d, length(float3(max(x - 0.022, 0.0), c.y - 0.019, c.z + 0.214)) - 0.0055);
+    return min(d, line(float3(x - 0.131, c.y - 0.012, c.z + 0.195), float4(0.055, 0.002, 0.185, 26.8)) - 0.0055);
+}
+// The book's own space: x out along a cover from the spine, y up it, z through it (0 at its inside face).
+float3 bookAt(float3 b) {
+    b -= float3(0.0, 0.850 + 0.10 * uFx.y, -0.345);
+    float a = 0.08 + 1.16 * uFx.x;
+    float x = abs(b.x);
+    float z = 0.94 * b.z - 0.34 * b.y;
+    return float3(x * sin(a) + z * cos(a), 0.94 * b.y + 0.34 * b.z, x * cos(a) - z * sin(a));
+}
+float partBook(float3 b) {
+    b = bookAt(b);
+    return min(box(b - float3(0.090, 0.0, 0.024), float3(0.089, 0.123, 0.002), 0.005),
+               box(b - float3(0.084, 0.0, 0.009), float3(0.076, 0.113, 0.009), 0.004));
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = melt(partRobe(b), partArms(b), 0.03);
+    d = min(d, min(partHands(b), partBook(b)));
+    float h = length(c) - 0.33;
+    if (h < 0.10) h = min(min(headShape(c), partHair(c)), partSpecs(c));
+    return min(min(d, h), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partRobe(b), partArms(b));
+    float id = ID_ROBE;
+    float d = partHands(b);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = partBook(b);
+    if (d < best) { best = d; id = ID_BOOK; }
+    d = headShape(c);
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c);
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partSpecs(c);
+    if (d < best) { best = d; id = ID_BRASS; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = min(egg(b - float3(0.0, 0.98, 0.0), float3(5.26, 5.26, 8.0), 0.125), egg(toHead(p) - HC, float3(5.88, 4.76, 5.4), 0.170));
+    return min(min(d, partArms(b)), length(b - float3(0.0, 0.87, -0.30)) - 0.08);
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.28 * uHeadR1, 0.34);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.88, 0.0)), 0.50);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.32, 0.0)), 0.48);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.16));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_SKIN) {
+        if (c.y < -0.10 && c.z > 0.0) return float4(uSkin, -0.75);
+        return humanFace(c, uSkin, float3(0.110, 0.055, 0.022), HAIR * 0.80, uLip);
+    }
+    if (id == ID_HAND) return float4(skinHand(b, n), -0.75);
+    if (id == ID_BRASS) return float4(BRASS, 0.9);
+    if (id == ID_HAIR) {
+        // Combed back to the knot: strands that run front to back.
+        float s = sin(c.x * 260.0 + 3.0 * sin(c.y * 24.0)) * smoothstep(0.016, 0.004, uPx);
+        float grv = c.y > 0.19 ? 0.0 : 1.0;
+        return float4(HAIR * (0.90 + 0.13 * s * grv), 0.16);
+    }
+    if (id == ID_BOOK) {
+        float3 q = bookAt(b);
+        float page = 1.0 - smoothstep(0.0155, 0.0175, q.z);
+        float edge = max(abs(q.y) - 0.112, abs(q.x - 0.09) - 0.078);
+        float trim = 1.0 - smoothstep(0.0022, 0.0042, abs(edge));
+        float seal = 1.0 - smoothstep(0.0025, 0.0045, abs(length(q.xy - float2(0.09, 0.0)) - 0.036));
+        float3 k = mix(COVER, BRASS, max(trim, seal));
+        return float4(mix(k, float3(0.42, 0.33, 0.21), page), mix(0.35, -0.6, page));
+    }
+    float3 a = ROBE * (0.80 + 0.30 * smoothstep(0.0, 1.0, b.y));
+    // A long stole down the front, edged in brass, and a brass hem.
+    float x = abs(b.x);
+    float f = step(b.z, 0.0) * step(b.y, 1.10);
+    float armd = partArms(b);
+    f *= step(partRobe(b), armd);
+    float inl = (1.0 - smoothstep(0.076, 0.079, x)) * f;
+    a = mix(a, float3(0.090, 0.075, 0.135), inl);
+    float line = (1.0 - smoothstep(0.004, 0.007, abs(x - 0.079))) * f;
+    line = max(line, 1.0 - smoothstep(0.012, 0.015, abs(b.y - 0.055)));
+    line = max(line, 1.0 - smoothstep(0.006, 0.009, abs(b.y - 1.215 - 0.10 * b.z)));
+    a = mix(a, BRASS, line);
+    // The sleeves' cuffs.
+    float cuff = wristAt(b);
+    a = mix(a, BRASS, (1.0 - smoothstep(0.010, 0.014, abs(cuff - 0.085))) * step(armd, partRobe(b)));
+    return float4(a, line * 0.6);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_SKIN) return eyeLight(toHead(pos) - HC);
+    float3 b = toBody(pos);
+    if (id == ID_BRASS) return hot * 0.05;
+    if (id == ID_BOOK) {
+        float3 q = bookAt(b);
+        float seal = 1.0 - smoothstep(0.0, 0.007, abs(length(q.xy - float2(0.09, 0.0)) - 0.024));
+        return hot * (seal * step(0.018, q.z) * 0.55 + 0.30 * step(q.z, 0.016)) * uFx.z;
+    }
+    if (id == ID_ROBE && b.z < 0.0) {
+        // Lines of record, woven into the stole; they light from the top as
+        // the book is read.
+        float x = abs(b.x);
+        float row = abs(fract(b.y * 17.0) - 0.5);
+        float cut = 0.030 + 0.026 * sin(floor(b.y * 17.0) * 2.4);
+        float ln = (1.0 - smoothstep(0.10, 0.17, row)) * (1.0 - smoothstep(cut, cut + 0.004, x)) * step(b.y, 0.78) * step(0.10, b.y);
+        float wave = 0.5 + 0.5 * sin(b.y * 7.0 + uTime * 1.3);
+        return hot * ln * (0.05 + 0.60 * uFx.z * wave) * step(partRobe(b), partArms(b));
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.46); }

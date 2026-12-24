@@ -486,7 +486,7 @@ on a desk, not a busy mascot. What they do, and the limits they keep to:
   swings far round. Each animal has its own timing, so side by side they do
   not blink or glance together.
 - **Weight and sway.** The body settles into a new lean every few seconds
-  and holds it - at most about 1.5 degrees (the otter's water rocks it up
+  and holds it - at most about 1.5 degrees on its own (the otter's water rocks it up
   to about 3). The panda's tail swishes and
   the swing runs out along it to the tip; its ears swing a little behind
   the head when it turns.
@@ -884,6 +884,46 @@ until the next end into a fifth number of the array the face already passes
 (`-1`: no track, listen to the level; `LipSync.NO_PHRASE_END`: a track with
 none left).
 
+#### Alive at rest: the whole body, not only the eyes (the owner, 2026-12-24)
+
+The owner asked for "a lot more fluidity ... more dynamic and living rather
+than just static without it being overwhelming or flashy": the axolotl "hardly
+moves the rest of its body at all". Every animal shared the same small resting
+movement, sized so the eyes read as the only part alive. Each pose now adds a
+layer of its own, `live()` (critter-pose.js and one per animal, critter-council.js
+for the fifteen characters), on top of everything described above:
+
+- **Breath runs through the body.** Chest first, then shoulders, paws and head,
+  each a third of a second behind the part that carries it.
+- **Weight settles.** A slow, uneven shift from side to side (`settleAt`: over in
+  two or three seconds, never still for long, never the same twice), the head
+  staying level over it.
+- **Loose things trail.** Tails, gills, ears, fins, wings and orbs follow the
+  body late and swing a little past.
+- **Each in its own way.** The axolotl hangs in the water with its gills
+  rippling one behind another and a wave running down its tail; the otter rides
+  the swell; the penguin rocks from foot to foot; the robot drifts where it
+  hovers.
+
+With it the lean above is no longer the whole of it: on Full, a body leans up
+to 2 to 5 degrees at its furthest while it settles, slowly (Gentle: 1.5 to 3).
+That passes the 1.5 degrees chosen on 2026-09-28; the owner saw it on a before and after page and asked for both sizes.
+
+**Movement: Full or Gentle.** A choice in the Face studio (`movement` in
+`jarvis_face_extras.OPTIONS`, section "Freedom to move"), Full to begin with.
+It is one number, `life`: 1 on Full, 0.5 on Gentle, eased over like the other
+weights, and it scales this layer alone. Waiting on you, something wrong,
+asleep, dozing, calm motion, a serious moment and "Keep the animal still" have
+none of it on either size, so they draw exactly what they drew before. A focus
+session halves it. It costs no shader work: the shaders are the same, and only
+the numbers they are given move more.
+
+Checked: every pose, in both languages, against one fixture
+(`tools/gen_critters.py`, `life_cases`); no part changes speed suddenly at 240
+frames a second; Gentle is 40 to 65 percent of Full on every animal; the quiet
+states are identical to the old ones on all 24 faces. **Not tried on a real
+phone.**
+
 ##### What a host passes (the input API)
 
 Everything goes in the pose's last argument, `opts` (desktop:
@@ -899,6 +939,7 @@ into the clock it happened at itself.
 |---|---|---|
 | `nods`, `focus_buddy`, `acks`, `petting`, `cute_moments` (phone: `nods`, `focusBuddy`, `acks`, `petting`, `cute`) | weight, default 1 | the owner's switches, by their ids in `jarvis_animal.SWITCHES`. Pass the switch eased (1 on, 0 off). |
 | `variety` | weight, default 0 | the variants of listening and thinking and the arrival reactions. Not an owner option (the owner decided variety for every face): **hosts pass 1**. It is an input only so that a host that passes nothing draws exactly what it drew before. |
+| `life` | weight, default 1 | (2026-12-24) how much of "Alive at rest" there is: 1 on Full, 0.5 on Gentle. The pose itself takes it to 0 for calm, serious, still and the quiet states. |
 | `heard`, `heardN` | moment + count | the latest pause in the owner's talking, and how many there have been (`heardN` -1 or left out: none). Worked out from the microphone level the host already has, with `CritterPose.pauseStep` (below). Listening only. |
 | `phraseEnd`, `phraseN` | moment + count | the latest end of one of Jarvis's phrases, and how many. **Passing `phraseN` (0 or more) switches the talking gestures over** from their own random timing to the phrase ends: with `phraseN` 0 and no phrase ended yet, no gesture. From `pauseStep` on Jarvis's voice level, or from the lip-sync track's phrase ends (Kokoro knows where each sentence and comma is). Start passing it only while none of the animal's own gestures is playing (`gesturing(t)`, below), so none is cut off half way, and only while the "nods" switch is on; stop at the end of the answer. |
 | `phraseDue` (with `phraseN`) | seconds, signed | (2026-09-29) the next phrase end still to come, in seconds from now (negative once past), when the host has read the whole clip: it takes the place of `phraseEnd`, and the gesture LANDS on it instead of starting at it. See "The 2026-09-29 motion pass". Helper: `CritterPose.aheadStep(rec, dt, next)`. |
@@ -1687,6 +1728,13 @@ fifth, added by this list:
   (`jarvis_kokoro.NEVER_FOR_ANIMALS`).
 - **Measure:** `python3 tools/shader_size.py`, and render it.
 
+A sixteenth **character** is less: its `.sksl` (small) and `full/` twin, a row
+in `gen_critters.py`'s `COUNCIL`, its table and `stand` in `critter-council.js`
+and `CouncilPose.kt`, a `councilFace({...})`, an `object ... : CouncilFace`,
+its place in `face-scene.js`, its clothes' fit in `wear/fits_council.sksl`, and
+its rows in `jarvis_face_extras.py` (`CHARACTERS`, `OWN`, `HOME`, `PEOPLE`) and
+`jarvis_voices.py`.
+
 ### The animals' voices on Kokoro v1.0 (2026-09-29)
 
 The built-in voice pack can now be Kokoro v1.0 (`docs/JARVIS-API.md` section
@@ -1750,6 +1798,79 @@ by the app's minimum Android version.
 
 If the pose script itself fails to load, the flat sticker still draws the
 animal, still and neutral, rather than an empty square.
+
+## The fifteen characters (2026-12-24)
+
+The owner asked for characters as well as animals: *"All fifteen"*. Seven are
+people (Steward, Archivist, Navigator, Breakwater, Keystone, Whiz, Headliner);
+eight are not (Oracle, Prism, Knight, Diver, Moon Herald, Rainmaker, Olympian,
+Vanguard). All are original. They are critters in every way above - a pose in
+each of the eight states, three moves of their own, a mouth that follows the
+voice, clothes, places, holidays, tricks - with these differences:
+
+- **One skeleton, fifteen characters.** `critter-council.js` (and its Kotlin
+  copy, `CouncilPose.kt`) holds one body with two real arms and hands; each
+  character is a table and a `stand` function on top of it. `council_*.sksl`
+  is the shared half of their drawings.
+- **Two drawings each** (the owner: *"Give the less restrictions"*). The PC
+  draws the full one, with no size limit. The phone draws a smaller one that
+  fits Android's limit (`tools/shader_size.py`, 60,000). `gen_critters.py`
+  makes both. On the PC the small one is the stand-in: while the full one is
+  being built, at Lower, and on the little cards.
+- **The orb is off** until it is switched on ("hold your orb").
+- **Skin tone** for the seven people: ten depths, each warm, neutral or cool,
+  kept for each of them. `SKIN_TONES` in `faces.html`, `SkinTone.kt` on the phone.
+- **They come closer when small** (`councilFrame`, `CouncilPose.frame`): whole
+  from 200 pixels up, the head and shoulders on the smallest.
+- **Quiet clothes.** The serious ones wear a hat or scarf in darker colours,
+  and a wreath where an animal gets a paper hat. The hat itself is one pick away.
+
+**Ultra** is a level above Maximum on the PC, for these fifteen only: 3x3
+samples instead of 2x2, up to 4,096 pixels instead of 2,400, real shadows from
+hands, hair and glasses, and darker creases. It is three to five times the
+work of Maximum (measured by counting the drawing's steps, not on a real
+card). It is only ever picked by its name, in Settings or by asking ("use
+ultra"; on the phone Atlas says it is the PC's): Auto adjust never climbs to
+it, and "make it sharper" stops at Maximum. If the card falls behind, the face drops
+to Maximum by itself and tries again later. An animal at Ultra is drawn at
+Maximum; the same few lines (`ULTRA` in `gen_critters.py`) would give the
+animals the shadows too, if the owner wants that.
+
+**By asking**, typed or in Atlas Live, on the phone and the PC, with no AI
+model needed (`hear` in `jarvis_face_extras.py`): being one of them ("be the
+knight"), the orb ("lose the orb"), skin in small steps ("a bit darker", right
+after one changed), outfits, places, each move by its name ("take a bow",
+"do the knight's salute") and "what can I change on the knight?". The answers
+come from the same tables as the studio, so what does not apply is said ("the
+oracle has no skin to change"). `MOVES` lists every face's moves in the order
+of `tricks` in `critter-*.js`; `test_face_extras.py` holds the two equal. When
+Atlas reads a freer sentence with its AI model, `change_setting` reaches the
+same options (`from_setting`).
+
+**Not built: reacting to music and videos.** The poses leave a place for it:
+`uFootL`, `uFootR` and `uAway` are named in `critter-council.js`'s header, and
+a move is one more entry in a character's list.
+
+**Never tried yet on a real Pixel or on the owner's PC.** What was checked is
+the test browser, the phone's emulator pictures and the tests: that both apps
+pose alike to the last digit the tests keep, that every drawing builds and fits.
+
+## Every screen (2026-12-24)
+
+The owner: *"Make sure that the face models in general adapt properly to the
+screen of the PC as well"*. `tests/face-screens.mjs` holds this for a
+character, an animal and a classic face:
+
+- a face is a whole square in a wide, a tall or a tiny window, never stretched;
+- it is drawn on the screen's own pixels at 100, 125, 150 and 200 per cent. An
+  animal or a character has up to 2,400 a side (it was 1,800, soft on a 4K
+  screen filled by one face);
+- dragged to another monitor, it is redrawn for that one's scale and refresh
+  rate. The browser says nothing when only those change, so the page asks
+  (`screenMoved`);
+- the Faces window reads its screen's rate right. It used to divide by the
+  frames it skipped, so a window drawing every second refresh believed in
+  120, then 240, then 958 Hz, and drew the small cards twice a second.
 
 ## The sky behind the animals (sun, moon and weather)
 

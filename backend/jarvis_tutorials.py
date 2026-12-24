@@ -655,16 +655,17 @@ CATALOGUE = (
     },
     {
         "id": "faces",
-        "version": 2,
+        "version": 3,
         "section": "pc",
         "title": "The faces",
         "why": "Choosing how Jarvis looks, and what the expressions mean.",
         "minutes": 2,
         "steps": (
-            {"title": "Eight animals and a robot",
+            {"title": "Animals, a robot and fifteen characters",
              "body": "You can pick a red panda, a pygmy owl, a sea otter, a "
-                     "monkey, a cat, a penguin, an axolotl, a dragon, or a "
-                     "small robot. Each is drawn by the app from "
+                     "monkey, a cat, a penguin, an axolotl, a dragon, a small "
+                     "robot, or one of fifteen characters, from a steward and "
+                     "a knight to a rock star. Each is drawn by the app from "
                      "its own parts - nothing is downloaded - and each sits in "
                      "the HUD, the widget, the phone, and a page a browser on "
                      "the PC can open.",

@@ -46,6 +46,9 @@ import com.jarvis.client.face.CritterPose.gaze
 import com.jarvis.client.face.CritterPose.listenNod
 import com.jarvis.client.face.CritterPose.petOf
 import com.jarvis.client.face.CritterPose.phraseBeat
+import com.jarvis.client.face.CritterPose.above
+import com.jarvis.client.face.CritterPose.lifeOf
+import com.jarvis.client.face.CritterPose.settleAt
 import com.jarvis.client.face.CritterPose.variant
 import kotlin.math.PI
 import kotlin.math.cos
@@ -122,6 +125,8 @@ object OwlPose {
     private const val N_BREATH = 18
     private const val N_TILT = 20
     private const val N_FOLLOW = 21
+    // What moves while it rests (CritterPose, "Alive at rest").
+    private const val N_LIFE = 72
     /** How long each cute moment lasts: turning its head right round, a hop. */
     internal val CUTE_LEN = floatArrayOf(8.2f, 3.0f)
 
@@ -419,6 +424,25 @@ object OwlPose {
         val b = breathWave(t, breathK, N_BREATH) * (1f + 0.6f * deepBreath)
         p[BREATH] = 1f + 0.016f * breathDepth * b
         p[BOB] = 0.006f * breathDepth * b + hop
+        // Alive at rest: it balances on its branch - the body settles over one foot
+        // and then the other and its feathers swell with each breath, while its head
+        // stays where it is; the wing on the high side eases out a little.
+        val a = lifeOf(state, o)
+        if (a > 0f) {
+            // (Thinking, its head follows the orb: little of this on top - 2026-09-29.)
+            val th = if (state == FaceState.THINKING) 0.25f else 1f
+            val s = settleAt(t, N_LIFE)
+            val f = settleAt(t, N_LIFE + 1)
+            val late = breathWave(t - 0.35f, breathK, N_BREATH)
+            p[BODY_ROLL] += a * 0.052f * s * th; p[HEAD_ROLL] += a * (0.070f * noise(t, N_LIFE + 5, 8f) - 0.052f * s) * th
+            p[LEAN] += a * 0.036f * f; p[HEAD_PITCH] += a * 0.036f * f
+            p[BREATH] += a * 0.014f * b; p[BOB] += a * 0.007f * b; p[FLUFF] += a * (0.022f * late + 0.010f * noise(t, N_LIFE + 2, 8f))
+            p[NECK_DROP] -= a * (0.010f * late + 0.018f * noise(t, N_LIFE + 3, 4f))
+            p[HEAD_YAW] += a * th * 0.11f * noise(t, N_LIFE + 4, 4f)
+            p[WING_L] += a * (0.07f + 0.05f * late + 0.17f * above(settleAt(t - 0.3f, N_LIFE)))
+            p[WING_R] += a * (0.07f + 0.05f * late + 0.17f * above(-settleAt(t - 0.3f, N_LIFE)))
+            p[ORB_Y] += a * 0.02f * settleAt(t - 0.6f, N_LIFE + 1); p[ORB_A] += a * 0.05f * settleAt(t - 0.6f, N_LIFE)
+        }
 
         val w = if (state == FaceState.STANDBY) 0f else clamp(look.w, 0f, 1f)
         if (w > 0f) {

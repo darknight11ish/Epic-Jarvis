@@ -1270,10 +1270,33 @@ pub async fn set_voice_face(app: AppHandle, enabled: bool) -> Result<Value, Stri
 }
 
 /// The animal faces with a voice of their own (`GET /api/voice/voices`
-/// `face_voice.animals`) - the eight animals and the robot, which counts as
-/// one here as everywhere. Anything else is refused here, before it is sent.
-pub(crate) const ANIMALS: [&str; 9] = [
-    "redpanda", "pygmyowl", "seaotter", "monkey", "robot", "cat", "penguin", "axolotl", "dragon",
+/// `face_voice.animals`) - the eight animals, the robot and the fifteen
+/// characters, which count as animals here as everywhere. Anything else is refused here, before it is sent.
+pub(crate) const ANIMALS: [&str; 24] = [
+    "redpanda",
+    "pygmyowl",
+    "seaotter",
+    "monkey",
+    "robot",
+    "cat",
+    "penguin",
+    "axolotl",
+    "dragon",
+    "steward",
+    "archivist",
+    "navigator",
+    "oracle",
+    "prism",
+    "knight",
+    "breakwater",
+    "keystone",
+    "diver",
+    "whiz",
+    "moonherald",
+    "rainmaker",
+    "headliner",
+    "olympian",
+    "vanguard",
 ];
 
 /// How far an animal's pitch may move, in semitones ("steps" on screen):

@@ -133,7 +133,7 @@ await check("face settings: slow-down only, and anything unreadable is the defau
   assert.equal(tuning.normaliseFaceTuning({ speed: 3 }).speed, 1, "faster than 1x got through");
   assert.equal(tuning.normaliseFaceTuning({ speed: 0.01 }).speed, 0.25);
   assert.equal(tuning.normaliseFaceTuning({ speed: "x" }).speed, 1);
-  assert.equal(tuning.normaliseFaceTuning({ quality: "ultra" }).quality, "high");
+  assert.equal(tuning.normaliseFaceTuning({ quality: "mega" }).quality, "high");
   assert.deepEqual(tuning.SPEEDS, [0.25, 0.5, 0.75, 1]);
   assert.equal(tuning.strideFor("60", 120), 2);
   assert.equal(tuning.strideFor("60", 144), 2);
@@ -155,7 +155,8 @@ await check("the quality levels and frame rates use the phone's words (FaceBudge
   const phone = [...kt.matchAll(/\n    (?:LOW|MEDIUM|HIGH|MAX)\(\s*"(\w+)", "([^"]+)",[^\n]*\n\s*"([^"]+)",/g)]
     .map((m) => [m[1], m[2], m[3]]);
   assert.equal(phone.length, 4, "could not read QualityTier's entries from FaceBudget.kt");
-  assert.deepEqual(tuning.QUALITIES.map((q) => [q.id, q.label, q.note]), phone);
+  // (Ultra, the last, is this computer's alone: the phone has no level above Maximum.)
+  assert.deepEqual(tuning.QUALITIES.filter((q) => q.id !== "ultra").map((q) => [q.id, q.label, q.note]), phone);
   const rates = [...kt.matchAll(/\n    (?:AUTO|FPS_\d+|MAX)\("(\w+)", "(\w+)", [0-9.]+f\)/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(tuning.FRAME_RATES.map((f) => [f.id, f.label]), rates);
   // The note may be split over any number of `"..." +` pieces.

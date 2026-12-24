@@ -6,6 +6,7 @@ import android.graphics.RuntimeShader
 import android.util.Log
 import java.util.concurrent.Executors
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -41,14 +42,16 @@ internal class CritterWear private constructor(source: String) {
     private val readyAt = System.nanoTime()
 
     /** Its own uniforms; the animal's are set with the animal's. */
-    fun dress(x: ExtraFrame, uniforms: Map<String, FloatArray>, dim: ColorFilter?) {
+    fun dress(animal: String, x: ExtraFrame, uniforms: Map<String, FloatArray>, dim: ColorFilter?) {
         paint.colorFilter = dim
         val now = System.nanoTime()
         val r = minOf(x.itemR, (now - readyAt) / 3e8f)
         shader.setFloatUniform("uWear", r * r * (3f - 2f * r))
         val sway = x.sway?.at(now / 1e9, uniforms.getValue("uHeadR1"), uniforms.getValue("uNeck")) ?: FloatArray(3)
         shader.setFloatUniform("uSway", sway[0], sway[1], sway[2])
-        val tint = ExtrasNow.facts?.tint?.get(x.itemHol)
+        // A character's quiet colours, which a holiday's take the place of - but not on its own thing.
+        val quiet = quiet(parts, animal, x.item)
+        val tint = quiet?.takeIf { OWN_ITEM[animal] == x.item } ?: ExtrasNow.facts?.tint?.get(x.itemHol) ?: quiet
         shader.setFloatUniform("uTint", if (tint == null) 0f else 1f)
         fun put(name: String, hex: String) {
             val c = SceneColour.of(hex)
@@ -69,9 +72,21 @@ internal class CritterWear private constructor(source: String) {
 
         /** One animal's one item, as a whole shader (gen_critters.py wear_whole). */
         fun source(w: JsonObject, animal: String, item: String): String? {
-            val base = (w["base"] as JsonObject)[animal] ?: return null
-            val it = (w["item"] as JsonObject)[item] ?: return null
-            return base.jsonPrimitive.content + it.jsonPrimitive.content + w.getValue("tail").jsonPrimitive.content + w.getValue("main").jsonPrimitive.content
+            fun JsonObject.part(k: String) = this[k]?.jsonPrimitive?.content
+            val base = (w["base"] as JsonObject).part(animal) ?: return null
+            val it = (w["item"] as JsonObject).part(item) ?: return null
+            val main = w.part("main")!!
+            // The fifteen characters have their own fit, and a piece or two cut for them.
+            val c = w["council"] as? JsonObject
+            val fits = c?.get("fit") as? JsonObject
+            val fit = fits?.part(animal) ?: return base + it + w.part("tail") + main
+            return base + (fits.part("$animal.$item") ?: fit) + ((c["item"] as JsonObject).part(item) ?: it) + c.part("tail") + main
+        }
+
+        /** The quiet colours a serious character wears [item] in, dark then light; null: the item's own. */
+        fun quiet(w: JsonObject?, animal: String, item: String): Pair<String, String>? {
+            val two = (((w?.get("council") as? JsonObject)?.get("tint") as? JsonObject)?.get(animal) as? JsonObject)?.get(item) as? JsonArray ?: return null
+            return two[0].jsonPrimitive.content to two[1].jsonPrimitive.content
         }
 
         /** The shader for what [animal] wears in this frame, or null while there is nothing (yet) to draw. */

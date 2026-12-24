@@ -1,0 +1,214 @@
+//@include full/council_frame.sksl
+//@include full/council_human.sksl
+// THE KEYSTONE - a veteran who holds things up. Older and stern: iron-grey hair
+// swept back, a close beard, a long charcoal coat worn at the edges. Weight
+// does as it is told near these hands: broken stone hangs round them, and the
+// plumb bob at the chest does not always hang down. The orb floats among the stones.
+// uFx: x the stones' turn, y how far out they stand, z the plumb bob's rise (0 hangs, 1 stands up), w the hair's height (0 under a hat).
+const int MARCH_STEPS = 56;
+const float ID_COAT = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_STONE = 4.0;
+const float ID_BRASS = 5.0;
+const float ID_LEG = 6.0;
+const float ID_HAND = 7.0;
+const float3 CHAR = float3(0.030, 0.031, 0.036);
+const float3 LINING = float3(0.150, 0.050, 0.022);
+const float3 IRON = float3(0.150, 0.150, 0.155);
+const float3 ROCK = float3(0.150, 0.135, 0.120);
+const float3 BRASS = float3(0.330, 0.200, 0.065);
+const float HS = 0.84;
+
+float partHead(float3 c) {
+    float d = headShape(c);
+    d = smin(d, sdRoundBox(c - float3(0.0, -0.135, -0.040), float3(0.116, 0.072, 0.112), 0.060), 0.045);
+    float3 s = float3(abs(c.x), c.y, c.z);
+    d = smin(d, sdCapsule(s, float3(0.018, 0.054, -0.188), float3(0.108, 0.052, -0.150), 0.015), 0.028);
+    // A nose broken once, long ago.
+    d = smin(d, sdEllipsoid(c - float3(0.006, 0.000, -0.208), float3(0.018, 0.026, 0.022)), 0.020);
+    return smin(d, sdCapsule(c, float3(0.0, -0.16, 0.030), float3(0.0, -0.36, 0.045), 0.104), 0.03);
+}
+float partHair(float3 c) {
+    // Swept straight back from high temples; the beard follows the jaw.
+    float comb = 0.0045 * sin(c.x * 120.0 + 14.0 * c.z);
+    float d = sdEllipsoid(c - float3(0.0, 0.040 + 0.016 * uFx.w, 0.040), float3(0.192, 0.204 + 0.018 * uFx.w, 0.206)) + comb;
+    d = smax(d, 0.092 - 0.80 * c.y - 0.42 * c.z + 0.30 * max(min(abs(c.x), 0.10) - 0.045, 0.0) - 0.95 * max(abs(c.x) - 0.105, 0.0), 0.014);
+    float b = sdEllipsoid(c - float3(0.0, -0.140, -0.052), float3(0.140, 0.112, 0.146)) + 0.004 * sin(c.x * 95.0) * sin(c.y * 70.0);
+    b = smin(b, sdEllipsoid(float3(abs(c.x) - 0.166, c.y + 0.030, c.z + 0.032), float3(0.026, 0.092, 0.040)), 0.03);
+    b = smax(b, c.y + 0.064 - 1.15 * max(abs(c.x) - 0.082, 0.0), 0.016);
+    b = smax(b, 0.034 - length(float2(c.x * 0.66, (c.y + 0.124) * 1.35)), 0.010);
+    return min(d, b);
+}
+float partCoat(float3 b) {
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float d = sdEllipsoid(b - float3(0.0, 1.050, 0.0), float3(0.258, 0.195, 0.158 + 0.006 * uFace.w));
+    d = smin(d, sdEllipsoid(s - float3(0.215, 1.130, 0.0), float3(0.110, 0.080, 0.105)), 0.05);
+    d = smin(d, sdEllipsoid(b - float3(0.0, 0.850, 0.0), float3(0.192, 0.160, 0.140)), 0.07);
+    // The skirts: long, open in front, a little ragged at the hem.
+    float u = clamp((0.860 - b.y) / 0.700, 0.0, 1.0);
+    float a = atan(b.x, -b.z);
+    float r = 0.186 + 0.110 * u + 0.012 * sin(a * 7.0 + 1.0) * u;
+    float k = abs(length(b.xz * float2(1.0, 1.12)) - r) - 0.013;
+    k = smax(k, max(b.y - 0.880, 0.165 + 0.010 * sin(a * 23.0) - b.y), 0.012);
+    k = smax(k, (0.012 + 0.150 * u) - max(s.x, b.z + 0.02), 0.012);
+    d = smin(d, k * 0.80, 0.016);
+    // A collar that stands, open at the throat.
+    float w = abs(length(b.xz * float2(0.95, 1.0) - float2(0.0, 0.016)) - 0.132 - 0.22 * (b.y - 1.240)) - 0.013;
+    w = smax(w, max(abs(b.y - 1.245) - 0.062, 0.050 - max(s.x, b.z + 0.060)), 0.010);
+    return min(d, w * 0.85);
+}
+float partArms(float3 b) {
+    float l = armAt(b, float3(-0.270, 1.140, 0.0), uElL, uGripL, 0.074, 0.062);
+    l = min(l, armAt(b, float3(0.270, 1.140, 0.0), uElR, uGripR, 0.074, 0.062));
+    // Turned-back cuffs.
+    float3 q = b - mix(uElL, uGripL, 0.70);
+    float3 x = normalize(uGripL - uElL);
+    float t = dot(q, x);
+    l = min(l, max(length(q - x * t) - 0.076, abs(t) - 0.030) - 0.006);
+    q = b - mix(uElR, uGripR, 0.70);
+    x = normalize(uGripR - uElR);
+    t = dot(q, x);
+    return min(l, max(length(q - x * t) - 0.076, abs(t) - 0.030) - 0.006);
+}
+float partLegs(float3 b) {
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float d = sdCapsule(s, float3(0.086, 0.720, 0.0), float3(0.104, 0.300, 0.0), 0.080);
+    d = smin(d, sdCapsule(s, float3(0.106, 0.300, 0.0), float3(0.110, 0.100, 0.008), 0.078), 0.01);
+    return min(d, smax(smin(sdEllipsoid(s - float3(0.118, 0.054, -0.050), float3(0.070, 0.066, 0.142)), 9.0, 0.01), 0.004 - b.y, 0.01));
+}
+// Five stones round each hand, no two alike, turning slowly.
+float stonesAt(float3 v, float turn, float seed) {
+    float far = length(v) - 0.27;
+    if (far > 0.08) return far;
+    v.y -= 0.02;
+    v = float3(v.x, 0.955 * v.y + 0.296 * v.z, 0.955 * v.z - 0.296 * v.y);
+    float a = atan(v.x, v.z) + turn;
+    float i = floor(a * 0.7957747 + 0.5);
+    a = (a * 0.7957747 - i) / 0.7957747;
+    i = i - 5.0 * floor(i / 5.0);
+    float h = fract(sin(i * 12.7 + seed) * 43.7);
+    float g = fract(h * 17.3);
+    float r = length(v.xz);
+    float3 q = float3(r * sin(a), v.y - (h - 0.5) * 0.150 - 0.012 * sin(uTime * 1.3 + i * 2.0), r * cos(a) - 0.105 - 0.070 * uFx.y);
+    q = float3(0.80 * q.x + 0.60 * q.y, 0.80 * q.y - 0.60 * q.x, q.z);
+    float3 z = float3(0.018 + 0.017 * g, 0.015 + 0.015 * h, 0.017 + 0.010 * g);
+    float d = sdRoundBox(q, z, 0.006);
+    d = max(d, dot(q, float3(0.57, 0.62, 0.54)) - 0.70 * (z.x + 0.008));
+    return d * 0.62;
+}
+float partStones(float3 b) { return min(stonesAt(b - uGripL, -uFx.x, 1.0), stonesAt(b - uGripR, uFx.x, 4.0)); }
+float partBrass(float3 b) {
+    float3 s = float3(abs(b.x), b.y, b.z);
+    // The buckle, and the plumb bob on its cord.
+    float d = sdRoundBox(b - float3(0.0, 0.800, -0.158), float3(0.040, 0.034, 0.012), 0.006);
+    d = max(d, 0.022 - max(s.x, abs(b.y - 0.800) + 0.004));
+    d = min(d, 0.78 * max(abs(length(b.xz * float2(1.0, 1.24)) - 0.194) - 0.008, abs(b.y - 0.800) - 0.026) - 0.004);
+    float3 o = float3(0.0, 1.150, -0.158);
+    float an = 3.02 * uFx.z;
+    float3 q = b - o;
+    q = float3(q.x, cos(an) * q.y + sin(an) * q.z, cos(an) * q.z - sin(an) * q.y);
+    float bob = max(length(q.xz) - 0.020 * clamp((q.y + 0.170) * 22.0, 0.0, 1.0), abs(q.y + 0.140) - 0.032);
+    return min(d, min(bob * 0.8, sdCapsule(q, float3(0.0), float3(0.0, -0.110, 0.0), 0.0035)));
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = (toHead(p) - HC) / HS;
+    float d = min(smin(partCoat(b), partArms(b), 0.02), min(partLegs(b), min(partBrass(b), handsAt(b, 1.30, 0.0))));
+    float h = (length(c) - 0.36) * HS;
+    if (h < 0.10) h = min(partHead(c), partHair(c)) * HS;
+    return min(min(d, h), min(partStones(b), orbDist(p)));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = (toHead(p) - HC) / HS;
+    float best = min(partCoat(b), partArms(b));
+    float id = ID_COAT;
+    float d = partLegs(b);
+    if (d < best) { best = d; id = ID_LEG; }
+    d = partBrass(b);
+    if (d < best) { best = d; id = ID_BRASS; }
+    d = handsAt(b, 1.30, 0.0);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = partHead(c) * HS;
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c) * HS;
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partStones(b);
+    if (d < best) { best = d; id = ID_STONE; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = sdEllipsoid(b - float3(0.0, 1.03, 0.0), float3(0.245, 0.190, 0.145));
+    d = min(d, sdEllipsoid(toHead(p) - HC, float3(0.150, 0.185, 0.160)));
+    return min(d, partArms(b));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = float2(1e9, -1e9);
+    s = addSphere(s, ro, rd, uNeck + 0.22 * uHeadR1, 0.29);
+    s = addSphere(s, ro, rd, uBodyPos + 1.02 * uBodyR1, 0.44);
+    s = addSphere(s, ro, rd, uBodyPos + 0.40 * uBodyR1, 0.46);
+    s = addSphere(s, ro, rd, uBodyPos + uGripL.x * uBodyR0 + uGripL.y * uBodyR1 + uGripL.z * uBodyR2, 0.28);
+    s = addSphere(s, ro, rd, uBodyPos + uGripR.x * uBodyR0 + uGripR.y * uBodyR1 + uGripR.z * uBodyR2, 0.28);
+    return clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = (toHead(pos) - HC) / HS;
+    if (id == ID_HAND) return float4(skinHand(b, n), -0.72);
+    if (id == ID_BRASS) return float4(b.y > 1.17 || (b.y > 1.045 && b.z < -0.150 && uFx.z < 0.05 && length(b.xz - float2(0.0, -0.158)) < 0.006) ? float3(0.10, 0.06, 0.03) : BRASS, 0.85);
+    if (id == ID_LEG) return float4(b.y < 0.330 ? float3(0.040, 0.022, 0.014) : float3(0.022, 0.021, 0.022), b.y < 0.330 ? 0.35 : 0.0);
+    if (id == ID_STONE) return float4(ROCK * (0.75 + 0.45 * sin(b.x * 170.0) * sin(b.y * 150.0 + 1.0) * sin(b.z * 190.0)), 0.05);
+    if (id == ID_HAIR) {
+        // Darker at the root, silver at the temples and chin.
+        float st = 0.5 + 0.5 * sin(c.x * 210.0 + 26.0 * c.z + 8.0 * c.y);
+        float sil = max(smoothstep(0.110, 0.170, abs(c.x)) * step(-0.05, c.y), smoothstep(-0.150, -0.215, c.y));
+        return float4(mix(IRON * (0.42 + 0.40 * st), IRON * (1.9 + 0.6 * st), 0.70 * sil), 0.12);
+    }
+    if (id == ID_SKIN) {
+        if (c.y < -0.235) return float4(uSkin * 0.92, -0.75);
+        float4 o = humanFace(c, uSkin, float3(0.070, 0.090, 0.090), IRON * 0.55, uLip);
+        // Years: lines over the brow, by the eyes, and beside the mouth.
+        float x = abs(c.x);
+        float ln = abs(c.y - 0.112 - 0.010 * cos(x * 30.0)) + 0.6 * max(x - 0.075, 0.0);
+        ln = min(ln, abs(c.y - 0.136 - 0.008 * cos(x * 34.0)) + 0.6 * max(x - 0.060, 0.0));
+        ln = min(ln, length(float2(max(abs(c.y - 0.080) - 0.012, 0.0), x - 0.012)));
+        ln = min(ln, length(float2(max(abs(c.y + 0.070) - 0.026, 0.0), x - 0.050 + 0.42 * (c.y + 0.070))));
+        o.rgb *= 1.0 - 0.30 * (1.0 - smoothstep(0.0012, 0.0055, ln)) * smoothstep(-0.05, -0.10, c.z);
+        return o;
+    }
+    // The coat: heavy wool, two rows of buttons, wide lapels, burnt orange inside.
+    float3 a = CHAR * (0.90 + 0.14 * sin(pos.x * 400.0) * sin(pos.y * 420.0) * smoothstep(0.008, 0.003, uPx));
+    float f = step(b.z, 0.0) * step(partCoat(b), partArms(b));
+    float x = abs(b.x);
+    float g = 0.0;
+    if (b.y > 0.86 && b.y < 1.215) {
+        float lap = 0.030 + 0.62 * (b.y - 0.985);                            // the lapels' outer edge
+        float inn = 0.36 * (b.y - 1.045);                                    // the shirt between them
+        float on = step(0.985, b.y);
+        a = mix(a, float3(0.085, 0.082, 0.080), f * on * step(x, inn));
+        a = mix(a, CHAR * 1.9, f * on * (1.0 - step(x, inn)) * step(x, min(lap, 0.135)));
+        a *= 1.0 - 0.55 * f * on * (1.0 - smoothstep(0.0015, 0.0045, abs(x - min(lap, 0.135))));
+        float2 bt = float2(x - 0.066, (fract((b.y - 0.845) / 0.066) - 0.5) * 0.066);
+        g = f * step(b.y, 0.990) * (1.0 - smoothstep(0.0095, 0.0115, length(bt)));
+    }
+    a = mix(a, BRASS, g);
+    // Seen from within, the skirts and the collar show their lining.
+    float in0 = step(length(b.xz * float2(1.0, 1.12)), 0.180 + 0.110 * clamp((0.860 - b.y) / 0.700, 0.0, 1.0)) * step(b.y, 0.74);
+    in0 = max(in0, step(1.200, b.y) * step(length(b.xz * float2(0.95, 1.0) - float2(0.0, 0.016)), 0.132 + 0.22 * (b.y - 1.240)));
+    a = mix(a, LINING, in0 * step(partCoat(b), partArms(b)));
+    // Worn pale at the hem.
+    a += 0.020 * smoothstep(0.26, 0.17, b.y) * (0.5 + 0.5 * sin(atan(b.x, b.z) * 31.0));
+    return float4(a, 0.8 * g);
+}
+float3 sparkle(float id, float3 pos) {
+    if (id == ID_SKIN) return eyeLight((toHead(pos) - HC) / HS);
+    if (id != ID_STONE) return float3(0.0);
+    // Light in the breaks of the stone, brighter the farther out they stand.
+    float3 b = toBody(pos);
+    float v = abs(sin(b.x * 70.0 + 3.0 * sin(b.y * 60.0)) + 0.7 * sin(b.z * 80.0 + b.y * 40.0));
+    return toLinear(uHot) * (0.12 + 0.75 * uFx.y) * (1.0 - smoothstep(0.03, 0.22, v));
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.50); }

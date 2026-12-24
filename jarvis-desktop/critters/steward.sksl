@@ -1,0 +1,145 @@
+// THE STEWARD - a composed keeper of the house in a charcoal three-piece
+// suit, one hand behind the back. The orb is a pocket watch, held just above
+// the open palm in a brass ring with twelve marks.
+// uFx: x how far the watch's ring has opened (0 a case, 1 a wide dial),
+// y the ring's turn, z how brightly its marks are lit.
+const int MARCH_STEPS = 36;
+const float ID_SUIT = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_BRASS = 4.0;
+const float ID_LEG = 5.0;
+const float ID_HAND = 6.0;
+const float3 SUIT = float3(0.019, 0.022, 0.032);
+const float3 VEST = float3(0.012, 0.050, 0.044);
+const float3 BRASS = float3(0.360, 0.165, 0.030);
+const float3 SHIRT = float3(0.460, 0.460, 0.470);
+
+//@include council_frame.sksl
+//@include council_human.sksl
+
+float partCoat(float3 b) {
+    float y = clamp((b.y - 0.52) * 2.0, 0.0, 1.0) - 1.0;
+    float d = (length(float2(b.x, b.z * 1.28)) - 0.128 - 0.050 * y * y) * 0.85;
+    // The coat's front parts below the button.
+    d = carve(max(d, 0.50 + 0.9 * max(0.055 - abs(b.x), 0.0) * step(b.z, 0.0) - b.y), b.y - 0.95, 0.12);
+    d = melt(d, egg(b - float3(0.0, 0.985, 0.0), float3(5.05, 5.13, 7.8 - 0.45 * uFace.w), 0.132), 0.10);
+    d = melt(d, line(float3(abs(b.x) - 0.10, b.y - 1.120, b.z), float4(0.098, -0.035, 0.0, 92.3)) - 0.062, 0.05);
+    return min(d, pole(b - float3(0.0, 0.0, 0.013), 1.10, 1.205) - 0.078);
+}
+float partArms(float3 b) { return armAt(b, 0.056, 0.047); }
+float partHands(float3 b) { return handAt(b, 1.20); }
+float partLegs(float3 b) {
+    b.x = abs(b.x) - 0.080;
+    return min(pole(b - float3(0.0, 0.0, 0.006), 0.09, 0.56) - 0.064,
+               max(egg(b - float3(0.012, 0.030, -0.045), float3(19.2, 20.0, 8.5), 0.055), -b.y));
+}
+float partHair(float3 c) {
+    // Parted on one side, brushed over and back.
+    float d = egg(c - float3(0.010, 0.030, 0.020), float3(5.0, 4.505, 4.717), 0.205);
+    return carve(d - 0.026 * smoothstep(0.02, 0.16, c.y) * smoothstep(-0.085, -0.050, c.x),
+                0.020 - 0.62 * c.y - 0.72 * c.z - 0.16 * abs(c.x + 0.07), 0.018);
+}
+float partWatch(float3 p) {
+    if (uOrb.w < 0.0) return 9.0;
+    float3 q = p - uOrb.xyz;
+    float R = 0.066 + 0.105 * uFx.x;
+    float r = length(q.xy);
+    // The case; twelve marks round it; and the winder on top.
+    float a = (fract((atan(q.x, q.y) + uFx.y) * 1.9098593 + 0.5) - 0.5) * 0.5235988 * r;
+    float d = min(length(float2(r - R, q.z)) - 0.0075,
+                  length(float3(a, max(abs(r - R + 0.018 * uFx.x) - 0.016 * uFx.x, 0.0), q.z)) - 0.0065);
+    return min(d, length(q - float3(0.0, R + 0.014, 0.0)) - 0.013);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(min(partCoat(b), partArms(b)), min(partHands(b), partLegs(b)));
+    d = min(d, min(headShape(c), partHair(c)));
+    return min(d, min(partWatch(p), orbDist(p)));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partCoat(b), partArms(b));
+    float id = ID_SUIT;
+    float d = partLegs(b);
+    if (d < best) { best = d; id = ID_LEG; }
+    d = partHands(b);
+    if (d < best) { best = d; id = ID_HAND; }
+    d = headShape(c);
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c);
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partWatch(p);
+    if (d < best) { best = d; id = ID_BRASS; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    return min(min(egg(b - float3(0.0, 0.95, 0.0), float3(5.4, 4.55, 8.5), 0.118),
+                   egg(toHead(p) - HC, float3(5.88, 4.76, 5.4), 0.170)), partArms(b));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = sphereSpan(ro, rd, uNeck + 0.24 * uHeadR1, 0.30);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.90, 0.0)), 0.44);
+    s = addSphere(s, ro, rd, fromBody(float3(0.0, 0.32, 0.0)), 0.40);
+    s = addSphere(s, ro, rd, uOrb.xyz, 0.22);
+    return partSpan(ro, rd, handSpan(s, ro, rd, 0.16));
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_SKIN) return humanFace(c, uSkin, float3(0.060, 0.105, 0.125), float3(0.110, 0.105, 0.105), uLip);
+    if (id == ID_HAND) return float4(skinHand(b, n), -0.75);
+    if (id == ID_BRASS) return float4(BRASS, 0.9);
+    if (id == ID_HAIR) {
+        float s = sin(c.x * 120.0 + c.y * 160.0 + 3.0 * sin(c.z * 22.0)) * smoothstep(0.016, 0.004, uPx);
+        float temple = smoothstep(0.08, -0.06, c.y);
+        return float4(mix(float3(0.026, 0.025, 0.028), float3(0.230, 0.230, 0.240), 0.15 + 0.75 * temple) * (0.95 + 0.16 * s), 0.18);
+    }
+    if (id == ID_LEG) {
+        if (b.y < 0.075) return float4(float3(0.022, 0.014, 0.012), 0.85);
+        float crease = 1.0 - smoothstep(0.003, 0.007, abs(abs(b.x) - 0.080));
+        return float4(SUIT * (0.92 + 0.35 * crease * step(b.z, 0.0)), 0.0);
+    }
+    float3 a = SUIT;
+    float g = 0.0;
+    float x = abs(b.x);
+    float arm = partArms(b);
+    if (arm < partCoat(b)) {
+        // A white cuff at each wrist.
+        float cuff = wristAt(b);
+        return float4(mix(a, SHIRT, 1.0 - smoothstep(0.080, 0.084, cuff)), 0.0);
+    }
+    // The front: collar and tie, a deep green waistcoat, the coat's lapels.
+    float f = step(b.z, -0.01);
+    float open = 0.004 + 0.215 * (b.y - 0.735);
+    float vest = 0.030 + 0.30 * (b.y - 0.955);
+    float ve = (1.0 - smoothstep(0.0, 0.003, x - open)) * f * step(b.y, 1.135);
+    a = mix(a, VEST, ve);
+    float sh = (1.0 - smoothstep(0.0, 0.003, x - vest)) * f * step(0.86, b.y);
+    a = mix(a, SHIRT, max(sh * ve, step(1.128, b.y) * step(length(b.xz), 0.092)));
+    float tie = (1.0 - smoothstep(0.0, 0.003, x - 0.010 - 0.012 * smoothstep(1.12, 0.96, b.y) - 0.008 * smoothstep(1.095, 1.115, b.y))) * f * step(b.y, 1.128) * step(0.86, b.y);
+    a = mix(a, float3(0.130, 0.012, 0.018), tie);
+    float lap = (1.0 - smoothstep(0.0022, 0.0050, abs(x - open - 0.052 * smoothstep(0.74, 1.00, b.y)))) * f * step(b.y, 1.10) * step(0.76, b.y);
+    a *= 1.0 + 1.1 * lap;
+    float seam = (1.0 - smoothstep(0.002, 0.005, x)) * f * step(b.y, 0.74);
+    a *= 1.0 - 0.6 * seam;
+    // Buttons, and a folded square in the breast pocket.
+    float by = abs(fract((b.y - 0.775) / 0.050) - 0.5) * 0.050;
+    float but = (1.0 - smoothstep(0.006, 0.008, length(float2(b.x, 0.025 - by)))) * step(0.77, b.y) * step(b.y, 0.90) * f;
+    a = mix(a, BRASS, but);
+    g = max(but * 0.8, sh * ve * 0.05);
+    float2 pk = b.xy - float2(0.115, 1.000);
+    a = mix(a, SHIRT, (1.0 - smoothstep(0.0, 0.003, max(abs(pk.x) - 0.022, abs(pk.y - 0.25 * pk.x) - 0.008))) * f);
+    return float4(a, g);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_SKIN) return eyeLight(toHead(pos) - HC);
+    if (id == ID_BRASS) return hot * uFx.z * 0.55;
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.36); }

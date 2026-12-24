@@ -4153,7 +4153,8 @@ def _settings_tool_text() -> str:
     head = ("Call this tool when the owner asks you to change one of Atlas's own "
             "settings, in any words - do not ask first, just call it. Examples: "
             "\"turn on humour\", \"switch the prompt coach off\", \"enable web "
-            "search\", \"turn on quiet hours\", \"turn on the GitHub tools\". "
+            "search\", \"turn on quiet hours\", \"turn on the GitHub tools\"; or its face's "
+            "outfit, place, orb, skin. "
             "\"setting\" is their words for it; "
             "\"value\" is on or off, or a named choice such as \"faster\". ")
     tail = ("Its own result says what happened: a loosening waits for one approval "
@@ -9252,9 +9253,9 @@ TOOLS: dict = {
         SETTINGS_TOOL, _settings_tool_text(),
         {"type": "object", "properties": {
             "setting": {"type": "string",
-                        "description": "the setting's name, in the owner's words"},
+                        "description": "its name, in their words"},
             "value": {"type": "string",
-                      "description": "on or off, or the setting's own named choice"}},
+                      "description": "on or off, or a named choice"}},
          "required": ["setting", "value"]},
         _prepare_change_setting,
         lambda args, state, **_: _execute_change_setting(args, state)),
@@ -16854,7 +16855,9 @@ TOOL_HINTS = {
     "goal_done": (r"\bgoal\b.*\b(?:done|finished|complete|reached)\b",
                   r"\bhit my goal\b", r"\bmark\b.*\bgoal\b.*\bdone\b"),
     # 2026-12-13, the Live end-to-end run of every voice tool: "make your voice faster" was shown only the repository maker.
-    "change_setting": (r"\b(?:your|the) voice\b[\s\S]{0,20}\b(?:faster|slower|louder|quieter|softer|deeper|higher)\b", r"\b(?:speak|talk)\s+(?:faster|slower|louder|quieter|more\s+slowly|more\s+quickly)\b",
+    "change_setting": (r"\b(?:orb|outfit|costume|skin tone|beanie|scarf|headphones)\b", r"\b(?:your|the) (?:face|look|skin|background|clothes|hat)\b",
+                       r"\b(?:wear|dress up|dress yourself|take a bow|the (?:steward|archivist|navigator|oracle|prism|knight|breakwater|keystone|diver|whiz|moon ?herald|rainmaker|headliner|olympian|vanguard))\b",
+                       r"\b(?:your|the) voice\b[\s\S]{0,20}\b(?:faster|slower|louder|quieter|softer|deeper|higher)\b", r"\b(?:speak|talk)\s+(?:faster|slower|louder|quieter|more\s+slowly|more\s+quickly)\b",
                        r"\bsettings?\b", r"\benable\b", r"\bdisable\b",
                        r"\bturn\b.*\b(?:on|off)\b"),
     # The standing cloud-escalation switch (2026-11-06): the one chat door to a
@@ -27553,8 +27556,11 @@ _CHANGE_WORDS = re.compile(
     r"mute|unmute|silence|show|hide|go|keep|allow|let|speak|talk|read|remember|forget|"
     r"don'?t|do not|no more|louder|quieter|slower|faster|shorter|longer|deeper|higher|"
     r"softer|on|off|i want|i'd like|i would like|i prefer)\b")
+_FACE_CHANGE_WORDS = re.compile(
+    r"\b(?:give|wear|lose|drop|ditch|hold|take|pick|dress|bring|get|remove|try|throw|do|show|"
+    r"darker|lighter|warmer|cooler)\b")
 _OFF_WORDS = re.compile(
-    r"\b(?:off|disable|stop|don'?t|do not|no|without|hide|mute|silence|quit|never|less)\b")
+    r"\b(?:lose|drop|ditch|away|remove|rid|off|disable|stop|don'?t|do not|no|without|hide|mute|silence|quit|never|less)\b")
 _YES_WORDS = re.compile(
     r"^(?:yes|yeah|yep|sure|ok|okay|please do|do it|go ahead|sounds good)\b")
 _OFFER_WORDS = re.compile(r"\b(?:turn|switch|enable|disable|change|set)\b")
@@ -27584,12 +27590,25 @@ def _asked_for_change(watch, setting: str, value: str) -> bool:
             names |= _topic(getattr(row, "key", "")) | _topic(getattr(row, "label", ""))
     except Exception:                                       # noqa: BLE001
         pass
+    try:
+        # A face option is asked for by any of its names, or by the face itself
+        # ("have the penguin put something warm on" is "Wearing").
+        import jarvis_face_ask as FA
+        names |= FA.topics(setting, _topic)
+    except Exception:                                       # noqa: BLE001
+        pass
+    # The face's own words (2026-12-24): "give the knight something warm" names
+    # the scarf it asks for, not the setting "outfit".
+    face = _face_setting(setting, value) is not None
+    if face:
+        names |= _topic(value) | {"face", "look", "skin", "orb", "wear"}
     if _YES_WORDS.match(text) and before:
         offer = before[-300:]
         return "?" in offer and bool(_OFFER_WORDS.search(offer)) and bool(names & _topic(offer))
     for part in re.split(r"[.!?;\n]+", text):
         part = _ASK_LEAD.sub("", part.strip())
-        if not part or _QUESTION_LEAD.match(part) or not _CHANGE_WORDS.search(part):
+        if not part or _QUESTION_LEAD.match(part) or not (
+                _CHANGE_WORDS.search(part) or face and _FACE_CHANGE_WORDS.search(part)):
             continue
         if off and not _OFF_WORDS.search(part):
             continue
@@ -27626,6 +27645,67 @@ TODO_NOT_ADDED = (
 def _removal_only(watch) -> bool:
     words = str(getattr(watch, "ask_words", None) or "")
     return bool(_REMOVAL_ASK.search(words)) and not _ADD_ASK.search(words)
+
+
+def _face_setting(asked: str, value: str):
+    """What a change_setting call means as one of the Face studio's own
+    changes (jarvis_face_extras.from_setting), or None."""
+    try:
+        import jarvis_face_extras
+        return jarvis_face_extras.from_setting(asked, value)
+    except Exception:                       # noqa: BLE001 - older PC: no such options
+        return None
+
+
+def _face_change(setting: str, value: str, watch):
+    """The face's own options for change_setting (2026-12-24; the owner: "make
+    sure you update atlas's tool understanding of all these different face
+    studio features"): every row of the Face studio, the animal switches and
+    the calm colors, by the names jarvis_face_ask.named reads.
+
+    None: not one of them. (words, None): it is one, and nothing changes - the
+    value is not one of its choices, or the setting is kept on the device that
+    asked, which a model turn cannot reach. (key, apply): the same cardless
+    change, with the same undo receipt, that the owner's own sentence makes."""
+    try:
+        import jarvis_face_ask as FA
+        import jarvis_quick as Q
+        import jarvis_settings_registry as R
+        # The fifteen characters' own words first (skin, orb, outfits, places,
+        # moves: jarvis_face_extras.from_setting), then every other option.
+        body = _face_setting(setting, value)
+        if body and "face" in body:
+            got = "settings_choice", {"key": "face", "value": body["face"]}
+        else:
+            got = ("face_extra", {"body": body}) if body else FA.named(setting, value)
+        if got is None:
+            return None
+        name, fields = got
+        if name == "face_tell":
+            return FA.tell(fields), None
+        if name == "animal_device":
+            return ("That is kept on each device, so only the owner's own words can change it there. "
+                    "Tell them to say it plainly, like \"make the face sharper\", \"run the face at 60\" "
+                    "or \"make the face bigger\". Nothing was changed."), None
+        chat = getattr(watch, "conversation_id", "") or None
+        run = (Q._run_settings_choice if name == "settings_choice" else
+               lambda f, peer, local, conversation: Q._run_animal(name, f, peer, local, conversation=conversation))
+
+        def apply():
+            before = _face_state(FA)
+            said = str(run(fields, SETTINGS_TOOL_PEER, None, conversation=chat).reply)
+            changed = _face_state(FA) != before
+            return R.Outcome(changed or "already" in said.lower(), said)
+        return str(setting), apply
+    except Exception:                       # noqa: BLE001 - not a face option here
+        return None
+
+
+def _face_state(FA):
+    """Everything _face_change may change, to tell a change from a refusal."""
+    import jarvis_settings_registry as R
+    return (FA._extras().options(), {s.id: FA._animal().values().get(s.id) for s in FA._animal().SWITCHES},
+            FA.bindings(), R._face_now(), FA._extras()._NOW["trick"])
 
 
 def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
@@ -27791,24 +27871,30 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         # existing doors ("turn on the browser control tool" in the phrase
         # grammar, and its row on "What asks first"). Widening it is its own
         # decision, made on the record, not a side effect of this one.
-        tool = R.find_tool_target(asked)
+        face = _face_change(asked, value, watch)
+        if face is not None:
+            key, apply = face
+            if apply is None:
+                return stop(key)
+        tool = None if face is not None else R.find_tool_target(asked)
         group = ""
         try:
             import jarvis_asks_first as _AF
             group = str(getattr(_AF, "GITHUB_TOOLS_GROUP", ""))
         except Exception:                   # noqa: BLE001 - older PC: no group
             group = ""
-        if tool is None or not group or tool != group:
+        if face is None and (tool is None or not group or tool != group):
             steps.append({"tool": name, "ran": False, "ok": False,
                           "outcome": "refused"})
             say_step("tool_refused", name)
             return reply({"ok": False, "changed": False,
                           "error": R.cannot_change_setting_words(asked)})
-        if value not in ("on", "off"):
-            return stop(SETTINGS_VALUE_WORDS)
-        key = tool
-        apply = lambda: R.set_reading_tool(tool, value == "on",
-                                           peer=SETTINGS_TOOL_PEER, local=None)
+        if face is None:
+            if value not in ("on", "off"):
+                return stop(SETTINGS_VALUE_WORDS)
+            key = tool
+            apply = lambda: R.set_reading_tool(tool, value == "on",
+                                               peer=SETTINGS_TOOL_PEER, local=None)
     # WHICH DEVICE ASKED (DEF-034, 2026-12-12). This used to pass no peer at
     # all, and `jarvis_owner_check.from_this_pc(None)` answers True - so every
     # model-driven change was treated as though it came from this PC. That was

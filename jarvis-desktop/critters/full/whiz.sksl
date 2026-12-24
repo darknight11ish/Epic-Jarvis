@@ -1,0 +1,182 @@
+//@include full/council_frame.sksl
+//@include full/council_toon.sksl
+// THE WHIZ - the one who already built it. A cloud of curls, thick square
+// glasses, a buttoned shirt with pens in the pocket, trousers a little short,
+// and a home-made scanner. The orb rides on the scanner's aerial.
+// uFx: x how far the aerial is out, y 1 when its own glasses are off, z the screen's glow, w the curls (0 under a hat).
+const int MARCH_STEPS = 56;
+const float ID_SHIRT = 1.0;
+const float ID_SKIN = 2.0;
+const float ID_HAIR = 3.0;
+const float ID_FRAME = 4.0;
+const float ID_LEG = 5.0;
+const float ID_KIT = 6.0;
+const float3 SHIRT = float3(0.560, 0.540, 0.440);
+const float3 VEST = float3(0.480, 0.105, 0.016);
+const float3 CURL = float3(0.022, 0.012, 0.010);
+const float3 SLACKS = float3(0.030, 0.060, 0.120);
+
+float partHead(float3 c) {
+    float d = sdEllipsoid(c, float3(0.188, 0.205, 0.185));
+    d = smin(d, sdEllipsoid(c - float3(0.0, -0.110, -0.040), float3(0.125, 0.095, 0.120)), 0.07);
+    d = smin(d, sdEllipsoid(float3(abs(c.x) - 0.190, c.y + 0.020, c.z - 0.010), float3(0.026, 0.044, 0.030)), 0.01);
+    return smin(d, sdEllipsoid(c - float3(0.0, -0.045, -0.185), float3(0.030, 0.028, 0.030)), 0.02);
+}
+float partHair(float3 c) {
+    float k = 0.55 + 0.45 * uFx.w;
+    float d = sdEllipsoid(c - float3(0.0, 0.100 * k + 0.02, 0.050), float3(0.205 + 0.055 * uFx.w, 0.175 + 0.045 * uFx.w, 0.195 + 0.035 * uFx.w));
+    d += 0.017 * uFx.w * sin(c.x * 44.0) * sin(c.y * 44.0 + 1.0) * sin(c.z * 44.0);
+    return smax(d * 0.85, 0.075 - 0.80 * c.y - 0.45 * c.z, 0.03);
+}
+float partFrames(float3 c) {
+    float3 e = float3(abs(c.x) - 0.088, c.y - 0.006, c.z + 0.206 - 0.8 * sq(c.x));
+    float2 q = abs(e.xy) - float2(0.040, 0.034);
+    float r = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.034;
+    float d = max(abs(r) - 0.0095, abs(e.z) - 0.012) - 0.004;
+    d = min(d, sdCapsule(float3(abs(c.x), c.y, c.z), float3(0.0, 0.018, -0.210), float3(0.020, 0.016, -0.208), 0.010));
+    return 0.045 * uFx.y + min(d, sdCapsule(float3(abs(c.x), c.y, c.z), float3(0.160, 0.016, -0.180), float3(0.196, 0.014, 0.000), 0.009));
+}
+float partShirt(float3 b) {
+    float d = sdEllipsoid(b - float3(0.0, 0.960, 0.0), float3(0.178, 0.200, 0.125 + 0.008 * uFace.w));
+    d = smin(d, sdEllipsoid(b - float3(0.0, 0.720, 0.0), float3(0.150, 0.170, 0.115)), 0.08);
+    d = smin(d, sdCapsule(b, float3(0.0, 1.08, 0.0), float3(0.0, 1.20, 0.006), 0.066), 0.03);
+    // The collar's two points.
+    float3 s = float3(abs(b.x), b.y, b.z);
+    return min(d, sdCapsule(s, float3(0.012, 1.150, -0.090), float3(0.060, 1.105, -0.118), 0.016));
+}
+float partArms(float3 b) {
+    float l = armAt(b, float3(-0.175, 1.050, 0.0), uElL, uGripL, 0.052, 0.036);
+    return min(l, armAt(b, float3(0.175, 1.050, 0.0), uElR, uGripR, 0.052, 0.036));
+}
+float partHands(float3 b) { return handsAt(b, 1.20, 0.0); }
+float partLegs(float3 b) {
+    float3 s = float3(abs(b.x), b.y, b.z);
+    float d = smin(sdCapsule(s, float3(0.074, 0.600, 0.0), float3(0.086, 0.230, 0.004), 0.066), sdEllipsoid(b - float3(0.0, 0.640, 0.0), float3(0.152, 0.080, 0.117)), 0.04);
+    d = min(d, sdCapsule(s, float3(0.086, 0.230, 0.004), float3(0.088, 0.09, 0.008), 0.040));
+    return min(d, smax(sdEllipsoid(s - float3(0.096, 0.042, -0.048), float3(0.064, 0.060, 0.132)), -b.y, 0.012));
+}
+// The scanner: a box with a screen, held in both hands; its aerial up on one side.
+float partKit(float3 b) {
+    float3 m = 0.5 * (uGripL + uGripR) + float3(0.0, 0.020, -0.030);
+    float3 q = b - m;
+    q = float3(q.x, 0.90 * q.y + 0.43 * q.z, -0.43 * q.y + 0.90 * q.z);
+    float d = sdRoundBox(q, float3(0.112, 0.070, 0.030), 0.018);
+    float3 a = float3(0.085, 0.060, 0.0);
+    float3 t = float3(0.085, 0.120 + 0.110 * uFx.x, 0.0);
+    d = min(d, min(sdCapsule(q, a, t, 0.0065), length(q - t) - (uOrb.w < 0.0 ? 0.018 : 0.0)));
+    float2 k = float2(length(q.xy - float2(0.070, -0.010)) - 0.022, abs(q.z + 0.034) - 0.008);
+    return min(d, min(max(k.x, k.y), 0.0) + length(max(k, 0.0)) - 0.004);
+}
+float map(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float d = min(partShirt(b), min(partArms(b), min(partHands(b), partLegs(b))));
+    d = min(d, partKit(b));
+    float h = length(c - float3(0.0, 0.07, 0.03)) - 0.34;
+    if (h < 0.10) h = min(min(partHead(c), partHair(c)), partFrames(c));
+    return min(min(d, h), orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = toBody(p);
+    float3 c = toHead(p) - HC;
+    float best = min(partShirt(b), partArms(b));
+    float id = ID_SHIRT;
+    float d = partLegs(b);
+    if (d < best) { best = d; id = ID_LEG; }
+    d = partKit(b);
+    if (d < best) { best = d; id = ID_KIT; }
+    d = min(partHead(c), partHands(b));
+    if (d < best) { best = d; id = ID_SKIN; }
+    d = partHair(c);
+    if (d < best) { best = d; id = ID_HAIR; }
+    d = partFrames(c);
+    if (d < best) { best = d; id = ID_FRAME; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = sdEllipsoid(b - float3(0.0, 0.94, 0.0), float3(0.165, 0.200, 0.115));
+    d = min(d, sdEllipsoid(toHead(p) - HC, float3(0.178, 0.195, 0.172)));
+    return min(d, partArms(b));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = float2(1e9, -1e9);
+    s = addSphere(s, ro, rd, uNeck + 0.30 * uHeadR1 + 0.03 * uHeadR2, 0.38);
+    s = addSphere(s, ro, rd, uBodyPos + 0.90 * uBodyR1, 0.50);
+    s = addSphere(s, ro, rd, uBodyPos + 0.34 * uBodyR1, 0.42);
+    // The hands and forearms, wherever they reach.
+    s = addSphere(s, ro, rd, uBodyPos + uGripL.x * uBodyR0 + uGripL.y * uBodyR1 + uGripL.z * uBodyR2, 0.16);
+    s = addSphere(s, ro, rd, uBodyPos + uGripR.x * uBodyR0 + uGripR.y * uBodyR1 + uGripR.z * uBodyR2, 0.16);
+    return clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    if (id == ID_HAIR) return float4(CURL * (1.0 + 0.5 * sin(c.x * 88.0) * sin(c.y * 88.0) * sin(c.z * 88.0)), 0.0);
+    if (id == ID_FRAME) return float4(float3(0.010, 0.120, 0.150), 0.8);
+    if (id == ID_LEG) {
+        if (b.y < 0.115) return float4(mix(float3(0.62), float3(0.420, 0.040, 0.030), smoothstep(0.022, 0.026, b.y) * smoothstep(-0.150, -0.130, b.z)), 0.2);
+        if (b.y < 0.175) return float4(mix(float3(0.62), VEST, step(0.5, fract(b.y * 32.0))), 0.0);
+        return float4(SLACKS, 0.0);
+    }
+    if (id == ID_KIT) {
+        float3 q = b - 0.5 * (uGripL + uGripR) - float3(0.0, 0.020, -0.030);
+        q = float3(q.x, 0.90 * q.y + 0.43 * q.z, -0.43 * q.y + 0.90 * q.z);
+        float s = max(abs(q.x + 0.030) - 0.052, abs(q.y) - 0.040);
+        float back = step(0.022, abs(q.z));
+        return float4(mix(float3(0.200, 0.220, 0.235), float3(0.004, 0.012, 0.012), (1.0 - smoothstep(0.0, 0.003, s)) * back), 0.5);
+    }
+    if (id == ID_SKIN) {
+        float front = smoothstep(-0.05, -0.10, c.z) * step(-0.24, c.y);
+        if (c.y < -0.24) return float4(b.y > 1.05 ? uSkin : skinHand(b, n), -0.7);
+        float4 o = float4(uSkin, -0.7);
+        if (front <= 0.0) return o;
+        // The glasses make the eyes look huge.
+        o = toonEyes(o, c.xy, 0.086, 0.008, float2(0.050, 0.052), 0.022, front);
+        o = toonBrow(o, c.xy, 0.090, 0.098, 0.034, 0.010, CURL, front);
+        // Freckles.
+        float2 f = float2(abs(c.x) - 0.080, c.y + 0.078);
+        o.rgb *= 1.0 - 0.35 * front * (1.0 - smoothstep(0.004, 0.007, min(length(f), min(length(f - float2(0.022, 0.009)), length(f - float2(0.018, -0.014))))));
+        return toonMouth(o, c.xy, -0.108, 0.046, 0.014, 0.0, front);
+    }
+    if (partArms(b) < partShirt(b)) {
+        // Short sleeves, then bare arms, and a big watch.
+        float el = min(length(b - uElL), length(b - uElR));
+        float sl = smoothstep(0.055, 0.060, el) * step(min(length(b - float3(-0.175, 1.05, 0.0)), length(b - float3(0.175, 1.05, 0.0))), 0.215);
+        float3 a = mix(uSkin, SHIRT, sl);
+        float w = 1.0 - smoothstep(0.012, 0.015, abs(length(b - uGripL) - 0.070));
+        return float4(mix(a, float3(0.02), w), -0.6 * (1.0 - sl) + 0.8 * w);
+    }
+    // The shirt: a knitted vest over it, buttons, a tie-less collar, pens.
+    float f = step(b.z, 0.0);
+    float v = 0.020 + 0.52 * (b.y - 0.915);
+    float vest = step(b.y, 1.085) * max(step(v, abs(b.x)), 1.0 - f);
+    float zig = abs(fract(b.x * 14.0) - 0.5) * 0.030;
+    float band = 1.0 - smoothstep(0.010, 0.013, abs(b.y - 0.800 - zig));
+    float3 a = mix(SHIRT, mix(VEST, float3(0.62, 0.50, 0.25), band), vest);
+    float by = (fract(b.y * 17.0) - 0.5) / 17.0;
+    a = mix(a, float3(0.16), (1.0 - smoothstep(0.006, 0.008, length(float2(b.x, by)))) * f * (1.0 - vest));
+    float2 pk = b.xy - float2(0.090, 0.950);
+    float pen = max(min(abs(pk.x + 0.010), min(abs(pk.x - 0.004), abs(pk.x - 0.018))) - 0.0042, abs(pk.y - 0.034) - 0.024);
+    float3 ink = pk.x < -0.003 ? float3(0.02, 0.10, 0.50) : pk.x < 0.011 ? float3(0.55, 0.02, 0.02) : float3(0.02, 0.35, 0.08);
+    a = mix(a, VEST * 0.6, (1.0 - smoothstep(0.0, 0.003, max(abs(pk.x - 0.004) - 0.026, abs(pk.y + 0.014) - 0.024))) * f);
+    a = mix(a, ink, (1.0 - smoothstep(0.0, 0.002, pen)) * f);
+    return float4(a, 0.0);
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    if (id == ID_FRAME) return float3(0.0);
+    if (id == ID_KIT) {
+        float3 b = toBody(pos);
+        float3 q = b - 0.5 * (uGripL + uGripR) - float3(0.0, 0.020, -0.030);
+        q = float3(q.x, 0.90 * q.y + 0.43 * q.z, -0.43 * q.y + 0.90 * q.z);
+        if (max(abs(q.x + 0.030) - 0.050, abs(q.y) - 0.038) > 0.0 || abs(q.z) < 0.022) return float3(0.0);
+        // A trace runs across the screen.
+        float y = 0.020 * sin(q.x * 90.0 + uTime * 5.2) * (0.35 + 0.65 * sin(q.x * 34.0 - uTime * 2.6));
+        float g = max(1.0 - smoothstep(0.0, 0.004, abs(fract(q.x * 60.0) - 0.5) / 60.0 - 0.0075 + 0.0075), 0.0);
+        return hot * uFx.z * (0.10 + 0.9 * (1.0 - smoothstep(0.0025, 0.0065, abs(q.y - y))) + 0.05 * g);
+    }
+    return float3(0.0);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.36); }

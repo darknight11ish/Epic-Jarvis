@@ -1,0 +1,159 @@
+//@include full/council_frame.sksl
+// THE ORACLE - a figure of old standing stones, held together by the light in
+// its chest. Nothing joins the stones: they rest a finger's width apart, and
+// can turn and part.
+// uFx: x the brow stone's turn, y the jaw stone's turn, z how far the stones
+// have parted, w the ring of carved marks: how brightly it is lit.
+const int MARCH_STEPS = 56;
+const float ID_STONE = 1.0;
+const float ID_HEAD = 2.0;
+const float3 GRANITE = float3(0.120, 0.116, 0.114);
+const float3 MOSS = float3(0.030, 0.072, 0.014);
+
+float3 turnY(float3 p, float a) {
+    float c = cos(a);
+    float s = sin(a);
+    return float3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+}
+// The head: a brow stone and a jaw stone with the eyes carved where they meet.
+float partHead(float3 c) {
+    float3 t = turnY(c - float3(0.0, 0.066 + 0.085 * uFx.z, 0.0), uFx.x);
+    float w = 1.0 - 0.75 * t.y;
+    float d = sdRoundBox(float3(t.x / w, t.y, t.z / w), float3(0.160, 0.130, 0.160), 0.055);
+    // The brow's overhang, sloped by the mood.
+    float by = t.y + 0.052 - 0.020 * uEyes.z + 0.30 * uEyes.w * abs(t.x);
+    d = smin(d, sdRoundBox(float3(t.x, by, t.z + 0.160), float3(0.140, 0.024, 0.030), 0.018), 0.03);
+    float3 e = float3(abs(t.x) - 0.070, by + 0.036, t.z + 0.170);
+    d = smax(d, -sdEllipsoid(e, float3(0.044, 0.026, 0.050)), 0.012);
+    d = smin(d, sdRoundBox(t + float3(0.0, 0.092, 0.176 - 0.18 * (t.y + 0.09)), float3(0.021, 0.062, 0.026), 0.014), 0.02);
+    float3 j = turnY(c - float3(0.0, -0.152 - 0.016 * uFace.x - 0.030 * uFx.z, 0.0), uFx.y);
+    float k = 1.0 + 0.55 * j.y;
+    float m = sdRoundBox(float3(j.x / k, j.y, (j.z - 0.004) / k), float3(0.150, 0.074, 0.150), 0.038);
+    // The mouth: one long cut.
+    m = smax(m, -(max(abs(j.y - 0.012) - 0.006 - 0.010 * uFace.x, max(abs(j.x) - 0.062, j.z + 0.10))), 0.008);
+    return min(d, m) * 0.92;
+}
+float partBody(float3 b) {
+    float g = uFx.z;
+    float3 s = float3(abs(b.x), b.y, b.z);
+    // The chest stone, broad at the top, with a round hollow for the light.
+    float3 q = b - float3(0.0, 0.955 + 0.045 * g, 0.0);
+    float k = 1.0 + 0.75 * q.y;
+    float d = sdRoundBox(float3(q.x / k, q.y, q.z), float3(0.225, 0.185, 0.155 + 0.004 * uFace.w), 0.055) * 0.85;
+    d = smax(d, -(length(b - float3(0.0, 0.965 + 0.045 * g, -0.190)) - 0.105), 0.015);
+    // The waist stone, the legs, and feet like plinths.
+    d = min(d, sdRoundBox(turnY(b - float3(0.0, 0.665, 0.0), 0.12 + 0.9 * g), float3(0.158, 0.078, 0.125), 0.040));
+    d = min(d, sdRoundBox(s - float3(0.112 + 0.05 * g, 0.395, 0.0), float3(0.090, 0.160, 0.100), 0.040));
+    d = min(d, sdRoundBox(s - float3(0.125 + 0.05 * g, 0.105, -0.020), float3(0.110, 0.105, 0.135), 0.040));
+    // Shoulder boulders.
+    return min(d, sdRoundBox(s - float3(0.335 + 0.085 * g, 1.085 + 0.05 * g, 0.0), float3(0.108, 0.105, 0.118), 0.055));
+}
+float partArms(float3 b) {
+    // An upper stone, a long forearm stone and a fist, on each side.
+    float s = b.x < 0.0 ? -1.0 : 1.0;
+    float3 e = b.x < 0.0 ? uElL : uElR;
+    float3 h = b.x < 0.0 ? uGripL : uGripR;
+    float3 a = h - e;
+    float t = clamp(dot(b - e, a) / dot(a, a), 0.12, 0.74);
+    float3 v = abs(b - e - a * t);
+    float d = length(float3(max(v.x - 0.030, 0.0), max(v.y - 0.020, 0.0), max(v.z - 0.030, 0.0))) - 0.050 - 0.020 * t;
+    d = min(d, sdRoundBox(b - mix(float3(s * 0.350, 1.05, 0.0), e, 0.62), float3(0.066, 0.080, 0.070), 0.038));
+    return min(d * 0.95, handsAt(b, 1.95, 0.0035));
+}
+// No stone is square: the space they are cut in is bent a little.
+float3 worn(float3 p) { return p + 0.0130 * sin(p.yzx * 14.0 + float3(0.7, 2.1, 4.0)) + 0.0045 * sin(p.zxy * 41.0); }
+float map(float3 p) {
+    float3 b = worn(toBody(p));
+    float3 c = worn(toHead(p) - HC);
+    float d = min(partBody(b), partArms(b));
+    float h = length(c) - 0.36;
+    if (h < 0.10) h = partHead(c);
+    return min(min(d, h) * 0.86, orbDist(p));
+}
+float partAt(float3 p) {
+    float3 b = worn(toBody(p));
+    float best = min(partBody(b), partArms(b));
+    float id = ID_STONE;
+    float d = partHead(worn(toHead(p) - HC));
+    if (d < best) { best = d; id = ID_HEAD; }
+    if (orbDist(p) < best) id = ID_ORB;
+    return id;
+}
+float mapLite(float3 p) {
+    float3 b = toBody(p);
+    float d = sdRoundBox(b - float3(0.0, 0.955, 0.0), float3(0.215, 0.175, 0.095), 0.055);
+    d = min(d, sdEllipsoid(toHead(p) - HC, float3(0.165, 0.210, 0.160)));
+    d = min(d, sdRoundBox(float3(abs(b.x) - 0.335, b.y - 1.085, b.z), float3(0.100, 0.097, 0.110), 0.055));
+    return min(d, partArms(b));
+}
+float2 animalSpan(float3 ro, float3 rd) {
+    float2 s = float2(1e9, -1e9);
+    s = addSphere(s, ro, rd, uNeck + 0.25 * uHeadR1, 0.40);
+    s = addSphere(s, ro, rd, uBodyPos + 0.88 * uBodyR1, 0.66);
+    s = addSphere(s, ro, rd, uBodyPos + 0.30 * uBodyR1, 0.44);
+    // The hands and forearms, wherever they reach.
+    s = addSphere(s, ro, rd, uBodyPos + uGripL.x * uBodyR0 + uGripL.y * uBodyR1 + uGripL.z * uBodyR2, 0.16);
+    s = addSphere(s, ro, rd, uBodyPos + uGripR.x * uBodyR0 + uGripR.y * uBodyR1 + uGripR.z * uBodyR2, 0.16);
+    return clipSpan(ro, rd, s, CAM_TARGET, BOUND_R);
+}
+float grain(float3 p) {
+    return 0.5 * sin(p.x * 31.0 + 2.0 * sin(p.y * 23.0)) * sin(p.y * 37.0 + 2.0 * sin(p.z * 19.0)) +
+           0.5 * sin(p.z * 83.0 + p.x * 61.0) * sin(p.y * 97.0 - p.x * 43.0);
+}
+// The carved ring round the hollow: distance to its line, in the chest's front.
+float carving(float3 b) {
+    float2 q = b.xy - float2(0.0, 0.965 + 0.045 * uFx.z);
+    float r = length(q);
+    float a = atan(q.x, q.y);
+    float cell = fract(a * 1.9098593);
+    float mark = max(abs(r - 0.148) - 0.010, abs(cell - 0.5) * 0.52 * r - 0.0045);
+    return min(abs(r - 0.126) - 0.0035, mark);
+}
+float4 material(float id, float3 pos, float3 n) {
+    float3 b = toBody(pos);
+    float3 c = toHead(pos) - HC;
+    float3 k = id == ID_HEAD ? c + float3(3.0, 1.0, 2.0) : b;
+    float g = grain(k);
+    float detail = smoothstep(0.020, 0.005, uPx);
+    float3 a = GRANITE * (0.96 + 0.16 * g + 0.16 * detail * sin(k.x * 210.0 + 5.0 * g) * sin(k.y * 190.0) * sin(k.z * 230.0));
+    // Moss where rain would sit, thickest on the shoulders and crown.
+    float m = smoothstep(0.42, 0.80, n.y + 0.28 * g) * smoothstep(0.55, 1.0, b.y);
+    a = mix(a, MOSS * (0.9 + 0.35 * g), 0.88 * m);
+    if (id == ID_STONE && b.z < -0.08 && abs(b.x) < 0.2) a *= 1.0 - 0.55 * (1.0 - smoothstep(-0.001, 0.004, carving(b)));
+    if (id == ID_HEAD) {
+        // The eyes' hollows are dark, so what glows in them is all you see.
+        float3 t = turnY(c - float3(0.0, 0.066 + 0.085 * uFx.z, 0.0), uFx.x);
+        float by = t.y + 0.052 - 0.020 * uEyes.z + 0.30 * uEyes.w * abs(t.x);
+        float2 e = float2(abs(t.x) - 0.070, by + 0.036);
+        a *= 1.0 - 0.85 * (1.0 - smoothstep(0.75, 1.0, length(e / float2(0.044, 0.028)))) * step(t.z, -0.05);
+    }
+    return float4(a, mix(-1.0, -0.2, m));
+}
+float3 sparkle(float id, float3 pos) {
+    float3 hot = toLinear(uHot);
+    float3 b = toBody(pos);
+    if (id == ID_HEAD) {
+        float3 c = toHead(pos) - HC;
+        float3 t = turnY(c - float3(0.0, 0.066 + 0.085 * uFx.z, 0.0), uFx.x);
+        float by = t.y + 0.052 - 0.020 * uEyes.z + 0.30 * uEyes.w * abs(t.x);
+        float2 e = float2(abs(t.x) - 0.070, by + 0.038);
+        e.x -= (t.x < 0.0 ? -1.0 : 1.0) * 0.013 * uLook.x;
+        e.y -= 0.006 * uLook.y;
+        float open = t.x < 0.0 ? uEyes.x : uEyes.y;
+        float px = max(uPx, 0.003);
+        float d = (length(e / float2(0.021, max(0.0135 * open, 0.002))) - 1.0) * max(0.0135 * open, 0.002);
+        float f = step(t.z, -0.08);
+        float3 o = (mix(hot, float3(1.0), 0.35) * (1.0 - smoothstep(-px, px, d)) + hot * 0.40 * exp(-max(d, 0.0) * 75.0) * open) * f * uFace.z;
+        // Light in the cut of the mouth as it speaks, and between the parted stones.
+        float3 j = c - float3(0.0, -0.152 - 0.016 * uFace.x - 0.030 * uFx.z, 0.0);
+        o += hot * 1.5 * uFace.x * (1.0 - smoothstep(0.004, 0.018, abs(j.y - 0.012))) * (1.0 - smoothstep(0.050, 0.066, abs(j.x))) * step(j.z, -0.09);
+        return o + hot * 0.9 * uFx.z * exp(-abs(c.y + 0.075) * 32.0);
+    }
+    float cut = (b.z < -0.08 && abs(b.x) < 0.2) ? 1.0 - smoothstep(-0.001, 0.004, carving(b)) : 0.0;
+    float a = atan(b.x, b.y - 0.965);
+    float run = 0.55 + 0.45 * sin(a * 2.0 + uTime * 1.3);
+    // With no orb, a low ember stays in the hollow.
+    float em = uOrb.w < 0.0 ? 0.34 * uFace.z * smoothstep(0.105, 0.020, length(b - float3(0.0, 0.965 + 0.045 * uFx.z, -0.120))) : 0.0;
+    return hot * (cut * uFx.w * run + em);
+}
+float ground(float3 ro, float3 rd) { return shadowAt(ro, rd, 0.52); }

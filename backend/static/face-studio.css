@@ -1,6 +1,7 @@
 /* The Face studio: the Faces window's own screen (face-studio.js). One live
-   preview that stays put, seven tabs beside it, big things to press. */
-.studio{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:22px;align-items:start;margin-top:20px}
+   preview that stays put, eight tabs beside it, big things to press. */
+/* The picture grows with a big screen (520 px on 4K at 100%), and stays 340 on an ordinary window. */
+.studio{display:grid;grid-template-columns:minmax(260px,clamp(340px,min(22vw,42vh),520px)) minmax(0,1fr);gap:22px;align-items:start;margin-top:20px}
 .studio-see{position:sticky;top:14px;display:flex;flex-direction:column;gap:10px}
 .studio-see iframe{display:block;width:100%;aspect-ratio:1/1;border:1px solid var(--line);border-radius:18px;background:#000}
 .studio-name{font-family:var(--mach);font-size:20px;font-weight:600}
@@ -27,6 +28,11 @@
 .studio-words b{display:block;font-weight:600}
 .studio-words small{color:var(--dim);font-size:13px}
 .studio-row .chips{gap:6px}
+/* A skin tone: the colour itself, ten to a row, warm, neutral and cool. */
+.studio .chip.studio-swatch{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid #0000}
+.studio .chip.studio-swatch:hover{border-color:var(--line-hot)}
+.studio .chip.studio-swatch[aria-pressed="true"]{border-color:var(--void);box-shadow:0 0 0 2px var(--pick)}
+.studio-break{flex-basis:100%;color:var(--dim);font-size:13px;margin-top:4px}
 .studio h3{font-family:var(--mach);font-size:16px;font-weight:600;margin:24px 0 2px}
 .studio h3:first-child{margin-top:2px}
 .studio h3+p{color:var(--dim);margin:0 0 6px}
@@ -49,7 +55,7 @@
   .studio-see iframe{grid-row:span 5}
 }
 @media(prefers-reduced-motion:reduce){.studio-switch,.studio-switch::after{transition:none}}
-@media(forced-colors:active){.studio-switch{border:1px solid ButtonText}.studio-switch::after{background:ButtonText}.studio-tile[aria-pressed="true"],.studio-tabs button[aria-selected="true"]{outline:2px solid Highlight}}
+@media(forced-colors:active){.studio .chip.studio-swatch{forced-color-adjust:none}.studio .chip.studio-swatch[aria-pressed="true"]{outline:3px solid Highlight}.studio-switch{border:1px solid ButtonText}.studio-switch::after{background:ButtonText}.studio-tile[aria-pressed="true"],.studio-tabs button[aria-selected="true"]{outline:2px solid Highlight}}
 
 /* A short heading, so the faces are near the top of the window (the Face
    studio's heading and tabs pushed the first face below 470 px). */

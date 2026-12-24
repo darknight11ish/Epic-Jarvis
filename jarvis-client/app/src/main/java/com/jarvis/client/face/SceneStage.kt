@@ -230,13 +230,14 @@ class Scenery {
         val h = size.height
         val k = min(w, h)
         if (k < 1f) return
+        val near = face.framing(k / density)
         val g = drawContext.canvas.nativeCanvas
         g.save()
         g.translate((w - k) / 2, (h - k) / 2)
         val quiet = f.calm || f.stillW > 0.5f || f.seriousW > 0.5f || f.state == com.jarvis.client.FaceState.APPROVAL || f.state == com.jarvis.client.FaceState.ERROR
         if (!quiet && x.hide < 0.5f && face.tellsHead(f)) {
             val trick = if (x.trick < 0) null else listOf(x.trick, x.trickAgo)
-            runCatching { s.call("over", CanvasScene(g), face.id, trick, mapOf("head" to face.headIn(f), "hot" to hot), k, x.t) }
+            runCatching { s.call("over", CanvasScene(g), face.id, trick, mapOf("head" to face.headIn(f, near), "hot" to hot), k, x.t) }
         }
         if (x.hol.isNotEmpty() && x.holR > 0f) {
             front.want(x.hol, x.placeT, px(k), System.nanoTime()) { c -> s.run(part(s, "H", x.hol, "front"), CanvasScene(c), SceneStage.S, x.placeT) }
@@ -247,7 +248,7 @@ class Scenery {
             }
         }
         val seen = x.lens * (1f - 2f * x.back)
-        if (seen > 0.02f) face.orbAt(f, s)?.let { s.call("lens", CanvasScene(g), it[0] * k, it[1] * k, k * 0.06, seen, x.open, x.t) }
+        if (seen > 0.02f) face.orbAt(f, s, near)?.let { s.call("lens", CanvasScene(g), it[0] * k, it[1] * k, k * 0.06, seen, x.open, x.t) }
         if (x.soon > 0f) s.call("minutes", CanvasScene(g), k, x.soon, x.t)
         if (x.crew > 0.01f) drawCrew(g, s, x, k)
         g.restore()

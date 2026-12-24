@@ -4,7 +4,8 @@
  * settings, remove any extra details, and more both through chat with atlas
  * and in settings for all of these additions").
  *
- * One live picture of the face stays beside seven tabs: Face, Wear, Place,
+ * One live picture of the face stays beside eight tabs: Face, Orb and skin
+ * (only while one of the fifteen characters is the face), Wear, Place,
  * Let Atlas choose, Holidays, Moving about, Little extras. Every option, word
  * and choice comes from the PC (backend/jarvis_face_extras.py, GET
  * /api/face-extras) - nothing is listed twice, so an option added there
@@ -32,11 +33,12 @@ const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.cr
 /** Tab -> the PC's sections (and single options) it shows. */
 const TABS = [
   { id: "face", label: "Face" },
+  { id: "person", label: "Orb and skin", sections: ["person"], say: "\"Hold your orb\", \"put the orb away\", \"make your skin darker\", \"change the steward's skin tone to deep warm\"." },
   { id: "wear", label: "Wear", tiles: "item", say: "\"Put on a beanie\", \"take off the hat\", \"wear your own thing\"." },
   { id: "place", label: "Place", tiles: "place", also: ["place_moves"], say: "\"Change the background to the beach\", \"go to your home\", \"remove the background\"." },
   { id: "choose", label: "Let Atlas choose", sections: ["choose"], say: "\"You choose the outfit\", \"you choose the background\", \"why are you wearing that?\"." },
   { id: "holidays", label: "Holidays", sections: ["holidays"], say: "\"Turn off the Halloween look\", \"turn off holiday looks\"." },
-  { id: "moving", label: "Moving about", sections: ["hang", "moves"], say: "\"Hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\"." },
+  { id: "moving", label: "Moving about", sections: ["moves", "hang"], say: "\"Move more gently\", \"move more\", \"hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\"." },
   { id: "extras", label: "Little extras", sections: ["helpers", "touches"], say: "\"Show two helpers\", \"do a trick\", \"turn off all the extras\"." },
 ];
 const STATES = [["idle", "Resting"], ["listening", "Listening"], ["thinking", "Thinking"], ["speaking", "Talking"], ["approval", "Waiting for yes"], ["standby", "Asleep"]];
@@ -46,6 +48,10 @@ const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 let view = null, tab = "face", face = "", state = "idle", busy = false, undo = null, tileRun = 0;
 
 const option = (id) => view && view.options.find((o) => o.id === id);
+/** Some options are for some faces only (the PC says which, `faces`): is it for the one on show? */
+const suits = (o) => !o.faces || o.faces.includes(face);
+/** A tab with nothing for this face is not offered. */
+const offered = (t) => !(t.id === "person" && view && view.options && !view.options.some((o) => o.section === "person" && suits(o)));
 const isAnimal = () => { const f = typeof THEME !== "undefined" && THEME[face]; return !!f && f.family === "critter"; };
 
 function words(error) {
@@ -158,10 +164,17 @@ function row(o) {
   } else if (o.kind === "choice") {
     const chips = make("div", { className: "chips" });
     chips.setAttribute("role", "group"); chips.setAttribute("aria-labelledby", `fx-${o.id}-l`);
+    let last = "";
     for (const c of o.choices) {
       const b = make("button", { type: "button", className: "chip", textContent: c.label });
       b.setAttribute("aria-pressed", String(o.value === c.id)); b.dataset.change = ""; b.dataset.choice = c.id;
       b.addEventListener("click", () => set(o, c.id));
+      if (c.swatch) {   // a colour: shown as itself, its words for a screen reader and on hover
+        b.textContent = ""; b.classList.add("studio-swatch"); b.style.background = c.swatch;
+        b.setAttribute("aria-label", c.label); b.title = c.label;
+        const kind = c.label.split(", ")[1] || "";
+        if (kind !== last) { last = kind; chips.append(make("span", { className: "studio-break", textContent: kind[0].toUpperCase() + kind.slice(1) })); }
+      }
       chips.append(b);
     }
     line.append(chips);
@@ -213,13 +226,13 @@ function panel(t) {
   if (!view || view.available === false) return [make("p", { textContent: (view && view.why) || "Asking your PC…" })];
   const out = [], section = (id) => view.sections.find((s) => s.id === id);
   if (t.tiles) {
-    if (!isAnimal()) out.push(make("p", { textContent: "Only the animals and the robot can wear things and have places. This is how it looks on the red panda; pick an animal under Face to use it." }));
+    if (!isAnimal()) out.push(make("p", { textContent: "Only the animals, the robot and the characters can wear things and have places. This is how it looks on the red panda; pick one of them under Face to use it." }));
     out.push(tiles(option(t.tiles)), ...(t.also || []).map((id) => row(option(id))));
   } else if (t.id === "holidays") {
     out.push(make("p", { textContent: section("holidays").detail }), ...holidays());
   } else for (const id of t.sections) {
     const s = section(id);
-    out.push(make("h3", { textContent: s.title }), make("p", { textContent: s.detail }), ...view.options.filter((o) => o.section === id).map(row));
+    out.push(make("h3", { textContent: s.title }), make("p", { textContent: s.detail }), ...view.options.filter((o) => o.section === id && suits(o)).map(row));
     if (id === "hang") {
       const away = view.extras.away_until * 1000 > Date.now();
       out.push(make("div", { className: "chips", style: "padding-top:12px" }, away ? button("Come back", () => change({ away_minutes: 0 })) : button("Go away for an hour", () => change({ away_minutes: 60 }))));
@@ -244,8 +257,10 @@ function paint() {
   const ask = now && now.ask;
   $("studio-ask").hidden = !ask;
   if (ask) $("studio-question").textContent = ask.question;
+  if (!offered(TABS.find((t) => t.id === tab))) tab = "face";
   for (const t of TABS) {
     const on = t.id === tab, b = $(`studio-tab-${t.id}`);
+    b.hidden = !offered(t);
     b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
     $(`studio-${t.id}`).hidden = !on;
   }
@@ -292,10 +307,10 @@ export function start() {
     box.setAttribute("role", "tabpanel"); box.setAttribute("aria-labelledby", b.id);
   }
   tabs.addEventListener("keydown", (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], n = TABS.length;
-    const i = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : step ? (TABS.findIndex((t) => t.id === tab) + step + n) % n : -1;
+    const shown = TABS.filter(offered), step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], n = shown.length;
+    const i = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : step ? (shown.findIndex((t) => t.id === tab) + step + n) % n : -1;
     if (i < 0) return;
-    e.preventDefault(); open(TABS[i].id); $(`studio-tab-${tab}`).focus();
+    e.preventDefault(); open(shown[i].id); $(`studio-tab-${tab}`).focus();
   });
   for (const [id, label] of STATES) {
     const b = make("button", { type: "button", className: "chip", textContent: label });

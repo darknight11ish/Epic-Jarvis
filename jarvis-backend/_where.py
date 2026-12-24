@@ -978,6 +978,8 @@ SHIPPED = (
     # the Face studio: what the face wears, its place, the holidays, hanging
     # out and the helpers, shared by both apps (jarvis_animal's own routes)
     "jarvis_face_extras.py",
+    # changing and reading all of it in everyday words, typed and in Atlas Live
+    "jarvis_face_ask.py",
     # pairing a phone by QR code, with a key per device (devices.patch,
     # docs/PAIRING-DESIGN.md phase 1): the check on every request's key,
     # the registry of key hashes, the pairing session and its card
@@ -1152,11 +1154,13 @@ SHIPPED = (
     "static/critter-monkey.js",
     "static/critter-robot.js",
     "static/critter-cubs.js",
+    "static/critter-council.js",
     "static/face-scene.js",
     "static/critters-wear-gen.js",
     "static/face-studio.js",
     "static/face-studio.css",
     "static/critters-gen.js",
+    "static/critters-council-gen.js",
     "static/lipsync.js",
     "static/sky.js",
     "static/season.js",
@@ -2557,6 +2561,9 @@ BESIDE_SHIPPED = (
     ("critter-cubs.js", "{repo}/backend/static/critter-cubs.js",
      "a script faces.html loads; served at /critter-cubs.js",
      BESIDE_ROUTE_SHIPPED),
+    ("critter-council.js", "{repo}/backend/static/critter-council.js",
+     "a script faces.html loads; served at /critter-council.js",
+     BESIDE_ROUTE_SHIPPED),
     ("face-scene.js", "{repo}/backend/static/face-scene.js",
      "a script faces.html loads; served at /face-scene.js",
      BESIDE_ROUTE_SHIPPED),
@@ -2572,6 +2579,10 @@ BESIDE_SHIPPED = (
     ("critters-gen.js", "{repo}/backend/static/critters-gen.js",
      "a script faces.html loads (generated critters); served at "
      "/critters-gen.js",
+     BESIDE_ROUTE_SHIPPED),
+    ("critters-council-gen.js", "{repo}/backend/static/critters-council-gen.js",
+     "a script faces.html loads (the fifteen characters, generated); served at "
+     "/critters-council-gen.js",
      BESIDE_ROUTE_SHIPPED),
     ("lipsync.js", "{repo}/backend/static/lipsync.js",
      "a script faces.html loads; served at /lipsync.js",

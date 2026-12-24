@@ -3935,6 +3935,13 @@ def match(text, now: Optional[float] = None,
             # idle": a program's name never ends in a time, so this is a
             # setting the model can help with, not an app to launch.
             got = None
+    # "Spin your ring", "turn the rings": a character's own move, not how a
+    # reminder sounds (2026-12-24). That family takes any sentence with "ring" in
+    # it, so only the exact words of a move come back out of it.
+    if got is not None and got.name == "reminder_sound":
+        ring = _face_ring_move(text)
+        if ring is not None:
+            got = ring
     # Faces and the glass look in everyday words, and with typos (2026-12-23).
     # Only over a miss or an unknown face, so no other reader loses a sentence.
     if got is None or got.name == "feature_unknown" or (
@@ -3943,13 +3950,24 @@ def match(text, now: Optional[float] = None,
         look = _face_look_fallback(text, said)
         if look is not None:
             got = look
+    # The face, its colors and its small settings in everyday words, changed or
+    # asked about (jarvis_face_ask.py, 2026-12-24): "move a bit less", "be green
+    # when you're listening", "what can you wear?". Only over a miss, like the
+    # reader above, so no other reader loses a sentence.
+    if got is None or got.name in ("feature_unknown", "unknown_self_name"):
+        asked = _face_asked(text, said)
+        if asked is not None:
+            got = asked
     # "Do you have a monkey face?", "what themes are there?", "quiz yourself"
     # (jarvis_self_catalogue.py, 2026-12-21). LAST on purpose: it only takes a
     # sentence every other reader left (or could only call unknown), and only
     # when the catalogue can answer.
-    if got is None or got.name == "feature_unknown":
+    # (And "do you have a send file to phone tool?": it names one tool outright,
+    # which a reader of features had answered with another feature's switch.)
+    if got is None or got.name in ("feature_unknown", "capability_answer"):
         listed = _self_catalogue(_catalogue_words(text))
-        if listed is not None:
+        if listed is not None and (got is None or got.name == "feature_unknown"
+                                   or (listed.f.get("ask"), listed.f.get("kind")) == ("have", "tool")):
             return listed
     # THE ONE FAMILY-WIDE GATE (2026-11-22, the external review's ruling): a
     # capability explanation may answer only a QUESTION that names no concrete
@@ -11840,7 +11858,15 @@ def _face_look_fallback(text, said: Optional[str]) -> Optional[Intent]:
         if not (said or "").startswith("Did you mean") or len(set(offered)) != 1:
             return None
         return _face_look_intent(normalize_spoken_command(offered[0]))
-    return _face_look_intent(s) or _face_look_typo(s)
+    return _face_look_intent(s) or _face_extra(s, said) or _face_sharp_after(s, said) or _face_look_typo(s)
+
+
+def _face_sharp_after(s: str, said: Optional[str]) -> Optional[Intent]:
+    """"Even sharper", "a bit softer", right after the sharpness changed."""
+    if not re.match(r"Done - (?:one step (?:sharper|softer)|sharpness)", said or ""):
+        return None
+    m = re.fullmatch(r"(?:make\s+(?:it|that)\s+)?(?:(?:a\s+(?:bit|little|touch)|even|still|one\s+step)\s+)?(sharper|crisper|softer|less\s+sharp)", s)
+    return Intent("animal_device", {"change": "sharper" if m[1] in ("sharper", "crisper") else "softer"}) if m else None
 
 
 def _run_face_look_ask(f: dict) -> Result:
@@ -25012,12 +25038,13 @@ def _feature_guide_body(s: str, raw: str, said_guide: bool) -> Optional[Intent]:
 
 #: What "the animal" may be called: the word itself, one of the four, or the robot.
 _BEAST = (r"(?:the\s+|my\s+)?(?:animal|animals|animal\s+face|red\s+panda|panda|owl|sea\s+otter"
-          r"|otter|monkey|robot|cat|penguin|axolotl|dragon)")
+          r"|otter|monkey|robot|cat|penguin|axolotl|dragon|steward|archivist|navigator|oracle|prism|knight"
+          r"|breakwater|keystone|diver|whiz|moon\s+herald|rainmaker|headliner|olympian|vanguard)")
 _BEASTS = _BEAST + r"(?:'s|s')?"
 #: The face itself may be named too, for the per-device look ("make the face
 #: sharper", "make the face smaller") - the robot and the other faces have
 #: sharpness, size and speed as much as the animals do.
-_FACE_NAMED = r"(?:" + _BEAST + r"|(?:the\s+|atlas'?s?\s+)?face)"
+_FACE_NAMED = r"(?:" + _BEAST + r"|(?:the\s+|your\s+|atlas'?s?\s+)?face)"
 
 _STILL_ON = re.compile(
     r"keep\s+" + _BEAST + r"\s+still"
@@ -25064,13 +25091,13 @@ _RATE_WORD = {"30": "30", "thirty": "30", "60": "60", "sixty": "60", "90": "90",
               "ninety": "90", "120": "120", "a hundred and twenty": "120",
               "one hundred and twenty": "120", "max": "max", "maximum": "max"}
 _DEV_MAKE = re.compile(
-    r"make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+(sharper|crisper|clearer|more\s+detailed"
+    r"make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+(?:(?:a\s+(?:tiny\s+)?(?:bit|little|touch)|even|slightly|much)\s+)?(sharper|crisper|clearer|more\s+detailed"
     r"|softer|less\s+sharp|blurrier|smoother|less\s+smooth|choppier)"
     r"|make\s+" + _FACE_NAMED + r"(?:\s+look)?\s+as\s+sharp\s+as\s+(?:it\s+can(?:\s+be)?|possible)")
-#: "Sharpness" alone is the face's own word; "quality", "resolution" and
-#: "frame rate" are everyday words for video, games and screens, so they
-#: count only when an animal, robot or face is named ("lower the frame rate"
-#: on its own is not an animal request - it goes to the model).
+#: "Sharpness" alone is the face's own word; "quality" and "resolution" are
+#: everyday words for video, games and screens, so they count only when an
+#: animal, robot or face is named. "Frame rate" on its own is read last, by
+#: jarvis_face_ask (the owner, 2026-12-24: "set the frame rate to 120").
 _DEV_WHAT = (r"(?:(?:the\s+)?(sharpness)"
              r"|(?:" + _BEASTS + r"|(?:the\s+|my\s+)?face(?:'s)?)\s+(sharpness|quality|resolution|frame\s?rate))")
 _DEV_UPDOWN = re.compile(
@@ -25082,6 +25109,17 @@ _DEV_AUTO = re.compile(
     r"|let\s+" + _BEAST + r"\s+(?:pick|choose|adjust)\s+(?:its\s+own\s+)?(?:sharpness(?:\s+and\s+"
     r"frame\s?rate)?|quality|settings)(?:\s+(?:itself|automatically))?"
     r"|(?:set|put)\s+(?:the\s+)?(?:" + _BEASTS + r"\s+)?(?:sharpness|quality)\s+(?:back\s+)?to\s+auto(?:matic)?")
+
+#: The PC's own Ultra level (2026-12-24). "Ultra" alone may be an AI model's
+#: name, so "use ultra" gives way to one that is here.
+_DEV_ULTRA = re.compile(
+    r"(?P<bare>(?:use|try|switch\s+to|go\s+to|turn\s+on|enable)\s+ultra)"
+    r"|(?:(?:use|try|switch\s+to|go\s+to|turn\s+on|enable|i\s+want|give\s+me)\s+)?(?:the\s+)?ultra\s+(?:quality|sharpness|detail|level|graphics|sharp|resolution)"
+    r"(?:\s+(?:on|for)\s+" + _FACE_NAMED + r")?"
+    r"|(?:use|turn\s+on|try)\s+ultra\s+(?:on|for)\s+" + _FACE_NAMED
+    + r"|(?:make|set|put|draw)\s+" + _FACE_NAMED + r"\s+(?:to\s+|on\s+|in\s+|at\s+)?ultra(?:\s+(?:sharp|quality|detail|sharpness|level))?"
+    r"|(?:set|change|put|switch|turn)\s+" + _DEV_WHAT + r"\s+(?:up\s+)?(?:to|on)\s+ultra")
+_DEV_NO_ULTRA = re.compile(r"(?:turn\s+off|stop\s+using|disable|leave|no\s+more)\s+ultra(?:\s+(?:quality|sharpness|detail|level|graphics))?")
 
 #: The face's size and speed (owner, 2026-12-12: "make the face smaller",
 #: "slow it down"). Per device, like sharpness: jarvis_animal.LOOK_CHANGES.
@@ -25144,15 +25182,39 @@ def _source_of(word: str) -> Optional[str]:
     return None
 
 
-def _face_extra(s: str) -> Optional[Intent]:
+def _face_extra(s: str, said: Optional[str] = None) -> Optional[Intent]:
     """What the face wears, where it is, hanging out, holidays, helpers:
     jarvis_face_extras.hear reads the sentence against its own table."""
     try:
         import jarvis_face_extras as FE
-        got = FE.hear(s)
+        got = FE.hear(s, said or "")
+    except Exception:
+        return None
+    if got and "face" in got:
+        # "Be the knight": the same change as "use the knight face".
+        return Intent("settings_choice", {"key": "face", "value": got["face"]}) if _face_named(got["face"]) else None
+    return Intent("face_extra", {"body": got}) if got else None
+
+
+def _face_ring_move(text) -> Optional[Intent]:
+    """A character's move with a ring in it, by jarvis_face_extras' own words."""
+    try:
+        import jarvis_face_extras as FE
+        got = FE.hear_ring_move(normalize_spoken_command(text) or "")
     except Exception:
         return None
     return Intent("face_extra", {"body": got}) if got else None
+
+
+def _face_asked(text, said: Optional[str] = None) -> Optional[Intent]:
+    """jarvis_face_ask.hear's reading of a sentence nothing else claimed: one of
+    this file's own face intents, `face_color`, or `face_tell` (words only)."""
+    try:
+        import jarvis_face_ask as FA
+        got = FA.hear(str(text or ""), said or "") or FA.hear(normalize_spoken_command(text) or "", said or "")
+    except Exception:
+        return None
+    return Intent(*got) if got else None
 
 
 def _watch_video(text) -> Optional[Intent]:
@@ -25196,6 +25258,11 @@ def _animal(s: str) -> Optional[Intent]:
     # Per device: sharpness and frame rate.
     if _DEV_AUTO.fullmatch(s):
         return Intent("animal_device", {"change": "auto"})
+    m = _DEV_ULTRA.fullmatch(s)
+    if m and not (m["bare"] and _resolve_model("ultra")):
+        return Intent("animal_device", {"change": "sharpness:ultra"})
+    if _DEV_NO_ULTRA.fullmatch(s):
+        return Intent("animal_device", {"change": "sharpness:max"})
     m = _DEV_MAKE.fullmatch(s)
     if m:
         w = m.group(1)
@@ -47790,6 +47857,8 @@ def _restore_settings_change(before, peer=None, local=None):
         out = R.set_animal_switch(key, bool(value), peer=peer, local=local)
     elif kind == "face_extra":
         out = R.set_face_extra({key: value})
+    elif kind == "face_colors":
+        out = R.set_face_colors(value)
     elif kind == "sky_show":
         out = R.set_sky_show(bool(value), peer=peer, local=local)
     elif kind == "weather_source":
@@ -48851,7 +48920,7 @@ def _run_settings_card_mode(f: dict, peer, local,
 
 
 def _run_animal(n: str, f: dict, peer, local,
-                conversation: Optional[str] = None) -> Result:
+                conversation: Optional[str] = None, client_surface: Optional[str] = None) -> Result:
     """Animal options by asking - the same functions the switches call, so
     the same rules: the shared switches and the sun and moon at once, the
     weather off or Home Assistant at once, Open-Meteo ONE approval card
@@ -48872,7 +48941,33 @@ def _run_animal(n: str, f: dict, peer, local,
             said = AN.DEVICE_SAID[f["change"]]
         except Exception:
             return Result(ANIMAL_MISSING, n)
+        if f["change"] == "sharpness:ultra" and _client_surface(peer, local, client_surface) == "phone":
+            return Result(AN.ULTRA_PC_ONLY, n)
+        if f["change"] in AN.PHONE_CHANGES and _client_surface(peer, local, client_surface) != "phone":
+            import jarvis_face_ask as FA
+            return Result(FA.tell({"topic": "phone_only", "change": f["change"]}), "face_tell")
+        if f["change"].startswith("size:") and f["change"][5:] in AN.SIZE_IDS:
+            # A size this app does not have is its nearest, and is said as that.
+            sizes = AN.PHONE_SIZES if _client_surface(peer, local, client_surface) == "phone" else AN.DESKTOP_SIZES
+            near = AN.nearest_size(f["change"][5:], sizes)
+            if near != f["change"][5:]:
+                end = "smallest" if near == sizes[0][0] else "biggest"
+                return Result(f"Done - face size {dict(sizes)[near]}, the {end} here, on this device only.", n, face_tuning=f"size:{near}")
         return Result(said, n, face_tuning=f["change"])
+    if n == "face_tell":
+        import jarvis_face_ask as FA
+        return Result(FA.tell(f), n)
+    if n == "face_color":
+        import jarvis_face_ask as FA
+        since = _newest_receipt_id()
+        got = FA.color(f)
+        if got["ok"] and got["before"] != got["after"]:
+            _settings_receipt(
+                conversation, None,
+                {"kind": "face_colors", "key": "face_colors", "value": got["before"]},
+                {"kind": "face_colors", "key": "face_colors", "value": got["after"]},
+                "Changed the face's colors", since=since, label="the face's colors")
+        return Result(got["said"], n)
     try:
         import jarvis_settings_registry as R
     except Exception:
@@ -50522,8 +50617,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
                                   live=live, conversation=conversation)
     if n == "feature_switch_refused":
         return _run_feature_switch_refused(f)
-    if n.startswith("animal_") or n == "face_extra":
-        return _run_animal(n, f, peer, local, conversation=conversation)
+    if n.startswith("animal_") or n in ("face_extra", "face_tell", "face_color"):
+        return _run_animal(n, f, peer, local, conversation=conversation, client_surface=client_surface)
     if n == "manner_from_now_on":
         return _run_from_now_on(f, conversation, temporary)
     if n == "answer_style_set":
@@ -51936,7 +52031,7 @@ READ_ONLY_INTENTS = frozenset({
     "note_section_delete_capability",
     # main's feature answers (2026-10-31, #1030): the capability answer reads
     # the catalogue and changes nothing, so it must not clear "cancel that".
-    "face_ask", "feature_capabilities", "feature_change", "feature_change_ask",
+    "face_ask", "face_tell", "feature_capabilities", "feature_change", "feature_change_ask",
     "feature_change_refused",
     "feature_explain", "feature_howto", "feature_howto_setting",
     "feature_limits", "feature_asks", "feature_app", "feature_why",
@@ -52907,6 +53002,9 @@ def _answer_multi(text, *, now, conversation, private, kw) -> "Optional[Result]"
             it = match(c, now, conversation, said=newest_jarvis_words(said))
         except Exception:                       # noqa: BLE001 - never a failed turn
             it = None
+        # "Open Paint and make it bigger": the size of what, only the whole message says.
+        if it is not None and it.name == "face_tell" and str(it.f.get("topic")).startswith("which_"):
+            it = None
         intents.append(it)
     if any(_MULTI_BULK_RX.search(c) for c in uniq) or any(
             it is not None and it.name in ("forget_range", "forget_fact", "forget_all", "chat_tag") for it in intents):
@@ -53473,9 +53571,10 @@ def newest_jarvis_words(body) -> Optional[str]:
     part is skipped - and the words are never acted on by themselves
     (`_settings_follow_up` resolves at most one named setting from them).
     """
-    if not isinstance(body, dict):
-        return None
-    msgs = body.get("messages")
+    # The whole request, or its messages alone: `answer` and `_answer_multi`
+    # hold only the list, and until 2026-12-24 that read as "nothing said", so
+    # no follow-up worked in a real chat.
+    msgs = body.get("messages") if isinstance(body, dict) else body
     if not isinstance(msgs, list):
         return None
     for m in reversed(msgs):
@@ -53490,6 +53589,27 @@ def newest_jarvis_words(body) -> Optional[str]:
             return content
         return None     # the newest assistant turn carries no plain words
     return None
+
+
+def _with_video_link(body, text: Optional[str]) -> Optional[str]:
+    """"Watch this with me", with the YouTube link shared or sent just before it: a link
+    cannot be said aloud in Atlas Live (jarvis_watch_along.with_link). The caption reader's
+    card still asks. A share otherwise goes to the model, as before: `text` comes back
+    unchanged for every other sentence, and for a turn the app added words or a file to."""
+    msgs = body.get("messages") if isinstance(body, dict) else None
+    if not isinstance(msgs, list) or len(msgs) < 2 or not all(isinstance(m, dict) for m in msgs):
+        return text
+    last = msgs[-1]
+    said = last.get("content")
+    if (last.get("role") != "user" or last.get("provenance") not in _OWN_WORDS or last.get("attachment")
+            or not isinstance(said, str) or any(m.get("role") == "system" for m in msgs)):
+        return text
+    try:
+        import jarvis_watch_along
+        got = jarvis_watch_along.with_link(said, msgs)
+    except Exception:                               # noqa: BLE001 - an older backend
+        return text
+    return got if got != said else text
 
 
 def newest_own_words(body) -> Optional[str]:
@@ -53800,6 +53920,8 @@ def _answer_turn(body, *, sched=None, now: Optional[float] = None,
     # change in that chat only, never written to manner.json.
     temporary = _temporary_body(body)
     text = newest_own_words(body)
+    if not private:
+        text = _with_video_link(body, text)
     if text is None and not private:
         # THE MEASURED FIELD FAILURE OF 2026-11-19 is answered here: a request
         # that carries the owner's sentence but no `provenance` tag used to skip
