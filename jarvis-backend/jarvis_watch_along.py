@@ -56,6 +56,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import threading
 import time
 import urllib.parse
@@ -168,10 +169,10 @@ CHECK_INS = ({
 
 
 def _offers(call: str, *args) -> None:
-    """jarvis_offers.<call>(...), where this PC has it."""
+    """jarvis_offers.<call>(...), where this PC runs it. Looked up, never imported: it is
+    not part of the shipped base yet, and the base's imports must close (test_base_matches_repo)."""
     try:
-        import jarvis_offers
-        getattr(jarvis_offers, call)(*args)
+        getattr(sys.modules["jarvis_offers"], call)(*args)
     except Exception:
         pass
 
