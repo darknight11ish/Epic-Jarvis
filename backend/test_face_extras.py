@@ -493,7 +493,7 @@ for text, face, words in (
     FE.shown_face = lambda f=face: f
     r = door(text, True)
     check(f"said plainly: {text}", r is not None and words in r.reply and FE.options() == FE.DEFAULTS and FE.public()["trick"]["n"] == 0, r and r.reply)
-for text, face, words in (("lose the orb", "monkey", "holds a banana, not an orb"), ("put a scarf on the knight", "steward", "say \"be the knight\""),
+for text, face, words in (("lose the orb", "cat", "The cat always has its own"), ("put a scarf on the knight", "steward", "say \"be the knight\""),
                           ("make the whiz a bit darker", "knight", "The whiz is not the face right now")):
     fresh()
     FE.shown_face = lambda f=face: f
@@ -515,7 +515,7 @@ for face, name in {**FE.CHARACTERS, **FE.ANIMALS}.items():
     check(f"what the {name} offers: its own thing, its home, its moves, and a skin tone only if it has one",
           FE.OWN[face][1] in said and FE.PLACES[FE.HOME[face]][0].lower().removeprefix("the ") in said
           and all(label[1:] in said for label, _w in FE.MOVES[face])
-          and ("its skin tone" in said) == (face in FE.PEOPLE) and ("glowing orb" in said) == (face in FE.CHARACTERS or face in FE.ORB_ANIMALS), said)
+          and ("its skin tone" in said) == (face in FE.PEOPLE) and ("glowing orb" in said) == (face in FE.CHARACTERS), said)
 for text, words in (("what can the oracle wear", "ivy garland"), ("where can the knight go", "castle hall"), ("what moves does the diver have", "taps the glass"),
                     ("what skin tones does the whiz have", "ten steps"), ("who has a skin tone", "headliner"), ("does the knight have an orb", "off now"),
                     ("what can I change on you", "skin tone"), ("who can you be", "vanguard"), ("what characters are there", "moon herald"),
@@ -618,7 +618,7 @@ for s in ("show me the dragon", "show me the cat", "i want a cat", "be a good li
 
 
 # ---- its row for Atlas's check-ins ----
-row = next(r for r in FE.CHECK_INS if r["id"] == "face-weather")   # not [0]: the music row sits before it
+row = next(r for r in FE.CHECK_INS if r["id"] == "face-weather")
 check("the question is 14 words at most", len(row["ask"].split()) <= 14, row["ask"])
 check("it owns settings that exist", set(row["keys"]) <= set(FE.DEFAULTS))
 fresh(weather="cold")
@@ -636,36 +636,6 @@ for face, sky, change, want in (("redpanda", "cold", {}, True), ("redpanda", "mi
         FE.set_option(k, x)
     FE.now()
     check(f"in use: {face}, {sky}, {change or 'nothing picked'} is {want}", row["in_use"]() is want)
-
-# ---- the animals' orb (the owner, 2026-12-24: "there are no orb settings for the animals") ----
-check("the animals' orb starts on, so nothing changes until it is put away", FE.DEFAULTS["orb_animals"] is True)
-check("the monkey's banana and the robot are left alone", set(FE.ORB_ANIMALS) == set(FE.ANIMALS) - {"monkey", "robot"})
-rows = {o["id"]: o for o in FE.view()["options"]}
-check("the animals' switch is offered on those animals only", rows["orb_animals"]["faces"] == list(FE.ORB_ANIMALS)
-      and not set(rows["orb"]["faces"]) & set(rows["orb_animals"]["faces"]))
-for text, face, key, want in (("lose the orb", "cat", "orb_animals", False), ("hold your orb", "seaotter", "orb_animals", True),
-                              ("turn off the orb", "dragon", "orb_animals", False), ("hide your orb", "redpanda", "orb_animals", False),
-                              ("turn off the animals orb", "knight", "orb_animals", False), ("give the knight an orb", "cat", "orb", True),
-                              ("lose the orb", "knight", "orb", False)):
-    fresh()
-    FE.shown_face = lambda f=face: f
-    FE.set_option(key, not want)
-    other = "orb" if key == "orb_animals" else "orb_animals"
-    r = door(text, False)
-    check(f'"{text}" on the {face} is {key} {want}, and leaves the other alone',
-          r is not None and FE.options()[key] is want and FE.options()[other] is FE.DEFAULTS[other], (r and r.reply, FE.options()[key]))
-fresh()
-for face, words in (("cat", "It is on now"), ("monkey", "banana"), ("robot", "no orb")):
-    FE.shown_face = lambda f=face: f
-    check(f"about the {face}'s orb", words in FE.about("orb", face), FE.about("orb", face))
-check("each orb move is a move that plays with it", all(
-    any(w in FE.MOVES[f][k][0].lower() for w in ("orb", "pebble", "egg", "bubble")) for f, k in FE.ORB_MOVES.items()))
-_desk = (ROOT / "jarvis-desktop" / "src" / "faces.html").read_text(encoding="utf-8")
-_phone = (ROOT / "jarvis-client" / "app" / "src" / "main" / "java" / "com" / "jarvis" / "client" / "face" / "OrbAway.kt").read_text(encoding="utf-8")
-check("the PC's screen and the phone keep the same animals and moves", all(
-    f'{f}: {k}' in _desk and f'"{f}" to {k}' in _phone for f, k in FE.ORB_MOVES.items()) and all(
-    f'"{f}"' in _desk and f'"{f}"' in _phone for f in FE.ORB_ANIMALS))
-fresh()
 
 
 print(f"\n{len(FAILS)} failed: {FAILS}" if FAILS else "\nall passed")

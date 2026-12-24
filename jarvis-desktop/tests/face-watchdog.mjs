@@ -32,6 +32,9 @@ const check = async (name, fn) => {
  *  runs before the page loads. */
 async function editor(prep) {
   const page = await browser.newPage({ viewport: { width: 900, height: 700 } });
+  // Seasonal touches start on and are drawn by the date (snow round Christmas),
+  // so the pixel probes here switch them off; tests/season.mjs covers them.
+  await page.addInitScript(() => localStorage.setItem("jarvis.animal.v1", JSON.stringify({ seasonal: false })));
   if (prep) await prep(page);
   // Generous: twenty faces start drawing on load, and a busy machine with a
   // software GL can take well over the default 30 s (seen here once).
