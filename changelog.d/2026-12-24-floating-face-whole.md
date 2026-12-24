@@ -1,1 +1,0 @@
-- **The floating face shrinks instead of losing its legs:** the fifteen characters used to zoom in on their head and shoulders when small, which over your wallpaper looked like the legs had been sliced off. Floating, they are now drawn whole at every size, on the phone and the PC. Inside the app's small round pictures they still come closer.
