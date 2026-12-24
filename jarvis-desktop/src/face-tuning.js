@@ -128,6 +128,22 @@ export function saveFaceTuning(value, storage = globalThis.localStorage) {
 }
 
 /**
+ * This computer's face settings as one short line for the chat request
+ * (`X-Jarvis-Face`, jarvis_surface.from_face_value), so "how sharp is the
+ * face?" is answered with what is really set here. Settings only, nothing
+ * about the owner.
+ */
+export function faceFacts(storage = globalThis.localStorage) {
+  const t = loadFaceTuning(storage);
+  let size = "medium";
+  try {
+    const stored = storage && storage.getItem("jarvis.face.size");
+    if (["small", "medium", "large"].includes(stored)) size = stored;
+  } catch (error) { /* no storage: the default */ }
+  return `q=${t.quality};f=${t.frameRate};s=${t.speed};a=${t.autoAdjust ? 1 : 0};z=${size}`;
+}
+
+/**
  * The divisor rule, with the spec's pick rule (`frame_rate.pick_rule`, owner
  * 2026-09-28): draw every Nth vsync so frames land on real vsyncs, rounding
  * UP to a whole share of the screen's rate - never slower than what was

@@ -72,6 +72,7 @@ def render() -> str:
     doc = {"view": view, "missing": AN.MISSING, "defaults": AN.DEFAULTS,
            "device_changes": list(AN.DEVICE_CHANGES), "device_said": AN.DEVICE_SAID,
            "steps": steps, "look_changes": list(AN.LOOK_CHANGES),
+           "phone_changes": list(AN.PHONE_CHANGES),
            "speeds": [[sp, w] for sp, w in AN.SPEEDS],
            "sizes": {app: {"ladder": [[i, w] for i, w in sizes], "default": default}
                      for app, (sizes, default) in ladders.items()},

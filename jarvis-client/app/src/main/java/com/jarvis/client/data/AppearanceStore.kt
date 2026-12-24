@@ -113,6 +113,7 @@ class AppearanceStore(context: Context) {
     fun setFaceSize(value: FaceSize) {
         prefs.edit { putString(KEY_FACE_SIZE, value.id) }
         _faceSize.value = value
+        tellFace()
     }
 
     private val _look = MutableStateFlow(loadLook())
@@ -155,11 +156,17 @@ class AppearanceStore(context: Context) {
      */
     val faceTuning: StateFlow<FaceTuning> = _faceTuning.asStateFlow()
 
+    init { tellFace() }
+
+    /** What a question to the PC says this phone's face is set to ([com.jarvis.client.net.DeviceFacts.face]). */
+    private fun tellFace() = com.jarvis.client.net.DeviceFacts.setFace(_faceTuning.value.encode(), _faceSize.value.id)
+
     /** Clamped and saved. */
     fun setFaceTuning(value: FaceTuning) {
         val clamped = value.clamped()
         prefs.edit { putString(KEY_FACE_TUNING, clamped.encode()) }
         _faceTuning.value = clamped
+        tellFace()
     }
 
     private val _screenRate = MutableStateFlow(ScreenRate.decode(prefs.getString(ScreenRate.PREFS_KEY, null)))

@@ -27555,6 +27555,13 @@ def _asked_for_change(watch, setting: str, value: str) -> bool:
             names |= _topic(getattr(row, "key", "")) | _topic(getattr(row, "label", ""))
     except Exception:                                       # noqa: BLE001
         pass
+    try:
+        # A face option is asked for by any of its names, or by the face itself
+        # ("have the penguin put something warm on" is "Wearing").
+        import jarvis_face_ask as FA
+        names |= FA.topics(setting, _topic)
+    except Exception:                                       # noqa: BLE001
+        pass
     if _YES_WORDS.match(text) and before:
         offer = before[-300:]
         return "?" in offer and bool(_OFFER_WORDS.search(offer)) and bool(names & _topic(offer))
@@ -27597,6 +27604,51 @@ TODO_NOT_ADDED = (
 def _removal_only(watch) -> bool:
     words = str(getattr(watch, "ask_words", None) or "")
     return bool(_REMOVAL_ASK.search(words)) and not _ADD_ASK.search(words)
+
+
+def _face_change(setting: str, value: str, watch):
+    """The face's own options for change_setting (2026-12-24; the owner: "make
+    sure you update atlas's tool understanding of all these different face
+    studio features"): every row of the Face studio, the animal switches and
+    the calm colors, by the names jarvis_face_ask.named reads.
+
+    None: not one of them. (words, None): it is one, and nothing changes - the
+    value is not one of its choices, or the setting is kept on the device that
+    asked, which a model turn cannot reach. (key, apply): the same cardless
+    change, with the same undo receipt, that the owner's own sentence makes."""
+    try:
+        import jarvis_face_ask as FA
+        import jarvis_quick as Q
+        import jarvis_settings_registry as R
+        got = FA.named(setting, value)
+        if got is None:
+            return None
+        name, fields = got
+        if name == "face_tell":
+            return FA.tell(fields), None
+        if name == "animal_device":
+            return ("That is kept on each device, so only the owner's own words can change it there. "
+                    "Tell them to say it plainly, like \"make the face sharper\", \"run the face at 60\" "
+                    "or \"make the face bigger\". Nothing was changed."), None
+        chat = getattr(watch, "conversation_id", "") or None
+        run = (Q._run_settings_choice if name == "settings_choice" else
+               lambda f, peer, local, conversation: Q._run_animal(name, f, peer, local, conversation=conversation))
+
+        def apply():
+            before = _face_state(FA)
+            said = str(run(fields, SETTINGS_TOOL_PEER, None, conversation=chat).reply)
+            changed = _face_state(FA) != before
+            return R.Outcome(changed or "already" in said.lower(), said)
+        return str(setting), apply
+    except Exception:                       # noqa: BLE001 - not a face option here
+        return None
+
+
+def _face_state(FA):
+    """Everything _face_change may change, to tell a change from a refusal."""
+    import jarvis_settings_registry as R
+    return (FA._extras().options(), {s.id: FA._animal().values().get(s.id) for s in FA._animal().SWITCHES},
+            FA.bindings(), R._face_now())
 
 
 def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
@@ -27762,24 +27814,30 @@ def _settings_call(args: dict, call: dict, convo: list, steps: list, say_step,
         # existing doors ("turn on the browser control tool" in the phrase
         # grammar, and its row on "What asks first"). Widening it is its own
         # decision, made on the record, not a side effect of this one.
-        tool = R.find_tool_target(asked)
+        face = _face_change(asked, value, watch)
+        if face is not None:
+            key, apply = face
+            if apply is None:
+                return stop(key)
+        tool = None if face is not None else R.find_tool_target(asked)
         group = ""
         try:
             import jarvis_asks_first as _AF
             group = str(getattr(_AF, "GITHUB_TOOLS_GROUP", ""))
         except Exception:                   # noqa: BLE001 - older PC: no group
             group = ""
-        if tool is None or not group or tool != group:
+        if face is None and (tool is None or not group or tool != group):
             steps.append({"tool": name, "ran": False, "ok": False,
                           "outcome": "refused"})
             say_step("tool_refused", name)
             return reply({"ok": False, "changed": False,
                           "error": R.cannot_change_setting_words(asked)})
-        if value not in ("on", "off"):
-            return stop(SETTINGS_VALUE_WORDS)
-        key = tool
-        apply = lambda: R.set_reading_tool(tool, value == "on",
-                                           peer=SETTINGS_TOOL_PEER, local=None)
+        if face is None:
+            if value not in ("on", "off"):
+                return stop(SETTINGS_VALUE_WORDS)
+            key = tool
+            apply = lambda: R.set_reading_tool(tool, value == "on",
+                                               peer=SETTINGS_TOOL_PEER, local=None)
     # WHICH DEVICE ASKED (DEF-034, 2026-12-12). This used to pass no peer at
     # all, and `jarvis_owner_check.from_this_pc(None)` answers True - so every
     # model-driven change was treated as though it came from this PC. That was

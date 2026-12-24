@@ -3943,6 +3943,14 @@ def match(text, now: Optional[float] = None,
         look = _face_look_fallback(text, said)
         if look is not None:
             got = look
+    # The face, its colors and its small settings in everyday words, changed or
+    # asked about (jarvis_face_ask.py, 2026-12-24): "move a bit less", "be green
+    # when you're listening", "what can you wear?". Only over a miss, like the
+    # reader above, so no other reader loses a sentence.
+    if got is None or got.name in ("feature_unknown", "unknown_self_name"):
+        asked = _face_asked(text)
+        if asked is not None:
+            got = asked
     # "Do you have a monkey face?", "what themes are there?", "quiz yourself"
     # (jarvis_self_catalogue.py, 2026-12-21). LAST on purpose: it only takes a
     # sentence every other reader left (or could only call unknown), and only
@@ -25145,6 +25153,17 @@ def _face_extra(s: str) -> Optional[Intent]:
     except Exception:
         return None
     return Intent("face_extra", {"body": got}) if got else None
+
+
+def _face_asked(text) -> Optional[Intent]:
+    """jarvis_face_ask.hear's reading of a sentence nothing else claimed: one of
+    this file's own face intents, `face_color`, or `face_tell` (words only)."""
+    try:
+        import jarvis_face_ask as FA
+        got = FA.hear(str(text or "")) or FA.hear(normalize_spoken_command(text) or "")
+    except Exception:
+        return None
+    return Intent(*got) if got else None
 
 
 def _animal(s: str) -> Optional[Intent]:
@@ -47759,6 +47778,8 @@ def _restore_settings_change(before, peer=None, local=None):
         out = R.set_animal_switch(key, bool(value), peer=peer, local=local)
     elif kind == "face_extra":
         out = R.set_face_extra({key: value})
+    elif kind == "face_colors":
+        out = R.set_face_colors(value)
     elif kind == "sky_show":
         out = R.set_sky_show(bool(value), peer=peer, local=local)
     elif kind == "weather_source":
@@ -48841,7 +48862,24 @@ def _run_animal(n: str, f: dict, peer, local,
             said = AN.DEVICE_SAID[f["change"]]
         except Exception:
             return Result(ANIMAL_MISSING, n)
+        if f["change"] in AN.PHONE_CHANGES and _client_surface(peer, local, None) != "phone":
+            import jarvis_face_ask as FA
+            return Result(FA.tell({"topic": "phone_only", "change": f["change"]}), "face_tell")
         return Result(said, n, face_tuning=f["change"])
+    if n == "face_tell":
+        import jarvis_face_ask as FA
+        return Result(FA.tell(f), n)
+    if n == "face_color":
+        import jarvis_face_ask as FA
+        since = _newest_receipt_id()
+        got = FA.color(f)
+        if got["ok"] and got["before"] != got["after"]:
+            _settings_receipt(
+                conversation, None,
+                {"kind": "face_colors", "key": "face_colors", "value": got["before"]},
+                {"kind": "face_colors", "key": "face_colors", "value": got["after"]},
+                "Changed the face's colors", since=since, label="the face's colors")
+        return Result(got["said"], n)
     try:
         import jarvis_settings_registry as R
     except Exception:
@@ -50489,7 +50527,7 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
                                   live=live, conversation=conversation)
     if n == "feature_switch_refused":
         return _run_feature_switch_refused(f)
-    if n.startswith("animal_") or n == "face_extra":
+    if n.startswith("animal_") or n in ("face_extra", "face_tell", "face_color"):
         return _run_animal(n, f, peer, local, conversation=conversation)
     if n == "manner_from_now_on":
         return _run_from_now_on(f, conversation, temporary)
@@ -51903,7 +51941,7 @@ READ_ONLY_INTENTS = frozenset({
     "note_section_delete_capability",
     # main's feature answers (2026-10-31, #1030): the capability answer reads
     # the catalogue and changes nothing, so it must not clear "cancel that".
-    "face_ask", "feature_capabilities", "feature_change", "feature_change_ask",
+    "face_ask", "face_tell", "feature_capabilities", "feature_change", "feature_change_ask",
     "feature_change_refused",
     "feature_explain", "feature_howto", "feature_howto_setting",
     "feature_limits", "feature_asks", "feature_app", "feature_why",

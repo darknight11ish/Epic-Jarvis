@@ -261,7 +261,7 @@ object AnimalOptions {
     private val RATE_STEPS = listOf("30", "60", "90", "120", "max")
 
     /** Every `face_tuning` value the PC may send; anything else is ignored. */
-    val DEVICE_CHANGES: List<String> = listOf("sharper", "softer", "smoother", "less_smooth", "auto") +
+    val DEVICE_CHANGES: List<String> = listOf("sharper", "softer", "smoother", "less_smooth", "auto", "auto:off") +
         QualityTier.entries.map { "sharpness:${it.id}" } +
         FrameRateTarget.entries.filter { it != FrameRateTarget.AUTO }.map { "frame_rate:${it.id}" }
 
@@ -310,6 +310,8 @@ object AnimalOptions {
             }
             change == "auto" ->
                 return done(q, f, true, "Auto adjust is on for {device}: it picks sharpness and frame rate.")
+            change == "auto:off" ->
+                return done(q, f, false, "Auto adjust is off for {device}: sharpness ${sharpLabel(q)}, frame rate ${rateLabel(f)}.")
             change.startsWith("sharpness:") && change.removePrefix("sharpness:") in SHARP_ORDER -> {
                 val v = change.removePrefix("sharpness:")
                 return done(v, f, false, "Sharpness on {device}: ${sharpLabel(v)}.")
@@ -332,7 +334,7 @@ object AnimalOptions {
         if (header.isNullOrBlank()) return null
         val o = runCatching { JarvisJson.parseToJsonElement(header.trim()) as? JsonObject }.getOrNull()
             ?: return null
-        return o.text("face_tuning")?.takeIf { it in DEVICE_CHANGES || it in LOOK_CHANGES }
+        return o.text("face_tuning")?.takeIf { it in DEVICE_CHANGES || it in LOOK_CHANGES || it in PHONE_CHANGES }
     }
 
     // ---- Per device: the face's size and speed, by asking (owner, 2026-12-12) --
@@ -343,7 +345,37 @@ object AnimalOptions {
     // fixture. The speed never goes above 1x.
 
     /** The `face_tuning` values for size and speed. */
-    val LOOK_CHANGES: List<String> = listOf("bigger", "smaller", "slower", "faster", "speed:normal")
+    val LOOK_CHANGES: List<String> = listOf("bigger", "smaller", "slower", "faster", "speed:normal", "size:max", "size:min")
+
+    /**
+     * What only this phone's face has, by asking (2026-12-24): its Battery
+     * saver, how strongly it glows, and hidden or full screen. The desktop's
+     * rules do not know them, so nothing here is in the shared fixture.
+     */
+    val PHONE_CHANGES: List<String> =
+        listOf("battery_saver:on", "battery_saver:off", "glow:less", "glow:more", "size:hidden", "size:full")
+
+    /** The four settings [PHONE_CHANGES] is about, before and after one of them. */
+    data class PhoneFace(val saver: Boolean, val glow: Float, val size: String)
+
+    /** [now] after [change], and what to say when nothing could change ("" when it did). */
+    fun stepPhone(now: PhoneFace, change: String): Pair<PhoneFace, String> {
+        val next = when (change) {
+            "battery_saver:on" -> now.copy(saver = true)
+            "battery_saver:off" -> now.copy(saver = false)
+            "glow:less" -> now.copy(glow = (now.glow - 0.25f).coerceAtLeast(0.25f))
+            "glow:more" -> now.copy(glow = (now.glow + 0.25f).coerceAtMost(1f))
+            "size:hidden" -> now.copy(size = "hidden")
+            "size:full" -> now.copy(size = "full_screen")
+            else -> now
+        }
+        if (next != now) return next to ""
+        return now to when (change) {
+            "glow:less" -> "The face already glows as little as it goes on {device}."
+            "glow:more" -> "The face already glows as much as it goes on {device}."
+            else -> "The face is already set that way on {device}."
+        }
+    }
 
     /** The speeds both apps offer, slowest first, with their words. */
     val LOOK_SPEEDS: List<Pair<Float, String>> =
@@ -384,6 +416,11 @@ object AnimalOptions {
                     i >= order.size -> done(s, sp, "The face is already as big as it goes on {device}.")
                     else -> done(order[i], sp, "Face size on {device}: ${words(order[i])}.")
                 }
+            }
+            "size:max", "size:min" -> {
+                val end = if (change == "size:max") order.last() else order.first()
+                if (s == end) done(s, sp, "The face is already as ${if (change == "size:max") "big" else "small"} as it goes on {device}.")
+                else done(end, sp, "Face size on {device}: ${words(end)}.")
             }
             "slower", "faster" -> {
                 val j = speeds.indexOf(sp) + if (change == "faster") 1 else -1

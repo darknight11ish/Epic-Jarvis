@@ -36,6 +36,21 @@ import com.jarvis.client.BuildConfig
 object DeviceFacts {
 
     /**
+     * This phone's own face settings as `X-Jarvis-Face` carries them
+     * (2026-12-24): [com.jarvis.client.data.FaceTuning.encode]'s line and the
+     * face's size, `q=high;f=auto;s=1.0;a=1;b=0;z=large`. They are kept on this
+     * phone alone, so without it "how sharp is the face?" had no true answer.
+     * "" until the AppearanceStore has read them; then kept up to date by it.
+     */
+    @Volatile
+    var face: String = ""
+        private set
+
+    fun setFace(tuning: String, size: String) {
+        face = "$tuning;z=$size".takeIf { line -> line.length <= 120 && line.all { it in 'a'..'z' || it in '0'..'9' || it in "=;._" } }.orEmpty()
+    }
+
+    /**
      * Longest value this object will ever produce. The server's own cap is 240;
      * this is below it on purpose, so the app is the one that keeps it small.
      */

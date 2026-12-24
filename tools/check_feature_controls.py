@@ -103,7 +103,7 @@ MUTATING_INTENTS = {"settings_bool", "settings_choice", "settings_control",
                     "feature_switch", "control_set", "menu_visibility",
                     "settings_asks_first", "settings_tool", "settings_budget",
                     "settings_card_mode", "manner_from_now_on", "topic_mode",
-                    "animal_switch", "animal_sky", "animal_weather", "face_extra"}
+                    "animal_switch", "animal_sky", "animal_weather", "face_extra", "face_color"}
 KEYED_INTENTS = {"settings_bool", "settings_choice", "feature_switch",
                  "control_set", "settings_control"}
 #: Intents that EXPLAIN or honestly refuse, never change state. Everything else

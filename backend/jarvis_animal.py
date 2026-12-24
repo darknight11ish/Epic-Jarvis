@@ -237,7 +237,7 @@ _RATE_STEPS = ["30", "60", "90", "120", "max"]
 
 #: The `face_tuning` values X-Jarvis-Route may carry, and nothing else.
 DEVICE_CHANGES = (
-    "sharper", "softer", "smoother", "less_smooth", "auto",
+    "sharper", "softer", "smoother", "less_smooth", "auto", "auto:off",
     *(f"sharpness:{i}" for i, _ in SHARPNESS),
     *(f"frame_rate:{i}" for i, _ in FRAME_RATES if i != "auto"),
 )
@@ -251,6 +251,7 @@ DEVICE_SAID = {
     "less_smooth": "Done - a lower frame rate, on this device only.",
     "auto": "Done - sharpness and frame rate are picked automatically again, on this device "
             "only.",
+    "auto:off": "Done - sharpness and frame rate stay where they are now, on this device only.",
 }
 for _i, _w in SHARPNESS:
     DEVICE_SAID[f"sharpness:{_i}"] = f"Done - sharpness {_w}, on this device only."
@@ -309,6 +310,10 @@ def step_device(tuning: dict, change: str) -> dict:
     if change == "auto":
         return done(dict(out, autoAdjust=True),
                     "Auto adjust is on for {device}: it picks sharpness and frame rate.")
+    if change == "auto:off":
+        return done(dict(out, autoAdjust=False),
+                    f"Auto adjust is off for {{device}}: sharpness {_label(SHARPNESS, q)}, "
+                    f"frame rate {_label(FRAME_RATES, f)}.")
     if change.startswith("sharpness:") and change[10:] in _SHARP_ORDER:
         v = change[10:]
         return done(dict(out, quality=v, autoAdjust=False),
@@ -334,7 +339,13 @@ def step_device(tuning: dict, change: str) -> dict:
 # speed never goes above 1x: motion settings only ever slow the face.
 
 #: The `face_tuning` values for size and speed, and nothing else.
-LOOK_CHANGES = ("bigger", "smaller", "slower", "faster", "speed:normal")
+LOOK_CHANGES = ("bigger", "smaller", "slower", "faster", "speed:normal", "size:max", "size:min")
+
+#: Settings only the phone's face has - its battery saver, how strongly it
+#: glows, hidden or full screen - so neither step rule knows them. The phone
+#: sets them (AnimalOptions.PHONE_CHANGES); asked of the PC, the answer is
+#: words (jarvis_face_ask).
+PHONE_CHANGES = ("battery_saver:on", "battery_saver:off", "glow:less", "glow:more", "size:hidden", "size:full")
 
 #: The speeds both apps offer, slowest first, with their words.
 SPEEDS = ((0.25, "0.25\u00d7"), (0.5, "0.5\u00d7"), (0.75, "0.75\u00d7"), (1.0, "1\u00d7"))
@@ -351,6 +362,14 @@ DEVICE_SAID.update({
     "slower": "Done - the face moves one step slower, on this device only.",
     "faster": "Done - the face moves one step faster, on this device only.",
     "speed:normal": "Done - the face moves at its normal speed again, on this device only.",
+    "size:max": "Done - the face is as big as it goes, on this device only.",
+    "size:min": "Done - the face is as small as it goes, on this device only.",
+    "battery_saver:on": "Done - the face's battery saver is on, on this device only.",
+    "battery_saver:off": "Done - the face's battery saver is off, on this device only.",
+    "glow:less": "Done - the face glows a step less, on this device only.",
+    "glow:more": "Done - the face glows a step more, on this device only.",
+    "size:hidden": "Done - the face is hidden, on this device only. Say \"make the face bigger\" to bring it back.",
+    "size:full": "Done - the face fills the screen, on this device only. Say \"make the face smaller\" to go back.",
 })
 
 
@@ -387,6 +406,11 @@ def step_look(look: dict, change: str, sizes=DESKTOP_SIZES, default=DESKTOP_SIZE
         if i >= len(order):
             return done(dict(out), "The face is already as big as it goes on {device}.")
         return done(dict(out, size=order[i]), f"Face size on {{device}}: {_label(sizes, order[i])}.")
+    if change in ("size:max", "size:min"):
+        end = order[-1 if change == "size:max" else 0]
+        if size == end:
+            return done(dict(out), f"The face is already as {'big' if change == 'size:max' else 'small'} as it goes on {{device}}.")
+        return done(dict(out, size=end), f"Face size on {{device}}: {_label(sizes, end)}.")
     speeds = [sp for sp, _ in SPEEDS]
     if change in ("slower", "faster"):
         j = speeds.index(speed) + (1 if change == "faster" else -1)

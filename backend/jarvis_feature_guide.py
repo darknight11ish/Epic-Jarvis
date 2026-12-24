@@ -3636,7 +3636,7 @@ OWN_CONTROLS = {
     # Red Panda" (control_set) and "use the Orbit face" (settings_choice). The
     # key is the one thing both intents carry, so a phrase that names a
     # DIFFERENT choice cannot be counted as this row's own.
-    "face-studio": ((), ("face_extra",), {}),
+    "face-studio": ((), ("face_extra", "face_color"), {}),
     "faces": (("face",), ("control_set", "settings_choice"), {}),
     "focus-presets": (("focus_preset",), ("control_set",), {}),
     "home-status": ((), ("settings_asks_first",), {"settings_asks_first": {"home_read"}}),

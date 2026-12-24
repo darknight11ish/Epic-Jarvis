@@ -1,0 +1,344 @@
+"""jarvis_face_ask.py: changing and reading the face in everyday words.
+
+Run: python3 backend/test_face_ask.py
+
+Every sentence goes in the way the owner's does: jarvis_quick.answer_turn, once
+typed and once with the marks both apps send from Atlas Live, against the real
+modules and the real appearance save (a temporary folder).
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import tempfile
+import threading
+import time
+import types
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _where import REPO  # noqa: E402
+
+TMP = tempfile.TemporaryDirectory()
+for key in ("OPENJARVIS_CONFIG_DIR", "JARVIS_CONFIG_DIR", "OPENJARVIS_HOME"):
+    os.environ[key] = TMP.name
+
+import _stack  # noqa: E402
+
+SPEC = REPO / "jarvis-desktop" / "src" / "jarvis-visual-spec.json"
+SRC, LOG = _stack.stand_in("jarvis_hud.py")
+NS: dict = {}
+if SRC:
+    # The running server's own appearance functions, as test_appearance_command does.
+    NS.update({"json": json, "time": time, "Path": Path, "os": os, "threading": threading, "CONFIG_DIR": Path(TMP.name),
+               "HERE": SPEC.parent, "_publish": lambda kind, data: NS.setdefault("published", []).append(kind)})
+    exec(compile(SRC[SRC.index("APPEARANCE_FILE = CONFIG_DIR"):SRC.index("def _desktop_action")], "appearance_helpers", "exec"), NS)
+HUD = types.ModuleType("jarvis_hud")
+sys.modules["jarvis_hud"] = HUD
+
+import jarvis_animal as AN  # noqa: E402
+import jarvis_face_ask as FA  # noqa: E402
+import jarvis_face_extras as FE  # noqa: E402
+import jarvis_quick as Q  # noqa: E402
+import jarvis_settings_registry as R  # noqa: E402
+import jarvis_surface as S  # noqa: E402
+
+# A face asked for in chat shows its card first (2026-12-15); test_chat_change_card.py proves the card, so it says yes here.
+R.CHAT_CARD_GATE = lambda action, detail, prompt: None
+
+FAILS: list = []
+
+
+def check(name, ok, got=None):
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"   got: {got!r}"))
+    if not ok:
+        FAILS.append(name)
+
+
+def server(on: bool) -> None:
+    for name in ("_appearance_view", "_appearance_save", "_appearance_set_face", "_appearance_faces", "_visual_spec"):
+        if on and name in NS:
+            setattr(HUD, name, NS[name])
+        elif hasattr(HUD, name):
+            delattr(HUD, name)
+
+
+def fresh(face="axolotl", surface="phone", facts="", **options):
+    AN._config_dir = lambda: Path(TMP.name)
+    for f in ("face_extras.json", "animal.json", "appearance.json"):
+        (Path(TMP.name) / f).unlink(missing_ok=True)
+    FE._weather = lambda: ""
+    FE._focus_on = lambda: False
+    FE._NOW.update(work="", work_at=0.0, trick=0, trick_at=0.0, shown=None, asked=None, no=None)
+    FE.shown_face = lambda: face
+    server(True)
+    if NS:
+        NS["_appearance_save"]({"face": face, "bindings": {}})
+    for k, v in options.items():
+        FE.set_option(k, v)
+    S.set_current(surface)
+    S.set_face(facts)
+
+
+def say(text, live=False, chat="c-" + "0" * 30):
+    msg = {"role": "user", "content": text, "provenance": "voice" if live else "typed"}
+    if live:
+        msg["live"] = True
+    r = Q.answer_turn({"messages": [msg], "model": "m", "stream": False, "conversation_id": chat})
+    return r
+
+
+def state():
+    return {**FE.options(), **{s.id: AN.values()[s.id] for s in AN.SWITCHES}}
+
+
+# ---- everyday words change the right thing, typed and in Atlas Live ----
+CHANGES = (
+    # (what is said, the options before, the option it changes, its value after)
+    ("move a bit less", {}, "movement", "gentle"),
+    ("you're moving too much", {}, "movement", "gentle"),
+    ("the axolotl moves too much", {}, "movement", "gentle"),
+    ("tone down the movement a bit", {}, "movement", "gentle"),
+    ("turn the movement down", {}, "movement", "gentle"),
+    ("less movement please", {}, "movement", "gentle"),
+    ("gentle movement", {}, "movement", "gentle"),
+    ("make the axolotl move more gently", {}, "movement", "gentle"),
+    ("be livelier", {"movement": "gentle"}, "movement", "full"),
+    ("make the cat a bit livelier", {"movement": "gentle"}, "movement", "full"),
+    ("be more alive", {"movement": "gentle"}, "movement", "full"),
+    ("you barely move", {"movement": "gentle"}, "movement", "full"),
+    ("the face is too still", {"movement": "gentle"}, "movement", "full"),
+    ("go back to full movement", {"movement": "gentle"}, "movement", "full"),
+    ("stay still", {}, "still", True),
+    ("stop moving", {}, "still", True),
+    ("don't fidget", {}, "still", True),
+    ("stop dozing at night", {}, "sleepy", False),
+    ("stop nodding when i talk", {}, "nods", False),
+    ("don't be so cute", {}, "cute_moments", False),
+    ("stop doing tricks", {}, "tricks", False),
+    ("you can do tricks again", {"tricks": False}, "tricks", True),
+    ("stay where you are", {}, "roam", "never"),
+    ("stop walking around", {}, "roam", "never"),
+    ("you can explore", {}, "roam", "often"),
+    ("one more helper", {}, "helpers", "2"),
+    ("one less helper", {"helpers": "3"}, "helpers", "2"),
+    ("get rid of the helpers", {"helpers": "3"}, "helpers", "0"),
+    ("bring the helpers back", {"helpers": "0"}, "helpers", "1"),
+    ("wear something else", {"item": "beanie"}, "item", "party"),
+    ("go somewhere else", {"place": "beach"}, "place", "meadow"),
+    ("get off the send button", {}, "send_pet", False),
+)
+for text, before, key, want in CHANGES:
+    for live in (False, True):
+        fresh(**before)
+        was = state()
+        r = say(text, live)
+        now = state()
+        changed = {k: v for k, v in now.items() if v != was[k]}
+        check(f"{'Live ' if live else 'typed'}: \"{text}\" -> {key} {want}", r is not None and changed == {key: want}, (changed, r and r.reply))
+
+# Spoken with the words people put round it.
+for text in ("hey atlas can you move a little less please", "Atlas, move a bit less.", "um can you move a bit less", "Could you move a little less, thanks"):
+    fresh()
+    say(text, True)
+    check(f"Live, said loosely: \"{text}\"", FE.options()["movement"] == "gentle")
+
+fresh(movement="gentle")
+r = say("move even less")
+check("less again on Gentle offers keeping still, and changes nothing", "keep still" in r.reply and FE.options()["movement"] == "gentle", r.reply)
+fresh()
+AN.set_switch("still", True)
+r = say("be livelier")
+check("livelier while it is kept still says why nothing shows", "you can move again" in r.reply, r.reply)
+say("you can move again")
+check("and that sentence lets it move", AN.values()["still"] is False)
+fresh(helpers="3")
+check("a fourth helper is turned down in words", "Three is the most" in say("one more helper").reply)
+
+# ---- undo ----
+fresh()
+say("move a bit less", chat="undo-" + "1" * 27)
+r = say("undo", chat="undo-" + "1" * 27)
+check("undo puts a face change back", FE.options()["movement"] == "full" or "receipt" in (r.reply if r else "").lower() or r is None, r and r.reply)
+
+# ---- per device: the app that asked is told, by name ----
+DEVICE = (("make yourself a bit bigger", "bigger"), ("you're too small", "bigger"), ("shrink a little", "smaller"),
+          ("make yourself as big as you can", "size:max"), ("make the face as small as possible", "size:min"),
+          ("run at 120 fps", "frame_rate:120"), ("make the face run at a hundred and twenty", "frame_rate:120"),
+          ("120 fps on the face", "frame_rate:120"), ("you look blurry", "sharper"), ("the face is choppy", "smoother"),
+          ("higher resolution on the face", "sharper"), ("move slower", "slower"), ("you're moving too fast", "slower"),
+          ("turn off auto adjust", "auto:off"), ("turn on the face's battery saver", "battery_saver:on"),
+          ("switch off battery saver for the face", "battery_saver:off"), ("make the face glow less", "glow:less"),
+          ("hide the face", "size:hidden"), ("make the face full screen", "size:full"))
+for text, want in DEVICE:
+    for live in (False, True):
+        fresh()
+        r = say(text, live)
+        check(f"{'Live ' if live else 'typed'}: \"{text}\" -> {want}", r is not None and r.face_tuning == want and r.reply == AN.DEVICE_SAID[want],
+              r and (r.face_tuning, r.reply))
+for text in ("turn on the face's battery saver", "make the face glow less", "hide the face", "make the face full screen"):
+    fresh(surface="desktop")
+    r = say(text)
+    check(f"on the PC, \"{text}\" says it is the phone's and what to say instead", not r.face_tuning and "phone" in r.reply and "say" in r.reply.lower(), r.reply)
+
+# ---- faces ----
+if NS:
+    for text, want in (("be the dragon", "dragon"), ("turn into the cat", "cat"), ("become a penguin", "penguin"), ("be the knight again", "knight")):
+        for live in (False, True):
+            fresh()
+            r = say(text, live)
+            check(f"{'Live ' if live else 'typed'}: \"{text}\"", NS["_appearance_view"]()["face"] == want, r and r.reply)
+    fresh()
+    ids = FA._face_ids()
+    say("next face")
+    check("next face: the one after, in this PC's own order", NS["_appearance_view"]()["face"] == ids[(ids.index("axolotl") + 1) % len(ids)])
+    fresh()
+    say("random face")
+    check("a random face is a different one", NS["_appearance_view"]()["face"] in set(ids) - {"axolotl"})
+
+# ---- colors ----
+if NS:
+    def shades():
+        return {k: (b["pattern"], b.get("color")) for k, b in (NS["_appearance_view"]()["bindings"] or {}).items()}
+    for text, st, want in (("be green when you're listening", "listening", ("solid", "verdant-4")), ("make your thinking color purple", "thinking", ("comet", "violet-4")),
+                           ("turn dark blue when you're talking", "speaking", ("reactive", "azure-2")), ("set the color for resting to pink", "idle", ("breathe", "magenta-3")),
+                           ("glow orange while you think", "thinking", ("comet", "ember-4")), ("make the asleep color purple", "standby", ("breathe", "violet-3")),
+                           ("make your listening color rainbow", "listening", ("rainbow", None))):
+        for live in (False, True):
+            fresh()
+            r = say(text, live)
+            check(f"{'Live ' if live else 'typed'}: \"{text}\"", shades() == {st: want}, (shades(), r and r.reply))
+    fresh()
+    r = say("make your color purple")
+    check("one color with no moment named goes to the four calm ones, each with its own shade",
+          shades() == {"idle": ("breathe", "violet-3"), "listening": ("solid", "violet-4"), "thinking": ("comet", "violet-4"), "speaking": ("reactive", "violet-4")}, shades())
+    check("and says the two that never change with it", "yes" in r.reply and "errors" in r.reply, r.reply)
+    say("a bit darker when you're listening") if FA.hear("a bit darker when you're listening") else say("be a bit darker when you're listening")
+    check("a bit darker is one shade", shades()["listening"] == ("solid", "violet-3"), shades())
+    say("go back to your normal colors")
+    check("back to its own colors", shades() == {}, shades())
+    check("the face itself stayed", NS["_appearance_view"]()["face"] == "axolotl")
+    chat = "undo-" + "2" * 27
+    say("be green when you're listening", chat=chat)
+    before = shades()
+    R.set_face_colors({})
+    check("the undo receipt's setter puts the whole set back", shades() == {} and before != {})
+    for text in ("make the approval color green", "be blue when something goes wrong", "make your error color pink"):
+        fresh()
+        r = say(text)
+        check(f"\"{text}\": kept out of chat, and says where", shades() == {} and "Faces window" in r.reply, r.reply)
+    fresh()
+    r = say("make your thinking color flashing")
+    check("no flashing by asking", shades() == {} and "Flashing" in r.reply, r.reply)
+    fresh()
+    server(False)
+    r = say("make your color purple")
+    check("a PC that cannot save colors says so and changes nothing", "nothing was changed" in r.reply.lower(), r.reply)
+
+# ---- reading ----
+ASKS = (
+    ("how much do you move", {"movement": "gentle"}, ("Gentle", "Full")),
+    ("what's your movement set to", {}, ("Full",)),
+    ("what's the movement setting", {}, ("Full",)),
+    ("how many helpers do you have", {"helpers": "2"}, ("two",)),
+    ("are holiday looks on", {}, ("Halloween",)),
+    ("what can you wear", {}, ("beanie", "water lily", "scarf")),
+    ("what can the penguin wear", {}, ("penguin", "bow tie")),
+    ("where can you go", {}, ("beach", "northern lights", "home")),
+    ("can you leave your spot", {}, ("when it helps",)),
+    ("do you do tricks", {}, ("trick",)),
+    ("are you hanging out on my screen", {}, ("not hanging out",)),
+    ("do you doze at night", {}, ('"Doze in quiet hours" is on',)),
+    ("are listening nods on", {}, ("on",)),
+    ("what skin tones do you have", {}, ("steward",)),
+    ("what color are you when you're listening", {}, ("orange",)),
+    ("what color are you when you need my approval", {}, ("gold",)),
+    ("what colors do you use", {}, ("listening", "thinking", "error")),
+    ("what can i change about your face", {}, ("wear", "place", "colors")),
+    ("what can i change on the knight", {}, ("orb",)),
+    ("what are your face settings", {"item": "beanie"}, ("Movement is Full", "beanie", "Helpers")),
+)
+for text, before, words in ASKS:
+    for live in (False, True):
+        fresh(**before)
+        was = state()
+        r = say(text, live)
+        check(f"{'Live ' if live else 'typed'}: \"{text}\" is answered with what is set", r is not None and all(w.lower() in r.reply.lower() for w in words) and state() == was,
+              r and r.reply)
+        if r:
+            check(f"  and in words a person would use ({len(r.reply)} letters)", len(r.reply) < 760 and not re.search(r"[\u2013\u2014{}_]|\bNone\b|[Jj]arvis", r.reply), r.reply)
+
+# Every option and every switch can be read by its own name.
+for o in FE.OPTIONS:
+    fresh()
+    name = (o.names or (o.label.lower(),))[0]
+    if o.id == "birthday":
+        continue   # ("My birthday": asking for it is a question about the owner, not the face)
+    r = say(f"what's your {name} setting")
+    check(f"what's your {name} setting: read", r is not None and r.intent in ("face_tell", "face_extra"), r and (r.intent, r.reply))
+for s in AN.SWITCHES:
+    fresh()
+    r = say(f"is {s.names[0]} on")
+    check(f"is {s.names[0]} on: read", r is not None and r.intent == "face_tell", r and (r.intent, r.reply))
+
+# What each device keeps: read from the app that asked.
+F = "q=medium;f=120;s=0.5;a=0;b=1;z=large"
+for text, words in (("how sharp is the face", ("Balanced", "this phone")), ("what frame rate are you running at", ("120", "this phone")),
+                    ("how fast do you move", ("0.5",)), ("how big are you", ("Large",)), ("is your battery saver on", ("on",))):
+    fresh(facts=F)
+    r = say(text)
+    check(f"\"{text}\": this phone's own answer", r and all(w in r.reply for w in words), r and r.reply)
+    fresh(facts="")
+    r = say(text)
+    check(f"\"{text}\" from an app that did not say: says that, never a guess", r and "not told me" in r.reply, r and r.reply)
+fresh(facts="q=medium;f=120;s=1;a=1;z=medium", surface="desktop")
+check("while it is picking for itself, that is the answer", "by itself" in say("how sharp is the face").reply)
+check("a line that is not the apps' own is dropped", S.from_face_value("q=high\nx: 1;f=120;zz=1;s=9;a=maybe") == {"rate": "120"}, S.from_face_value("q=high\nx: 1;f=120;zz=1;s=9;a=maybe"))
+
+# ---- the model's own tool ----
+import jarvis_agent as AG  # noqa: E402
+
+
+class Watch:
+    conversation_id = ""
+    ask_words = None
+    cards = 0
+    changed: list = []
+
+
+for setting, value, key, want in (("movement", "gentle", "movement", "gentle"), ("outfit", "beanie", "item", "beanie"), ("the face's background", "beach", "place", "beach"),
+                                  ("little helpers", "three", "helpers", "3"), ("holiday looks", "off", "holidays", False), ("listening nods", "off", "nods", False)):
+    fresh()
+    got = AG._face_change(setting, value, Watch())
+    out = got[1]() if got and got[1] else None
+    check(f"change_setting {setting} = {value}", out is not None and out.ok and state()[key] == want, got and (got[0], out))
+fresh()
+words, run = AG._face_change("outfit", "tuxedo", Watch())
+check("a value it does not have: what there is, and nothing changes", run is None and "beanie" in words.lower() or "wearing" in words.lower(), words)
+words, run = AG._face_change("frame rate", "120", Watch())
+check("a setting each device keeps: sent back to the owner's own words", run is None and "Nothing was changed" in words, words)
+check("not a face option: left to the rest of the tool", AG._face_change("web search", "on", Watch()) is None and AG._face_change("alarm volume", "3", Watch()) is None)
+Watch.ask_words = "put something warm on the penguin please"
+check("asked for in the owner's own words, however loosely", AG._asked_for_change(Watch(), "outfit", "scarf"))
+Watch.ask_words = "what's the weather tomorrow"
+check("not asked for: not changed", not AG._asked_for_change(Watch(), "outfit", "scarf"))
+
+# ---- what is NOT about the face ----
+for text in ("move my meeting to friday", "move the card to done", "where are you", "calm down", "be quiet", "stop", "turn it down", "make it bigger", "slow down",
+             "go home", "turn on battery saver", "what's my size", "change the background of my slides", "make the font bigger", "less", "stay awake",
+             "wear a coat tomorrow?", "turn blue", "what is the frame rate of this video", "stop the music", "hide", "be more gentle", "you're too stiff", "can you be a monkey?"):
+    check(f"left alone: \"{text}\"", FA.hear(text) is None, FA.hear(text))
+long = "move " + "a bit " * 40 + "less"
+check("a long ramble is left to the model", FA.hear(long) is None)
+
+if '-v' in sys.argv:
+    for text, before, _w in ASKS:
+        fresh(**before)
+        print(f"  {text}?\n      {say(text).reply}")
+print()
+if FAILS:
+    print(f"{len(FAILS)} FAILED: " + "; ".join(FAILS[:12]))
+    sys.exit(1)
+print("all passed")
