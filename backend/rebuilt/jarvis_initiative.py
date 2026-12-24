@@ -290,7 +290,9 @@ def jobs_tick() -> None:
     # Here and not only at start-up: the first beat is immediate and runs on
     # its own thread, so it can get to a due job before jarvis_hud.py has
     # registered anything, and a job with no body is failed for good.
-    jarvis_jobs.register_shipped_bodies()
+    register = getattr(jarvis_jobs, "register_shipped_bodies", None)
+    if register is not None:
+        register()
     jarvis_jobs.tick()
 
 
