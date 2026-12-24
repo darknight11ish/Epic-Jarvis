@@ -1043,17 +1043,34 @@ def t_purity():
     # through: the scheduler's kind list, the locked backup (it saves the key
     # by name), and the Daily Pulse's study source, which only READS the
     # decks' own line and radar for the strip (merged #767, 2026-10-23). A
-    # model tool, a voice command or the learner still may not.
+    # model tool or the learner still may not. One voice command may, on the
+    # owner's choice of 2026-12-24: "keep questions 1 and 3" after a video's
+    # quiz, checked below to be reached from their own words and nowhere else.
     allowed = {"jarvis_schedule.py", "jarvis_backup.py",
                "jarvis_pulse_sources.py",    # #767, 2026-10-23: read-only study source
+               "jarvis_watch_along.py",      # 2026-12-24: the owner names the questions to keep
                "jarvis_study_record.py"}     # 2026-12-02: the Study tab's record rides in study.db under the decks' key
-    check("no other module (no model tool, no voice command, no learner) reaches the decks: only the "
-          "scheduler's kind list, the locked backup (for its key's name), the Daily Pulse's read-only "
+    check("no other module (no model tool, no learner) reaches the decks: only a video quiz's \"keep "
+          "questions 1 and 3\", the scheduler's kind list, the locked backup (for its key's name), the Daily Pulse's read-only "
           "study source and the Study tab's own record (same file, same key) name it",
           set(hits) <= allowed, hits)
+    wa = (HERE / "jarvis_watch_along.py").read_text(encoding="utf-8")
+    keep = next(ast.get_source_segment(wa, n) for n in ast.parse(wa).body
+                if isinstance(n, ast.FunctionDef) and n.name == "_keep")
+    check("a video's quiz reaches them from one place, for the owner's own sentence naming the questions",
+          wa.count("import jarvis_decks") == keep.count("import jarvis_decks") == 1
+          and wa.count("_keep(") == 2 and wa.count("QT.video_cards()") == keep.count("QT.video_cards()") + 1)
+    # (`_keep` is defined once and called once; the cards it may keep are only a video quiz's.)
+    quiz = (HERE / "jarvis_quiz.py").read_text(encoding="utf-8")
+    only = quiz[quiz.index("def answered_cards("):quiz.index("def finish(")]
+    check("... and only a video's questions: any other quiz offers it nothing",
+          's.provenance != "outside" or s.source not in KEEPABLE' in only and 'KEEPABLE = ("youtube",)' in quiz)
+    agent = (HERE / "jarvis_agent.py").read_text(encoding="utf-8", errors="ignore")
+    check("... and the model cannot: it never calls that module's `act` or `hear`",
+          not any(x in agent for x in ("watch_along.act", "watch_along.hear", "WA.act", "WA.hear")))
     tools = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in
                     (HERE / "jarvis_agent.py", HERE / "jarvis_quick.py", HERE / "jarvis_reach.py") if p.exists())
-    check("... and the model's tool list, the fast path and the 'what asks first' page know no deck action",
+    check("... and the model's tool list, the fast path's own code and the 'what asks first' page know no deck action",
           "jarvis_decks" not in tools and "/api/decks" not in tools)
     # the sealed words never reach the audit log or a print
     check("nothing in the module logs or prints", "print(" not in code and "audit_log" not in code and "logging" not in code)
