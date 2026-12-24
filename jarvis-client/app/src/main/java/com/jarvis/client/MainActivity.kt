@@ -2566,6 +2566,14 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.needsYouCard == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(needsYouCard = on))
                 }
+                // A Quick Settings tile's job (2026-12-24): the same save the
+                // Quick Settings tiles screen makes. "none" empties the slot.
+                "quick_tile_1", "quick_tile_2", "quick_tile_3" -> {
+                    val slot = change.key.removePrefix("quick_tile_").toInt() - 1
+                    val want = com.jarvis.client.data.TileAction.fromWire(change.value)
+                    if (settings.quickTiles.value.getOrNull(slot) == want) JarvisRuntime.setNotice(already)
+                    else settings.setQuickTile(slot, want)
+                }
                 // The glass look (2026-12-19): a paint choice in the Look
                 // record, the same save the Appearance buttons make.
                 "glass" -> {

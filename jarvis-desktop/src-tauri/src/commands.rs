@@ -2676,6 +2676,8 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
         "open_app_kind",
         "open_app_note",
         "open_place",
+        // `"crisis"`: the page shows the calm look for that answer.
+        "wellbeing",
     ] {
         if let Some(value) = route.get(key).and_then(|v| v.as_str()) {
             out.insert(
@@ -2683,6 +2685,24 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
                 serde_json::Value::String(value.to_string()),
             );
         }
+    }
+    // "Turn off the floating face" (`app_setting`) and "hide the finance
+    // menu" (`menu_visibility`): settings THIS computer keeps, applied by the
+    // page (app-settings-route.js, menus). Both are small objects, and both
+    // used to be dropped here, so the answer said it was doing it and nothing
+    // changed (field test of 2026-12-23). Only short plain words get through;
+    // the page checks each against its own fixed list again.
+    for (field, keys) in [
+        ("app_setting", ["key", "value"]),
+        ("menu_visibility", ["action", "target"]),
+    ] {
+        if let Some(object) = route.get(field).and_then(|v| plain_words(v, &keys)) {
+            out.insert(field.to_string(), object);
+        }
+    }
+    // Whether the cloud card must show the exact words before anything is sent.
+    if let Some(b) = route.get("show_words").and_then(|v| v.as_bool()) {
+        out.insert("show_words".to_string(), serde_json::json!(b));
     }
     // `file_under`: a tag's id, sent by the PC as a whole number (the frozen
     // contract) - passed on as the digits alone, and a string of digits is
@@ -2804,6 +2824,21 @@ pub fn route_line_from_header(header: &str) -> Option<String> {
         }
     }
     (!out.is_empty()).then(|| serde_json::Value::Object(out).to_string())
+}
+
+/// `{key: word, ...}` for exactly `keys`, each a short plain word (letters,
+/// digits, `_`, `-`, `.`, `:`), or nothing at all.
+fn plain_words(value: &serde_json::Value, keys: &[&str]) -> Option<serde_json::Value> {
+    let mut out = serde_json::Map::new();
+    for key in keys {
+        let word = value.get(key)?.as_str()?;
+        let plain = |c: char| c.is_ascii_alphanumeric() || "_-.:".contains(c);
+        if word.is_empty() || word.len() > 64 || !word.chars().all(plain) {
+            return None;
+        }
+        out.insert((*key).to_string(), serde_json::json!(word));
+    }
+    Some(serde_json::Value::Object(out))
 }
 
 /// `X-Jarvis-Route`'s `note_job` in the PC's own shape: `note_` and 8 to 64
@@ -8366,6 +8401,34 @@ mod turn_tests {
                 format!(r#"{{"lane": "x", "injected_facts": 2, "injected_sensitive": {odd}}}"#);
             let line = super::route_line_from_header(&header).unwrap();
             assert!(!line.contains("injected_sensitive"), "{odd}: {line}");
+        }
+    }
+
+    /// The settings this computer keeps reach the page (2026-12-24): they were
+    /// dropped, so "turn off the floating face" changed nothing.
+    #[test]
+    fn the_route_line_carries_this_computers_own_settings() {
+        let line = super::route_line_from_header(
+            r#"{"lane":"x","app_setting":{"key":"floating_face","value":"off"},
+                "menu_visibility":{"action":"hide","target":"finance"},
+                "wellbeing":"crisis","show_words":true}"#,
+        )
+        .unwrap();
+        let got: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(got["app_setting"]["key"], "floating_face");
+        assert_eq!(got["app_setting"]["value"], "off");
+        assert_eq!(got["menu_visibility"]["target"], "finance");
+        assert_eq!(got["wellbeing"], "crisis");
+        assert_eq!(got["show_words"], true);
+        for odd in [
+            r#""floating_face""#,
+            r#"{"key":"floating_face"}"#,
+            r#"{"key":"floating_face","value":true}"#,
+            r#"{"key":"a b","value":"off"}"#,
+        ] {
+            let header = format!(r#"{{"lane":"x","app_setting":{odd}}}"#);
+            let line = super::route_line_from_header(&header).unwrap();
+            assert!(!line.contains("app_setting"), "{odd}: {line}");
         }
     }
 

@@ -260,7 +260,9 @@ SECTIONS: tuple = (
     # for "open the faq" to name. The questions BOTH apps answer were never
     # this card - the backend serves those at GET /api/faq, exactly as before.
     Section("appearance-card", ("appearance", "the theme", "how jarvis looks", "the face",
-                                "the face studio", "face studio")),
+                                "the face studio", "face studio",
+                                "faces", "the faces", "face models", "the face models",
+                                "the faces window", "faces window")),
     # "Approval cards" (the owner's request of 2026-10-09): how much of an
     # approval card is shown at first - "Start short" with an "Explain more"
     # control, or "Always show everything".
@@ -9940,6 +9942,28 @@ _PHONE_ONLY_APP_SETTINGS: tuple = (
                on_value="full", off_value="classic",
                noun="how Live looks"),
 )
+
+# The three Quick Settings tiles (2026-12-24): a field test found a tile could
+# not be changed by asking, and the answer claimed it had. Each value is a
+# `TileAction` the phone knows (data/QuickTiles.kt), plus "none"; all of them
+# are one tap in the app already, so no card and no fingerprint.
+_TILE_CHOICES = (
+    ("nothing", "none"), ("none", "none"), ("empty", "none"),
+    ("focus session", "focus"), ("focus", "focus"), ("a focus session", "focus"),
+    ("10 minute timer", "timer"), ("10 min timer", "timer"), ("ten minute timer", "timer"),
+    ("a 10 minute timer", "timer"), ("timer", "timer"),
+    ("open briefing", "brief_me"), ("briefing", "brief_me"), ("brief me", "brief_me"),
+    ("stop everything", "stop_everything"),
+    ("play pause", "pc_play_pause"), ("play/pause", "pc_play_pause"),
+    ("play pause pc", "pc_play_pause"), ("play/pause pc", "pc_play_pause"),
+    ("play or pause the pc", "pc_play_pause"),
+)
+_PHONE_ONLY_APP_SETTINGS = _PHONE_ONLY_APP_SETTINGS + tuple(
+    AppSetting(f"quick_tile_{n}", f"Quick tile {n}", (APP_PHONE,),
+               (f"quick tile {n}", f"quick settings tile {n}", f"tile {n}",
+                f"the quick tile {n}", f"quick tile {word}", f"tile {word}"),
+               choices=_TILE_CHOICES, off_value="none", noun=f"quick tile {n}")
+    for n, word in ((1, "one"), (2, "two"), (3, "three")))
 
 APP_SETTINGS = APP_SETTINGS + _PHONE_ONLY_APP_SETTINGS
 _APP_BY_KEY = {a.key: a for a in APP_SETTINGS}
