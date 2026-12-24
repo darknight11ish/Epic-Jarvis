@@ -8838,8 +8838,9 @@ def _watch(s: str) -> Optional[Intent]:
 _LOCKDOWN_ON = re.compile(
     r"lock\s*down(?:\s+(?:now|jarvis|everything|the\s+pc|mode))?"
     r"|(?:turn|switch|put)\s+on\s+lock\s*down(?:\s+mode)?|(?:turn|switch)\s+lock\s*down\s+on"
-    r"|(?:go|get)\s+(?:into|in)\s+lock\s*down|enter\s+lock\s*down|lock\s+(?:it|everything)\s+down"
-    r"|(?:start|enable)\s+lock\s*down")
+    r"|(?:go|get)\s+(?:into|in)\s+lock\s*down(?:\s+mode)?|enter\s+lock\s*down(?:\s+mode)?"
+    r"|lock\s+(?:it|everything)\s+down"
+    r"|(?:start|enable)\s+lock\s*down(?:\s+mode)?")
 _LOCKDOWN_OFF = re.compile(
     r"(?:turn|switch)\s+off\s+lock\s*down(?:\s+mode)?|(?:turn|switch)\s+lock\s*down\s+off"
     r"|(?:end|stop|undo|lift|cancel|leave|exit|disable)\s+(?:the\s+)?lock\s*down")

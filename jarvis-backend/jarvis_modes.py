@@ -82,6 +82,10 @@ RESERVED = frozenset({
     "developer", "debug", "demo", "creator", "coder", "big", "quiet", "silent", "sleep",
     "airplane", "do not disturb", "handoff", "default", "normal", "auto", "voice", "live",
     "game", "gaming", "sandbox", "lock", "app lock", "mode",
+    # Safety switches: a mode by one of these names would look like the switch
+    # is on when nothing about what may leave this PC had changed.
+    "cloud", "cloud driven", "offline", "lockdown", "lock down", "trusted",
+    "standby", "stand by", "github",
 })
 
 #: Built-in modes. Wording and look only (see the guardrail above).
@@ -340,6 +344,15 @@ def preview_words(name: str) -> str:
 #   Apply, undo, save, forget
 # --------------------------------------------------------------------------
 
+#: Always says which device: without it the sentence goes to the phone too, and
+#: takes back a Home change there that no mode made.
+_LAYOUT_UNDO = "undo that layout change on my desktop"
+
+
+def _by_hand(key: str, wrote: dict, now: dict) -> bool:
+    """True when the owner changed `key` themselves since a mode set it."""
+    return key in wrote and key in now and now[key] != wrote[key]
+
 def _layout_handle(text: str) -> Optional[str]:
     try:
         import jarvis_ui_layout as UI
@@ -364,7 +377,18 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
         # always goes back to how it was before any mode, not to the previous mode.
         snapshot = dict(prior["snapshot"]) if prior and isinstance(prior.get("snapshot"), dict) else {}
         layout_changed = bool(prior and prior.get("layout_changed"))
+        wrote = dict(prior.get("wrote") or {}) if prior else {}
     changed, failed = [], []
+    # What the last mode set and this one does not goes back first, unless the
+    # owner has changed it by hand since: then it is theirs.
+    for key in [k for k in snapshot if k not in values]:
+        if not _by_hand(key, wrote, before):
+            ok, why = _write_one(key, snapshot[key])
+            if not ok:
+                failed.append(f"{_LABEL[key]} ({why})")
+                continue
+        snapshot.pop(key)
+        wrote.pop(key, None)
     for key in KEYS:
         if key not in values or key == "layout":
             continue
@@ -373,7 +397,10 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
             continue
         ok, why = _write_one(key, want)
         if ok:
+            if _by_hand(key, wrote, before):
+                snapshot[key] = before.get(key)     # undo returns to the hand change
             snapshot.setdefault(key, before.get(key))
+            wrote[key] = want
             changed.append(key)
         else:
             failed.append(f"{_LABEL[key]} ({why})")
@@ -381,10 +408,13 @@ def apply(name: str, *, layout_handler: Optional[Callable[[str], Optional[str]]]
     if "layout" in values:
         layout_said = layout_handler(f"switch to the {LAYOUT_NAMES[values['layout']]} layout") or ""
         layout_changed = layout_changed or layout_said.startswith("Done")
+    elif layout_changed:
+        layout_said = layout_handler(_LAYOUT_UNDO) or ""
+        layout_changed = not layout_said.startswith("Done")
     with _LOCK:
         data = _load()
         data["active"] = {"name": name, "snapshot": snapshot, "layout_changed": layout_changed,
-                          "at": _clock(), "by_rule": by_rule}
+                          "wrote": wrote, "at": _clock(), "by_rule": by_rule}
         _save(data)
     parts = [f"{name.title()} mode is on."]
     if changed:
@@ -410,15 +440,20 @@ def undo(*, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
     if not active:
         return "No mode is on, so there is nothing to put back."
     snapshot = active.get("snapshot") if isinstance(active.get("snapshot"), dict) else {}
-    back, failed = [], []
+    wrote = active.get("wrote") if isinstance(active.get("wrote"), dict) else {}
+    now = read_now()
+    back, failed, kept = [], [], []
     for key in KEYS:
         if key == "layout" or key not in snapshot:
+            continue
+        if _by_hand(key, wrote, now):
+            kept.append(_LABEL[key])
             continue
         ok, why = _write_one(key, snapshot[key])
         (back if ok else failed).append(_LABEL[key] if ok else f"{_LABEL[key]} ({why})")
     layout_said = ""
     if active.get("layout_changed"):
-        layout_said = layout_handler("undo that layout change") or ""
+        layout_said = layout_handler(_LAYOUT_UNDO) or ""
     with _LOCK:
         data = _load()
         data["active"] = None
@@ -432,6 +467,8 @@ def undo(*, layout_handler: Optional[Callable[[str], Optional[str]]] = None,
     parts = [f"{name.title()} mode is off."]
     if back:
         parts.append("Put back: " + ", ".join(back) + ".")
+    if kept:
+        parts.append("Left as you changed it: " + ", ".join(kept) + ".")
     if layout_said:
         parts.append(layout_said)
     if failed:
@@ -619,7 +656,8 @@ def forget(name: str) -> str:
     only hidden. A mode that is on is turned off first, putting settings back."""
     slug = _slug(name)
     data = _load()
-    if slug not in all_modes(data):
+    # A mode saved under a name that has since been reserved can still be removed.
+    if slug not in all_modes(data) and slug not in data["custom"]:
         return f"You have no mode called {slug}."
     if (data.get("active") or {}).get("name") == slug:
         undo()
