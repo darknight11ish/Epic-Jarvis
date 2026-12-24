@@ -41,6 +41,13 @@ import jarvis_animal as AN  # noqa: E402
 
 AN._config_dir = lambda: Path(_TMP)
 
+# One fixed day (noon UTC, so the same day in nearly every time zone). The
+# document lists the holidays coming in the next year, so with today's date
+# --check went red by itself the day a new one came into view (2026-12-24).
+import jarvis_face_extras as FX  # noqa: E402
+
+FX.clock = lambda: 1798027200.0  # 2026-12-23 12:00 UTC
+
 DESKTOP = ROOT / "jarvis-desktop" / "tests" / "fixtures" / "animal-cases.json"
 PHONE = (ROOT / "jarvis-client" / "app" / "src" / "test" / "resources" / "contract"
          / "animal-cases.json")

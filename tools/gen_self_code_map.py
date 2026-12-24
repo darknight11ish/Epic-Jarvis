@@ -697,7 +697,7 @@ SUBSYSTEMS = (
                    "came from.",
         "modules": (
             "jarvis_browser_control", "jarvis_browser_engine", "jarvis_readpage", "jarvis_shared_chat",
-            "jarvis_readpages", "jarvis_webarchive", "jarvis_youtube", "jarvis_research", "jarvis_sources",
+            "jarvis_readpages", "jarvis_webarchive", "jarvis_youtube", "jarvis_watch_along", "jarvis_research", "jarvis_sources",
             "jarvis_pulse_sources", "jarvis_product_read", "jarvis_product_capture",
             "jarvis_product_research", "jarvis_product_check", "jarvis_news",
             "jarvis_forecast", "jarvis_parking", "jarvis_price_radar",

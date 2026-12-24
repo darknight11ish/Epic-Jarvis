@@ -55,6 +55,12 @@ name a Jarvis Live question sent with a camera picture records
 switched off until the second card passes the photo test, so nothing sends
 it yet - the apps are ready for it.
 
+And `follow_video` (2026-12-23): a question asked while a YouTube video is
+watched together (jarvis_watch_along.READ_TOOL). Its captions are public words
+the owner chose, behind a card, like a web page - and talking about a video
+out loud while it plays is what it is for. When a look at the screen went with
+them, `read_screen` is recorded too, so that rule still decides.
+
 This writes the SAME table into
 
     jarvis-desktop/tests/fixtures/private-aloud-cases.json
@@ -105,12 +111,13 @@ ON_SCREEN = "It's on your screen."
 #: with the guide is read aloud like the others.
 READ_ALOUD_TOOLS = ("home_read", "read_camera", "read_screen", "web_search",
                     "read_web_page", "read_web_pages",
-                    "web_archive", "feature_guide")
+                    "web_archive", "feature_guide", "follow_video")
 
 #: Names on READ_ALOUD_TOOLS that are recorded reads, not model tools, and
 #: the module constant that defines each one (checked in build()).
 RECORDED_READS = {"read_screen": ("jarvis_screen", "SCREEN_TOOL"),
-                  "read_camera": ("jarvis_live", "CAMERA_TOOL")}
+                  "read_camera": ("jarvis_live", "CAMERA_TOOL"),
+                  "follow_video": ("jarvis_watch_along", "READ_TOOL")}
 
 
 def tool_names() -> list:

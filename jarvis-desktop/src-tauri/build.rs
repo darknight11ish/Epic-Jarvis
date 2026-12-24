@@ -1196,6 +1196,12 @@ fn main() {
             "brain_youtube_start",
             "brain_youtube_get",
             "brain_youtube_cancel",
+            // Watch a video together (docs/WATCH-TOGETHER-DESIGN.md,
+            // JARVIS-API.md section 265): the reading, and ONE thing at a time
+            // from a closed list. The link goes out once and is kept nowhere;
+            // Stop is never held. The Brain and the bar's strip.
+            "watch_along_get",
+            "watch_along_do",
             // Retirement what-if (docs/FINANCE-DESIGN.md part B, JARVIS-API.md
             // section 103): read the form, play out the typed numbers. No card,
             // nothing saved; the run held on a stale link; nothing asked or sent

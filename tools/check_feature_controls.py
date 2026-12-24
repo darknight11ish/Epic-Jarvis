@@ -826,9 +826,10 @@ def main(argv=None):
     # Command-Only; 187 features. Measured, not chosen.
     # Merged with the rows above: 55 + 4 -> 59 Switchable, 18 - 3 -> 15 PC-Only,
     # 105 - 1 -> 104 Command-Only.
+    # 2026-12-23: watching a video together joined as Command-Only, 104 -> 105.
     expected_label_counts = {
         LAB_SWITCH: 60, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
-        LAB_COMMAND: 104, LAB_ALWAYS: 12,
+        LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,
     # finding 4). The two literals that used to sit in the messages below said

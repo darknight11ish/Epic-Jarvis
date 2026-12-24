@@ -728,6 +728,8 @@ data class HomeState(
      * from the screen. See [com.jarvis.client.net.ScreenRules.sign].
      */
     val watchSign: com.jarvis.client.net.ScreenRules.Sign? = null,
+    /** A video watched together ([com.jarvis.client.net.WatchAlong]), while there is one. */
+    val watchAlong: com.jarvis.client.net.WatchAlong.View? = null,
     /**
      * "Watch this phone with me" is offered: the Security switch "Let Jarvis read
      * this phone's screen" is on. Off, Home shows nothing about it.
@@ -2175,6 +2177,8 @@ private fun ConversationList(
         if (state.watchSign != null) {
             item(key = "pc-watching") { PcWatchingPlate(state.watchSign, actions.onStopWatching, pcScreen = true) }
         }
+        // A video watched together: said here the whole time, with Stop.
+        state.watchAlong?.let { item(key = "watch-along") { WatchAlongSign(it) } }
         // ...and the same for THIS phone's screen ("Watch this phone with me").
         if (state.phoneWatchSign != null) {
             item(key = "phone-watching") { PcWatchingPlate(state.phoneWatchSign, { actions.onStopPhoneWatch(); null }) }

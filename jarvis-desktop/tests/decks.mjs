@@ -292,6 +292,12 @@ await check("what each review state shows", async () => {
   assert.equal(s("paused", "This deck is paused").title, "This deck is paused");
   assert.equal(s("no_decks").kind, "leave");
   assert.equal(D.backPassageHeading({ keyLabel: null }), W.passage_from_text);
+  // A card from a video's quiz says so, and only the owner's own text or a video can be kept.
+  assert.equal(D.readReveal(FIX.samples.video_reveal).sourceLabel, FIX.pc_words.video_label);
+  assert.equal(D.readReveal(FIX.samples.reveal).sourceLabel, null);
+  assert.equal(D.KEEP_VIDEO_NOTE, W.keep_video_note);
+  assert.ok(D.canKeep({ provenance: "" }) && D.canKeep({ provenance: "outside", source: "youtube" }));
+  assert.ok(!D.canKeep({ provenance: "outside", source: "notes" }) && !D.canKeep(null));
   assert.equal(D.backPassageHeading({ keyLabel: W.key_label_model }), W.passage_example);
 });
 
