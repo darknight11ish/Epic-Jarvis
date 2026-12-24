@@ -33268,6 +33268,18 @@ the plain refusals. **A real Explorer drag is NOT-TESTABLE at a desk** - it need
 the packaged app, the Tauri runtime handing the drop over, and the owner's own
 file.
 
+### Sharing a file to the phone app (added 2026-12-24)
+
+No new route and nothing new on the wire. The phone app is offered in Android's
+Share menu for one PDF, Word, Excel, PowerPoint, text, Markdown or CSV file, or
+one recording. The shared file is read into the same `attachment` the "Attach a
+file" row builds (same kinds, same 2,500,000-byte cap, same refusals) and waits
+under the chat box: **nothing is sent until the owner taps Send**. Words shared
+with the file become the Shared text chip. Only another app's `content:` address
+is opened (`net/SharedFile.kt`), and reopening Atlas from Recents does not attach
+the file again. One file at a time; "Talk about this in Live" takes words only.
+**Not field-tested on a real phone.**
+
 ---
 
 ## 164. Jarvis's own calendar: one local store both apps and the widget read (added 2026-10-29)
