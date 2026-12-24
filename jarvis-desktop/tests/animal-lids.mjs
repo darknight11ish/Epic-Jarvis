@@ -378,7 +378,8 @@ if (!K) {
       assert.ok(b.cnt > 150, `only ${b.cnt} pixels changed by a 0.9 lid`);
       // (The otter floats with its head turned: only its near eye is on view.)
       if (id !== "seaotter") assert.ok(b.left > 0.25 * b.cnt && b.right > 0.25 * b.cnt, `one-sided: ${b.left} left, ${b.right} right`);
-      assert.ok(b.y1 - b.y0 < r.N * 0.10, `the change is ${b.y1 - b.y0} px tall - more than an eye`);
+      // (0.12, was 0.10: at rest the head now tips a little, so one eye sits a few pixels under the other.)
+      assert.ok(b.y1 - b.y0 < r.N * 0.12, `the change is ${b.y1 - b.y0} px tall - more than an eye`);
       assert.ok(b.x1 - b.x0 < r.N * 0.5, `the change is ${b.x1 - b.x0} px wide - more than two eyes`);
     });
     // The two checks that count DARK pixels need dark eyes. The new animals
