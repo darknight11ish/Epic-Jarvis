@@ -130,3 +130,26 @@ fun floatingMotion(
     listening -> FloatingMotion.BREATHE
     else -> FloatingMotion.STILL
 }
+
+/**
+ * The icon's size, 0..1, [ms] into its motion: down to [FloatingMotion.low]
+ * and back, eased at both ends. The same curve the animator it replaces drew;
+ * worked out here so it can be drawn at [FLOATING_FPS] rather than at the
+ * screen's own rate, which on a 120 Hz phone was four times the drawing for a
+ * change of a pixel or two.
+ */
+fun floatingScale(move: FloatingMotion, ms: Long): Float {
+    if (move == FloatingMotion.STILL) return 1f
+    val at = (ms % move.periodMs).toDouble() / move.periodMs
+    return (1.0 - (1.0 - move.low) * (1.0 - kotlin.math.cos(2 * Math.PI * at)) / 2.0).toFloat()
+}
+
+/** The most times a second anything in the floating window is drawn. */
+const val FLOATING_FPS = 30
+
+/**
+ * Whether anyone could see a window over other apps: the phone is awake
+ * ([interactive] is false with the screen off AND on the always-on display)
+ * and unlocked (Android hides such windows behind the lock screen).
+ */
+fun floatingInSight(interactive: Boolean, locked: Boolean): Boolean = interactive && !locked

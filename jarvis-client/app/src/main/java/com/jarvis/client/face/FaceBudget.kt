@@ -899,6 +899,16 @@ object FaceQuality {
         recompute()
     }
 
+    /**
+     * The phone's Battery Saver and heat alone, for the face over other apps:
+     * [configure] comes from the app's own screen, which hears nothing while
+     * another app is in front (Compose stops there).
+     */
+    fun power(phoneSaver: Boolean, heat: Int) = configure(tuning, phoneSaver, heat)
+
+    /** The owner's settings alone, for the same reason as [power]. */
+    fun tune(tuning: FaceTuning) = configure(tuning, phoneSaver, heat)
+
     /** The panel's refresh rate as the platform reports it. Snapped to a real rate. */
     fun setPanelHz(hz: Float) {
         val snapped = FramePacing.snapHz(hz)

@@ -1872,6 +1872,25 @@ character, an animal and a classic face:
   frames it skipped, so a window drawing every second refresh believed in
   120, then 240, then 958 Hz, and drew the small cards twice a second.
 
+## Battery, over other apps (2026-12-24)
+
+The face over other apps (`service/AvatarOverlayService.kt`,
+`service/FloatingFace.kt`) follows three rules:
+
+- **Nothing while it cannot be seen.** `awake` is the phone awake and unlocked.
+  Otherwise the window is hidden, and the frame timer, the icon's breathing and
+  the walks all stop. Android hides an activity's window when the screen goes
+  off; it does not hide this kind, so the service has to
+  (`androidTest/FloatingRestTest.kt` counts frames on a real Android).
+- **It hears for itself.** Battery Saver, heat and the owner's face settings come
+  straight to the service. Atlas's own screen hears nothing while another app is
+  in front, because Compose stops there.
+- **At most `FLOATING_FPS` (30) a second**, and on Android 15 and later it asks
+  the screen for no more than that.
+
+A new visual draws from the face's own loop and reads `FaceQuality`. An endless
+animation of its own runs at the screen's full rate, which is 120 on a Pixel.
+
 ## The sky behind the animals (sun, moon and weather)
 
 Two options, both **off** until the owner switches them on (the owner's
