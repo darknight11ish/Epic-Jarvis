@@ -4,7 +4,8 @@ package com.jarvis.client.data
  * "Floating Jarvis" (Settings -> This app): a small Jarvis avatar that stays
  * on screen while using other apps, so the owner can talk to Jarvis without
  * switching back to it. Voice only - it never shows a text box, and it is
- * never a way to change a setting or approve a card; it only listens, shows
+ * never a way to approve a card, and its only settings are its own size,
+ * movement and Turn off (the hold-down menu); it otherwise only listens, shows
  * whether Jarvis is reachable, and opens the real app (`docs/JARVIS-API.md`
  * section 56).
  *
@@ -129,6 +130,26 @@ fun floatingMotion(
     heard || working -> FloatingMotion.PULSE
     listening -> FloatingMotion.BREATHE
     else -> FloatingMotion.STILL
+}
+
+/**
+ * Dragging the floating icon onto the Close circle at the bottom middle of the
+ * screen turns it off (the owner's request of 2026-12-23). Pure, so it is
+ * tested without a phone. All numbers are screen pixels.
+ */
+object FloatingClose {
+    fun over(
+        fingerX: Float,
+        fingerY: Float,
+        screenWidth: Int,
+        screenHeight: Int,
+        fromBottom: Int,
+        reach: Int,
+    ): Boolean {
+        val dx = fingerX - screenWidth / 2f
+        val dy = fingerY - (screenHeight - fromBottom)
+        return dx * dx + dy * dy <= reach.toFloat() * reach
+    }
 }
 
 /**

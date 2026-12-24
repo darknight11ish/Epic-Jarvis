@@ -3701,6 +3701,8 @@ class Scheduler:
             # that an entry the apps list must be one they can clear. Every
             # other verb still refuses a fired job - see delete()'s docstring.
             return self.delete(jid)
+        if do == "stop":
+            return self.stop_one(jid)
         if do in ("edit", "move", "reorder"):
             body = {key: value for key, value in (fields or {}).items()
                     if key not in ("id", "do")}
@@ -4210,6 +4212,37 @@ class Scheduler:
         _audit("schedule.act", {"id": jid, "kind": kind, "do": "delete"})
         self._changed(jid, kind)
         return 200, {"ok": True, "id": jid, "said": said}
+
+    # ---- stop -------------------------------------------------------------------------
+
+    def stop_one(self, jid: str) -> tuple:
+        """Stop on a "went off" notification: end THIS time only, on every
+        device. A one-off timer, alarm or reminder that went off is deleted; a
+        repeating one keeps its schedule and only leaves "Just went off". A
+        routine (its later parts must still run), a to-do and a "tell me
+        when" are left alone. No card: it only makes Atlas do less."""
+        now = self.now()
+        with self._lock, self._db() as c:
+            row = self._row(c, jid)
+            if row is None:
+                return 404, {"ok": False, "reason": "no_such_job",
+                             "error": "That is not on the list any more."}
+            kind, state = row["kind"], row["state"]
+            left_alone = (kind not in SNOOZABLE or row["fired_at"] is None
+                          or bool(_decode_steps(_row_steps(row))))
+            repeats = bool(row["rule"])
+            if not left_alone and repeats:
+                c.execute("UPDATE jobs SET fired_at = NULL, fired_due = NULL, late = 0, "
+                          "changed = ? WHERE id = ?", (now, jid))
+        if left_alone:
+            return 200, {"ok": True, "id": jid, "said": "Stopped."}
+        if not repeats:
+            if state != "fired":
+                return 200, {"ok": True, "id": jid, "said": "Stopped."}
+            return self.delete(jid)
+        _audit("schedule.act", {"id": jid, "kind": kind, "do": "stop"})
+        self._changed(jid, kind)
+        return 200, {"ok": True, "id": jid, "said": "Stopped. It will still repeat."}
 
     # ---- snooze -----------------------------------------------------------------------
 

@@ -296,7 +296,7 @@ object Schedule {
     const val ALREADY_GONE = "That is not on the list any more."
 
     /** The only things one job can be asked to do. Never "all", never a list. */
-    val ACTIONS = listOf("pause", "resume", "delete", "done", "snooze", "add_time")
+    val ACTIONS = listOf("pause", "resume", "delete", "done", "snooze", "add_time", "stop")
 
     /** The longest to-do item the PC keeps (jarvis_schedule.MAX_TEXT). */
     const val MAX_TEXT = 300
