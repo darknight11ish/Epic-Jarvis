@@ -949,8 +949,8 @@ object Projects {
         val r = rid?.takeIf { isId(it) }
         return when (action) {
             "create" -> PATH
-            "filing" -> "$PATH/filing"
-            "outside" -> "$PATH/outside"
+            "filing" -> "/api/projects/filing"
+            "outside" -> "/api/projects/outside"
             "fact_move" -> if (p != null && f != null) "/api/projects/$p/facts/$f/move" else null
             "fact_unlabel" -> if (p != null && f != null) "/api/projects/$p/facts/$f/unlabel" else null
             "fact_forget" -> if (p != null && f != null) "/api/projects/$p/facts/$f/forget" else null

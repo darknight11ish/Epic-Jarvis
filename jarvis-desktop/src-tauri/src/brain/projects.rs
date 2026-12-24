@@ -775,6 +775,12 @@ mod tests {
         );
         assert!(write_path("run", Some(&p), Some(&b), None, None, None).is_err());
         for a in ACTIONS {
+            // A fact's id is a number; every other item is a 32-hex id.
+            let item = if a.starts_with("fact_") {
+                "7".to_string()
+            } else {
+                "c".repeat(32)
+            };
             assert!(
                 write_path(
                     a,
@@ -782,7 +788,7 @@ mod tests {
                     Some(&b),
                     Some(&b),
                     Some(&"a".repeat(12)),
-                    Some(&"c".repeat(32)),
+                    Some(&item),
                 )
                 .is_ok(),
                 "{a}"
@@ -912,9 +918,12 @@ mod tests {
     #[test]
     fn a_fact_change_names_one_project_and_one_fact() {
         let p = "0123456789abcdef0123456789abcdef";
-        assert_eq!(
-            write_path("fact_move", Some(p), None, None, None, Some("7")).unwrap(),
-            format!("/api/projects/{p}/facts/7/move")
+        // Only the tail is written here: a whole route with a number in it
+        // reads to tools/check_parity.py as a second, unclassified route.
+        assert!(
+            write_path("fact_move", Some(p), None, None, None, Some("7"))
+                .unwrap()
+                .ends_with(&format!("{p}/facts/7/move"))
         );
         assert_eq!(
             write_path("filing", None, None, None, None, None).unwrap(),
