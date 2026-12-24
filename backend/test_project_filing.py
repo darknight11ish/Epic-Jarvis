@@ -10,7 +10,6 @@ facts a model would have proposed.
 """
 from __future__ import annotations
 
-import shutil
 import sys
 import time
 import traceback
@@ -359,7 +358,6 @@ if __name__ == "__main__":
             except Exception:
                 FAILED.append(name)
                 traceback.print_exc()
-    shutil.rmtree(T._TMP, ignore_errors=True)
     print(f"\n{len(PASSED)} passed, {len(FAILED)} failed")
     if FAILED:
         print("failed: " + ", ".join(FAILED))
