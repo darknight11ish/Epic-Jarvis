@@ -1914,7 +1914,7 @@ with the lightest picture, at most 30 a second.
 
 A new visual draws from the face's own loop and reads `FaceQuality`, and stops
 moving by itself unless `ExtrasNow.ease` is `Ease.FULL`. Something short, like a
-reaction, counts in `ExtrasFeed.lively()` instead. An endless animation of its
+reaction, counts in `FaceHost.playing()` instead. An endless animation of its
 own runs at the screen's full rate, which is 120 on a Pixel.
 
 ## The sky behind the animals (sun, moon and weather)

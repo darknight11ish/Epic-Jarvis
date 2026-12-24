@@ -44,7 +44,7 @@ internal class LooseFace(hangs: Boolean) {
         // Left alone, on a low battery or a warm phone it eases off (FaceEase).
         val state = JarvisRuntime.face.value
         val ease = FaceQuality.easeNow(SystemClock.uptimeMillis(), state, talks = said)
-        fps = FaceEase.floatingFps(ease, said || FaceEase.talking(state) || feed.lively(), b.saver)
+        fps = FaceEase.floatingFps(ease, said || FaceEase.talking(state) || host.playing(), b.saver)
         return host.advance(
             dtIn = dt.coerceIn(0f, 0.25f),
             wanted = state,

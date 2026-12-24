@@ -1799,7 +1799,7 @@ class FaceHost(private val extras: ExtrasFeed? = ExtrasFeed()) {
         // A fact's nod, a long answer's glow, the focus stretch and being
         // stroked are drawn at the full rate while they play (calm makes them
         // smaller, not still).
-        val moment = !quiet && (feed.momentPlaying() || extras?.lively() == true)
+        val moment = !quiet && playing()
         // An idle happening, or a cute moment: the pose finds it from how
         // long the face has been idle and its switches (only idle has any,
         // so the opts are made only then - this runs on every vsync). Not
@@ -1815,6 +1815,9 @@ class FaceHost(private val extras: ExtrasFeed? = ExtrasFeed()) {
         }
         return FaceEase.cap(AnimalPace.restFps(state, pace.target, pace.headroom, moment || happening), ease, moment)
     }
+
+    /** Something short is on: a nod, a glow, being stroked, a trick or a change of clothes. Drawn smoothly even while it rests ([FaceEase.cap]). */
+    fun playing(): Boolean = feed.momentPlaying() || extras?.lively() == true
 
     /** Whether approval's clock ticks, from the bindings advance() was last given. */
     private var approvalTicks = true
