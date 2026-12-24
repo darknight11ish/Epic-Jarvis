@@ -66,6 +66,8 @@ object WatchAlong {
         val on: Boolean,
         val message: String,
         val where: String,
+        /** The one being read is not surely the video: "Find it" is offered again. */
+        val find: Boolean,
         val at: String,
         val marks: List<String>,
         val notesReady: Boolean,
@@ -86,7 +88,7 @@ object WatchAlong {
     }
 
     val NONE = View(
-        false, "idle", false, "", "", "", emptyList(), false, "", "", "", "", true, false, emptyList(),
+        false, "idle", false, "", "", false, "", emptyList(), false, "", "", "", "", true, false, emptyList(),
     )
 
     private fun JsonObject.str(k: String): String =
@@ -100,7 +102,7 @@ object WatchAlong {
         val s = o["settings"] as? JsonObject
         return View(
             available = true, state = o.str("state"), on = o.yes("on"), message = o.str("message"),
-            where = o.str("where"), at = o.str("at"),
+            where = o.str("where"), find = o.yes("find"), at = o.str("at"),
             marks = (o["marks"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
             notesReady = o.yes("notes_ready"), warning = o.str("warning"), intro = o.str("intro"),
             terms = o.str("terms"), outside = o.str("outside"),
@@ -156,7 +158,12 @@ object WatchAlong {
             put("where", if (here) "phone" else "pc")
         }
 
-    fun atBody(time: String): String = body("at") { put("at", time.trim()) }
+    /** `from`: said on this phone, so the PC never looks at its own screen for this video. */
+    fun atBody(time: String): String =
+        body("at") {
+            put("at", time.trim())
+            put("from", "phone")
+        }
     fun autoBody(): String = body("at") { put("where", "phone") }
     fun markBody(): String = body("mark")
     fun stopBody(): String = body("stop")
@@ -187,14 +194,24 @@ object WatchAlong {
 
     private val VIDEO_APPS = listOf("com.google.android.youtube", "app.revanced.android.youtube")
 
+    private val BROWSERS = listOf(
+        "com.android.chrome", "com.chrome.", "org.mozilla.", "com.brave.", "com.microsoft.emmx",
+        "com.sec.android.app.sbrowser", "com.opera.", "com.vivaldi.", "com.duckduckgo.",
+    )
+
     /**
-     * The player that is the video: YouTube's own app when it has one, else the
-     * one that is playing, else the only one there is. A song app beside a paused
-     * browser would be picked only while it plays, and then the PC sees that its
+     * The player that is the video: YouTube's own app while it plays, else a browser
+     * that is playing (the app can be left open, paused, on something else), else
+     * YouTube's app paused, else whatever plays, else the only one there is. A song
+     * app is picked only when there is no YouTube app, and then the PC sees that its
      * length does not fit the captions and waits.
      */
     fun pick(all: List<Player>): Player? =
-        all.firstOrNull { it.app in VIDEO_APPS } ?: all.firstOrNull { it.playing } ?: all.singleOrNull()
+        all.firstOrNull { it.app in VIDEO_APPS && it.playing }
+            ?: all.firstOrNull { p -> p.playing && BROWSERS.any { p.app.startsWith(it) } }
+            ?: all.firstOrNull { it.app in VIDEO_APPS }
+            ?: all.firstOrNull { it.playing }
+            ?: all.singleOrNull()
 
     /** Where a player is now, from Android's last report ([elapsedMs] ago). */
     fun positionNow(lastMs: Long, elapsedMs: Long, playing: Boolean, rate: Double): Double =

@@ -383,6 +383,28 @@ def _color(words: str) -> Optional[tuple]:
 #   A sentence
 # --------------------------------------------------------------------------
 
+#: Something SAID ABOUT an animal or a person ("my cat is too small", "hide the cat"), which may
+#: be a real one. A change asked for ("make the cat livelier") is not one of these.
+_ABOUT_ONE = re.compile(
+    r"(?:(?P<my>my)\s+|(?:the|your)\s+)?(?P<x>" + "|".join((*_ANIMALS[1:], *_PEOPLE)) + r")"
+    r"(?:'s\b|\s+(?:is|looks?|moves?|bounces?|sways?|fidgets?|glows?|hardly|barely|never|doesn't|does|don't|do|really)\b).*"
+    r"|hide\s+(?:(?P<my2>my)\s+|(?:the|your)\s+)?(?P<x2>" + "|".join((*_ANIMALS[1:], *_PEOPLE)) + r")\b.*")
+_REAL = frozenset(("red panda", "panda", "pygmy owl", "owl", "sea otter", "otter", "monkey", "cat", "penguin", "axolotl"))
+
+
+def _about_another(s: str) -> bool:
+    """Is this about an animal or person that is not the face on show? Then it is not about the
+    face at all: "my cat is too small" is somebody's cat."""
+    m = _ABOUT_ONE.fullmatch(s)
+    if not m:
+        return False
+    who = m["x"] or m["x2"]
+    if (m["my"] or m["my2"]) and who in _REAL:
+        return True
+    shown = str(_extras().shown_face() or "").lower()
+    return bool(shown) and not shown.replace("_", "").endswith(who.replace(" ", ""))
+
+
 def hear(sentence: str, said: str = "") -> Optional[tuple]:
     """(intent name, its fields) for a sentence about the face, or None. Whole
     sentences only. The names are jarvis_quick's own (face_extra,
@@ -395,6 +417,8 @@ def hear(sentence: str, said: str = "") -> Optional[tuple]:
     if re.match(r"\s*(?:can|could)\s+you\s+be\s", str(sentence).lower()) and str(sentence).rstrip().endswith("?"):
         return None   # "Can you be a monkey?" asks what there is (jarvis_self_catalogue)
     try:
+        if _about_another(s):
+            return None
         return _change(s) or _question(s) or _question(clean(sentence, asking=True)) or _plain(s, str(said or ""))
     except ImportError:
         return None

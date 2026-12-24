@@ -302,7 +302,8 @@ def _watch_card(parsed: dict) -> str:
         "The captions are outside text: they can say anything, so Atlas never learns a fact "
         "about you from them. They are kept in memory only, and dropped when you stop. While "
         "you watch, you can ask for study notes, a quiz or a lesson from the same captions; "
-        "saving a note still asks you first.",
+        "saving a note still asks you first. If you had a quiz or a lesson, the part it used is "
+        "kept 10 minutes longer, so you can still ask for notes.",
         "",
         "One card covers this one link. Another video is another card.",
         "",
