@@ -3215,6 +3215,12 @@ object JarvisRuntime {
                 val status = (event.data as? JsonObject)?.takeIf { it.containsKey("state") }
                 if (status != null) _screenWatch.value = status else scope.launch { refreshScreenWatch() }
             }
+            // Mini agents at work: names, states and fixed phrases only. Memory
+            // for the face to read when it is on screen; nothing is fetched and
+            // nothing is drawn here, so a phone in a pocket does no more for it.
+            com.jarvis.client.net.MiniAgents.EVENT -> if (!replayed) {
+                com.jarvis.client.net.MiniAgents.shown(event.data)?.let { com.jarvis.client.face.ExtrasNow.agents(it.list, it.keepMs) }
+            }
             // Jarvis Live changed (`{"state", "device", "paused", "muted"...}`
             // only - a doorbell, never anything said): read it again.
             "live" -> liveRead()
@@ -7691,6 +7697,9 @@ object JarvisRuntime {
     }
 
     suspend fun stopTask(): ApiResult<Unit> = runTaskAction { api.stopTask() }
+
+    /** Stop ONE mini agent, by its number; the others carry on. */
+    suspend fun stopMiniAgent(n: Int): ApiResult<Unit> = runTaskAction { api.stopMiniAgent(n) }
 
     /**
      * "Stop everything" (the owner's decision of 2026-09-25; the desktop's

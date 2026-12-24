@@ -248,7 +248,8 @@ SECTIONS = (
     ("holidays", "Holidays", "One special look for the day itself, the same on every animal. On unless you turn it off."),
     ("hang", "Hang out on my screen", "The face, or a small helper, keeps you company even when there is no work."),
     ("moves", "Freedom to move", "How much the face moves, and how far it may leave its own spot inside the app."),
-    ("helpers", "Little helpers", "Small flat characters that stand for the agents Atlas is running."),
+    ("helpers", "Mini agents and little helpers",
+     "Mini agents do real work on a job you gave them. Little helpers only keep the face company."),
     ("touches", "Small touches", "Little extras. Turn off any you do not want."),
 )
 
@@ -372,7 +373,15 @@ OPTIONS = (
            "switch", True, (), ("bringing things to me", "pointing things out", "moving things"),
            ("I'll point things out", "I'll leave the screen alone")),
 
-    Option("helpers", "helpers", "How many", "Beside the main face, at the same time.", "choice", "1",
+    Option("agents", "helpers", "Mini agents at work",
+           "While mini agents work on your job, each one stands in front of the face and shows what it is really doing. "
+           "Calm keeps them still.",
+           "choice", "full", (("full", "Lively", ("lively", "on", "full", "moving")),
+                              ("gentle", "Calm", ("calm", "calmer", "gentle", "still", "quiet")),
+                              ("off", "Off", ("off", "none", "hidden"))),
+           ("mini agents at work", "mini agents", "mini agent visuals", "mini agent pictures")),
+    Option("helpers", "helpers", "Little helpers", "Company beside the face while Atlas works. They stand aside for mini agents.",
+           "choice", "1",
            (("0", "None", ("no", "none", "zero")), ("1", "One", ("one", "a", "a single")), ("2", "Two", ("two",)),
             ("3", "Three", ("three",)))),
     Option("helper_kind", "helpers", "Which kind", "", "choice", "mix", _c(HELPERS)),
@@ -957,6 +966,10 @@ def _said(o: Option, value) -> str:
         return "Back to my own skin tone." if value == "own" else f"My skin tone is {_label(o, value).lower()} now."
     if o.id == "movement":
         return "I'll move more gently now." if value == "gentle" else "I'll move fully now."
+    if o.id == "agents":
+        return {"off": "Mini agents are hidden now. They still work when you ask for them.",
+                "gentle": "Mini agents stand still now, and still show what they are doing."}.get(
+                    value, "You'll see mini agents at work in front of me.")
     if o.id == "place":
         return {"none": "Nothing behind me now.", "atlas": "I'll pick the place.", "home": "Home it is."}.get(
             value, f"Off to {_label(o, value).lower()}." if value in ("space", "aurora", "bamboo", "puddles")
@@ -1037,7 +1050,7 @@ def do_trick(move: int = -1) -> tuple:
 
 #: What "remove all the extras" turns off: everything ADDED round the face.
 EXTRAS_OFF = {"orb": False, "item": "none", "place": "none", "follow": False, "holidays": False, "hang": False, "chat_react": False, "roam": "never", "move_ui": False,
-              "helpers": "0", "send_pet": False, "tricks": False, "watch_face": False}
+              "agents": "off", "helpers": "0", "send_pet": False, "tricks": False, "watch_face": False}
 
 
 def reset(plain: bool) -> tuple:
@@ -1175,6 +1188,16 @@ _MOVE = re.compile(r"(?:(?:you\s+can\s+)?|(?:make|let)\s+(?:" + _BEAST + r")\s+)
 _HELPERS = re.compile(r"(?:(?:show|use|have|give\s+me|i\s+want|only)\s+)?(?:only\s+|just\s+)?(?P<n>no|zero|one|two|three|0|1|2|3)\s+(?:little\s+)?helpers?")
 _HELPER_KIND = re.compile(r"(?:make|use|change|turn)\s+(?:(?:the|my|your)\s+)?(?:little\s+)?helpers?\s+(?:(?:to|into|as|be)\s+)?" + _ART + r"(?P<x>.+)"
                           r"|use\s+(?:the\s+)?(?P<y>\w+)\s+(?:as\s+(?:the\s+|a\s+)?)?helpers?")
+#: The mini agents' PICTURES only: "stop the mini agents" is the work itself (jarvis_quick.py).
+_MINI = r"(?:(?:the|my|your|any|all\s+the)\s+)?mini[\s-]*agents?"
+_MINI_PIC = r"(?:\s+(?:at\s+work|visuals?|pictures?|characters?|animations?|(?:on|from)\s+(?:the|my|your)\s+(?:face|screen)))?"
+_AGENTS = re.compile(
+    r"(?P<off>hide\s+" + _MINI + _MINI_PIC + r"|(?:turn|switch)\s+(?:off\s+" + _MINI + _MINI_PIC + r"|" + _MINI + _MINI_PIC + r"\s+off)"
+    r"|(?:don't|do\s+not|stop)\s+show(?:ing)?\s+(?:me\s+)?" + _MINI + _MINI_PIC
+    + r"|i\s+(?:don't|do\s+not)\s+(?:want|like)\s+(?:to\s+see\s+)?" + _MINI + _MINI_PIC + r")"
+    r"|(?P<calm>calm(?:\s+down)?\s+" + _MINI + _MINI_PIC + r"(?:\s+down)?|(?:make|keep)\s+" + _MINI + _MINI_PIC + r"\s+(?:calm(?:er)?|gentler?|still|quieter?|less\s+(?:busy|lively|distracting)|move\s+less))"
+    r"|(?P<on>(?:show(?:\s+me)?|bring\s+back|unhide)\s+" + _MINI + _MINI_PIC + r"|(?:turn|switch)\s+(?:(?:back\s+)?on\s+" + _MINI + _MINI_PIC +
+    r"|" + _MINI + _MINI_PIC + r"\s+(?:back\s+)?on)|(?:make|let)\s+" + _MINI + _MINI_PIC + r"\s+(?:livel(?:y|ier)|move(?:\s+(?:more|again))?))")
 _BDAY = re.compile(r"(?:celebrate|remember\s+to\s+celebrate)\s+my\s+birthday\s+on\s+(?:the\s+)?(?:(?P<d1>\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(?P<m1>[a-z]+)"
                    r"|(?P<m2>[a-z]+)\s+(?:the\s+)?(?P<d2>\d{1,2})(?:st|nd|rd|th)?)")
 _TRICK = re.compile(r"(?:do|show\s+me|perform)\s+(?:a|another|your|one\s+of\s+your)\s+tricks?")
@@ -1556,6 +1579,9 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
     m = _MOVE.fullmatch(s)
     if m:
         return {"movement": "gentle" if m["less"] or m["not"] else "full"}
+    m = _AGENTS.fullmatch(s)
+    if m:
+        return {"agents": "off" if m["off"] else "gentle" if m["calm"] else "full"}
     m = _HELPERS.fullmatch(s)
     if m:
         return {"helpers": {"no": "0", "zero": "0", "one": "1", "two": "2", "three": "3"}.get(m["n"], m["n"])}

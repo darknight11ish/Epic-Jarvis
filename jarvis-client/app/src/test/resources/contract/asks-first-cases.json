@@ -1665,7 +1665,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {
@@ -6730,7 +6766,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {
@@ -11791,7 +11863,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {
@@ -16863,7 +16971,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {
@@ -21937,7 +22081,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {
@@ -27008,7 +27188,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {
@@ -32079,7 +32295,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {
@@ -37148,7 +37400,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {
@@ -42228,7 +42516,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {
@@ -47305,7 +47629,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {
@@ -52381,7 +52741,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {
@@ -57452,7 +57848,43 @@
        },
        "says": "Asks you first, every time",
        "tier": "ask",
-       "title": "Start helpers on one long job",
+       "title": "Start mini agents on one long job",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_start_web",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_start_web",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Start mini agents and search the web",
+       "windows_hello": false
+      },
+      {
+       "action": "helpers_read",
+       "confirmations": 1,
+       "fixed": false,
+       "id": "helpers_read",
+       "note": "There is no switch for this one: going looser is only possible by hand in your PC's settings file (jarvis-framework.toml).",
+       "rule": {
+        "card": [],
+        "now": "ask",
+        "off": {
+         "allow": "file"
+        }
+       },
+       "says": "Asks you first, every time",
+       "tier": "ask",
+       "title": "Read web pages for your mini agents",
        "windows_hello": false
       },
       {

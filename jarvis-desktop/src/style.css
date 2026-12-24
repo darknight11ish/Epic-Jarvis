@@ -4195,6 +4195,29 @@ thead .st-cell {
 .side-answer.stuck {
   color: var(--warn);
 }
+/* One mini agent under its job's row: what it is doing, and its own Stop. */
+.task-agent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  color: var(--text-muted);
+}
+.task-agent.needs_you,
+.task-agent.stuck {
+  color: var(--warn);
+}
+.task-agent-stop {
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-accent);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
 .task-more {
   text-decoration: underline;
   cursor: pointer;

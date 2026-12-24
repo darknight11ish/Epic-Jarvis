@@ -3883,9 +3883,19 @@ pub async fn resume_task(app: AppHandle) -> Result<serde_json::Value, String> {
     post_task_control(&app, "/api/task/resume", serde_json::json!({})).await
 }
 
+/// `agent`: stop only this mini agent, by its number (2026-12-24). Without it,
+/// the running task, as always.
 #[tauri::command]
-pub async fn stop_task(app: AppHandle) -> Result<serde_json::Value, String> {
-    post_task_control(&app, "/api/task/stop", serde_json::json!({})).await
+pub async fn stop_task(app: AppHandle, agent: Option<u32>) -> Result<serde_json::Value, String> {
+    post_task_control(&app, "/api/task/stop", stop_body(agent)).await
+}
+
+/// The body of a Stop: empty for the whole task, `{"agent": n}` for one mini agent.
+fn stop_body(agent: Option<u32>) -> serde_json::Value {
+    match agent {
+        Some(n) => serde_json::json!({ "agent": n }),
+        None => serde_json::json!({}),
+    }
 }
 
 /// "Stop everything" (the owner's decision of 2026-09-25; the hotkey,
@@ -7074,6 +7084,13 @@ mod big_model_tests {
 #[cfg(test)]
 mod capture_tests {
     use super::{server_sentence, validate_bind_address, validate_external_url};
+
+    /// Stopping one mini agent can never turn into stopping the whole task.
+    #[test]
+    fn a_stop_names_the_mini_agent_only_when_one_was_pressed() {
+        assert_eq!(super::stop_body(Some(2)), serde_json::json!({"agent": 2}));
+        assert_eq!(super::stop_body(None), serde_json::json!({}));
+    }
 
     /// The capture routes' refusal wording reaches the person, not raw JSON.
     #[test]

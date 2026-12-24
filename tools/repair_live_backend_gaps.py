@@ -2343,6 +2343,41 @@ HELPERS_NO_RULE = Repair(
 )
 
 
+#: Two questions per job for mini agents (jarvis_helpers.py, 2026-12-24): question one when a
+#: piece uses the web, and question two, the page list. The base carries all four entries at the
+#: end of jarvis_gate.py; a live install predates them. Same shape as the two rows above.
+HELPERS_WEB_RISK = Repair(
+    name="helpers-web-risk",
+    filename="jarvis_gate.py",
+    probes=('"helpers_start_web": ("no", "outbound",', '"helpers_read": ("no", "outbound",'),
+    anchor="_RISK: dict[str, tuple[str, str, str]] = {\n",
+    replace_with=(
+        "_RISK: dict[str, tuple[str, str, str]] = {\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-24): mini agents, two questions per job.\n"
+        '    "helpers_start_web": ("no", "outbound", "starts the mini agents listed on the card and sends the search words printed on it to your chosen web search provider; only those words leave this PC (no memory, email, files or chat), the provider sees them and the internet address of this PC, and that cannot be taken back; a second card lists the web pages before any is read, and each mini agent only reads - nothing is sent, changed, merged or deleted"),\n'
+        '    "helpers_read": ("no", "outbound", "makes this PC fetch each web page listed on the card once, for your mini agents to read; those websites will see the address of this PC and the requests cannot be taken back; nothing of yours goes with them, no link on a page is followed, and the words on the pages are outside text that is never saved"),\n'
+    ),
+    why="without these rows the two mini agent questions are classified as unclassified actions",
+)
+
+HELPERS_WEB_NO_RULE = Repair(
+    name="helpers-web-no-rule",
+    filename="jarvis_gate.py",
+    probes=('"helpers_start_web",  # jarvis_helpers.py: a denial answers that one job',
+            '"helpers_read",  # jarvis_helpers.py: a denial answers that one page list'),
+    anchor="_NO_RULE_FROM_DENIAL = frozenset({\n",
+    replace_with=(
+        "_NO_RULE_FROM_DENIAL = frozenset({\n"
+        "    # tools/repair_live_backend_gaps.py (2026-12-24): a denied mini agent question\n"
+        "    # answers that ONE job, never a standing rule.\n"
+        '    "helpers_start_web",  # jarvis_helpers.py: a denial answers that one job (2026-12-24)\n'
+        '    "helpers_read",  # jarvis_helpers.py: a denial answers that one page list (2026-12-24)\n'
+    ),
+    why="without these entries a denial would offer to remember 'no' as a standing "
+        "rule that stops Atlas ever offering mini agents again",
+)
+
+
 #: Turning a recording into a transcript file (jarvis_transcripts.py, 2026-12-12):
 #: the `my_files` tool's `transcribe` is asked under `recording_transcript_write`.
 #: Three rows, all copied from the published base's end-of-file block; a live
@@ -2928,7 +2963,7 @@ DOCKER_AUTOSTART_NO_RULE = Repair(
 )
 
 
-REPAIRS = {r.name: r for r in (DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
+REPAIRS = {r.name: r for r in (DOCKER_AUTOSTART_RISK, DOCKER_AUTOSTART_NO_RULE, SUGGESTIONS_RISK, SUGGESTIONS_NO_RULE, OLLAMA_UPDATE_RISK, OLLAMA_UPDATE_NO_RULE, MODEL_REMOVE_RISK, MODEL_REMOVE_NO_RULE, SCREEN_HISTORY_RISK, SCREEN_HISTORY_NO_RULE, PAYMENTS_RISK, PAYMENTS_NO_RULE, HELPERS_RISK, HELPERS_NO_RULE, HELPERS_WEB_RISK, HELPERS_WEB_NO_RULE, DEEP_RESEARCH_RISK, OVERNIGHT_RISK, JOB_PAGE_READ_RISK, MODEL_COMPARE_RISK, MODEL_TEST_RISK, SEND_MESSAGE_RISK, SEND_MESSAGE_NO_RULE, SEND_MESSAGE_TOOL_ACTION,
                               VAULT_EMPTY_TRASH_TOOL_ACTION,
                               HOME_SEND_RISK, GATE_ROWS, NOTE_EDIT_RISK, UNDO_RISK,
                               NOTE_DELETE_RISK, NOTE_DELETE_NO_RULE,

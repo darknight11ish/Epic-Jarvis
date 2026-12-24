@@ -685,6 +685,9 @@ class JarvisApi(
 
     suspend fun stopTask(): ApiResult<Unit> = postJson("/api/task/stop", "{}")
 
+    /** The same route, naming ONE mini agent: only that one stops ([MiniAgents.stopBody]). */
+    suspend fun stopMiniAgent(n: Int): ApiResult<Unit> = postJson("/api/task/stop", MiniAgents.stopBody(n))
+
     /**
      * The owner's "yes for this session" on a cloud offer (2026-12-19,
      * `backend/jarvis_cloud_kinds.py`, JARVIS-API "Cloud help by kind"): ONE

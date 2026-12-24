@@ -52140,8 +52140,8 @@ READ_ONLY_INTENTS = frozenset({
     # Deep research by chat (2026-12-12): every search and every page waits on its own approval
     # card inside jarvis_deep_research; the report is kept in memory only - nothing to take back.
     "deep_research",
-    # Helpers by chat (2026-12-19): ONE card inside jarvis_helpers lists every piece before any
-    # helper starts; helpers only read, and the answer is kept in memory only - nothing to take back.
+    # Helpers by chat (2026-12-19): two cards inside jarvis_helpers, every piece and search first,
+    # then every page (2026-12-24); mini agents only read, and the answer is kept in memory only - nothing to take back.
     "helpers",
     # Photo search by chat (2026-12-12): a search of descriptions on this PC, or the owner's own
     # indexing pass over the folder they named; nothing leaves the PC and nothing to take back.
@@ -57615,24 +57615,53 @@ def _run_deep_research(f: dict) -> Result:
 
 
 # Helpers (2026-12-19): Atlas splits one long job into a few pieces, each done by a helper that
-# sees only its own piece and only reads. ONE approval card lists every piece before any starts.
+# sees only its own piece and only reads. Question one lists every piece before any starts;
+# question two lists the web pages before any is read.
 # Strict, whole-sentence phrases; the job is carried to jarvis_helpers as typed.
 _HL_JOB = r"(.{10,600}?)"
+# Mini agents (2026-12-24): the screens' word for the same thing, two questions per job, and one
+# of them by name ("stop Moth", "what's Moth found?") or number.
+_HL_ALL = r"(?:helpers|mini[\s-]*agents)"
 _HL_START = re.compile(
     r"^\W*(?:please\s+)?(?:can\s+you\s+|could\s+you\s+)?(?:"
-    r"(?:use|send|start|get)\s+(?:some\s+|a\s+few\s+|your\s+)?helpers\s*(?::|-|to|for|on)\s*" + _HL_JOB +
-    r"|helpers\s*:\s*" + _HL_JOB +
+    r"(?:use|send|start|get)\s+(?:some\s+|a\s+few\s+|your\s+)?" + _HL_ALL + r"\s*(?::|-|to|for|on)\s*" + _HL_JOB +
+    r"|" + _HL_ALL + r"\s*:\s*" + _HL_JOB +
     r"|split\s+(?:this|the|that|my)?\s*(?:job|work|task)?\s*(?:up\s+)?(?:into|between|across|among)\s+"
-    r"(?:some\s+|a\s+few\s+)?helpers\s*[:,-]\s*" + _HL_JOB +
+    r"(?:some\s+|a\s+few\s+)?" + _HL_ALL + r"\s*[:,-]\s*" + _HL_JOB +
     r")\s*$", re.I | re.S)
 _HL_STATUS = re.compile(
-    r"^\W*(?:how\s+are\s+(?:the\s+|my\s+)?helpers\s+(?:doing|going|getting\s+on|coming\s+along)"
-    r"|are\s+(?:the\s+|my\s+)?helpers\s+(?:done|finished|ready)(?:\s+yet)?"
-    r"|(?:show|give|read)\s+(?:me\s+)?(?:the\s+|my\s+)?helpers'?\s+(?:answer|report|results?)"
-    r"|what\s+did\s+(?:the\s+|my\s+)?helpers\s+find(?:\s+out)?)\s*[?.!]*$", re.I)
+    r"^\W*(?:how\s+are\s+(?:the\s+|my\s+|your\s+)?" + _HL_ALL + r"\s+(?:doing|going|getting\s+on|coming\s+along)"
+    r"|are\s+(?:the\s+|my\s+|your\s+|any\s+(?:of\s+the\s+)?)?" + _HL_ALL + r"\s+(?:done|finished|ready|stuck|working)"
+    r"(?:\s+yet)?"
+    r"|(?:show|give|read)\s+(?:me\s+)?(?:the\s+|my\s+|your\s+)?" + _HL_ALL + r"[\u2019']?\s+(?:answer|report|results?)"
+    r"|what\s+(?:did|have)\s+(?:the\s+|my\s+|your\s+)?" + _HL_ALL + r"\s+(?:find|found)(?:\s+out)?(?:\s+so\s+far)?"
+    r"|what\s+are\s+(?:the\s+|my\s+|your\s+)?" + _HL_ALL + r"\s+doing(?:\s+(?:right\s+)?now)?)\s*[?.!]*$", re.I)
 _HL_STOP = re.compile(
-    r"^\W*(?:please\s+)?(?:stop|cancel|call\s+off)\s+(?:the\s+|my\s+|all\s+(?:the\s+)?)?helpers"
-    r"(?:\s+now)?\s*[.!]*$", re.I)
+    r"^\W*(?:please\s+)?(?:stop|cancel|call\s+off)\s+(?:the\s+|my\s+|your\s+|all\s+(?:the\s+|my\s+|your\s+)?)?"
+    + _HL_ALL + r"(?:\s+now)?\s*[.!]*$", re.I)
+_HL_NUMBER = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5",
+              "first": "1", "second": "2", "third": "3", "fourth": "4", "fifth": "5"}
+_HL_WHO = (r"(?:(?:the\s+)?(?P<nth>first|second|third|fourth|fifth)\s+(?:mini[\s-]*agent|helper)"
+           r"|(?:mini[\s-]*agent|helper)\s+(?:number\s+)?(?P<num>[1-5]|one|two|three|four|five)|(?P<who>[a-z]{2,12}))")
+_HL_ONE_STOP = re.compile(r"^\W*(?:please\s+)?(?:stop|skip|cancel|call\s+off)\s+" + _HL_WHO + r"(?:\s+now)?\s*[.!]*$", re.I)
+_HL_ONE = re.compile(
+    r"^\W*(?:(?:what(?:[\u2019']s|\s+is|\s+has)|how(?:[\u2019']s|\s+is)|is)\s+" + _HL_WHO +
+    r"\s+(?:doing|found(?:\s+out)?|up\s+to|getting\s+on|coming\s+along|stuck|done|finished|working)"
+    r"(?:\s+(?:so\s+far|yet|right\s+now|now))?"
+    r"|what\s+did\s+" + _HL_WHO.replace("<nth>", "<nth2>").replace("<num>", "<num2>").replace("<who>", "<who2>") +
+    r"\s+find(?:\s+out)?"
+    r"|(?:show|read|give)\s+(?:me\s+)?" +
+    _HL_WHO.replace("<nth>", "<nth3>").replace("<num>", "<num3>").replace("<who>", "<who3>") +
+    r"[\u2019']s\s+report)\s*[?.!]*$", re.I)
+
+
+def _helper_named(m) -> str:
+    """The one mini agent a phrase names, when the last job really had it, else ""."""
+    said = next((v for k, v in m.groupdict().items() if v), "").lower()
+    import sys
+    HL = sys.modules.get("jarvis_helpers")               # never loaded: no job, so no names
+    said = _HL_NUMBER.get(said, said)
+    return said if HL is not None and HL.find(said) else ""
 
 
 def _helpers_phrase(text) -> Optional[Intent]:
@@ -57644,6 +57673,11 @@ def _helpers_phrase(text) -> Optional[Intent]:
             return Intent("helpers", {"do": "stop"})
         if _HL_STATUS.match(head):
             return Intent("helpers", {"do": "show"})
+        for do, rx in (("stop_one", _HL_ONE_STOP), ("one", _HL_ONE)):
+            m = rx.match(head)
+            who = _helper_named(m) if m else ""
+            if who:
+                return Intent("helpers", {"do": do, "who": who})
         m = _HL_START.match(head)
         if m:
             job = next((g for g in m.groups() if g), "").strip()
@@ -57655,19 +57689,24 @@ def _helpers_phrase(text) -> Optional[Intent]:
 
 
 def _run_helpers(f: dict) -> Result:
-    """Start helpers on a job (one approval card first), show how they stand, or stop them."""
+    """Start mini agents on a job (question one first), show how they stand, or stop all or one."""
     try:
         import jarvis_helpers as HL
     except Exception:                                        # noqa: BLE001 - older PC
-        return Result("Helpers are not on this backend yet, so nothing was started.", "helpers",
+        return Result("Mini agents are not on this backend yet, so nothing was started.", "helpers",
                       private=True)
     f = f or {}
     if f.get("do") == "stop":
         return Result(HL.chat_stop(), "helpers", private=True)
+    if f.get("do") == "stop_one":
+        return Result(HL.stop_one(f.get("who"))[1], "helpers", private=True)
+    if f.get("do") == "one":
+        said, web = HL.chat_one(f.get("who"))
+        return Result(said, "helpers", private=True, read=["read_web_page"] if web else [])
     if f.get("do") == "show":
         said = HL.chat_status()
         return Result(said, "helpers", private=True,
-                      read=["read_web_page"] if said.startswith("Helpers' answer:") and HL.last_read_web()
+                      read=["read_web_page"] if said.startswith("Mini agents' answer:") and HL.last_read_web()
                       else [])
     return Result(HL.chat_start(f.get("job")), "helpers", private=True)
 
