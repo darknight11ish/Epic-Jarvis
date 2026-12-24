@@ -545,7 +545,7 @@ SUBSYSTEMS = (
                    "talks to the backend, the HUD page - cards, Brain, History and "
                    "the animal faces - it shows, and the phone's road to asking for "
                    "the same update that shell installs.",
-        "modules": ("jarvis_update", "jarvis_animal", "jarvis_face_extras", "jarvis_sky",
+        "modules": ("jarvis_update", "jarvis_animal", "jarvis_face_extras", "jarvis_face_ask", "jarvis_sky",
                     "jarvis_sky_places"),
         "paths": ("jarvis-desktop/*", "backend/static/*", "backend/jarvis_hud.html",
                   "tokens/*"),

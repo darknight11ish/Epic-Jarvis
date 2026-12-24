@@ -456,6 +456,8 @@ class JarvisApi(
         header(SURFACE_HEADER, SURFACE_VALUE)
         val device = DeviceFacts.headerValue()
         if (device.isNotEmpty()) header(DEVICE_HEADER, device)
+        val face = DeviceFacts.face
+        if (face.isNotEmpty()) header(FACE_HEADER, face)
         header("Accept", "application/json")
     }
 
@@ -5707,6 +5709,9 @@ class JarvisApi(
          * until [DeviceFacts.initialise] has run.
          */
         const val DEVICE_HEADER = "X-Jarvis-Device"
+
+        /** `X-Jarvis-Face` (2026-12-24): this phone's own face settings, [DeviceFacts.face]. */
+        const val FACE_HEADER = "X-Jarvis-Face"
 
         /** JSON-quotes and escapes, so a message body cannot break out of its field. */
         fun quote(s: String): String = JarvisJson.encodeToString(String.serializer(), s)

@@ -486,7 +486,7 @@ on a desk, not a busy mascot. What they do, and the limits they keep to:
   swings far round. Each animal has its own timing, so side by side they do
   not blink or glance together.
 - **Weight and sway.** The body settles into a new lean every few seconds
-  and holds it - at most about 1.5 degrees (the otter's water rocks it up
+  and holds it - at most about 1.5 degrees on its own (the otter's water rocks it up
   to about 3). The panda's tail swishes and
   the swing runs out along it to the tip; its ears swing a little behind
   the head when it turns.
@@ -884,6 +884,46 @@ until the next end into a fifth number of the array the face already passes
 (`-1`: no track, listen to the level; `LipSync.NO_PHRASE_END`: a track with
 none left).
 
+#### Alive at rest: the whole body, not only the eyes (the owner, 2026-12-24)
+
+The owner asked for "a lot more fluidity ... more dynamic and living rather
+than just static without it being overwhelming or flashy": the axolotl "hardly
+moves the rest of its body at all". Every animal shared the same small resting
+movement, sized so the eyes read as the only part alive. Each pose now adds a
+layer of its own, `live()` (critter-pose.js and one per animal, critter-council.js
+for the fifteen characters), on top of everything described above:
+
+- **Breath runs through the body.** Chest first, then shoulders, paws and head,
+  each a third of a second behind the part that carries it.
+- **Weight settles.** A slow, uneven shift from side to side (`settleAt`: over in
+  two or three seconds, never still for long, never the same twice), the head
+  staying level over it.
+- **Loose things trail.** Tails, gills, ears, fins, wings and orbs follow the
+  body late and swing a little past.
+- **Each in its own way.** The axolotl hangs in the water with its gills
+  rippling one behind another and a wave running down its tail; the otter rides
+  the swell; the penguin rocks from foot to foot; the robot drifts where it
+  hovers.
+
+With it the lean above is no longer the whole of it: on Full, a body leans up
+to 2 to 5 degrees at its furthest while it settles, slowly (Gentle: 1.5 to 3).
+That passes the 1.5 degrees chosen on 2026-09-28; the owner saw it on a before and after page and asked for both sizes.
+
+**Movement: Full or Gentle.** A choice in the Face studio (`movement` in
+`jarvis_face_extras.OPTIONS`, section "Freedom to move"), Full to begin with.
+It is one number, `life`: 1 on Full, 0.5 on Gentle, eased over like the other
+weights, and it scales this layer alone. Waiting on you, something wrong,
+asleep, dozing, calm motion, a serious moment and "Keep the animal still" have
+none of it on either size, so they draw exactly what they drew before. A focus
+session halves it. It costs no shader work: the shaders are the same, and only
+the numbers they are given move more.
+
+Checked: every pose, in both languages, against one fixture
+(`tools/gen_critters.py`, `life_cases`); no part changes speed suddenly at 240
+frames a second; Gentle is 40 to 65 percent of Full on every animal; the quiet
+states are identical to the old ones on all 24 faces. **Not tried on a real
+phone.**
+
 ##### What a host passes (the input API)
 
 Everything goes in the pose's last argument, `opts` (desktop:
@@ -899,6 +939,7 @@ into the clock it happened at itself.
 |---|---|---|
 | `nods`, `focus_buddy`, `acks`, `petting`, `cute_moments` (phone: `nods`, `focusBuddy`, `acks`, `petting`, `cute`) | weight, default 1 | the owner's switches, by their ids in `jarvis_animal.SWITCHES`. Pass the switch eased (1 on, 0 off). |
 | `variety` | weight, default 0 | the variants of listening and thinking and the arrival reactions. Not an owner option (the owner decided variety for every face): **hosts pass 1**. It is an input only so that a host that passes nothing draws exactly what it drew before. |
+| `life` | weight, default 1 | (2026-12-24) how much of "Alive at rest" there is: 1 on Full, 0.5 on Gentle. The pose itself takes it to 0 for calm, serious, still and the quiet states. |
 | `heard`, `heardN` | moment + count | the latest pause in the owner's talking, and how many there have been (`heardN` -1 or left out: none). Worked out from the microphone level the host already has, with `CritterPose.pauseStep` (below). Listening only. |
 | `phraseEnd`, `phraseN` | moment + count | the latest end of one of Jarvis's phrases, and how many. **Passing `phraseN` (0 or more) switches the talking gestures over** from their own random timing to the phrase ends: with `phraseN` 0 and no phrase ended yet, no gesture. From `pauseStep` on Jarvis's voice level, or from the lip-sync track's phrase ends (Kokoro knows where each sentence and comma is). Start passing it only while none of the animal's own gestures is playing (`gesturing(t)`, below), so none is cut off half way, and only while the "nods" switch is on; stop at the end of the answer. |
 | `phraseDue` (with `phraseN`) | seconds, signed | (2026-09-29) the next phrase end still to come, in seconds from now (negative once past), when the host has read the whole clip: it takes the place of `phraseEnd`, and the gesture LANDS on it instead of starting at it. See "The 2026-09-29 motion pass". Helper: `CritterPose.aheadStep(rec, dt, next)`. |

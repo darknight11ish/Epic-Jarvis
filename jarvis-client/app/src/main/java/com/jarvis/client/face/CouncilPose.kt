@@ -15,20 +15,27 @@ import com.jarvis.client.face.CritterPose.LEAN
 import com.jarvis.client.face.CritterPose.LOOK_X
 import com.jarvis.client.face.CritterPose.LOOK_Y
 import com.jarvis.client.face.CritterPose.ORB_GLOW
+import com.jarvis.client.face.CritterPose.N_BREATH
+import com.jarvis.client.face.CritterPose.N_LIFE
 import com.jarvis.client.face.CritterPose.SPEAK
 import com.jarvis.client.face.CritterPose.Look
 import com.jarvis.client.face.CritterPose.Opts
 import com.jarvis.client.face.CritterPose.apply
+import com.jarvis.client.face.CritterPose.breathWave
 import com.jarvis.client.face.CritterPose.bump
 import com.jarvis.client.face.CritterPose.clamp
 import com.jarvis.client.face.CritterPose.ease
 import com.jarvis.client.face.CritterPose.fullTurn
+import com.jarvis.client.face.CritterPose.headLook
 import com.jarvis.client.face.CritterPose.invRow
+import com.jarvis.client.face.CritterPose.lifeOf
 import com.jarvis.client.face.CritterPose.mul
+import com.jarvis.client.face.CritterPose.noise
 import com.jarvis.client.face.CritterPose.phaseOf
 import com.jarvis.client.face.CritterPose.rx
 import com.jarvis.client.face.CritterPose.ry
 import com.jarvis.client.face.CritterPose.rz
+import com.jarvis.client.face.CritterPose.settleAt
 import com.jarvis.client.face.CritterPose.smooth
 import com.jarvis.client.face.CritterPose.wave
 import kotlin.math.PI
@@ -115,6 +122,14 @@ abstract class CouncilPose internal constructor(
     private val wave: Int,
     /** How long each of its three moves lasts, in seconds; the first two are also its rare longer moments. */
     val lens: FloatArray,
+    /** "Alive at rest": how much it sways, turns after its head, drifts (the ones that float), and each hand moves (0: it holds something fixed to the body). */
+    private val live: FloatArray,
+    /** What it holds, it holds in both hands: they move as one. */
+    private val both: Boolean = false,
+    /** The orb is over its left hand, not its right. */
+    private val orbL: Boolean = false,
+    /** Arms hung straight are let bend a little with it, or the elbow would snap at the end of its reach. */
+    private val hang: Float = 0f,
 ) {
     private val cute = floatArrayOf(lens[0], lens[1])
     private val half = CritterPose.HalfLives(
@@ -184,6 +199,41 @@ abstract class CouncilPose internal constructor(
         p[LOOK_X] = p[LOOK_X] * (1f - 0.8f * mw * (1f - pw)) + p[S_LOOK_X] * (1f - pw)
         p[LOOK_Y] = p[LOOK_Y] * (1f - 0.8f * mw * (1f - pw)) + (p[S_LOOK_Y] - r[6]) * (1f - pw)
         p[GLOW] += 0.8f * (p[ORB_GLOW] - r[8])
+        // Alive at rest (CritterPose): standing, not posed. The weight moves from foot
+        // to foot with the head level over it, the body turns a little way after the
+        // head, the chest lifts, and a free hand rides the breath.
+        val a = lifeOf(state, o)
+        if (a > 0f) {
+            val at = live[0]
+            val s = settleAt(t, N_LIFE)
+            val sH = settleAt(t - 0.45f, N_LIFE)
+            val f = settleAt(t, N_LIFE + 1)
+            val fH = settleAt(t - 0.45f, N_LIFE + 1)
+            val b = breathWave(t, 256f, N_BREATH)
+            val late = breathWave(t - 0.35f, 256f, N_BREATH)
+            val h = a * (1f - mw)
+            p[BODY_ROLL] += a * at * 0.030f * s; p[HEAD_ROLL] += a * at * (0.045f * noise(t, N_LIFE + 11, 8f) - 0.034f * sH); p[HEAD_YAW] += a * 0.04f * noise(t, N_LIFE + 13, 4f)
+            p[LEAN] += a * at * 0.020f * f; p[HEAD_PITCH] += a * (0.028f * fH + 0.020f * late)
+            p[YAW] += a * live[1] * (0.18f * headLook(state, t - 0.5f, o) + 0.09f * noise(t, N_LIFE + 2, 8f))
+            p[PY] += a * 0.005f * b
+            if (live[2] > 0f) {
+                p[PY] += a * live[2] * 0.016f * breathWave(t, 128f, N_LIFE + 3); p[PX] += a * live[2] * 0.024f * settleAt(t, N_LIFE + 4); p[BODY_ROLL] += a * live[2] * 0.020f * settleAt(t - 0.5f, N_LIFE + 4)
+            }
+            // (What it holds in both hands goes with both of them; the orb goes with the hand under it.)
+            // (One seed for both hands when they hold one thing.)
+            val l = N_LIFE + 5
+            val r = if (both) l else N_LIFE + 8
+            val dl = floatArrayOf(0.018f * noise(t - 0.2f, l, 4f), 0.016f * late + 0.030f * noise(t - 0.2f, l + 1, 4f), 0.022f * noise(t - 0.2f, l + 2, 4f))
+            val dr = floatArrayOf(0.018f * noise(t - 0.2f, r, 4f), 0.016f * late + 0.030f * noise(t - 0.2f, r + 1, 4f), 0.022f * noise(t - 0.2f, r + 2, 4f))
+            val kl = h * live[3]
+            val kr = h * live[4]
+            val w = if (both) 0f else 0.014f * late
+            p[HAND_LX] += kl * (dl[0] - w); p[HAND_LY] += kl * (dl[1] + hang); p[HAND_LZ] += kl * dl[2]
+            p[HAND_RX] += kr * (dr[0] + w); p[HAND_RY] += kr * (dr[1] + hang); p[HAND_RZ] += kr * dr[2]
+            val n = if (orbL) dl else dr
+            val ko = if (orbL) kl else kr
+            p[OX] += ko * n[0]; p[OY] += ko * n[1]; p[OZ] += ko * n[2]
+        }
         // Goodbye: a small wave with a free hand, or a nod when both are busy.
         if (o.goodbye > 0f) {
             val wv = CritterPose.switchE(o, state) * (if (CritterPose.awake(state)) 1f else 0f) * bump(clamp(o.goodbye / 0.6f, 0f, 1f))
@@ -473,6 +523,7 @@ internal object Council {
 object StewardPose : CouncilPose(
     off = 257f, sh = floatArrayOf(0.205f, 1.08f, 0f), arm = floatArrayOf(0.255f, 0.245f), neck = 1.165f, hands = 1.2f,
     orbR = 0.054f, turn = floatArrayOf(0f, TAU, 0f, 0f), chance = 0.45f, wave = 1, lens = floatArrayOf(4.6f, 3.2f, 3.4f),
+    live = floatArrayOf(0.8f, 0.9f, 0f, 0.8f, 0.8f),
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -529,6 +580,7 @@ object StewardPose : CouncilPose(
 object ArchivistPose : CouncilPose(
     off = 389f, sh = floatArrayOf(0.185f, 1.075f, 0f), arm = floatArrayOf(0.225f, 0.225f), neck = 1.195f, hands = 1.15f,
     orbR = 0.054f, turn = floatArrayOf(0f, 0f, 0f, 0f), chance = 0.45f, wave = 0, lens = floatArrayOf(5.2f, 3.6f, 3.4f),
+    live = floatArrayOf(0.9f, 0.9f, 0f, 0f, 0f),
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -574,6 +626,7 @@ object ArchivistPose : CouncilPose(
 object NavigatorPose : CouncilPose(
     off = 577f, sh = floatArrayOf(0.195f, 1.06f, 0f), arm = floatArrayOf(0.255f, 0.245f), neck = 1.165f, hands = 1.25f,
     orbR = 0.054f, turn = floatArrayOf(0f, TAU, TAU, 0f), chance = 0.45f, wave = 1, lens = floatArrayOf(6f, 4.2f, 3.4f),
+    live = floatArrayOf(1f, 1f, 0f, 1.1f, 1f),
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -617,6 +670,7 @@ object NavigatorPose : CouncilPose(
 object OraclePose : CouncilPose(
     off = 811f, sh = floatArrayOf(0.330f, 1.05f, 0f), arm = floatArrayOf(0.255f, 0.245f), neck = 1.150f, hands = 1.95f,
     orbR = 0.054f, turn = floatArrayOf(TAU, TAU, 0f, 0f), chance = 0.45f, wave = 1, lens = floatArrayOf(6f, 4.6f, 2.8f),
+    live = floatArrayOf(0.7f, 0.6f, 0f, 0.8f, 0.8f), hang = 0.05f,
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -657,6 +711,7 @@ object OraclePose : CouncilPose(
 object PrismPose : CouncilPose(
     off = 1033f, sh = floatArrayOf(0.235f, 1.09f, 0f), arm = floatArrayOf(0.250f, 0.270f), neck = 1.170f, hands = 1f,
     orbR = 0.054f, turn = floatArrayOf(0f, TAU / 11f, 0f, 0f), chance = 0.45f, wave = 1, lens = floatArrayOf(5.4f, 4f, 3.4f),
+    live = floatArrayOf(0.8f, 1.4f, 1f, 1.5f, 1.5f),
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -697,6 +752,7 @@ object PrismPose : CouncilPose(
 object KnightPose : CouncilPose(
     off = 1633f, sh = floatArrayOf(0.265f, 1.06f, -0.01f), arm = floatArrayOf(0.260f, 0.250f), neck = 1.180f, hands = 1.3f,
     orbR = 0.054f, turn = floatArrayOf(0f, 0f, 0f, 0f), chance = 0.45f, wave = 0, lens = floatArrayOf(4.4f, 3.4f, 4.6f),
+    live = floatArrayOf(0.6f, 0.6f, 0f, 0.5f, 0.5f), both = true,
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -739,6 +795,7 @@ object KnightPose : CouncilPose(
 object BreakwaterPose : CouncilPose(
     off = 1501f, sh = floatArrayOf(0.300f, 1.150f, 0f), arm = floatArrayOf(0.275f, 0.265f), neck = 1.245f, hands = 1.34f,
     orbR = 0.054f, turn = floatArrayOf(0f, 0f, 0f, 0f), chance = 0.45f, wave = 1, lens = floatArrayOf(4.6f, 3.4f, 3.6f),
+    live = floatArrayOf(1f, 0.9f, 0f, 1f, 1f),
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -795,6 +852,7 @@ object BreakwaterPose : CouncilPose(
 object KeystonePose : CouncilPose(
     off = 1753f, sh = floatArrayOf(0.270f, 1.140f, 0f), arm = floatArrayOf(0.270f, 0.265f), neck = 1.245f, hands = 1.3f,
     orbR = 0.054f, turn = floatArrayOf(TAU, 0f, 0f, 0f), chance = 0.45f, wave = 1, lens = floatArrayOf(4.8f, 4.2f, 3.4f),
+    live = floatArrayOf(0.9f, 0.8f, 0f, 1f, 1f),
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -848,6 +906,7 @@ object KeystonePose : CouncilPose(
 object DiverPose : CouncilPose(
     off = 1999f, sh = floatArrayOf(0.235f, 1.04f, 0f), arm = floatArrayOf(0.265f, 0.255f), neck = 1.170f, hands = 1.45f,
     orbR = 0.042f, turn = floatArrayOf(0f, 1f, 0f, 0f), chance = 0.45f, wave = -1, lens = floatArrayOf(4.4f, 3.2f, 3.4f),
+    live = floatArrayOf(1.2f, 1f, 1f, 1.4f, 1.1f),
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -895,6 +954,7 @@ object DiverPose : CouncilPose(
 object WhizPose : CouncilPose(
     off = 2569f, sh = floatArrayOf(0.175f, 1.05f, 0f), arm = floatArrayOf(0.235f, 0.230f), neck = 1.170f, hands = 1.2f,
     orbR = 0.044f, turn = floatArrayOf(0f, 0f, 0f, 0f), chance = 0.7f, wave = 0, lens = floatArrayOf(5f, 3.2f, 3f),
+    live = floatArrayOf(1.2f, 1.3f, 0f, 0.8f, 0.8f), both = true,
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -943,6 +1003,7 @@ object WhizPose : CouncilPose(
 object MoonHeraldPose : CouncilPose(
     off = 2503f, sh = floatArrayOf(0.165f, 1.08f, 0f), arm = floatArrayOf(0.240f, 0.235f), neck = 1.180f, hands = 1.1f,
     orbR = 0.040f, turn = floatArrayOf(1f, TAU, 0f, 0f), chance = 0.45f, wave = 1, lens = floatArrayOf(6.4f, 4.4f, 3.6f),
+    live = floatArrayOf(0.8f, 1.2f, 1f, 0.8f, 0.8f), both = true,
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -992,6 +1053,7 @@ object MoonHeraldPose : CouncilPose(
 object RainmakerPose : CouncilPose(
     off = 2741f, sh = floatArrayOf(0.150f, 1.04f, 0f), arm = floatArrayOf(0.230f, 0.225f), neck = 1.060f, hands = 1.15f,
     orbR = 0.054f, turn = floatArrayOf(0f, 0f, 0f, 0f), chance = 0.7f, wave = -1, lens = floatArrayOf(5f, 4f, 3.4f),
+    live = floatArrayOf(1.2f, 1.2f, 0f, 1.3f, 0.8f), orbL = true,
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -1044,6 +1106,7 @@ object RainmakerPose : CouncilPose(
 object HeadlinerPose : CouncilPose(
     off = 2917f, sh = floatArrayOf(0.195f, 1.065f, 0f), arm = floatArrayOf(0.255f, 0.250f), neck = 1.165f, hands = 1.2f,
     orbR = 0.054f, turn = floatArrayOf(0f, 0f, 0f, 0f), chance = 0.7f, wave = -1, lens = floatArrayOf(5.2f, 3.4f, 3f),
+    live = floatArrayOf(1.3f, 1.2f, 0f, 0f, 0f),
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -1090,6 +1153,7 @@ object HeadlinerPose : CouncilPose(
 object OlympianPose : CouncilPose(
     off = 3203f, sh = floatArrayOf(0.240f, 1.080f, 0f), arm = floatArrayOf(0.270f, 0.260f), neck = 1.190f, hands = 1.28f,
     orbR = 0.046f, turn = floatArrayOf(0f, 0f, 0f, 0f), chance = 0.45f, wave = -1, lens = floatArrayOf(4.8f, 3.4f, 4f),
+    live = floatArrayOf(0.8f, 0.8f, 0f, 1.1f, 0.3f),
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)
@@ -1140,6 +1204,7 @@ object OlympianPose : CouncilPose(
 object VanguardPose : CouncilPose(
     off = 3649f, sh = floatArrayOf(0.215f, 1.080f, 0f), arm = floatArrayOf(0.255f, 0.250f), neck = 1.190f, hands = 1.15f,
     orbR = 0.054f, turn = floatArrayOf(0f, TAU / 3f, 0f, 0f), chance = 0.45f, wave = 1, lens = floatArrayOf(4.8f, 5f, 3.6f),
+    live = floatArrayOf(0.9f, 0.5f, 0.4f, 0.6f, 0.6f),
 ) {
     override fun stand(p: FloatArray, st: FaceState, t: Float, o: Float, sw: Float, still: Float, q: FloatArray) {
         fun S(k: Float, ph: Float = 0f) = sw * wave(t, k, ph)

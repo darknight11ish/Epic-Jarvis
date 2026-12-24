@@ -33,7 +33,7 @@ object FaceStudio {
         Tab("place", "Place", pictures = "place", also = listOf("place_moves"), say = "\"Change the background to the beach\", \"go to your home\", \"remove the background\"."),
         Tab("choose", "Let Atlas choose", listOf("choose"), say = "\"You choose the outfit\", \"you choose the background\", \"why are you wearing that?\"."),
         Tab("holidays", "Holidays", listOf("holidays"), say = "\"Turn off the Halloween look\", \"turn off holiday looks\"."),
-        Tab("moving", "Moving about", listOf("hang", "moves"), say = "\"Hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\"."),
+        Tab("moving", "Moving about", listOf("moves", "hang"), say = "\"Move more gently\", \"move more\", \"hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\"."),
         Tab("extras", "Little extras", listOf("helpers", "touches"), say = "\"Show two helpers\", \"do a trick\", \"turn off all the extras\"."),
     )
 

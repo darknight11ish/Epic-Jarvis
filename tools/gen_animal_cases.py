@@ -82,6 +82,7 @@ def render() -> str:
            "device_changes": SHARED,
            "device_said": {k: w for k, w in AN.DEVICE_SAID.items() if k != AN.ULTRA},
            "steps": steps, "look_changes": list(AN.LOOK_CHANGES),
+           "phone_changes": list(AN.PHONE_CHANGES),
            "speeds": [[sp, w] for sp, w in AN.SPEEDS],
            "sizes": {app: {"ladder": [[i, w] for i, w in sizes], "default": default}
                      for app, (sizes, default) in ladders.items()},

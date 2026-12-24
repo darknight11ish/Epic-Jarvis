@@ -62,6 +62,26 @@ const JARVIS_SURFACE: &str = "desktop";
 /// Adds the surface header to a header map. Separated from [`jarvis_headers`]
 /// so a test can prove the header is really inserted without an `AppHandle`
 /// (the rest of that function needs the app's saved address and token).
+/// This computer's own face settings (face-tuning.js `faceFacts`), sent with a
+/// chat question only, so "how sharp is the face?" has a true answer. The PC
+/// reads it with a fixed vocabulary (jarvis_surface.py `from_face_value`).
+const JARVIS_FACE_HEADER: &str = "X-Jarvis-Face";
+
+/// The header value, or nothing for a line that is not the page's own shape:
+/// short, and only lower-case letters, digits and `=;._`.
+fn face_facts_header(line: &str) -> Option<reqwest::header::HeaderValue> {
+    let ok = !line.is_empty()
+        && line.len() <= 120
+        && line.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'=' | b';' | b'.' | b'_')
+        });
+    if ok {
+        reqwest::header::HeaderValue::from_str(line).ok()
+    } else {
+        None
+    }
+}
+
 fn insert_surface_header(headers: &mut reqwest::header::HeaderMap) {
     headers.insert(
         JARVIS_SURFACE_HEADER,
@@ -2470,11 +2490,15 @@ pub async fn stream_chat(
     think: Option<bool>,
     project: Option<String>,
     attachment: Option<ChatAttachment>,
+    face_facts: Option<String>,
     on_event: Channel<String>,
 ) -> Result<(), String> {
     let cancel = app.state::<ChatState>().begin();
     let base = jarvis_base(&app);
-    let headers = jarvis_headers(&app)?;
+    let mut headers = jarvis_headers(&app)?;
+    if let Some(value) = face_facts.as_deref().and_then(face_facts_header) {
+        headers.insert(JARVIS_FACE_HEADER, value);
+    }
     let temporary = temporary == Some(true);
     let private = private == Some(true);
     let cloud_yes = cloud_yes == Some(true);
@@ -8469,6 +8493,21 @@ mod turn_tests {
                 "{odd}: {line}"
             );
         }
+    }
+
+    /// "How sharp is the face?" needs this computer's own settings; anything
+    /// that is not that short line is left out rather than sent.
+    #[test]
+    fn only_the_face_settings_line_becomes_a_header() {
+        let line = "q=high;f=120;s=0.75;a=0;z=medium";
+        assert_eq!(
+            super::face_facts_header(line).unwrap().to_str().unwrap(),
+            line
+        );
+        for bad in ["", "Q=High", "q=high\r\nx: y", "q=high f=1"] {
+            assert!(super::face_facts_header(bad).is_none(), "{bad:?}");
+        }
+        assert!(super::face_facts_header(&"a".repeat(121)).is_none());
     }
 
     /// Temporary chat and "Used in this answer" (2026-09-25): the two marks

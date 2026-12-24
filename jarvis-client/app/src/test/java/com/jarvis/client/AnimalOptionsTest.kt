@@ -167,6 +167,9 @@ class AnimalOptionsTest {
         assertEquals("medium", AnimalOptions.offLadder("hidden", "bigger")?.size)
         assertEquals("extra_large", AnimalOptions.offLadder("full_screen", "smaller")?.size)
         assertNull(AnimalOptions.offLadder("large", "bigger"))
+        assertEquals("large", AnimalOptions.offLadder("hidden", "size:large")?.size)
+        assertEquals("medium", AnimalOptions.offLadder("full_screen", "size:small")?.size)
+        assertNull(AnimalOptions.offLadder("large", "size:medium"))
         assertEquals("smaller", AnimalOptions.fromRoute("""{"face_tuning":"smaller"}"""))
     }
 
@@ -179,10 +182,10 @@ class AnimalOptionsTest {
         assertNull(AnimalOptions.fromRoute("""{"lane":"x"}"""))
         assertNull(AnimalOptions.fromRoute(null))
         assertNull(AnimalOptions.fromRoute("not json"))
-        // Every answer the PC can give for one is on one of the two lists
+        // Every answer the PC can give for one is on one of the three lists
         // (the face's size and speed joined device_said on 2026-12-12).
         for (k in doc.getValue("device_said").jsonObject.keys) {
-            assertTrue(k, k in AnimalOptions.DEVICE_CHANGES || k in AnimalOptions.LOOK_CHANGES)
+            assertTrue(k, k in AnimalOptions.DEVICE_CHANGES || k in AnimalOptions.LOOK_CHANGES || k in AnimalOptions.PHONE_CHANGES)
         }
     }
 
@@ -217,5 +220,28 @@ class AnimalOptionsTest {
         assertNull(AnimalOptions.decode("not json"))
         // A damaged value is that switch's default, never a guess.
         assertEquals(AnimalOptions.DEFAULTS, AnimalOptions.decode("""{"still":"yes"}""")!!.values)
+    }
+
+    /** What only this phone's face has (jarvis_animal.PHONE_CHANGES), by asking. */
+    @Test
+    fun `battery saver, glow, hidden and full screen step by asking, and say when nothing changed`() {
+        val now = AnimalOptions.PhoneFace(saver = false, glow = 1f, size = "large")
+        assertEquals(now.copy(saver = true) to "", AnimalOptions.stepPhone(now, "battery_saver:on"))
+        assertEquals(now.copy(glow = 0.75f) to "", AnimalOptions.stepPhone(now, "glow:less"))
+        assertEquals(now.copy(size = "hidden") to "", AnimalOptions.stepPhone(now, "size:hidden"))
+        assertEquals(now.copy(size = "full_screen") to "", AnimalOptions.stepPhone(now, "size:full"))
+        var dim = now
+        repeat(9) { dim = AnimalOptions.stepPhone(dim, "glow:less").first }
+        assertEquals("never darker than the slider goes", 0.25f, dim.glow, 0f)
+        for ((at, change) in listOf(now to "battery_saver:off", now to "glow:more", dim to "glow:less")) {
+            val (same, line) = AnimalOptions.stepPhone(at, change)
+            assertEquals(at, same)
+            assertTrue(line, "already" in line && "{device}" in line)
+        }
+        assertEquals(doc.getValue("phone_changes").jsonArray.map { it.jsonPrimitive.content }, AnimalOptions.PHONE_CHANGES)
+        for (c in AnimalOptions.PHONE_CHANGES) {
+            assertEquals(c, AnimalOptions.fromRoute("""{"face_tuning":"$c"}"""))
+            assertFalse("$c is the phone's alone", c in AnimalOptions.DEVICE_CHANGES || c in AnimalOptions.LOOK_CHANGES)
+        }
     }
 }

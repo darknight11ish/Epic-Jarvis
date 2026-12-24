@@ -2760,6 +2760,19 @@ class MainActivity : FragmentActivity() {
                 chat.consumeFaceTuningChange()
                 return@LaunchedEffect
             }
+            // What only this phone's face has: battery saver, glow, hidden, full screen.
+            if (change in com.jarvis.client.net.AnimalOptions.PHONE_CHANGES) {
+                val was = com.jarvis.client.net.AnimalOptions.PhoneFace(
+                    appearance.faceTuning.value.batterySaver, appearance.look.value.glow, appearance.faceSize.value.id,
+                )
+                val (now, line) = com.jarvis.client.net.AnimalOptions.stepPhone(was, change)
+                if (now.saver != was.saver) appearance.setFaceTuning(appearance.faceTuning.value.copy(batterySaver = now.saver))
+                if (now.glow != was.glow) appearance.setLook(appearance.look.value.copy(glow = now.glow))
+                if (now.size != was.size) appearance.setFaceSize(com.jarvis.client.data.FaceSize.byId(now.size))
+                if (line.isNotBlank()) JarvisRuntime.setNotice(line.replace("{device}", "this phone"))
+                chat.consumeFaceTuningChange()
+                return@LaunchedEffect
+            }
             val step = com.jarvis.client.net.AnimalOptions.step(appearance.faceTuning.value, change)
             if (step.changed) {
                 appearance.setFaceTuning(step.tuning)

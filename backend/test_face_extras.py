@@ -96,6 +96,8 @@ SAID = {
     "change the background on the face model of the monkey to space": ("place", "space"),
     "remove the background": ("place", "none"), "stay in your corner": ("hang_where", "corner"),
     "stay in the top left corner": ("hang_corner", "tl"), "roam freely": ("roam", "often"), "stay put": ("roam", "never"),
+    "move more gently": ("movement", "gentle"), "make the axolotl move less": ("movement", "gentle"),
+    "don't move so much": ("movement", "gentle"), "set your movement to gentle": ("movement", "gentle"),
     "show two helpers": ("helpers", "2"), "no helpers": ("helpers", "0"), "make the helpers foxes": ("helper_kind", "fox"),
     "no more christmas decorations": ("hol_christmas", False), "turn off the halloween theme": ("hol_halloween", False),
     "turn off holiday themes": ("holidays", False), "you choose the background": ("place", "atlas"),
@@ -220,10 +222,22 @@ go("take off the hat")
 check("... but what you put on yourself is all that goes", FE.options()["item"] == "none" and FE.options()["hol_christmas"] is True)
 
 # The sentences both studios offer as examples all work.
-for said, want in (("go to your home", ("place", "home")), ("wear your own thing", ("item", "own"))):
+for said, want in (("go to your home", ("place", "home")), ("wear your own thing", ("item", "own")),
+                   ("move more gently", ("movement", "gentle")), ("move more", ("movement", "full"))):
     fresh()
     r = go(said)
     check(f"the studio's own example '{said}' works", r is not None and FE.options()[want[0]] == want[1], (r and r.reply, FE.options()[want[0]]))
+
+# ---- Movement: Full or Gentle (the owner, 2026-12-24: "I want options for both full and gentle") ----
+fresh()
+check("movement starts on Full, for every face, and carries no words about one face only",
+      FE.DEFAULTS["movement"] == "full" and "faces" not in {o["id"]: o for o in FE.view()["options"]}["movement"])
+FE.set_option("movement", "gentle")
+r = go("move more")
+check("... and back to Full by asking", FE.options()["movement"] == "full" and r is not None and "fully" in r.reply, r and r.reply)
+check("a face that may roam is another option", FE.hear("move when it helps") == {"roam": "helps"} and FE.hear("move my meeting") is None)
+FE.set_option("movement", "gentle"); go("turn off all the extras")
+check("taking the extras off keeps the movement picked", FE.options()["movement"] == "gentle", FE.options()["movement"])
 
 # ---- the fifteen characters (2026-12-24) ----
 fresh()
@@ -372,6 +386,43 @@ check("somebody else's tone is said as theirs", r.reply.startswith("The whiz's s
 door("a bit lighter", True, r.reply)
 check("and the next small step is still theirs", (FE.options()["skin_whiz"], FE.options()["skin_steward"]) == ("6n", "own"))
 check("on its own, \"a bit darker\" could be the lights or the screen", FE.hear("a bit darker") is None and FE.hear("make it darker") is None)
+
+# The faces this PC has. Beside the repository the reader finds the spec by
+# itself; run_suites' staged folder holds none, and there every "be the knight"
+# went unanswered (2026-12-24).
+import jarvis_settings_registry as SR  # noqa: E402
+SR._faces_from_repo_spec = lambda: [
+    {"id": f["id"], "name": f.get("name") or f["id"]}
+    for f in json.loads((_where.REPO / "jarvis-desktop" / "src" / "jarvis-visual-spec.json").read_text(encoding="utf-8"))["faces"]]
+
+#: Everyday words that are about something else (2026-12-24, from the full run).
+for text in ("hands free", "what settings do you have", "what choices do you have", "what are the choices for the face", "what can I do with you", "how do I change it"):
+    i = Q.match(text)
+    check(f"not only the face: {text}", i is None or not i.name.startswith("face_"), i)
+
+#: A move with a ring in it is a move, and a sound is still a sound (2026-12-24).
+_shown = FE.shown_face
+for face, text, move in (("navigator", "turn the rings", 2), ("prism", "unfold your ring", 0), ("vanguard", "open your ring", 1), ("vanguard", "spin your ring", 2),
+                         ("vanguard", "can you spin your ring please", 2)):
+    for on in (face, "axolotl"):
+        FE.shown_face = lambda f=on: f
+        for live in (False, True):
+            r = door(text, live)
+            want = "Watch this" if on == face else f"Say \"be the {face}\""
+            check(f"on the {on}, {'Live' if live else 'typed'}: {text}", r is not None and want in r.reply, r and r.reply)
+FE.shown_face = lambda: "vanguard"
+for text in ("change the ring", "change your ring", "set the ring to chimes", "change the alarm sound", "what sound does the alarm make", "will it ring", "does the timer ring",
+             "make the alarm ring louder", "what will the reminder sound like"):
+    i = Q.match(text)
+    check(f"still about sounds: {text}", i is None or i.name != "face_extra", i)
+check("... and the reminder family still answers", Q.match("will it ring").name == "reminder_sound", Q.match("will it ring"))
+#: Every move of every face, by each of its own words, reaches that move.
+for face, rows in FE.MOVES.items():
+    FE.shown_face = lambda f=face: f
+    missed = [w for k, (_label, says) in enumerate(rows) for w in says
+              if (lambda i: i is None or i.name != "face_extra" or i.f["body"].get("move") != [face, k])(Q.match(("do the " if w[0] == "~" else "") + w.strip("~")))]
+    check(f"every move of the {face} by its own words", not missed, missed)
+FE.shown_face = _shown
 
 #: Being one of them, by everyday words.
 for text, face in (("be the knight", "knight"), ("turn into the oracle", "oracle"), ("can you turn into the moon herald", "moonherald"), ("I want the whiz", "whiz"),

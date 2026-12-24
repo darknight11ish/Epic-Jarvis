@@ -19,7 +19,7 @@
           wave, bump, envAHR, happening, happeningV, noise, breathWave, NONE4, playingV, beat, shift, looks, restingGaze, optsOf, mods, blinkAt,
           overlayAt, ease, toward, eyesOpen, eyesClose, TAU, gaze, NONE, ZERO2, AWAKE, focusOf, petOf, cuteOf,
           switchE, listenNod, phraseBeat, ackNodOf, ackGlowOf, focusEndOf, variant, arrivalOf, cuteAt,
-          cuteQuiet, cuteBusy, fullTurn, lidSet, lidNod, lidWake, HELLO_S, GOODBYE_S } = C.util;
+          cuteQuiet, cuteBusy, fullTurn, lidSet, lidNod, lidWake, HELLO_S, GOODBYE_S, lifeOf, settleAt, above } = C.util;
 
   const KEYS = [
     "headYaw", "headPitch", "headRoll", "bob", "rock", "tilt", "breath",
@@ -44,6 +44,8 @@
   const S_LISTEN = 216, S_THINK = 219, S_FOCUS = 222, S_NOD = 234, S_PHRASE = 235, S_CUTE = 236;
   // ...and the otter's own seeds for the slow wander (critter-pose.js noise()): its talking sway and its breathing.
   const N_YAW = 24, N_ROLL = 25, N_BREATH = 26;
+  // ...and for what moves while it rests (critter-pose.js "Alive at rest").
+  const N_LIFE = 80;
   // How long each cute moment lasts: rolling over in the water, juggling
   // its pebble from paw to paw.
   const CUTE_LEN = [6.8, 6.5];
@@ -333,6 +335,22 @@
     P.rock += 0.025 * water * wave(t, 130, 0.6);
     const b = breathWave(t, breathK, N_BREATH) * (1 + 0.6 * deepBreath);
     P.breath = 1 + 0.02 * breathDepth * b;
+    // Alive at rest (critter-pose.js): the swell lifts it a little more and
+    // rolls it from side to side, its head end first and its feet after; its
+    // feet paddle lazily to keep it there, and its paws turn the pebble.
+    const a = lifeOf(state, o);
+    if (a > 0) {
+      const sw1 = breathWave(t, 150, N_LIFE), sw2 = breathWave(t - 1.1, 150, N_LIFE), r = settleAt(t, N_LIFE + 2);
+      const late = breathWave(t - 0.35, breathK, N_BREATH), k = noise(t, N_LIFE + 4, 2);
+      P.bob += a * 0.020 * sw1; P.tilt += a * 0.040 * sw2; P.rock += a * 0.090 * r;
+      P.headRoll -= a * 0.075 * settleAt(t - 0.5, N_LIFE + 2); P.headYaw += a * 0.07 * noise(t, N_LIFE + 7, 4); P.headPitch += a * (0.024 * late - 0.045 * breathWave(t - 1.6, 150, N_LIFE));
+      P.breath += a * 0.018 * b;
+      P.paddle += (1 - P.paddle) * a * (0.20 + 0.42 * above(breathWave(t, 262, N_LIFE + 5)) + 0.11 * noise(t, N_LIFE + 6, 2));   // (into the room that is left: a stretch or a stroke paddles too)
+      P.pawLy += a * (0.012 * late + 0.018 * k); P.pawRy += a * (0.012 * late - 0.018 * k);
+      P.pawLx += a * 0.026 * k; P.pawRx -= a * 0.026 * k; P.pawLz -= a * 0.008 * k; P.pawRz -= a * 0.008 * k;
+      P.orbY += a * 0.010 * late; P.orbX += a * 0.008 * noise(t - 0.2, N_LIFE + 4, 2);
+      P.ripple += a * 0.0015 * (1 + sw1);
+    }
 
     const w = state === "standby" ? 0 : clamp(look.w || 0, 0, 1);
     if (w > 0) {

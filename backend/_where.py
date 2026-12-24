@@ -978,6 +978,8 @@ SHIPPED = (
     # the Face studio: what the face wears, its place, the holidays, hanging
     # out and the helpers, shared by both apps (jarvis_animal's own routes)
     "jarvis_face_extras.py",
+    # changing and reading all of it in everyday words, typed and in Atlas Live
+    "jarvis_face_ask.py",
     # pairing a phone by QR code, with a key per device (devices.patch,
     # docs/PAIRING-DESIGN.md phase 1): the check on every request's key,
     # the registry of key hashes, the pairing session and its card

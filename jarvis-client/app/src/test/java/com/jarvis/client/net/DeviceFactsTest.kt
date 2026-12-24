@@ -119,4 +119,15 @@ class DeviceFactsTest {
             app.contains("net.DeviceFacts.initialise(this)"),
         )
     }
+
+    /** `X-Jarvis-Face`: this phone's own face settings, so "how sharp is the face?" has a true answer. */
+    @Test
+    fun `the face line is the tuning and the size, and nothing else gets in`() {
+        DeviceFacts.setFace(com.jarvis.client.data.FaceTuning().encode(), "extra_large")
+        assertEquals("q=high;f=auto;s=1.0;a=1;b=0;z=extra_large", DeviceFacts.face)
+        DeviceFacts.setFace("q=high\r\nX: 1", "large")
+        assertEquals("", DeviceFacts.face)
+        val api = File("src/main/java/com/jarvis/client/net/JarvisApi.kt").readText()
+        assertTrue(api.contains("if (face.isNotEmpty()) header(FACE_HEADER, face)"))
+    }
 }

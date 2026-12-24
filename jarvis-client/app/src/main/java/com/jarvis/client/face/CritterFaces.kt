@@ -105,7 +105,7 @@ abstract class CritterFace(
      */
     protected fun opts(f: FaceFrame): CritterPose.Opts {
         val x = f.extra
-        val o = f.behave.copy(calm = f.calmW, serious = f.seriousW, still = f.stillW, orb = x.orb, worn = x.item)
+        val o = f.behave.copy(calm = f.calmW, serious = f.seriousW, still = f.stillW, orb = x.orb, worn = x.item, life = x.life)
         // A trick asked for by hand plays even with the cute moments switched off.
         return if (x.trick < 0) o else o.copy(trick = x.trick, trickAgo = x.trickAgo, cute = 1f)
     }
