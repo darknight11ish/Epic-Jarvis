@@ -113,12 +113,21 @@ class EventService : Service() {
             // 2026-09-26, #4): the service woken only for this goes away
             // again. Otherwise the link is (re)started as before - after the
             // process was reclaimed, that is what keeps approvals arriving.
-            ScheduleNotifier.stopRinging(this, intent.getStringExtra(ScheduleNotifier.EXTRA_TAG))
+            val tag = intent.getStringExtra(ScheduleNotifier.EXTRA_TAG)
+            ScheduleNotifier.stopRinging(this, tag)
             if (stoppedByOwner) {
                 stopSelf()
                 return START_NOT_STICKY
             }
             JarvisRuntime.startStream()
+            // And on the PC, so it is not still waiting there (2026-12-23).
+            tag?.let { tellPc(com.jarvis.client.net.Schedule.jobIdFromTag(it), "stop") }
+            return START_STICKY
+        }
+        if (intent?.action == ACTION_TURN_OFF_JOB) {
+            ScheduleNotifier.stopRinging(this, intent.getStringExtra(ScheduleNotifier.EXTRA_TAG))
+            JarvisRuntime.startStream()
+            tellPc(intent.getStringExtra(ScheduleNotifier.EXTRA_JOB_ID), "pause")
             return START_STICKY
         }
         // Every other start runs the link.
@@ -230,6 +239,25 @@ class EventService : Service() {
             // Another replaces this notice with the next quote; a Favorite
             // takes the button away by clearing it.
             if (worked && favorite) runCatching { QuoteNotifier.cancel(this@EventService) }
+        }
+    }
+
+    /**
+     * One "stop" or "pause" for the job a notification was about, once the
+     * link is live. A tag that is not a job's (ring my phone) sends nothing.
+     * Only a failure - or turning a repeat off - is said out loud.
+     */
+    private fun tellPc(id: String?, action: String) {
+        if (id == null || !com.jarvis.client.net.Schedule.validId(id)) return
+        scope.launch {
+            awaitLive()
+            val (changed, said) = JarvisRuntime.scheduleAct(id, action)
+            val words = when {
+                !changed -> "Stopped on this phone only. $said"
+                action == "pause" -> "Turned off. You can resume it in Coming up."
+                else -> return@launch
+            }
+            runCatching { Toast.makeText(this@EventService, words, Toast.LENGTH_LONG).show() }
         }
     }
 
@@ -646,6 +674,7 @@ class EventService : Service() {
      */
     const val ACTION_ANSWER = "com.jarvis.client.ANSWER_REMINDER"
         const val ACTION_STOP_RINGING = "com.jarvis.client.STOP_RINGING"
+        const val ACTION_TURN_OFF_JOB = "com.jarvis.client.TURN_OFF_JOB"
         const val ACTION_WATCH_ALONG_STOP = "com.jarvis.client.STOP_WATCH_ALONG"
         const val ACTION_CHATBOT_STOP = "com.jarvis.client.STOP_CHATBOT"
 

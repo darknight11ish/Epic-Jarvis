@@ -529,7 +529,7 @@ object SettingsSearch {
         ),
         Row(
             key = "appearance", title = "Appearance",
-            label = "Theme; colours; face; animal options; sharpness; frame rate",
+            label = "Theme; colours; face; face studio; animal options; sharpness; frame rate",
             // The screen's own "More options" fold (AppearanceScreen.kt) plus
             // the face editor it draws (FaceEditor.kt). The device cards these
             // switches belong to are what makes "Follow the system" and
@@ -543,6 +543,8 @@ object SettingsSearch {
                 "Face editor",
                 "Auto adjust",
                 "Battery saver",
+                // The button on this card ("face studio" found nothing).
+                "Face studio",
             ),
             quotes = listOf(
                 "Theme, the reactor's face, the animal options, and how it all looks.",
