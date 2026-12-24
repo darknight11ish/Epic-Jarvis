@@ -171,7 +171,6 @@ class DecksTest {
         assertEquals("", model.answer)
         assertEquals("Example sentence", Decks.passageHeading(model.keyLabel))
         assertNull(r.sourceLabel)
-        assertEquals("From a video's captions", Decks.parseReveal(samples["video_reveal"]!!.jsonObject)!!.sourceLabel)
         assertNull(Decks.parseReveal(obj("""{"ok":true}""")))
     }
 
@@ -350,6 +349,7 @@ class DecksTest {
         )
         // The old reveal reply has no "grade" at all.
         assertNull(Decks.parseReveal(samples["reveal"]!!.jsonObject)!!.grade)
+        assertEquals("From a video's captions", Decks.parseReveal(samples["video_reveal"]!!.jsonObject)!!.sourceLabel)
         // A label outside the PC's three is not a grade; a bare mark is unreadable.
         assertNull(
             Decks.parseReveal(
