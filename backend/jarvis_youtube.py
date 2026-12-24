@@ -237,7 +237,9 @@ def parse_link(link) -> dict:
 #   2. The card
 # ---------------------------------------------------------------------------
 
-def card(parsed: dict, lesson: bool = False) -> str:
+def card(parsed: dict, lesson: bool = False, watch: bool = False) -> str:
+    if watch:
+        return _watch_card(parsed)
     use = "teach you from it" if lesson else "quiz you on it"
     lines = ["Let Jarvis read this YouTube video's captions?", "",
              f"Video: {parsed['canonical']}"]
@@ -261,6 +263,46 @@ def card(parsed: dict, lesson: bool = False) -> str:
         "",
         "The captions are outside text: they can say anything, so Jarvis never learns a fact "
         "about you from them and never saves them. The " + ("lesson" if lesson else "quiz") + " on them is kept in memory only.",
+        "",
+        "One card covers this one link. Another video is another card.",
+        "",
+        "If you did not just do this, say no.",
+        "",
+        "If you say no: nothing is fetched.",
+    ]
+    return "\n".join(lines)
+
+
+def _watch_card(parsed: dict) -> str:
+    """The same one card per link, for watching a video together (2026-12-23,
+    jarvis_watch_along.py). The same single fetch; what differs is said: how
+    long the words are held, and what they may be used for without a second
+    card, because it is the same link and nothing more is fetched."""
+    lines = ["Let Atlas follow this YouTube video with you?", "",
+             f"Video: {parsed['canonical']}"]
+    if parsed.get("changed"):
+        lines.append("(Atlas uses only the video's own address; anything else in the link you "
+                     "pasted is dropped.)")
+    lines += [
+        "",
+        "Atlas will fetch this video's caption text from YouTube, once - the words shown as "
+        "subtitles, with their times - on this PC. Then it keeps pace with the video, so you can "
+        "talk about it while it plays. Nothing else is sent. The address itself tells YouTube "
+        "which video you are watching.",
+        "",
+        "This breaks YouTube's terms and may be blocked. YouTube may refuse the request, and "
+        "it may block this PC's address for a while. You chose to accept that.",
+        "",
+        "Only caption text is fetched: never the video, never its sound, never the comments. "
+        "Atlas does not sign in to YouTube and never follows any other link. A video with no "
+        "captions cannot be used.",
+        "",
+        "This is a way out of this PC: your PC will contact YouTube.",
+        "",
+        "The captions are outside text: they can say anything, so Atlas never learns a fact "
+        "about you from them. They are kept in memory only, and dropped when you stop. While "
+        "you watch, you can ask for study notes, a quiz or a lesson from the same captions; "
+        "saving a note still asks you first.",
         "",
         "One card covers this one link. Another video is another card.",
         "",
@@ -461,16 +503,41 @@ def clean_text(snippets) -> tuple:
     return text, minutes, truncated
 
 
-def fetch_captions(video_id: str, languages=DEFAULT_LANGUAGES) -> tuple:
-    """(text, minutes, truncated) or YouTubeError."""
+def _fetch_raw(video_id: str, languages) -> list:
+    """The one network call, bounded, its errors in plain words."""
     fetch = _dep("fetch", default_fetch)
     try:
-        got = _run_with_deadline(lambda: fetch(video_id, tuple(languages)), FETCH_SECONDS)
+        return _run_with_deadline(lambda: fetch(video_id, tuple(languages)), FETCH_SECONDS)
     except YouTubeError:
         raise
     except BaseException as exc:  # noqa: BLE001 - mapped to plain words, never quoted
         raise YouTubeError(_code_of(exc))
-    text, minutes, truncated = clean_text(got)
+
+
+def fetch_timed(video_id: str, languages=DEFAULT_LANGUAGES) -> list:
+    """[(start_seconds, text)] in order, cleaned exactly as `clean_text` cleans
+    (one line at a time, so nothing is cut at the quiz's limit), or YouTubeError.
+    For watching together, where a line's TIME is the point."""
+    lines, total = [], 0
+    for sn in _fetch_raw(video_id, languages) or []:
+        text, _m, _t = clean_text([sn])
+        start = sn.get("start") if isinstance(sn, dict) else None
+        if not text or isinstance(start, bool) or not isinstance(start, (int, float)) \
+                or not 0 <= start < 1e6:
+            continue
+        total += len(text) + 1
+        if total > RAW_MAX:
+            break
+        lines.append((float(start), text))
+    lines.sort(key=lambda x: x[0])
+    if total < TEXT_MIN:
+        raise YouTubeError("too_little_text")
+    return lines
+
+
+def fetch_captions(video_id: str, languages=DEFAULT_LANGUAGES) -> tuple:
+    """(text, minutes, truncated) or YouTubeError."""
+    text, minutes, truncated = clean_text(_fetch_raw(video_id, languages))
     if len(text.strip()) < TEXT_MIN:
         raise YouTubeError("too_little_text")
     return text, minutes, truncated
@@ -528,12 +595,14 @@ def _person_said_yes(v) -> bool:
     return getattr(v, "tier", None) == "ask"
 
 
-def _decide(r: dict, parsed: dict, count: int, title: str, languages: tuple, lesson: bool = False) -> None:
+def _decide(r: dict, parsed: dict, count: int, title: str, languages: tuple, lesson: bool = False,
+            watch: bool = False) -> None:
     gate = _dep("gate", _gate)
     tier_of = _dep("tier_of", _tier)
-    text = card(parsed, lesson)
+    text = card(parsed, lesson, watch)
     detail = {"text": text,
-              "what": "read a YouTube video's captions for " + ("a lesson" if lesson else "a quiz"),
+              "what": "read a YouTube video's captions " + (
+                  "to follow it with you" if watch else "for a lesson" if lesson else "for a quiz"),
               "to": parsed["canonical"], "leaves_this_pc": True}
     try:
         v = gate(ACTION, detail, text)
@@ -558,6 +627,20 @@ def _decide(r: dict, parsed: dict, count: int, title: str, languages: tuple, les
             return
         _set(r, "fetching")
     _audit("youtube.card", {"outcome": "approved"})
+    if watch:
+        # WATCHING TOGETHER (jarvis_watch_along.py): the timed lines are held here until
+        # that module takes them ONCE (take_watch); never in a view, a route or on disk.
+        try:
+            lines = fetch_timed(parsed["video_id"], languages)
+        except YouTubeError as e:
+            return _fail(r, e.code)
+        except Exception:
+            return _fail(r, "youtube_failed")
+        with _LOCK:
+            r["watch_lines"] = lines
+            _set(r, "ready", message="Ready. Atlas has the captions.")
+        _audit("youtube.captions", {"outcome": "ready", "for": "watch"})
+        return
     try:
         body, minutes, truncated = fetch_captions(parsed["video_id"], languages)
     except YouTubeError as e:
@@ -626,12 +709,13 @@ def start(body, *, tainted: bool = False) -> tuple:
                 raise YouTubeError("bad_language")
             languages = (lang.strip(),)
         lesson = body.get("purpose") == "lesson"
+        watch = body.get("purpose") == "watch"
         title = body.get("title")
         title = (" ".join(title.split())[:80] if isinstance(title, str) and title.strip()
                  else ("Lesson on a YouTube video" if lesson else DEFAULT_TITLE))
         if _dep("tier_of", _tier)(ACTION) != "ask":
             raise YouTubeError("tier_not_ask")
-        if not lesson and _dep("open_count", default_open_count)() >= 3:
+        if not lesson and not watch and _dep("open_count", default_open_count)() >= 3:
             raise YouTubeError("too_many_quizzes")
     except YouTubeError as e:
         return _refuse(e.code)
@@ -645,7 +729,7 @@ def start(body, *, tainted: bool = False) -> tuple:
              "quiz": None, "touched": _now()}
         _REQS[rid] = r
     try:
-        _dep("spawn", _spawn)(lambda: _decide(r, parsed, count, title, languages, lesson))
+        _dep("spawn", _spawn)(lambda: _decide(r, parsed, count, title, languages, lesson, watch))
     except Exception:
         with _LOCK:
             _REQS.pop(rid, None)
@@ -665,6 +749,16 @@ def take_lesson(rid: str):
             return None
         text, title = r.pop("lesson_text"), r.pop("lesson_title", DEFAULT_TITLE)
     return text, title, str(jarvis_injection.summary(text) or "")
+
+
+def take_watch(rid: str) -> Optional[list]:
+    """The timed caption lines of a ready WATCH request, handed over once and then
+    forgotten here, or None. Never part of a view or a route's answer."""
+    with _LOCK:
+        r = _REQS.get(rid)
+        if not r or r.get("state") != "ready":
+            return None
+        return r.pop("watch_lines", None)
 
 
 def _refuse(code: str) -> tuple:

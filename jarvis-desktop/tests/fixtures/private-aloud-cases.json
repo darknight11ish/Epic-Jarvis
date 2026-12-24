@@ -9,7 +9,8 @@
     "read_web_page",
     "read_web_pages",
     "web_archive",
-    "feature_guide"
+    "feature_guide",
+    "follow_video"
   ],
   "cases": [
     {

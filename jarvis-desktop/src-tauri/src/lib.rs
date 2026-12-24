@@ -1539,6 +1539,8 @@ pub fn run() {
             brain::youtube::brain_youtube_start,
             brain::youtube::brain_youtube_get,
             brain::youtube::brain_youtube_cancel,
+            brain::watch_along::watch_along_get,
+            brain::watch_along::watch_along_do,
             brain::retirement::brain_retirement_defaults,
             brain::retirement::brain_retirement_run,
             brain::decks::brain_decks,

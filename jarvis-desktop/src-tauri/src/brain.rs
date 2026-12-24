@@ -75,6 +75,8 @@ pub mod topics;
 // reads the receipts that answer named, and asks the PC for ONE Undo card.
 pub mod undo_change;
 pub mod used;
+// Watch a video together (2026-12-23): follow a playing video by its captions.
+pub mod watch_along;
 pub mod widgets;
 pub mod workout;
 pub mod youtube;

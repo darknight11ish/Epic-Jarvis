@@ -35,7 +35,8 @@ IN PLAIN WORDS, WHAT HAPPENS
     act, like a focus session; the sign on screen is the safeguard). A cheap
     check once a second, with NO picture, keeps the pause state current. A
     picture is taken only when the owner starts a question, through the same
-    before-and-after checks. 30 minutes by default, 2 hours at most, a
+    before-and-after checks. (One exception, off by default: the timed looks of a
+    video watched together, jarvis_watch_along.py, the owner's choice of 2026-12-23.) 30 minutes by default, 2 hours at most, a
     warning 2 minutes before the end, "watch 20 more minutes" extends it. It
     ends when the owner stops it, when the time is up, when Windows locks or
     sleeps, or on Stop everything (registered here as "screen_watch").

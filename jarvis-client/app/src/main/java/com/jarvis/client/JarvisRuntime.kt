@@ -69,6 +69,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import com.jarvis.client.net.CustomVoices
@@ -2021,6 +2022,13 @@ object JarvisRuntime {
             }
         }
 
+        // "Watch a video together": this phone says where its video is, only
+        // while the PC follows one here.
+        scope.launch {
+            _watchAlong.map { it?.wantsClock == true }.distinctUntilChanged()
+                .collectLatest { if (it) sayWhereTheVideoIs() }
+        }
+
         // "Watch with me" on the face too (FaceExtras.kt): the PC's or this
         // phone's own. The plain sign is what says it; this is only extra.
         scope.launch {
@@ -3166,6 +3174,19 @@ object JarvisRuntime {
                 com.jarvis.client.face.AnimalNow.focusEvent(event.data, replayed)
                 _focusTick.update { it + 1 }
             }
+            // A video watched together (no caption, title or link in it): a
+            // moment is a small move of the face; anything else is a doorbell.
+            com.jarvis.client.net.WatchAlong.EVENT -> {
+                val data = event.data as? JsonObject
+                when (com.jarvis.client.net.WatchAlong.reaction(data).takeUnless { replayed }) {
+                    "fact" -> com.jarvis.client.face.AnimalNow.factSaved()
+                    "glow" -> com.jarvis.client.face.AnimalNow.longAnswer()
+                    "cheer" -> com.jarvis.client.face.AnimalNow.todoDone()
+                    else -> if ((data?.get("state") as? JsonPrimitive)?.content != "moment") {
+                        scope.launch { refreshWatchAlong() }
+                    }
+                }
+            }
             // The PC started, paused, extended or ended "Watch with me"
             // (the event IS the status: `{on, state, left_s, ...}`, never a
             // word from the screen). Home's sign follows it. An event that
@@ -3304,6 +3325,8 @@ object JarvisRuntime {
         // "live" event sent while the link was down is lost, so the phone kept
         // an old "off" and offered Start while the PC had Live on.
         runCatching { liveRead() }
+        // ...and a video being watched together, so its sign is never missed.
+        runCatching { refreshWatchAlong() }
     }
 
     /** Reads whether the PC is watching its screen. A PC without the route changes nothing. */
@@ -11033,6 +11056,68 @@ object JarvisRuntime {
                 out.said
             }
             is ApiResult.Failed -> "Not cancelled. " + describe(r.error)
+        }
+    }
+
+    // ------------------------------------------------ Watch a video together ----
+    // docs/WATCH-TOGETHER-DESIGN.md, JARVIS-API section 265 - see
+    // [com.jarvis.client.net.WatchAlong]. Process memory only.
+
+    private val _watchAlong = MutableStateFlow<com.jarvis.client.net.WatchAlong.View?>(null)
+
+    /** What is being watched, as the PC last said it; null until it was read. */
+    val watchAlong: StateFlow<com.jarvis.client.net.WatchAlong.View?> = _watchAlong.asStateFlow()
+
+    /** Reads `GET /api/watch-along` (a read: never held). A failed read changes nothing. */
+    suspend fun refreshWatchAlong() {
+        api.quizCall(com.jarvis.client.net.WatchAlong.PATH, null).onOk { reply ->
+            com.jarvis.client.net.WatchAlong.read(reply)?.let { _watchAlong.value = it }
+        }
+    }
+
+    /**
+     * ONE thing about the video: a body [com.jarvis.client.net.WatchAlong] made.
+     * Everything but Stop is held on a stale link (rule 4). A quiz that comes back
+     * opens as the ordinary quiz.
+     */
+    suspend fun watchAlongDo(body: String): com.jarvis.client.net.WatchAlong.Answer {
+        val refuse = if (body == com.jarvis.client.net.WatchAlong.stopBody()) null else actionBlocker()
+        if (refuse != null) return com.jarvis.client.net.WatchAlong.Answer(false, refuse, null)
+        return when (val r = api.quizCall(com.jarvis.client.net.WatchAlong.PATH, body)) {
+            is ApiResult.Ok -> {
+                val out = com.jarvis.client.net.WatchAlong.answer(r.value)
+                out.view?.let { _watchAlong.value = it }
+                out.quiz?.let(::adoptQuiz)
+                out
+            }
+            is ApiResult.Failed -> com.jarvis.client.net.WatchAlong.Answer(false, describe(r.error), null)
+        }
+    }
+
+    /**
+     * While the PC follows a video on THIS phone, tells it where the video is: on a
+     * pause, a play or a skip, and every 15 seconds. Ends with the caller's
+     * coroutine, so nothing is read when no video is followed here.
+     */
+    private suspend fun sayWhereTheVideoIs() {
+        val context = appContext ?: return
+        var sent: com.jarvis.client.net.WatchAlong.Player? = null
+        var sentAt = 0L
+        while (true) {
+            val now = com.jarvis.client.service.WatchClock.read(context)
+            val ago = android.os.SystemClock.elapsedRealtime() - sentAt
+            if (now != null && com.jarvis.client.net.WatchAlong.worthSaying(sent, ago, now)) {
+                val r = api.quizCall(
+                    com.jarvis.client.net.WatchAlong.PATH, com.jarvis.client.net.WatchAlong.clockBody(now),
+                )
+                if (r is ApiResult.Ok) {
+                    sent = now
+                    sentAt = android.os.SystemClock.elapsedRealtime()
+                    // The PC is not following this phone any more: read what it is doing.
+                    if (r.value.code !in 200..299) refreshWatchAlong()
+                }
+            }
+            delay(com.jarvis.client.net.WatchAlong.READ_EVERY_MS)
         }
     }
 

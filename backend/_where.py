@@ -585,6 +585,12 @@ SHIPPED = (
     # by the ready plug-in plugins/ready/coaching - no patch of its own.
     # jarvis_schedule.py and jarvis_goals.py read it lazily. Cardless.
     "jarvis_coaching.py",
+    # Watching a YouTube video together (2026-12-23): follows the captions in
+    # step with the video, answers about it, and hands a part of it to the quiz,
+    # the lesson or the study notes. GET/POST /api/watch-along come from its own
+    # install(), called by plugins/ready/watch-along - no patch of its own.
+    # jarvis_agent.py and jarvis_quick.py read it lazily.
+    "jarvis_watch_along.py",
     # The "About you" card and the style card (2026-12-06, design: the project
     # doc about-you-card-design-2026-12-06): plain lines built by fixed rules
     # from facts the owner approved, kept in about-card.json, off until the

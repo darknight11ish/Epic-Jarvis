@@ -15899,7 +15899,10 @@ _STEP_PHASES = ("model", "tool_started", "tool_finished", "tool_refused", "answe
 #: a screen answer by the owner's answer of 2026-09-28, under the same
 #: `screen_aloud`. The camera is switched off until the second card passes
 #: the photo test (jarvis_live.camera_status), so nothing sends it yet.
-STEP_READS = frozenset({"read_screen", "read_camera"})
+#: "follow_video" is a question asked while a video is watched together
+#: (jarvis_watch_along.READ_TOOL): public captions the owner chose, so read aloud
+#: like a web page.
+STEP_READS = frozenset({"read_screen", "read_camera", "follow_video"})
 
 
 def _step_event(phase: str, tool: Optional[str] = None, *,
@@ -19515,11 +19518,15 @@ PICTURE_TEXT_TOOL = "read_picture_text"
 #: SCREEN_TOOL): on the apps' read-aloud list by the owner's answer of
 #: 2026-09-28 and on the step events (STEP_READS).
 SCREEN_TOOL = "read_screen"
+#: The name the captions of a video watched together are recorded under
+#: (jarvis_watch_along.READ_TOOL).
+VIDEO_TOOL = "follow_video"
 #: How it is named on a card ("Proposed after Jarvis read: ...").
 #: "read_web_page" is jarvis_readpage.ACTION - the page the owner handed over
 #: (2026-10-05). test_readpage.py checks this key is here, so the label
 #: cannot go missing without a suite saying so.
 _READ_LABELS = {PICTURE_TEXT_TOOL: "the words in your picture", SCREEN_TOOL: "your screen",
+                VIDEO_TOOL: "the video's captions",
                 "read_web_page": "the web page you gave it",
                 "read_web_pages": "the web pages it read",
                 "web_archive": "an old copy of a page from the web archive",
@@ -19549,6 +19556,16 @@ def with_screen(messages: list, mark: str) -> tuple:
         return jarvis_screen.with_screen(messages, mark, read=_read_picture)
     except Exception:
         return list(messages or []), {"read": False, "text": "", "note": "", "mode": ""}
+
+
+def with_video(messages: list, question: str) -> tuple:
+    """(messages, info): the captions of the video being watched together
+    (jarvis_watch_along.with_video), or `messages` unchanged and {"read": False}."""
+    try:
+        import jarvis_watch_along
+        return jarvis_watch_along.with_video(messages, question)
+    except Exception:
+        return messages, {"read": False}
 
 
 def _live_voice_read(messages: list, watch, *, engine=None, reader=None,
@@ -25069,6 +25086,16 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
                 say_step("tool_started", SCREEN_TOOL)
                 watch.took_in(SCREEN_TOOL, {"text": screen_info["text"]})
                 say_step("tool_finished", SCREEN_TOOL, ok=True)
+        # A video being watched together (jarvis_watch_along.py, 2026-12-23): the
+        # captions up to where it has reached, as OUTSIDE TEXT of their own. Only here,
+        # on this PC's path - the relay never sees them. Not on a crisis answer.
+        if not watch.crisis and watch.newest_own_words:
+            convo, video_info = with_video(convo, watch.newest_own_words)
+            if video_info.get("read"):
+                for tool in [VIDEO_TOOL] + ([SCREEN_TOOL] if video_info.get("screen") else []):
+                    say_step("tool_started", tool)
+                    watch.took_in(tool, {"text": video_info["text"]})
+                    say_step("tool_finished", tool, ok=True)
         # A picture the owner ATTACHED to the chat (the owner's "Yes, clean them
         # too", 2026-09-29): before ANY model sees it - the second card's picture
         # model, a main model that can see, or the words read for one that cannot
@@ -25825,6 +25852,8 @@ def run_local_turn(messages: list, model: str, *, ollama_url: str,
         ran = [FILE_TEXT_TOOL] + ran
     if screen_read:
         ran = [SCREEN_TOOL] + ran
+    if VIDEO_TOOL in watch.read:
+        ran = [VIDEO_TOOL] + ([SCREEN_TOOL] if SCREEN_TOOL in watch.read and not screen_read else []) + ran
     final_answer = "".join(answer)
     # A one-sentence answer ("93.") ends in a full stop with no space after it,
     # so the first sentence was never marked and that step dropped out of the
