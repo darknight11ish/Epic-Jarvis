@@ -543,6 +543,7 @@ object SettingsSearch {
                 "Face editor",
                 "Auto adjust",
                 "Battery saver",
+                "Rest to save battery",
                 // The button on this card ("face studio" found nothing).
                 "Face studio",
             ),
