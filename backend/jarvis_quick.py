@@ -48988,10 +48988,10 @@ def _run_animal(n: str, f: dict, peer, local,
                 label=label)
     elif n == "face_extra":
         import jarvis_face_extras as FE
-        before = FE.options()
+        before = FE.snapshot()
         since = _newest_receipt_id()
         out = R.set_face_extra(dict(f["body"]))
-        changed = {k: v for k, v in FE.options().items() if v != before[k]}
+        changed = {k: v for k, v in FE.snapshot().items() if v != before.get(k, v)}
         if getattr(out, "ok", False) and len(changed) == 1:
             (key, value), = changed.items()
             _settings_receipt(

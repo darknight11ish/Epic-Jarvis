@@ -16855,7 +16855,7 @@ TOOL_HINTS = {
     "goal_done": (r"\bgoal\b.*\b(?:done|finished|complete|reached)\b",
                   r"\bhit my goal\b", r"\bmark\b.*\bgoal\b.*\bdone\b"),
     # 2026-12-13, the Live end-to-end run of every voice tool: "make your voice faster" was shown only the repository maker.
-    "change_setting": (r"\b(?:orb|outfit|costume|skin tone|beanie|scarf|headphones)\b", r"\b(?:your|the) (?:face|look|skin|background|clothes|hat)\b",
+    "change_setting": (r"\b(?:my|your) (?:own )?character\b", r"\b(?:orb|outfit|costume|skin tone|beanie|scarf|headphones)\b", r"\b(?:your|the) (?:face|look|skin|background|clothes|hat)\b",
                        r"\b(?:wear|dress up|dress yourself|take a bow|the (?:steward|archivist|navigator|oracle|prism|knight|breakwater|keystone|diver|whiz|moon ?herald|rainmaker|headliner|olympian|vanguard))\b",
                        r"\b(?:your|the) voice\b[\s\S]{0,20}\b(?:faster|slower|louder|quieter|softer|deeper|higher)\b", r"\b(?:speak|talk)\s+(?:faster|slower|louder|quieter|more\s+slowly|more\s+quickly)\b",
                        r"\bsettings?\b", r"\benable\b", r"\bdisable\b",
@@ -27704,7 +27704,7 @@ def _face_change(setting: str, value: str, watch):
 def _face_state(FA):
     """Everything _face_change may change, to tell a change from a refusal."""
     import jarvis_settings_registry as R
-    return (FA._extras().options(), {s.id: FA._animal().values().get(s.id) for s in FA._animal().SWITCHES},
+    return (FA._extras().snapshot(), {s.id: FA._animal().values().get(s.id) for s in FA._animal().SWITCHES},
             FA.bindings(), R._face_now(), FA._extras()._NOW["trick"])
 
 

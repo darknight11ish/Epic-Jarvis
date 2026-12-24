@@ -639,6 +639,15 @@ def answer(yes: bool) -> tuple:
     return 200, {"ok": True, "said": "Done." if yes else "Okay, I'll leave it.", "changed": True, "view": view()}
 
 
+def _made():
+    """The owner's own character (jarvis_face_made), or None on a PC without it."""
+    try:
+        import jarvis_face_made
+        return jarvis_face_made
+    except Exception:
+        return None
+
+
 def public() -> dict:
     """What rides in the appearance document's `animal` as `extras`."""
     v = options()
@@ -647,8 +656,15 @@ def public() -> dict:
         trick = {"n": _NOW["trick"], "at": round(_NOW["trick_at"], 3)}
         if _NOW["move"] >= 0:
             trick["move"] = _NOW["move"]            # one asked for by name; without it, the next in turn
-    return {"v": v, "now": now(v), "coming": coming(_dt.date.fromtimestamp(clock()), v),
-            "away_until": until if until > clock() else 0.0, "trick": trick}
+    M, n = _made(), now(v)
+    out = {"v": v, "now": n, "coming": coming(_dt.date.fromtimestamp(clock()), v),
+           "away_until": until if until > clock() else 0.0, "trick": trick}
+    if M:
+        # What it wears is part of the character; "Let Atlas choose" still may.
+        made = M.public()
+        picked = n["item"] if v["item"] == "atlas" and n["item"] not in ("none", "own") and n["item"] not in made["cannot"] else made["wear"]
+        out["made"] = {**made, "wear": picked}
+    return out
 
 
 _WATCH: dict = {"thread": None, "last": None}
@@ -708,7 +724,7 @@ def start_watch(interval: float = 20.0) -> bool:
 
 def view() -> dict:
     """GET /api/face-extras: the values, with every word the screens show."""
-    v = options()
+    v, M = options(), _made()
     return {"available": True, "title": TITLE, "intro": INTRO, "note": NOTE,
             "sections": [{"id": i, "title": t, "detail": d} for i, t, d in SECTIONS],
             "options": [{"id": o.id, "section": o.section, "label": o.label, "detail": o.detail, "kind": o.kind,
@@ -717,7 +733,8 @@ def view() -> dict:
                          **({"choices": [{"id": c[0], "label": c[1],
                                           **({"swatch": swatch(c[0])} if o.id.startswith("skin_") else {})}
                                          for c in o.choices]} if o.choices else {})}
-                        for o in OPTIONS],
+                        for o in OPTIONS if not (M and o.id == "item" and shown_face() == M.FACE)] + (M.rows() if M else []),
+            **({"maker": M.panel()} if M else {}),
             "own": {a: {"id": i, "label": w[0].upper() + w[1:]} for a, (i, w) in OWN.items()},
             "extras": public()}
 
@@ -841,6 +858,24 @@ def handle_post(body) -> tuple:
         return answer(value)
     if key == "reset" and value in ("plain", "default"):
         return reset(value == "plain")
+    M = _made()
+    if M and key == "item" and value != "atlas" and shown_face() == M.FACE:
+        # What the owner's own character wears is kept with it.
+        if options()["item"] == "atlas":
+            set_option("item", "none")
+        if value not in M.WEARS:
+            return 200, {"ok": True, "changed": False, "view": view(), "said": "What you pick for this one is its own special thing. Say \"put on a crown\", or any other thing."}
+        key = "made_wear"
+    got = M.handle(key, value) if M else None
+    if got is not None:
+        code, out = got
+        if code == 200:
+            if out["changed"]:
+                _ring()
+            if out.get("play"):
+                do_trick(M.move_number(out["play"]))
+            out = {**out, "view": view()}
+        return code, out
     return set_option(key, value)
 
 
@@ -1160,6 +1195,10 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
     s = " ".join(str(sentence or "").lower().replace("\u2019", "'").split()).strip(" .!?")
     s = re.sub(r"^(?:(?:please|can\s+you|could\s+you|hey\s+atlas,?|atlas,)\s+)+", "", s)
     s = re.sub(r",?\s+(?:please|thanks|thank\s+you)$", "", s)
+    M = _made()
+    got = M.hear(sentence, said) if M else None
+    if got:
+        return got
     if not s or len(s) > 120:
         return None
     if _RESET.fullmatch(s):
@@ -1322,8 +1361,17 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
     return None
 
 
+def snapshot() -> dict:
+    """options(), and the owner's own character whole: what a change by asking
+    is measured against, so "undo" can put either back."""
+    M = _made()
+    return {**options(), **({"made_mix": M.state()} if M else {})}
+
+
 def label_of(key: str, value) -> str:
     """"Wearing: Beanie" - for the receipt a change by asking leaves."""
+    if key == "made_mix":
+        return "Your character"
     o = _BY_ID.get(key)
     return f"{o.label}: {_label(o, value)}" if o and valid(o, value) else str(key)
 
@@ -1350,6 +1398,9 @@ def about(what: str, face: str) -> str:
     Name = name[0].upper() + name[1:]
     v = options()
     known = face in MOVES
+    M = _made()
+    if M and face == M.FACE and what not in ("cast", "ultra", "people"):
+        return M.about(what)
     if what == "cast":
         return ("The fifteen characters are the " + _and(CHARACTERS.values()) + ". The animals are the " + _and(ANIMALS.values())
                 + ". Say \"be the knight\", or any other name.")
@@ -1426,7 +1477,7 @@ def _aside(body: dict, who: str) -> str:
     if key == "orb" and face and face not in CHARACTERS:
         return (f" That is for the fifteen characters. {_title(face)[0].upper() + _title(face)[1:]} "
                 + ("always has its own." if face in ANIMALS else "holds none."))
-    if key in ("item", "place") and face and face not in MOVES and body[key] != "none":
+    if key in ("item", "place") and face and face not in MOVES and face != "made" and body[key] != "none":
         return " It shows on the animals and the characters, and this face is neither, so pick one of those to see it."
     return ""
 
@@ -1438,6 +1489,10 @@ def from_setting(name: str, value: str) -> Optional[dict]:
     n = re.sub(r"\s+settings?$", "", n)
     if not n or not x:
         return None
+    M = _made()
+    mine = M.from_setting(n, x) if M else None
+    if mine:
+        return mine
     named = re.search(r"\b(" + _NAMES + r")\b", n)
     who = f"the {named[1]}'s" if named else "your"
     if "skin" in n:
@@ -1500,12 +1555,14 @@ def _act(body: dict) -> tuple:
                      f"The {CHARACTERS.get(body['no_skin'], '')} has no skin to change. " * (body["no_skin"] in CHARACTERS)
                      + "Skin tones are for the " + ", ".join(CHARACTERS[f] for f in PEOPLE[:-1])
                      + f" and {CHARACTERS[PEOPLE[-1]]}. Pick one of them first, or name them."}
-    if body == {"trick": True} and _still():
+    if (body == {"trick": True} or "made_play" in body) and _still():
         return 200, {"ok": True, "changed": False, "said": KEPT_STILL}
     if body == {"place": "next"}:
         ids = [i for i in PLACES if i not in ("none", "atlas")]
         cur = options()["place"]
         body = {"place": ids[(ids.index(cur) + 1) % len(ids)] if cur in ids else "home"}
+    if body == {"item": "next"} and shown_face() == "made" and _made():
+        body = {"made": "outfit"}
     if body == {"item": "next"}:
         ids = [i for i in WEAR if i not in ("none", "atlas")]
         body = {"item": _next(ids, options()["item"])}
