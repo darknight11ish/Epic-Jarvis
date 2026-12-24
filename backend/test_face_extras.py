@@ -390,6 +390,11 @@ SR._faces_from_repo_spec = lambda: [
     {"id": f["id"], "name": f.get("name") or f["id"]}
     for f in json.loads((_where.REPO / "jarvis-desktop" / "src" / "jarvis-visual-spec.json").read_text(encoding="utf-8"))["faces"]]
 
+#: Everyday words that are about something else (2026-12-24, from the full run).
+for text in ("hands free", "what settings do you have", "what choices do you have", "what are the choices for the face", "what can I do with you", "how do I change it"):
+    i = Q.match(text)
+    check(f"not only the face: {text}", i is None or not i.name.startswith("face_"), i)
+
 #: Being one of them, by everyday words.
 for text, face in (("be the knight", "knight"), ("turn into the oracle", "oracle"), ("can you turn into the moon herald", "moonherald"), ("I want the whiz", "whiz"),
                    ("show me the rainmaker", "rainmaker"), ("let me see the headliner", "headliner"), ("switch to the diver", "diver"),

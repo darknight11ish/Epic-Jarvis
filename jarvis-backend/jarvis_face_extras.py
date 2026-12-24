@@ -925,7 +925,7 @@ _ORB = re.compile(
     r"|(?:get|move)\s+" + _ITS + _BALL + r"\s+out\s+of\s+(?:the|my|your)\s+(?:way|hands?|sight)"
     r"|(?:i'd|i\s+would)\s+(?:rather|prefer(?:\s+(?:it\s+)?if)?)\s+you\s+(?:didn't|did\s+not|don't)\s+(?:hold|have|carry|show)\s+(?:" + _ITS + r")?" + _BALL
     + r"|(?:i\s+)?(?:don't|do\s+not)\s+(?:want|like|need|hold|show)\s+(?:" + _ITS + r")?" + _BALL
-    + r"|(?:free|empty)\s+(?:your|his|her|their|its)\s+hands|(?:keep\s+)?(?:your\s+)?hands\s+free)"
+    + r"|(?:free|empty)\s+(?:your|his|her|their|its)\s+hands|(?:keep\s+)?(?:your|his|her|their|its)\s+hands\s+free)"
     r"|(?P<on>(?:hold|pick\s+up|grab|take|carry|bring\s+back|add|show|use|start\s+holding)\s+(?:up\s+)?(?:" + _ITS + r")?" + _BALL
     + r"(?:\s+(?:again|back|out))?"
     r"|(?:give|hand)\s+" + _WHOM.replace("whom", "n1") + r"\s+(?:back\s+)?" + _ITS + _BALL + r"(?:\s+(?:back|again|to\s+hold))?"
@@ -989,6 +989,10 @@ _ASKS = tuple((k, _asks(p)) for k, p in (
     ("cast", r"(?:what|which|who)\s+(?:are\s+(?:the|your|all\s+the)\s+)?(?:new\s+)?characters(?:\s+(?:are\s+there|do\s+you\s+have|can\s+you\s+be|can\s+i\s+(?:pick|choose|use)))?"
              r"|who\s+(?:else\s+)?can\s+you\s+be(?:come)?|(?:list|name|show\s+me)\s+(?:all\s+)?(?:the|your)\s+(?:new\s+)?characters"),
 ))
+#: "What settings do you have?" is every setting, and "what can I do with you?"
+#: is everything Atlas does: the face only when it is named.
+_COULD_BE_ANYTHING = re.compile(r"\b(?:options|settings|choices|do|have|offer|come|it)\b")
+_MEANS_THE_FACE = re.compile(r"\bsettings?\b.*\bface\b|\bcan\s+i\b.*\b(?:face|looks?|appearance)\b|\blooks?\b|\bappearance\b|\bthis\s+(?:face|character|one)\b")
 #: What Atlas has just said when a skin tone changed.
 _AFTER_SKIN = re.compile(r"(?:\bmy skin tone is|\b[Tt]he (?P<who>" + _NAMES + r")'s skin tone is|\bback to (?:my|the (?P<own>[a-z ]+)'s) own skin tone|\bskin tone:.* already)", re.I)
 _MOVE_ASK = re.compile(r"(?:(?P<do>do|show\s+me|show|perform|give\s+me|let\s+me\s+see|try|have|make|let)\s+)?(?:(?:the\s+)?(?P<who>" + _NAMES + r")(?:'s)?\s+)?"
@@ -1155,6 +1159,8 @@ def hear(sentence: str, said: str = "") -> Optional[dict]:
         m = pattern.fullmatch(s)
         if m:
             named = next((n for k, n in m.groupdict().items() if n), None)
+            if what == "all" and not named and not _MEANS_THE_FACE.search(s) and _COULD_BE_ANYTHING.search(s):
+                return None
             return {"about": [what, _FACES[named] if named else ""]}
     m = _ORB.fullmatch(s)
     if m:
