@@ -2915,7 +2915,8 @@
      "2027-06-20": "fathers_day",
      "2027-07-04": "independence_day",
      "2027-10-31": "halloween",
-     "2027-11-25": "thanksgiving"
+     "2027-11-25": "thanksgiving",
+     "2027-12-25": "christmas"
     },
     "now": {
      "holiday": "",
@@ -2958,11 +2959,20 @@
      "holidays": true,
      "item": "none",
      "move_ui": true,
+     "movement": "full",
+     "orb": false,
      "place": "none",
      "place_moves": true,
      "roam": "helps",
      "say_why": true,
      "send_pet": true,
+     "skin_archivist": "own",
+     "skin_breakwater": "own",
+     "skin_headliner": "own",
+     "skin_keystone": "own",
+     "skin_navigator": "own",
+     "skin_steward": "own",
+     "skin_whiz": "own",
      "tricks": true,
      "watch_face": true
     }

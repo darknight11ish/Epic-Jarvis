@@ -16,6 +16,8 @@ import com.jarvis.client.face.CritterPose.HEAD_YAW
 import com.jarvis.client.face.CritterPose.LEAN
 import com.jarvis.client.face.CritterPose.LOOK_X
 import com.jarvis.client.face.CritterPose.LOOK_Y
+import com.jarvis.client.face.CritterPose.N_LIFE
+import com.jarvis.client.face.CritterPose.N_BREATH
 import com.jarvis.client.face.CritterPose.ORB_GLOW
 import com.jarvis.client.face.CritterPose.ORB_R
 import com.jarvis.client.face.CritterPose.ORB_X
@@ -35,17 +37,23 @@ import com.jarvis.client.face.CritterPose.TAIL_CURL
 import com.jarvis.client.face.CritterPose.TAIL_SWING
 import com.jarvis.client.face.CritterPose.Look
 import com.jarvis.client.face.CritterPose.Opts
+import com.jarvis.client.face.CritterPose.above
 import com.jarvis.client.face.CritterPose.apply
+import com.jarvis.client.face.CritterPose.breathWave
 import com.jarvis.client.face.CritterPose.bump
 import com.jarvis.client.face.CritterPose.clamp
 import com.jarvis.client.face.CritterPose.ease
 import com.jarvis.client.face.CritterPose.envAHR
 import com.jarvis.client.face.CritterPose.fullTurn
+import com.jarvis.client.face.CritterPose.lifeOf
 import com.jarvis.client.face.CritterPose.mul
+import com.jarvis.client.face.CritterPose.noise
 import com.jarvis.client.face.CritterPose.phaseOf
 import com.jarvis.client.face.CritterPose.rx
 import com.jarvis.client.face.CritterPose.ry
 import com.jarvis.client.face.CritterPose.rz
+import com.jarvis.client.face.CritterPose.settleAt
+import com.jarvis.client.face.CritterPose.tailLife
 import com.jarvis.client.face.CritterPose.wave
 import kotlin.math.abs
 import kotlin.math.cos
@@ -66,11 +74,14 @@ private const val HANG = CritterPose.N + 8
 private const val FAN_L = CritterPose.N + 9
 private const val FAN_R = CritterPose.N + 10
 private const val GLOW = CritterPose.N + 11
-private const val COUNT = CritterPose.N + 12
+/** How much of "Alive at rest" there is: it also lifts the tail's wave up and down the picture, where it shows, as well as round behind (TAIL_UP). */
+private const val LIVE = CritterPose.N + 12
+private const val COUNT = CritterPose.N + 13
 
 private const val TAU = CritterPose.TAU_F
 private const val SEAT_Y = -0.90f
 private const val SLOT = 16f
+private const val TAIL_UP = 0.13f
 
 /**
  * The four cubs - the cat, the penguin, the axolotl and the dragon (the
@@ -91,10 +102,14 @@ abstract class CubPose internal constructor(
     val lens: FloatArray,
     private val cam: FloatArray,
     private val flippers: Boolean,
+    /** It hangs in water: its own way of being alive at rest, not the sitting one. */
+    private val afloat: Boolean = false,
 ) {
     private val cute = floatArrayOf(lens[5], lens[6])
 
     internal abstract fun rest(p: FloatArray, state: FaceState, t: Float, m: FloatArray)
+    /** Its own part of "Alive at rest": [a] how much, [late] and [b] the breath a moment ago and now, [orbY] where its orb was. */
+    internal abstract fun live(p: FloatArray, state: FaceState, t: Float, a: Float, late: Float, b: Float, orbY: Float)
     internal abstract fun act(p: FloatArray, k: Int, x: Float, w: Float, t: Float)
 
     /** The pose for ONE state; [t] is the cub's own clock (the desktop's inner targets). */
@@ -102,6 +117,22 @@ abstract class CubPose internal constructor(
         val o = o0.norm(t)
         val p = CritterPose.stateTargets(state, t, amp, look, since, o.copy(plain = true, cute = 0f)).copyOf(COUNT)
         rest(p, state, t, floatArrayOf(o.hap, o.head, o.sway, o.play))
+        // Alive at rest (CritterPose): what every one of them does, then its own.
+        val a = lifeOf(state, o)
+        p[LIVE] = a
+        if (a > 0f) {
+            val b = breathWave(t, 256f, N_BREATH)
+            val late = breathWave(t - 0.35f, 256f, N_BREATH)
+            val orbY = p[ORB_Y]
+            if (!afloat) {
+                CritterPose.sitting(p, state, t, o, a, b, late)
+                val s = settleAt(t, N_LIFE)
+                p[FOOT_L] += a * 0.012f * above(s); p[FOOT_R] += a * 0.012f * above(-s)
+            } else {
+                p[CritterPose.TWIST] += a * 0.10f * CritterPose.headLook(state, t - 0.45f, o)
+            }
+            live(p, state, t, a, late, b, orbY)
+        }
         // Its own happenings, one a slot, thinned while Atlas is not being used;
         // none in a focus session, while stroked, or over a cute moment.
         if (state == FaceState.IDLE) {
@@ -174,8 +205,14 @@ abstract class CubPose internal constructor(
         for (n in ROWS) out[n] = out.getValue(n).let { apply(w, it[0], it[1], it[2]) }
         for (n in POINTS) out[n] = at(p, w, out.getValue(n))
         for (n in BALLS) out[n] = out.getValue(n).let { v -> at(p, w, v).let { floatArrayOf(it[0], it[1], it[2], v[3]) } }
+        for (i in 1 until 6) {
+            val tl = out.getValue(BALLS[i + 1])
+            val y = p[LIVE] * TAIL_UP * 0.2f * i * p[SWAYS[i - 1]]
+            val up = out.getValue("uBodyR1")
+            for (k in 0 until 3) tl[k] += y * up[k]
+        }
         out["uFeet"] = floatArrayOf(p[FOOT_L], p[FOOT_R], p[FOOT_OUT], p[HANG])
-        out["uFan"] = floatArrayOf(clamp(p[FAN_L], -0.6f, 1.4f), clamp(p[FAN_R], -0.6f, 1.4f), clamp(p[GLOW], 0f, 2f), 0f)
+        out["uFan"] = floatArrayOf(clamp(p[FAN_L], -1f, 1.4f), clamp(p[FAN_R], -1f, 1.4f), clamp(p[GLOW], 0f, 2f), 0f)
         return out
     }
 
@@ -185,7 +222,7 @@ abstract class CubPose internal constructor(
 
     /** Where a point of its head is on screen (head units), as [overlay]'s x and y. */
     fun point(p: FloatArray, x: Float, y: Float, z: Float, yaw: Float, pitch: Float, zoom: Float = 1f): FloatArray {
-        val bm = mul(rz(-p[BODY_ROLL]), rx(-p[LEAN]))
+        val bm = mul(ry(-p[CritterPose.TWIST]), mul(rz(-p[BODY_ROLL]), rx(-p[LEAN])))
         val h = CritterPose.onHead(p, x, y, z)
         val v = apply(bm, h[0], h[1], h[2])
         val w = at(p, turned(p), floatArrayOf(v[0], SEAT_Y + p[BOB] + v[1], v[2]))
@@ -213,6 +250,7 @@ abstract class CubPose internal constructor(
         private val SWINGS get() = intArrayOf(FAN_L, FAN_R, FOOT_L, FOOT_R, HANG)
         private val ROWS = arrayOf("uBodyR0", "uBodyR1", "uBodyR2", "uHeadR0", "uHeadR1", "uHeadR2")
         private val POINTS = arrayOf("uBodyPos", "uNeck", "uShL", "uShR", "uPawL", "uPawR")
+        private val SWAYS = intArrayOf(TAIL_SWING, TAIL_2, TAIL_3, TAIL_4, TAIL_5)
         private val BALLS = arrayOf("uOrb", "uTail0", "uTail1", "uTail2", "uTail3", "uTail4", "uTail5")
     }
 }
@@ -237,6 +275,15 @@ object CatPose : CubPose(
         } else if (state == FaceState.LISTENING) {
         p[TAIL_CURL] = 0.35f; p[TAIL_5] += 0.35f * m[3]
         }
+    }
+
+    override fun live(p: FloatArray, state: FaceState, t: Float, a: Float, late: Float, b: Float, orbY: Float) {
+        // Alive at rest: the tail never quite settles, its tip curling and
+        // uncurling, and an ear turns now and then to something you cannot hear.
+        tailLife(p, t, 1.1f * a)
+        p[TAIL_CURL] -= a * (0.14f + 0.12f * noise(t, N_LIFE + 7, 8f)); p[TAIL_5] += a * 0.55f * noise(t, N_LIFE + 8, 2f)
+        p[EAR_TW_L] += a * 0.34f * above(noise(t, N_LIFE + 9, 2f)); p[EAR_TW_R] -= a * 0.34f * above(noise(t, N_LIFE + 10, 2f))
+        p[HEAD_ROLL] += a * 0.030f * noise(t, N_LIFE + 11, 8f)
     }
 
     override fun act(p: FloatArray, k: Int, x: Float, w: Float, t: Float) {
@@ -314,6 +361,17 @@ object PenguinPose : CubPose(
         }
     }
 
+    override fun live(p: FloatArray, state: FaceState, t: Float, a: Float, late: Float, b: Float, orbY: Float) {
+        // Alive at rest: it never stands quite still - it rocks from foot to foot,
+        // a flipper easing out on the high side for balance.
+        fun r(d: Float) = breathWave(t - d, 118f, N_LIFE + 7)
+        p[ORB_Y] = orbY + a * 0.006f * late  // (its egg stays on its feet)
+        p[BODY_ROLL] += a * 0.030f * r(0f); p[HEAD_ROLL] -= a * 0.030f * r(0.45f)
+        p[FOOT_L] += a * 0.022f * above(r(0f)); p[FOOT_R] += a * 0.022f * above(-r(0f))
+        p[FAN_L] += a * (0.07f * late + 0.16f * above(r(0.3f)) + 0.05f * noise(t, N_LIFE + 8, 4f)); p[FAN_R] += a * (0.07f * late + 0.16f * above(-r(0.3f)) + 0.05f * noise(t, N_LIFE + 9, 4f))
+        tailLife(p, t, 0.7f * a)
+    }
+
     override fun act(p: FloatArray, k: Int, x: Float, w: Float, t: Float) {
         fun S(f: Float) = sin(TAU * f * x)
         if (k == 0) {
@@ -369,7 +427,7 @@ object PenguinPose : CubPose(
 /** The axolotl - the desktop's AXOLOTL. */
 object AxolotlPose : CubPose(
     off = 2203f, kinds = floatArrayOf(26f, 18f, 20f, 20f, 16f), lens = floatArrayOf(3.2f, 3.6f, 4.0f, 4.6f, 3.8f, 4.2f, 6.4f),
-    cam = floatArrayOf(0f, -0.10f, 0f, 3.35f, 0f), flippers = false,
+    cam = floatArrayOf(0f, -0.10f, 0f, 3.35f, 0f), flippers = false, afloat = true,
 ) {
     override fun rest(p: FloatArray, state: FaceState, t: Float, m: FloatArray) {
         // It hangs in water: a slow rise and fall, a slow drift, feet trailing.
@@ -389,6 +447,35 @@ object AxolotlPose : CubPose(
         p[TAIL_SWING] += s(0f); p[TAIL_2] += s(0.2f); p[TAIL_3] += s(0.4f); p[TAIL_4] += s(0.6f); p[TAIL_5] += s(0.8f)
         p[TAIL_CURL] = 0.10f + 0.05f * sw * wave(t, 87f, 0f)
         if (state == FaceState.LISTENING) p[GLOW] += 0.5f; else if (state == FaceState.THINKING) p[GLOW] += 0.35f + 0.25f * sw * wave(t, 424f, 0f)
+    }
+
+    override fun live(p: FloatArray, state: FaceState, t: Float, a: Float, late: Float, b: Float, orbY: Float) {
+        // Alive at rest: hung in water, nothing about it moves as one piece. The
+        // swell lifts the body; the arms and feet are dragged after it; it drifts,
+        // banks into the drift and turns a little with it; the gills ripple one
+        // behind another (uFan, axolotl.sksl's gills()) and a wave runs all the
+        // way down the tail.
+        fun up(d: Float) = wave(t - d, 171f, 0f) * (1f + 0.25f * noise(t - d, N_LIFE, 16f))
+        fun drag(d: Float) = 0.75f * (up(d + 0.9f) - up(d))
+        fun x(d: Float) = settleAt(t - d, N_LIFE + 1)
+        val z = settleAt(t, N_LIFE + 2)
+        val bz = N_LIFE + 3
+        p[POS_Y] += a * 0.024f * up(0f); p[POS_X] += a * 0.040f * x(0f); p[POS_Z] += a * 0.050f * z
+        p[BODY_ROLL] += a * (0.055f * x(0.5f) + 0.020f * z); p[TURN] += a * (0.15f * x(0.8f) + 0.12f * noise(t, N_LIFE + 4, 8f)); p[TIP] += a * 0.045f * up(0.8f)
+        p[HEAD_ROLL] -= a * 0.050f * x(1.0f); p[HEAD_YAW] -= a * 0.05f * x(0.4f); p[HEAD_PITCH] += a * (0.040f * up(0.5f) + 0.012f * late); p[BREATH] += a * 0.012f * b
+        fun arm(d: Float, n: Int) = 0.062f * drag(d) + 0.036f * noise(t, n, 4f)
+        p[PAW_LY] += a * (0.075f + arm(0.15f, bz + 2)); p[PAW_RY] += a * (0.075f + arm(0.40f, bz + 3))
+        p[PAW_LX] -= a * (0.080f + 0.050f * drag(0.35f) + 0.030f * noise(t, bz + 4, 4f)); p[PAW_RX] += a * (0.080f + 0.050f * drag(0.60f) + 0.030f * noise(t, bz + 5, 4f))
+        p[PAW_LZ] += a * 0.035f * noise(t, bz + 6, 4f); p[PAW_RZ] += a * 0.035f * noise(t, bz + 7, 4f)
+        p[FOOT_L] += a * (0.034f * drag(0.3f) + 0.032f * breathWave(t, 190f, bz + 8)); p[FOOT_R] += a * (0.034f * drag(0.5f) - 0.032f * breathWave(t - 0.4f, 190f, bz + 8)); p[FOOT_OUT] += a * 0.014f * (1f + drag(0.4f))
+        p[ORB_Y] += a * 0.016f * up(0.7f); p[ORB_X] -= a * 0.016f * x(0.6f)
+        fun g(d: Float) = breathWave(t - d, 205f, bz + 10)
+        p[EAR_L] += a * (0.26f * g(0f) + 0.30f * drag(0.3f)); p[EAR_R] += a * (0.26f * g(0.5f) + 0.30f * drag(0.45f))
+        p[EAR_TW_L] += a * 0.16f * g(0.9f); p[EAR_TW_R] -= a * 0.16f * g(1.3f)
+        p[FAN_L] += a * g(0.3f); p[FAN_R] += a * g(1.5f)
+        fun w(d: Float) = a * (0.42f * breathWave(t - d, 180f, bz + 11) - 0.12f * x(0.6f + d))
+        p[TAIL_SWING] += w(0f); p[TAIL_2] += w(0.45f); p[TAIL_3] += w(0.9f); p[TAIL_4] += w(1.35f); p[TAIL_5] += w(1.8f)
+        p[TAIL_CURL] += a * 0.09f * (1f + noise(t, bz + 13, 4f))
     }
 
     override fun act(p: FloatArray, k: Int, x: Float, w: Float, t: Float) {
@@ -455,6 +542,15 @@ object DragonPose : CubPose(
         val b = 0.5f + 0.5f * wave(t, 205f, 0f); val b2 = 0.5f + 0.5f * wave(t - 0.5f, 205f, 0f)
         p[GLOW] += 0.9f * sw * b * b; p[ORB_GLOW] += 0.25f * sw * b2 * b2; p[ORB_Y] -= 0.05f; p[ORB_Z] -= 0.03f
         }
+    }
+
+    override fun live(p: FloatArray, state: FaceState, t: Float, a: Float, late: Float, b: Float, orbY: Float) {
+        // Alive at rest: its wings breathe - opening on the breath, one a little
+        // after the other, and easing out on the high side - and its tail is slow
+        // and heavy.
+        val s = settleAt(t - 0.3f, N_LIFE)
+        p[FAN_L] += a * (0.06f + 0.11f * late + 0.10f * above(s) + 0.05f * noise(t, N_LIFE + 7, 4f)); p[FAN_R] += a * (0.06f + 0.11f * breathWave(t - 0.5f, 256f, N_BREATH) + 0.10f * above(-s) + 0.05f * noise(t, N_LIFE + 8, 4f))
+        tailLife(p, t, 1.2f * a); p[TAIL_CURL] -= a * (0.08f + 0.07f * noise(t, N_LIFE + 9, 8f))
     }
 
     override fun act(p: FloatArray, k: Int, x: Float, w: Float, t: Float) {

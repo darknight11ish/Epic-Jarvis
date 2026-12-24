@@ -207,12 +207,20 @@ data class ExtraFrame(
     val sway: Sway? = null,
     /** The fifteen characters: how much of the orb they hold (none unless switched on), and a person's skin tone. */
     val orb: Float = 0f, val skin: String = "own",
+    /** The owner's Movement: 1 for Full, [GENTLE] for Gentle, eased between the two ([CritterPose.lifeOf]). */
+    val life: Float = 1f,
 ) {
     /** How far the animal has turned its back (paused), in radians. */
     val turn: Float get() = (PI * back * back * (3f - 2f * back)).toFloat()
     val any: Boolean get() = placeR > 0f || holR > 0f || lens > 0f || soon > 0f || crew > 0f
 
-    companion object { val NONE = ExtraFrame() }
+    companion object {
+        val NONE = ExtraFrame()
+        /** How much of "Alive at rest" is left on Gentle - the desktop's LIFE_GENTLE. */
+        const val GENTLE = 0.5f
+        /** An older PC has no such option: Full. */
+        fun lifeWant(x: FaceExtras?): Float = if (x?.pick("movement") == "gentle") GENTLE else 1f
+    }
 }
 
 /**
@@ -237,7 +245,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
     private var item = ""; private var itemR = 0f; private var itemHol = ""
     private var hol = ""; private var holR = 0f
     private var lens = 0f; private var back = 0f; private var open = 0f; private var soon = 0f
-    private var crew = 0f; private var hide = 0f; private var orb = 0f
+    private var crew = 0f; private var hide = 0f; private var orb = 0f; private var life = 1f
     private var fresh = true
     private val sway = Sway()
 
@@ -282,6 +290,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
             item = look.item; itemR = if (item.isEmpty()) 0f else 1f
             hol = look.hol; holR = if (hol.isEmpty() || grave) 0f else 1f
             orb = if (x?.on("orb") == true) 1f else 0f
+            life = ExtraFrame.lifeWant(x)
         }
         // One fades out before the next fades in.
         fun next(id: String, r: Float, want: String, sec: Float): Pair<String, Float> = when {
@@ -297,6 +306,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
 
         fun to(v: Float, want: Float, sec: Float) = v + max(-d / sec, min(d / sec, want - v))
         orb = to(orb, if (x?.on("orb") == true) 1f else 0f, 0.35f)
+        life = to(life, ExtraFrame.lifeWant(x), 2f)   // (half the way in a second, as every option eases)
         val w = if (x?.v?.get("watch_face") == false) FaceWatch.OFF else now.watch
         lens = to(lens, if (w != FaceWatch.OFF && !grave) 1f else 0f, 0.5f)
         back = to(back, if (w == FaceWatch.PAUSED && !grave && !held) 1f else 0f, 0.6f)
@@ -320,7 +330,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
             crew, if (stay) max(1, n) else n, x?.pick("helper_kind")?.takeIf { it in (now.facts?.kinds ?: emptySet()) } ?: "mix",
             working, !working && state == FaceState.STANDBY, hide,
             if (play) k else -1, if (play) ago else CritterPose.NEVER, sway,
-            orb, x?.pick("skin_$face")?.ifEmpty { null } ?: "own",
+            orb, x?.pick("skin_$face")?.ifEmpty { null } ?: "own", life,
         )
     }
 

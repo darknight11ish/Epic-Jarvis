@@ -1668,6 +1668,8 @@ function paintFront(s, g, w, h, state){
  * approval, an error or a serious moment. */
 let FACE_WATCH = null, IDLE_FROM = performance.now() / 1000, HANG_AT = performance.now() / 1000;
 const LIFE = { t: 0, at: 0, k: 0, back: 0, open: 0, soon: 0, crew: 0, work: -1e9, hide: 0, el: null, was: "" };
+// "Movement: Gentle" - how much of "Alive at rest" (critter-pose.js) is left.
+const LIFE_GENTLE = 0.5;
 const fxv = (id) => FACE_EXTRAS ? FACE_EXTRAS.v[id] : undefined;
 /** The floating window, while it is there to keep the owner company. */
 const hanging = () => FLOATING && fxv("hang") === true;
@@ -2031,6 +2033,7 @@ function critterFace(o){
               cuteR: FACE_ANIMAL.cute_moments ? 1 : 0, focusR: FACE_MOMENTS.focusOn ? 1 : 0,
               heard: null, phrase: null, phraseOn: false, ahead: null, lookahead: false,
               attR: attentionWant(st, now) ? 1 : 0, orbR: fxv("orb") === true ? 1 : 0,
+              fullR: fxv("movement") === "gentle" ? 0 : 1,
               petR: 0, petX: 0, petDir: 0, focusEndAt: 0 };
         this.mem.set(VIEW, m);
       }
@@ -2116,6 +2119,9 @@ function critterFace(o){
         : age(m.phrase);
       // A character's orb: taken up and put away over a third of a second.
       m.orbR = ramp(m.orbR, fxv("orb") === true, snap ? 1 : dt / 0.35);
+      // The owner's Movement (Full or Gentle), eased like every other option; an
+      // older PC has no such option, and that is Full.
+      m.fullR = ramp(m.fullR, fxv("movement") !== "gentle", stored);
       // Fewer idle happenings while Jarvis is not being used.
       m.attR = ramp(m.attR, attentionWant(st, now) > 0, dt / ATTENTION_EASE_S);
       // Being stroked: in over PET_IN_S, out over PET_OUT_S; where the hand is
@@ -2154,6 +2160,7 @@ function critterFace(o){
         else { o.phraseEnd = m.phrase ? m.phrase.ago : 1e9; o.phraseN = m.phrase ? m.phrase.n : 0; }
       }
       o.attention = e(m.attR);
+      o.life = LIFE_GENTLE + (1 - LIFE_GENTLE) * e(m.fullR);
       if(this.council){ o.orb = e(m.orbR); o.worn = VIEW.wear ? VIEW.wear.item : ""; }
       if(FACE_MOMENTS.factAt) o.ackNod = now - FACE_MOMENTS.factAt / 1000;
       if(FACE_MOMENTS.glowAt) o.ackGlow = now - FACE_MOMENTS.glowAt / 1000;

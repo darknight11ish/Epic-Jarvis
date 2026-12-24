@@ -196,7 +196,7 @@ SECTIONS = (
     ("choose", "When Atlas chooses", "What it may go by when you pick \"Let Atlas choose\"."),
     ("holidays", "Holidays", "One special look for the day itself, the same on every animal. On unless you turn it off."),
     ("hang", "Hang out on my screen", "The face, or a small helper, keeps you company even when there is no work."),
-    ("moves", "Freedom to move", "How far the face may leave its own spot inside the app."),
+    ("moves", "Freedom to move", "How much the face moves, and how far it may leave its own spot inside the app."),
     ("helpers", "Little helpers", "Small flat characters that stand for the agents Atlas is running."),
     ("touches", "Small touches", "Little extras. Turn off any you do not want."),
 )
@@ -280,6 +280,12 @@ OPTIONS = (
            (("sit", "Just sits", ("just sit", "sit still", "sit")), ("small", "Small moves", ("small moves",)),
             ("nap", "Naps", ("nap", "sleep")))),
 
+    Option("movement", "moves", "Movement",
+           "How much its whole body breathes, sways and settles while it rests, listens, thinks and talks. Gentle is half of "
+           "Full. An approval, an error, sleep, calm motion and \"Keep the animal still\" are as quiet on both.",
+           "choice", "full", (("full", "Full", ("full", "more", "normal", "lively")),
+                              ("gentle", "Gentle", ("gentle", "gently", "less", "half", "softer"))),
+           ("movement", "body movement", "the movement", "how much you move", "how much the face moves")),
     Option("roam", "moves", "Leaving its spot", "Never during an approval, an error or anything serious.",
            "choice", "helps", (("never", "Stays put", ("stay put", "never")), ("helps", "Leaves when it helps", ("when it helps",)),
                                ("often", "Roams freely", ("freely", "often", "whenever you want")))),
@@ -681,6 +687,8 @@ def _said(o: Option, value) -> str:
             value, f"Wearing the {_label(o, value).lower()}.")
     if o.id.startswith("skin_"):
         return "Back to my own skin tone." if value == "own" else f"My skin tone is {_label(o, value).lower()} now."
+    if o.id == "movement":
+        return "I'll move more gently now." if value == "gentle" else "I'll move fully now."
     if o.id == "place":
         return {"none": "Nothing behind me now.", "atlas": "I'll pick the place.", "home": "Home it is."}.get(
             value, f"Off to {_label(o, value).lower()}." if value in ("space", "aurora", "bamboo", "puddles")
@@ -742,12 +750,12 @@ EXTRAS_OFF = {"orb": False, "item": "none", "place": "none", "holidays": False, 
 
 def reset(plain: bool) -> tuple:
     """Everything back as it came, or (plain) every extra off. The birthday is
-    the owner's own, so it is kept either way; so is a skin tone when only the
-    extras go: it is how that person looks, not something added."""
+    the owner's own, so it is kept either way; so are a skin tone and how much
+    it moves when only the extras go: they are how it is, not something added."""
     v = options()
     keep = {"birthday": v["birthday"]} if v["birthday"] else {}
     if plain:
-        keep.update({k: x for k, x in v.items() if k.startswith("skin_") and x != "own"})
+        keep.update({k: x for k, x in v.items() if k.startswith("skin_") and x != "own" or k == "movement"})
     _write(values={**(EXTRAS_OFF if plain else {}), **keep}, away_until=0.0)
     with _LOCK:
         _NOW.update(shown=None, asked=None, no=None)
@@ -815,6 +823,10 @@ _WANDER = re.compile(r"(?:you\s+can\s+)?wander(?:\s+(?:around|about))?(?:\s+(?:m
 _ROAM = re.compile(r"(?P<often>(?:you\s+can\s+|let\s+(?:" + _BEAST + r")\s+)?roam(?:\s+(?:free|freely|around|anywhere))?)"
                    r"|(?P<never>stay\s+(?:put|in\s+your\s+(?:box|spot|place|square))|stop\s+(?:roaming|moving\s+around\s+the\s+app))"
                    r"|(?P<helps>(?:only\s+)?(?:roam|move|leave)\s+(?:only\s+)?when\s+it\s+helps)")
+_MOVE = re.compile(r"(?:(?:you\s+can\s+)?|(?:make|let)\s+(?:" + _BEAST + r")\s+)move\s+(?:"
+                   r"(?P<less>(?:(?:(?:a\s+)?(?:little|bit)|much)\s+)*(?:less|gently|more\s+gently))"
+                   r"|(?:(?:(?:a\s+)?(?:little|bit)|much|a\s+lot)\s+)*(?:more|fully|more\s+fully))"
+                   r"|(?P<not>(?:don't|do\s+not)\s+move\s+so\s+much)")
 _HELPERS = re.compile(r"(?:(?:show|use|have|give\s+me|i\s+want|only)\s+)?(?:only\s+|just\s+)?(?P<n>no|zero|one|two|three|0|1|2|3)\s+(?:little\s+)?helpers?")
 _HELPER_KIND = re.compile(r"(?:make|use|change|turn)\s+(?:(?:the|my|your)\s+)?(?:little\s+)?helpers?\s+(?:(?:to|into|as|be)\s+)?" + _ART + r"(?P<x>.+)"
                           r"|use\s+(?:the\s+)?(?P<y>\w+)\s+(?:as\s+(?:the\s+|a\s+)?)?helpers?")
@@ -970,6 +982,9 @@ def hear(sentence: str) -> Optional[dict]:
     m = _ROAM.fullmatch(s)
     if m:
         return {"roam": next(k for k in ("often", "never", "helps") if m[k])}
+    m = _MOVE.fullmatch(s)
+    if m:
+        return {"movement": "gentle" if m["less"] or m["not"] else "full"}
     m = _HELPERS.fullmatch(s)
     if m:
         return {"helpers": {"no": "0", "zero": "0", "one": "1", "two": "2", "three": "3"}.get(m["n"], m["n"])}

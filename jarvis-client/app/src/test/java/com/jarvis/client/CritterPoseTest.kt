@@ -242,7 +242,7 @@ class CritterPoseTest {
             attention = f("attention", 1f), phraseDue = f("phraseDue", Float.NaN),
             trick = o?.get("trick")?.jsonArray?.get(0)?.jsonPrimitive?.float?.toInt() ?: -1,
             trickAgo = o?.get("trick")?.jsonArray?.get(1)?.jsonPrimitive?.float ?: CritterPose.NEVER,
-            orb = f("orb", 0f), worn = o?.get("worn")?.jsonPrimitive?.content ?: "",
+            life = f("life", 1f), orb = f("orb", 0f), worn = o?.get("worn")?.jsonPrimitive?.content ?: "",
         )
     }
 

@@ -34,7 +34,7 @@
    {
     "id": "moves",
     "title": "Freedom to move",
-    "detail": "How far the face may leave its own spot inside the app."
+    "detail": "How much the face moves, and how far it may leave its own spot inside the app."
    },
    {
     "id": "helpers",
@@ -276,7 +276,7 @@
    {
     "id": "skin_steward",
     "section": "person",
-    "label": "Skin tone: steward",
+    "label": "Skin tone: Steward",
     "detail": "Face, ears, neck and hands. Kept for this one only.",
     "kind": "choice",
     "default": "own",
@@ -445,7 +445,7 @@
    {
     "id": "skin_archivist",
     "section": "person",
-    "label": "Skin tone: archivist",
+    "label": "Skin tone: Archivist",
     "detail": "Face, ears, neck and hands. Kept for this one only.",
     "kind": "choice",
     "default": "own",
@@ -614,7 +614,7 @@
    {
     "id": "skin_navigator",
     "section": "person",
-    "label": "Skin tone: navigator",
+    "label": "Skin tone: Navigator",
     "detail": "Face, ears, neck and hands. Kept for this one only.",
     "kind": "choice",
     "default": "own",
@@ -783,7 +783,7 @@
    {
     "id": "skin_breakwater",
     "section": "person",
-    "label": "Skin tone: breakwater",
+    "label": "Skin tone: Breakwater",
     "detail": "Face, ears, neck and hands. Kept for this one only.",
     "kind": "choice",
     "default": "own",
@@ -952,7 +952,7 @@
    {
     "id": "skin_keystone",
     "section": "person",
-    "label": "Skin tone: keystone",
+    "label": "Skin tone: Keystone",
     "detail": "Face, ears, neck and hands. Kept for this one only.",
     "kind": "choice",
     "default": "own",
@@ -1121,7 +1121,7 @@
    {
     "id": "skin_whiz",
     "section": "person",
-    "label": "Skin tone: whiz",
+    "label": "Skin tone: Whiz",
     "detail": "Face, ears, neck and hands. Kept for this one only.",
     "kind": "choice",
     "default": "own",
@@ -1290,7 +1290,7 @@
    {
     "id": "skin_headliner",
     "section": "person",
-    "label": "Skin tone: headliner",
+    "label": "Skin tone: Headliner",
     "detail": "Face, ears, neck and hands. Kept for this one only.",
     "kind": "choice",
     "default": "own",
@@ -1761,6 +1761,25 @@
     ]
    },
    {
+    "id": "movement",
+    "section": "moves",
+    "label": "Movement",
+    "detail": "How much its whole body breathes, sways and settles while it rests, listens, thinks and talks. Gentle is half of Full. An approval, an error, sleep, calm motion and \"Keep the animal still\" are as quiet on both.",
+    "kind": "choice",
+    "default": "full",
+    "value": "full",
+    "choices": [
+     {
+      "id": "full",
+      "label": "Full"
+     },
+     {
+      "id": "gentle",
+      "label": "Gentle"
+     }
+    ]
+   },
+   {
     "id": "roam",
     "section": "moves",
     "label": "Leaving its spot",
@@ -2032,6 +2051,7 @@
     "hang_where": "corner",
     "hang_corner": "br",
     "hang_idle": "small",
+    "movement": "full",
     "roam": "helps",
     "move_ui": true,
     "helpers": "1",

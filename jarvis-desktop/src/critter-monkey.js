@@ -437,7 +437,6 @@
       const late = breathWave(t - 0.35, breathK, N_BREATH), f = settleAt(t, N_LIFE + 1), fH = settleAt(t - 0.45, N_LIFE + 1);
       const free = a * (1 - scratch) * (1 - peel) * (1 - sniff) * (1 - twirl) * (state === "thinking" ? 0.3 : 1);
       P.lean += a * 0.045 * f; P.headRoll += a * 0.05 * noise(t, N_LIFE + 8, 8); P.headPitch += a * (0.036 * fH + 0.014 * late);
-      P.breath += a * 0.022 * breathWave(t, breathK, N_BREATH);
       // The legs dangle, one and then the other; the vine gives with the breath.
       P.legLf += a * (0.15 * noise(t, N_LIFE + 2, 4) - 0.05 * fH); P.legRf += a * (0.15 * noise(t, N_LIFE + 3, 4) - 0.05 * fH);
       P.legLk += a * 0.24 * noise(t - 0.4, N_LIFE + 2, 4); P.legRk += a * 0.24 * noise(t - 0.4, N_LIFE + 3, 4);

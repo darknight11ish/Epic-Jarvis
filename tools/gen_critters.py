@@ -318,6 +318,8 @@ def golden_cases(species):
                               {"state": "speaking", "gap": 0.4, "amp": 0.6},
                               {"state": "idle", "gap": 7.0, "amp": 0.0}]},
                           "opts": {"calm": 0.5}})
+        # The owner's Movement (`life`: 1 Full - every case above - and 0.5 Gentle).
+        cases.extend(life_cases(sp))
         # Where the sleeping Zs rise from, with the host's own camera turn and zoom.
         cases.append({"species": sp, "state": "standby", "prev": "standby", "since": 9.0, "t": 33.3, "amp": 0.0,
                       "look": {}, "view": {"yaw": 0.4, "pitch": -0.15, "zoom": 1.3}})
@@ -345,6 +347,25 @@ def golden_cases(species):
                           "t": 44.0 + since, "amp": 0.0, "look": {}, "hist": {"prevAmp": 0.0}})
     for sp in council:
         cases.extend(council_cases(sp))
+    return cases
+
+
+def life_cases(sp):
+    """"Alive at rest" (critter-pose.js) on Gentle, part way to it and none at
+    all, in the four states it moves in; one it leaves alone; a change of
+    state; and a focus session."""
+    cases = []
+    for i, s in enumerate(("idle", "listening", "thinking", "speaking", "approval")):
+        for j, life in enumerate((0.5, 0.8, 0)):
+            cases.append({"species": sp, "state": s, "prev": s, "since": 50.0, "t": 240.3 + i * 7.1 + j * 2.3, "amp": 0.2,
+                          "look": {}, "opts": {"life": life}})
+    for t in (311.7, 377.4, 2051.9):
+        cases.append({"species": sp, "state": "idle", "prev": "idle", "since": 99.0, "t": t, "amp": 0.0,
+                      "look": {"x": 0.4, "y": 0.2, "w": 0.6}, "opts": {"life": 0.5}})
+    cases.append({"species": sp, "state": "thinking", "prev": "idle", "since": 0.2, "t": 260.2, "amp": 0.0,
+                  "look": {}, "hist": {"prevAmp": 0.0}, "opts": {"life": 0.5}})
+    cases.append({"species": sp, "state": "idle", "prev": "idle", "since": 99.0, "t": 283.5, "amp": 0.0,
+                  "look": {}, "opts": {"life": 0.5, "focus": 1}})
     return cases
 
 
@@ -396,7 +417,7 @@ def council_cases(sp):
     add("listening", 10.4, opts={"heard": 0.4, "heardN": 0})
     add("speaking", 31.3, opts={"phraseDue": 0.0, "phraseN": 2}, mouth=voice)
     add("standby", 33.3, since=9.0, amp=0.0, view={"yaw": 0.4, "pitch": -0.15, "zoom": 1.3})
-    return cases
+    return cases + life_cases(sp)
 
 
 # Where each animal's two cute idle moments start (clock, seconds): found by

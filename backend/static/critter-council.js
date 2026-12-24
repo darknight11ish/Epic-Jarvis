@@ -43,7 +43,8 @@
   const C = root.CritterPose, X = C.util;
   const { makePose, clamp, smooth, ease, rx, ry, rz, mul, apply, add: plus, wave, bump, happeningV, cuteAt,
           cuteBusy, cuteOf, cuteQuiet, focusOf, focusEndOf, petOf, optsOf, mods, phaseOf, fullTurn, overlayAt, invRow, TAU,
-          switchE, pandaWake, pandaHalf, mouthOf, AWAKE, S_CUTE, S_EVENT } = X;
+          switchE, pandaWake, pandaHalf, mouthOf, AWAKE, S_CUTE, S_EVENT,
+          noise, breathWave, lifeOf, settleAt, headLook, N_LIFE, N_BREATH } = X;
   const PANDA = C.species.redpanda;
 
   // What a character's pose has besides the panda's: its hands (where, how
@@ -140,11 +141,14 @@
    *   sh, arm, neck: the shoulder, the upper arm and forearm, the neck.
    *   hands: how big its hands are drawn. orbR: its orb.
    *   turn: which of f0..f3 is a turning part, and after how much it looks the
-   *   same again (0: not one).  wave: which hand waves goodbye (0: a nod).
+   *   same again (0: not one).  live: "Alive at rest", how much it sways, turns
+   *   after its head, drifts (the ones that float), and each hand moves (0: it
+   *   holds something fixed to the body); hang: arms hung straight are let bend a
+   *   little with it, or the elbow would snap at the end of its reach.  wave: which hand waves goodbye (0: a nod).
    * ------------------------------------------------------------------ */
 
   add("steward", {
-    off: 257, sh: [0.205, 1.08, 0], arm: [0.255, 0.245], neck: 1.165, hands: 1.2, orbR: 0.054, turn: [0, TAU, 0, 0], chance: 0.45, wave: 1,
+    off: 257, live: [0.8, 0.9, 0, 0.8, 0.8], sh: [0.205, 1.08, 0], arm: [0.255, 0.245], neck: 1.165, hands: 1.2, orbR: 0.054, turn: [0, TAU, 0, 0], chance: 0.45, wave: 1,
     names: ["Checks the hour", "Gives a small bow", "Straightens a cuff"], lens: [4.6, 3.2, 3.4],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -169,7 +173,7 @@
   });
 
   add("archivist", {
-    off: 389, sh: [0.185, 1.075, 0], arm: [0.225, 0.225], neck: 1.195, hands: 1.15, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.45, wave: 0,
+    off: 389, live: [0.9, 0.9, 0, 0, 0], sh: [0.185, 1.075, 0], arm: [0.225, 0.225], neck: 1.195, hands: 1.15, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.45, wave: 0,
     names: ["Opens the record", "Finds the line", "Looks over the glasses"], lens: [5.2, 3.6, 3.4],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -198,7 +202,7 @@
   });
 
   add("navigator", {
-    off: 577, sh: [0.195, 1.06, 0], arm: [0.255, 0.245], neck: 1.165, hands: 1.25, orbR: 0.054, turn: [0, TAU, TAU, 0], chance: 0.45, wave: 1,
+    off: 577, live: [1, 1, 0, 1.1, 1], sh: [0.195, 1.06, 0], arm: [0.255, 0.245], neck: 1.165, hands: 1.25, orbR: 0.054, turn: [0, TAU, TAU, 0], chance: 0.45, wave: 1,
     names: ["Charts the whole sky", "Watches the horizon", "Turns the rings"], lens: [6, 4.2, 3.4],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -220,7 +224,7 @@
   });
 
   add("oracle", {
-    off: 811, sh: [0.330, 1.05, 0], arm: [0.255, 0.245], neck: 1.150, hands: 1.95, orbR: 0.054, turn: [TAU, TAU, 0, 0], chance: 0.45, wave: 1,
+    off: 811, hang: 0.05, live: [0.7, 0.6, 0, 0.8, 0.8], sh: [0.330, 1.05, 0], arm: [0.255, 0.245], neck: 1.150, hands: 1.95, orbR: 0.054, turn: [TAU, TAU, 0, 0], chance: 0.45, wave: 1,
     names: ["Turns its stones", "Weighs two answers", "Settles its weight"], lens: [6, 4.6, 2.8],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -245,7 +249,7 @@
   });
 
   add("prism", {
-    off: 1033, sh: [0.235, 1.09, 0], arm: [0.250, 0.270], neck: 1.170, hands: 1, orbR: 0.054, turn: [0, TAU / 11, 0, 0], chance: 0.45, wave: 1,
+    off: 1033, live: [0.8, 1.4, 1, 1.5, 1.5], sh: [0.235, 1.09, 0], arm: [0.250, 0.270], neck: 1.170, hands: 1, orbR: 0.054, turn: [0, TAU / 11, 0, 0], chance: 0.45, wave: 1,
     names: ["Unfolds its ring", "Sends light through", "Lines up its facets"], lens: [5.4, 4, 3.4],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -269,7 +273,7 @@
   });
 
   add("knight", {
-    off: 1633, sh: [0.265, 1.06, -0.01], arm: [0.260, 0.250], neck: 1.180, hands: 1.3, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.45, wave: 0,
+    off: 1633, both: 1, live: [0.6, 0.6, 0, 0.5, 0.5], sh: [0.265, 1.06, -0.01], arm: [0.260, 0.250], neck: 1.180, hands: 1.3, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.45, wave: 0,
     names: ["Raises the shield", "Salutes", "Checks the hall"], lens: [4.4, 3.4, 4.6],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -297,7 +301,7 @@
   });
 
   add("breakwater", {
-    off: 1501, sh: [0.300, 1.150, 0], arm: [0.275, 0.265], neck: 1.245, hands: 1.34, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.45, wave: 1,
+    off: 1501, live: [1, 0.9, 0, 1, 1], sh: [0.300, 1.150, 0], arm: [0.275, 0.265], neck: 1.245, hands: 1.34, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.45, wave: 1,
     names: ["Draws an arc", "Grounds the bolt", "Braces for it"], lens: [4.6, 3.4, 3.6],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -321,7 +325,7 @@
   });
 
   add("keystone", {
-    off: 1753, sh: [0.270, 1.140, 0], arm: [0.270, 0.265], neck: 1.245, hands: 1.3, orbR: 0.054, turn: [TAU, 0, 0, 0], chance: 0.45, wave: 1,
+    off: 1753, live: [0.9, 0.8, 0, 1, 1], sh: [0.270, 1.140, 0], arm: [0.270, 0.265], neck: 1.245, hands: 1.3, orbR: 0.054, turn: [TAU, 0, 0, 0], chance: 0.45, wave: 1,
     names: ["Lifts the stones", "Turns down into up", "Lets them fall"], lens: [4.8, 4.2, 3.4],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -345,7 +349,7 @@
   });
 
   add("diver", {
-    off: 1999, sh: [0.235, 1.04, 0], arm: [0.265, 0.255], neck: 1.170, hands: 1.45, orbR: 0.042, turn: [0, 1, 0, 0], chance: 0.45, wave: -1,
+    off: 1999, live: [1.2, 1, 1, 1.4, 1.1], sh: [0.235, 1.04, 0], arm: [0.265, 0.255], neck: 1.170, hands: 1.45, orbR: 0.042, turn: [0, 1, 0, 0], chance: 0.45, wave: -1,
     names: ["Raises the lantern", "Taps the glass", "Lets go some air"], lens: [4.4, 3.2, 3.4],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -370,7 +374,7 @@
   });
 
   add("whiz", {
-    off: 2569, sh: [0.175, 1.05, 0], arm: [0.235, 0.230], neck: 1.170, hands: 1.2, orbR: 0.044, turn: [0, 0, 0, 0], chance: 0.7, wave: 0,
+    off: 2569, both: 1, live: [1.2, 1.3, 0, 0.8, 0.8], sh: [0.175, 1.05, 0], arm: [0.235, 0.230], neck: 1.170, hands: 1.2, orbR: 0.044, turn: [0, 0, 0, 0], chance: 0.7, wave: 0,
     names: ["Scans the room", "Has an idea", "Gives it a tap"], lens: [5, 3.2, 3],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -398,7 +402,7 @@
   });
 
   add("moonherald", {
-    off: 2503, sh: [0.165, 1.08, 0], arm: [0.240, 0.235], neck: 1.180, hands: 1.1, orbR: 0.040, turn: [1, TAU, 0, 0], chance: 0.45, wave: 1,
+    off: 2503, both: 1, live: [0.8, 1.2, 1, 0.8, 0.8], sh: [0.165, 1.08, 0], arm: [0.240, 0.235], neck: 1.180, hands: 1.1, orbR: 0.040, turn: [1, TAU, 0, 0], chance: 0.45, wave: 1,
     names: ["Goes through its phases", "Lights its robe", "Turns the crescent"], lens: [6.4, 4.4, 3.6],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -422,7 +426,7 @@
   });
 
   add("rainmaker", {
-    off: 2741, sh: [0.150, 1.04, 0], arm: [0.230, 0.225], neck: 1.060, hands: 1.15, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.7, wave: -1,
+    off: 2741, orbL: 1, live: [1.2, 1.2, 0, 1.3, 0.8], sh: [0.150, 1.04, 0], arm: [0.230, 0.225], neck: 1.060, hands: 1.15, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.7, wave: -1,
     names: ["Opens the umbrella", "Has a small storm", "Clears right up"], lens: [5, 4, 3.4],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -449,7 +453,7 @@
   });
 
   add("headliner", {
-    off: 2917, sh: [0.195, 1.065, 0], arm: [0.255, 0.250], neck: 1.165, hands: 1.2, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.7, wave: -1,
+    off: 2917, live: [1.3, 1.2, 0, 0, 0], sh: [0.195, 1.065, 0], arm: [0.255, 0.250], neck: 1.165, hands: 1.2, orbR: 0.054, turn: [0, 0, 0, 0], chance: 0.7, wave: -1,
     names: ["Takes a solo", "One big chord", "Shakes the crest"], lens: [5.2, 3.4, 3],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -478,7 +482,7 @@
   });
 
   add("olympian", {
-    off: 3203, sh: [0.240, 1.080, 0], arm: [0.270, 0.260], neck: 1.190, hands: 1.28, orbR: 0.046, turn: [0, 0, 0, 0], chance: 0.45, wave: -1,
+    off: 3203, live: [0.8, 0.8, 0, 1.1, 0.3], sh: [0.240, 1.080, 0], arm: [0.270, 0.260], neck: 1.190, hands: 1.28, orbR: 0.046, turn: [0, 0, 0, 0], chance: 0.45, wave: -1,
     names: ["Raises the fire", "Grounds the staff", "Shows its mending"], lens: [4.8, 3.4, 4],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -505,7 +509,7 @@
   });
 
   add("vanguard", {
-    off: 3649, sh: [0.215, 1.080, 0], arm: [0.255, 0.250], neck: 1.190, hands: 1.15, orbR: 0.054, turn: [0, TAU / 3, 0, 0], chance: 0.45, wave: 1,
+    off: 3649, live: [0.9, 0.5, 0.4, 0.6, 0.6], sh: [0.215, 1.080, 0], arm: [0.255, 0.250], neck: 1.190, hands: 1.15, orbR: 0.054, turn: [0, TAU / 3, 0, 0], chance: 0.45, wave: 1,
     names: ["Reads the room", "Opens its ring", "Spins its ring"], lens: [4.8, 5, 3.6],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -596,6 +600,28 @@
       P.lookX = P.lookX * (1 - 0.8 * mw * (1 - pw)) + P.lx * (1 - pw);
       P.lookY = P.lookY * (1 - 0.8 * mw * (1 - pw)) + (P.ly - R[6]) * (1 - pw);
       P.glow += 0.8 * (P.orbGlow - R[8]);
+      // Alive at rest (critter-pose.js): standing, not posed. The weight moves
+      // from foot to foot with the head level over it, the body turns a little
+      // way after the head, the chest lifts, and a free hand rides the breath.
+      const a = lifeOf(state, o);
+      if (a > 0) {
+        const V = K.live, at = V[0], s = settleAt(t, N_LIFE), sH = settleAt(t - 0.45, N_LIFE), f = settleAt(t, N_LIFE + 1), fH = settleAt(t - 0.45, N_LIFE + 1);
+        const b = breathWave(t, 256, N_BREATH), late = breathWave(t - 0.35, 256, N_BREATH), h = a * (1 - mw);
+        P.bodyRoll += a * at * 0.030 * s; P.headRoll += a * at * (0.045 * noise(t, N_LIFE + 11, 8) - 0.034 * sH); P.headYaw += a * 0.04 * noise(t, N_LIFE + 13, 4);
+        P.lean += a * at * 0.020 * f; P.headPitch += a * (0.028 * fH + 0.020 * late);
+        P.yaw += a * V[1] * (0.18 * headLook(state, t - 0.5, o) + 0.09 * noise(t, N_LIFE + 2, 8));
+        P.y += a * 0.005 * b;
+        if (V[2] > 0) { P.y += a * V[2] * 0.016 * breathWave(t, 128, N_LIFE + 3); P.x += a * V[2] * 0.024 * settleAt(t, N_LIFE + 4); P.bodyRoll += a * V[2] * 0.020 * settleAt(t - 0.5, N_LIFE + 4); }
+        // (What it holds in both hands goes with both of them; the orb goes with the hand under it.)
+        const two = K.both ? 1 : 0, l = N_LIFE + 5, r = two ? l : N_LIFE + 8;
+        const dl = [0.018 * noise(t - 0.2, l, 4), 0.016 * late + 0.030 * noise(t - 0.2, l + 1, 4), 0.022 * noise(t - 0.2, l + 2, 4)];
+        const dr = [0.018 * noise(t - 0.2, r, 4), 0.016 * late + 0.030 * noise(t - 0.2, r + 1, 4), 0.022 * noise(t - 0.2, r + 2, 4)];
+        const kl = h * V[3], kr = h * V[4], w = two ? 0 : 0.014 * late, up = K.hang || 0;
+        P.Lx += kl * (dl[0] - w); P.Ly += kl * (dl[1] + up); P.Lz += kl * dl[2];
+        P.Rx += kr * (dr[0] + w); P.Ry += kr * (dr[1] + up); P.Rz += kr * dr[2];
+        const n = K.orbL ? dl : dr, ko = K.orbL ? kl : kr;
+        P.ox += ko * n[0]; P.oy += ko * n[1]; P.oz += ko * n[2];
+      }
       // Goodbye: a small wave with a free hand, or a nod when both are busy.
       if (o.goodbye > 0) {
         const wv = switchE(o, state) * (AWAKE[state] ? 1 : 0) * bump(clamp(o.goodbye / 0.6, 0, 1)), s = 0.05 * Math.sin(TAU * 1.6 * o.goodbye);

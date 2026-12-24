@@ -103,7 +103,9 @@ object CritterPose {
     internal const val ASLEEP = 34
     internal const val LID = 35
     internal const val LID_SLOPE = 36
-    internal const val N = 37
+    /** The body turned a little way after the head ("Alive at rest"). */
+    internal const val TWIST = 37
+    internal const val N = 38
 
     private const val TAU = (2.0 * PI).toFloat()
     private const val PI_F = PI.toFloat()
@@ -510,6 +512,8 @@ object CritterPose {
         /** The fifteen characters' own (CouncilPose): how much of the orb there is, eased (0: none), and what is worn (its id). */
         val orb: Float = 0f,
         val worn: String = "",
+        /** How much of "Alive at rest" there is ([lifeOf]): the owner's Movement, 1 (Full) or 0.5 (Gentle), eased. */
+        val life: Float = 1f,
     ) {
         /** The weights clamped, and each moment turned into the clock [now] minus it (the desktop's optsOf). */
         internal fun norm(now: Float): Opts {
@@ -528,7 +532,7 @@ object CritterPose {
                 atClock = true,
                 attention = clamp(attention, 0f, 1f), phraseAhead = ahead,
                 trick = trick, trickAgo = at(trickAgo), plain = plain,
-                orb = clamp(orb, 0f, 1f), worn = worn,
+                orb = clamp(orb, 0f, 1f), worn = worn, life = clamp(life, 0f, 1f),
             )
         }
         /** How much of the idle happenings and talking gestures is left. */
@@ -557,6 +561,57 @@ object CritterPose {
         if (o.still > 0f) g = mix5(g, restingGaze(t, salt), o.still)
         val k = o.head
         return floatArrayOf(g[0], g[1], k * g[2], k * g[3], g[4])
+    }
+
+    // --- alive at rest (the desktop's note: why, and the rules it keeps) ------
+
+    /** How much of it a state and the options allow: none under calm, serious or still, waiting on you, after something went wrong, dozing or asleep. */
+    internal fun lifeOf(state: FaceState, o: Opts): Float {
+        val k = when (state) {
+            FaceState.IDLE -> 1f
+            FaceState.LISTENING -> 0.6f
+            FaceState.THINKING -> 0.7f
+            FaceState.SPEAKING -> 0.75f
+            else -> 0f
+        }
+        return o.life * k * extras(o) * (1f - 0.5f * focusOf(o))
+    }
+    /** The weight settling from side to side (or front to back), about -1..1: over in two or three seconds, never still for long. */
+    internal fun settleAt(t: Float, seed: Int): Float = 1.45f * noise(t, seed, 4f)
+    /** The height of [x] above 0, rounded off at the corner: which foot the weight is off. */
+    internal fun above(x: Float): Float = 0.5f * (x + sqrt(x * x + 0.02f)) - 0.07f
+    /** Where the panda's look has its head turning, for the body to follow ([stateTargets]' own numbers). */
+    internal fun headLook(state: FaceState, t: Float, o: Opts): Float = when (state) {
+        FaceState.IDLE -> looks(t, S_GAZE, 1.5f, 6f, 0.35f, 0.8f, 0.25f, 0f, 0.08f, 1.1f, o)[2] * (1f - focusOf(o))
+        FaceState.THINKING -> 0.6f * looks(t, S_GAZE, 1.8f, 6f, 0.55f, 0.7f, 0.2f, 0.75f, 0.05f, 1.1f, o)[2]
+        FaceState.SPEAKING -> 0.6f * looks(t, S_GAZE, 1.8f, 6f, 0.65f, 0.5f, 0.18f, 0f, 0.06f, 1.1f, o)[2]
+        else -> 0f
+    }
+    // The seeds of it (noise(), breathWave()): eight for each kind of body.
+    internal const val N_LIFE = 64
+    /** The panda's, and the three cubs' that sit as it does: [a] is [lifeOf], [b] and [late] the breath now and a third of a second ago. */
+    internal fun sitting(p: FloatArray, state: FaceState, t: Float, o: Opts, a: Float, b: Float, late: Float) {
+        val s = settleAt(t, N_LIFE)
+        val sH = settleAt(t - 0.4f, N_LIFE)
+        val f = settleAt(t, N_LIFE + 1)
+        val fH = settleAt(t - 0.4f, N_LIFE + 1)
+        p[BODY_ROLL] += a * 0.050f * s; p[HEAD_ROLL] += a * (0.055f * noise(t, N_LIFE + 11, 8f) - 0.045f * sH)
+        p[LEAN] += a * 0.034f * f; p[HEAD_PITCH] += a * (0.028f * fH + 0.022f * late)
+        p[BREATH] += a * 0.022f * b; p[BOB] += a * 0.006f * b
+        p[TWIST] += a * (0.13f * headLook(state, t - 0.45f, o) + 0.09f * noise(t, N_LIFE + 12, 8f)); p[HEAD_YAW] += a * 0.05f * noise(t, N_LIFE + 13, 4f)
+        // The arms ride the breath, elbows out, and each finds its own place.
+        p[PAW_LX] -= a * 0.014f * late; p[PAW_RX] += a * 0.014f * late
+        p[PAW_LY] += a * (0.018f * late + 0.030f * noise(t - 0.3f, N_LIFE + 2, 4f)); p[PAW_RY] += a * (0.018f * late + 0.030f * noise(t - 0.3f, N_LIFE + 3, 4f))
+        p[PAW_LZ] -= a * 0.020f * noise(t - 0.3f, N_LIFE + 14, 4f); p[PAW_RZ] -= a * 0.020f * noise(t - 0.3f, N_LIFE + 15, 4f)
+        p[ORB_Y] += a * 0.012f * late
+        // The ears swing after the head, and turn a little by themselves.
+        p[EAR_L] += a * 0.10f * noise(t, N_LIFE + 4, 2f); p[EAR_R] += a * 0.10f * noise(t, N_LIFE + 5, 2f)
+        p[EAR_TW_L] += a * 0.08f * (sH - s); p[EAR_TW_R] += a * 0.08f * (sH - s)
+    }
+    /** Its tail: a slow wave running out to the tip, and swinging the other way to the body. [k] its size. */
+    internal fun tailLife(p: FloatArray, t: Float, k: Float) {
+        fun w(d: Float) = k * (0.26f * breathWave(t - d, 150f, N_LIFE + 6) - 0.16f * settleAt(t - 0.5f - d, N_LIFE))
+        p[TAIL_SWING] += w(0f); p[TAIL_2] += w(0.3f); p[TAIL_3] += w(0.55f); p[TAIL_4] += w(0.8f); p[TAIL_5] += w(1.05f)
     }
 
     // --- new behaviours (the desktop's "New behaviours" note: the rules each keeps) ---
@@ -1228,6 +1283,13 @@ object CritterPose {
         val b = breathWave(t, breathK, N_BREATH) * (1f + 0.6f * deepBreath)
         p[BREATH] = 1f + 0.018f * breathDepth * b
         p[BOB] = 0.007f * breathDepth * b + lift
+        // Alive at rest. (The cubs and the fifteen characters lay their own on.)
+        val a = if (o.plain) 0f else lifeOf(state, o) * (1f - hug)
+        if (a > 0f) {
+            sitting(p, state, t, o, a, b, breathWave(t - 0.35f, breathK, N_BREATH))
+            tailLife(p, t, a)
+            p[TAIL_CURL] -= 0.05f * a * (1f + noise(t, N_LIFE + 7, 8f))
+        }
 
         // Following the pointer: mostly with the eyes. Asleep, it does not.
         val w = if (state == FaceState.STANDBY) 0f else clamp(look.w, 0f, 1f)
@@ -1715,7 +1777,7 @@ object CritterPose {
     fun uniforms(p: FloatArray, mouth: FloatArray? = null): Map<String, FloatArray> {
         val bodyPos = floatArrayOf(0f, SEAT_Y + p[BOB], 0f)
         // Leaning tips the top toward the camera; rolling tips it to the viewer's right.
-        val bm = mul(rz(-p[BODY_ROLL]), rx(-p[LEAN]))
+        val bm = mul(ry(-p[TWIST]), mul(rz(-p[BODY_ROLL]), rx(-p[LEAN])))
         fun toWorld(x: Float, y: Float, z: Float): FloatArray {
             val v = apply(bm, x, y, z)
             return floatArrayOf(bodyPos[0] + v[0], bodyPos[1] + v[1], bodyPos[2] + v[2])
@@ -1819,7 +1881,7 @@ object CritterPose {
      * with it. The desktop's `overlay(P, view)`.
      */
     fun overlay(p: FloatArray, yaw: Float = 0f, pitch: Float = 0f, zoom: Float = 1f): FloatArray {
-        val bm = mul(rz(-p[BODY_ROLL]), rx(-p[LEAN]))
+        val bm = mul(ry(-p[TWIST]), mul(rz(-p[BODY_ROLL]), rx(-p[LEAN])))
         val h = onHead(p, 0.3f, 0.92f, 0.0f)
         val v = apply(bm, h[0], h[1], h[2])
         return overlayAt(p[ASLEEP], floatArrayOf(v[0], SEAT_Y + p[BOB] + v[1], v[2]), CAM, yaw, pitch, zoom)

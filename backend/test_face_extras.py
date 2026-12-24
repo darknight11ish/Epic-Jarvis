@@ -95,6 +95,8 @@ SAID = {
     "change the background on the face model of the monkey to space": ("place", "space"),
     "remove the background": ("place", "none"), "stay in your corner": ("hang_where", "corner"),
     "stay in the top left corner": ("hang_corner", "tl"), "roam freely": ("roam", "often"), "stay put": ("roam", "never"),
+    "move more gently": ("movement", "gentle"), "make the axolotl move less": ("movement", "gentle"),
+    "don't move so much": ("movement", "gentle"), "set your movement to gentle": ("movement", "gentle"),
     "show two helpers": ("helpers", "2"), "no helpers": ("helpers", "0"), "make the helpers foxes": ("helper_kind", "fox"),
     "no more christmas decorations": ("hol_christmas", False), "turn off the halloween theme": ("hol_halloween", False),
     "turn off holiday themes": ("holidays", False), "you choose the background": ("place", "atlas"),
@@ -219,10 +221,22 @@ go("take off the hat")
 check("... but what you put on yourself is all that goes", FE.options()["item"] == "none" and FE.options()["hol_christmas"] is True)
 
 # The sentences both studios offer as examples all work.
-for said, want in (("go to your home", ("place", "home")), ("wear your own thing", ("item", "own"))):
+for said, want in (("go to your home", ("place", "home")), ("wear your own thing", ("item", "own")),
+                   ("move more gently", ("movement", "gentle")), ("move more", ("movement", "full"))):
     fresh()
     r = go(said)
     check(f"the studio's own example '{said}' works", r is not None and FE.options()[want[0]] == want[1], (r and r.reply, FE.options()[want[0]]))
+
+# ---- Movement: Full or Gentle (the owner, 2026-12-24: "I want options for both full and gentle") ----
+fresh()
+check("movement starts on Full, for every face, and carries no words about one face only",
+      FE.DEFAULTS["movement"] == "full" and "faces" not in {o["id"]: o for o in FE.view()["options"]}["movement"])
+FE.set_option("movement", "gentle")
+r = go("move more")
+check("... and back to Full by asking", FE.options()["movement"] == "full" and r is not None and "fully" in r.reply, r and r.reply)
+check("a face that may roam is another option", FE.hear("move when it helps") == {"roam": "helps"} and FE.hear("move my meeting") is None)
+FE.set_option("movement", "gentle"); go("turn off all the extras")
+check("taking the extras off keeps the movement picked", FE.options()["movement"] == "gentle", FE.options()["movement"])
 
 # ---- the fifteen characters (2026-12-24) ----
 fresh()
