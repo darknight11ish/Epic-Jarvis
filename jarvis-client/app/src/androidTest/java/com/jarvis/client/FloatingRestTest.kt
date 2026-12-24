@@ -34,6 +34,11 @@ class FloatingRestTest {
         ParcelFileDescriptor.AutoCloseInputStream(out).use { it.readBytes() }
     }
 
+    private fun say(command: String): String {
+        val out = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(out).use { it.readBytes().decodeToString() }
+    }
+
     private fun main(block: () -> Unit) = InstrumentationRegistry.getInstrumentation().runOnMainSync(block)
 
     private fun waitFor(what: String, ms: Long = 15_000, yes: () -> Boolean) {
@@ -90,11 +95,20 @@ class FloatingRestTest {
             waitFor("the floating face's service") { AvatarOverlayService.running.value }
             // Behind Atlas's own screen it steps aside; over another app it is out.
             // Pressed again until it takes: right after a launch it can be missed.
-            waitFor("Atlas to leave the screen", 30_000) {
-                shell("input keyevent KEYCODE_HOME")
-                Thread.sleep(1_500)
-                !JarvisRuntime.inSight.value
+            val log = StringBuilder()
+            fun look(w: String) {
+                log.append("\n== ").append(w).append(" inSight=").append(JarvisRuntime.inSight.value).append(" state=").append(it.state).append(" pip=").append(JarvisRuntime.settings.pipMode.value)
+                log.append("\n").append(say("dumpsys activity activities").lines().filter { l -> Regex("ResumedActivity|state=(RESUMED|PAUS|STOP|START)|mode=pinned|\\* Hist|mVisible=true").containsMatchIn(l) }.take(24).joinToString("\n") { l -> l.trim().take(170) })
+                log.append("\n").append(say("dumpsys window").lines().filter { l -> l.contains("mCurrentFocus") || l.contains("mFocusedApp") }.joinToString(" | ") { l -> l.trim().take(150) })
             }
+            look("before")
+            for (n in 1..4) {
+                shell("input keyevent KEYCODE_HOME")
+                Thread.sleep(2_500)
+                look("home $n")
+                if (!JarvisRuntime.inSight.value) break
+            }
+            if (JarvisRuntime.inSight.value) org.junit.Assert.fail("DIAG $log")
             waitFor("the face to be out and moving") { frames(1_000) > 3 }
             val out = frames(3_000)
 
