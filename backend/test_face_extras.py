@@ -400,6 +400,30 @@ for text in ("hands free", "what settings do you have", "what choices do you hav
     i = Q.match(text)
     check(f"not only the face: {text}", i is None or not i.name.startswith("face_"), i)
 
+#: A move with a ring in it is a move, and a sound is still a sound (2026-12-24).
+_shown = FE.shown_face
+for face, text, move in (("navigator", "turn the rings", 2), ("prism", "unfold your ring", 0), ("vanguard", "open your ring", 1), ("vanguard", "spin your ring", 2),
+                         ("vanguard", "can you spin your ring please", 2)):
+    for on in (face, "axolotl"):
+        FE.shown_face = lambda f=on: f
+        for live in (False, True):
+            r = door(text, live)
+            want = "Watch this" if on == face else f"Say \"be the {face}\""
+            check(f"on the {on}, {'Live' if live else 'typed'}: {text}", r is not None and want in r.reply, r and r.reply)
+FE.shown_face = lambda: "vanguard"
+for text in ("change the ring", "change your ring", "set the ring to chimes", "change the alarm sound", "what sound does the alarm make", "will it ring", "does the timer ring",
+             "make the alarm ring louder", "what will the reminder sound like"):
+    i = Q.match(text)
+    check(f"still about sounds: {text}", i is None or i.name != "face_extra", i)
+check("... and the reminder family still answers", Q.match("will it ring").name == "reminder_sound", Q.match("will it ring"))
+#: Every move of every face, by each of its own words, reaches that move.
+for face, rows in FE.MOVES.items():
+    FE.shown_face = lambda f=face: f
+    missed = [w for k, (_label, says) in enumerate(rows) for w in says
+              if (lambda i: i is None or i.name != "face_extra" or i.f["body"].get("move") != [face, k])(Q.match(("do the " if w[0] == "~" else "") + w.strip("~")))]
+    check(f"every move of the {face} by its own words", not missed, missed)
+FE.shown_face = _shown
+
 #: Being one of them, by everyday words.
 for text, face in (("be the knight", "knight"), ("turn into the oracle", "oracle"), ("can you turn into the moon herald", "moonherald"), ("I want the whiz", "whiz"),
                    ("show me the rainmaker", "rainmaker"), ("let me see the headliner", "headliner"), ("switch to the diver", "diver"),

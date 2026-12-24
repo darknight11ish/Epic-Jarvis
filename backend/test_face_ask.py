@@ -152,6 +152,17 @@ fresh()
 AN.set_switch("still", True)
 r = say("be livelier")
 check("livelier while it is kept still says why nothing shows", "you can move again" in r.reply, r.reply)
+# On Gentle and kept still (2026-12-24): saved for later, said, and never lifted by itself.
+for live in (False, True):
+    fresh(movement="gentle")
+    AN.set_switch("still", True)
+    r = say("be livelier", live)
+    check("livelier on Gentle while kept still: Full is kept for later, and it says why nothing shows",
+          FE.options()["movement"] == "full" and AN.values()["still"] is True and "kept still" in r.reply and "you can move again" in r.reply, r.reply)
+    r = say("move more gently", live)
+    check("... and the same for Gentle", FE.options()["movement"] == "gentle" and "kept still" in r.reply, r.reply)
+    r = say("do a trick", live)
+    check("... and a trick is not promised", "not moving" in r.reply, r.reply)
 say("you can move again")
 check("and that sentence lets it move", AN.values()["still"] is False)
 fresh(helpers="3")

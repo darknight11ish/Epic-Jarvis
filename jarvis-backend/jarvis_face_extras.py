@@ -770,6 +770,11 @@ def set_option(key, value) -> tuple:
     said = _said(o, value)
     if key.startswith("hol_") and value and not v["holidays"]:
         said += " Holiday looks are off altogether, so turn those on too."
+    if key == "movement" and _still():
+        # Being kept still is the owner's own setting, so a change of how much it
+        # moves never lifts it: it is saved for when it moves again, and says so.
+        said = ("I'll move more gently" if value == "gentle" else "I'll move fully") + \
+            " once I can move again. I'm being kept still now: say \"you can move again\" to stop that."
     _ring()
     return 200, {"ok": True, "said": said, "changed": True, "view": view()}
 
@@ -1118,12 +1123,32 @@ def _hear_move(s: str) -> Optional[dict]:
     x = " ".join(w for w in m["x"].split() if w not in ("the", "your", "its", "his", "her", "their", "a", "an", "that"))
     shown = shown_face()
     named = _FACES.get(m["who"] or "")
+    whole = f"{m['do']} {x}" if m["do"] else x      # "make it storm": there the "make" is part of the move
     for face in ([named] if named else [shown, *(f for f in MOVES if f != shown)]):
         for k, (label, says) in enumerate(MOVES.get(face) or ()):
+            if whole in says and (named or face == shown):
+                return {"move": [face, k]}
             sure = x in says or x == label.lower()
             if sure and (m["do"] or named or face == shown) or (m["do"] or m["move"]) and "~" + x in says and (named or face == shown or m["move"]):
                 return {"move": [face, k]}
     return None
+
+
+def hear_ring_move(sentence: str) -> Optional[dict]:
+    """"Spin your ring", "turn the rings": a move with a ring in it. Nothing
+    else does that to a ring, so it is a move whoever is on show (the answer
+    then says whose it is). "Change the ring" and the like are a sound's."""
+    s = " ".join(str(sentence or "").lower().split()).strip(" .!?,")
+    if not re.search(r"\brings?\b", s):
+        return None
+    got = _hear_move(s)
+    if got:
+        return got
+    m = re.fullmatch(r"(?:(?:please|can\s+you|could\s+you)\s+)?(?P<v>turn|unfold|open|spin)\s+(?:the|your|its|his|her|their)\s+(?P<r>rings?)(?:\s+(?:please|again|for\s+me|around|up\s+wide))?", s)
+    if not m:
+        return None
+    x = f"{m['v']} {m['r']}"
+    return next(({"move": [face, k]} for face in (shown_face(), *MOVES) for k, (_label_, says) in enumerate(MOVES.get(face) or ()) if x in says), None)
 
 
 def hear(sentence: str, said: str = "") -> Optional[dict]:
@@ -1372,6 +1397,9 @@ def _still() -> bool:
         return False
 
 
+KEPT_STILL = "\"Keep the animal still\" is on, so I am not moving. Say \"stop keeping the animal still\" first."
+
+
 def _move(face: str, k: int) -> tuple:
     """Move `k` of `face`, when that is the face on show."""
     now_on = shown_face()
@@ -1381,8 +1409,7 @@ def _move(face: str, k: int) -> tuple:
                      f"\"{label}\" is one of {_title(face)}'s moves. " + (f"{_title(now_on)[0].upper() + _title(now_on)[1:]} can do these: {_moves_words(now_on)}. "
                                                                          if now_on in MOVES else "") + f"Say \"be {_title(face)}\" first if you want that one."}
     if _still():
-        return 200, {"ok": True, "changed": False, "said":
-                     "\"Keep the animal still\" is on, so I am not moving. Say \"stop keeping the animal still\" first."}
+        return 200, {"ok": True, "changed": False, "said": KEPT_STILL}
     code, out = do_trick(k)
     return code, {**out, "said": f"Watch this: {label[0].lower() + label[1:]}."}
 
@@ -1473,6 +1500,8 @@ def _act(body: dict) -> tuple:
                      f"The {CHARACTERS.get(body['no_skin'], '')} has no skin to change. " * (body["no_skin"] in CHARACTERS)
                      + "Skin tones are for the " + ", ".join(CHARACTERS[f] for f in PEOPLE[:-1])
                      + f" and {CHARACTERS[PEOPLE[-1]]}. Pick one of them first, or name them."}
+    if body == {"trick": True} and _still():
+        return 200, {"ok": True, "changed": False, "said": KEPT_STILL}
     if body == {"place": "next"}:
         ids = [i for i in PLACES if i not in ("none", "atlas")]
         cur = options()["place"]

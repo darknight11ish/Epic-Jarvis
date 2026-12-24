@@ -3935,6 +3935,13 @@ def match(text, now: Optional[float] = None,
             # idle": a program's name never ends in a time, so this is a
             # setting the model can help with, not an app to launch.
             got = None
+    # "Spin your ring", "turn the rings": a character's own move, not how a
+    # reminder sounds (2026-12-24). That family takes any sentence with "ring" in
+    # it, so only the exact words of a move come back out of it.
+    if got is not None and got.name == "reminder_sound":
+        ring = _face_ring_move(text)
+        if ring is not None:
+            got = ring
     # Faces and the glass look in everyday words, and with typos (2026-12-23).
     # Only over a miss or an unknown face, so no other reader loses a sentence.
     if got is None or got.name == "feature_unknown" or (
@@ -25186,6 +25193,16 @@ def _face_extra(s: str, said: Optional[str] = None) -> Optional[Intent]:
     if got and "face" in got:
         # "Be the knight": the same change as "use the knight face".
         return Intent("settings_choice", {"key": "face", "value": got["face"]}) if _face_named(got["face"]) else None
+    return Intent("face_extra", {"body": got}) if got else None
+
+
+def _face_ring_move(text) -> Optional[Intent]:
+    """A character's move with a ring in it, by jarvis_face_extras' own words."""
+    try:
+        import jarvis_face_extras as FE
+        got = FE.hear_ring_move(normalize_spoken_command(text) or "")
+    except Exception:
+        return None
     return Intent("face_extra", {"body": got}) if got else None
 
 
