@@ -4,6 +4,7 @@ Run: python3 -B backend/test_chat_react.py
 """
 from __future__ import annotations
 
+import ast
 import collections
 import json
 import re
@@ -121,14 +122,24 @@ jarvis_wellbeing.serious_now = lambda *a, **k: True
 check("a serious moment: not even the soft one", turn(*HARD) is None and not SENT)
 jarvis_wellbeing.serious_now = real
 check("a broken feed is never the owner's problem", R.send("laugh", publish=lambda *a: 1 / 0) is False)
-src = (HERE / "jarvis_chat_react.py").read_text(encoding="utf-8")
-check("it writes no file and no log", not re.search(r"\bopen\(|write_text|logging|print\(|jarvis_memory|jarvis_mood\b(?!\))[.]", src))
-agent = (HERE / "jarvis_agent.py").read_text(encoding="utf-8")
-at = agent.index("jarvis_chat_react.after_answer")
-gate = agent[at - 700:at]
+tree = ast.parse((HERE / "jarvis_chat_react.py").read_text(encoding="utf-8"))
+called = {getattr(n.func, "attr", getattr(n.func, "id", "")) for n in ast.walk(tree)
+          if isinstance(n, ast.Call)}
+imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+imported |= {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+check("it writes no file and no log",
+      not called & {"open", "write_text", "write_bytes", "print"}
+      and not imported & {"logging", "jarvis_memory", "jarvis_mood"}, sorted(called | imported))
+tree = ast.parse((HERE / "jarvis_agent.py").read_text(encoding="utf-8"))
+# The innermost `if` that guards the one call.
+guards = [n for n in ast.walk(tree) if isinstance(n, ast.If) and any(
+    isinstance(c, ast.Attribute) and c.attr == "after_answer"
+    and getattr(c.value, "id", "") == "jarvis_chat_react"
+    for c in ast.walk(n))]
+gate = ast.unparse(min(guards, key=lambda n: n.end_lineno - n.lineno).test) if guards else ""
 check("the turn it is not for: private, crisis, a side talk, cut off, one that read something, temporary",
-      all(w in gate for w in ("not private", "not watch.crisis", "not side_talk", "not out.gone", 'finish == "stop"', "not watch.read", "_looks_temporary")), gate)
-
+      all(w in gate for w in ("not private", "not watch.crisis", "not side_talk", "not out.gone",
+                              "finish == 'stop'", "not watch.read", "_looks_temporary")), gate)
 
 # ---- by asking, typed or in Atlas Live (one route) ----
 def go(sentence):

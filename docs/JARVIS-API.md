@@ -31895,9 +31895,11 @@ than 120 s old, or an id already seen, is dropped. The desktop ignores it.
 * tier `ask` in `jarvis-framework.toml` (an unlisted action would be `ask` too,
   but the row is written down so a later edit to `unknown_action_tier` cannot
   move it silently);
-* **on this PC, Windows Hello comes first**, whatever the tier table says: the
-  action has no `_RISK` row, so the gate gives it its worst case and
-  `jarvis_owner_check.is_risky` puts it at the prompt. **Since 2026-11-18 it is
+* **on this PC, the card alone approves it** (the owner's choice of
+  2026-12-24, "Card only, no Hello"): no Windows Hello, unless the owner set
+  every approval to be checked, or the card was rushed or has no rating. The
+  gate rates it "cannot be undone" and "leaves this PC"
+  (`jarvis_owner_check.CARD_ONLY_AT_THIS_PC_ACTIONS`). **Since 2026-11-18 it is
   no longer in `PC_ONLY_ACTIONS`**: the owner ruled the phone may ask for the
   same update and answer the card with its own fingerprint or PIN (section 226
   below, and the 2026-11-18 entry in ARCHITECTURE section 8). The phone's
@@ -31913,8 +31915,8 @@ than 120 s old, or an id already seen, is dropped. The desktop ignores it.
   before the yes.
 
 **What the approval runs.** The owner's Approve goes through
-`decide_approval` (`POST /api/approve` with the token, the stale-link refusal
-and Windows Hello just as for any card). `commands.rs` `answer_approval` reads
+`decide_approval` (`POST /api/approve` with the token and the stale-link
+refusal, just as for any card). `commands.rs` `answer_approval` reads
 the card's own `action` from the pending queue it already holds **before** the
 decision is sent, and only when it is `desktop_update` does it call
 `update.rs` `run_approved_update`: a fresh check, then the SAME `update_both`
@@ -43738,10 +43740,8 @@ What changed on 2026-11-18 is only **where the card may be answered**:
 `raise_api_limit` was taken out on 2026-10-11 for the same owner's reason. The
 two halves of the old rule both remain:
 
-- **on the PC it still asks Windows Hello.** The action has no `_RISK` row, so
-  `risk_for()` gives it the gate's worst case (permanent, outbound) and
-  `is_risky()` sends it to the prompt - the same answer the PC-only list used to
-  give, for a different reason;
+- **on the PC the card alone approves it** (2026-12-24; section 158.3). It is
+  still a risky card (it leaves this PC and cannot be undone);
 - **on the phone it needs that phone's signed approval**: a fresh fingerprint or
   PIN over a one-use challenge (`jarvis_devices.check_signed_approval`). A phone
   with no approval key is refused with "Turn on signed approvals for this phone
