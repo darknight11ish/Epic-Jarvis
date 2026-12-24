@@ -28,6 +28,21 @@ class FaceStudioTest {
     }
 
     @Test
+    fun orb_and_skin_are_offered_only_for_who_has_them() {
+        assertFalse(view.tabs("redpanda").any { it.id == "person" })
+        assertTrue(view.tabs("oracle").any { it.id == "person" })
+        fun rows(face: String) = view.of("person").filter { it.suits(face) }.map { it.id }
+        assertEquals(listOf("orb"), rows("oracle"))
+        assertEquals(listOf("orb", "skin_steward"), rows("steward"))
+        assertFalse("the orb starts off", view.option("orb")!!.on)
+        val tones = view.option("skin_steward")!!.choices.filter { it.swatch != null }
+        assertEquals(30, tones.size)
+        assertEquals(3, tones.groupBy { it.label.substringAfterLast(", ") }.size)
+        // Every one of those fifteen is a face this app draws, and the other way round.
+        assertEquals(com.jarvis.client.face.Faces.all.filterIsInstance<com.jarvis.client.face.CouncilFace>().map { it.id }.toSet(), view.option("orb")!!.faces!!.toSet())
+    }
+
+    @Test
     fun an_older_PC_is_not_half_a_studio() {
         assertNull(FaceStudio.parse(Json.parseToJsonElement("""{"available":false}""").jsonObject))
         assertNull(FaceStudio.parse(Json.parseToJsonElement("""{"values":{}}""").jsonObject))

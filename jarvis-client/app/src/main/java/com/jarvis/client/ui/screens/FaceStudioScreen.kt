@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +49,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +62,7 @@ import com.jarvis.client.JarvisRuntime
 import com.jarvis.client.LinkState
 import com.jarvis.client.data.FloatingIconSize
 import com.jarvis.client.face.Bindings
+import com.jarvis.client.face.CouncilFace
 import com.jarvis.client.face.CritterFace
 import com.jarvis.client.face.ExtrasNow
 import com.jarvis.client.face.Face
@@ -89,7 +92,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * The Face studio (the owner, 2026-12-22: "a reworked easy to navigate UI
- * screen on both"): the face as it is now stays at the top, and seven tabs
+ * screen on both"): the face as it is now stays at the top, and eight tabs
  * under it - the desktop's own ([FaceStudio.TABS]), with the PC's words.
  *
  * A change shows on the picture at once, because the picture is the same face
@@ -133,6 +136,10 @@ fun FaceStudioScreen(
             is ApiResult.Failed -> if (view == null) trouble = FaceStudio.replyLine(r)
         }
     }
+
+    // "Orb and skin" is the fifteen characters' alone; until the PC has answered, only they are offered it.
+    val tabs = view?.tabs(face.id) ?: FaceStudio.TABS.filter { it.id != "person" || face is CouncilFace }
+    LaunchedEffect(tabs, tab) { if (tabs.none { it.id == tab }) tab = "face" }
 
     fun send(id: String, value: Any, back: Any? = null) {
         if (busy) return
@@ -197,7 +204,7 @@ fun FaceStudioScreen(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            FaceStudio.TABS.forEach { t ->
+            tabs.forEach { t ->
                 Chip(t.label, t.id == tab, Role.Tab) { tab = t.id }
             }
         }
@@ -210,7 +217,7 @@ fun FaceStudioScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val v = view
-                val t = FaceStudio.TABS.first { it.id == tab }
+                val t = tabs.firstOrNull { it.id == tab } ?: tabs.first()
                 when {
                     t.id == "face" -> FaceTab(face, bindings, onPickFace, onOpenColours, faceVoiceOffer)
                     v == null -> Text(trouble ?: "Asking your PC...", style = MaterialTheme.typography.bodyMedium, color = chrome.textMid)
@@ -224,7 +231,7 @@ fun FaceStudioScreen(
                             if (id == "holidays") {
                                 Holidays(v, face, bindings, rows)
                             } else {
-                                v.of(id).forEach { rows.One(it) }
+                                v.of(id).filter { it.suits(face.id) }.forEach { rows.One(it) }
                             }
                             if (id == "hang") OnThisPhone(v, busy) { send("away_minutes", it) }
                         }
@@ -276,6 +283,22 @@ private fun Chip(label: String, on: Boolean, role: Role, enabled: Boolean = true
     }
 }
 
+/** One colour to pick, as itself; its name is for TalkBack. */
+@Composable
+private fun Swatch(c: FaceStudio.Choice, on: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val colour = remember(c.swatch) { Color(0xFF000000 or (c.swatch!!.drop(1).toLong(16))) }
+    Box(
+        Modifier.size(52.dp).semantics { selected = on; contentDescription = c.label }
+            .pressable(enabled = enabled, role = Role.RadioButton, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(44.dp).border(if (on) 3.dp else 0.dp, if (on) LocalAccent.current else Color.Transparent, CircleShape)
+                .padding(6.dp).clip(CircleShape).background(colour).alpha(if (enabled) 1f else 0.5f),
+        )
+    }
+}
+
 // ---------------------------------------------------------------- the face tab
 
 @Composable
@@ -283,11 +306,16 @@ private fun FaceTab(face: Face, bindings: Bindings, onPickFace: (Face) -> Unit, 
     var more by rememberSaveable { mutableStateOf(false) }
     voiceOffer?.invoke()
     val shown = Faces.shown(face.id, more)
-    // The animals and the robot first: only they wear things and have places.
-    val (animals, others) = shown.partition { it is CritterFace }
-    listOf("Animals and the robot" to animals, "The classic faces" to others).forEach { (title, list) ->
+    // The characters and the animals first: only they wear things and have places.
+    val (critters, others) = shown.partition { it is CritterFace }
+    val (people, animals) = critters.partition { it is CouncilFace }
+    listOf(
+        Triple("Animals and the robot", "They wear things, have places of their own, and know tricks.", animals),
+        Triple("Characters", "Keepers, heroes and legends. They can do all that too, and hold an orb if you like.", people),
+        Triple("The classic faces", "", others),
+    ).forEach { (title, detail, list) ->
         if (list.isEmpty()) return@forEach
-        Heading(title, if (list === animals) "They wear things, have places of their own, and know tricks." else "")
+        Heading(title, detail)
         Grid(list) { f -> FaceSpecimen(face = f, bindings = bindings, isSelected = f.id == face.id, onClick = { onPickFace(f) }) }
     }
     val extra = Faces.extraCount(face.id)
@@ -373,8 +401,8 @@ private fun Pictures(v: FaceStudio.View, o: FaceStudio.Option, face: Face, bindi
     if (o.detail.isNotBlank()) Text(o.detail, style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
     if (face !is CritterFace) {
         Text(
-            "Only the animals and the robot can wear things and have places. This is how it looks on the " +
-                "red panda; pick an animal under Face to use it.",
+            "Only the animals, the robot and the characters can wear things and have places. This is how it " +
+                "looks on the red panda; pick one of them under Face to use it.",
             style = MaterialTheme.typography.bodySmall, color = chrome.warnInk,
         )
     }
@@ -434,8 +462,14 @@ private class Rows(private val v: FaceStudio.View, private val canAct: Boolean, 
             if (o.kind == "day") {
                 Day(o)
             } else {
+                val (colours, words) = o.choices.partition { it.swatch != null }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    o.choices.forEach { c -> Chip(c.label, o.picked == c.id, Role.RadioButton, ready(o.id, c.id)) { set(o, c.id) } }
+                    words.forEach { c -> Chip(c.label, o.picked == c.id, Role.RadioButton, ready(o.id, c.id)) { set(o, c.id) } }
+                }
+                // "Deep brown, warm": a row for each of warm, neutral and cool.
+                colours.groupBy { it.label.substringAfterLast(", ", "") }.forEach { (kind, list) ->
+                    Text(kind.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.bodySmall, color = chrome.textMid)
+                    FlowRow(maxItemsInEachRow = 5) { list.forEach { c -> Swatch(c, o.picked == c.id, ready(o.id, c.id)) { set(o, c.id) } } }
                 }
             }
         }

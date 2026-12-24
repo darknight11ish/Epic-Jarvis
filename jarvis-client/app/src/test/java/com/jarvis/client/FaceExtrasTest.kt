@@ -1,11 +1,14 @@
 package com.jarvis.client
 
+import com.jarvis.client.face.CouncilPose
 import com.jarvis.client.face.ExtrasFeed
 import com.jarvis.client.face.ExtrasNow
 import com.jarvis.client.face.FaceExtras
 import com.jarvis.client.face.FaceWatch
 import com.jarvis.client.face.OWN_ITEM
+import com.jarvis.client.face.SERIOUS
 import com.jarvis.client.face.SceneFacts
+import com.jarvis.client.face.SkinTone
 import com.jarvis.client.face.lookFor
 import com.jarvis.client.face.placeSky
 import java.io.File
@@ -214,5 +217,60 @@ class FaceExtrasTest {
     fun each_animals_own_thing_is_the_one_that_was_drawn_for_it() {
         val json = Json.parseToJsonElement(File("src/main/assets/critter-wear.json").readText()).jsonObject
         assertEquals(json["own"]!!.jsonObject.mapValues { it.value.jsonPrimitive.content }, OWN_ITEM)
+        val tint = json["council"]!!.jsonObject["tint"]!!.jsonObject
+        assertEquals(tint.filterValues { "leafcrown" in it.jsonObject }.keys, SERIOUS)
+        assertEquals(15, tint.size)
+    }
+
+    @Test
+    fun a_serious_character_gets_a_wreath_not_a_paper_hat_unless_the_owner_picked_the_hat() {
+        val party = facts.copy(wear = mapOf("christmas" to "party"))
+        assertEquals("leafcrown", lookFor(doc(), "steward", "2026-12-25", party).item)
+        assertEquals("party", lookFor(doc(), "whiz", "2026-12-25", party).item)
+        assertEquals("party", lookFor(doc(), "redpanda", "2026-12-25", party).item)
+        assertEquals("party", lookFor(doc(item = "party"), "steward", "2026-12-22", party).item)
+    }
+
+    @Test
+    fun the_orb_is_off_unless_switched_on_and_it_fades() {
+        ExtrasNow.apply(doc())
+        val feed = ExtrasFeed()
+        feed.run()
+        assertEquals(0f, feed.snapshot().orb, 0f)
+        assertEquals("own", feed.snapshot().skin)
+        ExtrasNow.apply(doc(more = ""","orb":true,"skin_redpanda":"5w""""))
+        feed.run(sec = 0.1f)
+        assertTrue(feed.snapshot().orb.let { it > 0f && it < 1f })
+        assertTrue(feed.lively())
+        feed.run()
+        assertEquals(1f, feed.snapshot().orb, 0f)
+        assertEquals("5w", feed.snapshot().skin)
+    }
+
+    /** The desktop's `skinUniforms` for the Steward (faces.html): skin, lips, palms. */
+    @Test
+    fun a_skin_tone_is_the_same_colour_on_the_phone_as_on_the_PC() {
+        val pc = mapOf(
+            "own" to floatArrayOf(0.40000f, 0.20000f, 0.12500f, 0.36000f, 0.13500f, 0.10500f, 0.40368f, 0.20276f, 0.12960f),
+            "1n" to floatArrayOf(0.42878f, 0.30640f, 0.22860f, 0.39146f, 0.16969f, 0.15889f, 0.42737f, 0.29179f, 0.21603f),
+            "3w" to floatArrayOf(0.49528f, 0.24925f, 0.11673f, 0.43225f, 0.13584f, 0.08262f, 0.48746f, 0.24569f, 0.12019f),
+            "5c" to floatArrayOf(0.36074f, 0.14288f, 0.09034f, 0.34570f, 0.08428f, 0.07155f, 0.37360f, 0.15853f, 0.10328f),
+            "10w" to floatArrayOf(0.04316f, 0.01632f, 0.00874f, 0.07820f, 0.01598f, 0.01718f, 0.22545f, 0.11243f, 0.07707f),
+        )
+        for ((tone, want) in pc) {
+            val u = SkinTone.uniforms(floatArrayOf(0.4f, 0.2f, 0.125f), floatArrayOf(0.36f, 0.135f, 0.105f), tone)
+            val got = u.getValue("uSkin") + u.getValue("uLip") + u.getValue("uPalmSkin")
+            for (i in want.indices) assertEquals("$tone $i", want[i], got[i], 0.0002f)
+        }
+    }
+
+    /** A whole figure from 200 dp up; the head and shoulders on the smallest (the desktop's `councilFrame`). */
+    @Test
+    fun a_character_comes_closer_when_it_is_small() {
+        assertEquals(1f, CouncilPose.frame(320f)[0], 0f)
+        assertEquals(0f, CouncilPose.frame(200f)[1], 0f)
+        assertEquals(1.54f, CouncilPose.frame(120f)[0], 0.01f)
+        assertEquals(2.6f, CouncilPose.frame(44f)[0], 0.001f)
+        assertEquals(2.6f, CouncilPose.frame(20f)[0], 0.001f)
     }
 }

@@ -33,6 +33,7 @@ import com.jarvis.client.face.CritterPose.smooth
 import com.jarvis.client.face.CritterPose.wave
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -298,7 +299,19 @@ abstract class CouncilPose internal constructor(
 
     fun gesturing(t: Float): Boolean = CritterPose.gesturing(t + off)
 
-    internal companion object {
+    companion object {
+        /**
+         * How a character is framed when its picture is [dp] wide: [zoom, how
+         * far up the middle of the frame moves]. In a small round window a
+         * whole figure would leave a face a few pixels wide, so under 200 the
+         * frame closes in: from the waist up at 120 to the head and shoulders
+         * at 44 (the desktop's `councilFrame`).
+         */
+        fun frame(dp: Float): FloatArray {
+            val z = 1f + 1.6f * clamp(ln(200f / max(dp, 1f)) / ln(200f / 44f), 0f, 1f)
+            return floatArrayOf(z, max(0f, 0.945f - 1f / z))
+        }
+
         private val NONE = FloatArray(0)
         private val KINDS = floatArrayOf(1f, 1f, 1f)
         private val LEFT = names("L")
@@ -809,7 +822,7 @@ object KeystonePose : CouncilPose(
                 p[S_PITCH] -= 0.15f * k; p[S_LOOK_Y] += (-0.7f - p[S_LOOK_Y]) * k; p[S_YAW] *= 1f - k; p[S_BROW] += 0.5f * k
             }
             if (mv == 2) {
-                val up = W * ease(x / 0.9f) * (1f - ease((x - 1.1f) / 0.18f)); val dn = W * ease((x - 1.15f) / 0.12f) * (1f - ease((x - 1.6f) / 1.5f))
+                val up = W * ease(x / 0.9f) * (1f - ease((x - 1.1f) / 0.24f)); val dn = W * ease((x - 1.1f) / 0.24f) * (1f - ease((x - 1.6f) / 1.5f))
                 L3(p, -0.330f, 1.100f, -0.260f, up); R3(p, 0.330f, 1.100f, -0.260f, up); GG(p, -0.05f, 0.45f, -0.89f, 0f, 0.89f, 0.45f, 0.30f, up)
                 L3(p, -0.340f, 0.640f, -0.200f, dn); R3(p, 0.340f, 0.640f, -0.200f, dn); GG(p, -0.05f, -0.30f, -0.95f, 0f, -0.95f, 0.30f, 0.04f, dn)
                 p[F1] += 0.9f * up - 0.25f * dn; p[PY] -= 0.012f * W * bump((x - 1.1f) / 0.35f); p[S_PITCH] -= 0.08f * dn
