@@ -180,6 +180,8 @@ ALLOWED = {
         "search-address templates handed to one app on the owner's phone over adb; this PC never opens them",
     "jarvis-backend/jarvis_android_control.py":
         "the published base's copy of backend/jarvis_android_control.py (same templates, same reason)",
+    "backend/test_watch_along.py":
+        "a suite; the address is a video link handed to the link reader, and the fetch is a stand-in",
     "backend/test_android_control.py":
         "a suite; its addresses are expected strings compared with a built command and nothing is opened",
     # A SUITE (2026-12-05): its addresses are strings handed to the redirect

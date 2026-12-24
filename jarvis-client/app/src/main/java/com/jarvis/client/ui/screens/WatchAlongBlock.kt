@@ -93,8 +93,17 @@ internal fun WatchAlongBlock(canAct: Boolean, privateHidden: Boolean) {
             modifier = Modifier.liveStatus(),
         )
         if (view.busy) {
-            // Never held on a stale link: it only makes Atlas do less.
-            Quiet(WatchAlong.STOP, enabled = !busy, onClick = { send(WatchAlong.stopBody()) { preview = "" } })
+            // Never held, not by a stale link and not while a quiz is being written: it
+            // only makes Atlas do less.
+            Quiet(
+                WatchAlong.STOP,
+                onClick = {
+                    scope.launch {
+                        said = JarvisRuntime.watchAlongDo(WatchAlong.stopBody()).said
+                        preview = ""
+                    }
+                },
+            )
         } else if (view.enabled && !privateHidden) {
             TextInput(
                 value = link,
@@ -225,6 +234,9 @@ internal fun WatchAlongSign(view: WatchAlong.View) {
             modifier = Modifier.liveStatus(),
         )
         if (view.on) Quiet(WatchAlong.MARK, enabled = !busy, onClick = { send(WatchAlong.markBody()) })
-        Quiet(WatchAlong.STOP, color = chrome.badInk, enabled = !busy, onClick = { send(WatchAlong.stopBody()) })
+        Quiet(
+            WatchAlong.STOP, color = chrome.badInk,
+            onClick = { scope.launch { said = JarvisRuntime.watchAlongDo(WatchAlong.stopBody()).said } },
+        )
     }
 }
