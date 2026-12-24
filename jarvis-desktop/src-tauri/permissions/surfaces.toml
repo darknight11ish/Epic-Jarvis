@@ -1800,6 +1800,20 @@ permissions = [
   "allow-brain-youtube-cancel",
 ]
 
+# Watch a video together (docs/WATCH-TOGETHER-DESIGN.md; brain/watch_along.rs,
+# backend jarvis_watch_along.py; JARVIS-API.md section 265). The owner pastes a
+# link, the PC raises the caption reader's ONE approval card, and then Atlas
+# follows the captions as the video plays. The Brain has the block; the bar has
+# the strip that says so, with Stop. Only a closed list of verbs is sent on; the
+# link is kept nowhere; Stop is never held.
+[[set]]
+identifier = "watch-along"
+description = "Read what video is being watched together and where it is, and ask for one thing at a time: start (the PC raises one approval card), stop, say where the video is, save a moment, learn from it, save the notes, or flip its switches."
+permissions = [
+  "allow-watch-along-get",
+  "allow-watch-along-do",
+]
+
 # Retirement what-if (docs/FINANCE-DESIGN.md part B; brain/retirement.rs,
 # backend jarvis_retirement.py; JARVIS-API.md section 103). The owner types a
 # few numbers, the PC plays out 10,000 made-up futures and answers with ranges.

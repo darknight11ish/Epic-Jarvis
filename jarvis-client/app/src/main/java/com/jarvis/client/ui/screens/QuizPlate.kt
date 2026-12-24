@@ -580,6 +580,10 @@ internal fun QuizSection(
                             Gap(10)
                             YoutubeBlock(canAct = canAct, privateHidden = false)
                         }
+                        if (mode == Quiz.MODE_TEXT && menus.shows("brain.work.quiz.watch")) {
+                            Gap(10)
+                            WatchAlongBlock(canAct = canAct, privateHidden = false)
+                        }
                     } else {
                         Text(
                             "Show your lists to paste a text for a quiz.",
@@ -593,6 +597,10 @@ internal fun QuizSection(
                         if (youtubeOpen != null) {
                             Gap(10)
                             YoutubeBlock(canAct = canAct, privateHidden = true)
+                        }
+                        if (menus.shows("brain.work.quiz.watch")) {
+                            Gap(10)
+                            WatchAlongBlock(canAct = canAct, privateHidden = true)
                         }
                     }
                 }

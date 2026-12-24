@@ -46751,3 +46751,30 @@ changes it, at once, with no card. It is one change per request.
 **Start web search by itself.** `POST /api/docker/service` also takes `{"action": "auto_on"}` or `{"action": "auto_off"}` (`service` is `""` or `"searxng"`). `auto_on` raises ONE card (`docker_autostart_on`, tier `ask`); `auto_off` is immediate, asks nothing and withdraws a waiting card. The list's answer carries `auto_start`. Off by default. With it on, a failed web search against the local SearXNG address runs `docker start` on an existing container on Atlas's list only: never `create`, `pull` or `run`; refused under Lockdown.
 
 **Boxed checks.** `stage="check"` (section 190.10) runs inside the locked code box on a throwaway copy of the prepared folder (no network, one mount, no privileges). The card says where the checks will run. If the box was promised and is no longer ready, nothing runs.
+
+## 265. Watching a video together (added 2026-12-23)
+
+`backend/jarvis_watch_along.py`, routes from the drop-in `plugins/ready/watch-along` (no patch). Design: `docs/WATCH-TOGETHER-DESIGN.md`. Atlas follows a YouTube video's captions as it plays, on the PC or the phone. **Built and tested with stand-ins only: never tried against YouTube, a real player or a real phone.**
+
+| Call | Body | Answer |
+|---|---|---|
+| `GET /api/watch-along` | - | the status below |
+| `POST /api/watch-along` | `{"do": ..., ...}` | `{"ok", "said", "message", "status": <the status>, ...}` |
+
+**Status:** `{"ok", "available", "state": "idle"|"waiting"|"fetching"|"on", "on", "message", "where": "pc"|"phone"|"manual", "playing", "position_s", "duration_s", "at": "3:20", "marks": ["1:05"], "notes_ready", "warning", "settings": {"enabled", "react", "looks", "look_every"}, "looks": {"taken", "ms", "unchanged"}, "title", "intro", "terms", "outside", "options": [{"key", "title", "detail"}], "look_every_choices", "looks_waiting", "load"}`. Never a caption, a link, a title or a word from the screen.
+
+**`do`:**
+- `start` `{"url", "where": "pc"|"phone"|"manual"}` - **202**; raises the caption reader's ONE card for that link (`youtube_captions_read`, section 112). Nothing is fetched before a yes.
+- `stop` - at once, never held on a stale link.
+- `at` `{"at": "3:20"}` or `{"playing": bool}` or `{"where": "pc"|"phone"}` - the owner says where the video is, or goes back to reading the player.
+- `clock` `{"position_s", "playing", "rate", "duration_s"}` - the phone only: where the video on it is. No title and no app name. Refused (409) unless the PC follows a phone.
+- `mark` - keeps the moment, in memory.
+- `learn` `{"what": "quiz"|"notes"|"lesson", "span": "far"|"last"|"marks"|"all", "minutes"}` - the existing tools: `quiz` answers with an ordinary quiz (section 98, `provenance: "outside"`), `notes` with a `preview`, `lesson` starts the tutor in chat (`door: false` when "Quiz me" is off in Tools).
+- `save_notes` - raises the notes' own card.
+- `settings` `{"key", "value"}` - `enabled`, `react`, `look_every` (30, 60, 120) at once; `looks` on raises ONE `change_own_config` card, off is at once.
+
+**Event `watch_along`:** `{"state": "changed"|"ended", "on"}` is a doorbell. `{"state": "moment", "kind", "level": 1-3, "react": "fact"|"glow"|"cheer", "mood": "surprised"|"amused"|"thoughtful"|"tense"|""}` is a moment in the video; `kind` is `laugh`, `cheer`, `wow`, `tense`, `sad`, `think`, `question` or `music`. A replayed moment moves nothing. No event holds a caption.
+
+**In chat:** while a video is on, the owner's own question is given the last two minutes of captions and any earlier part it is about, as outside text, to the model on this PC only. A turn that had them counts as having read `follow_video` (like a web page): it is never learned from. By words, without the model: "watch this with me" and a link, "where are we in the video?", "I'm at 3:20", "save this moment", "quiz me on the last five minutes", "stop reacting to the video", "stop watching".
+
+**Limits:** four hours at most; ends by itself after 30 minutes paused; "Stop everything" ends it.

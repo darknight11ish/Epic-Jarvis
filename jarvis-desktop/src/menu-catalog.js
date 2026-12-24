@@ -52,11 +52,13 @@ export const GROUPS = [
       "desktop": [
         "brain.work.quiz",
         "brain.work.quiz.youtube",
+        "brain.work.quiz.watch",
         "brain.work.decks"
       ],
       "phone": [
         "brain.work.quiz",
         "brain.work.quiz.youtube",
+        "brain.work.quiz.watch",
         "brain.work.decks"
       ]
     },
@@ -2666,6 +2668,27 @@ export const MENUS = [
     ]
   },
   {
+    "id": "brain.work.quiz.watch",
+    "title": "Watch a video together",
+    "about": "Follow a YouTube video with Atlas while it plays.",
+    "apps": [
+      "desktop",
+      "phone"
+    ],
+    "area": "brain",
+    "view": "work",
+    "kind": "row",
+    "group": "group.study",
+    "parent": "brain.work.quiz",
+    "hide": true,
+    "collapse": false,
+    "why": "",
+    "names": [
+      "watch a video together",
+      "watch together"
+    ]
+  },
+  {
     "id": "brain.work.decks",
     "title": "My study decks",
     "about": "Questions kept to study again.",
@@ -3539,7 +3562,9 @@ export const ALIASES = {
   "voicestudio": "settings.voicestudio",
   "waiting for you": "brain.memory.waiting",
   "watch": "brain.tab.watch",
+  "watch a video together": "brain.work.quiz.watch",
   "watch notifications": "settings.watch-notify",
+  "watch together": "brain.work.quiz.watch",
   "watch with me": "settings.screen-look",
   "web search": "settings.web-search",
   "what asks first": "settings.asks-first",

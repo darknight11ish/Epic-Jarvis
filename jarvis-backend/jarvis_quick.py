@@ -4079,6 +4079,14 @@ def _match(text, now: float, conversation: Optional[str] = None,
     if got is not None:
         return got
 
+    # --- watching a video together (jarvis_watch_along.py, 2026-12-23) ----------
+    # "watch this with me <link>", and while one is on: "I'm at 3:20", "save this
+    # moment", "quiz me on the last 5 minutes", "stop watching". Whole sentences only,
+    # and early: "stop watching" is also Watch with me's, and a link is also a page.
+    got = _watch_video(text)
+    if got is not None:
+        return got
+
     # --- "stop everything", said plainly (2026-11-16) -----------------------
     # RIGHT AFTER the safety refusals and before every other grammar, because
     # it is the one sentence that must never be talked around: the tray's own
@@ -25144,6 +25152,29 @@ def _face_extra(s: str) -> Optional[Intent]:
     except Exception:
         return None
     return Intent("face_extra", {"body": got}) if got else None
+
+
+def _watch_video(text) -> Optional[Intent]:
+    """Watching a video together: jarvis_watch_along.hear reads the sentence."""
+    try:
+        import jarvis_watch_along as WA
+        got = WA.hear(text)
+    except Exception:
+        return None
+    return Intent("watch_video", got) if got else None
+
+
+def _run_watch_video(f: dict, peer, local, client_surface) -> Result:
+    """jarvis_watch_along.act: the caption reader's own card for a link, the
+    ordinary quiz, lesson and notes for a part of the video. An answer that quotes the
+    captions is marked as having read them."""
+    try:
+        import jarvis_watch_along as WA
+        phone = (client_surface or _client_surface(peer, local)) == "phone"
+        out = WA.act(f, phone=phone, gate=_update_gate, tier_of=_update_tier)
+    except Exception as exc:
+        return Result(f"I could not do that with the video ({type(exc).__name__}).", "watch_video")
+    return Result(out["said"], "watch_video", read=["follow_video"] if out.get("read") else [])
 
 
 def _animal(s: str) -> Optional[Intent]:
@@ -49687,6 +49718,8 @@ def run(intent: Intent, sched, now: float, conversation: Optional[str] = None,
     # control; it never clicks. Refused from the phone.
     if n in ("show_where", "show_where_clear"):
         return _run_show_where(intent, peer=peer, local=local)
+    if n == "watch_video":
+        return _run_watch_video(f, peer, local, client_surface)
     # Atlas's own self-review (jarvis_review_runner.py).
     if n == "atlas_review":
         return _run_atlas_review(f)

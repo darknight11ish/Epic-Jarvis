@@ -7,8 +7,8 @@
     "core": 151,
     "missing": 0
   },
-  "folder_count": 47,
-  "ready_count": 76,
+  "folder_count": 48,
+  "ready_count": 77,
   "folders": [
     {
       "name": "skill-hub",
@@ -384,6 +384,14 @@
       "install": "handler",
       "stack_order": 204,
       "summary": "recording transcripts carry on after a restart: a minute after Atlas starts, the recordings that were waiting to be turned into transcript files (one card each, or one per folder) carry on by themselves; adds no route.",
+      "why": "born as a folder: it replaces no patch"
+    },
+    {
+      "name": "watch-along",
+      "module": "jarvis_watch_along",
+      "install": "handler",
+      "stack_order": 205,
+      "summary": "watch a YouTube video together: GET/POST /api/watch-along. After the caption reader's own card for the link, Atlas keeps pace with the video (Windows' media controls, the phone's, or your own words), answers questions about it, sends the kind of each big moment to the face, and hands any part to the quiz, the lesson or the study notes. Captions stay in memory.",
       "why": "born as a folder: it replaces no patch"
     }
   ],

@@ -365,6 +365,7 @@ import {
   qcReadInfo,
 } from "./quiz.js";
 import { createYoutubeBlock } from "./youtube.js";
+import { createWatchBlock } from "./watch-along.js";
 import * as Decks from "./decks.js";
 import * as Topics from "./topics.js";
 import { createRetirementCard } from "./retirement.js";
@@ -13474,6 +13475,24 @@ const youtubeBlock = createYoutubeBlock({
   },
 });
 
+/** "Watch a video together" under it (watch-along.js, JARVIS-API 265). */
+const watchBlock = createWatchBlock({
+  root: document.getElementById("watch-along-block"),
+  invoke,
+  canAct: () => linkWords(currentLink()).canAct,
+  staleLine: STALE_TITLE,
+  listen: IS_TAURI && TAURI.event && TAURI.event.listen ? (name, fn) => TAURI.event.listen(name, fn) : null,
+  view: () => state.view,
+  covered: () => Boolean(qz.quiz || qz.summary),
+  errorText: (error) => errorText(error),
+  announce: (words, mode) => announce(words, mode),
+  adopt: (quiz) => {
+    takeQuiz(quiz);
+    Object.assign(qz, { summary: null, shown: null, answers: new Map(), keep: null, kept: null, error: "", crisis: "", ytNote: null });
+    paintQuiz();
+  },
+});
+
 /** The keyboard's place (a `data-fkey`) inside `root`, noted just before a repaint.
  *  A button that greys itself while it works drops the keyboard, so the last
  *  place noted by `trackFkeys` counts when nothing has it. */
@@ -13584,6 +13603,7 @@ function setQuizMode(mode) {
   paintQuizNotice();
   paintQuizCount();
   youtubeBlock.sync();
+  watchBlock.sync();
 }
 
 /** The PC's own Spanish notice under the mode chooser, once it has been seen. */
@@ -14299,6 +14319,7 @@ function paintQuiz() {
   run.replaceChildren(...parts);
   fkeyAfter(run, focusKey);
   youtubeBlock.sync();
+  watchBlock.sync();
 }
 
 /** A hidden quiz read again after Show (or a setting change): Rust decides
@@ -14346,6 +14367,7 @@ function renderQuiz() {
   paintTopicCount();
   paintQuiz();
   youtubeBlock.enter();
+  watchBlock.enter();
   loadQuizCloudInfo();
 }
 
@@ -18607,6 +18629,7 @@ onLink((link) => {
   dom.reconnectLink.hidden = link.connected;
   syncLiveButtons();
   youtubeBlock.linkChanged();
+  watchBlock.linkChanged();
   retirementCard.sync();
   if (historyImport) historyImport.sync();
   paintFreshness();

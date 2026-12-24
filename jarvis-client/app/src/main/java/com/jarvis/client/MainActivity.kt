@@ -2387,6 +2387,7 @@ class MainActivity : FragmentActivity() {
         val phoneWatchSign = remember(phoneWatch, phoneWatchTick) {
             com.jarvis.client.net.ScreenWatch.sign(s = phoneWatch)
         }
+        val watchAlong by JarvisRuntime.watchAlong.collectAsState()
         val screenWatch by JarvisRuntime.screenWatch.collectAsState()
         val watchSign = remember(screenWatch, link) {
             com.jarvis.client.net.ScreenRules.sign(
@@ -5224,6 +5225,7 @@ class MainActivity : FragmentActivity() {
                             sharedLine = sharedHeld?.let { Provenance.sharedLine(it) },
                             lookLine = lookLine,
                             watchSign = watchSign,
+                            watchAlong = watchAlong?.takeIf { it.busy },
                             phoneWatchOffered = security.screenRead,
                             phoneWatchSign = phoneWatchSign,
                             usageAccess = remember(tick) {

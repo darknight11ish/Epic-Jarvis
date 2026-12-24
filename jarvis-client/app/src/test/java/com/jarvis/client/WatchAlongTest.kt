@@ -1,0 +1,94 @@
+package com.jarvis.client
+
+import com.jarvis.client.net.JarvisJson
+import com.jarvis.client.net.Quiz
+import com.jarvis.client.net.WatchAlong
+import com.jarvis.client.net.WatchAlong.Player
+import kotlinx.serialization.json.JsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** "Watch a video together" ([WatchAlong]): what is read, what is sent, and when. */
+class WatchAlongTest {
+    private fun obj(s: String) = JarvisJson.parseToJsonElement(s) as JsonObject
+
+    private val status = """{"ok":true,"state":"on","on":true,"message":"Following the video with you.",
+        "where":"phone","at":"3:20","marks":["1:05"],"notes_ready":true,"warning":"","intro":"i","terms":"t",
+        "outside":"o","looks_waiting":false,"settings":{"enabled":true,"react":false,"looks":false},
+        "options":[{"key":"enabled","title":"Watch videos together","detail":"d"},
+        {"key":"react","title":"The face reacts to the video","detail":"d"}]}"""
+
+    @Test fun readsTheStatus() {
+        val v = WatchAlong.read(Quiz.Reply(200, obj(status)))!!
+        assertTrue(v.on && v.busy && v.wantsClock && v.notesReady && v.enabled)
+        assertEquals("Following the video with you. 3:20", v.line)
+        assertEquals(listOf(true, false), v.options.map { it.on })
+        assertEquals(listOf("1:05"), v.marks)
+    }
+
+    @Test fun aPcWithoutItIsNotAnError() {
+        assertFalse(WatchAlong.read(Quiz.Reply(404, null))!!.available)
+        assertNull(WatchAlong.read(Quiz.Reply(500, null)))
+        assertNull(WatchAlong.read(Quiz.Reply(200, obj("{\"ok\":true}"))))
+        assertEquals(WatchAlong.MISSING, WatchAlong.answer(Quiz.Reply(404, null)).said)
+    }
+
+    @Test fun aRefusalIsThePcsOwnSentence() {
+        val a = WatchAlong.answer(Quiz.Reply(409, obj("{\"ok\":false,\"said\":\"No video is being followed.\"}")))
+        assertFalse(a.ok)
+        assertEquals("No video is being followed.", a.said)
+    }
+
+    @Test fun theBodiesSayOneThingEach() {
+        assertEquals("{\"do\":\"start\",\"url\":\"https://youtu.be/x\",\"where\":\"phone\"}",
+            WatchAlong.startBody(" https://youtu.be/x ", here = true))
+        assertEquals("{\"do\":\"learn\",\"what\":\"quiz\",\"span\":\"last\",\"minutes\":5}",
+            WatchAlong.learnBody("quiz", "last"))
+        assertEquals("{\"do\":\"stop\"}", WatchAlong.stopBody())
+    }
+
+    private fun player(app: String, pos: Double, playing: Boolean = true, rate: Double = 1.0) =
+        Player(app, pos, playing, rate, 600.0)
+
+    @Test fun theClockNamesNoApp() {
+        val body = WatchAlong.clockBody(player("com.google.android.youtube", 61.26))
+        assertFalse(body.contains("youtube"))
+        assertTrue(body.contains("\"position_s\":61.3"))
+    }
+
+    @Test fun youtubeIsPickedBeforeMusic() {
+        val yt = player("com.google.android.youtube", 5.0, playing = false)
+        val song = player("com.example.music", 9.0)
+        assertEquals(yt, WatchAlong.pick(listOf(song, yt)))
+        assertEquals(song, WatchAlong.pick(listOf(song, player("a.b", 1.0, playing = false))))
+        assertNull(WatchAlong.pick(listOf(player("a", 1.0, false), player("b", 1.0, false))))
+        assertNull(WatchAlong.pick(emptyList()))
+    }
+
+    @Test fun theTimeIsCountedOnFromAndroidsLastReport() {
+        assertEquals(12.0, WatchAlong.positionNow(10_000, 1_000, true, 2.0), 0.001)
+        assertEquals(10.0, WatchAlong.positionNow(10_000, 5_000, false, 1.0), 0.001)
+    }
+
+    @Test fun thePcHearsOfPausesSkipsAndEveryQuarterMinute() {
+        val a = player("y", 100.0)
+        assertTrue(WatchAlong.worthSaying(null, 0, a))
+        assertFalse(WatchAlong.worthSaying(a, 5_000, player("y", 105.0)))
+        assertTrue(WatchAlong.worthSaying(a, 5_000, player("y", 105.0, playing = false)))
+        assertTrue(WatchAlong.worthSaying(a, 5_000, player("y", 160.0)))
+        assertTrue(WatchAlong.worthSaying(a, 5_000, player("y", 20.0)))
+        assertTrue(WatchAlong.worthSaying(a, 15_000, player("y", 115.0)))
+        assertFalse(WatchAlong.worthSaying(a, 4_000, player("y", 108.0).copy(rate = 1.0, positionS = 104.5)))
+        assertTrue(WatchAlong.worthSaying(a, 4_000, player("y", 104.0, rate = 2.0)))
+    }
+
+    @Test fun onlyAMomentMovesTheFace() {
+        assertEquals("cheer", WatchAlong.reaction(obj("{\"state\":\"moment\",\"kind\":\"laugh\",\"react\":\"cheer\"}")))
+        assertNull(WatchAlong.reaction(obj("{\"state\":\"changed\",\"react\":\"cheer\"}")))
+        assertNull(WatchAlong.reaction(obj("{\"state\":\"moment\",\"react\":\"dance\"}")))
+        assertNull(WatchAlong.reaction(null))
+    }
+}

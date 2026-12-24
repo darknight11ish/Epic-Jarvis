@@ -2641,6 +2641,7 @@ $SHIPPED = @(
     'jarvis_referee.py'          # referee.patch: "This looks done - tick it?" - one card per goal step whose number reached its target, at most three a day, no model, only the owner's tap ticks; a second-card switch (id referee)
     'jarvis_tag_suggest.py'      # tag-suggest.patch: "Suggest tags overnight" - the local model may suggest a tag for a few untagged chats a night, each a card (chat_tag_suggest), filed only on a tap; off by default, turning it on is one card (chat_tags_suggest_on)
     # --- "Quiz me on a YouTube video" (2026-09-30, youtube.patch) ---
+    'jarvis_watch_along.py'      # watch a YouTube video together (2026-12-23): follows the captions in step with the video after jarvis_youtube.py's ONE card per link, in memory only. GET/POST /api/watch-along come from its own install(), called by plugins/ready/watch-along - no patch
     'jarvis_youtube.py'          # youtube.patch: ONE card per YouTube link (youtube_captions_read), then the caption text only is fetched (youtube-transcript-api) and quizzed on as outside text; breaks YouTube's terms, may be blocked; never video or audio
     # --- "Grade this better" (2026-09-30, quiz-cloud.patch) ---
     'jarvis_quiz_cloud.py'       # quiz-cloud.patch: ONE card per request (quiz_cloud_grade) listing exactly what leaves the PC, then one message to the cheapest set-up cloud service (jarvis_chatbot_api.py); never for a private quiz or after a crisis answer

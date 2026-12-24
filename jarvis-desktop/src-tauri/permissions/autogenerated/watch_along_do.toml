@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-watch-along-do"
+description = "Enables the watch_along_do command without any pre-configured scope."
+commands.allow = ["watch_along_do"]
+
+[[permission]]
+identifier = "deny-watch-along-do"
+description = "Denies the watch_along_do command without any pre-configured scope."
+commands.deny = ["watch_along_do"]
