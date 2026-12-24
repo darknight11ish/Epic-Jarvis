@@ -5656,6 +5656,7 @@ function paintBarFace(link) {
     waiting: Number(signal.waiting) || 0,
     serious: signal.serious === true,
     watch: signal.watch || null,
+    agents: signal.agents || null,
   };
   const key = JSON.stringify(message);
   if (key === barFaceSent) return;

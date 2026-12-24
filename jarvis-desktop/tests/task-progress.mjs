@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  answerFrom, basisWords, sideBody, nowLine, OUTCOME_WORDS, recentLine, seeMoreLines,
+  agentRows, AGENT_WORDS, answerFrom, basisWords, sideBody, nowLine, OUTCOME_WORDS, recentLine, seeMoreLines,
   shouldAskOnTheSide, span, taskRunning,
 } from "../src/task-progress.js";
 
@@ -39,6 +39,35 @@ assert.ok(more.some((l) => l === "Stopped at step 3 of 5."), more);
 assert.ok(more.includes("Step 1/5: a tap on the phone (4 s)"), more);
 assert.ok(more.includes("Step 2"), more);
 assert.deepEqual(seeMoreLines({}), ["No more detail was kept for this one."]);
+
+// Mini agents at work (2026-12-24): each one's state in words, and a Stop only
+// while it can still help. The phone says the same (MiniAgentsTest.kt).
+const mini = { active: true, state: "running", items: [
+  { n: 1, name: "Fox", state: "working", doing: "writing its part" },
+  { n: 2, name: "Moth", state: "needs_you", doing: "waiting for your yes to read its web pages" },
+  { n: 3, name: "Sprout", state: "done", doing: "finished" }, { n: 4, name: "Box", state: "dancing" }] };
+assert.deepEqual(agentRows(mini).map((r) => [r.line, r.canStop]), [
+  ["Fox: working, writing its part", true],
+  ["Moth: needs you, waiting for your yes to read its web pages", true],
+  ["Sprout: finished", false],
+]);
+assert.deepEqual(agentRows({ ...mini, active: false }), []);
+assert.deepEqual(agentRows(null), []);
+{
+  // Every state the PC can send has a word here, and the face knows it too.
+  const { noteAgents, faceAgents } = await import("../src/jarvis-link.js");
+  const send = (data, now) => noteAgents({ kind: "mini_agents", data }, now);
+  for (const state of Object.keys(AGENT_WORDS)) {
+    send({ active: true, state: "running", items: [{ n: 1, name: "Fox", state }] }, 1000);
+    assert.deepEqual(faceAgents(1000), [{ look: "fox", state }], state);
+  }
+  assert.equal(faceAgents(61001), null, "gone a minute after the PC last said so");
+  send({ ...mini, state: "asking" }, 1000);
+  assert.equal(faceAgents(1000), null, "nobody has started while question one waits");
+  send({ active: false, state: "done", items: [{ n: 1, name: "Fox", state: "done" }] }, 1000);
+  assert.ok(faceAgents(8000) && !faceAgents(9001), "the finished ones stay a few seconds");
+  send({ active: false, state: "done", items: [] }, 1000);
+}
 
 // The side-question rule: only while the bar's own answer runs a task.
 assert.equal(taskRunning([{ kind: "job" }, { kind: "task" }]), true);

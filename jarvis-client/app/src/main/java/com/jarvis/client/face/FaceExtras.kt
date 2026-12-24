@@ -115,6 +115,9 @@ fun lookFor(x: FaceExtras?, id: String, today: String, facts: SceneFacts?): Look
 /** What "Watch with me" is doing, as the face is told: never what is on the screen. */
 enum class FaceWatch { OFF, WATCHING, PAUSED }
 
+/** One mini agent on the face: which small character ("fox") and how it stands ([com.jarvis.client.net.MiniAgents.WORDS]). */
+data class MiniAgent(val look: String, val state: String)
+
 /** Set by JarvisRuntime and the services; every face reads it each frame, like [AnimalNow]. */
 object ExtrasNow {
     @Volatile var doc: FaceExtras? = null
@@ -122,6 +125,18 @@ object ExtrasNow {
     @Volatile var facts: SceneFacts? = null
     @Volatile var watch: FaceWatch = FaceWatch.OFF
     @Volatile var watchEnding: Boolean = false
+
+    @Volatile private var agents: List<MiniAgent> = emptyList()
+    @Volatile private var agentsUntil: Long = 0L
+
+    /** Mini agents at work, as the PC last said; [keepMs] later they are gone by themselves. */
+    fun agents(list: List<MiniAgent>, keepMs: Long, now: Long = System.nanoTime()) {
+        agentsUntil = now + keepMs * 1_000_000L
+        agents = list
+    }
+
+    /** The ones to show at [now] ([System.nanoTime]); empty when none are, or none were heard of lately. */
+    fun agentsAt(now: Long): List<MiniAgent> = agents.takeIf { it.isNotEmpty() && now - agentsUntil < 0L } ?: emptyList()
 
     /** The tap or "do a trick" being played: the n-th, and when it began ([System.nanoTime]). */
     @Volatile var trickN: Long = 0L
@@ -174,7 +189,7 @@ object ExtrasNow {
     /** Off the screen for now ("go away for an hour"). */
     fun away(nowMs: Long = System.currentTimeMillis()): Boolean = (doc?.awayUntil ?: 0.0) > nowMs / 1000.0
 
-    internal fun resetForTest() { doc = null; heard = null; trickN = 0; trickAt = 0; trickMove = -1; watch = FaceWatch.OFF; watchEnding = false }
+    internal fun resetForTest() { doc = null; heard = null; trickN = 0; trickAt = 0; trickMove = -1; watch = FaceWatch.OFF; watchEnding = false; agents = emptyList(); agentsUntil = 0L }
 }
 
 /** The end of a scarf, a bell, a pompom: a soft spring behind the head (the desktop's wearSway). */
@@ -207,6 +222,8 @@ data class ExtraFrame(
     /** The lens on the orb: how much, how far open; and the little clock. */
     val lens: Float = 0f, val open: Float = 0f, val soon: Float = 0f, val back: Float = 0f, val t: Double = 0.0,
     val crew: Float = 0f, val crewN: Int = 0, val crewKind: String = "mix", val working: Boolean = false, val nap: Boolean = false,
+    /** Mini agents really at work, instead of the little helpers; null for none. [agentsStill]: held still. */
+    val agents: List<MiniAgent>? = null, val agentsStill: Boolean = false,
     /** The main face steps out: only its helper is on screen. */
     val hide: Float = 0f,
     val trick: Int = -1, val trickAgo: Float = CritterPose.NEVER,
@@ -252,6 +269,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
     private var item = ""; private var itemR = 0f; private var itemHol = ""
     private var hol = ""; private var holR = 0f
     private var lens = 0f; private var back = 0f; private var open = 0f; private var soon = 0f
+    private var mini: List<MiniAgent>? = null
     private var crew = 0f; private var hide = 0f; private var orb = 0f; private var life = 1f
     private var fresh = true
     private val sway = Sway()
@@ -325,7 +343,12 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
         val who = x?.pick("hang_who") ?: ""
         val stay = hanging(x) && (who == "helper" || who == "both")
         val alone = hanging(x) && who == "helper"
-        crew = to(crew, if (!grave && x != null && (n > 0 && working || stay)) 1f else 0f, 0.4f)
+        // The mini agents (the desktop's lifeStep): up during an approval too, held still, because the one
+        // raising its hand is what the card is about. They fade out before a little helper comes back.
+        val busy = now.agentsAt(nowNs).takeIf { it.isNotEmpty() && x != null && x.pick("agents") != "off" && state != FaceState.ERROR && !serious }
+        val company = busy == null && mini == null && !grave && x != null && (n > 0 && working || stay)
+        crew = to(crew, if (busy != null || company) 1f else 0f, 0.4f)
+        if (busy != null) mini = busy else if (crew <= 0f) mini = null
         hide = to(hide, if (alone && !grave) 1f else 0f, 0.4f)
 
         val ago = if (now.trickAt == 0L) CritterPose.NEVER else (nowNs - now.trickAt) / 1e9f
@@ -336,7 +359,7 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
             place, placeR, clock, moving, hol, holR, item, itemR, itemHol,
             lens, open, soon, back, t,
             crew, if (stay) max(1, n) else n, x?.pick("helper_kind")?.takeIf { it in (now.facts?.kinds ?: emptySet()) } ?: "mix",
-            working, !working && state == FaceState.STANDBY, hide,
+            working, !working && state == FaceState.STANDBY, mini, held || grave || x?.pick("agents") == "gentle", hide,
             if (play) k else -1, if (play) ago else CritterPose.NEVER, sway,
             orb, x?.pick("skin_$face")?.ifEmpty { null } ?: "own", life,
         )
@@ -346,7 +369,9 @@ class ExtrasFeed(private val floating: Boolean = false, private val fixed: Look?
 
     /** Something here is moving that wants the full frame rate. */
     fun lively(): Boolean = f.trick >= 0 || (f.placeR > 0f && f.placeR < 1f) || (f.itemR > 0f && f.itemR < 1f) || (f.holR > 0f && f.holR < 1f) || (f.orb > 0f && f.orb < 1f) ||
-        (f.back > 0f && f.back < 1f) || (f.crew > 0f && f.working)
+        (f.back > 0f && f.back < 1f) ||
+        // Mini agents can be at work for minutes: their slow moves are fine at the resting rate, so only a fade counts.
+        (if (f.agents != null) f.crew > 0f && f.crew < 1f else f.crew > 0f && f.working)
 }
 
 /** The owner's own weather and hour, for a place that has a sky (the desktop's placeSky). */

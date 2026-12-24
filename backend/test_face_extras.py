@@ -99,6 +99,9 @@ SAID = {
     "move more gently": ("movement", "gentle"), "make the axolotl move less": ("movement", "gentle"),
     "don't move so much": ("movement", "gentle"), "set your movement to gentle": ("movement", "gentle"),
     "show two helpers": ("helpers", "2"), "no helpers": ("helpers", "0"), "make the helpers foxes": ("helper_kind", "fox"),
+    "hide the mini agents": ("agents", "off"), "I don't want to see the mini agents": ("agents", "off"),
+    "stop showing the mini agents on my screen": ("agents", "off"), "calm down the mini agents": ("agents", "gentle"),
+    "make the mini agents calmer": ("agents", "gentle"), "make the mini agents move more": ("agents", "full"),
     "no more christmas decorations": ("hol_christmas", False), "turn off the halloween theme": ("hol_halloween", False),
     "turn off holiday themes": ("holidays", False), "you choose the background": ("place", "atlas"),
     "pick what to wear": ("item", "atlas"), "remove the pet round the send button": ("send_pet", False),
@@ -136,6 +139,14 @@ for s in ("put on some music", "change the background of my slides", "go to the 
     check(f'not ours: "{s}"', FE.hear(s) is None, FE.hear(s))
 
 # ---- what POST refuses ----
+fresh()
+go("hide the mini agents")
+go("bring back the mini agents")
+check("the mini agents come back", FE.options()["agents"] == "full")
+check("they start on, and 'turn off all the extras' hides them too", (FE.DEFAULTS["agents"], FE.EXTRAS_OFF["agents"]) == ("full", "off"))
+for s in ("stop the mini agents", "how are the mini agents doing?", "use mini agents to compare three quiet keyboards"):
+    got = Q.match(s)
+    check(f'the work, not the picture: "{s}"', FE.hear(s) is None and got is not None and got.name == "helpers", got)
 fresh()
 for bad in ({}, [], {"item": "sword"}, {"item": True}, {"holidays": "yes"}, {"nothing": 1}, {"item": "beanie", "place": "beach"},
             {"birthday": "02-30"}, {"birthday": "4 May"}, {"away_minutes": -1}, {"away_minutes": True}, {"trick": False}, {"reset": "all"}):

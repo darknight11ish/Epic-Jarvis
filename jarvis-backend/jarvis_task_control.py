@@ -1206,7 +1206,17 @@ def status() -> dict:
     return {"available": True, "now": now_items(),
             "running": running(), "paused": paused(),
             "last_resumed": last or None, "recent": log,
-            "history": history()}
+            "history": history(), "agents": _agents()}
+
+
+def _agents() -> Optional[dict]:
+    """The mini agents' names, states and fixed phrases (jarvis_helpers.snapshot, 2026-12-24),
+    or None. Read only when that module is already loaded: with no job there is nothing to say."""
+    try:
+        HL = sys.modules.get("jarvis_helpers")
+        return None if HL is None else HL.snapshot()
+    except Exception:
+        return None
 
 
 # ---- approval-card notes (POST /api/pending/<id>/amend) ------------------
@@ -1531,6 +1541,18 @@ def handle_post(route: str, body, *, by: str = "",
         return 200, {"ok": True, "id": approval_id, "kept": True,
                      "message": "Kept with this card. Nothing was approved or denied. "
                                 "Jarvis reads your note together with your answer."}
+
+    if route == "/api/task/stop" and "agent" in body:
+        # Stop ONE mini agent by its number (2026-12-24); the others carry on. Nothing else is
+        # touched, so an unknown number can never turn into "stop everything".
+        HL, n = sys.modules.get("jarvis_helpers"), body.get("agent")
+        if HL is None or isinstance(n, bool) or not isinstance(n, int):
+            return 409, {"ok": False, "error": "no such mini agent is working"}
+        stopped, said = HL.stop_one(n)
+        if not stopped:
+            return 409, {"ok": False, "error": said}
+        _audit("stop_agent", {"agent": n, "by": by})
+        return 200, {"ok": True, "message": said}
 
     if route == "/api/task/stop":
         with _lock:

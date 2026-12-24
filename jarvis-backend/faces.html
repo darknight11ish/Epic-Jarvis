@@ -1666,9 +1666,15 @@ function paintFront(s, g, w, h, state){
  *
  * HELPERS: shown in front of the face while Atlas works, and in the floating
  * window for as long as "Hang out on my screen" says so. Never during an
- * approval, an error or a serious moment. */
-let FACE_WATCH = null, IDLE_FROM = performance.now() / 1000, HANG_AT = performance.now() / 1000;
-const LIFE = { t: 0, at: 0, k: 0, back: 0, open: 0, soon: 0, crew: 0, work: -1e9, hide: 0, el: null, was: "" };
+ * approval, an error or a serious moment.
+ *
+ * MINI AGENTS (2026-12-24): while a job runs, one small character for each real
+ * mini agent, in the state the PC last said (jarvis-link.js faceAgents), and the
+ * little helpers stand aside. They stay up during an approval, held still: the
+ * one raising its hand is what the card is about. Never during an error or a
+ * serious moment. "Mini agents at work": Lively, Calm (no movement) or Off. */
+let FACE_AGENTS = null, FACE_WATCH = null, IDLE_FROM = performance.now() / 1000, HANG_AT = performance.now() / 1000;
+const LIFE = { t: 0, at: 0, k: 0, back: 0, open: 0, soon: 0, crew: 0, work: -1e9, hide: 0, el: null, was: "", mini: null, still: false };
 // "Movement: Gentle" - how much of "Alive at rest" (critter-pose.js) is left.
 const LIFE_GENTLE = 0.5;
 const fxv = (id) => FACE_EXTRAS ? FACE_EXTRAS.v[id] : undefined;
@@ -1696,13 +1702,18 @@ function lifeStep(s, state){
   const n = Math.max(0, Math.min(3, Number(fxv("helpers")) || 0)), who = fxv("hang_who");
   const stay = hanging() && (who === "helper" || who === "both"), alone = hanging() && who === "helper";
   // (Not on the bar's forty pixels: nobody could see them.)
-  const want = !grave && FACE_EXTRAS && innerWidth >= 90 && (n > 0 && now - LIFE.work < 4 || stay) ? 1 : 0;
-  to("crew", want, 0.4); to("hide", alone && !grave ? 1 : 0, 0.4);
+  const mini = FACE_AGENTS && FACE_AGENTS.length && fxv("agents") !== "off" && state !== "error" && !faceSerious() ? FACE_AGENTS : null;
+  // The mini agents fade out before a little helper comes back.
+  const want = !FACE_EXTRAS || innerWidth < 90 ? 0 : mini ? 1 : !LIFE.mini && !grave && (n > 0 && now - LIFE.work < 4 || stay) ? 1 : 0;
+  to("crew", want, 0.4);
+  if(mini) LIFE.mini = mini; else if(LIFE.crew <= 0.01) LIFE.mini = null;
+  LIFE.still = held || grave || fxv("agents") === "gentle";
+  to("hide", alone && !grave ? 1 : 0, 0.4);
   LIFE.n = stay ? Math.max(1, n) : n;
   LIFE.working = now - LIFE.work < 4;
   LIFE.nap = !LIFE.working && state === "standby";
   s.view.turn = Math.PI * LIFE.back * LIFE.back * (3 - 2 * LIFE.back);
-  window.__faceLife = { k: LIFE.k, back: LIFE.back, open: LIFE.open, soon: LIFE.soon, crew: LIFE.crew > 0 ? LIFE.n : 0, hide: LIFE.hide };
+  window.__faceLife = { k: LIFE.k, back: LIFE.back, open: LIFE.open, soon: LIFE.soon, crew: LIFE.crew > 0 && !LIFE.mini ? LIFE.n : 0, hide: LIFE.hide, agents: LIFE.crew > 0 && LIFE.mini ? LIFE.mini.map((a) => a.state) : [], still: LIFE.still };
 }
 /** Over the face: the lens and the clock on its picture, the helpers on theirs. */
 function lifeDraw(s, g, w, h){
@@ -1725,6 +1736,13 @@ function lifeDraw(s, g, w, h){
     document.body.appendChild(LIFE.el);
   }
   const day = Math.floor(Date.now() / 864e5) % 6;
+  if(LIFE.mini){
+    const next = JarvisScene.agents(LIFE.t, LIFE.mini, LIFE.still);
+    LIFE.el.setAttribute("viewBox", "0 0 400 400"); LIFE.el.style.opacity = LIFE.crew.toFixed(2);
+    // Held still, the same picture is not written into the page sixty times a second.
+    if(next !== LIFE.was) LIFE.el.innerHTML = LIFE.was = next;
+    return;
+  }
   LIFE.was = JarvisScene.crew(LIFE.t, LIFE.n, JarvisScene.KINDS[fxv("helper_kind")] ? fxv("helper_kind") : "mix", LIFE.working, day, LIFE.nap);
   // One helper out by itself is drawn twice as big: there is nothing else to see.
   LIFE.el.setAttribute("viewBox", LIFE.hide > 0.5 && LIFE.n === 1 ? "25 200 200 200" : "0 0 400 400");
@@ -8423,6 +8441,7 @@ async function bootDisplay() {
       // frame's `serious` on (section 38.1). Absent: unchanged.
       if (typeof data.serious === "boolean") setSerious(data.serious);
       if (data.watch === null || (data.watch && typeof data.watch.state === "string")) FACE_WATCH = data.watch;
+      if (data.agents === null || Array.isArray(data.agents)) FACE_AGENTS = data.agents;
       // Out of its box, walking about the window: no place behind it then.
       if (typeof data.roaming === "boolean") CLEAR_BG = FLOATING || data.roaming;
       // How many things are waiting - banked's notches. Only a number counts.
@@ -8457,7 +8476,7 @@ async function bootDisplay() {
       // while Jarvis cannot be reached, never "approval" while Approve is
       // blocked (rule 4), and banked's waiting count.
       const f = typeof faceSignal === "function" ? faceSignal(link) : { state: specState(link), offline: false, waiting: 0 };
-      FACE_WATCH = f.watch || null;
+      FACE_WATCH = f.watch || null; FACE_AGENTS = f.agents || null;
       LIVE_STATE = f.state; LIVE_OFFLINE = f.offline; LIVE_FOCUS = f.focus === true; HUD.waiting = f.waiting;
     });
     start();

@@ -38,8 +38,8 @@
    },
    {
     "id": "helpers",
-    "title": "Little helpers",
-    "detail": "Small flat characters that stand for the agents Atlas is running."
+    "title": "Mini agents and little helpers",
+    "detail": "Mini agents do real work on a job you gave them. Little helpers only keep the face company."
    },
    {
     "id": "touches",
@@ -1812,10 +1812,33 @@
     "value": true
    },
    {
+    "id": "agents",
+    "section": "helpers",
+    "label": "Mini agents at work",
+    "detail": "While mini agents work on your job, each one stands in front of the face and shows what it is really doing. Calm keeps them still.",
+    "kind": "choice",
+    "default": "full",
+    "value": "full",
+    "choices": [
+     {
+      "id": "full",
+      "label": "Lively"
+     },
+     {
+      "id": "gentle",
+      "label": "Calm"
+     },
+     {
+      "id": "off",
+      "label": "Off"
+     }
+    ]
+   },
+   {
     "id": "helpers",
     "section": "helpers",
-    "label": "How many",
-    "detail": "Beside the main face, at the same time.",
+    "label": "Little helpers",
+    "detail": "Company beside the face while Atlas works. They stand aside for mini agents.",
     "kind": "choice",
     "default": "1",
     "value": "1",
@@ -2054,6 +2077,7 @@
     "movement": "full",
     "roam": "helps",
     "move_ui": true,
+    "agents": "full",
     "helpers": "1",
     "helper_kind": "mix",
     "send_pet": true,

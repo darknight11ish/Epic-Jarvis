@@ -5,6 +5,7 @@ import com.jarvis.client.face.ExtrasFeed
 import com.jarvis.client.face.ExtrasNow
 import com.jarvis.client.face.FaceExtras
 import com.jarvis.client.face.FaceWatch
+import com.jarvis.client.face.MiniAgent
 import com.jarvis.client.face.OWN_ITEM
 import com.jarvis.client.face.SERIOUS
 import com.jarvis.client.face.SceneFacts
@@ -199,6 +200,51 @@ class FaceExtrasTest {
         // Something needs the owner: the face itself is back.
         out.run(FaceState.APPROVAL)
         assertEquals(0f, out.snapshot().hide, 0f)
+    }
+
+    @Test
+    fun mini_agents_take_the_little_helpers_place_and_an_approval_holds_them_still() {
+        ExtrasNow.apply(doc())
+        val feed = ExtrasFeed()
+        feed.run(FaceState.THINKING)
+        assertEquals(null, feed.snapshot().agents)
+        val two = listOf(MiniAgent("fox", "working"), MiniAgent("moth", "needs_you"))
+        ExtrasNow.agents(two, 60_000)
+        feed.run(FaceState.THINKING)
+        assertEquals(two, feed.snapshot().agents)
+        assertEquals(1f, feed.snapshot().crew, 0f)
+        assertFalse(feed.snapshot().agentsStill)
+        // Minutes of steady work do not ask for the full frame rate.
+        assertFalse(feed.lively())
+        feed.run(FaceState.APPROVAL)
+        assertEquals(two, feed.snapshot().agents)
+        assertTrue(feed.snapshot().agentsStill)
+        // Something is wrong, or it is serious: nobody.
+        feed.run(FaceState.ERROR)
+        assertEquals(null, feed.snapshot().agents)
+        feed.run(FaceState.THINKING, serious = true)
+        assertEquals(null, feed.snapshot().agents)
+        // The owner's own setting: Off, and Calm.
+        ExtrasNow.apply(doc(more = ""","agents":"off""""))
+        feed.run(FaceState.IDLE)
+        assertEquals(null, feed.snapshot().agents)
+        ExtrasNow.apply(doc(more = ""","agents":"gentle""""))
+        feed.run(FaceState.IDLE)
+        assertEquals(two, feed.snapshot().agents)
+        assertTrue(feed.snapshot().agentsStill)
+        // The job is over.
+        ExtrasNow.agents(emptyList(), 0)
+        feed.run(FaceState.IDLE)
+        assertEquals(null, feed.snapshot().agents)
+        assertEquals(0f, feed.snapshot().crew, 0f)
+    }
+
+    @Test
+    fun mini_agents_nobody_has_mentioned_for_a_minute_are_gone() {
+        val one = listOf(MiniAgent("fox", "working"))
+        ExtrasNow.agents(one, 60_000, now = 1_000L)
+        assertEquals(one, ExtrasNow.agentsAt(1_000L + 59_000_000_000L))
+        assertEquals(emptyList<MiniAgent>(), ExtrasNow.agentsAt(1_000L + 60_000_000_000L))
     }
 
     @Test
