@@ -73,6 +73,7 @@ from __future__ import annotations
 import contextlib
 import json
 import re
+import sys
 import threading
 import time
 from typing import Callable, Optional
@@ -103,6 +104,27 @@ BEAT_S = 20.0
 
 #: Their names, in order. Each is also one of the small characters face-scene.js draws.
 NAMES = ("Fox", "Moth", "Sprout", "Box", "Drop")
+
+#: Asked once, after days of real use, by jarvis_offers (which reads every module's CHECK_INS).
+#: Each sentence is one jarvis_quick already answers, typed or in Atlas Live.
+CHECK_INS = ({
+    "id": "mini-agents", "family": "agents", "since": "2026-12-24",
+    "ask": "The mini agents have been showing their work. Do you like seeing them?",
+    "keys": ("agents",), "words": ("mini agents", "agents"),
+    "keep": "Great, they stay.", "off": "hide the mini agents",
+    "tweaks": (("Calmer", "calmer|less|still|quieter", "make the mini agents calmer"),),
+},)
+
+
+def _used() -> None:
+    """A job really began: it counts once a day, and no words of the job go with it."""
+    try:
+        offers = sys.modules.get("jarvis_offers")
+        if offers is not None:
+            offers.note_use("mini-agents")
+    except Exception:                                         # noqa: BLE001 - never costs the job
+        pass
+
 
 #: Each kind: what the card says it may do, the tools it is offered, and the gate actions its
 #: gate lets through. An action not listed here is refused before the real gate is asked; a
@@ -1167,6 +1189,7 @@ def _work(job: str, deps: dict) -> None:
             for p in _JOB["pieces"]:
                 p["doing"] = "waiting for its turn"
         _set(state="running", needs="")
+        _used()
         results = _run_all(pieces, plans, cfg, deps)
         _set(state="combining", needs="")
         was_stopped = _is_stopped()

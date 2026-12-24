@@ -667,6 +667,11 @@ for toml in (HERE / "rebuilt" / "jarvis-framework.toml", ROOT / "jarvis-backend"
           doc.get("helpers"))
     check(f"{toml.parent.name}: the module reads those numbers as shipped", H.enabled(doc) and
           H.settings(doc) == {"max_helpers": 3, "helper_minutes": 5, "helper_rounds": 4})
+import jarvis_face_extras as FX  # noqa: E402
+for _row in H.CHECK_INS:
+    check("the check-in question is short enough to be said", len(_row["ask"].split()) <= 14, _row["ask"])
+    check("its off and calmer sentences work as they are written",
+          (FX.hear(_row["off"]), FX.hear(_row["tweaks"][0][2])) == ({"agents": "off"}, {"agents": "gentle"}))
 sys.path.insert(0, str(ROOT / "tools"))
 import repair_live_backend_gaps as RP  # noqa: E402
 check("the repair tool carries both rows to an older install",
