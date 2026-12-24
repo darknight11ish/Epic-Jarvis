@@ -89,11 +89,13 @@ class FloatingRestTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitFor("the floating face's service") { AvatarOverlayService.running.value }
             // Behind Atlas's own screen it steps aside; over another app it is out.
-            shell("input keyevent KEYCODE_HOME")
-            val log = StringBuilder()
-            repeat(18) { log.append("\nD ").append(it).append(' ').append(state()); Thread.sleep(1_000) }
-            log.append("\nframes ").append(frames(2_000))
-            if (frames(1_000) <= 3 || log.count { it == '\n' } > 0 && !log.lines()[8].contains("root=0")) org.junit.Assert.fail("DIAG $log")
+            // Pressed again until it takes: right after a launch it can be missed.
+            waitFor("Atlas to leave the screen", 30_000) {
+                shell("input keyevent KEYCODE_HOME")
+                Thread.sleep(1_500)
+                !JarvisRuntime.inSight.value
+            }
+            waitFor("the face to be out and moving") { frames(1_000) > 3 }
             val out = frames(3_000)
 
             shell("input keyevent KEYCODE_SLEEP")
@@ -107,20 +109,5 @@ class FloatingRestTest {
             Log.i("JarvisFloatingRest", "3 s out: $out frames; 4 s with the screen off: $off")
             assertTrue("with the screen off it still worked out $off frames in 4 s (out over another app: $out in 3 s)", off == 0L)
         }
-    }
-
-    private fun state(): String {
-        var r = ""
-        main {
-            val c = AvatarOverlayService::class.java
-            val s = c.declaredFields.first { it.name == "showing" }.apply { isAccessible = true }.get(null)
-            fun f(n: String) = runCatching { c.getDeclaredField(n).apply { isAccessible = true }.get(s) }.getOrElse { "?" }
-            val root = f("avatarView") as? android.view.View
-            r = "faceShown=${f("faceShown")} covering=${f("covering")} shared=${f("shared")} inSight=${JarvisRuntime.inSight.value} " +
-                "awake=${(f("awake") as? kotlinx.coroutines.flow.StateFlow<*>)?.value} root=${root?.visibility} win=${root?.windowVisibility} " +
-                "faceNow=${FloatingFaceView.faceNow()} doc=${com.jarvis.client.face.ExtrasNow.doc} closed=${JarvisRuntime.settings.hangClosed.value} " +
-                "locked=${context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked} steps=${FloatingFaceView.steps}"
-        }
-        return r
     }
 }
