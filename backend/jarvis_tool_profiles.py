@@ -2842,8 +2842,8 @@ PROFILES: dict = {
             "It shows the goals Jarvis holds on this PC, not anything from a "
             "calendar or a project tool",
             "Done and stopped goals are left out unless they are asked for",
-            "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> What asks first",
+            "On in the shipped settings file; it can be switched off in "
+            "Settings -> What asks first",
         ],
         "combines": {
             "goal_progress": "See the goal, then record today's progress on it.",
@@ -2874,8 +2874,8 @@ PROFILES: dict = {
             "There is deliberately no tool that deletes a goal: the owner's own "
             "screen has Remove",
             "It changes nothing in a turn shaped by outside text",
-            "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> What asks first",
+            "On in the shipped settings file; it can be switched off in "
+            "Settings -> What asks first",
         ],
         "combines": {
             "goal_progress": "Add the goal, then record the first progress line.",
@@ -2904,7 +2904,8 @@ PROFILES: dict = {
             "The goal has to be matched by its words, and the words have to pick "
             "out one existing goal",
             "It changes nothing in a turn shaped by outside text",
-            "Not in the shipped `[tools].enabled` list",
+            "On in the shipped settings file; it can be switched off in "
+            "Settings -> What asks first",
         ],
         "combines": {
             "goals_list": "Read the goal and its newest lines, then add today's.",
@@ -2934,8 +2935,8 @@ PROFILES: dict = {
             "It closes, it never deletes: the goal and its progress stay",
             "The goal has to be matched by its own words",
             "It changes nothing in a turn shaped by outside text",
-            "Not in the shipped `[tools].enabled` list, so it is off until the "
-            "owner turns it on in Settings -> What asks first",
+            "On in the shipped settings file; it can be switched off in "
+            "Settings -> What asks first",
         ],
         "combines": {
             "goal_progress": "Record the final progress, then close the goal.",

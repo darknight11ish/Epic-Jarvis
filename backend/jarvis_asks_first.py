@@ -3114,6 +3114,8 @@ TEMPLATE_TOOLS = (
     # to offer the model none of them, so a reminder the fast lane missed was
     # answered "set" with no row written.
     "set_timer", "set_reminder", "todo_add", "todo_done", "coming_up",
+    # The four goal tools (the owner's choice, 2026-12-24).
+    "goals_list", "goal_add", "goal_progress", "goal_done",
 )
 #: The tools this build added on top of what the owner's live file named on
 #: 2026-11-05/06. A name here that is NOT in the live list is offered with the
@@ -3127,6 +3129,8 @@ NEW_IN_THIS_BUILD = ("approval_policy", "pack_list", "pack_inspect",
                      "project_create", "project_seed_plan", "project_decompose_plan",
                          "work_item_add", "work_item_update_status", "work_item_link_dependency",
                          "project_checkpoint_reflect", "project_export_obsidian_hub",
+                     # The four goal tools, shipped on from 2026-12-24.
+                     "goals_list", "goal_add", "goal_progress", "goal_done",
                      )
 #: The pill's exact words, from the ruling. Both apps draw this string.
 NEW_OFF_LABEL = "New — currently off"

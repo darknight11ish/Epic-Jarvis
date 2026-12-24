@@ -1,0 +1,1 @@
+- **2026-12-24 — The goal tools are on:** The owner chose "Turn them on" for the four goal tools (list, add, record progress, mark done); they ship enabled, raise no card, and each keeps its own switch.
