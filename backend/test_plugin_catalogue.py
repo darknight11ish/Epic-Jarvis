@@ -209,6 +209,9 @@ NO_PATCH = {
     # jarvis_transcripts.py step 2): its install() adds no route at all, it only
     # picks the transcript list back up, so no patch is added.
     "transcripts",
+    # Watching a video together (2026-12-23, jarvis_watch_along.py): GET/POST
+    # /api/watch-along from its own install(), no patch, the same shape.
+    "watch-along",
 }
 
 
