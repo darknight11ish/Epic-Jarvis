@@ -116,12 +116,56 @@ said = X.handle("start travel mode")
 check("a layout in a mode goes through the layout queue by its own sentence",
       LAYOUTS == ["switch to the Simple layout"] and "switched to the Simple layout" in said)
 X.handle("undo that mode")
-check("undo asks the desktop to undo its layout change", LAYOUTS[-1] == "undo that layout change")
+check("undo asks the desktop to undo its layout change",
+      LAYOUTS[-1] == "undo that layout change on my desktop")
+import jarvis_ui_layout as UI  # noqa: E402
+
+check("... and that sentence never touches the phone's Home",
+      UI.parse(LAYOUTS[-1])["devices"] == ["desktop"])
 LAYOUTS.clear()
 X._layout_handle = lambda text: "Your desktop did not answer yet."
 X.handle("start travel mode")
 X.handle("undo that mode")
 check("a layout the desktop never applied is not 'undone'", LAYOUTS == [])
+reset()
+
+# --- 5b. switching modes, and hand changes made while a mode is on -----------
+reset()
+X._layout_handle = lambda text: (LAYOUTS.append(text) or "Done - ok.")
+start = M.dials()
+X.handle("start coding mode")
+X.handle("start study mode")
+check("switching restores what the new mode does not set",
+      (M.dials()["formality"], M.dials()["humor"]) == (start["formality"], start["humor"]))
+X.handle("undo that mode")
+check("... and undo still goes back to the start", M.dials() == start)
+LAYOUTS.clear()
+X.handle("start travel mode")
+X.handle("start study mode")
+check("switching to a mode with no layout puts the desktop screen back",
+      LAYOUTS == ["switch to the Simple layout", "undo that layout change on my desktop"])
+X.handle("undo that mode")
+check("... only once", len(LAYOUTS) == 2)
+reset()
+X.handle("start study mode")
+A.set_style("prose")
+said = X.handle("undo that mode")
+check("undo leaves a setting the owner changed by hand, and says so",
+      A.current() == "prose" and "as you changed" in said)
+check("... and puts the others back", A.current_words() == "normal")
+reset()
+X.handle("start study mode")
+M.set_dial("brevity", "concise")
+X.handle("start coding mode")
+X.handle("undo that mode")
+check("a hand change a later mode writes over is what undo returns to",
+      M.dials()["brevity"] == "concise")
+reset()
+X.handle("start coding mode")
+M.set_dial("humor", 3)
+X.handle("start study mode")
+X.handle("undo that mode")
+check("a hand change survives a switch and an undo", M.dials()["humor"] == 3)
 reset()
 
 # --- 6. the owner's own modes -----------------------------------------------
@@ -135,6 +179,10 @@ check("the saved mode is then a real mode", P("start reading mode") == {"act": "
 check("it shows in the list", "Reading" in X.handle("what modes do I have"))
 for bad in ("save this as focus mode", "save this as power mode"):
     check(f"'{bad}' is refused (a name another feature owns)", "plain name" in X.handle(bad))
+for name in ("cloud", "cloud driven", "cloud-driven", "offline", "lockdown", "lock down", "trusted",
+             "standby", "stand by", "github"):
+    check(f"'{name}' is a safety switch's name, never a mode's",
+          not X.valid_name(name) and P(f"make a mode called {name} with short answers") is None)
 check("a built-in cannot be overwritten", "one of mine" in X.handle("save this as study mode"))
 check("forget removes one of the owner's", X.handle("forget my reading mode").startswith("Removed Reading mode")
       and "reading" not in X.all_modes())
