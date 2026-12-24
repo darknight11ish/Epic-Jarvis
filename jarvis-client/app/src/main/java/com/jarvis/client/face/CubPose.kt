@@ -17,6 +17,8 @@ import com.jarvis.client.face.CritterPose.LEAN
 import com.jarvis.client.face.CritterPose.LOOK_X
 import com.jarvis.client.face.CritterPose.LOOK_Y
 import com.jarvis.client.face.CritterPose.N_LIFE
+import com.jarvis.client.face.CritterPose.EAR_TW_L
+import com.jarvis.client.face.CritterPose.EAR_TW_R
 import com.jarvis.client.face.CritterPose.N_BREATH
 import com.jarvis.client.face.CritterPose.ORB_GLOW
 import com.jarvis.client.face.CritterPose.ORB_R
@@ -212,7 +214,7 @@ abstract class CubPose internal constructor(
             for (k in 0 until 3) tl[k] += y * up[k]
         }
         out["uFeet"] = floatArrayOf(p[FOOT_L], p[FOOT_R], p[FOOT_OUT], p[HANG])
-        out["uFan"] = floatArrayOf(clamp(p[FAN_L], -1f, 1.4f), clamp(p[FAN_R], -1f, 1.4f), clamp(p[GLOW], 0f, 2f), 0f)
+        out["uFan"] = floatArrayOf(clamp(p[FAN_L], if (flippers) -0.6f else -1f, 1.4f), clamp(p[FAN_R], if (flippers) -0.6f else -1f, 1.4f), clamp(p[GLOW], 0f, 2f), 0f)
         return out
     }
 

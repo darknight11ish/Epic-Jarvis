@@ -345,7 +345,7 @@
       P.bob += a * 0.020 * sw1; P.tilt += a * 0.040 * sw2; P.rock += a * 0.090 * r;
       P.headRoll -= a * 0.075 * settleAt(t - 0.5, N_LIFE + 2); P.headYaw += a * 0.07 * noise(t, N_LIFE + 7, 4); P.headPitch += a * (0.024 * late - 0.045 * breathWave(t - 1.6, 150, N_LIFE));
       P.breath += a * 0.018 * b;
-      P.paddle += a * (0.14 + 0.30 * above(breathWave(t, 262, N_LIFE + 5)) + 0.08 * noise(t, N_LIFE + 6, 2));
+      P.paddle += (1 - P.paddle) * a * (0.20 + 0.42 * above(breathWave(t, 262, N_LIFE + 5)) + 0.11 * noise(t, N_LIFE + 6, 2));   // (into the room that is left: a stretch or a stroke paddles too)
       P.pawLy += a * (0.012 * late + 0.018 * k); P.pawRy += a * (0.012 * late - 0.018 * k);
       P.pawLx += a * 0.026 * k; P.pawRx -= a * 0.026 * k; P.pawLz -= a * 0.008 * k; P.pawRz -= a * 0.008 * k;
       P.orbY += a * 0.010 * late; P.orbX += a * 0.008 * noise(t - 0.2, N_LIFE + 4, 2);

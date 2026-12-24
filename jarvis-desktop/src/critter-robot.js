@@ -551,12 +551,13 @@
     P.finL += 0.04 * trail; P.finR += 0.04 * trail;
     // Alive at rest (critter-pose.js): it drifts where it hovers and leans into
     // the drift; its mittens and fins hang behind the movement, as things that
-    // float do, and its head stays level over it.
+    // float do, and its head stays level over it. (Stroked, or working
+    // beside you, it keeps its distance: no nearer and no further.)
     const a = lifeOf(state, o);
     if (a > 0) {
       const s = settleAt(t, N_LIFE), sL = settleAt(t - 0.5, N_LIFE), f = settleAt(t, N_LIFE + 1), fL = settleAt(t - 0.5, N_LIFE + 1);
       const hv = breathWave(t, bobK, N_BREATH), hL = breathWave(t - 0.55, bobK, N_BREATH), hF = breathWave(t - 0.35, bobK, N_BREATH);
-      P.posY += a * 0.014 * hv; P.posX += a * 0.034 * s; P.posZ += a * 0.030 * f;
+      P.posY += a * 0.014 * hv; P.posX += a * 0.034 * s; P.posZ += a * (1 - pw) * (1 - focusOf(o)) * 0.030 * f;
       P.roll += a * (0.080 * (sL - s) + 0.034 * s); P.pitch += a * 0.034 * f; P.yaw += a * 0.09 * settleAt(t - 0.3, N_LIFE + 2);
       P.headRoll += a * (0.045 * noise(t, N_LIFE + 5, 8) - 0.040 * sL); P.headPitch += a * 0.028 * fL;
       const arm = a * (1 - chin) * (1 - polish) * (1 - waveUp);

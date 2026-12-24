@@ -186,6 +186,7 @@ class CritterPoseTest {
     private fun tolerance(sp: String, name: String, i: Int, want: Float): Float = when {
         sp in COUNCIL && i == 3 && (name.startsWith("uFore") || name.startsWith("uUp") || name.startsWith("uThumb") || name.startsWith("uTip")) ->
             maxOf(4e-3f, abs(want) * 5e-3f)
+        name == "uFan" -> 8e-3f   // (flung wide by a trick as it falls asleep: its speed comes from a 32-bit clock)
         sp in CUBS || sp in COUNCIL -> 4e-3f   // (see CUBS)
         else -> 2e-3f
     }
@@ -597,14 +598,47 @@ class CritterPoseTest {
         }
     }
 
+    /**
+     * "Movement" in the Face studio (jarvis_face_extras.py): Gentle is a smaller
+     * Full, never a different one - and where the face has to be quiet, neither
+     * size changes a thing.
+     */
+    @Test
+    fun `gentle is about half of full, and quiet moments are the same on both`() {
+        fun apart(x: Map<String, FloatArray>, y: Map<String, FloatArray>): Float {
+            var d = 0f
+            for ((n, v) in x) if (n != "uFace" && n != "uEyes" && n != "uLook") for (i in v.indices) d += abs(v[i] - y.getValue(n)[i])
+            return d
+        }
+        for (a in sleepers) {
+            var full = 0f
+            var gentle = 0f
+            for (k in 0 until 40) {
+                val t = 60f + k * 7.3f
+                val none = u(a, FaceState.IDLE, 20f + t, t, opts().copy(life = 0f))
+                full += apart(u(a, FaceState.IDLE, 20f + t, t, opts().copy(life = 1f)), none)
+                gentle += apart(u(a, FaceState.IDLE, 20f + t, t, opts().copy(life = 0.5f)), none)
+                for (s in listOf(FaceState.APPROVAL, FaceState.ERROR, FaceState.STANDBY, FaceState.BANKED))
+                    assertEquals("${a.id} $s moves more on Full", 0f, apart(u(a, s, 20f + t, t, opts().copy(life = 1f)), u(a, s, 20f + t, t, opts().copy(life = 0f))), 1e-5f)
+                for (o in listOf(opts(calm = 1f), opts(serious = 1f), opts(still = 1f)))
+                    assertEquals("${a.id} moves more on Full while it is kept calm or still", 0f,
+                        apart(u(a, FaceState.IDLE, 20f + t, t, o.copy(life = 1f)), u(a, FaceState.IDLE, 20f + t, t, o.copy(life = 0f))), 1e-5f)
+            }
+            assertTrue("${a.id}: gentle is ${gentle / full} of full", gentle / full in 0.4f..0.65f)
+        }
+    }
+
     @Test
     fun `speaking and waiting on you look different on the otter`() {
         // Both used to raise a forearm. Now speaking keeps the pebble low on
         // its chest, and waiting holds it up a little toward you in both paws -
         // a little: held higher, the forearm stood up and read as a raised hand.
-        val speak = OtterPose.uniforms(OtterPose.pose(FaceState.SPEAKING, FaceState.SPEAKING, 9f, 30f, 0.5f))
-        val wait = OtterPose.uniforms(OtterPose.pose(FaceState.APPROVAL, FaceState.APPROVAL, 9f, 30f, 0.5f))
-        val rest = OtterPose.uniforms(OtterPose.pose(FaceState.IDLE, FaceState.IDLE, 9f, 30f, 0f))
+        // (Against an otter with no movement of its own - `life` 0: the swell it
+        // rests on lifts the pebble too, at this moment by a third as much.)
+        val still = opts().copy(life = 0f)
+        val speak = OtterPose.uniforms(OtterPose.pose(FaceState.SPEAKING, FaceState.SPEAKING, 9f, 30f, 0.5f, opts = still))
+        val wait = OtterPose.uniforms(OtterPose.pose(FaceState.APPROVAL, FaceState.APPROVAL, 9f, 30f, 0.5f, opts = still))
+        val rest = OtterPose.uniforms(OtterPose.pose(FaceState.IDLE, FaceState.IDLE, 9f, 30f, 0f, opts = still))
         val lift = { u: Map<String, FloatArray> -> u.getValue("uOrb")[1] - rest.getValue("uOrb")[1] }
         assertTrue("speaking raised the pebble ${lift(speak)}", lift(speak) < 0.03f)
         assertTrue("waiting raised the pebble only ${lift(wait)}", lift(wait) > 0.05f)

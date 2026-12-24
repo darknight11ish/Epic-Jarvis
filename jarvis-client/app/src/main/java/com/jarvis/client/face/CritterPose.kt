@@ -875,7 +875,7 @@ object CritterPose {
     // The panda's own seeds for the slow wander (noise()): its talking sway and its breathing.
     private const val N_YAW = 8
     private const val N_ROLL = 9
-    private const val N_BREATH = 10
+    internal const val N_BREATH = 10
     /** How long each cute moment lasts: hugging its tail, playing with its orb. */
     internal val CUTE_LEN = floatArrayOf(7.0f, 5.0f)
 

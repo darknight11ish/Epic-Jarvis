@@ -582,7 +582,8 @@ object RobotPose {
             val hv = breathWave(t, bobK, N_BREATH)
             val hL = breathWave(t - 0.55f, bobK, N_BREATH)
             val hF = breathWave(t - 0.35f, bobK, N_BREATH)
-            p[POS_Y] += a * 0.014f * hv; p[POS_X] += a * 0.034f * s; p[POS_Z] += a * 0.030f * f
+            // (Stroked, or working beside you, it keeps its distance: no nearer and no further.)
+            p[POS_Y] += a * 0.014f * hv; p[POS_X] += a * 0.034f * s; p[POS_Z] += a * (1f - pw) * (1f - focusOf(o)) * 0.030f * f
             p[ROLL] += a * (0.080f * (sL - s) + 0.034f * s); p[PITCH] += a * 0.034f * f; p[YAW] += a * 0.09f * settleAt(t - 0.3f, N_LIFE + 2)
             p[HEAD_ROLL] += a * (0.045f * noise(t, N_LIFE + 5, 8f) - 0.040f * sL); p[HEAD_PITCH] += a * 0.028f * fL
             val arm = a * (1f - chin) * (1f - polish) * (1f - waveUp)

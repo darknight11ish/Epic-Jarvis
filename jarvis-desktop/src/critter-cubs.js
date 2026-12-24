@@ -416,7 +416,7 @@
       const sw = [P.tailSwing, P.tail2, P.tail3, P.tail4, P.tail5];
       for (let i = 1; i < 6; i++) { const T = U["uTail" + i], y = P.live * TAIL_UP * 0.2 * i * sw[i - 1]; for (let j = 0; j < 3; j++) T[j] += y * U.uBodyR1[j]; }
       U.uFeet = [P.footL, P.footR, P.footOut, P.hang];
-      U.uFan = [clamp(P.fanL, -1, 1.4), clamp(P.fanR, -1, 1.4), clamp(P.glow, 0, 2), 0];
+      U.uFan = [clamp(P.fanL, flippers ? -0.6 : -1, 1.4), clamp(P.fanR, flippers ? -0.6 : -1, 1.4), clamp(P.glow, 0, 2), 0];
       return U;
     }
     /** Where a point of its head is on screen (head units), as overlay()'s x and y. */

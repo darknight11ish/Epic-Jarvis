@@ -429,7 +429,7 @@ object OtterPose {
             p[BOB] += a * 0.020f * sw1; p[TILT] += a * 0.040f * sw2; p[ROCK] += a * 0.090f * r
             p[HEAD_ROLL] -= a * 0.075f * settleAt(t - 0.5f, N_LIFE + 2); p[HEAD_YAW] += a * 0.07f * noise(t, N_LIFE + 7, 4f); p[HEAD_PITCH] += a * (0.024f * late - 0.045f * breathWave(t - 1.6f, 150f, N_LIFE))
             p[BREATH] += a * 0.018f * b
-            p[PADDLE] += a * (0.14f + 0.30f * above(breathWave(t, 262f, N_LIFE + 5)) + 0.08f * noise(t, N_LIFE + 6, 2f))
+            p[PADDLE] += (1f - p[PADDLE]) * a * (0.20f + 0.42f * above(breathWave(t, 262f, N_LIFE + 5)) + 0.11f * noise(t, N_LIFE + 6, 2f)) // (into the room that is left: a stretch or a stroke paddles too)
             p[PAW_LY] += a * (0.012f * late + 0.018f * k); p[PAW_RY] += a * (0.012f * late - 0.018f * k)
             p[PAW_LX] += a * 0.026f * k; p[PAW_RX] -= a * 0.026f * k; p[PAW_LZ] -= a * 0.008f * k; p[PAW_RZ] -= a * 0.008f * k
             p[ORB_Y] += a * 0.010f * late; p[ORB_X] += a * 0.008f * noise(t - 0.2f, N_LIFE + 4, 2f)
