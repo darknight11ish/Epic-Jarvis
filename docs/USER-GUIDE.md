@@ -94,7 +94,8 @@ changed by asking:
 - **Fill in a form after a web search** ("turn on forms after a web search"):
   Atlas may search for the place and then fill in its form in the same
   request. Only after a web search or a web page, never after reading your
-  mail, files or notes, and only on a website your words or the search named.
+  mail, files, notes or saved memories, and only on a website your words or
+  the search named.
 - **Logins for websites** ("turn on website logins"): say "save a login for
   example.com" and type it on the card on your PC. Atlas types it only on
   that website, never sees it, and asks once before it first uses it. If a
@@ -113,6 +114,14 @@ changed by asking:
   card"): off, Atlas stops at a payment page and leaves it open for you. On,
   it shows you a card with the total and pays only after your yes, with a
   card the website already has. Atlas never sees or types a card number.
+
+**Typing already tells the website.** A page can read each letter as it is
+typed, so your yes on the **first** card is the one that hands the words over.
+That card says so, and nothing is typed before it. Atlas types only on a
+website you named in that message, or one a web search just found (the card
+then shows the address and says a search found it). If Atlas used your saved
+memories for the message, it will not send a form: ask again in a temporary
+chat.
 
 Before the form is sent, you always get the **Submit card**: a picture of the
 page and every word Atlas typed. It sends only on your yes and can never be

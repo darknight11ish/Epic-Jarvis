@@ -337,8 +337,8 @@ def card_text(info: dict, *, has_picture: bool) -> str:
     from `info` (jarvis_browser_control's own record) - no model words."""
     site = info.get("site") or "an unknown site"
     fin = info.get("final") or {}
-    lines = [f"Jarvis wants to submit a form on {site}. It goes only if you approve, and "
-             "nothing was sent yet.", "",
+    lines = [f"Jarvis wants to submit a form on {site}. It goes only if you approve. The "
+             "website may already have seen what was typed.", "",
              f"Site: {site}", "", "What Jarvis did on the page, in order:"]
     pay = info.get("payment") if isinstance(info.get("payment"), dict) else None
     if pay:
@@ -385,7 +385,7 @@ def card_text(info: dict, *, has_picture: bool) -> str:
               f'Jarvis will now click {_label(fin.get("role", "button"), fin.get("name", ""), fin.get("within", ""))}. '
               "It cannot be undone.",
               "",
-              "If you say no: nothing is sent, and the filled-in form stays open in the "
+              "If you say no: the form is not sent, and it stays filled in and open in the "
               "browser for you."]
     return "\n".join(lines)
 

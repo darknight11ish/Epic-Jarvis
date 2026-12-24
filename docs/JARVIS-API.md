@@ -22895,8 +22895,9 @@ installed, not switched on by it.**
   containing "nothing was sent".
 * **When it is refused outright**, before the page is read and before any card: the
   turn or conversation read outside text through any tool other than
-  `browser_control` (email, files, notes, a web search, memory), the conversation is
-  tainted, the newest message was pasted or shared, the app added text of its own,
+  `browser_control` (email, files, notes, a web search, memory), **saved memories
+  were recalled into the turn by the chat route** (2026-12-24, `FORM_REVIEW_MEMORY`;
+  a temporary chat recalls none), the conversation is tainted, the newest message was pasted or shared, the app added text of its own,
   the turn's model is not on this PC (rule 1), or this turn read a **different
   website** earlier (`FORM_REVIEW_OTHER_SITE`; hosts only). **The form page Jarvis
   opened itself does not count** (owner, 2026-09-30): opening a form and filling it
@@ -22904,6 +22905,21 @@ installed, not switched on by it.**
   still counts (`jarvis_chat_log.conversation_tainted` has no "browser only"
   exception) - ask again in a new message you type yourself. A form that ends in a
   final click cannot be a step of a `propose_plan` plan.
+
+### 98.1a Typing already hands the words over (2026-12-24)
+
+* **The first card says so.** A plan with a `type` or `select` step carries, above the
+  steps: typing into a page already gives that website the words, even if you say no
+  to sending the form later; nothing is typed before this card's yes. The second card
+  says the website may already have seen what was typed.
+* **The site check runs every time**, before the first card, for every plan that
+  types, chooses or ends in a final click (also as a `propose_plan` step):
+  `jarvis_web_tasks.form_site_check`. Every page the plan names and every
+  `allowed_domains` entry must be a site the owner's newest typed or said words
+  name, or one this turn's `web_search` returned. A page Atlas only opened does not
+  count. Otherwise: refused, no card, nothing typed.
+* **A search-found site the owner did not name is allowed**, and the first card
+  shows its address and says a web search found it.
 
 ### 98.1b A form of several pages (owner, 2026-09-30)
 
