@@ -986,7 +986,8 @@ def _email_send(ctx: Ctx) -> dict:
         "email_send", "Email (sending)", "send_email", ctx, configured=configured and bool(host),
         where=where,
         on_line=("Sends one email at a time from your own account, only after you approve "
-                 "a card showing the recipients, the subject and every word. No attachments."),
+                 "a card showing the recipients, the subject and every word. It can attach "
+                 "files you name from your listed folders."),
         not_set_up="No email account is set up on this PC for sending.",
         off_line=_enable_line("send_email"))
 

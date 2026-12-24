@@ -13,7 +13,8 @@ is that plan, the card is below, and the decision is the owner's line above.
 
 THE PERMISSION MODEL (docs/ARCHITECTURE.md section 3), the same split as
 every other module that can reach outside the PC:
-    plan(to, cc, subject, body, reply_to_message_id=None)
+    plan(to, cc, subject, body, reply_to_message_id=None, attachments=None,
+         owner_words="")
                         Works out exactly what would be sent, from whom,
                         through which server. Checks every address, the
                         length of everything, and the settings. Opens no
@@ -77,8 +78,20 @@ THE PASSWORD (CLAUDE.md rule 3)
   - never handed to a program Jarvis starts: jarvis_child_env drops every
     name holding PASSWORD, so a shell command never sees it.
 
-WHAT THIS FIRST VERSION DOES NOT DO, said plainly
-  - No attachments. Plain text only (no HTML).
+ATTACHMENTS (the owner's approval of 2026-12-24, which changes "no attachments")
+Only a file the owner named: it is in one of "Folders Jarvis may look in"
+(jarvis_send_file's own search and jarvis_documents' own door), and its name
+is in the owner's newest typed or said words - code checks both, so a name
+the model picked up from an email or a page attaches nothing. The card lists
+each file's exact name, size in bytes and folder; there is no preview. At
+most MAX_ATTACHMENTS files and MAX_ATTACHMENT_BYTES together, only the kinds
+in ATTACHABLE, nothing Jarvis never opens, and no text file holding what
+looks like a key or password. Pictures, PDFs and office documents are NOT
+looked inside, and the card says so. run() reads each file again and sends
+nothing if one changed, moved or became protected after the card.
+
+WHAT THIS DOES NOT DO, said plainly
+  - Plain text only (no HTML). No files from outside the listed folders.
   - At most MAX_RECIPIENTS people across To and Cc; no Bcc (a hidden
     recipient is the one thing a card cannot show well).
   - Plain ASCII addresses only (no internationalised addresses).
@@ -98,6 +111,8 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import mimetypes
+import os
 import re
 import smtplib
 import ssl
@@ -131,6 +146,18 @@ MAX_BODY_CHARS = 2500
 MAX_ADDRESS_CHARS = 254
 MAX_MESSAGE_ID_CHARS = 250
 TIMEOUT = 30.0
+
+#: Attachments. The total stays under what common mail services accept
+#: (25 MB) once encoded, which grows a file by about a third.
+MAX_ATTACHMENTS = 5
+MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
+
+#: The kinds of file that may be attached - a short list rather than a list of
+#: what is refused: archives, programs, key stores and databases are the ones
+#: that could carry a secret nobody can see from the name.
+TEXT_KINDS = (".txt", ".md", ".csv")
+ATTACHABLE = TEXT_KINDS + (".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".bmp",
+                           ".pdf", ".docx", ".xlsx", ".pptx", ".odt")
 
 #: How the email is written for the wire: CRLF line ends, and 7-bit only -
 #: accented letters and emoji in the text are encoded (quoted-printable or
@@ -290,6 +317,118 @@ def settings() -> Settings:
 
 
 # --------------------------------------------------------------------------
+#   Attachments - only files the owner named, from the listed folders
+# --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Attachment:
+    name: str
+    folder: str                 # the folder it is in, as the card shows it
+    path: str                   # the real path; never put in a result
+    size: int
+    sha256: str
+
+
+def _named_by_owner(name: str, words: str) -> bool:
+    """Is this file's name in the owner's own words: in full, or without its
+    ending when that is at least 4 characters ("send him the taco receipt")."""
+    low, said = name.casefold(), str(words or "").casefold()
+
+    def has(text: str, after: str) -> bool:
+        return re.search(rf"(?<![\w.\-]){re.escape(text)}{after}", said) is not None
+
+    if has(low, r"(?![\w\-]|\.\w)"):
+        return True
+    stem = os.path.splitext(low)[0]
+    return len(stem) >= 4 and has(stem, r"(?![\w\-]|\.\w)")
+
+
+def _read_file(real: str, name: str) -> bytes:
+    """The file's bytes, or _Refused: the checks made at plan() and again at
+    run(). Never more than the cap is read."""
+    import jarvis_agent
+    import jarvis_documents
+    if jarvis_agent.protected_name(name) or jarvis_documents.allowed_path(real) is None:
+        raise _Refused(f"\"{name}\" is not a file Jarvis may read")
+    if os.path.splitext(name)[1].casefold() not in ATTACHABLE:
+        raise _Refused(f"\"{name}\" is a kind of file Jarvis does not attach (only "
+                       f"pictures, PDFs, office documents and plain text)")
+    try:
+        with open(real, "rb") as fh:
+            data = fh.read(MAX_ATTACHMENT_BYTES + 1)
+    except OSError:
+        raise _Refused(f"the file \"{name}\" could not be read") from None
+    if not data:
+        raise _Refused(f"the file \"{name}\" is empty")
+    if len(data) > MAX_ATTACHMENT_BYTES:
+        raise _Refused(f"the file \"{name}\" is too big: attachments may be at most "
+                       f"{MAX_ATTACHMENT_BYTES:,} bytes together")
+    if os.path.splitext(name)[1].casefold() in TEXT_KINDS:
+        wide = data.startswith((b"\xff\xfe", b"\xfe\xff"))
+        if not wide and b"\x00" in data:
+            raise _Refused(f"\"{name}\" is not plain text, so it could not be checked")
+        import jarvis_scrub
+        kind = jarvis_scrub.find_secret(data.decode("utf-16" if wide else "utf-8",
+                                                    "replace"))
+        if kind:
+            raise _Refused(f"\"{name}\" holds what looks like {kind}, so it is not sent")
+    return data
+
+
+def _one_attachment(wanted: str, owner_words: str) -> Attachment:
+    """The ONE file a name means, or _Refused saying why not."""
+    wanted = wanted.strip()
+    if not wanted or "/" in wanted or "\\" in wanted or ":" in wanted:
+        raise _Refused("attach a file by its name, not a path")
+    import jarvis_send_file
+    try:
+        hits = jarvis_send_file.candidates(wanted)
+    except Exception:
+        hits = []
+    exact = [h for h in hits if h["name"].casefold() == wanted.casefold()]
+    hits = exact or hits
+    if not hits:
+        raise _Refused(f"there is no file called \"{wanted[:80]}\" in your \"Folders Jarvis "
+                       f"may look in\"")
+    if len(hits) > 1:
+        raise _Refused(f"more than one file matches \"{wanted[:80]}\", so none was attached: "
+                       f"give one file a name of its own")
+    name, real = hits[0]["name"], hits[0]["path"]
+    if _hidden_chars(name) or _hidden_chars(real):
+        raise _Refused("a file name holds invisible characters, so the card could not "
+                       "show it truthfully")
+    if not _named_by_owner(name, owner_words):
+        raise _Refused(f"you did not name \"{name}\" in your message, so it was not "
+                       f"attached: only files you name are")
+    data = _read_file(real, name)
+    return Attachment(name=name, folder=os.path.dirname(real), path=real, size=len(data),
+                      sha256=hashlib.sha256(data).hexdigest())
+
+
+def _attachments(value, owner_words: str) -> tuple:
+    """(attachments, "") or ((), why not). All of them or none."""
+    names, why = _as_list(value, "attachments")
+    if why:
+        return (), "attachments must be a list of file names"
+    if len(names) > MAX_ATTACHMENTS:
+        return (), f"at most {MAX_ATTACHMENTS} files may be attached to one email"
+    out: list = []
+    try:
+        for wanted in names:
+            got = _one_attachment(wanted, owner_words)
+            if got.path not in [a.path for a in out]:
+                out.append(got)
+    except _Refused as exc:
+        return (), str(exc)
+    except Exception as exc:
+        return (), f"attaching files is not available here ({type(exc).__name__})"
+    if sum(a.size for a in out) > MAX_ATTACHMENT_BYTES:
+        return (), (f"those files are too big together: at most "
+                    f"{MAX_ATTACHMENT_BYTES:,} bytes")
+    return tuple(out), ""
+
+
+# --------------------------------------------------------------------------
 #   The plan - worked out locally, sent by no one yet
 # --------------------------------------------------------------------------
 
@@ -306,6 +445,7 @@ class Plan:
     tls: str
     problem: str = ""
     digest: str = field(default="", compare=False)
+    attachments: tuple = ()
 
     @property
     def ready(self) -> bool:
@@ -319,7 +459,8 @@ class Plan:
         return {"sender": self.sender, "to": list(self.to), "cc": list(self.cc),
                 "subject": self.subject, "body": self.body,
                 "in_reply_to": self.in_reply_to, "host": self.host, "port": self.port,
-                "tls": self.tls, "problem": self.problem}
+                "tls": self.tls, "problem": self.problem,
+                "attachments": [{"name": a.name, "size": a.size} for a in self.attachments]}
 
 
 def fingerprint(p: Plan) -> str:
@@ -327,6 +468,7 @@ def fingerprint(p: Plan) -> str:
     the plan is made; run() takes it again and sends nothing if it differs."""
     parts = [p.sender, "\x1f".join(p.to), "\x1f".join(p.cc), p.subject, p.body,
              p.in_reply_to, p.host, str(p.port), p.tls]
+    parts += ["\x1f".join((a.name, a.path, str(a.size), a.sha256)) for a in p.attachments]
     return hashlib.sha256("\x1e".join(parts).encode("utf-8")).hexdigest()
 
 
@@ -360,8 +502,10 @@ def _hidden_chars(text: str, allow: str = "") -> bool:
 
 
 def plan(to, cc=None, subject: str = "", body: str = "",
-         reply_to_message_id: Optional[str] = None) -> Plan:
-    """Work out the one email this would send. Opens no socket. A plan with
+         reply_to_message_id: Optional[str] = None, attachments=None,
+         owner_words: str = "") -> Plan:
+    """Work out the one email this would send. `owner_words` is the owner's own
+    newest typed or said words; with none, nothing can be attached. Opens no socket. A plan with
     a `problem` is never sent and needs no card: the problem says why."""
     st = settings()
 
@@ -446,10 +590,27 @@ def plan(to, cc=None, subject: str = "", body: str = "",
             return refused("reply_to_message_id is not a message id (like <abc@mail.example.com>)")
         in_reply_to = mid
 
-    p = Plan(sender=st.sender, to=tuple(dedup_to), cc=tuple(dedup_cc), subject=subject,
+    files, why = _attachments(attachments, owner_words)
+    if why:
+        return refused(why)
+
+    p = Plan(attachments=files, sender=st.sender, to=tuple(dedup_to), cc=tuple(dedup_cc), subject=subject,
              body=body, in_reply_to=in_reply_to, host=st.host, port=st.port, tls=st.tls,
              problem=st.problem and f"sending email is not set up on this PC: {st.problem}")
     return replace(p, digest=fingerprint(p))
+
+
+def _attachment_lines(p: Plan) -> list:
+    """What the card says about attachments: each file's exact name, size and
+    folder, and that nothing shows what is inside."""
+    if not p.attachments:
+        return ["No attachments, no hidden (Bcc) recipients."]
+    lines = [f"Attached files ({len(p.attachments)}), sent exactly as they are:"]
+    lines += [f"  {a.name} - {a.size:,} bytes, from {a.folder}" for a in p.attachments]
+    lines.append("No preview here: open a file yourself to check it. Jarvis has not looked "
+                 "inside pictures, PDFs or office documents (a card number in one would go "
+                 "too). No hidden (Bcc) recipients.")
+    return lines
 
 
 def describe(p: Plan) -> str:
@@ -475,7 +636,7 @@ def describe(p: Plan) -> str:
         p.body,
         "---------- end of the email ----------",
         "",
-        "No attachments, no hidden (Bcc) recipients.",
+        *_attachment_lines(p),
         f"It goes through {p.host}, port {p.port}, {TLS_WORDS[p.tls]}. Jarvis logs in "
         f"there as {p.sender}; your password goes to that server and nowhere else.",
         "Once sent, an email cannot be taken back.",
@@ -485,10 +646,11 @@ def describe(p: Plan) -> str:
     return "\n".join(lines)
 
 
-def message(p: Plan) -> EmailMessage:
+def message(p: Plan, files: tuple = ()) -> EmailMessage:
     """The email itself, built only from the plan: the From, To, Cc,
     Subject and text the card shows, plus the date, a message id and - for a
-    reply - the two threading headers. Nothing else."""
+    reply - the two threading headers. `files` are the bytes of p.attachments,
+    in the same order. Nothing else."""
     msg = EmailMessage(policy=SMTP_POLICY)
     msg["From"] = p.sender
     msg["To"] = ", ".join(p.to)
@@ -501,6 +663,10 @@ def message(p: Plan) -> EmailMessage:
         msg["In-Reply-To"] = p.in_reply_to
         msg["References"] = p.in_reply_to
     msg.set_content(p.body + "\n")
+    for a, data in zip(p.attachments, files):
+        kind = mimetypes.guess_type(a.name)[0] or "application/octet-stream"
+        main, sub = kind.split("/", 1)
+        msg.add_attachment(data, maintype=main, subtype=sub, filename=a.name)
     return msg
 
 
@@ -579,7 +745,7 @@ def view(*, tools_enabled: Optional[Callable[[], set]] = None,
         "tool_enabled": on,
         "said": said,
         "limits": {"recipients": MAX_RECIPIENTS, "subject_chars": MAX_SUBJECT_CHARS,
-                   "body_chars": MAX_BODY_CHARS, "attachments": False},
+                   "body_chars": MAX_BODY_CHARS, "attachments": True},
     }
 
 
@@ -729,7 +895,20 @@ def run(p: Plan, *, approved: bool = False,
                 "error": f"not sent: {PASSWORD_ENV} is not set, and nothing is saved in "
                          f"Windows Credential Manager either."}
     _register_with_scrubber(p.sender, password)
-    data = message(p).as_bytes(policy=SMTP_POLICY)
+    files = []
+    try:
+        for a in p.attachments:
+            got = _read_file(a.path, a.name)
+            if len(got) != a.size or hashlib.sha256(got).hexdigest() != a.sha256:
+                raise _Refused(f"the file \"{a.name}\" changed after the card was shown")
+            files.append(got)
+    except _Refused as exc:
+        return {"ok": False, "sent": False, "error": f"not sent: {exc}."}
+    except Exception as exc:
+        return {"ok": False, "sent": False,
+                "error": f"not sent: an attached file could not be checked "
+                         f"({type(exc).__name__})."}
+    data = message(p, tuple(files)).as_bytes(policy=SMTP_POLICY)
     phase = ["start"]
     try:
         refused = (send or _smtp_send)(p, data, password, phase) or {}
@@ -742,6 +921,7 @@ def run(p: Plan, *, approved: bool = False,
     refused_list = sorted(str(a) for a in dict(refused))
     took = [a for a in p.recipients if a not in refused_list]
     _audit("email_sent", {"recipients": len(took), "refused": len(refused_list),
+                          "attachments": len(p.attachments),
                           "chars": len(p.body)})
     said = f"Sent to {', '.join(took)}."
     if refused_list:

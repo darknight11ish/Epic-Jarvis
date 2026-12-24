@@ -1882,7 +1882,7 @@ def _run_email_check(args: dict, plan_obj, **_) -> dict:
     return MAIL.run(plan_obj, approved=True)
 
 
-def _prepare_send_email(args: dict):
+def _prepare_send_email(args: dict, watch: Optional["_TurnWatch"] = None):
     try:
         import jarvis_email_send as SEND
     except Exception as exc:
@@ -1891,8 +1891,11 @@ def _prepare_send_email(args: dict):
         import types
         why = f"sending email is not available here ({type(exc).__name__})"
         return types.SimpleNamespace(problem=why), f"Send an email ({why})"
+    # A file is attached only when the owner named it (jarvis_email_send's
+    # rule): that needs the turn's own words. No watch, no words, no file.
     p = SEND.plan(args.get("to"), args.get("cc"), args.get("subject", ""),
-                  args.get("body", ""))
+                  args.get("body", ""), attachments=args.get("attachments"),
+                  owner_words=str(getattr(watch, "newest_own_words", "") or ""))
     return p, SEND.describe(p)
 
 
@@ -8499,13 +8502,15 @@ TOOLS: dict = {
         "send_email",
         "Send one plain-text email from the owner's account. The owner sees all "
         "of it on an approval card first; nothing is sent without their yes. "
-        "No attachments.",
+        "Attach only files the owner named in their latest message.",
         {"type": "object", "properties": {
             "to": {"type": "array", "items": {"type": "string"},
                    "description": "email addresses, e.g. [\"alex@example.com\"]"},
             "cc": {"type": "array", "items": {"type": "string"}},
             "subject": {"type": "string"},
-            "body": {"type": "string", "description": "the whole email, as it will be sent"}},
+            "body": {"type": "string", "description": "the whole email, as it will be sent"},
+            "attachments": {"type": "array", "items": {"type": "string"},
+                            "description": "file names from the owner's listed folders"}},
          "required": ["to", "subject", "body"]},
         _prepare_send_email, _run_send_email,
         gate_lookup_name=lambda args: "send_email",
@@ -28888,6 +28893,10 @@ def _one_call(call: dict, names: list, convo: list, steps: list, checker,
             # makes: a test (or a caller) that replaced prepare() keeps its own
             # stand-in, which takes the arguments alone.
             state, plan_text = tool.prepare(args, watch)
+        elif name == "send_email" and tool.prepare is _prepare_send_email:
+            # Attachments need the owner's own words (a test's stand-in keeps
+            # its own prepare).
+            state, plan_text = _prepare_send_email(args, watch)
         elif name == "draft_email" and tool.prepare is _prepare_draft_email:
             # The D-2 classifier needs this turn's own prompt words and taint;
             # the generic tool.prepare() contract carries only arguments, so
