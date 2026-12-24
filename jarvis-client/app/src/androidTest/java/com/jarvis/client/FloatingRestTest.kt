@@ -8,6 +8,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.jarvis.client.data.PipMode
 import com.jarvis.client.net.AnimalOptions
 import com.jarvis.client.service.AvatarOverlayService
 import com.jarvis.client.service.FloatingFaceView
@@ -32,11 +33,6 @@ class FloatingRestTest {
     private fun shell(command: String) {
         val out = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
         ParcelFileDescriptor.AutoCloseInputStream(out).use { it.readBytes() }
-    }
-
-    private fun say(command: String): String {
-        val out = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        return ParcelFileDescriptor.AutoCloseInputStream(out).use { it.readBytes().decodeToString() }
     }
 
     private fun main(block: () -> Unit) = InstrumentationRegistry.getInstrumentation().runOnMainSync(block)
@@ -77,12 +73,15 @@ class FloatingRestTest {
         JarvisRuntime.settings.setHost("127.0.0.1:1")
         JarvisRuntime.tokens.setToken("instrumentation-test-token")
         JarvisRuntime.appearance.setFace("robot")
+        // On, its window takes Atlas's place on the Home screen and the face stays in.
+        JarvisRuntime.settings.setPipMode(PipMode.OFF)
         wake()
     }
 
     @After
     fun tidy() {
         wake()
+        JarvisRuntime.settings.setPipMode(PipMode.DEFAULT)
         hang(false)
         main { AvatarOverlayService.stop(context) }
         waitFor("the floating face to close") { !AvatarOverlayService.running.value }
@@ -94,21 +93,8 @@ class FloatingRestTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             waitFor("the floating face's service") { AvatarOverlayService.running.value }
             // Behind Atlas's own screen it steps aside; over another app it is out.
-            // Pressed again until it takes: right after a launch it can be missed.
-            val log = StringBuilder()
-            fun look(w: String) {
-                log.append("\n== ").append(w).append(" inSight=").append(JarvisRuntime.inSight.value).append(" state=").append(it.state).append(" pip=").append(JarvisRuntime.settings.pipMode.value)
-                log.append("\n").append(say("dumpsys activity activities").lines().filter { l -> Regex("ResumedActivity|state=(RESUMED|PAUS|STOP|START)|mode=pinned|\\* Hist|mVisible=true").containsMatchIn(l) }.take(24).joinToString("\n") { l -> l.trim().take(170) })
-                log.append("\n").append(say("dumpsys window").lines().filter { l -> l.contains("mCurrentFocus") || l.contains("mFocusedApp") }.joinToString(" | ") { l -> l.trim().take(150) })
-            }
-            look("before")
-            for (n in 1..4) {
-                shell("input keyevent KEYCODE_HOME")
-                Thread.sleep(2_500)
-                look("home $n")
-                if (!JarvisRuntime.inSight.value) break
-            }
-            if (JarvisRuntime.inSight.value) org.junit.Assert.fail("DIAG $log")
+            shell("input keyevent KEYCODE_HOME")
+            waitFor("Atlas to leave the screen") { !JarvisRuntime.inSight.value }
             waitFor("the face to be out and moving") { frames(1_000) > 3 }
             val out = frames(3_000)
 
