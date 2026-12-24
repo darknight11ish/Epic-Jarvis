@@ -2599,6 +2599,7 @@
    "purpose": "The window on this PC: the Rust shell that holds the token and talks to the backend, the HUD page - cards, Brain, History and the animal faces - it shows, and the phone's road to asking for the same update that shell installs.",
    "files": [
     "backend/jarvis_animal.py",
+    "backend/jarvis_face_ask.py",
     "backend/jarvis_face_extras.py",
     "backend/jarvis_hud.html",
     "backend/jarvis_sky.py",
@@ -4279,7 +4280,7 @@
     "jarvis-desktop/tsconfig.bindings.json",
     "tokens/themes.tokens.json"
    ],
-   "file_count": 1680,
+   "file_count": 1681,
    "key_modules": [
     {
      "path": "backend/jarvis_update.py",
@@ -5127,6 +5128,7 @@
     "backend/test_expired_notice.py",
     "backend/test_extraction_wiring.py",
     "backend/test_fabricated_reference.py",
+    "backend/test_face_ask.py",
     "backend/test_face_extras.py",
     "backend/test_face_look_chat.py",
     "backend/test_factual_corpus.json",
@@ -5918,7 +5920,7 @@
     "contract/personalities.json",
     "contract/schedule-cases.json"
    ],
-   "file_count": 1092,
+   "file_count": 1093,
    "key_modules": [
     {
      "path": "backend/_where.py",
@@ -6385,6 +6387,7 @@
     "changelog.d/2026-12-23-unread-licence.md",
     "changelog.d/2026-12-23-update-installs-the-signed-release.md",
     "changelog.d/2026-12-23-updater-folder-warning.md",
+    "changelog.d/2026-12-24-faces-move-and-listen.md",
     "changelog.d/2026-12-24-fifteen-characters.md",
     "changelog.d/README.md",
     "decisions.d/2026-12-11-atlas-says-who-it-is.md",
@@ -6728,6 +6731,7 @@
     "decisions.d/2026-12-23-step-view.md",
     "decisions.d/2026-12-23-what-a-window-never-covers.md",
     "decisions.d/2026-12-23-writing-impact-motion-and-cloud-tools.md",
+    "decisions.d/2026-12-24-face-movement-full-and-gentle.md",
     "decisions.d/2026-12-24-fifteen-characters.md",
     "decisions.d/README.md",
     "docs/ABOUT-JARVIS.md",
@@ -7303,7 +7307,7 @@
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/README-ACCEPTANCE-WAVE17.md",
     "field-test-archive/2026-11/WAVE17-DEPLOY-2026-11-11/ROLLBACK-WAVE17.md"
    ],
-   "file_count": 1344,
+   "file_count": 1346,
    "key_modules": [],
    "tests": [
     "backend/test_docs_map_generator.py",
@@ -8290,6 +8294,7 @@
     "jarvis-backend/jarvis_events.py",
     "jarvis-backend/jarvis_extract.py",
     "jarvis-backend/jarvis_f5_worker.py",
+    "jarvis-backend/jarvis_face_ask.py",
     "jarvis-backend/jarvis_face_extras.py",
     "jarvis-backend/jarvis_feature_catalogue.py",
     "jarvis-backend/jarvis_feature_guide.py",
@@ -8625,7 +8630,7 @@
     "jarvis-backend/sw.js",
     "jarvis-backend/theme.css"
    ],
-   "file_count": 481,
+   "file_count": 482,
    "key_modules": [
     {
      "path": "jarvis-backend/jarvis_self_code.py",
@@ -8658,13 +8663,108 @@
    "sha": "b5f85c0279804b64dd8bd78ce35972e4a9edb083",
    "date": "2026-12-23",
    "subject": "Merge pull request #2411 from darknight11ish/claude/upbeat-mayer-cgayf5"
+  },
+  {
+   "sha": "530fcf5f6075df258cd648534e7fe7a03585f4ae",
+   "date": "2026-12-23",
+   "subject": "Desktop test: the no-switch tool list now has six entries"
+  },
+  {
+   "sha": "ddbcc0bb99fee2879941fd5f29dc3c526ee57a90",
+   "date": "2026-12-23",
+   "subject": "Fix the batch's CI failures: left-overs from combining the pull requests"
+  },
+  {
+   "sha": "347d3c5fb6e667d4557171b486b5b890b2784b19",
+   "date": "2026-12-23",
+   "subject": "Desktop test: the Docker switch is one more row hidden until the PC answers"
+  },
+  {
+   "sha": "197709477c59177ab96b4f56e39e4b8bf1fa2c81",
+   "date": "2026-12-23",
+   "subject": "Phone: Docker is in Settings search; update the settings counts"
+  },
+  {
+   "sha": "ea0e52b75190c796c5909eb969707175db83d44e",
+   "date": "2026-12-23",
+   "subject": "Test: the rules question is answered by the rule list"
+  },
+  {
+   "sha": "3ba185e3bbc680014cfb65c9126c9d0db0e323e2",
+   "date": "2026-12-23",
+   "subject": "Fix two batch test failures: connect-account card words, tabs row on short screens"
+  },
+  {
+   "sha": "2b57f6586125e48473019fa36cc1c64112ab6777",
+   "date": "2026-12-23",
+   "subject": "Restore a test helper the recording change removed"
+  },
+  {
+   "sha": "1483f98f4471fa6735f2c19156bb6fa285e823bb",
+   "date": "2026-12-23",
+   "subject": "docs: document count for the batch"
+  },
+  {
+   "sha": "a85b718662cd850b0abab37a5c57e530bd00625b",
+   "date": "2026-12-23",
+   "subject": "Merge pull request #2408 into the batch"
+  },
+  {
+   "sha": "d380dc869c2bf0d7bfccafab431f2d4cad44c0fa",
+   "date": "2026-12-23",
+   "subject": "Merge pull request #2337 into the batch"
+  },
+  {
+   "sha": "fc16ec2bbd91b75aa6b997818d59a388882bf433",
+   "date": "2026-12-23",
+   "subject": "Merge pull request #2355 into the batch"
+  },
+  {
+   "sha": "be950bdba1651529c21f58a2f75344e6a20e9867",
+   "date": "2026-12-23",
+   "subject": "Merge pull request #2371 into the batch"
+  },
+  {
+   "sha": "5e9351c84d53d62e053d925c9057f50b50dbf426",
+   "date": "2026-12-23",
+   "subject": "Merge pull request #2406 into the batch"
+  },
+  {
+   "sha": "55fa47570b4f95e7efb7f0fd07b6eb7407464a89",
+   "date": "2026-12-23",
+   "subject": "Merge pull request #2394 into the batch"
+  },
+  {
+   "sha": "465e927f5f618578db820788d5de0bb08b7d7f38",
+   "date": "2026-12-23",
+   "subject": "Merge pull request #2369 into the batch"
+  },
+  {
+   "sha": "0498c9fbae2cd38f046b78e2788c57f2a4a15f93",
+   "date": "2026-12-23",
+   "subject": "Merge pull request #2399 into the batch"
+  },
+  {
+   "sha": "98b64d6b66c47058bca82f7d4b3eb6bfcb6bbcf6",
+   "date": "2026-12-23",
+   "subject": "Merge pull request #2389 into the batch"
+  },
+  {
+   "sha": "a74657da7761575b3eb7daef9d1f5490e1da9577",
+   "date": "2026-12-23",
+   "subject": "Merge pull request #2321 into the batch"
+  },
+  {
+   "sha": "16d5dfa61ecc039c6948a1f909bdff6af2ec8f12",
+   "date": "2026-12-23",
+   "subject": "Merge pull request #2351 into the batch"
   }
  ],
  "top_level": [
   {
    "path": "backend/",
    "line": "the Python modules, patches and tests this repository installs on the PC",
-   "files": 2002
+   "files": 2004
   },
   {
    "path": "jarvis-desktop/",
@@ -8684,12 +8784,12 @@
   {
    "path": "jarvis-backend/",
    "line": "the published base: a complete runnable copy of the backend",
-   "files": 494
+   "files": 495
   },
   {
    "path": "changelog.d/",
    "line": "one bullet per pull request, rolled into CHANGELOG.md",
-   "files": 422
+   "files": 423
   },
   {
    "path": "tools/",
@@ -8699,7 +8799,7 @@
   {
    "path": "decisions.d/",
    "line": "one dated decision per pull request, rolled into DECISIONS.md",
-   "files": 343
+   "files": 344
   },
   {
    "path": "videos/",
@@ -8783,8 +8883,8 @@
   }
  ],
  "coverage": {
-  "tracked_files": 7981,
-  "covered": 7467,
+  "tracked_files": 7986,
+  "covered": 7472,
   "excluded": 514,
   "subsystems": 27
  },

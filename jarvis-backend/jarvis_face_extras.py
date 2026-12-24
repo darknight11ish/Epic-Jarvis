@@ -1469,7 +1469,7 @@ def act(body: dict) -> tuple:
 def _act(body: dict) -> tuple:
     if "no_skin" in body:
         return 200, {"ok": True, "changed": False, "said":
-                     f"The {CHARACTERS[body['no_skin']]} has no skin to change. " * (body["no_skin"] in CHARACTERS)
+                     f"The {CHARACTERS.get(body['no_skin'], '')} has no skin to change. " * (body["no_skin"] in CHARACTERS)
                      + "Skin tones are for the " + ", ".join(CHARACTERS[f] for f in PEOPLE[:-1])
                      + f" and {CHARACTERS[PEOPLE[-1]]}. Pick one of them first, or name them."}
     if body == {"place": "next"}:

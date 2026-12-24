@@ -321,6 +321,10 @@ for setting, value, want in (("knight's outfit", "scarf", "scarf"), ("skin tone"
     got = AG._face_change(setting, value, Watch())
     out = got[1]() if got and got[1] else None
     check(f"change_setting {setting} = {value}: answered in words", out is not None and bool(out.said), got and (got[0], out))
+for setting, value in (("face", "knight"), ("character", "oracle"), ("face", "robot")):
+    got = AG._face_change(setting, value, Watch())
+    out = got[1]() if got and got[1] else None
+    check(f"change_setting {setting} = {value}", out is not None and out.ok and value in out.said.lower(), got and (got[0], out))
 words, run = AG._face_change("outfit", "tuxedo", Watch())
 check("a value it does not have: what there is, and nothing changes", run is None and "beanie" in words.lower() or "wearing" in words.lower(), words)
 words, run = AG._face_change("frame rate", "120", Watch())
