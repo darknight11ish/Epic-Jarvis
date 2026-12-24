@@ -1718,6 +1718,9 @@ object JarvisRuntime {
     @Volatile private var watchdog: Job? = null
     @Volatile private var faceJob: Job? = null
     private var widgetJob: Job? = null
+
+    /** Keeps [com.jarvis.client.service.PhoneAlarms]'s copy matching the PC. */
+    private var phoneAlarmJob: Job? = null
     private var boardJob: Job? = null
     private var calendarWidgetJob: Job? = null
     private var habitsWidgetJob: Job? = null
@@ -2234,6 +2237,20 @@ object JarvisRuntime {
         //    offering a Deny that `decisionBlocker` would refuse, explaining
         //    itself only in an in-app notice nobody is looking at - which is
         //    the exact failure ApprovalWidget's own comment claims to prevent.
+        // The phone's own alarms (2026-12-24): read the schedule again when
+        // the link comes back and after every change, and set them from it.
+        phoneAlarmJob?.cancel()
+        phoneAlarmJob = scope.launch {
+            combine(_link, _stale, _scheduleTick) { link, stale, tick ->
+                (link == LinkState.CONNECTED && !stale) to tick
+            }.collectLatest { (live, _) ->
+                if (!live) return@collectLatest
+                delay(PHONE_ALARM_SETTLE_MS)
+                (schedule() as? ApiResult.Ok)
+                    ?.let { com.jarvis.client.net.Schedule.parse(it.value) }
+                    ?.let { view -> runCatching { com.jarvis.client.service.PhoneAlarms.sync(app, view) } }
+            }
+        }
         widgetJob = scope.launch {
             // `settings.security` is in this combine for the same reason
             // `boardJob` below has it, and it was the one thing missing here
@@ -8940,6 +8957,8 @@ object JarvisRuntime {
         }
         stopStream()
         tokens.clear()
+        // Another PC's reminders must not go on ringing here.
+        appContext?.let { runCatching { com.jarvis.client.service.PhoneAlarms.clear(it) } }
         settings.setHost("")
         settings.clearResumePoint()
         com.jarvis.client.net.KeyRefusal.clear()
@@ -9944,6 +9963,18 @@ object JarvisRuntime {
             // goes with it rather than ringing on for ever.
             scheduleKind = com.jarvis.client.net.FindPhone.EVENT,
         )
+    }
+
+    /** Several changes in a row are one read. */
+    private const val PHONE_ALARM_SETTLE_MS = 1_000L
+
+    /** Connected to the PC and its events are fresh. */
+    fun linkLive(): Boolean = _link.value == LinkState.CONNECTED && !_stale.value
+
+    /** "Ring on this phone even when my PC is off" - this phone's own switch. */
+    fun setPhoneRings(context: android.content.Context, on: Boolean) {
+        com.jarvis.client.service.PhoneAlarms.setEnabled(context, on)
+        if (on) _scheduleTick.update { it + 1 }
     }
 
     /** `GET /api/schedule/upcoming`: the PC's ONE Coming-up grouping (PR-S2).
@@ -11597,6 +11628,18 @@ object JarvisRuntime {
             val late = com.jarvis.client.net.Schedule.heardLate(
                 part?.firedAt ?: job?.firedAt, arrived / 1000.0, job?.ageSeconds,
             )
+            // Did this phone's own alarm already tell the owner (2026-12-24)?
+            val verdict = com.jarvis.client.service.PhoneAlarms.pcFired(
+                context, id, kind, job?.firedDue,
+                part?.firedAt ?: job?.firedAt
+                    ?: (obj?.get("fired_at") as? kotlinx.serialization.json.JsonPrimitive)
+                        ?.content?.toDoubleOrNull(),
+                late,
+            )
+            if (verdict == com.jarvis.client.net.PhoneRing.PcNotice.SKIP) return@launch
+            val again = verdict == com.jarvis.client.net.PhoneRing.PcNotice.UPDATE
+            // A part's notice has its own tag, so the phone's own one goes.
+            if (again && key != id) com.jarvis.client.service.ScheduleNotifier.cancel(context, id)
             com.jarvis.client.service.ScheduleNotifier.post(
                 context, id, kind, title,
                 if (late) com.jarvis.client.net.Schedule.missedWords(job?.wentOffAt.orEmpty(), text) else text,
@@ -11618,6 +11661,7 @@ object JarvisRuntime {
                 } ?: job?.ask),
                 step = if (late) null else step,
                 repeats = part == null && job?.repeats == true && job.state == "active",
+                again = again,
             )
         }
     }

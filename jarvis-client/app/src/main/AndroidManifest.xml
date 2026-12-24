@@ -59,8 +59,8 @@
     <!-- "Also on my phone" (2026-09-26): the owner's tap hands an alarm to the
          phone's own Clock app (AlarmClock.ACTION_SET_ALARM), which needs this
          install-time permission. The Clock app shows its own screen and the
-         owner saves it there; this app sets no alarm of its own, and asks
-         for no exact-alarm permission. -->
+         owner saves it there. That button needs no other permission; the
+         phone's own ringing has its own, below. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <!-- Short haptic cues (ui/Haptics.kt). A normal install-time permission. -->
@@ -204,6 +204,11 @@
     <!-- So the link comes back after a reboot rather than waiting for the user to
          open the app. BOOT_COMPLETED is itself an explicit FGS start exemption. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- So timers, alarms and reminders ring on time from the phone's own copy,
+         with the PC off (2026-12-24; service/PhoneAlarms.kt). Granted at install
+         to an alarm app, with nothing to tap. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
     <!-- APPLE-WATCH-BRIDGE (start: permissions). Writing health records into
          Health Connect, for docs/APPLE-WATCH-BRIDGE.md. WRITE only: Atlas reads
@@ -621,6 +626,19 @@
                 <action android:name="android.telecom.CallScreeningService" />
             </intent-filter>
         </service>
+
+        <!-- The phone's own alarms (service/PhoneAlarms.kt). directBootAware so
+             one still rings after a restart, before the first unlock. Not
+             exported. -->
+        <receiver
+            android:name=".service.PhoneAlarmReceiver"
+            android:directBootAware="true"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".service.BootReceiver"

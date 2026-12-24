@@ -20,10 +20,10 @@ import com.jarvis.client.net.NotificationStyle
  * A timer, an alarm or a reminder that went off on the PC, shown on the phone
  * (the owner's decisions of 2026-09-25; docs/JARVIS-API.md section 21).
  *
- * THE PC IS THE CLOCK. This is called when the `schedule` event says a job
- * went off - so only while the phone is connected to the PC
- * ([com.jarvis.client.JarvisRuntime.onScheduleEvent]). Nothing here sets an
- * alarm on the phone, and no exact-alarm permission is asked for.
+ * Two things call this: the PC's `schedule` event while the phone is connected
+ * ([com.jarvis.client.JarvisRuntime.onScheduleEvent]), and since 2026-12-24 the
+ * phone's own alarm for its copy of the same job ([PhoneAlarms]), which is how
+ * it rings with the PC off. [PhoneAlarms] keeps the two from ringing twice.
  *
  * On its own channel, [SCHEDULE_CHANNEL_ID] ("Reminders and timers" - the
  * owner's decision of 2026-09-30), NOT the approval channel
@@ -267,6 +267,12 @@ object ScheduleNotifier {
          * Done" can never tick off part 3.
          */
         step: Int? = null,
+        /**
+         * This time was already told here by the phone's own alarm
+         * ([PhoneAlarms]): the PC's copy replaces the words and buttons
+         * without a second sound.
+         */
+        again: Boolean = false,
     ): Boolean {
         if (!allowed(context)) {
             Log.w(TAG, "POST_NOTIFICATIONS is not granted, so a $kind that went off is not shown")
@@ -305,7 +311,8 @@ object ScheduleNotifier {
             // Phone quiet hours (PhoneQuiet): during the PC's quiet window an
             // everyday reminder, timer or briefing notice still arrives, but
             // silently. An alarm never goes quiet, here or on the PC.
-            .setSilent(quiet || (kind != "alarm" && JarvisRuntime.phoneQuietNow()))
+            .setSilent(quiet || again || (kind != "alarm" && JarvisRuntime.phoneQuietNow()))
+            .setOnlyAlertOnce(again)
             .setContentIntent(open(context, key, openBriefing))
             // The job this notification belongs to, on the notification
             // itself: `posted` reads it back so a notification whose job the

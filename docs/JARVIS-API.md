@@ -6899,10 +6899,9 @@ Every job lives in `schedule.db` in the Jarvis settings folder (beside
 time, with both daylight-saving changes handled (a daily 07:00 stays 07:00;
 a time in the hour the clocks skip goes off when they jump; a time that
 happens twice goes off once, the first time). The apps show what goes off
-**while they are connected**. The phone sets no alarm of its own and asks
-for no exact-alarm permission: a reminder due while the phone is off, or out
-of reach of the PC, is not shown on the phone then - it is still on the
-list, and the PC still shows its toast. A job found overdue after the PC was
+**while they are connected**. Since 2026-12-24 the phone also sets its own
+Android alarms for a copy of the next times, so timers, alarms and reminders
+ring with the PC off or out of reach (section 21.18). A job found overdue after the PC was
 off or asleep goes off **once**, late, and says `missed at 07:00`; a
 repeating job then moves to its next time - never once per missed time.
 
@@ -8778,6 +8777,33 @@ The phone keeps its last successful answer as a small cached copy of this SAME
 document, so the list still opens offline and says when it last saw the PC; its
 own quiet nudge is a periodic WorkManager job, so it is never an exact alarm
 and may run a minute or two late (the screen says so in plain words).
+
+### 21.18 The phone's own alarms (added 2026-12-24)
+
+No new route. The phone reads `GET /api/schedule` when the link comes back
+and after every `schedule` event, and sets an Android alarm for each time of
+each `active` timer, alarm and reminder. Two keys were added to a job, both
+additive:
+
+| Key | When | What |
+|---|---|---|
+| `later` | an active repeating timer, alarm or reminder without parts | the times after `due`, epoch seconds: at most 30, within 35 days, none past `ends` |
+| `fired_due` | a job that has gone off | which time it was, epoch seconds (`fired_at` is when the PC noticed, which is later after the PC slept) |
+
+**One ringing, not two.** A time is (job id, `due`). The phone's alarm and
+the PC's `fired` event each write it down; whichever comes second is silent,
+or (a quiet notice still on screen) replaces it without a sound, so a
+question gets its buttons.
+
+**Out of reach.** The phone knows only what it last saw. A job made on the PC
+meanwhile is not on the phone; one deleted or changed there still rings until
+they connect. Stop ends the ringing on the phone; Snooze snoozes the phone's
+copy and says the PC was not told. A time more than 10 minutes late is a
+quiet "missed" note.
+
+**Privacy.** A locked screen shows the kind only. Before the first unlock
+after a restart the words cannot be read at all: the storage that is open
+then holds job ids, kinds and times.
 
 ## 22. The morning briefing, and the back-off for offers (added 2026-09-25)
 The owner's decisions of 2026-09-25 (`CLAUDE.md`): ONE scheduler, reused for
