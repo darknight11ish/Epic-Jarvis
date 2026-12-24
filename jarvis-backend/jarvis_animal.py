@@ -192,8 +192,8 @@ SWITCHES: tuple = (
         "the face stays awake in quiet hours now, on your PC and phone"),
     Switch(
         "seasonal", "Seasonal touches",
-        "Small touches for the time of year, from the date on your device. Off by default.",
-        False, True,
+        "Small touches for the time of year, from the date on your device.",
+        True, True,
         ("seasonal touches", "the animal's seasonal touches", "seasonal decorations",
          "seasonal things"),
         "seasonal touches are on for your PC and phone",
@@ -512,9 +512,16 @@ def _stored_values() -> dict:
         return out
     if isinstance(doc, dict):
         stored = doc.get("switches") if isinstance(doc.get("switches"), dict) else {}
+        when = doc.get("when")
         for k in out:
             if isinstance(stored.get(k), bool):
                 out[k] = stored[k]
+        # Saving one switch writes them all, so an "off" the owner never chose
+        # sits in the file as if they had. Seasonal touches start on since
+        # 2026-12-24 (their ask: visual extras on by default); only a choice of
+        # its own, which `when` records, keeps them off.
+        if isinstance(when, dict) and "seasonal" not in when:
+            out["seasonal"] = _BY_ID["seasonal"].default
     return out
 
 
@@ -644,6 +651,11 @@ def set_switch(key: str, on) -> tuple:
     except Exception as exc:
         return 500, {"ok": False, "error": f"could not save ({type(exc).__name__})"}
     _audit("animal.switch", {"key": key, "on": on})
+    try:                                    # they found it: jarvis_offers need not ask
+        import jarvis_offers
+        jarvis_offers.changed((key, "movement") if key == "still" else (key,))
+    except Exception:
+        pass
     # A doorbell both apps already answer: they re-read GET /api/appearance,
     # which carries these values (animal.patch), and repaint every face.
     try:

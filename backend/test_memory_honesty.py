@@ -510,6 +510,8 @@ def t_the_hud_does_not_use_up_the_sleep_card():
 
 
 def t_the_sleep_card_tells_the_truth():
+    import jarvis_backoff as BO
+    BO._ONE = BO.Backoff(_TMP / "truth.json")   # the check above used the day's one offer
     keep = SL._cfg
     SL._cfg = lambda k, d=None: {"enabled": False, "remind": True}.get(k, d)
     SL._seen.clear()

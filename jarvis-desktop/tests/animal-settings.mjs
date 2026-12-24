@@ -52,8 +52,8 @@ await check("the words around them are the PC's", () => {
   assert.equal(A.WORDS.missing, FIX.missing);
 });
 
-await check("the owner's defaults: nods, focus buddy, acks, petting and cute moments on; Still and seasonal off", () => {
-  assert.deepEqual({ ...A.DEFAULTS }, { still: false, nods: true, focus_buddy: true, acks: true, petting: true, cute_moments: true, sleepy: true, seasonal: false, dozing: false });
+await check("the owner's defaults: nods, focus buddy, acks, petting and cute moments on, seasonal since 2026-12-24; Still off", () => {
+  assert.deepEqual({ ...A.DEFAULTS }, { still: false, nods: true, focus_buddy: true, acks: true, petting: true, cute_moments: true, sleepy: true, seasonal: true, dozing: false });
 });
 
 await check("dozing is the PC's to say: read, never a switch, and only a resting face dozes", () => {
@@ -208,10 +208,10 @@ if (!K) {
     const page = await K.open(browser, base, "settings.html", { link: { stale: true } }, { width: 820, height: 1400 });
     await page.waitForSelector("#animal-seasonal", { timeout: 15000 });
     const stale = await page.evaluate(() => ({
-      seasonalOn: document.getElementById("animal-seasonal").disabled,
+      stillOn: document.getElementById("animal-still").disabled,
       nodsOff: document.getElementById("animal-nods").disabled,
     }));
-    assert.equal(stale.seasonalOn, true, "turning seasonal ON was allowed on a stale link");
+    assert.equal(stale.stillOn, true, "turning Still ON was allowed on a stale link");
     assert.equal(stale.nodsOff, false, "turning nods OFF was held on a stale link");
     await page.locator("#animal-nods").uncheck();
     await page.waitForFunction(() => /nods/.test(document.getElementById("animal-status").textContent));

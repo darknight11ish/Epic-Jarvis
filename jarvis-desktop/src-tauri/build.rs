@@ -1242,6 +1242,13 @@ fn main() {
             // card, held on a stale link. The Jarvis bar and the Brain.
             "photo_scan",
             "photo_add_reminder",
+            // When Atlas speaks up by itself (2026-12-24): the bar asks once
+            // at the pause after an answer, and Settings has the two switches.
+            // No card: a button on that card only types words into the chat.
+            "offers_pause",
+            "offers_claim",
+            "offers_status",
+            "set_offers",
             // Reminder offers for a promise in chat (2026-12-13): the bar
             // asks whether one typed line holds a promise (a read), the
             // owner's tap adds ONE reminder (held on a stale link) or says

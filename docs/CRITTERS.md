@@ -1957,7 +1957,8 @@ by CI's compiler and the emulator only.
 
 ## Seasonal touches (2026-09-28)
 
-The owner's decision: "seasonal touches from the date (off by default)", one
+The owner's decision: "seasonal touches from the date (off by default)" - on by
+default since 2026-12-24, their later word on visual extras, unless they had set it - one
 switch in the animal options ("Seasonal touches", `seasonal`), changeable by
 asking Jarvis ("turn on seasonal touches"). No card: it only changes the
 picture, and nothing leaves the device.

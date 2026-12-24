@@ -17,8 +17,11 @@ const store = (start = {}) => {
   return { data, getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); } };
 };
 
-assert.equal(J.jobOn(store()), false, "off by default");
+assert.equal(J.jobOn(store()), true, "on by default since 2026-12-24");
+assert.equal(J.jobOn(null), false, "unreadable storage is off");
 const st = store();
+assert.equal(J.saveJob("off", st), true);
+assert.equal(J.jobOn(st), false, "an off they picked stays");
 assert.equal(J.saveJob("x", st), false);
 assert.equal(J.saveJob("on", st), true);
 assert.equal(J.jobOn(st), true);

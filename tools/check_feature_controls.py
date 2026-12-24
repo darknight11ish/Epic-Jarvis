@@ -827,8 +827,9 @@ def main(argv=None):
     # Merged with the rows above: 55 + 4 -> 59 Switchable, 18 - 3 -> 15 PC-Only,
     # 105 - 1 -> 104 Command-Only.
     # 2026-12-23: watching a video together joined as Command-Only, 104 -> 105.
+    # 2026-12-24: when Atlas speaks up joined as Switchable, 60 -> 61.
     expected_label_counts = {
-        LAB_SWITCH: 60, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
+        LAB_SWITCH: 61, LAB_SETTINGS_ONLY: 2, LAB_PC_ONLY: 15,
         LAB_COMMAND: 105, LAB_ALWAYS: 12,
     }
     # THE MESSAGE IS BUILT FROM THE PIN, NEVER RETYPED (2026-11-13 audit,

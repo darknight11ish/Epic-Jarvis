@@ -6,7 +6,7 @@
   "focus_buddy": true,
   "nods": true,
   "petting": true,
-  "seasonal": false,
+  "seasonal": true,
   "sleepy": true,
   "still": false
  },
@@ -4687,11 +4687,11 @@
    },
    {
     "built": true,
-    "default": false,
-    "detail": "Small touches for the time of year, from the date on your device. Off by default.",
+    "default": true,
+    "detail": "Small touches for the time of year, from the date on your device.",
     "id": "seasonal",
     "label": "Seasonal touches",
-    "on": false
+    "on": true
    }
   ],
   "title": "Animal options",
@@ -4777,7 +4777,7 @@
    "focus_buddy": true,
    "nods": true,
    "petting": true,
-   "seasonal": false,
+   "seasonal": true,
    "sleepy": true,
    "still": false
   }

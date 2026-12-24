@@ -457,6 +457,9 @@ SHIPPED = (
     # Promise reminders (2026-12-13): GET/POST /api/promise from its own install(), called by plugins/ready/promise-offer
     # - no patch. OFFERS a reminder when the owner promises something on a day in chat; only the owner's tap sets one.
     "jarvis_promise.py",
+    # When Atlas speaks up by itself (2026-12-24): GET/POST /api/offers from its own install(), called by
+    # plugins/ready/offers - no patch. One offer a day for everything; a button only types words for the owner.
+    "jarvis_offers.py",
     # The lock card (2026-12-11): GET/POST /api/lock from its own install(), called by plugins/ready/lock-settings
     # - no patch. One "ask" card per change; the change is made when Atlas next starts.
     "jarvis_lock_card.py",

@@ -2535,6 +2535,16 @@ class MainActivity : FragmentActivity() {
                     if (nowLook.jobCard == on) JarvisRuntime.setNotice(already)
                     else appearance.setLook(nowLook.copy(jobCard = on))
                 }
+                "visual_extras" -> {
+                    val nowLook = appearance.look.value
+                    val wantLook = nowLook.copy(
+                        glass = com.jarvis.client.data.GlassPref.byId(change.value),
+                        tabDots = on,
+                        jobCard = on,
+                    )
+                    if (nowLook == wantLook) JarvisRuntime.setNotice(already)
+                    else appearance.setLook(wantLook)
+                }
                 "task_board" -> {
                     val nowLook = appearance.look.value
                     if (nowLook.taskBoard == on) JarvisRuntime.setNotice(already)

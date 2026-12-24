@@ -119,8 +119,8 @@ object AnimalOptions {
         ),
         Switch(
             "seasonal", "Seasonal touches",
-            "Small touches for the time of year, from the date on your device. Off by default.",
-            default = false, built = true,
+            "Small touches for the time of year, from the date on your device.",
+            default = true, built = true,
         ),
     )
 

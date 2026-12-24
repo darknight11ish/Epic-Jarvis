@@ -1,9 +1,9 @@
 """GENERATED FILE - do not edit by hand.
 
-The owner's feature list, as data: 194 rows from features/features.json.
+The owner's feature list, as data: 195 rows from features/features.json.
 Regenerate with `python3 tools/gen_feature_guide_catalogue.py`; the check for a
 stale copy is in `backend/test_feature_guide.py`. The source file is
-`features/features.json` (sha256 08786ad88360ff20a95d1456c7774310c0f2d54b05ed39f37196ca63253d3c81); the apps' Features pages read their own
+`features/features.json` (sha256 a98dc80b7ae6a1a2304e1859ea558d7f87c06f34f739e74fcce7694f50ce320e); the apps' Features pages read their own
 copies of it, and `tools/check_feature_list.py` keeps those three in step.
 
 WHY THIS COPY EXISTS: features.json is not shipped to the owner's PC (it lives
@@ -13,7 +13,7 @@ is this feature?" and "is it on?" on the PC - needs the rows beside it.
 from __future__ import annotations
 
 #: sha256 of the features/features.json this file was generated from.
-SOURCE_SHA256 = "08786ad88360ff20a95d1456c7774310c0f2d54b05ed39f37196ca63253d3c81"
+SOURCE_SHA256 = "a98dc80b7ae6a1a2304e1859ea558d7f87c06f34f739e74fcce7694f50ce320e"
 
 #: The feature groups, in the order the list first names them.
 GROUPS = ["Talking", "Memory", "Screen and pictures", "Notes and files", "Money and health", "Home", "Phone", "The PC itself", "Safety"]
@@ -373,6 +373,18 @@ FEATURES = (
         "surface": "both",
         "aliases": ["attention budget", "interruption budget"],
         "covers": ["brain.now.budget", "work-and-attention"],
+    },
+    {
+        "id": "speaks-up",
+        "group": "Talking",
+        "title": "When Atlas speaks up",
+        "what": "A few seconds after an answer, Atlas may bring up one thing by itself: ask whether you like a feature you have been using and whether to adjust it, or point out a tool that fits what you're doing. At most one a day, everything together, typed or in Atlas Live. It remembers your answer and does not ask about the same thing again.",
+        "where": "Settings, How Jarvis talks, When Atlas speaks up, in both apps: one switch for the questions, one for the tool suggestions, and one for showing them on this device. Or say \"stop asking about new features\", \"stop suggesting tools\", \"fewer suggestions\" or \"why did you ask that?\".",
+        "asks": "No card. The switches work at once, and your answer to a question changes only the setting it was about.",
+        "limit": "Never in a private or temporary chat, in the middle of a task, or after a hard moment. It goes only by what you do with Atlas, never by your screen or other apps. Nothing is set up or sent until you say yes.",
+        "surface": "both",
+        "aliases": ["feature questions", "tool suggestions", "atlas asking if i like something"],
+        "covers": [],
     },
     {
         "id": "focus",
