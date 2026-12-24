@@ -129,6 +129,41 @@ _HELPER_BACK = re.compile(r"(?:bring|put)\s+(?:back\s+)?(?:the\s+|your\s+)?(?:li
 _WEAR_NEXT = re.compile(r"(?:wear|put\s+on|try\s+on|try)\s+(?:something|anything)\s+(?:else|different|new)(?:\s+on)?|change\s+(?:your|the)\s+(?:outfit|clothes|hat|costume)|get\s+changed|(?:another|a\s+different|a\s+new)\s+(?:outfit|hat|costume)(?:\s+please)?")
 _PLACE_NEXT = re.compile(r"go\s+(?:to\s+)?(?:somewhere|some\s+place|someplace)\s+(?:else|different|new)|(?:a\s+)?(?:change\s+of\s+scenery|different\s+(?:background|place|scene)|another\s+(?:background|place|scene))|take\s+(?:us|me)\s+somewhere\s+(?:else|different|new)")
 
+# --- moving to music (jarvis_face_extras `music_*`; the owner, 2026-12-24) --
+# Whole sentences with a dance, or with moving TO the music, in them: "stop the
+# music" and "play some music" are the player's, and none of these.
+_SONG = (r"(?:(?:my|the|this|that|your|whatever|any|every)\s+)?(?:music|songs?|tunes?|tracks?|beat|rhythm)"
+         r"(?:\s+(?:i(?:'m|\s+am)\s+playing|i\s+(?:play|put\s+on|have\s+on)|(?:that(?:'s|\s+is)\s+)?(?:on|playing)))?")
+_TO = r"(?:\s+along)?\s+(?:to|with)\s+" + _SONG
+_WHEN_MUSIC = r"(?:" + _TO + r"|\s+(?:when|whenever|while)\s+(?:i\s+(?:play|put\s+on|listen\s+to)\s+|(?:there\s+is|there's)\s+)?" + _SONG + r"(?:\s+plays)?)"
+_WHERE = r"(?:\s+(?:on|for)\s+(?P<where>both(?:\s+(?:of\s+them|devices))?|(?:all|every)\s+(?:my\s+)?(?:devices?|screens?)|(?:my|the|this)\s+(?:pc|computer|desktop|laptop|phone)))?"
+_DANCE = r"danc(?:e|ing)(?:\s+(?:around|about))?"
+_GROOVE = r"(?:" + _DANCE + r"|mov(?:e|ing)|groov(?:e|ing)|bop(?:ping)?|sway(?:ing)?|jam(?:ming)?|react(?:ing)?|play(?:ing)?|tap(?:ping)?(?:\s+your\s+(?:foot|feet))?|nod(?:ding)?(?:\s+your\s+head)?)"
+_NOT = r"(?:stop|quit|no\s+more|don't|do\s+not|never|enough)\s+"
+_MUSIC_OFF = re.compile(
+    r"(?:" + _NOT + r"(?:" + _DANCE + r"(?:" + _WHEN_MUSIC + r")?|" + _GROOVE + _WHEN_MUSIC + r")(?:\s+(?:any\s*more|at\s+all))?"
+    r"|i\s+(?:don't|do\s+not)\s+(?:want|like)\s+(?:it\s+when\s+|when\s+)?you\s+(?:to\s+)?(?:" + _DANCE + r"(?:" + _WHEN_MUSIC + r")?|" + _GROOVE + _WHEN_MUSIC + r")"
+    r"|(?:stop|quit|no\s+more)\s+(?:tapping\s+(?:your|the)\s+(?:foot|feet)|foot\s+tapping)|(?:ignore|don't\s+listen\s+to|stop\s+listening\s+to|don't\s+react\s+to)\s+(?:my|the)\s+music)" + _WHERE)
+_MUSIC_BOTH = re.compile(r"(?:(?P<off>stop|turn\s+(?:it|that)\s+off)|(?P<on>turn\s+(?:it|that)\s+on|start))\s+(?:on|for)\s+(?:both(?:\s+of\s+them)?|the\s+(?P<one>pc|computer|phone)(?:\s+too)?)(?:\s+too)?")
+_MUSIC_ON = re.compile(
+    r"(?:(?:you\s+(?:can|may)|(?:make|let|have)\s+" + _YOU + r"|start|(?:go\s+)?back\s+to|i\s+(?:want|would\s+like|'d\s+like)\s+you\s+to|i\s+(?:like|love)\s+it\s+when\s+you|keep|always|only|just)\s+)*"
+    r"(?:(?P<dance>" + _DANCE + r"(?:" + _WHEN_MUSIC + r"|\s+(?:again|instead)))"
+    r"|(?P<tap>(?:tap(?:ping)?\s+(?:your|a)\s+(?:foot|feet|toes?)|nod\s+your\s+head)(?:" + _WHEN_MUSIC + r")?|(?:tap|nod)" + _WHEN_MUSIC + r")"
+    r"|(?P<play>play" + _TO + r"|play\s+(?:your|an)\s+(?:own\s+)?instrument(?:" + _WHEN_MUSIC + r")?)"
+    r"|(?P<any>(?:move|moving|groove|bop|sway|jam|react)" + _WHEN_MUSIC + r"))(?:\s+(?:instead|again))?" + _WHERE)
+_MUSIC_FREE = re.compile(r"(?:you\s+(?:can\s+)?|atlas\s+)?(?:choose|pick|decide)\s+(?:how\s+(?:you|to)\s+(?:move|dance)(?:" + _TO + r")?|(?:whether\s+)?(?:to\s+)?(?:tap|play|dance),?\s*(?:play\s+|tap\s+)?or\s+(?:dance|play|tap))(?:\s+yourself)?")
+_EARLY = r"(?:(?:you(?:'re|\s+are)|" + _NAMED + r"(?:'s|\s+is)|the\s+dancing\s+is|your\s+(?:dancing|timing|foot|feet)\s+(?:is|are))\s+)?(?:(?:dancing|tapping|moving|playing)\s+)?(?:a\s+(?:little\s+)?bit\s+|a\s+little\s+|slightly\s+|way\s+)?"
+_MUSIC_EARLY = re.compile(_EARLY + r"(?:(?:too\s+(?:early|soon)|early|ahead)(?:\s+(?:for|of|on)\s+" + _SONG + r")|ahead\s+of\s+" + _SONG + r")|(?:you(?:'re|\s+are)|" + _NAMED + r"(?:'s|\s+is))\s+(?:dancing|tapping)\s+(?:a\s+bit\s+|a\s+little\s+)?(?:too\s+)?(?:early|soon|fast\s+for\s+" + _SONG + r")"
+                          r"|(?:dance|tap|move)\s+(?:a\s+(?:little\s+)?bit\s+|a\s+little\s+)?later(?:" + _TO + r")?")
+_MUSIC_LATE = re.compile(_EARLY + r"(?:(?:too\s+late|late|behind)(?:\s+(?:for|on)\s+" + _SONG + r")|behind\s+" + _SONG + r")|(?:you(?:'re|\s+are)|" + _NAMED + r"(?:'s|\s+is))\s+(?:dancing|tapping)\s+(?:a\s+bit\s+|a\s+little\s+)?(?:too\s+)?late"
+                         r"|(?:dance|tap|move)\s+(?:a\s+(?:little\s+)?bit\s+|a\s+little\s+)?(?:earlier|sooner)(?:" + _TO + r")?")
+_ASK_DANCE = re.compile(r"(?:(?:(?:make|let|have)\s+" + _NAMED + r"\s+)?dance|do\s+a\s+(?:little\s+)?dance|dance\s+(?:for\s+me|with\s+me|now)|can\s+you\s+dance|do\s+you\s+dance|show\s+me\s+(?:your|a)\s+(?:dance|dancing|moves)|let's\s+(?:dance|see\s+you\s+dance))")
+_ASK_MUSIC_WHY = re.compile(r"why\s+(?:are|were|is|do|does|did)\s+(?:you|" + _NAMED + r")\s+(?:" + _DANCE + r"|(?:tapping|tap)\s+(?:your|its|their)\s+(?:foot|feet)|" + _GROOVE + _TO + r")(?:" + _TO + r")?")
+_ASK_MUSIC_NOT = re.compile(r"why\s+(?:(?:aren't|weren't|isn't|don't|doesn't|won't|can't)\s+(?:you|" + _NAMED + r")|(?:are|is|do|does|did)\s+(?:you|" + _NAMED + r")\s+not|(?:have\s+you|did\s+you)\s+stop(?:ped)?)\s+(?:" + _DANCE + r"|" + _GROOVE + _TO + r")(?:" + _TO + r")?(?:\s+any\s*more)?")
+_ASK_MUSIC_HEAR = re.compile(r"(?:(?:are|do)\s+you\s+(?:always\s+|also\s+)?(?:listen(?:ing)?\s+to|hear(?:ing)?|record(?:ing)?|sav(?:e|ing)|send(?:ing)?|stor(?:e|ing))\s+(?:my|the)\s+(?:music|songs)"
+                             r"|how\s+(?:do|can|are)\s+you\s+(?:hear(?:ing)?|know|follow(?:ing)?)\s+(?:my|the)\s+(?:music|beat|songs?)|how\s+do\s+you\s+(?:dance|move)" + _TO + r"|do\s+you\s+use\s+(?:my|the)\s+mic(?:rophone)?\s+(?:to\s+dance|for\s+(?:my\s+|the\s+)?music))(?:" + _TO + r")?")
+_ASK_MUSIC_IS = re.compile(r"(?:do|will|can)\s+you\s+" + _GROOVE + _WHEN_MUSIC + r"|(?:are\s+you|is\s+" + _NAMED + r")\s+(?:set\s+to\s+)?" + _GROOVE + _TO + r"|what\s+do\s+you\s+do\s+(?:to|with|when\s+i\s+play)\s+" + _SONG)
+
 # --- per device: size, sharpness, frame rate, speed, battery -------------
 _BIGGER = re.compile(r"(?:make\s+" + _YOU + r"|get|be|grow|look)\s+" + _BIT + r"(?:bigger|larger)(?:\s+(?:on\s+(?:my|the)\s+screen|here))?|(?:you're|you\s+are|" + _NAMED + r"(?:'s|\s+is))\s+(?:a\s+bit\s+|a\s+little\s+|way\s+)?too\s+(?:small|tiny|little)|make\s+" + _YOU + r"\s+(?:a\s+)?size\s+bigger")
 _SMALLER = re.compile(r"(?:make\s+" + _YOU + r"|get|be|look)\s+" + _BIT + r"(?:smaller|tinier)(?:\s+(?:on\s+(?:my|the)\s+screen|here))?|shrink(?:\s+yourself)?(?:\s+a\s+(?:bit|little))?|(?:you're|you\s+are|" + _NAMED + r"(?:'s|\s+is))\s+(?:a\s+bit\s+|a\s+little\s+|way\s+)?too\s+(?:big|large|huge)|take\s+up\s+less\s+(?:room|space)")
@@ -449,9 +484,46 @@ def hear(sentence: str, said: str = "") -> Optional[tuple]:
     try:
         if _about_another(s):
             return None
-        return _change(s) or _question(s) or _question(clean(sentence, asking=True)) or _plain(s, str(said or ""))
+        return (_music(s, str(said or "")) or _music(clean(sentence, asking=True), "") or _change(s) or _question(s)
+                or _question(clean(sentence, asking=True)) or _plain(s, str(said or "")))
     except ImportError:
         return None
+
+
+def _where(words: str) -> str:
+    """"on my phone" as jarvis_face_extras says it: "pc", "phone", "both" or ""."""
+    w = words or ""
+    return "phone" if "phone" in w else "pc" if re.search(r"pc|computer|desktop|laptop", w) else "both" if w else ""
+
+
+def _music(s: str, said: str) -> Optional[tuple]:
+    """A sentence about moving to music, or None."""
+    FE = _extras()
+    m = _MUSIC_BOTH.fullmatch(s)
+    if m and "music" in said:                      # right after the answer that offers it
+        return "face_extra", {"body": {"music": [not m["off"], _where(m["one"] or "both")]}}
+    m = _MUSIC_OFF.fullmatch(s)
+    if m:
+        return "face_extra", {"body": {"music": [False, _where(m["where"])]}}
+    if _MUSIC_FREE.fullmatch(s):
+        return "face_extra", {"body": {"music_do": "atlas"}}
+    m = _MUSIC_ON.fullmatch(s)
+    if m:
+        where, do = _where(m["where"]), next((k for k in ("dance", "tap", "play") if m[k]), "")
+        # "Dance to my music" while it is off asks for it on, not for dancing and nothing else.
+        if do == "dance" and FE.options()["music_do"] in ("atlas", "dance") and not re.search(r"\b(?:only|just|always|instead)\b", s) and (
+                "again" in s or not all(FE.options()["music_" + d] for d in (("pc", "phone") if where == "both" else (where or FE.device() or "pc",)))):
+            do = ""
+        return "face_extra", {"body": {"music": [True, where, do]}}
+    steps = [c[0] for c in FE._BY_ID["music_late"].choices]
+    for p, by in ((_MUSIC_EARLY, 1), (_MUSIC_LATE, -1)):
+        if p.fullmatch(s):
+            at = steps.index(FE.options()["music_late"]) + by
+            return ("face_extra", {"body": {"music_late": steps[at]}}) if 0 <= at < len(steps) else ("face_tell", {"topic": "music_latest" if by > 0 else "music_earliest"})
+    for p, topic in ((_ASK_DANCE, "music_dance"), (_ASK_MUSIC_NOT, "music_not"), (_ASK_MUSIC_WHY, "music_why"), (_ASK_MUSIC_HEAR, "music_hear"), (_ASK_MUSIC_IS, "music")):
+        if p.fullmatch(s):
+            return "face_tell", {"topic": topic}
+    return None
 
 
 def _change(s: str) -> Optional[tuple]:
@@ -697,6 +769,8 @@ def find(words: str) -> str:
     for o in FE.OPTIONS:
         if w == o.label.lower() or w in o.names:
             return o.id
+    if w in FE.MUSIC_NAMES:
+        return "music"
     return _animal().find_switch(w) or _ASK_ALSO.get(w, "")
 
 
@@ -715,7 +789,7 @@ def topics(setting: str, words_of) -> set:
     FE = _extras()
     o, row = FE._BY_ID.get(key), _animal().switch(key)
     out = set()
-    for name in ((o.label, *o.names) if o else (row.label, *row.names) if row else (key,)):
+    for name in ((o.label, *o.names) if o else (row.label, *row.names) if row else FE.MUSIC_NAMES if key == "music" else (key,)):
         out |= words_of(name)
     for name in (*_ANIMALS, *_PEOPLE, "face"):
         out |= words_of(name)
@@ -926,7 +1000,7 @@ def _summary() -> str:
 #: An option's label under its heading on the screen, said on its own.
 _SAID_ALONE = {"helpers": "The number of little helpers", "helper_kind": "The kind of helper", "hang_who": "Who hangs out on your screen",
                "hang_where": "Where I hang out on your screen", "hang_corner": "My corner of the screen", "hang_idle": "What I do on your screen when nothing happens",
-               "first": "What counts most when I choose a look", "item": "What I wear", "place": "My place", "roam": "Leaving my spot"}
+               "music_do": "What I do to music", "music_late": "My timing to music", "first": "What counts most when I choose a look", "item": "What I wear", "place": "My place", "roam": "Leaving my spot"}
 
 
 def _option_words(o) -> str:
@@ -981,6 +1055,8 @@ def tell(f: dict) -> str:
             return ("The PC's face doesn't rest to save battery, so there is nothing to change here. "
                     "Say it on your phone, or use its Face editor.")
         return "The face's battery saver is only on the phone. Here, say \"run the face at 30\" or \"lower the face quality\" for the same thing."
+    if about.startswith("music") and about not in ("music_do", "music_late"):
+        return _music_words(about, v)
     if about == "summary":
         return _summary()
     if about == "can":
@@ -1050,6 +1126,39 @@ def tell(f: dict) -> str:
             said += " On this phone I also fall asleep after ten minutes alone, to save battery. Say \"keep the face lively\" to stop that."
         return said
     return _summary()
+
+
+def _music_words(about: str, v: dict) -> str:
+    """Moving to music: how it stands on the device being asked from, why it
+    does or does not, and what is heard."""
+    FE = _extras()
+    dev = {"music_pc": "pc", "music_phone": "phone"}.get(about) or FE.device() or "pc"
+    here = {"pc": "PC", "phone": "phone"}[dev]
+    on, face = v["music_" + dev], FE.shown_face()
+    heard = f"I only follow the beat of what the {here} plays. The microphone stays off, and nothing is recorded, saved or sent."
+    if about == "music_latest":
+        return "I already wait as long as I can. If it is still early, try the sound without wireless headphones or a speaker."
+    if about == "music_earliest":
+        return "I'm already right on the beat I hear, with no wait."
+    if about == "music_hear":
+        return heard + (f" Say \"stop moving to my music\" to turn it off." if on else " It is off right now.")
+    if not on:
+        return f"Moving to music is off on the {here}. Say \"dance to my music\" to turn it on."
+    if face and face not in FE.CHARACTERS:
+        return f"Only the fifteen characters move to music, and {FE._title(face)} is not one of them. Say \"be the headliner\" to see it."
+    if _animal().values().get("still"):
+        return FE.KEPT_STILL
+    if dev == "phone" and _facts().get("ear") == "0":
+        return "Android has not let me hear the phone's own sound yet. Open Face studio, Music, on the phone and tap Allow. The microphone still stays off."
+    if about == "music_why":
+        return f"Because music is playing on the {here}. " + heard + " Say \"stop dancing\" to turn it off."
+    if about == "music_not":
+        return (f"It is on for the {here}, so I need music playing there with a clear beat, and a few seconds to find it. Some protected songs read as silent. "
+                "I also rest while battery saver is on, while we watch a video together, and when something needs you.")
+    does = {"atlas": "tap, play or dance, whichever suits the song", "tap": "tap along", "play": "play along", "dance": "dance"}[v["music_do"]]
+    if about == "music_dance":
+        return f"I dance when music plays. Put a song on the {here} and I'll {does}."
+    return f"Yes. When music plays on the {here}, I {does}. Say \"stop dancing\", \"just tap your foot\" or \"play along with the music\" to change that."
 
 
 def _here_now(FE) -> str:
@@ -1157,6 +1266,9 @@ def named(setting: str, value: str) -> Optional[tuple]:
     else:
         return None
     o = FE._BY_ID.get(key)
+    if key == "music":
+        got = {"on": [True, ""], "off": [False, ""]}.get(val) or next(([True, "", c[0]] for c in FE._BY_ID["music_do"].choices if val in (c[0], c[1].lower(), *c[2])), None)
+        return ("face_extra", {"body": {"music": got}}) if got else ("face_tell", {"topic": key})
     if o is None and key in ("colors",):
         got = _color(val)
         return ("face_color", {"state": "calm", "family": got[0], "shade": got[1]}) if got else ("face_tell", {"topic": key})

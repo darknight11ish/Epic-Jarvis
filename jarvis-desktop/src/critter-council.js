@@ -34,10 +34,9 @@
  * come from this file (tools/gen_critters.py). The PC draws each from a fuller
  * drawing with a few more numbers: fullUniforms().
  *
- * Reacting to a video is WATCH, below. Left for later, on purpose: moving to
- * music. The PC's drawings already take the feet (uFootL, uFootR) and a turn
- * away from you (uAway); the numbers here are the only place that would have to
- * fill them in.
+ * Reacting to a video is WATCH, below. Moving to music is critter-music.js,
+ * on top of the finished pose; what it adds here is where the body is over
+ * its feet (Dx, Dy, Dz, fL, fR) and `away`.
  */
 (function (root) {
   "use strict";
@@ -250,7 +249,7 @@
   });
 
   add("prism", {
-    off: 1033, live: [0.8, 1.4, 1, 1.5, 1.5], sh: [0.235, 1.09, 0], arm: [0.250, 0.270], neck: 1.170, hands: 1, orbR: 0.054, turn: [0, TAU / 11, 0, 0], chance: 0.45, wave: 1,
+    off: 1033, float: 1, live: [0.8, 1.4, 1, 1.5, 1.5], sh: [0.235, 1.09, 0], arm: [0.250, 0.270], neck: 1.170, hands: 1, orbR: 0.054, turn: [0, TAU / 11, 0, 0], chance: 0.45, wave: 1,
     names: ["Unfolds its ring", "Sends light through", "Lines up its facets"], lens: [5.4, 4, 3.4],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -403,7 +402,7 @@
   });
 
   add("moonherald", {
-    off: 2503, both: 1, live: [0.8, 1.2, 1, 0.8, 0.8], sh: [0.165, 1.08, 0], arm: [0.240, 0.235], neck: 1.180, hands: 1.1, orbR: 0.040, turn: [1, TAU, 0, 0], chance: 0.45, wave: 1,
+    off: 2503, both: 1, float: 1, live: [0.8, 1.2, 1, 0.8, 0.8], sh: [0.165, 1.08, 0], arm: [0.240, 0.235], neck: 1.180, hands: 1.1, orbR: 0.040, turn: [1, TAU, 0, 0], chance: 0.45, wave: 1,
     names: ["Goes through its phases", "Lights its robe", "Turns the crescent"], lens: [6.4, 4.4, 3.6],
     pose(P, st, t, o, sw, still, q) {
       const S = (k, p) => sw * wave(t, k, p || 0), spin = (k) => around(t, k) * (1 - still);
@@ -942,13 +941,14 @@
         const by = trickOf(o, t, lens), own = by ? 1 - cuteQuiet(by[1], lens[by[0]]) : 1;
         const cu = cuteAt(t, since, S_CUTE, cute), cw = cu[0] >= 0 ? cuteOf(o) : 0;
         const ev = happeningV(t, SLOT, 0.5, 5.5, S_EVENT, K.chance, 3, o.attention);
-        const w = m[0] * (1 - focusOf(o)) * (1 - focusEndOf(t, o)) * (1 - petOf(o)), rest = 1 - watchHush(o, t);
+        // (None of its own accord while it moves to music: `music`, 0..1.)
+        const quiet = 1 - clamp(o.music || 0, 0, 1), w = m[0] * (1 - focusOf(o)) * (1 - focusEndOf(t, o)) * (1 - petOf(o)), rest = 1 - watchHush(o, t);
         asked = 1 - own;
         if (by) play(by[0], by[1], w);
-        if (cu[0] >= 0) play(cu[0], cu[1], cw * own * rest);
+        if (cu[0] >= 0) play(cu[0], cu[1], cw * own * quiet * rest);
         if (ev[0] >= 0 && ev[1] >= 0 && ev[1] < lens[ev[0]])
           // (Played at its full size or not at all: a hand has to arrive where it is going.)
-          play(ev[0], ev[1], own * rest * w * clamp(ev[3] / 0.75, 0, 1) * (1 - cw * (cu[0] >= 0 ? cuteQuiet(cu[1], cute[cu[0]]) : 0)));
+          play(ev[0], ev[1], own * quiet * rest * w * clamp(ev[3] / 0.75, 0, 1) * (1 - cw * (cu[0] >= 0 ? cuteQuiet(cu[1], cute[cu[0]]) : 0)));
       }
       base(P, state);
       P.orb = o.orb;
@@ -1014,7 +1014,14 @@
     /** The body's turn, and where a point of the body is in the picture's space. */
     const turned = (P) => mul(ry(-P.yaw), mul(rx(-P.lean), rz(-P.bodyRoll)));
     const headTurn = (P) => mul(ry(-P.headYaw), mul(rx(P.headPitch), rz(-P.headRoll)));
-    const seat = (P) => [P.x, SEAT_Y + P.y + P.bob, P.z];
+    // (Dx, Dy, Dz: where moving to music has it, over feet that stay put. critter-music.js)
+    const seat = (P) => [P.x + (P.Dx || 0), SEAT_Y + P.y + P.bob + (P.Dy || 0), P.z + (P.Dz || 0)];
+    /** A foot beside where the body would carry it (x, y, z), and how far its toes are up. */
+    function foot(P, M, f) {
+      if (!f || K.float) return [0, 0, 0, 0];
+      const D = [P.Dx, P.Dy, P.Dz];
+      return [f[0] - dot(D, invRow(M, 0)), f[1] - P.Dy, f[2] - dot(D, invRow(M, 2)), f[3]];
+    }
     const breath = (P) => clamp(0.5 + (P.breath - 1) / 0.036, 0, 1);
 
     function uniforms(P, mouth) {
@@ -1033,6 +1040,8 @@
         uMid: [mid[0], mid[1], mid[2], 0.5 * dot(mid, plus(hL, hR))],
         uOrb: [...plus(pos, apply(M, [P.ox, P.oy, P.oz])), on > 0.02 ? K.orbR * on : -9],
         uOrbGlow: [on * (0.55 + 0.4 * P.glow) * (0.4 + 0.6 * smooth(clamp((P.glow - 0.3) / 0.4, 0, 1)))],
+        // Moving to music (critter-music.js): the feet, and the thing in its hands put away for an instrument.
+        uFootL: foot(P, M, P.fL), uFootR: foot(P, M, P.fR), uAway: [P.away || 0],
       };
       hand(U, "L", -1, hL, axes(P.qL0, P.qL1, P.qL2, P.qL3), P.cL, br, s);
       hand(U, "R", 1, hR, axes(P.qR0, P.qR1, P.qR2, P.qR3), P.cR, br, s);
@@ -1080,6 +1089,9 @@
                       council: true };
   }
   for (const [id, K] of LIST) makeOne(id, K);
+  // For critter-music.js, which moves these same bodies to a beat.
+  C.councilUtil = { L3, R3, O3, GL, GR, GG, HANDS, TURN: Object.fromEntries(LIST.map(([id, K]) => [id, K.turn])),
+                    ARM: Object.fromEntries(LIST.map(([id, K]) => [id, { sh: K.sh, arm: K.arm }])) };
 
   /**
    * How a character is framed when its picture is `size` wide (CSS pixels, the

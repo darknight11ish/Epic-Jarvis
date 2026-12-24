@@ -42,12 +42,14 @@ object DeviceFacts {
      * phone alone, so without it "how sharp is the face?" had no true answer.
      * "" until the AppearanceStore has read them; then kept up to date by it.
      */
+    val face: String
+        // "e=0": Android has not let it hear its own sound, so no character moves to music here (MusicEar).
+        get() = if (tuned.isNotEmpty() && com.jarvis.client.face.MusicNow.allowed == false) "$tuned;e=0" else tuned
     @Volatile
-    var face: String = ""
-        private set
+    private var tuned: String = ""
 
     fun setFace(tuning: String, size: String) {
-        face = "$tuning;z=$size".takeIf { line -> line.length <= 120 && line.all { it in 'a'..'z' || it in '0'..'9' || it in "=;._" } }.orEmpty()
+        tuned = "$tuning;z=$size".takeIf { line -> line.length <= 120 && line.all { it in 'a'..'z' || it in '0'..'9' || it in "=;._" } }.orEmpty()
     }
 
     /**

@@ -511,6 +511,8 @@ object CritterPose {
         internal val plain: Boolean = false,
         /** The fifteen characters' own (CouncilPose): how much of the orb there is, eased (0: none), and what is worn (its id). */
         val orb: Float = 0f,
+        /** How far one of them is moving to music (MusicMoves), 0..1, when its own idle moves rest. */
+        val music: Float = 0f,
         val worn: String = "",
         /** How much of "Alive at rest" there is ([lifeOf]): the owner's Movement, 1 (Full) or 0.5 (Gentle), eased. */
         val life: Float = 1f,
@@ -544,7 +546,7 @@ object CritterPose {
                 atClock = true,
                 attention = clamp(attention, 0f, 1f), phraseAhead = ahead,
                 trick = trick, trickAgo = at(trickAgo), plain = plain,
-                orb = clamp(orb, 0f, 1f), worn = worn, life = clamp(life, 0f, 1f),
+                orb = clamp(orb, 0f, 1f), music = clamp(music, 0f, 1f), worn = worn, life = clamp(life, 0f, 1f),
                 watch = watch, watchAgo = at(watchAgo), watchLevel = watchLevel,
                 watchGone = if (watchGone >= 0f && watchGone < NEVER) now - watchGone else NEVER, ackVideo = ackVideo, watchChat = watchChat,
             )

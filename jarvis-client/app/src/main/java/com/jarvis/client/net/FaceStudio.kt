@@ -32,10 +32,14 @@ object FaceStudio {
         Tab("wear", "Wear", pictures = "item", say = "\"Put on a beanie\", \"take off the hat\", \"wear your own thing\"."),
         Tab("place", "Place", pictures = "place", also = listOf("place_moves"), say = "\"Change the background to the beach\", \"go to your home\", \"remove the background\"."),
         Tab("choose", "Let Atlas choose", listOf("day", "choose"), say = "\"Follow the weather\", \"stop following the weather\", \"you choose the outfit\", \"you choose the background\", \"why are you wearing that?\"."),
+        Tab("music", "Music", listOf("music"), say = "\"Stop dancing to my music\", \"just tap your foot\", \"play along with the song\", \"you're dancing too early\"."),
         Tab("holidays", "Holidays", listOf("holidays"), say = "\"Turn off the Halloween look\", \"turn off holiday looks\"."),
         Tab("moving", "Moving about", listOf("moves", "hang"), say = "\"Move more gently\", \"move more\", \"hang out on my screen\", \"stay in your corner\", \"go away for an hour\", \"come back\"."),
         Tab("extras", "Little extras", listOf("helpers", "touches"), say = "\"Show two helpers\", \"do a trick\", \"turn off all the extras\"."),
     )
+
+    /** Tabs offered only while one of the fifteen characters is the face. */
+    val CHARACTERS_ONLY = setOf("person", "music")
 
     data class Section(val id: String, val title: String, val detail: String)
     /** [swatch]: "#rrggbb", for a choice that is a colour. */
@@ -60,8 +64,8 @@ object FaceStudio {
         fun option(id: String): Option? = options.firstOrNull { it.id == id }
         fun of(section: String): List<Option> = options.filter { it.section == section }
 
-        /** The tabs with something in them for this face: "Orb and skin" is the fifteen characters' alone. */
-        fun tabs(face: String): List<Tab> = TABS.filter { t -> t.id != "person" || of("person").any { it.suits(face) } }
+        /** The tabs with something in them for this face: "Orb and skin" and "Music" are the fifteen characters' alone. */
+        fun tabs(face: String): List<Tab> = TABS.filter { t -> t.id !in CHARACTERS_ONLY || of(t.id).any { it.suits(face) } }
     }
 
     private fun JsonObject.text(k: String): String? = (this[k] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

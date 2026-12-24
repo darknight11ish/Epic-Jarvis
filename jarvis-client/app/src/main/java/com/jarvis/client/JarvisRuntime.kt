@@ -2053,6 +2053,7 @@ object JarvisRuntime {
         }
         // The places, holidays and clothes, read once in the background.
         com.jarvis.client.face.SceneStage.load(app)
+        com.jarvis.client.platform.MusicEar.start(app)
 
         // Inbox tidy (docs/JARVIS-API.md section 95): the newest tidy still
         // open to Undo, read every POLL_MS while connected - a tiny read of
@@ -3194,6 +3195,8 @@ object JarvisRuntime {
             // moment is a small move of the face; anything else is a doorbell.
             com.jarvis.client.net.WatchAlong.EVENT -> {
                 val data = event.data as? JsonObject
+                // While you watch together the face watches too, instead of moving to music.
+                (data?.get("on") as? JsonPrimitive)?.booleanOrNull?.let { com.jarvis.client.face.MusicNow.video = it }
                 val react = com.jarvis.client.net.WatchAlong.reaction(data).takeUnless { replayed }
                 if (react != null) {
                     val (kind, level) = com.jarvis.client.net.WatchAlong.kindAndLevel(data)

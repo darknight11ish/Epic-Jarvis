@@ -90,7 +90,7 @@ DEVICE_HEADER = "X-Jarvis-Device"
 FACE_HEADER = "X-Jarvis-Face"
 _FACE_KEYS = {"q": ("quality", ("low", "medium", "high", "max", "ultra")),
               "f": ("rate", ("auto", "30", "60", "90", "120", "max")),
-              "a": ("auto", ("0", "1")), "b": ("saver", ("0", "1")), "l": ("lively", ("0", "1")),
+              "a": ("auto", ("0", "1")), "b": ("saver", ("0", "1")), "l": ("lively", ("0", "1")), "e": ("ear", ("0", "1")),
               "z": ("size", ("small", "medium", "large", "extra_large", "full_screen", "hidden"))}
 
 #: Longest device line read at all. The app caps itself far below this; this cap

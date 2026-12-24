@@ -54,7 +54,7 @@ float3 bookAt(float3 b) {
 float partBook(float3 b) {
     b = bookAt(b);
     return min(box(b - float3(0.090, 0.0, 0.024), float3(0.089, 0.123, 0.002), 0.005),
-               box(b - float3(0.084, 0.0, 0.009), float3(0.076, 0.113, 0.009), 0.004));
+               box(b - float3(0.084, 0.0, 0.009), float3(0.076, 0.113, 0.009), 0.004)) + 0.05 * uAway;
 }
 float map(float3 p) {
     float3 b = toBody(p);

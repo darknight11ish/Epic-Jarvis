@@ -1,8 +1,11 @@
 package com.jarvis.client.ui.screens
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -75,6 +78,7 @@ import com.jarvis.client.face.RedPanda
 import com.jarvis.client.face.SceneStage
 import com.jarvis.client.net.ApiResult
 import com.jarvis.client.net.FaceStudio
+import com.jarvis.client.platform.MusicEar
 import com.jarvis.client.ui.parts.Gap
 import com.jarvis.client.ui.parts.Quiet
 import com.jarvis.client.ui.parts.Secondary
@@ -137,8 +141,8 @@ fun FaceStudioScreen(
         }
     }
 
-    // "Orb and skin" is the fifteen characters' alone; until the PC has answered, only they are offered it.
-    val tabs = view?.tabs(face.id) ?: FaceStudio.TABS.filter { it.id != "person" || face is CouncilFace }
+    // "Orb and skin" and "Music" are the fifteen characters' alone; until the PC has answered, only they are offered them.
+    val tabs = view?.tabs(face.id) ?: FaceStudio.TABS.filter { it.id !in FaceStudio.CHARACTERS_ONLY || face is CouncilFace }
     LaunchedEffect(tabs, tab) { if (tabs.none { it.id == tab }) tab = "face" }
 
     fun send(id: String, value: Any, back: Any? = null) {
@@ -156,7 +160,15 @@ fun FaceStudioScreen(
         }
     }
 
-    fun set(o: FaceStudio.Option, value: Any) = send(o.id, value, o.value)
+    // The phone's own sound is under Android's microphone permission. Moving to music starts
+    // switched on, so nothing asks for that by itself: only this switch, touched, or "Allow".
+    var hears by remember { mutableStateOf(MusicEar.look()) }
+    val askToHear = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { hears = MusicEar.look() }
+
+    fun set(o: FaceStudio.Option, value: Any) {
+        if (o.id == "music_phone" && value == true && !hears) askToHear.launch(Manifest.permission.RECORD_AUDIO)
+        send(o.id, value, o.value)
+    }
 
     Column(modifier.fillMaxSize()) {
         TopBar(title = FaceStudio.TITLE, onBack = onBack, subtitle = "The same on your phone and PC")
@@ -232,6 +244,14 @@ fun FaceStudioScreen(
                                 Holidays(v, face, bindings, rows)
                             } else {
                                 v.of(id).filter { it.suits(face.id) }.forEach { rows.One(it) }
+                            }
+                            if (id == "music" && !hears && v.option("music_phone")?.on == true) {
+                                Text(
+                                    "Android has not let Atlas hear this phone's own sound yet, so nothing moves to music here. It asks about the microphone, " +
+                                        "because that is the permission it keeps this under. The microphone stays off.",
+                                    style = MaterialTheme.typography.bodySmall, color = chrome.textMid,
+                                )
+                                Quiet("Allow", onClick = { askToHear.launch(Manifest.permission.RECORD_AUDIO) })
                             }
                             if (id == "hang") OnThisPhone(v, busy) { send("away_minutes", it) }
                         }

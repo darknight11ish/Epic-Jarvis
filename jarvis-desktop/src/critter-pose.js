@@ -568,6 +568,8 @@
       // ...and a video's (or a chat's: chatLook) latest moment: [kind, the clock it came at, how strong, the clock
       // it was let go at]. `ackVideo`: the nod (1) and the glow (2) above are that video's.
       watch: o.watch ? [o.watch[0], at(o.watch[1]), o.watch[2], o.watch[3] >= 0 ? at(o.watch[3]) : NEVER] : null, ackVideo: +o.ackVideo || 0,
+      // How far it is moving to music (critter-music.js), when its own idle moves rest.
+      music: w(o.music),
       _n: 1,
     };
   }

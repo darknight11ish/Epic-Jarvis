@@ -490,6 +490,68 @@ fresh(face="cat")
 check("hiding the one on show still works", FA.hear("hide the cat") == ("animal_device", {"change": "size:hidden"}), FA.hear("hide the cat"))
 fresh()
 
+# ---- moving to music: each device its own switch, and what it does (the owner, 2026-12-24) ----
+MUSIC = (
+    # (what is said, the options before, what changes on the phone being talked from)
+    ("stop dancing to my music", {}, {"music_phone": False}),
+    ("stop dancing", {}, {"music_phone": False}),
+    ("don't dance to my music on the pc", {}, {"music_pc": False}),
+    ("no more dancing", {}, {"music_phone": False}),
+    ("turn off dancing", {}, {"music_phone": False}),
+    ("turn off moving to music on the phone", {}, {"music_phone": False}),
+    ("stop moving to the music on both", {}, {"music_pc": False, "music_phone": False}),
+    ("ignore my music", {}, {"music_phone": False}),
+    ("turn dancing on", {"music_phone": False}, {"music_phone": True}),
+    ("move to my music on my phone", {"music_phone": False}, {"music_phone": True}),
+    ("start dancing to the music again", {"music_phone": False, "music_do": "tap"}, {"music_phone": True, "music_do": "dance"}),
+    ("dance to my music", {}, {"music_do": "dance"}),
+    ("just tap your foot", {}, {"music_do": "tap"}),
+    ("only tap your foot to the beat", {}, {"music_do": "tap"}),
+    ("play along with the song", {}, {"music_do": "play"}),
+    ("play an instrument", {}, {"music_do": "play"}),
+    ("you choose how you dance", {"music_do": "tap"}, {"music_do": "atlas"}),
+    ("you're dancing too early", {}, {"music_late": "little"}),
+    ("dance a bit later", {"music_late": "little"}, {"music_late": "more"}),
+    ("you're a bit late for the music", {"music_late": "little"}, {"music_late": "none"}),
+)
+for text, before, want in MUSIC:
+    for live in (False, True):
+        fresh("headliner", **before)
+        was = state()
+        r = say(text, live)
+        changed = {k: v for k, v in state().items() if v != was[k]}
+        check(f"{'Live ' if live else 'typed'}: \"{text}\" -> {want}", r is not None and changed == want, (changed, r and r.reply))
+fresh("headliner", surface="desktop")
+r = say("stop dancing")
+check("said on the PC it is the PC's switch, and it says the phone's is still on",
+      FE.options()["music_pc"] is False and FE.options()["music_phone"] is True and "phone" in r.reply, r.reply)
+fresh("headliner", facts="e=0")
+r = say("dance to my music")
+check("a phone that Android has not allowed: it says what is still needed, and promises no microphone it does not open", "Android" in r.reply and "Face studio" in r.reply, r.reply)
+r = say("why aren't you dancing to my music?")
+check("... and so does asking why not", "Android" in r.reply and "microphone still stays off" in r.reply, r.reply)
+fresh("axolotl")
+check("an animal does not: it says who does", "fifteen characters" in say("can you dance?").reply, say("can you dance?").reply)
+for text, word in (("are you listening to my music?", "microphone stays off"), ("why are you dancing?", "nothing is recorded"), ("do you dance to my music?", "stop dancing"),
+                   ("can you dance?", "when music plays"), ("why aren't you dancing?", "clear beat")):
+    for live in (False, True):
+        fresh("headliner")
+        was = state()
+        r = say(text, live)
+        check(f"{'Live ' if live else 'typed'}: asked \"{text}\", it answers and changes nothing", r is not None and word in r.reply and state() == was, r and r.reply)
+for row in FE.CHECK_INS:
+    check("a check-in question is short", len(row["ask"].split()) <= 14 and all(k in FE.options() for k in row["keys"]))
+    for text in (row["off"], *(t[2] for t in row["tweaks"])):
+        for live in (False, True):
+            fresh("headliner")
+            was = state()
+            r = say(text, live)
+            changed = {k for k, v in state().items() if v != was[k]}
+            check(f"{'Live ' if live else 'typed'}: the check-in's own sentence works: \"{text}\"", r is not None and changed and changed <= set(row["keys"]), changed)
+for text in ("stop the music", "play some music", "stop playing", "turn the music off", "play the next song", "play dance music", "turn the music down", "what song is this",
+             "pause the music", "start the music", "play music on my phone", "stop playing music", "i like this song"):
+    check(f"the player's own words are left to it: \"{text}\"", FA.hear(text) is None and FE.hear(text) is None, (FA.hear(text), FE.hear(text)))
+
 # ---- what is NOT about the face ----
 for text in ("move my meeting to friday", "move the card to done", "where are you", "calm down", "be quiet", "stop", "turn it down", "slow down",
              "go home", "turn on battery saver", "what's my size", "change the background of my slides", "make the font bigger", "less", "stay awake",

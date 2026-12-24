@@ -1677,7 +1677,7 @@ class FaceHost(private val extras: ExtrasFeed? = ExtrasFeed()) {
                 todayAt = onScreen
                 today = java.time.LocalDate.now().toString()
             }
-            extras.step(dt, face.id, state, calm, still, serious, today, face.trickLens)
+            extras.step(dt, face.id, state, calm, still, serious, today, face.trickLens, petted = feed.petted(), focus = AnimalNow.focusOn)
         }
 
         // Envelopes, in seconds, so the feel does not change with refresh rate.

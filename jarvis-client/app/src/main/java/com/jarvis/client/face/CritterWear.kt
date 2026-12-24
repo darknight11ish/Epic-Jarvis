@@ -61,6 +61,16 @@ internal class CritterWear private constructor(source: String) {
         put("uTintB", tint?.second ?: "#000000")
     }
 
+    /** As an instrument, [k] of the way in (0..1). */
+    fun play(k: Float, dim: ColorFilter?) {
+        paint.colorFilter = dim
+        shader.setFloatUniform("uWear", minOf(k, (System.nanoTime() - readyAt) / 3e8f))
+        shader.setFloatUniform("uSway", 0f, 0f, 0f)
+        shader.setFloatUniform("uTint", 0f)
+        shader.setFloatUniform("uTintA", 0f, 0f, 0f)
+        shader.setFloatUniform("uTintB", 0f, 0f, 0f)
+    }
+
     companion object {
         @Volatile private var parts: JsonObject? = null
         private val made = object : LinkedHashMap<String, CritterWear?>(8, 0.75f, true) {
@@ -83,6 +93,21 @@ internal class CritterWear private constructor(source: String) {
             return base + (fits.part("$animal.$item") ?: fit) + ((c["item"] as JsonObject).part(item) ?: it) + c.part("tail") + main
         }
 
+        /** What [animal] plays when it moves to music, as a whole shader (gen_critters.py council_wear `band`); null: nothing of its own. */
+        fun bandSource(w: JsonObject, animal: String): String? {
+            fun JsonObject.part(k: String) = this[k]?.jsonPrimitive?.content
+            val inst = MusicMoves.HOW[animal]?.inst ?: return null
+            val c = w["council"] as? JsonObject ?: return null
+            val small = (c["band"] as? JsonObject)?.part(inst) ?: return null
+            return (w["base"] as JsonObject).part(animal) + (c["fit"] as JsonObject).part(animal) + small + c.part("bandTail") + w.part("main")
+        }
+
+        /** Can what [animal] plays be drawn now? Asking has it built, ahead of its turn. */
+        fun bandReady(animal: String): Boolean = band(animal) != null
+
+        /** The shader for what [animal] plays, or null while it is not there (yet). */
+        fun band(animal: String): CritterWear? = make("$animal:band") { bandSource(it, animal) }
+
         /** The quiet colours a serious character wears [item] in, dark then light; null: the item's own. */
         fun quiet(w: JsonObject?, animal: String, item: String): Pair<String, String>? {
             val two = (((w?.get("council") as? JsonObject)?.get("tint") as? JsonObject)?.get(animal) as? JsonObject)?.get(item) as? JsonArray ?: return null
@@ -92,14 +117,18 @@ internal class CritterWear private constructor(source: String) {
         /** The shader for what [animal] wears in this frame, or null while there is nothing (yet) to draw. */
         fun ready(animal: String, x: ExtraFrame): CritterWear? {
             if (x.item.isEmpty() || x.itemR <= 0.01f) return null
+            return make("$animal:${x.item}") { source(it, animal, x.item) }
+        }
+
+        /** The one called [key]: null while it is being built, or when this phone's graphics refused it. */
+        private fun make(key: String, text: (JsonObject) -> String?): CritterWear? {
             val w = parts ?: return null
-            val key = "$animal:${x.item}"
             synchronized(made) {
                 made[key]?.let { return it }
                 if (!asked.add(key)) return null
             }
-            FaceWork.post("Wearing ${x.item}") {
-                val s = source(w, animal, x.item)?.let { CritterWear(it) }
+            FaceWork.post("Drawing $key") {
+                val s = text(w)?.let { CritterWear(it) }
                 synchronized(made) { made[key] = s; if (s != null) asked.remove(key) }
             }
             return null

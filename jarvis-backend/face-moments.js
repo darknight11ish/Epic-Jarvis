@@ -20,6 +20,8 @@
  *    their own to each (critter-council.js WATCH). Any other `watch_along`
  *    event - paused, skipped, stopped, a switch changed - lets go of one that
  *    is still playing.
+ *  - a VIDEO watched together starting or stopping, so a character stops moving
+ *    to music and watches it (critter-music.js).
  *  - a REACTION to what you are talking about (the `chat_react` event with
  *    `state: "moment"`, 2026-12-24, jarvis_chat_react.py): "laugh", "cheer" or
  *    "soft", and how strong. One word: nothing of the chat is in it, here or
@@ -135,6 +137,7 @@ export function relayFaceMoments(frame, listen, invoke) {
   let lock = null;       // unknown: a saved fact does not nod
   let heard = false;     // a security-changed has arrived
   let focusOn = null;    // unknown until a focus event
+  let video = false;     // a video being watched together, as far as this window heard
   const seen = new Set();
   const post = (m) => {
     const w = frame.contentWindow;
@@ -164,6 +167,8 @@ export function relayFaceMoments(frame, listen, invoke) {
       .catch(() => { /* an older app: facts stay quiet until the settings change */ });
   }
   listen(BUS_EVENT, (event) => {
+    const p = event && event.payload, on = p && p.kind === "watch_along" && p.data && p.data.state !== "moment" ? p.data.on : null;
+    if (typeof on === "boolean" && on !== video) { video = on; post({ kind: "video", on }); }
     const m = momentOf(event && event.payload, quietOf(lock), seen);
     if (!m) return;
     if (m.kind === "focus") focusOn = m.on;
@@ -171,5 +176,6 @@ export function relayFaceMoments(frame, listen, invoke) {
   });
   frame.addEventListener("load", () => {
     if (focusOn === true) post({ kind: "focus", on: true });
+    if (video) post({ kind: "video", on: true });
   });
 }
