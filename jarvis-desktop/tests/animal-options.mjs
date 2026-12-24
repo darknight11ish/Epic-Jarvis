@@ -15,6 +15,7 @@
  * are checked against the phone's copy by the phone's CritterPoseTest.
  */
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import * as K from "./uikit.mjs";
 
 const { base, close } = await K.serve();
@@ -67,7 +68,11 @@ const ZS_REGION = () => {
 };
 
 await check("Zs rise over a sleeping animal on standby, never while not connected, and go when it wakes", async () => {
-  const page = await K.open(browser, base, "floating.html", { appearance: PANDA }, { width: 260, height: 260 });
+  // Seasonal touches are drawn by the date (snow round Christmas) over the
+  // region measured here, so they are off for this one.
+  const plain = JSON.parse(fs.readFileSync(new URL("./fixtures/animal-cases.json", import.meta.url), "utf8")).view;
+  plain.values.seasonal = false;
+  const page = await K.open(browser, base, "floating.html", { appearance: PANDA, animal: plain }, { width: 260, height: 260 });
   const frame = await faceFrame(page);
   const zs = () => frame.evaluate(() => ({ ...(window.__faceZs || {}), st: LIVE_STATE, off: LIVE_OFFLINE }));
 
