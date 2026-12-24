@@ -4154,7 +4154,7 @@ def _settings_tool_text() -> str:
             "settings, in any words - do not ask first, just call it. Examples: "
             "\"turn on humour\", \"switch the prompt coach off\", \"enable web "
             "search\", \"turn on quiet hours\", \"turn on the GitHub tools\"; or its face's "
-            "outfit, place, orb, skin. "
+            "outfit, place, orb, skin, following the weather. "
             "\"setting\" is their words for it; "
             "\"value\" is on or off, or a named choice such as \"faster\". ")
     tail = ("Its own result says what happened: a loosening waits for one approval "
@@ -16856,6 +16856,7 @@ TOOL_HINTS = {
                   r"\bhit my goal\b", r"\bmark\b.*\bgoal\b.*\bdone\b"),
     # 2026-12-13, the Live end-to-end run of every voice tool: "make your voice faster" was shown only the repository maker.
     "change_setting": (r"\b(?:orb|outfit|costume|skin tone|beanie|scarf|headphones)\b", r"\b(?:your|the) (?:face|look|skin|background|clothes|hat)\b",
+                       r"\b(?:follow|match|dress for|change with) (?:the |my )?(?:day|weather|time of day)\b",
                        r"\b(?:wear|dress up|dress yourself|take a bow|the (?:steward|archivist|navigator|oracle|prism|knight|breakwater|keystone|diver|whiz|moon ?herald|rainmaker|headliner|olympian|vanguard))\b",
                        r"\b(?:your|the) voice\b[\s\S]{0,20}\b(?:faster|slower|louder|quieter|softer|deeper|higher)\b", r"\b(?:speak|talk)\s+(?:faster|slower|louder|quieter|more\s+slowly|more\s+quickly)\b",
                        r"\bsettings?\b", r"\benable\b", r"\bdisable\b",

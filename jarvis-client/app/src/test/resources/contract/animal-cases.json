@@ -4701,6 +4701,24 @@
    "dozing": false,
    "extras": {
     "away_until": 0.0,
+    "clock": {
+     "day": [
+      "home",
+      "none"
+     ],
+     "evening": [
+      "beach",
+      "none"
+     ],
+     "morning": [
+      "meadow",
+      "none"
+     ],
+     "night": [
+      "oldtree",
+      "none"
+     ]
+    },
     "coming": {
      "2026-12-25": "christmas",
      "2026-12-31": "new_years_eve",
@@ -4718,7 +4736,7 @@
     "now": {
      "holiday": "",
      "item": "none",
-     "place": "none",
+     "place": "home",
      "why": ""
     },
     "trick": {
@@ -4734,6 +4752,9 @@
      "by_work": true,
      "choice_ready": true,
      "first": "work",
+     "follow": true,
+     "follow_item": "unless",
+     "follow_place": "unless",
      "hang": false,
      "hang_corner": "br",
      "hang_idle": "small",
@@ -4754,11 +4775,11 @@
      "hol_thanksgiving": true,
      "hol_valentines": true,
      "holidays": true,
-     "item": "none",
+     "item": "atlas",
      "move_ui": true,
      "movement": "full",
      "orb": false,
-     "place": "none",
+     "place": "atlas",
      "place_moves": true,
      "roam": "helps",
      "say_why": true,

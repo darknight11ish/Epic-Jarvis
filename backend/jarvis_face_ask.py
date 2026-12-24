@@ -329,6 +329,8 @@ _ASKS = tuple((a, re.compile(p)) for a, p in (
     ("sharpness", r"how\s+(?:sharp|detailed)\s+(?:are\s+you|is\s+" + _NAMED + r")(?:\s+set\s+to)?"),
     ("frame_rate", r"(?:what|which|how\s+many)\s+(?:fps|frames?\s?rate|frames(?:\s+(?:a|per)\s+second)?|refresh\s+rate)\s+(?:are\s+you|is\s+" + _NAMED + r")(?:\s+(?:running|drawing|drawn|set|going|moving))?(?:\s+(?:at|to))?|how\s+smooth(?:ly)?\s+(?:are\s+you|is\s+" + _NAMED + r")(?:\s+(?:running|moving))?"),
     ("speed", r"how\s+(?:fast|slow|slowly|quickly)\s+(?:are\s+you\s+moving|do\s+you\s+move|does\s+" + _NAMED + r"\s+move|is\s+" + _NAMED + r"(?:\s+moving)?)"),
+    ("follow", r"(?:are\s+you|do\s+you|does\s+(?:your|the)\s+(?:outfit|background|place|look|face)|is\s+(?:your|the)\s+(?:outfit|background|place|look|face)|are\s+your\s+clothes)\s+(?:still\s+|set\s+to\s+)?"
+               r"(?:follow(?:ing)?|match(?:ing)?|(?:dress(?:ed|ing)?(?:\s+up)?|chang(?:e|ing)|go(?:ing)?)\s+(?:for|with|by))\s+(?:the\s+|my\s+)?(?:(?:time\s+of\s+day|day|hour)(?:\s+and\s+(?:the\s+)?weather)?|weather(?:\s+and\s+(?:the\s+)?(?:time\s+of\s+day|day))?)(?:\s+(?:now|right\s+now))?"),
     ("saver", r"is\s+(?:the\s+face(?:'s)?|your)\s+battery\s+saver\s+on"),
     ("summary", r"what\s+(?:are|is)\s+(?:all\s+)?(?:your|the)\s+(?:face|look|appearance|animal)(?:\s+studio)?\s+(?:settings|options|setup)(?:\s+(?:set\s+to|right\s+now|now))?|(?:show|tell|read|give)\s+(?:me\s+)?(?:all\s+)?(?:your|the)\s+(?:face|look|appearance|animal)(?:\s+studio)?\s+(?:settings|options|setup)|how\s+(?:is|are)\s+(?:your|the)\s+face(?:\s+settings)?\s+set(?:\s+up)?|how\s+are\s+you\s+set\s+up\s+to\s+look"),
     ("can", r"what\s+(?:else\s+)?can\s+i\s+(?:change|adjust|customi[sz]e|do)\s+(?:about|on|with|in|for)\s+(?!(?<=do\swith\s)you$)(?:(?:the\s+)?face\s+studio|your\s+(?:face|look|looks|appearance)|(?:how\s+you\s+look)|the\s+face|(?:the\s+)?animal|you(?:r\s+face)?)|what(?:'s|\s+is)\s+in\s+the\s+face\s+studio|how\s+(?:can|do)\s+i\s+(?:change|customi[sz]e)\s+(?:your\s+(?:face|look|looks|appearance)|how\s+you\s+look)|what\s+(?:face|look)\s+(?:settings|options)\s+(?:do\s+you\s+have|are\s+there|can\s+i\s+change)"),
@@ -847,6 +849,8 @@ def _summary() -> str:
         w = "nothing on" if n["item"] in ("none", "", None) else f"wearing the {_low(label('item', n['item'])) if n['item'] != 'own' else 'one made for me'}"
         p = "no background" if n["place"] in ("none", "", None) else f"at {_low(label('place', n['place']))}"
         out.append(f"I have {w} and {p}." if w.startswith("nothing") else f"I'm {w}, with {p}." if p.startswith("no ") else f"I'm {w}, {p}.")
+    if v["follow"]:
+        out.append(FE.follow_said(v).split(" Say ")[0])
     out.append("I'm being kept still." if sw.get("still") else f"Movement is {label('movement', v['movement'])}, and "
                + {"never": "I stay in my spot.", "helps": "I leave my spot when it helps.", "often": "I roam freely."}[v["roam"]])
     out.append(f"Helpers: {_low(label('helpers', v['helpers']))}. Holiday looks are {'on' if v['holidays'] else 'off'}, and hanging out on your screen is {'on' if v['hang'] else 'off'}.")
@@ -897,6 +901,8 @@ def tell(f: dict) -> str:
         return "Three is the most helpers I can show, and they are all here."
     if about == "helpers_least":
         return "There are no helpers showing."
+    if about in ("follow", "follow_item", "follow_place"):
+        return FE.follow_said(v)
     if about == "color_kept":
         return ("I keep those two colors out of chat: they are how you notice that I need your yes or that something went wrong. "
                 "You can change them in the Faces window.")

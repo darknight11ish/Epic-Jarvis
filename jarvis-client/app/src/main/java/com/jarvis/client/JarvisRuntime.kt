@@ -2022,6 +2022,12 @@ object JarvisRuntime {
             }
         }
 
+        // "Follow the day and weather" while the PC cannot be reached: by this
+        // phone's own clock, not by the weather it last heard of.
+        scope.launch {
+            _link.collect { com.jarvis.client.face.ExtrasNow.alone = it != LinkState.CONNECTED }
+        }
+
         // "Watch a video together": this phone says where its video is, only
         // while the PC follows one here.
         scope.launch {

@@ -296,14 +296,16 @@ def t_open_meteo_reads():
     deps = SK.Deps(open_meteo_fetch=fetch, clock=_clock(t), spawn=run_now)
     SK.refresh(deps)
     check("one request", len(urls) == 1)
-    check("it carries only the rounded position and four value names",
+    check("it carries only the rounded position and five value names",
           urls[0] == ("https://api.open-meteo.com/v1/forecast?latitude=39.7&longitude=-105.0"
-                      "&current=weather_code,cloud_cover,wind_speed_10m,wind_direction_10m"
+                      "&current=weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,temperature_2m"
                       "&wind_speed_unit=ms"), urls[0])
     now = SK.view()["weather"]["now"]
     check("moderate rain and heavy cloud become numbers",
           abs(now["rain"] - 0.6) < 1e-9 and abs(now["cloud"] - 0.9) < 1e-9, repr(now))
     check("a west wind blows toward the east: to the LEFT, facing south", now["dir"] == -1)
+    check("no temperature given is none, and the apps' view has no such field",
+          SK.outside(_clock(t))["temp_c"] is None and "temp_c" not in now)
     check("7 m/s is half the wind scale", abs(now["wind"] - 0.5) < 1e-9)
     check("the status line says it in words", SK.view()["weather"]["status"] ==
           "Rain, windy, from Open-Meteo.", SK.view()["weather"]["status"])
@@ -340,6 +342,32 @@ def t_open_meteo_reads():
     check("the real fetch refuses any other address, before any socket", refused)
     got, why = SK.parse_open_meteo(b"<html>", 40.0, 1.0)
     check("an answer that is not weather is refused, quietly", got is None and "not with" in why)
+    fresh()
+
+
+def t_the_temperature_is_for_what_the_face_wears():
+    """jarvis_sky.outside (2026-12-24): one more value out of the same one
+    answer, in no view, no log and no file, and gone when the weather is."""
+    fresh()
+    SK.handle_post({"place": "Denver"}, here=True)
+    SK.request_weather("open_meteo", gate=APPROVE, tier_of=ASK, spawn=run_now)
+    t = [1000.0]
+    cold = json.dumps({"current": {"weather_code": 3, "cloud_cover": 90, "wind_speed_10m": 1.0,
+                                   "wind_direction_10m": 0, "temperature_2m": 3.4}}).encode()
+    SK.refresh(SK.Deps(open_meteo_fetch=lambda u: cold, clock=_clock(t), spawn=run_now))
+    check("the temperature is read", SK.outside(_clock(t))["temp_c"] == 3.4, repr(SK.outside(_clock(t))))
+    check("it is in no view and no file", "3.4" not in json.dumps(SK.view())
+          and "3.4" not in SK.settings_path().read_text(encoding="utf-8"))
+    check("and never in the audit log", not any("3.4" in d for _, d in AUDIT))
+    t[0] += SK.STALE_S + 1
+    check("weather too old says nothing about now", SK.outside(_clock(t)) == {})
+    t[0] -= SK.STALE_S
+    SK.request_weather("off", spawn=run_now)
+    check("weather switched off: nothing to go by", SK.outside(_clock(t)) == {})
+    f = lambda v, unit: SK.parse_home({"ok": True, "states": [{"state": "cloudy", "attributes": json.dumps(  # noqa: E731
+        {"temperature": v, "temperature_unit": unit})}]}, 40.0, 1.0)[0][SK.TEMP]
+    check("Home Assistant's Fahrenheit is turned into Celsius", abs(f(41, "\u00b0F") - 5) < 1e-6 and f(5, "\u00b0C") == 5)
+    check("a reading that cannot be true is no reading", f(500, "\u00b0C") is None and f("5", "\u00b0C") is None)
     fresh()
 
 

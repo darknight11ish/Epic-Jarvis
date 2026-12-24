@@ -21515,8 +21515,8 @@ keeps the same in its own settings (`allowBackup` is off).
   other tier leaves it out and says why - the scene never raises a card. Choosing it needs no card: it is
   the owner's-own-accounts lane (ARCHITECTURE §4), already listed.
 * **Open-Meteo (online)**: ONE plain GET of
-  `https://api.open-meteo.com/v1/forecast?latitude=39.7&longitude=-105.0&current=weather_code,cloud_cover,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms`
-  - the rounded position and four value names, nothing else of the owner's.
+  `https://api.open-meteo.com/v1/forecast?latitude=39.7&longitude=-105.0&current=weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,temperature_2m&wind_speed_unit=ms`
+  - the rounded position and five value names, nothing else of the owner's.
   No key, no cookie, no proxy, no redirect followed, 10 seconds, 64 KB at
   most, and the connection checked to be on the open internet
   (`jarvis_local_http.public_urlopen`). Switching it ON is ONE card
@@ -21531,6 +21531,11 @@ conditions and WMO weather codes, `HA_WEATHER` / `WMO`; thunder is heavy
 rain - nothing in the scene flashes), wind 14 m/s or more is 1. It is never
 given to the AI model, never learned from, never read aloud. A failure is
 quiet: no weather is drawn, and the status line says why.
+
+The same answer's **temperature** (2026-12-24) is kept beside them in memory
+only, for "Follow the day and weather" (§263, `jarvis_sky.outside`). It is in
+no answer, log or file. Nothing more is read or sent for it: the same request,
+for the same position, asks for one more value.
 
 ### 89.4 What each app draws
 
@@ -46701,7 +46706,7 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   "plain"|"default"}`. The reply is `{ok, said | error, view, changed}`. No
   card: these only change how the face looks, and it can be undone.
 - **`extras`**, also carried as `animal.extras` in `GET /api/appearance`, is
-  `{v, now, coming, away_until, trick}`. `trick` is `{n, at, move?}`: `move` is
+  `{v, now, clock?, coming, away_until, trick}`. `trick` is `{n, at, move?}`: `move` is
   one asked for by name, counted from 0; without it, the next in turn. `now` is what the face shows at this
   moment (`place`, `item`, `why`, `holiday`, `ask`?); the apps put it aside for
   an approval, an error or a serious moment. A change rings the `appearance`
@@ -46718,6 +46723,20 @@ A scheduler kind, `mode` (`backend/jarvis_scheduled_modes.py`; no new route, no 
   Since 2026-12-24 also "be the knight", "lose the orb", "a bit darker" (just
   after a skin tone changed), "take a bow", "what can I change on the knight?";
   the AI model reaches the same options with `change_setting`.
+- **Follow the day and weather** (`follow`, on unless switched off; 2026-12-24).
+  What it wears and where it is change with the hour (morning 6, day 11,
+  evening 17, night 21) and with the weather the sky section already reads
+  (§89.3); it turns no weather source on, and without one goes by the hour.
+  `follow_item` and `follow_place` say how far, each by itself: `unless` (a
+  thing the owner picked stays), `over` (even over their pick) or `no`. The
+  owner's `item` and `place` are never written over, so switching it off shows
+  them again. A part that changed stays 90 minutes at least (`FOLLOW_KEEP_S`).
+  While a part follows, `extras.v` gives it as `atlas` (nobody picked it, so a
+  holiday dresses it), and `extras.clock` is what each part of the day would
+  look like by the hour alone, which a phone that cannot reach the PC goes by.
+  By chat: "follow the weather", "stop following the weather", "let your outfit
+  follow the weather too", "only change your background with the time of day",
+  "wear a scarf when it's cold", "are you following the weather?".
 - **In everyday words, and reading it back** (2026-12-24, `jarvis_face_ask.py`),
   typed and in Atlas Live alike. It is asked only when no other reader claimed
   the sentence. Small steps ("move a bit less", "one more helper", "stay
